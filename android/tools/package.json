@@ -1,0 +1,8 @@
+{
+  "name": "kalil-tools",
+  "private": true,
+  "type": "module",
+  "description": "Generates android/app/src/main/kotlin/app/kalil/ui/theme/Color.kt from design-system §3.1 seeds.",
+  "scripts": { "gen-colors": "node gen-colors.mjs" },
+  "dependencies": { "@material/material-color-utilities": "0.3.0" }
+}

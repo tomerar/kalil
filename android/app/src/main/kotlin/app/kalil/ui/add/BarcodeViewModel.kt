@@ -1,0 +1,169 @@
+package app.kalil.ui.add
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kalil.core.food.NutritionValidator
+import app.kalil.core.model.Language
+import app.kalil.core.model.MealSlot
+import app.kalil.data.dao.ProfileDao
+import app.kalil.food.LibraryComponent
+import app.kalil.food.LibraryRepository
+import app.kalil.food.PhotoStore
+import app.kalil.food.UndoEvent
+import app.kalil.food.UndoEvents
+import app.kalil.food.barcode.BarcodeScanner
+import app.kalil.food.barcode.LookupResult
+import app.kalil.food.barcode.OpenFoodFacts
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
+import javax.inject.Inject
+
+enum class BarcodePhase { READY, SCANNING, FOUND, NOT_FOUND, NO_BARCODE, OFFLINE }
+
+/** [grams] etc. are text as typed. Values per 100 g. */
+data class BarcodeUiState(
+    val phase: BarcodePhase = BarcodePhase.READY,
+    val barcode: String? = null,
+    val name: String = "",
+    val kcal100: String = "",
+    val protein100: String = "",
+    val carbs100: String = "",
+    val fat100: String = "",
+    val servingGrams: Double? = null,
+    val grams: String = "100",
+    val done: Boolean = false,
+    val invalid: Boolean = false,
+    val saving: Boolean = false,
+)
+
+@HiltViewModel
+class BarcodeViewModel
+    @Inject
+    constructor(
+        handle: SavedStateHandle,
+        private val photos: PhotoStore,
+        private val scanner: BarcodeScanner,
+        private val off: OpenFoodFacts,
+        private val library: LibraryRepository,
+        private val profiles: ProfileDao,
+        private val undo: UndoEvents,
+    ) : ViewModel() {
+        private val slot = handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } }
+        private val _state = MutableStateFlow(BarcodeUiState())
+        val state: StateFlow<BarcodeUiState> = _state.asStateFlow()
+
+        fun target() = photos.newCaptureTarget()
+
+        fun photoTaken(file: File) = viewModelScope.launch {
+            _state.update { it.copy(phase = BarcodePhase.SCANNING) }
+            val code = scanner.read(file)
+            file.delete() // barcode photos are not kept
+            if (code == null) {
+                _state.update { it.copy(phase = BarcodePhase.NO_BARCODE) }
+                return@launch
+            }
+            lookup(code)
+        }
+
+        private suspend fun lookup(code: String) {
+            library.byBarcode(code)?.let { f ->
+                val k = LibraryRepository.PER_100 / (f.servingGrams?.takeIf { it > 0 } ?: LibraryRepository.PER_100)
+                _state.update {
+                    it.copy(
+                        phase = BarcodePhase.FOUND,
+                        barcode = code,
+                        name = f.name,
+                        kcal100 = (f.kcalPerServing * k).fmt(),
+                        protein100 = (f.proteinG * k).fmt(),
+                        carbs100 = (f.carbsG * k).fmt(),
+                        fat100 = (f.fatG * k).fmt(),
+                    )
+                }
+                return
+            }
+            val hebrew = profiles.get()?.language == Language.HE
+            _state.update { s ->
+                when (val r = off.lookup(code, hebrew)) {
+                    is LookupResult.Found -> s.copy(
+                        phase = BarcodePhase.FOUND,
+                        barcode = code,
+                        name = r.product.name,
+                        kcal100 = r.product.kcalPer100g.fmt(),
+                        protein100 = r.product.proteinPer100g.fmt(),
+                        carbs100 = r.product.carbsPer100g.fmt(),
+                        fat100 = r.product.fatPer100g.fmt(),
+                        servingGrams = r.product.servingGrams,
+                        grams = (r.product.servingGrams ?: DEFAULT_GRAMS).fmt(),
+                    )
+                    LookupResult.NotFound -> s.copy(phase = BarcodePhase.NOT_FOUND, barcode = code)
+                    LookupResult.Offline -> s.copy(phase = BarcodePhase.OFFLINE, barcode = code)
+                }
+            }
+        }
+
+        fun retry() = viewModelScope.launch { _state.value.barcode?.let { lookup(it) } }
+
+        fun edit(block: BarcodeUiState.() -> BarcodeUiState) = _state.update { it.block().copy(invalid = false) }
+
+        /** Saves the product (per 100 g, with barcode) to the library and logs the eaten amount. */
+        fun log() = viewModelScope.launch {
+            val s = _state.value
+            if (s.saving) return@launch
+            val code = s.barcode ?: return@launch
+            val v = validated(s) ?: return@launch
+            _state.update { it.copy(saving = true) }
+            val food = library.saveProduct(code, s.name.trim(), v.first)
+            library.logAmount(food.id, v.second, slot)?.let { undo.emit(UndoEvent.Logged(it)) }
+            _state.update { it.copy(done = true) }
+        }
+
+        /** Same sanity bounds as everywhere (NutritionValidator); null = invalid input (review P4 #6). */
+        private fun validated(s: BarcodeUiState): Pair<LibraryComponent, Double>? {
+            val kcal = s.kcal100.num()
+            val macros = listOf(s.protein100, s.carbs100, s.fat100).map { it.num() ?: 0.0 }
+            val grams = s.grams.num()
+            val ok = s.name.isNotBlank() &&
+                kcal != null &&
+                kcal in 0.0..MAX_KCAL_PER_100 &&
+                macros.all { it in 0.0..LibraryRepository.PER_100 } &&
+                grams != null &&
+                grams > 0 &&
+                grams <= NutritionValidator.MAX_GRAMS_PER_ITEM
+            if (!ok) {
+                _state.update { it.copy(invalid = true) }
+                return null
+            }
+            return LibraryComponent(
+                s.name.trim(),
+                LibraryRepository.PER_100,
+                kcal!!,
+                macros[0],
+                macros[1],
+                macros[2],
+            ) to
+                grams!!
+        }
+
+        private fun String.num() = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+
+        private fun Double.fmt(): String = if (this % 1.0 ==
+            0.0
+        ) {
+            toLong().toString()
+        } else {
+            "%.1f".format(java.util.Locale.ROOT, this)
+        }
+
+        companion object {
+            private const val DEFAULT_GRAMS = 100.0
+
+            /** Pure fat is ~900 kcal per 100 g; anything above is a typo. */
+            private const val MAX_KCAL_PER_100 = 900.0
+        }
+    }

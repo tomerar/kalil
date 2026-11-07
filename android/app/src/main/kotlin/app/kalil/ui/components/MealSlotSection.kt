@@ -1,0 +1,95 @@
+package app.kalil.ui.components
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.kalil.R
+import app.kalil.ui.theme.KalilTheme
+
+enum class MealSlotState { LOGGED, MISSED, UPCOMING }
+
+/**
+ * Meal-window header (name, time range, kcal) + entries, or a soft empty row (§8, ux-flows §2.5):
+ * past window with nothing logged → "Not logged — snap or add"; future window → greyed "Later today".
+ */
+@Composable
+fun MealSlotSection(
+    title: String,
+    timeRange: String,
+    kcal: Int?,
+    state: MealSlotState,
+    modifier: Modifier = Modifier,
+    onSnap: () -> Unit = {},
+    entries: @Composable () -> Unit = {},
+) {
+    val dim = state == MealSlotState.UPCOMING
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics(mergeDescendants = true) { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                ltr(timeRange),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp).weight(1f),
+            )
+            if (kcal != null && kcal > 0) {
+                Text(
+                    "${formatNumber(kcal)} ${stringResource(R.string.unit_kcal)}",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+        when (state) {
+            MealSlotState.LOGGED -> entries()
+            MealSlotState.MISSED -> Row(
+                Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.meal_not_logged),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onSnap) {
+                    Icon(Icons.Rounded.PhotoCamera, null)
+                    Text(stringResource(R.string.action_snap), modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+            MealSlotState.UPCOMING -> Text(
+                stringResource(R.string.meal_later),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@KalilPreviews
+@Composable
+private fun MealSlotSectionPreview() = KalilTheme {
+    MealSlotSection("Lunch", "12:30–14:00", null, MealSlotState.MISSED)
+}

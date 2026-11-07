@@ -1,0 +1,146 @@
+package app.kalil.ui.onboarding
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kalil.backup.BackupException
+import app.kalil.backup.RestoreMode
+import app.kalil.backup.RestoreService
+import app.kalil.backup.ScanResult
+import app.kalil.data.settings.SettingsStore
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** Summary of a found backup shown before restoring. */
+data class BackupSummary(
+    val exportedAt: String,
+    val meals: Int,
+    val days: Int,
+    val weighIns: Int,
+    val usedFallback: Boolean,
+)
+
+sealed interface RestorePhase {
+    data object Choose : RestorePhase
+
+    data object Scanning : RestorePhase
+
+    data class Found(val summary: BackupSummary) : RestorePhase
+
+    data object NotFound : RestorePhase
+
+    data object Restoring : RestorePhase
+
+    /** The folder holds a backup from a newer Kalil: update the app first (nothing is written). */
+    data object NewerFormat : RestorePhase
+
+    data class Failed(val reason: FailReason) : RestorePhase
+}
+
+/** Translated in the UI — never raw exception text. */
+enum class FailReason { UNREADABLE, DAMAGED, DATABASE }
+
+data class RestoreUiState(val phase: RestorePhase = RestorePhase.Choose, val hasLocalData: Boolean = false)
+
+sealed interface RestoreEvent {
+    data class FolderPicked(val uri: Uri) : RestoreEvent
+
+    data class Restore(val mode: RestoreMode) : RestoreEvent
+
+    data object Back : RestoreEvent
+}
+
+/** Where onboarding continues after this screen. */
+enum class RestoreExit { DONE, CONTINUE_SETUP }
+
+@HiltViewModel
+class RestoreViewModel
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+        private val restore: RestoreService,
+        private val settings: SettingsStore,
+    ) : ViewModel() {
+        private val _state = MutableStateFlow(RestoreUiState())
+        val state: StateFlow<RestoreUiState> = _state.asStateFlow()
+
+        private val _exit = MutableStateFlow<RestoreExit?>(null)
+        val exit: StateFlow<RestoreExit?> = _exit.asStateFlow()
+
+        private var scan: ScanResult.Found? = null
+        private var scannedUri: String? = null
+
+        init {
+            viewModelScope.launch { _state.update { it.copy(hasLocalData = restore.hasLocalData()) } }
+        }
+
+        fun onEvent(event: RestoreEvent) {
+            when (event) {
+                is RestoreEvent.FolderPicked -> scanFolder(event.uri)
+                is RestoreEvent.Restore -> restoreFound(event.mode)
+                RestoreEvent.Back -> _state.update { it.copy(phase = RestorePhase.Choose) }
+            }
+        }
+
+        /**
+         * Only scans. The folder is saved as the backup folder after a successful restore, never
+         * before — so "Back → Start fresh" can't make the app overwrite this backup (review US2 #1/#2).
+         */
+        private fun scanFolder(uri: Uri) = viewModelScope.launch {
+            _state.update { it.copy(phase = RestorePhase.Scanning) }
+            persist(uri)
+            scannedUri = uri.toString()
+            val phase = when (val result = restore.scanFolder(uri.toString())) {
+                is ScanResult.Found -> {
+                    scan = result
+                    RestorePhase.Found(
+                        BackupSummary(
+                            result.backup.meta.exportedAt,
+                            result.meals,
+                            result.days,
+                            result.weighIns,
+                            result.usedFallback,
+                        ),
+                    )
+                }
+                ScanResult.NotFound -> RestorePhase.NotFound
+                ScanResult.NewerFormat -> RestorePhase.NewerFormat
+                ScanResult.Unreadable -> RestorePhase.Failed(FailReason.UNREADABLE)
+            }
+            _state.update { it.copy(phase = phase) }
+        }
+
+        private fun restoreFound(mode: RestoreMode) = viewModelScope.launch {
+            val found = scan ?: return@launch
+            _state.update { it.copy(phase = RestorePhase.Restoring) }
+            try {
+                restore.restore(found.backup, mode, fromFolderUri = scannedUri)
+                _exit.value = if (settings.current().onboardingDone) RestoreExit.DONE else RestoreExit.CONTINUE_SETUP
+            } catch (_: BackupException) {
+                _state.update { it.copy(phase = RestorePhase.Failed(FailReason.DAMAGED)) }
+            } catch (
+                @Suppress("TooGenericExceptionCaught") _: Exception,
+            ) {
+                // Database constraint/IO errors: the transaction rolled back, nothing changed. Never crash.
+                _state.update { it.copy(phase = RestorePhase.Failed(FailReason.DATABASE)) }
+            }
+        }
+
+        /** Keeps access to the folder across reboots and app updates (SAF persisted permission). */
+        private fun persist(uri: Uri) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+        }
+    }

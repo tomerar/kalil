@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md), [data-model.md](./data-model.md),
 [research.md](./research.md), [contracts/](./contracts/)
-**Constitution**: [.specify/memory/constitution.md](../../.specify/memory/constitution.md) v1.1.0
+**Constitution**: [.specify/memory/constitution.md](../../.specify/memory/constitution.md) v1.2.0
 
 ## Format
 
@@ -26,60 +26,60 @@
 
 ## Phase 1 — Setup (project skeleton, CI, signing)
 
-- [ ] T001 Create Gradle project (Kotlin DSL, version catalog, latest stable AGP/Kotlin/
+- [x] T001 Create Gradle project (Kotlin DSL, version catalog, latest stable AGP/Kotlin/
   Compose BOM verified at build time) with modules `:core` (JVM) and `:app` (Android) —
   `android/settings.gradle.kts`, `android/build.gradle.kts`, `android/gradle/libs.versions.toml`
-- [ ] T002 Add Gradle wrapper and `.gitignore` (build outputs, `local.properties`, `*.jks`,
+- [x] T002 Add Gradle wrapper and `.gitignore` (build outputs, `local.properties`, `*.jks`,
   `*.keystore`, `keystore.properties`, `.idea/`) — `android/gradlew`, `.gitignore`
-- [ ] T003 [P] Configure `:core` as pure Kotlin JVM module with JUnit 5 + Truth; zero
+- [x] T003 [P] Configure `:core` as pure Kotlin JVM module with JUnit 5 + Truth; zero
   Android dependencies (fail build if any) — `android/core/build.gradle.kts`
-- [ ] T004 [P] Configure `:app`: minSdk 29, latest stable targetSdk/compileSdk, Compose +
+- [x] T004 [P] Configure `:app`: minSdk 29, latest stable targetSdk/compileSdk, Compose +
   Material 3, Hilt, Room (KSP, `room.schemaLocation=android/app/schemas`), WorkManager,
   DataStore, kotlinx.serialization, OkHttp; `applicationIdSuffix ".dev"` for debug —
   `android/app/build.gradle.kts`
-- [ ] T005 Signing config reading from env vars `KALIL_KEYSTORE_B64`, `KALIL_KEYSTORE_PASSWORD`,
+- [x] T005 Signing config reading from env vars `KALIL_KEYSTORE_B64`, `KALIL_KEYSTORE_PASSWORD`,
   `KALIL_KEY_ALIAS`, `KALIL_KEY_PASSWORD` (decoded to a temp file in CI); release *and*
   dev-channel builds use it; local builds without env fall back to debug signing with a
   loud warning — `android/app/build.gradle.kts`
-- [ ] T006 Versioning: `versionName` from `android/version.properties`
+- [x] T006 Versioning: `versionName` from `android/version.properties`
   (`MAJOR.MINOR.PATCH`); `versionCode = MAJOR*10000 + MINOR*100 + PATCH` for releases,
   and `(MAJOR*10000 + MINOR*100 + PATCH)*1000 + (GITHUB_RUN_NUMBER % 1000)` for dev builds
   (document in file) — `android/version.properties`, `android/app/build.gradle.kts`
-- [ ] T007 [P] CI workflow for PRs and feature-branch pushes: JDK 17, Gradle cache,
+- [x] T007 [P] CI workflow for PRs and feature-branch pushes: JDK 17, Gradle cache,
   `./gradlew lint :core:test :app:testDebugUnitTest :app:assembleDebug` —
   `.github/workflows/ci.yml`
-- [ ] T008 [P] Dev build workflow: on push to `main` → signed `assembleRelease` with
+- [x] T008 [P] Dev build workflow: on push to `main` → signed `assembleRelease` with
   versionName `X.Y.Z-dev.<run>`, upload APK as GitHub **pre-release** `dev-<run>`
   (keep last 10) — `.github/workflows/dev-build.yml`
-- [ ] T009 [P] Release workflow: on tag `v*` → verify tag == `version.properties`,
+- [x] T009 [P] Release workflow: on tag `v*` → verify tag == `version.properties`,
   signed release APK `kalil-vX.Y.Z.apk`, GitHub Release with notes from commits since
   previous tag — `.github/workflows/release.yml`
-- [ ] T010 Create the release keystore **once** (keytool, RSA 4096, validity 30 years),
+- [x] T010 Create the release keystore **once** (keytool, RSA 4096, validity 30 years),
   store as GitHub Actions secrets via `gh secret set`, save the `.jks` + passwords to
   `~/kalil-signing/` (outside the repo) and record in `ops/build-log.md` that the owner
   MUST back it up. Never commit it. If `gh` cannot set secrets, write exact owner steps
   to `ops/questions.md` and continue (CI falls back to unsigned debug artifacts) —
-  `ops/build-log.md`
-- [ ] T011 [P] Base app shell (use skill `kalil-screen`): `KalilApplication` (Hilt),
+  `ops/build-log.md` *(key generated in-session per owner, delivered as chat files; owner adds the 4 GitHub secrets — see questions T010)*
+- [x] T011 [P] Base app shell (use skill `kalil-screen`): `KalilApplication` (Hilt),
   `MainActivity`, Navigation Compose with bottom bar per ux-flows §1 (Today, Diary,
   Progress, Claude) + Settings route from Today's avatar —
   `android/app/src/main/kotlin/app/kalil/ui/`
-- [ ] T012 [P] i18n foundation: `values/strings.xml` (English, default) +
+- [x] T012 [P] i18n foundation: `values/strings.xml` (English, default) +
   `values-iw/strings.xml` (Hebrew), `res/xml/locales_config.xml`, AppCompat per-app
   locale + in-app Language setting (English / עברית), pseudo-locales in debug, and
   `docs/copy-guidelines.md` (EN + HE voice rules from design-system §9) —
   `android/app/src/main/res/`, `docs/copy-guidelines.md`
-- [ ] T095 🧪 [P] String parity unit test (same keys, same placeholders/plurals in en and
+- [x] T095 🧪 [P] String parity unit test (same keys, same placeholders/plurals in en and
   he) + lint `HardcodedText` as error — `android/app/src/test/kotlin/app/kalil/i18n/StringParityTest.kt`
-- [ ] T096 [P] Theme per design-system §3–§7: generate M3 light/dark schemes from seeds
+- [x] T096 [P] Theme per design-system §3–§7: generate M3 light/dark schemes from seeds
   (Material Theme Builder output committed), `KalilColors` data-viz palette, Rubik
   bundled font + type scale, shapes, spacing tokens, motion specs —
   `android/app/src/main/kotlin/app/kalil/ui/theme/`, `android/app/src/main/res/font/`
-- [ ] T097 [P] Static analysis: ktlint + detekt configured, wired into CI —
+- [x] T097 [P] Static analysis: ktlint + detekt configured, wired into CI —
   `android/build.gradle.kts`, `android/config/detekt.yml`
-- [ ] T098 [P] Screenshot testing infra (Roborazzi or Paparazzi): matrix light/dark ×
+- [x] T098 [P] Screenshot testing infra (Roborazzi or Paparazzi): matrix light/dark ×
   en/he × 100%/200% font, wired into CI — `android/app/src/test/kotlin/app/kalil/screenshot/`
-- [ ] T099 Component library per design-system §8 (`KalilRing`, `TripleRings`,
+- [x] T099 Component library per design-system §8 (`KalilRing`, `TripleRings`,
   `MetricTile`, `NextActionCard`, `MealSlotSection`, `EntryRow`, `ProposalCard`,
   `ClaudeCard`, `FastingTimer`, `StreakChip`, `CaptureFab`, `EmptyState`) with previews
   and screenshot tests (`TrendChart` added in US5) — `android/app/src/main/kotlin/app/kalil/ui/components/`
@@ -91,30 +91,30 @@
 ## Phase 2 — Foundational (blocks all stories)
 
 ### Core logic (test-first)
-- [ ] T013 🧪 [P] Tests for `LogicalDay` (day-start hour 04:00, tz offset, DST-free
+- [x] T013 🧪 [P] Tests for `LogicalDay` (day-start hour 04:00, tz offset, DST-free
   Asia/Bangkok + generic zone) — `android/core/src/test/kotlin/app/kalil/core/logicalday/LogicalDayTest.kt`
-- [ ] T014 [P] Implement `LogicalDay` — `android/core/src/main/kotlin/app/kalil/core/logicalday/LogicalDay.kt`
-- [ ] T015 🧪 [P] Tests for `Bmr`, `TargetCalculator` (Mifflin-St Jeor male, activity
+- [x] T014 [P] Implement `LogicalDay` — `android/core/src/main/kotlin/app/kalil/core/logicalday/LogicalDay.kt`
+- [x] T015 🧪 [P] Tests for `Bmr`, `TargetCalculator` (Mifflin-St Jeor male, activity
   factors, deficit = min(pace, 1% bw, 1000), floor 1500, manual override still floored) —
   `android/core/src/test/kotlin/app/kalil/core/target/TargetCalculatorTest.kt`
-- [ ] T016 [P] Implement `Bmr`, `TargetCalculator` — `android/core/src/main/kotlin/app/kalil/core/target/`
-- [ ] T017 🧪 [P] Tests for `NutritionValidator` (per-item bounds, macro-kcal consistency
+- [x] T016 [P] Implement `Bmr`, `TargetCalculator` — `android/core/src/main/kotlin/app/kalil/core/target/`
+- [x] T017 🧪 [P] Tests for `NutritionValidator` (per-item bounds, macro-kcal consistency
   ±25%, confidence flags) shared by Gemini and Claude proposals —
   `android/core/src/test/kotlin/app/kalil/core/food/NutritionValidatorTest.kt`
-- [ ] T018 [P] Implement `NutritionValidator` — `android/core/src/main/kotlin/app/kalil/core/food/NutritionValidator.kt`
+- [x] T018 [P] Implement `NutritionValidator` — `android/core/src/main/kotlin/app/kalil/core/food/NutritionValidator.kt`
 
 ### Data layer
-- [ ] T019 Room entities for **all** tables in data-model.md with common columns
+- [x] T019 Room entities for **all** tables in data-model.md with common columns
   (`id` UUID, `createdAt`, `updatedAt`, `deletedAt`) — designing the full schema now
   avoids early migrations — `android/app/src/main/kotlin/app/kalil/data/entity/`
-- [ ] T020 DAOs (Flow-based reads, soft-delete aware) + `KalilDatabase` v1 with exported
+- [x] T020 DAOs (Flow-based reads, soft-delete aware) + `KalilDatabase` v1 with exported
   schema, `fallbackToDestructiveMigration` NOT used — `android/app/src/main/kotlin/app/kalil/data/`
-- [ ] T021 Repositories with `updatedAt` stamping and soft delete — `android/app/src/main/kotlin/app/kalil/data/repo/`
-- [ ] T022 🧪 Migration test harness (`MigrationTestHelper`) with a v1 schema smoke test,
-  ready for future versions — `android/app/src/androidTest/kotlin/app/kalil/data/MigrationTest.kt`
-- [ ] T023 [P] Encrypted secrets store (DataStore + Tink AEAD, Keystore master key):
+- [x] T021 Repositories with `updatedAt` stamping and soft delete — `android/app/src/main/kotlin/app/kalil/data/repo/`
+- [x] T022 🧪 Migration test harness (`MigrationTestHelper`) with a v1 schema smoke test,
+  ready for future versions — `android/app/src/androidTest/kotlin/app/kalil/data/MigrationTest.kt` *(runs under Robolectric in `src/test`, P0-09)*
+- [x] T023 [P] Encrypted secrets store (DataStore + Tink AEAD, Keystore master key):
   Gemini key, GitHub token — `android/app/src/main/kotlin/app/kalil/data/secrets/SecretStore.kt`
-- [ ] T024 [P] Settings/Profile DataStore wrapper + Hilt modules — `android/app/src/main/kotlin/app/kalil/di/`
+- [x] T024 [P] Settings/Profile DataStore wrapper + Hilt modules — `android/app/src/main/kotlin/app/kalil/di/`
 
 ✅ **Checkpoint P2**: `:core:test` green, Room compiles, migration harness runs in CI
 (Robolectric or instrumented-emulator job; if emulator is unavailable in CI, run the
@@ -126,28 +126,28 @@ migration test under Robolectric).
 
 *(Before US1 so every later feature is protected from day one.)*
 
-- [ ] T025 🧪 [US2] Backup serializer round-trip test: DB → JSON (contract v1, checksum)
+- [x] T025 🧪 [US2] Backup serializer round-trip test: DB → JSON (contract v1, checksum)
   → wipe → import → equal; corrupted checksum rejected —
   `android/app/src/test/kotlin/app/kalil/backup/BackupRoundTripTest.kt`
-- [ ] T026 🧪 [P] [US2] Merge tests in `:core` (`RecordMerger`: newer `updatedAt` wins,
+- [x] T026 🧪 [P] [US2] Merge tests in `:core` (`RecordMerger`: newer `updatedAt` wins,
   tombstone wins over older edit, unknown ids inserted) —
   `android/core/src/test/kotlin/app/kalil/core/backup/RecordMergerTest.kt`
-- [ ] T027 [P] [US2] Implement `RecordMerger` — `android/core/src/main/kotlin/app/kalil/core/backup/RecordMerger.kt`
-- [ ] T028 [US2] `BackupSerializer` + format converters registry (v1) per
+- [x] T027 [P] [US2] Implement `RecordMerger` — `android/core/src/main/kotlin/app/kalil/core/backup/RecordMerger.kt`
+- [x] T028 [US2] `BackupSerializer` + format converters registry (v1) per
   contracts/backup-format.md — `android/app/src/main/kotlin/app/kalil/backup/BackupSerializer.kt`
-- [ ] T029 [US2] `FolderBackupWriter` (SAF persisted URI, atomic tmp→verify→replace,
+- [x] T029 [US2] `FolderBackupWriter` (SAF persisted URI, atomic tmp→verify→replace,
   daily copies, prune to 14, optional photos dir) — `android/app/src/main/kotlin/app/kalil/backup/FolderBackupWriter.kt`
-- [ ] T030 [US2] `BackupWorker` (debounced 15 min after DB change via unique work +
+- [x] T030 [US2] `BackupWorker` (debounced 15 min after DB change via unique work +
   daily periodic) — `android/app/src/main/kotlin/app/kalil/work/BackupWorker.kt`
-- [ ] T031 [US2] Auto Backup rules: include DB + prefs, exclude secrets and photos
+- [x] T031 [US2] Auto Backup rules: include DB + prefs, exclude secrets and photos
   (`dataExtractionRules` + `fullBackupContent`) — `android/app/src/main/res/xml/`
-- [ ] T032 [US2] Restore-first onboarding: on empty DB show "Restore from folder" /
+- [x] T032 [US2] Restore-first onboarding: on empty DB show "Restore from folder" /
   "Restore from GitHub" (enabled in v0.2) / "Start fresh"; Replace vs Merge choice —
   `android/app/src/main/kotlin/app/kalil/ui/onboarding/RestoreScreen.kt`
-- [ ] T033 [US2] Manual Export/Import (share sheet / file picker) + Settings "Backups"
+- [x] T033 [US2] Manual Export/Import (share sheet / file picker) + Settings "Backups"
   section with last success time per layer and a red banner on Today when the folder
   layer is broken — `android/app/src/main/kotlin/app/kalil/ui/settings/BackupSettings.kt`
-- [ ] T034 [US2] Fixture `fixtures/backup-v1.json` committed + test that restores it —
+- [x] T034 [US2] Fixture `fixtures/backup-v1.json` committed + test that restores it —
   `android/app/src/test/resources/fixtures/backup-v1.json`
 
 ✅ **Checkpoint US2**: round-trip + fixture tests green; manual test plan written in
@@ -157,36 +157,36 @@ migration test under Robolectric).
 
 ## Phase 4 — US1: Log food fast and see my day (P1) → v0.1.0
 
-- [ ] T035 [US1] Onboarding profile screens (sex, birth year, height, weight, activity,
+- [x] T035 [US1] Onboarding profile screens (sex, birth year, height, weight, activity,
   goal, pace, optional manual target) → `TargetCalculator` — `android/app/src/main/kotlin/app/kalil/ui/onboarding/`
-- [ ] T036 [US1] Today screen: kcal eaten/remaining ring, protein bar, list of today's
+- [x] T036 [US1] Today screen: kcal eaten/remaining ring, protein bar, list of today's
   entries by meal slot, placeholders for water/steps/workout — `android/app/src/main/kotlin/app/kalil/ui/today/`
-- [ ] T037 [P] [US1] Add Food hub: Recents, Favorites, search library, buttons Photo /
+- [x] T037 [P] [US1] Add Food hub: Recents, Favorites, search library, buttons Photo /
   Barcode / Text / Manual — `android/app/src/main/kotlin/app/kalil/ui/add/AddFoodScreen.kt`
-- [ ] T038 [P] [US1] Manual entry + edit/delete entry (soft delete, undo snackbar) —
+- [x] T038 [P] [US1] Manual entry + edit/delete entry (soft delete, undo snackbar) —
   `android/app/src/main/kotlin/app/kalil/ui/add/ManualEntryScreen.kt`
-- [ ] T039 [US1] Library: save meal as favorite, re-log in ≤ 2 taps, use counts —
+- [x] T039 [US1] Library: save meal as favorite, re-log in ≤ 2 taps, use counts —
   `android/app/src/main/kotlin/app/kalil/food/LibraryRepository.kt`
-- [ ] T040 [P] [US1] Photo capture (system camera `TakePicture`) + compression to ≤ 300 KB,
+- [x] T040 [P] [US1] Photo capture (system camera `TakePicture`) + compression to ≤ 300 KB,
   1024 px long side, stored under `files/photos/yyyy/MM/` — `android/app/src/main/kotlin/app/kalil/food/PhotoStore.kt`
 - [ ] T041 🧪 [US1] Tests for Gemini response parsing + validation using recorded JSON
   fixtures (valid, malformed, notFood, absurd kcal) —
   `android/app/src/test/kotlin/app/kalil/ai/GeminiParsingTest.kt`
-- [ ] T042 [US1] `AiProvider` interface + `GeminiProvider` (REST via OkHttp, structured
+- [x] T042 [US1] `AiProvider` interface + `GeminiProvider` (REST via OkHttp, structured
   JSON output, model name from settings, prompt per contracts/ai-food-analysis.md incl.
   library hints) — `android/app/src/main/kotlin/app/kalil/ai/`
-- [ ] T043 [US1] `AiRateLimiter` (4/min, 60/day) in `:core` with tests —
+- [x] T043 [US1] `AiRateLimiter` (4/min, 60/day) in `:core` with tests —
   `android/core/src/main/kotlin/app/kalil/core/ai/AiRateLimiter.kt`
-- [ ] T044 [US1] Photo/Text analysis flow: PENDING entry → `AnalyzeWorker` (network
+- [x] T044 [US1] Photo/Text analysis flow: PENDING entry → `AnalyzeWorker` (network
   constraint, backoff on 429) → PROPOSED → review screen (items editable, hidden-fat
   question adds items) → CONFIRMED; corrections saved to library —
   `android/app/src/main/kotlin/app/kalil/ui/add/ReviewProposalScreen.kt`,
   `android/app/src/main/kotlin/app/kalil/work/AnalyzeWorker.kt`
-- [ ] T045 [P] [US1] Barcode: ML Kit scanner + Open Food Facts lookup + amount picker +
+- [x] T045 [P] [US1] Barcode: ML Kit scanner + Open Food Facts lookup + amount picker +
   manual add for unknown products — `android/app/src/main/kotlin/app/kalil/food/barcode/`
-- [ ] T046 [US1] Settings: Gemini API key entry (encrypted), model name, test-connection
+- [x] T046 [US1] Settings: Gemini API key entry (encrypted), model name, test-connection
   button, "AI off" toggle — `android/app/src/main/kotlin/app/kalil/ui/settings/AiSettings.kt`
-- [ ] T047 [US1] Compose UI tests: log favorite in ≤ 2 taps; offline photo stays pending
+- [x] T047 [US1] Compose UI tests: log favorite in ≤ 2 taps; offline photo stays pending
   and manual entry works — `android/app/src/androidTest/kotlin/app/kalil/ui/LoggingFlowTest.kt`
 
 ✅ **Checkpoint v0.1.0**: all tests green; set `version.properties` to `0.1.0`; update

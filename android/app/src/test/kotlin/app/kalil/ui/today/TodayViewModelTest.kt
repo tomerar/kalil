@@ -1,0 +1,140 @@
+package app.kalil.ui.today
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.habits.DefaultSchedule
+import app.kalil.core.model.FoodSource
+import app.kalil.core.model.ItemOrigin
+import app.kalil.core.model.MealSlot
+import app.kalil.core.target.ActivityLevel
+import app.kalil.core.target.Sex
+import app.kalil.core.today.NextAction
+import app.kalil.core.today.SlotState
+import app.kalil.data.TestDb
+import app.kalil.data.entity.FoodEntryEntity
+import app.kalil.data.entity.FoodItemEntity
+import app.kalil.data.entity.MealWindowEntity
+import app.kalil.data.entity.ProfileEntity
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.ProfileRepository
+import app.kalil.data.repo.WaterRepository
+import app.kalil.data.repo.WeightRepository
+import app.kalil.data.settings.SettingsStore
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+
+/** Clock: 2026-11-07 13:00 Bangkok (lunch window open). */
+@RunWith(AndroidJUnit4::class)
+class TodayViewModelTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val t = TestDb()
+
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun close() {
+        Dispatchers.resetMain()
+        t.close()
+    }
+
+    @Test
+    fun `today combines target, meals, protein, water and the next action`() = runTest {
+        val now = t.clock.millis()
+        ProfileRepository(t.db.profileDao(), t.dayClock).save(
+            ProfileEntity(
+                createdAt = now,
+                updatedAt = now,
+                sex = Sex.MALE,
+                birthYear = 1988,
+                heightCm = 178.0,
+                activityLevel = ActivityLevel.LIGHT,
+                goalWeightKg = 80.0,
+                paceKgPerWeek = 0.5,
+                proteinTargetG = 140,
+            ),
+        )
+        WeightRepository(t.db.weightEntryDao(), t.dayClock).logToday(92.0)
+        t.db.mealWindowDao().upsertAll(
+            DefaultSchedule.mealWindows.map {
+                MealWindowEntity(it.slot.name, now, now, null, it.slot.name, it.slot, it.startMin, it.endMin)
+            },
+        )
+        val food = FoodRepository(t.db, t.dayClock)
+        val s = t.dayClock.stamp()
+        val breakfast =
+            FoodEntryEntity(
+                "e1",
+                now,
+                now,
+                null,
+                now,
+                s.tzOffsetMin,
+                s.logicalDay,
+                MealSlot.BREAKFAST,
+                FoodSource.MANUAL,
+            )
+        food.save(
+            breakfast,
+            listOf(
+                FoodItemEntity(
+                    "i1",
+                    now,
+                    now,
+                    null,
+                    "e1",
+                    "Shakshuka",
+                    300.0,
+                    520.0,
+                    24.0,
+                    48.0,
+                    26.0,
+                    ItemOrigin.MANUAL,
+                ),
+            ),
+        )
+        val water = WaterRepository(t.db.waterEntryDao(), t.dayClock)
+        water.add(500)
+        val settings =
+            SettingsStore(
+                PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                    tmp.newFile("s.preferences_pb").also { it.delete() }
+                },
+            )
+
+        val vm =
+            TodayViewModel(
+                t.dayClock,
+                ProfileRepository(t.db.profileDao(), t.dayClock),
+                food,
+                water,
+                WeightRepository(t.db.weightEntryDao(), t.dayClock),
+                t.db.mealWindowDao(),
+                settings,
+                app.kalil.food.UndoEvents(),
+            )
+        val state = withContext(Dispatchers.Default) {
+            withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }
+        }
+
+        assertThat(state.day).isEqualTo("2026-11-07")
+        assertThat(state.energy.targetKcal).isEqualTo(1990) // TargetCalculator: 92 kg, 0.5 kg/week
+        assertThat(state.energy.remainingKcal).isEqualTo(1470)
+        assertThat(state.proteinG).isEqualTo(24)
+        assertThat(state.meals.first { it.slot == MealSlot.BREAKFAST }.state).isEqualTo(SlotState.LOGGED)
+        assertThat(state.meals.first { it.slot == MealSlot.LUNCH }.state).isEqualTo(SlotState.NOW)
+        assertThat(state.nextAction).isEqualTo(NextAction.SnapMeal(MealSlot.LUNCH))
+        assertThat(state.backupBroken).isTrue() // no folder chosen in this test
+    }
+}

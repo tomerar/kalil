@@ -1,0 +1,108 @@
+package app.kalil.ui
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.model.AiStatus
+import app.kalil.core.model.FoodSource
+import app.kalil.core.model.ItemOrigin
+import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.NewItem
+import app.kalil.food.LibraryRepository
+import app.kalil.ui.theme.KalilTheme
+import com.google.common.truth.Truth.assertThat
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import javax.inject.Inject
+
+/** T047 / SC-001 / US1 scenarios 4–5 against the real Hilt graph and database. */
+@OptIn(ExperimentalTestApi::class)
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+@Config(application = HiltTestApplication::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class LoggingFlowTest {
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val compose = createHiltComposeRule()
+
+    @Inject lateinit var food: FoodRepository
+
+    @Inject lateinit var library: LibraryRepository
+
+    @Inject lateinit var dayClock: DayClock
+
+    @Before fun inject() = hilt.inject()
+
+    private fun start() = compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
+
+    @Test
+    fun favoriteLogsInTwoTapsFromTheCaptureMenu() {
+        val favoriteId = runBlocking {
+            val e = food.get(
+                food.log(
+                    FoodSource.MANUAL,
+                    listOf(NewItem("Shakshuka", 300.0, 520.0, 24.0, 48.0, 26.0, ItemOrigin.MANUAL)),
+                ),
+            )!!
+            food.softDelete(e.entry.id)
+            library.saveAsFavorite(e, "Shakshuka + bread").id
+        }
+        start()
+        // Open the capture menu (long-press) — then: tap 1 "Favorite", tap 2 the meal.
+        compose.onNodeWithContentDescription("Snap a meal").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Favorite").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Shakshuka + bread"), timeoutMillis = 10_000)
+        // Shown under Favorites and Recent; tap the Favorites one.
+        compose.onAllNodesWithText("Shakshuka + bread")[0].performClick()
+
+        compose.waitUntilAtLeastOneExists(hasText("Logged"), timeoutMillis = 10_000)
+        val logged = runBlocking { food.observeDay(dayClock.today()).first() }
+        assertThat(logged.single().items.single().libraryFoodId).isEqualTo(favoriteId)
+    }
+
+    @Test
+    fun offlinePhotoStaysPendingAndManualEntryConfirmsIt() {
+        val id = runBlocking { food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING) }
+        start()
+        compose.waitUntilAtLeastOneExists(hasText("Waiting for analysis"), timeoutMillis = 10_000)
+        // A pending photo does not count toward the day (Constitution II).
+        assertThat(runBlocking { food.get(id)!!.counts }).isFalse()
+        compose.onNodeWithText("Waiting for analysis").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Enter manually"), timeoutMillis = 10_000)
+        compose.onNodeWithText("Enter manually").performClick()
+
+        compose.waitUntilAtLeastOneExists(hasText("Edit entry"), timeoutMillis = 10_000)
+        // Item fields in order: food, calories, amount, protein, carbs, fat.
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].performTextReplacement("Omelette")
+        fields[1].performTextReplacement("310")
+        compose.onNodeWithText("Save").performClick()
+
+        // Back on Today once the save finished (Room works off the main thread).
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Snap a meal"), timeoutMillis = 30_000)
+        val saved = runBlocking { food.get(id)!! }
+        assertThat(saved.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
+        assertThat(saved.counts).isTrue()
+        assertThat(saved.kcal).isEqualTo(310.0)
+    }
+}

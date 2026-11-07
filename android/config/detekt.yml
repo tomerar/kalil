@@ -1,0 +1,43 @@
+# Kalil detekt config — builds upon detekt defaults (T097).
+naming:
+  # Compose files pair a small UI model with its composable (e.g. EntryBadge + EntryRow).
+  MatchingDeclarationName:
+    active: false
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+complexity:
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 10 # Hilt-injected constructors
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**']
+  TooManyFunctions:
+    ignorePrivate: true
+    thresholdInClasses: 16
+    ignoreAnnotated: ['Database', 'Dao']
+    thresholdInFiles: 20
+style:
+  MagicNumber:
+    ignoreAnnotated: ['Composable', 'Preview', 'KalilPreviews']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+    ignoreEnums: true
+    excludes: ['**/test/**', '**/ui/theme/**', '**/*.kts']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview', 'KalilPreviews']
+  ReturnCount:
+    max: 4
+  WildcardImport:
+    active: true
+performance:
+  # Only used for one-off vararg platform APIs (Room invalidation tables); no hot paths.
+  SpreadOperator:
+    active: false

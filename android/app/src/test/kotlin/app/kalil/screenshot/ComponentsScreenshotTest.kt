@@ -1,0 +1,146 @@
+package app.kalil.screenshot
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.ui.components.CaptureAction
+import app.kalil.ui.components.CaptureFab
+import app.kalil.ui.components.ClaudeCard
+import app.kalil.ui.components.ClaudeCardBody
+import app.kalil.ui.components.DiffRow
+import app.kalil.ui.components.EmptyState
+import app.kalil.ui.components.EntryBadge
+import app.kalil.ui.components.EntryRow
+import app.kalil.ui.components.FastingTimer
+import app.kalil.ui.components.KalilRing
+import app.kalil.ui.components.MealSlotSection
+import app.kalil.ui.components.MealSlotState
+import app.kalil.ui.components.MetricTile
+import app.kalil.ui.components.NextActionCard
+import app.kalil.ui.components.ProgressRow
+import app.kalil.ui.components.ProposalCard
+import app.kalil.ui.components.StreakChip
+import app.kalil.ui.components.TripleRings
+import app.kalil.ui.theme.KalilTheme
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Component library galleries (T099) across the full matrix. Sample texts are English test
+ * data on purpose: the matrix checks layout/RTL/scale; translated labels come from resources.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class ComponentsScreenshotTest {
+    @Test
+    fun ringsAndTiles() = captureMatrix("components_rings") {
+        Gallery {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TripleRings(0.66f, 0.5f, 0.2f)
+                StreakChip(12, freezeAvailable = true)
+            }
+            KalilRing(0.58f, "820", "kcal", "1,130 / 1,950", "820 kcal left")
+            KalilRing(1.08f, "+150", "kcal", "2,100 / 1,950", "150 over", size = 140.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetricTile(
+                    Icons.Rounded.WaterDrop,
+                    "Water",
+                    "1,250 ml",
+                    KalilTheme.data.water,
+                    goal = "2,500 ml",
+                    actionLabel = "+250",
+                    onAction = {},
+                )
+                MetricTile(Icons.Rounded.MonitorWeight, "Weight", "92.4 kg", KalilTheme.data.weightTrend, onClick = {})
+            }
+        }
+    }
+
+    @Test
+    fun cards() = captureMatrix("components_cards") {
+        Gallery {
+            NextActionCard("Snap your lunch — window closes at 14:00", "Snap", {})
+            MealSlotSection("Lunch", "12:30–14:00", 640, MealSlotState.LOGGED) {
+                EntryRow("Shakshuka + 2 slices bread", 520, 24, 48, 26, badge = EntryBadge.AI, onDelete = {})
+                EntryRow("Coffee with milk", 120, 6, 10, 6, badge = EntryBadge.PENDING)
+            }
+            MealSlotSection("Snack", "16:30–17:30", null, MealSlotState.MISSED)
+            MealSlotSection("Dinner", "19:00–20:30", null, MealSlotState.UPCOMING)
+            ProposalCard(
+                "Lunch correction",
+                listOf(
+                    DiffRow("Lunch", "640", "760"),
+                ),
+                "Rice looks fried — added ~1 tbsp oil.",
+                {
+                },
+                {},
+                {},
+            )
+        }
+    }
+
+    @Test
+    fun claudeAndFasting() = captureMatrix("components_claude") {
+        Gallery {
+            ClaudeCard(
+                "Daily summary",
+                "Great protein day. Tomorrow: water before lunch.",
+                "23:00",
+                card = ClaudeCardBody.Progress(listOf(ProgressRow("Calories", 1820f, 1950f, "1,820 / 1,950"))),
+                quickReplies = listOf("Thanks"),
+            )
+            ClaudeCard(
+                "Plan",
+                "Two small steps.",
+                "14:02",
+                card = ClaudeCardBody.Checklist(listOf("Glass of water" to true, "10 squats" to false)),
+            )
+            FastingTimer(0.83f, "Fasting", "13:20", "16:00", "20:00", "12:00", size = 180.dp) {
+                Button(onClick = {}) { Text("End fast") }
+            }
+        }
+    }
+
+    @Test
+    fun captureFabExpanded() = captureMatrix("components_fab") {
+        Column(Modifier.padding(16.dp)) {
+            EmptyState("Your day starts here", "Snap your first meal.", Modifier.weight(1f))
+            CaptureFab(
+                expanded = true,
+                onExpandedChange = {},
+                onCamera = {},
+                actions = listOf(
+                    CaptureAction(Icons.Rounded.Star, "Favorite") {
+                    },
+                    CaptureAction(Icons.Rounded.WaterDrop, "Water") {},
+                ),
+                modifier = Modifier.align(androidx.compose.ui.Alignment.End),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Gallery(content: @Composable () -> Unit) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) { content() }
+}

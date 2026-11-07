@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kalil</string>
+
+    <!-- Navigation (ux-flows §1) -->
+    <string name="nav_today">Today</string>
+    <string name="nav_diary">Diary</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_claude">Claude</string>
+    <string name="settings_title">Settings</string>
+    <string name="cd_open_settings">Open settings</string>
+    <string name="cd_back">Back</string>
+    <string name="coming_soon">Coming in a next version.</string>
+
+    <!-- Settings › Language -->
+    <string name="settings_language">Language</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_hebrew" translatable="false">עברית</string>
+
+    <!-- Units (copy-guidelines: units are resources) -->
+    <string name="unit_kcal">kcal</string>
+    <string name="unit_g">g</string>
+    <string name="unit_ml">ml</string>
+    <string name="unit_kg">kg</string>
+
+    <!-- Components (design-system §8) -->
+    <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
+    <string name="ring_log">Log</string>
+    <string name="ring_water">Water</string>
+    <string name="ring_move">Move</string>
+    <string name="metric_of_goal">of %1$s</string>
+    <plurals name="streak_days">
+        <item quantity="one">%1$d-day streak</item>
+        <item quantity="other">%1$d-day streak</item>
+    </plurals>
+    <!-- Accessibility sentence parts (translators may reorder) -->
+    <string name="a11y_pair">%1$s, %2$s</string>
+    <string name="a11y_label_value">%1$s: %2$s</string>
+    <string name="streak_freeze_cd">Streak freeze available</string>
+    <string name="meal_not_logged">Not logged — snap or add</string>
+    <string name="meal_later">Later today</string>
+    <string name="action_snap">Snap</string>
+    <string name="action_add">Add</string>
+    <string name="badge_ai">AI</string>
+    <string name="badge_claude">Claude</string>
+    <string name="badge_pending">Waiting for analysis</string>
+    <string name="macros_short">P %1$s · C %2$s · F %3$s</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_accept">Accept</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="proposal_from_to">%1$s → %2$s</string>
+    <string name="feedback_up">Helpful</string>
+    <string name="feedback_down">Not helpful</string>
+    <string name="fasting_elapsed_of">%1$s of %2$s</string>
+    <string name="fasting_started">Started %1$s</string>
+    <string name="fasting_ends">Ends %1$s</string>
+    <string name="capture_camera">Snap a meal</string>
+    <string name="capture_open_menu">More ways to log</string>
+    <string name="capture_close_menu">Close</string>
+    <string name="capture_favorite">Favorite</string>
+    <string name="capture_barcode">Barcode</string>
+    <string name="capture_text">Describe it</string>
+    <string name="capture_water">Water</string>
+    <string name="capture_weight">Weight</string>
+    <string name="capture_workout">Workout</string>
+    <string name="checklist_done">Done</string>
+    <string name="checklist_open">Not yet</string>
+
+    <!-- Onboarding: restore first (ux-flows §9) -->
+    <string name="onb_welcome_title">Welcome to Kalil</string>
+    <string name="onb_welcome_body">Had Kalil before? Bring your history back first — nothing is lost.</string>
+    <string name="onb_restore_folder">Restore from backup folder</string>
+    <string name="onb_restore_github_soon">Restore from GitHub (coming in v0.2)</string>
+    <string name="onb_start_fresh">Start fresh</string>
+    <string name="onb_scanning">Looking for your backup…</string>
+    <string name="onb_restoring">Restoring your data…</string>
+    <string name="onb_found_title">Backup found</string>
+    <string name="onb_found_from">Saved %1$s</string>
+    <string name="onb_used_fallback">The newest file was damaged, so this is the latest good daily copy.</string>
+    <string name="onb_local_data_choice">This phone already has Kalil data. How should we combine them?</string>
+    <string name="onb_merge">Merge (keep the newest of each)</string>
+    <string name="onb_replace">Replace with the backup</string>
+    <string name="onb_restore_now">Restore</string>
+    <string name="onb_not_found">No Kalil backup in that folder. Pick another folder or start fresh.</string>
+    <string name="onb_folder_title">Choose a backup folder</string>
+    <string name="onb_folder_body">Kalil saves a copy of everything here, so your data survives reinstalls. Documents/Kalil works well.</string>
+    <string name="onb_folder_pick">Choose folder</string>
+    <string name="onb_folder_change">Change folder</string>
+    <string name="onb_folder_chosen">Backup folder set</string>
+    <string name="action_continue">Continue</string>
+    <string name="list_separator">" · "</string>
+    <plurals name="count_meals">
+        <item quantity="one">%1$s meal</item>
+        <item quantity="other">%1$s meals</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <plurals name="count_weighins">
+        <item quantity="one">%1$s weigh-in</item>
+        <item quantity="other">%1$s weigh-ins</item>
+    </plurals>
+
+    <!-- Settings › Backups (T033) -->
+    <string name="settings_backups">Backups</string>
+    <string name="backup_layer_folder">Backup folder</string>
+    <string name="backup_layer_auto">Android backup (Google)</string>
+    <string name="backup_layer_github">GitHub data repo</string>
+    <string name="backup_folder_missing">No backup folder chosen</string>
+    <string name="backup_last_success">%1$s · last backup %2$s</string>
+    <string name="backup_never">%1$s · no backup yet</string>
+    <string name="backup_auto_status">Managed by Android, about once a day on Wi-Fi while charging</string>
+    <string name="backup_github_soon">Coming in v0.2 (Claude sync)</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_export">Export everything</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_import_title">Import this backup?</string>
+    <plurals name="backup_import_body">
+        <item quantity="one">Saved %1$s with %2$s record.</item>
+        <item quantity="other">Saved %1$s with %2$s records.</item>
+    </plurals>
+    <string name="backup_msg_done">Backed up</string>
+    <string name="backup_msg_failed">Backup failed — check the folder</string>
+    <string name="backup_msg_exported">Export saved</string>
+    <string name="backup_msg_export_failed">Couldn\'t save the export</string>
+    <string name="backup_msg_imported">Import complete</string>
+    <string name="backup_msg_import_failed">That file isn\'t a valid Kalil backup — nothing was changed</string>
+    <string name="backup_banner">Backups aren\'t working right now</string>
+    <string name="action_fix">Fix</string>
+
+    <!-- Onboarding setup (T035) -->
+    <string name="setup_profile_title">About you</string>
+    <string name="setup_profile_body">Used only to estimate your energy needs. Stays on your phone.</string>
+    <string name="sex_male">Male</string>
+    <string name="sex_female">Female</string>
+    <string name="setup_birth_year">Birth year</string>
+    <string name="setup_height">Height</string>
+    <string name="setup_weight">Weight today</string>
+    <string name="unit_cm">cm</string>
+    <string name="setup_activity">Daily activity (besides workouts)</string>
+    <string name="activity_sedentary">Mostly sitting</string>
+    <string name="activity_sedentary_hint">Desk work, little walking</string>
+    <string name="activity_light">Lightly active</string>
+    <string name="activity_light_hint">Some walking, on your feet part of the day</string>
+    <string name="activity_moderate">Active</string>
+    <string name="activity_moderate_hint">On your feet most of the day</string>
+    <string name="activity_active">Very active</string>
+    <string name="activity_active_hint">Physical work or lots of movement</string>
+    <string name="setup_goal_title">Your goal</string>
+    <string name="setup_goal_body">A steady pace keeps the weight off. Kalil never plans more than 1 percent of your weight per week.</string>
+    <string name="setup_goal_weight">Goal weight</string>
+    <string name="setup_pace">Pace: %1$s kg per week</string>
+    <string name="setup_pace_cap">Up to %1$s kg/week (1%% of your weight)</string>
+    <plurals name="setup_projection">
+        <item quantity="one">About %1$d week — around %2$s</item>
+        <item quantity="other">About %1$d weeks — around %2$s</item>
+    </plurals>
+    <string name="setup_target_label">Your daily target</string>
+    <string name="target_reason_pace">Estimated use %1$s kcal minus %2$s for your chosen pace</string>
+    <string name="target_reason_one_percent">Estimated use %1$s kcal minus %2$s (capped at 1%% of your weight per week)</string>
+    <string name="target_reason_max_deficit">Estimated use %1$s kcal minus %2$s (the safe maximum)</string>
+    <string name="target_reason_floor">Kept at the safe minimum (estimated use %1$s kcal)</string>
+    <string name="target_reason_manual">Your own target (estimated use %1$s kcal)</string>
+    <string name="target_reason_none">Matches your estimated use of %1$s kcal</string>
+    <string name="setup_manual_target">Use my own target (e.g. from a dietitian)</string>
+    <string name="setup_manual_value">Daily target</string>
+    <string name="setup_finish">Start using Kalil</string>
+    <string name="error_required">Required</string>
+    <string name="error_out_of_range">Please check this number</string>
+
+    <!-- Backup safety (US2 review) -->
+    <string name="onb_newer_format">This backup was made by a newer Kalil. Update the app first — the backup stays untouched.</string>
+    <string name="onb_fail_unreadable">Kalil can\'t read that folder. Choose it again, or another folder.</string>
+    <string name="onb_fail_damaged">That backup is damaged. Your files are unchanged — try another folder.</string>
+    <string name="onb_fail_database">Couldn\'t restore — nothing was changed. Try again or use another backup.</string>
+    <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Go back to restore it — or continue: it will be kept as a separate copy.</string>
+    <string name="backup_error_folder_unavailable">Last backup failed: the folder is not available</string>
+    <string name="backup_error_newer_format">Last backup skipped: the folder has a backup from a newer Kalil</string>
+    <string name="backup_error_verify_failed">Last backup failed: the file couldn\'t be verified</string>
+    <string name="backup_choose_folder">Choose folder</string>
+    <string name="backup_change_folder">Change folder</string>
+    <string name="backup_restore_folder">Restore from folder</string>
+    <string name="backup_restore_none">No Kalil backup in that folder</string>
+    <string name="backup_merge_hint">Merge keeps the newest version of each record.</string>
+    <string name="backup_replace_hint">Replace swaps all data for the backup. Your current data is saved first as a safety copy.</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Today (T036) -->
+    <string name="today_left_caption">left today</string>
+    <string name="today_over_caption">over target — tomorrow we keep going</string>
+    <string name="today_consumed_of">%1$s kcal</string>
+    <string name="today_ring_cd">%1$s kilocalories left of %2$s</string>
+    <string name="today_ring_cd_over">%1$s kilocalories over the target of %2$s</string>
+    <string name="today_protein">Protein %1$s g</string>
+    <string name="next_snap_first">📷 Snap your first meal of the day</string>
+    <string name="next_snap_meal">📷 %1$s — snap it now</string>
+    <string name="next_log_missed">%1$s isn\'t logged yet — add it when you can</string>
+    <string name="water_add_250">+250</string>
+    <string name="tile_steps">Steps</string>
+    <string name="slot_breakfast">Breakfast</string>
+    <string name="slot_lunch">Lunch</string>
+    <string name="slot_dinner">Dinner</string>
+    <string name="slot_snack">Snack</string>
+    <string name="slot_other">Other</string>
+
+    <!-- Add food / manual entry (T037–T038) -->
+    <string name="add_food_title">Add food</string>
+    <string name="add_food_search">Search your foods</string>
+    <string name="add_food_favorites">Favorites</string>
+    <string name="add_food_recents">Recent</string>
+    <string name="add_food_results">Results</string>
+    <string name="add_food_no_favorites">Save a meal as a favorite and it logs here in one tap.</string>
+    <string name="add_food_no_results">Nothing yet — add it manually and it will appear next time.</string>
+    <string name="method_photo">Photo</string>
+    <string name="method_manual">Manual</string>
+    <string name="slot_auto">Auto</string>
+    <string name="manual_title">Add manually</string>
+    <string name="edit_entry_title">Edit entry</string>
+    <string name="manual_name">Food</string>
+    <string name="manual_kcal">Calories</string>
+    <string name="manual_grams">Amount</string>
+    <string name="manual_protein">Protein</string>
+    <string name="manual_carbs">Carbs</string>
+    <string name="manual_fat">Fat</string>
+    <string name="manual_add_item">+ Add another item</string>
+    <string name="manual_remove_item">Remove item</string>
+    <string name="manual_save_favorite">Save as a favorite</string>
+    <string name="action_save">Save</string>
+    <string name="action_undo">Undo</string>
+    <string name="snack_logged">Logged</string>
+    <string name="snack_deleted">Entry deleted</string>
+    <string name="weight_dialog_title">Weight today</string>
+
+    <!-- Review (T044) -->
+    <string name="review_title">Check your meal</string>
+    <string name="review_confirm">Confirm · %1$s kcal</string>
+    <string name="review_manual">Enter manually</string>
+    <string name="review_photo_cd">Meal photo</string>
+    <string name="review_waiting">Analyzing…</string>
+    <string name="review_waiting_hint">No connection or AI key? It stays saved and is analyzed later — or enter it manually now.</string>
+    <string name="review_failed">Couldn\'t identify food here. Enter it manually — the photo stays with the entry.</string>
+    <string name="review_hidden_fat">Cooked with oil or butter, or has sauce?</string>
+    <string name="fat_none">None</string>
+    <string name="fat_tsp">1 tsp</string>
+    <string name="fat_tbsp">1 tbsp</string>
+    <string name="fat_two_tbsp">2 tbsp</string>
+    <string name="review_oil_item">Oil (estimate)</string>
+    <string name="review_low_confidence">Not sure about this one — check the amount</string>
+    <string name="review_less">Less</string>
+    <string name="review_more">More</string>
+    <string name="text_hint">What did you eat? e.g. 2 eggs and a slice of bread</string>
+    <string name="text_analyze">Analyze</string>
+
+    <!-- Settings › AI (T046) -->
+    <string name="settings_ai">AI (photo and text analysis)</string>
+    <string name="ai_enabled">Use AI to analyze meals</string>
+    <string name="ai_key_set">Gemini key saved (encrypted on this phone)</string>
+    <string name="ai_key_missing">No Gemini key yet — get a free one in Google AI Studio</string>
+    <string name="ai_key_label">Gemini API key</string>
+    <string name="ai_model_label">Model</string>
+    <string name="ai_test">Test connection</string>
+    <string name="ai_remove_key">Remove key</string>
+    <string name="ai_test_running">Testing…</string>
+    <string name="ai_test_ok">Works — photos will be analyzed</string>
+    <string name="ai_test_bad_key">The key or model was rejected — check them</string>
+    <string name="ai_test_offline">No connection or quota reached — try again later</string>
+    <string name="ai_test_off">AI is turned off</string>
+    <string name="ai_privacy">Meal photos and descriptions are sent to Google Gemini for analysis. The key is never backed up.</string>
+
+    <!-- Barcode (T045) -->
+    <string name="barcode_scanning">Reading the barcode…</string>
+    <string name="barcode_none">No barcode found in the photo. Try again closer, with good light.</string>
+    <string name="barcode_scan_again">Scan again</string>
+    <string name="barcode_offline">No connection to look the product up. Retry, or enter it below.</string>
+    <string name="barcode_unknown">Product %1$s isn\'t known yet — add it once and Kalil will remember it.</string>
+    <string name="barcode_per_100">Per 100 g (from the package)</string>
+    <string name="barcode_found_per_100">%1$s kcal per 100 g</string>
+    <string name="barcode_amount">How much did you eat?</string>
+    <string name="barcode_serving">1 serving (%1$d g)</string>
+    <string name="barcode_100g">100 g</string>
+    <string name="barcode_log">Log it</string>
+    <string name="action_retry">Retry</string>
+</resources>

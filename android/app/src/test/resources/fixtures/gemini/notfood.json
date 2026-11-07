@@ -1,0 +1,19 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "{\"items\": [], \"hiddenFatLikely\": false, \"notFood\": true, \"notes\": \"A cat\"}"
+     }
+    ]
+   },
+   "finishReason": "STOP"
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 812,
+  "candidatesTokenCount": 120
+ }
+}

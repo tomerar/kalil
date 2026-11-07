@@ -1,0 +1,165 @@
+package app.kalil.data.repo
+
+import androidx.room.withTransaction
+import app.kalil.core.habits.MealTiming
+import app.kalil.core.habits.WindowSpec
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.model.AiStatus
+import app.kalil.core.model.FoodSource
+import app.kalil.core.model.ItemOrigin
+import app.kalil.core.model.MealSlot
+import app.kalil.data.KalilDatabase
+import app.kalil.data.entity.FoodEntryEntity
+import app.kalil.data.entity.FoodItemEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** An item to log (no ids yet). */
+data class NewItem(
+    val name: String,
+    val grams: Double?,
+    val kcal: Double,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+    val origin: ItemOrigin,
+    val aiConfidence: Double? = null,
+    val libraryFoodId: String? = null,
+) {
+    fun toEntity(entryId: String, now: Long) = FoodItemEntity(
+        DayClock.newId(),
+        now,
+        now,
+        null,
+        entryId,
+        name,
+        grams,
+        kcal,
+        proteinG,
+        carbsG,
+        fatG,
+        origin,
+        aiConfidence,
+        libraryFoodId,
+    )
+}
+
+data class EntryWithItems(val entry: FoodEntryEntity, val items: List<FoodItemEntity>) {
+    /** Only confirmed (or non-AI) entries count toward the day (Constitution II). */
+    val counts: Boolean get() = entry.aiStatus == AiStatus.NONE || entry.aiStatus == AiStatus.CONFIRMED
+
+    val kcal: Double get() = items.sumOf { it.kcal }
+    val proteinG: Double get() = items.sumOf { it.proteinG }
+    val carbsG: Double get() = items.sumOf { it.carbsG }
+    val fatG: Double get() = items.sumOf { it.fatG }
+}
+
+/** Food entries + items. Every write stamps updatedAt; deletes are soft (FR-008, Constitution I). */
+@Singleton
+class FoodRepository
+    @Inject
+    constructor(
+        private val db: KalilDatabase,
+        private val clock: DayClock,
+    ) {
+        private val entries = db.foodEntryDao()
+        private val items = db.foodItemDao()
+
+        fun observeDay(day: String): Flow<List<EntryWithItems>> =
+            combine(entries.observeDay(day), items.observeDay(day)) { e, i ->
+                val byEntry = i.groupBy { it.entryId }
+                e.map { EntryWithItems(it, byEntry[it.id].orEmpty()) }
+            }
+
+        /**
+         * Logs a new entry now. Slot = the given one, or the current meal window (MealTiming);
+         * outside every window the entry is marked off-schedule (FR-030). Returns the entry id.
+         */
+        suspend fun log(
+            source: FoodSource,
+            items: List<NewItem>,
+            slot: MealSlot? = null,
+            photoPath: String? = null,
+            aiStatus: AiStatus = AiStatus.NONE,
+        ): String {
+            val s = clock.stamp()
+            val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
+                .map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
+            val timing = MealTiming.classify(windows, LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin))
+            val entry = FoodEntryEntity(
+                id = DayClock.newId(),
+                createdAt = s.epochMillis,
+                updatedAt = s.epochMillis,
+                loggedAt = s.epochMillis,
+                tzOffsetMin = s.tzOffsetMin,
+                logicalDay = s.logicalDay,
+                mealSlot = slot ?: timing.slot,
+                source = source,
+                photoPath = photoPath,
+                aiStatus = aiStatus,
+                offSchedule = timing.offSchedule,
+            )
+            save(entry, items.map { it.toEntity(entry.id, s.epochMillis) })
+            return entry.id
+        }
+
+        fun observe(entryId: String): Flow<EntryWithItems?> =
+            combine(entries.observe(entryId), items.observeForEntry(entryId)) { e, i ->
+                e?.let { EntryWithItems(it, i) }
+            }
+
+        /** Runs [block] in one database transaction (read-check-write without races). */
+        suspend fun <R> transaction(block: suspend () -> R): R = db.withTransaction { block() }
+
+        /** Entries still waiting for AI analysis (re-enqueued when a key is added). */
+        suspend fun pending(): List<EntryWithItems> = entries.pending().mapNotNull { get(it.id) }
+
+        suspend fun get(entryId: String): EntryWithItems? {
+            val entry = entries.get(entryId) ?: return null
+            return EntryWithItems(entry, items.forEntry(entryId))
+        }
+
+        /** Inserts or replaces an entry and its live items atomically; removed items become tombstones. */
+        suspend fun save(entry: FoodEntryEntity, newItems: List<FoodItemEntity>) {
+            val now = clock.nowMillis()
+            db.withTransaction {
+                val keep = newItems.map { it.id }.toSet()
+                items.forEntry(entry.id).filter { it.id !in keep }.forEach {
+                    items.upsert(it.copy(deletedAt = now, updatedAt = now))
+                }
+                entries.upsert(entry.copy(updatedAt = now))
+                items.upsertAll(newItems.map { it.copy(entryId = entry.id, updatedAt = now) })
+            }
+        }
+
+        /** Soft delete (recoverable for 30 days). Returns false when the entry does not exist. */
+        suspend fun softDelete(entryId: String): Boolean = setDeleted(entryId, deleted = true)
+
+        /** Undo of [softDelete] (snackbar). */
+        suspend fun restore(entryId: String): Boolean = setDeleted(entryId, deleted = false)
+
+        private suspend fun setDeleted(entryId: String, deleted: Boolean): Boolean {
+            val now = clock.nowMillis()
+            return db.withTransaction {
+                val entry = entries.get(entryId) ?: return@withTransaction false
+                // Idempotent: deleting twice must not move deletedAt (undo would lose the items).
+                if ((entry.deletedAt != null) == deleted) return@withTransaction true
+                val stamp = if (deleted) now else null
+                entries.upsert(entry.copy(deletedAt = stamp, updatedAt = now))
+                val all = items.all().filter { it.entryId == entryId }
+                // On restore, revive only items deleted together with the entry (not ones removed earlier by an edit).
+                val target = if (deleted) {
+                    all.filter { it.deletedAt == null }
+                } else {
+                    all.filter {
+                        it.deletedAt ==
+                            entry.deletedAt
+                    }
+                }
+                items.upsertAll(target.map { it.copy(deletedAt = stamp, updatedAt = now) })
+                true
+            }
+        }
+    }

@@ -40,10 +40,25 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
     "checkIns": [ ],
     "dayStatuses": [ ],
     "weeklySummaries": [ ],
-    "coachNotes": [ ]
+    "coachNotes": [ ],
+    "microExercises": [ ],
+    "microWorkoutLogs": [ ],
+    "fastingConfig": { },
+    "fastLogs": [ ],
+    "claudeMessages": [ ],
+    "settings": { }
   }
 }
 ```
+
+- `settings` (optional): non-secret app preferences (AI on/off, model name, theme, true
+  black, photos in folder backup). Secrets are never included.
+- The last five table keys were added as **optional** in v1 by the builder (ops/questions.md
+  P0-04); a reader treats every missing array as empty and a missing object as absent.
+- `checksum` = lowercase hex SHA-256 of the **canonical** JSON of `data`: compact, object
+  keys sorted recursively, UTF-8. Pretty-printing or key order never breaks verification.
+- Reader ignores unknown keys inside `data` (forward tolerance); a `formatVersion` newer
+  than the app is refused with "update the app".
 
 Each record = the table columns from `data-model.md`, camelCase, including tombstones
 (`deletedAt`) so deletes propagate on merge.
@@ -53,6 +68,15 @@ Each record = the table columns from `data-model.md`, camelCase, including tombs
 2. Re-read and verify checksum.
 3. Rename over `kalil-latest.json` (or delete+rename where SAF lacks atomic rename).
 4. Once per logical day also copy to `daily/`; prune > 14.
+
+## Folder safety rules (builder, after US2 review)
+- A backup written by a **newer** app (`formatVersion` > supported) is never overwritten; the
+  app says "update Kalil".
+- The first write into a folder this install has not written to before copies any existing
+  backup to `kalil-previous-<yyyyMMdd-HHmmss>.json` (never pruned).
+- Before a **Replace** restore over existing data, the current data is saved to
+  `files/restore-safety/kalil-before-restore-<stamp>.json` (newest 5 kept).
+- Restore skips items whose meal entry is missing (reported), instead of failing.
 
 ## Restore procedure
 1. Validate envelope, `app == "kalil"`, checksum.

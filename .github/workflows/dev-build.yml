@@ -1,0 +1,96 @@
+# Dev pre-release on every push to main (T008).
+# Signed with the ONE permanent release key from repo secrets. If the secrets are not
+# configured yet, NO pre-release is published (a differently-signed APK would later force
+# an uninstall = data loss, Constitution I); a debug APK is uploaded as an artifact instead.
+name: dev-build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: dev-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    # Only main may publish dev pre-releases (workflow_dispatch could target another branch).
+    if: github.ref == 'refs/heads/main'
+    env:
+      KALIL_CHANNEL: dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check signing secrets and whether this version is already tagged
+        id: signing
+        env:
+          KALIL_KEYSTORE_B64: ${{ secrets.KALIL_KEYSTORE_B64 }}
+          KALIL_KEYSTORE_PASSWORD: ${{ secrets.KALIL_KEYSTORE_PASSWORD }}
+          KALIL_KEY_ALIAS: ${{ secrets.KALIL_KEY_ALIAS }}
+          KALIL_KEY_PASSWORD: ${{ secrets.KALIL_KEY_PASSWORD }}
+        run: |
+          VERSION=$(grep -E '^(MAJOR|MINOR|PATCH)=' version.properties | cut -d= -f2 | paste -sd.)
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
+            echo "KALIL_VERSION_RELEASED=true" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$KALIL_KEYSTORE_B64" ] && [ -n "$KALIL_KEYSTORE_PASSWORD" ] && [ -n "$KALIL_KEY_ALIAS" ] && [ -n "$KALIL_KEY_PASSWORD" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing secrets missing — no dev pre-release published. Run ops/create-signing-key.sh (owner)."
+          fi
+      - name: Test
+        run: ./gradlew --console=plain :core:test :app:testDebugUnitTest
+      - name: Build signed release APK
+        if: steps.signing.outputs.ok == 'true'
+        env:
+          KALIL_KEYSTORE_B64: ${{ secrets.KALIL_KEYSTORE_B64 }}
+          KALIL_KEYSTORE_PASSWORD: ${{ secrets.KALIL_KEYSTORE_PASSWORD }}
+          KALIL_KEY_ALIAS: ${{ secrets.KALIL_KEY_ALIAS }}
+          KALIL_KEY_PASSWORD: ${{ secrets.KALIL_KEY_PASSWORD }}
+        run: ./gradlew --console=plain :app:assembleRelease
+      - name: Publish pre-release dev-${{ github.run_number }}
+        if: steps.signing.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -E '^(MAJOR|MINOR|PATCH)=' version.properties | cut -d= -f2 | paste -sd.)
+          if [ "${KALIL_VERSION_RELEASED:-}" = "true" ]; then
+            VERSION=$(echo "$VERSION" | awk -F. '{print $1"."$2"."$3+1}')
+          fi
+          NAME="kalil-${VERSION}-dev.${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$NAME"
+          gh release create "dev-${GITHUB_RUN_NUMBER}" "$NAME" \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Kalil ${VERSION}-dev.${GITHUB_RUN_NUMBER}" \
+            --notes "Automatic dev build from main @ ${GITHUB_SHA::7}. Install over the existing app — never uninstall first."
+          # Keep only the newest 10 dev pre-releases (their tags are removed with them).
+          gh release list --limit 100 --json tagName,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease and (.tagName | startswith("dev-")))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' \
+            | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
+      - name: Build debug APK (no signing secrets)
+        if: steps.signing.outputs.ok != 'true'
+        run: ./gradlew --console=plain :app:assembleDebug
+      - name: Upload debug APK artifact
+        if: steps.signing.outputs.ok != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: kalil-debug-apk-${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30

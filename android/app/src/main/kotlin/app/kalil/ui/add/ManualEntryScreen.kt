@@ -1,0 +1,221 @@
+package app.kalil.ui.add
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kalil.R
+import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.theme.CardShape
+import app.kalil.ui.theme.KalilTheme
+
+@Composable
+fun ManualEntryRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: ManualEntryViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.done) { if (state.done) onDone() }
+    ManualEntryScreen(
+        state = state,
+        onBack = onBack,
+        onItem = viewModel::onItem,
+        onAddItem = viewModel::addItem,
+        onRemoveItem = viewModel::removeItem,
+        onSlot = viewModel::onSlot,
+        onFavorite = viewModel::onFavorite,
+        onSave = viewModel::save,
+        onDelete = viewModel::delete,
+    )
+}
+
+/** Manual entry and edit (T038). Save stays visible at the bottom. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManualEntryScreen(
+    state: ManualEntryUiState,
+    onBack: () -> Unit,
+    onItem: (Int, ItemForm) -> Unit,
+    onAddItem: () -> Unit,
+    onRemoveItem: (Int) -> Unit,
+    onSlot: (app.kalil.core.model.MealSlot?) -> Unit,
+    onFavorite: (Boolean) -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(stringResource(if (state.editing) R.string.edit_entry_title else R.string.manual_title))
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
+                    }
+                },
+                actions = {
+                    if (state.editing) {
+                        IconButton(onClick = onDelete) {
+                            Icon(Icons.Rounded.Delete, stringResource(R.string.action_delete))
+                        }
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            Surface(tonalElevation = 2.dp) {
+                Button(onClick = onSave, modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.action_save))
+                }
+            }
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SlotChips(state.slot, onSlot, allowAuto = !state.editing)
+            state.items.forEachIndexed { index, item ->
+                ItemCard(item, invalid = index in state.invalid, canRemove = state.items.size > 1, onChange = {
+                    onItem(index, it)
+                }) {
+                    onRemoveItem(index)
+                }
+            }
+            TextButton(onClick = onAddItem, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text(stringResource(R.string.manual_add_item))
+            }
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.manual_save_favorite), modifier = Modifier.weight(1f))
+                Switch(checked = state.saveAsFavorite, onCheckedChange = onFavorite)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemCard(
+    item: ItemForm,
+    invalid: Boolean,
+    canRemove: Boolean,
+    onChange: (ItemForm) -> Unit,
+    onRemove: () -> Unit,
+) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = item.name,
+                    onValueChange = { onChange(item.copy(name = it)) },
+                    label = { Text(stringResource(R.string.manual_name)) },
+                    singleLine = true,
+                    isError = invalid && item.name.isBlank(),
+                    modifier = Modifier.weight(1f),
+                )
+                if (canRemove) {
+                    IconButton(onClick = onRemove) {
+                        Icon(Icons.Rounded.Close, stringResource(R.string.manual_remove_item))
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Num(item.kcal, R.string.unit_kcal, R.string.manual_kcal, invalid, Modifier.weight(1f)) {
+                    onChange(item.copy(kcal = it))
+                }
+                Num(item.grams, R.string.unit_g, R.string.manual_grams, false, Modifier.weight(1f)) {
+                    onChange(item.copy(grams = it))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Num(item.protein, R.string.unit_g, R.string.manual_protein, false, Modifier.weight(1f)) {
+                    onChange(item.copy(protein = it))
+                }
+                Num(item.carbs, R.string.unit_g, R.string.manual_carbs, false, Modifier.weight(1f)) {
+                    onChange(item.copy(carbs = it))
+                }
+                Num(item.fat, R.string.unit_g, R.string.manual_fat, false, Modifier.weight(1f)) {
+                    onChange(item.copy(fat = it))
+                }
+            }
+            if (invalid) Text(stringResource(R.string.error_out_of_range), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun Num(
+    value: String,
+    unit: Int,
+    label: Int,
+    isError: Boolean,
+    modifier: Modifier,
+    onChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { v -> onChange(v.filter { it.isDigit() || it == '.' || it == ',' }.take(MAX_CHARS)) },
+        label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        suffix = { Text(stringResource(unit)) },
+        singleLine = true,
+        isError = isError,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = modifier,
+    )
+}
+
+private const val MAX_CHARS = 7
+
+@KalilPreviews
+@Composable
+private fun ManualPreview() = KalilTheme {
+    ManualEntryScreen(
+        ManualEntryUiState(
+            items = listOf(
+                ItemForm(name = "Rice", grams = "200", kcal = "260", protein = "5", carbs = "56", fat = "1"),
+            ),
+        ),
+        {},
+        { _, _ -> },
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+    )
+}

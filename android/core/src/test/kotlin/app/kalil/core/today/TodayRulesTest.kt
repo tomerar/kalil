@@ -1,0 +1,83 @@
+package app.kalil.core.today
+
+import app.kalil.core.habits.WindowSpec
+import app.kalil.core.model.MealSlot
+import com.google.common.truth.Truth.assertThat
+import org.junit.jupiter.api.Test
+
+class TodayRulesTest {
+    private val lunch = WindowSpec(MealSlot.LUNCH, 750, 840) // 12:30–14:00
+    private val dinner = WindowSpec(MealSlot.DINNER, 1140, 1230) // 19:00–20:30
+    private val breakfast = WindowSpec(MealSlot.BREAKFAST, 480, 570)
+
+    @Test
+    fun `energy balance - remaining, over target is a positive overage not a negative remaining`() {
+        val under = TodayRules.energy(targetKcal = 1950, eatenKcal = 1130)
+        assertThat(under.remainingKcal).isEqualTo(820)
+        assertThat(under.overKcal).isEqualTo(0)
+        assertThat(under.progress).isWithin(1e-6f).of(1130f / 1950f)
+        val over = TodayRules.energy(targetKcal = 1950, eatenKcal = 2100)
+        assertThat(over.remainingKcal).isEqualTo(0)
+        assertThat(over.overKcal).isEqualTo(150)
+        assertThat(over.progress).isGreaterThan(1f)
+    }
+
+    @Test
+    fun `slot state - logged, missed only after the window ends, upcoming otherwise`() {
+        assertThat(TodayRules.slotState(lunch, nowMin = 900, hasEntries = true)).isEqualTo(SlotState.LOGGED)
+        assertThat(TodayRules.slotState(lunch, nowMin = 841, hasEntries = false)).isEqualTo(SlotState.MISSED)
+        assertThat(TodayRules.slotState(lunch, nowMin = 800, hasEntries = false)).isEqualTo(SlotState.NOW)
+        assertThat(TodayRules.slotState(lunch, nowMin = 600, hasEntries = false)).isEqualTo(SlotState.UPCOMING)
+    }
+
+    @Test
+    fun `next action - empty day asks for the first meal`() {
+        val a = TodayRules.nextAction(
+            listOf(breakfast, lunch, dinner),
+            loggedSlots = emptySet(),
+            nowMin = 420,
+            anyEntryToday = false,
+        )
+        assertThat(a).isEqualTo(NextAction.SnapFirstMeal)
+    }
+
+    @Test
+    fun `next action - a current window without food comes first`() {
+        val a = TodayRules.nextAction(
+            listOf(breakfast, lunch, dinner),
+            setOf(MealSlot.BREAKFAST),
+            nowMin = 780,
+            anyEntryToday = true,
+        )
+        assertThat(a).isEqualTo(NextAction.SnapMeal(MealSlot.LUNCH))
+    }
+
+    @Test
+    fun `next action - otherwise the most recent missed window, gently`() {
+        val a = TodayRules.nextAction(
+            listOf(breakfast, lunch, dinner),
+            setOf(MealSlot.BREAKFAST),
+            nowMin = 900,
+            anyEntryToday = true,
+        )
+        assertThat(a).isEqualTo(NextAction.LogMissed(MealSlot.LUNCH))
+    }
+
+    @Test
+    fun `next action - all good means none`() {
+        val a = TodayRules.nextAction(
+            listOf(breakfast, lunch),
+            setOf(MealSlot.BREAKFAST, MealSlot.LUNCH),
+            nowMin = 900,
+            anyEntryToday = true,
+        )
+        assertThat(a).isEqualTo(NextAction.None)
+    }
+
+    @Test
+    fun `protein progress is capped for display but keeps the number`() {
+        assertThat(TodayRules.fraction(85.0, 140)).isWithin(1e-6f).of(85f / 140f)
+        assertThat(TodayRules.fraction(200.0, 140)).isEqualTo(1f)
+        assertThat(TodayRules.fraction(10.0, 0)).isEqualTo(0f)
+    }
+}

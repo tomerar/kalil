@@ -1,0 +1,19 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "Sure! Here is the analysis: {items: ["
+     }
+    ]
+   },
+   "finishReason": "STOP"
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 812,
+  "candidatesTokenCount": 120
+ }
+}
