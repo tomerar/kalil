@@ -52,6 +52,14 @@ and commit the generated `Color.kt`:
 | Tertiary | `#E08A3C` — *warm amber* | Energy, attention (not danger) |
 | Error | M3 default | **Only** for real errors (sync failed, invalid input) |
 
+Filled buttons and green text use **`#23704F`** (the seed's darker tone, passes AA on
+white); the seed `#2F8F6B` is for large shapes and the trend line.
+
+Visual reference (owner's private canvas, 2026-11-07): Today EN/HE, photo review,
+Claude feed, fasting (dark theme), progress, palette —
+https://claude.ai/artifact/FaPWn9vjtPJmDL5MHP6Ute. When the canvas and this document
+disagree, this document wins until the owner approves a change.
+
 ### 3.2 Data-viz colors (semantic, identical meaning everywhere)
 
 | Metric | Light | Dark | Notes |
