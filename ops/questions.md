@@ -64,3 +64,7 @@ answers in spec.md › Clarifications and marks the item answered. -->
   → back up `~/kalil-signing/` to your password manager → Actions › dev-build › Run
   workflow. Tested here with a stub `gh` (keystore RSA 4096 / 30 y created correctly).
   — status: open (owner action)
+- [T098] CI used JDK 17 (stack.md "JDK 17 toolchain"), but Robolectric's SDK 35+ sandboxes
+  require a **JDK 21 runtime** (DefaultSdkProvider UnsupportedOperationException). →
+  Assumed: CI/build runs on JDK 21; bytecode still targets JVM 17 (`jvmTarget = 17`), so
+  the app's compatibility is unchanged. (change in `.github/workflows/*.yml`) — status: open
