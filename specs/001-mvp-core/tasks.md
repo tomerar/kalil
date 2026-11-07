@@ -175,7 +175,7 @@ migration test under Robolectric).
 - [x] T042 [US1] `AiProvider` interface + `GeminiProvider` (REST via OkHttp, structured
   JSON output, model name from settings, prompt per contracts/ai-food-analysis.md incl.
   library hints) — `android/app/src/main/kotlin/app/kalil/ai/`
-- [ ] T043 [US1] `AiRateLimiter` (4/min, 60/day) in `:core` with tests —
+- [x] T043 [US1] `AiRateLimiter` (4/min, 60/day) in `:core` with tests —
   `android/core/src/main/kotlin/app/kalil/core/ai/AiRateLimiter.kt`
 - [ ] T044 [US1] Photo/Text analysis flow: PENDING entry → `AnalyzeWorker` (network
   constraint, backoff on 429) → PROPOSED → review screen (items editable, hidden-fat
