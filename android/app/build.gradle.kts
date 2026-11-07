@@ -102,7 +102,19 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.maxHeapSize = "3g" }
+            all { test ->
+                test.maxHeapSize = "3g"
+                // Robolectric needs JDK internals on JDK 17+ (FileDescriptor interceptor).
+                test.jvmArgs(
+                    "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED",
+                    "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+                    "--add-opens=java.base/java.io=ALL-UNNAMED",
+                )
+                // Optional local override (e.g. a Maven Central mirror) for Robolectric's android-all jars.
+                providers.gradleProperty("kalil.robolectricRepoUrl").orNull?.let {
+                    test.systemProperty("robolectric.dependency.repo.url", it)
+                }
+            }
         }
     }
 

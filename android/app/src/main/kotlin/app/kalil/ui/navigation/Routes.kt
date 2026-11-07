@@ -1,0 +1,39 @@
+package app.kalil.ui.navigation
+
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.ShowChart
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.ui.graphics.vector.ImageVector
+import app.kalil.R
+import kotlinx.serialization.Serializable
+
+/** Type-safe routes (Navigation Compose). Information architecture: ux-flows §1. */
+@Serializable data object TodayRoute
+
+@Serializable data object DiaryRoute
+
+@Serializable data object ProgressRoute
+
+@Serializable data object ClaudeRoute
+
+@Serializable data object SettingsRoute
+
+/** The 4 bottom-navigation destinations, in ux-flows §1 order. */
+enum class TopLevelDestination(
+    val route: Any,
+    @param:StringRes val label: Int,
+    val selectedIcon: ImageVector,
+    val icon: ImageVector,
+) {
+    TODAY(TodayRoute, R.string.nav_today, Icons.Rounded.Home, Icons.Outlined.Home),
+    DIARY(DiaryRoute, R.string.nav_diary, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
+    PROGRESS(ProgressRoute, R.string.nav_progress, Icons.Rounded.ShowChart, Icons.Outlined.ShowChart),
+    CLAUDE(ClaudeRoute, R.string.nav_claude, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+}

@@ -1,0 +1,74 @@
+package app.kalil.ui
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import app.kalil.ui.claude.ClaudeFeedScreen
+import app.kalil.ui.diary.DiaryScreen
+import app.kalil.ui.navigation.ClaudeRoute
+import app.kalil.ui.navigation.DiaryRoute
+import app.kalil.ui.navigation.ProgressRoute
+import app.kalil.ui.navigation.SettingsRoute
+import app.kalil.ui.navigation.TodayRoute
+import app.kalil.ui.navigation.TopLevelDestination
+import app.kalil.ui.progress.ProgressScreen
+import app.kalil.ui.settings.SettingsScreen
+import app.kalil.ui.today.TodayScreen
+
+@Composable
+fun KalilApp(navController: NavHostController = rememberNavController()) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+    val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true } ||
+        destination == null
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    TopLevelDestination.entries.forEach { top ->
+                        val selected = destination?.hasRoute(top.route::class) == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(top.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(if (selected) top.selectedIcon else top.icon, contentDescription = null) },
+                            label = { Text(stringResource(top.label)) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = TodayRoute,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable<TodayRoute> { TodayScreen(onOpenSettings = { navController.navigate(SettingsRoute) }) }
+            composable<DiaryRoute> { DiaryScreen() }
+            composable<ProgressRoute> { ProgressScreen() }
+            composable<ClaudeRoute> { ClaudeFeedScreen() }
+            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
+        }
+    }
+}

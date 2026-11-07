@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">קליל</string>
+
+    <string name="nav_today">היום</string>
+    <string name="nav_diary">יומן</string>
+    <string name="nav_progress">התקדמות</string>
+    <string name="nav_claude">Claude</string>
+    <string name="settings_title">הגדרות</string>
+    <string name="cd_open_settings">פתח הגדרות</string>
+    <string name="cd_back">חזרה</string>
+
+    <string name="today_empty_title">היום שלך מתחיל כאן</string>
+    <string name="today_empty_body">צלם את הארוחה הראשונה וקליל יספור בשבילך.</string>
+    <string name="coming_soon">יגיע בגרסה הבאה.</string>
+</resources>

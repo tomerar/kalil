@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kalil</string>
+
+    <!-- Navigation (ux-flows §1) -->
+    <string name="nav_today">Today</string>
+    <string name="nav_diary">Diary</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_claude">Claude</string>
+    <string name="settings_title">Settings</string>
+    <string name="cd_open_settings">Open settings</string>
+    <string name="cd_back">Back</string>
+
+    <string name="today_empty_title">Your day starts here</string>
+    <string name="today_empty_body">Snap your first meal and Kalil will keep count for you.</string>
+    <string name="coming_soon">Coming in a next version.</string>
 </resources>

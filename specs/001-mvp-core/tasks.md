@@ -60,7 +60,7 @@
   MUST back it up. Never commit it. If `gh` cannot set secrets, write exact owner steps
   to `ops/questions.md` and continue (CI falls back to unsigned debug artifacts) —
   `ops/build-log.md` *(done as owner script `ops/create-signing-key.sh`; see questions P0-03)*
-- [ ] T011 [P] Base app shell (use skill `kalil-screen`): `KalilApplication` (Hilt),
+- [x] T011 [P] Base app shell (use skill `kalil-screen`): `KalilApplication` (Hilt),
   `MainActivity`, Navigation Compose with bottom bar per ux-flows §1 (Today, Diary,
   Progress, Claude) + Settings route from Today's avatar —
   `android/app/src/main/kotlin/app/kalil/ui/`
