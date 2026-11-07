@@ -1,0 +1,75 @@
+package app.kalil.ui.components
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.ui.theme.KalilTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ComponentBehaviorTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun captureFab_tapOpensCamera_longPressShowsMenu() {
+        var camera = 0
+        var favorite = 0
+        compose.setContent {
+            var expanded by remember { mutableStateOf(false) }
+            KalilTheme {
+                CaptureFab(expanded, {
+                    expanded = it
+                }, { camera++ }, listOf(CaptureAction(Icons.Rounded.Star, "Favorite") { favorite++ }))
+            }
+        }
+        compose.onNodeWithContentDescription("Snap a meal").performClick()
+        assertThat(camera).isEqualTo(1)
+        compose.onNodeWithContentDescription("Snap a meal").performTouchInput { longClick() }
+        compose.onNodeWithText("Favorite").assertExists()
+        compose.onNodeWithContentDescription("Favorite").performClick()
+        assertThat(favorite).isEqualTo(1)
+        assertThat(camera).isEqualTo(1)
+    }
+
+    @Test
+    fun entryRow_deleteAvailableToTalkBackAsCustomAction() {
+        var deleted = false
+        compose.setContent { KalilTheme { EntryRow("Toast", 120, 4, 20, 2, onDelete = { deleted = true }) } }
+        val node = compose.onNodeWithText("Toast", useUnmergedTree = false)
+        val actions = node.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        actions.single { it.label == "Delete" }.action()
+        assertThat(deleted).isTrue()
+    }
+
+    @Test
+    fun proposal_nothingAppliedUntilAccept() {
+        var accepted = false
+        compose.setContent {
+            KalilTheme {
+                ProposalCard("Fix", listOf(DiffRow("Lunch", "640", "760")), "oil", {
+                    accepted =
+                        true
+                }, {}, {})
+            }
+        }
+        compose.onNodeWithText("Lunch").assertExists()
+        assertThat(accepted).isFalse()
+        compose.onNodeWithText("Accept").performSemanticsAction(SemanticsActions.OnClick)
+        assertThat(accepted).isTrue()
+    }
+}

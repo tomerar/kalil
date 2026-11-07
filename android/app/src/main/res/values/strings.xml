@@ -19,4 +19,49 @@
     <string name="settings_language">Language</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_hebrew" translatable="false">עברית</string>
+
+    <!-- Units (copy-guidelines: units are resources) -->
+    <string name="unit_kcal">kcal</string>
+    <string name="unit_g">g</string>
+    <string name="unit_ml">ml</string>
+    <string name="unit_kg">kg</string>
+
+    <!-- Components (design-system §8) -->
+    <string name="ring_cd">%1$s: %2$s %3$s, %4$s</string>
+    <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
+    <string name="ring_log">Log</string>
+    <string name="ring_water">Water</string>
+    <string name="ring_move">Move</string>
+    <string name="metric_of_goal">of %1$s</string>
+    <string name="streak_cd">%1$d day streak</string>
+    <string name="streak_freeze_cd">Streak freeze available</string>
+    <string name="meal_not_logged">Not logged — snap or add</string>
+    <string name="meal_later">Later today</string>
+    <string name="action_snap">Snap</string>
+    <string name="action_add">Add</string>
+    <string name="badge_ai">AI</string>
+    <string name="badge_claude">Claude</string>
+    <string name="badge_pending">Waiting for analysis</string>
+    <string name="macros_short">P %1$s · C %2$s · F %3$s</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_accept">Accept</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="proposal_from_to">%1$s → %2$s</string>
+    <string name="feedback_up">Helpful</string>
+    <string name="feedback_down">Not helpful</string>
+    <string name="fasting_elapsed_of">%1$s of %2$s</string>
+    <string name="fasting_started">Started %1$s</string>
+    <string name="fasting_ends">Ends %1$s</string>
+    <string name="capture_camera">Snap a meal</string>
+    <string name="capture_open_menu">More ways to log</string>
+    <string name="capture_close_menu">Close</string>
+    <string name="capture_favorite">Favorite</string>
+    <string name="capture_barcode">Barcode</string>
+    <string name="capture_text">Describe it</string>
+    <string name="capture_water">Water</string>
+    <string name="capture_weight">Weight</string>
+    <string name="capture_workout">Workout</string>
+    <string name="checklist_done">Done</string>
+    <string name="checklist_open">Not yet</string>
 </resources>

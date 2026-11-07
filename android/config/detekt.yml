@@ -1,5 +1,8 @@
 # Kalil detekt config — builds upon detekt defaults (T097).
 naming:
+  # Compose files pair a small UI model with its composable (e.g. EntryBadge + EntryRow).
+  MatchingDeclarationName:
+    active: false
   FunctionNaming:
     ignoreAnnotated: ['Composable']
   TopLevelPropertyNaming:
@@ -16,14 +19,14 @@ complexity:
     thresholdInFiles: 20
 style:
   MagicNumber:
-    ignoreAnnotated: ['Composable', 'Preview']
+    ignoreAnnotated: ['Composable', 'Preview', 'KalilPreviews']
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
     ignoreNamedArgument: true
     ignoreEnums: true
     excludes: ['**/test/**', '**/ui/theme/**', '**/*.kts']
   UnusedPrivateMember:
-    ignoreAnnotated: ['Preview']
+    ignoreAnnotated: ['Preview', 'KalilPreviews']
   ReturnCount:
     max: 4
   WildcardImport:

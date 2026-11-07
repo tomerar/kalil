@@ -79,7 +79,7 @@
   `android/build.gradle.kts`, `android/config/detekt.yml`
 - [x] T098 [P] Screenshot testing infra (Roborazzi or Paparazzi): matrix light/dark ×
   en/he × 100%/200% font, wired into CI — `android/app/src/test/kotlin/app/kalil/screenshot/`
-- [ ] T099 Component library per design-system §8 (`KalilRing`, `TripleRings`,
+- [x] T099 Component library per design-system §8 (`KalilRing`, `TripleRings`,
   `MetricTile`, `NextActionCard`, `MealSlotSection`, `EntryRow`, `ProposalCard`,
   `ClaudeCard`, `FastingTimer`, `StreakChip`, `CaptureFab`, `EmptyState`) with previews
   and screenshot tests (`TrendChart` added in US5) — `android/app/src/main/kotlin/app/kalil/ui/components/`

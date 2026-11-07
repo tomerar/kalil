@@ -15,4 +15,47 @@
     <string name="coming_soon">יגיע בגרסה הבאה.</string>
 
     <string name="settings_language">שפה</string>
+
+    <string name="unit_kcal">קק״ל</string>
+    <string name="unit_g">גרם</string>
+    <string name="unit_ml">מ״ל</string>
+    <string name="unit_kg">ק״ג</string>
+
+    <string name="ring_cd">%1$s: %2$s %3$s, %4$s</string>
+    <string name="triple_rings_cd">טבעות יומיות. רישום %1$d%%, מים %2$d%%, תנועה %3$d%%</string>
+    <string name="ring_log">רישום</string>
+    <string name="ring_water">מים</string>
+    <string name="ring_move">תנועה</string>
+    <string name="metric_of_goal">מתוך %1$s</string>
+    <string name="streak_cd">רצף של %1$d ימים</string>
+    <string name="streak_freeze_cd">הקפאת רצף זמינה</string>
+    <string name="meal_not_logged">לא נרשם — צלם או הוסף</string>
+    <string name="meal_later">בהמשך היום</string>
+    <string name="action_snap">צלם</string>
+    <string name="action_add">הוסף</string>
+    <string name="badge_ai">AI</string>
+    <string name="badge_claude">Claude</string>
+    <string name="badge_pending">ממתין לניתוח</string>
+    <string name="macros_short">ח %1$s · פ %2$s · ש %3$s</string>
+    <string name="action_edit">ערוך</string>
+    <string name="action_delete">מחק</string>
+    <string name="action_accept">אשר</string>
+    <string name="action_dismiss">דחה</string>
+    <string name="proposal_from_to">%1$s ← %2$s</string>
+    <string name="feedback_up">מועיל</string>
+    <string name="feedback_down">לא מועיל</string>
+    <string name="fasting_elapsed_of">%1$s מתוך %2$s</string>
+    <string name="fasting_started">התחיל %1$s</string>
+    <string name="fasting_ends">מסתיים %1$s</string>
+    <string name="capture_camera">צלם ארוחה</string>
+    <string name="capture_open_menu">עוד דרכים לרשום</string>
+    <string name="capture_close_menu">סגור</string>
+    <string name="capture_favorite">מועדף</string>
+    <string name="capture_barcode">ברקוד</string>
+    <string name="capture_text">תאר במילים</string>
+    <string name="capture_water">מים</string>
+    <string name="capture_weight">משקל</string>
+    <string name="capture_workout">אימון</string>
+    <string name="checklist_done">בוצע</string>
+    <string name="checklist_open">עוד לא</string>
 </resources>

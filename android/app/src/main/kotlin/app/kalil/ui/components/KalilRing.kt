@@ -1,0 +1,131 @@
+package app.kalil.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.kalil.ui.theme.KalilMotion
+import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.theme.rememberReducedMotion
+
+/**
+ * Circular progress with center value + unit + caption (design-system §8).
+ * [progress] may exceed 1: the overflow continues in [overflowColor] (a darker shade of the
+ * same hue — never red). Fills from the start side (clockwise in LTR, counter-clockwise in RTL).
+ */
+@Composable
+fun KalilRing(
+    progress: Float,
+    value: String,
+    unit: String,
+    caption: String,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    color: Color = KalilTheme.data.calories,
+    overflowColor: Color = KalilTheme.data.caloriesOver,
+    size: Dp = 200.dp,
+    strokeWidth: Dp = 16.dp,
+) {
+    val reduced = rememberReducedMotion()
+    val animated by animateFloatAsState(progress.coerceAtLeast(0f), KalilMotion.ringFill(reduced), label = "ring")
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(
+        modifier = modifier.size(size).clearAndSetSemantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            drawProgressRing(animated, color, overflowColor, track, strokeWidth.toPx(), rtl)
+        }
+        // Text inside a fixed-size ring scales with the ring and caps font scaling at 1.3×, so the
+        // hero number never wraps or clips even at 200% font (§4); TalkBack reads the full sentence.
+        val fontScale = LocalDensity.current.fontScale
+        val factor = (size / 200.dp) * (minOf(fontScale, MAX_RING_FONT_SCALE) / fontScale)
+        val valueStyle = MaterialTheme.typography.displaySmall.let { it.copy(fontSize = it.fontSize * factor) }
+        val unitStyle = MaterialTheme.typography.labelSmall.let { it.copy(fontSize = it.fontSize * factor) }
+        val captionStyle = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * factor) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(strokeWidth)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    ltr(value),
+                    style = valueStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                if (unit.isNotEmpty()) {
+                    Text(
+                        unit,
+                        style = unitStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                    )
+                }
+            }
+            Text(
+                ltr(caption),
+                style = captionStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
+private const val MAX_RING_FONT_SCALE = 1.3f
+private const val FULL_CIRCLE = 360f
+private const val TOP_ANGLE = -90f
+
+/** Draws track + progress (+ overflow lap). Shared by [KalilRing] and [TripleRings]. */
+internal fun DrawScope.drawProgressRing(
+    progress: Float,
+    color: Color,
+    overflowColor: Color,
+    track: Color,
+    strokePx: Float,
+    rtl: Boolean,
+    inset: Float = 0f,
+) {
+    val pad = strokePx / 2 + inset
+    val arcSize = Size(size.width - pad * 2, size.height - pad * 2)
+    val topLeft = Offset(pad, pad)
+    val stroke = Stroke(width = strokePx, cap = StrokeCap.Round)
+    val dir = if (rtl) -1f else 1f
+    drawArc(track, 0f, FULL_CIRCLE, false, topLeft, arcSize, style = Stroke(strokePx))
+    val first = progress.coerceAtMost(1f)
+    if (first > 0f) drawArc(color, TOP_ANGLE, dir * FULL_CIRCLE * first, false, topLeft, arcSize, style = stroke)
+    val over = (progress - 1f).coerceIn(0f, 1f)
+    if (over > 0f) drawArc(overflowColor, TOP_ANGLE, dir * FULL_CIRCLE * over, false, topLeft, arcSize, style = stroke)
+}
+
+@KalilPreviews
+@Composable
+private fun KalilRingPreview() = KalilTheme {
+    KalilRing(0.58f, "820", "kcal", "1,130 / 1,950", "820 kcal left of 1,950")
+}
