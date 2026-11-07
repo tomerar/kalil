@@ -108,11 +108,8 @@ private fun RestoreScreenContent(
             )
             is RestorePhase.Found -> FoundCard(phase.summary, state.hasLocalData, onEvent)
             RestorePhase.NotFound -> Message(stringResource(R.string.onb_not_found), onPickFolder, onStartFresh)
-            is RestorePhase.Failed -> Message(
-                stringResource(R.string.onb_restore_failed, phase.reason),
-                onPickFolder,
-                onStartFresh,
-            )
+            RestorePhase.NewerFormat -> Message(stringResource(R.string.onb_newer_format), onPickFolder, onStartFresh)
+            is RestorePhase.Failed -> Message(stringResource(failText(phase.reason)), onPickFolder, onStartFresh)
         }
     }
 }
@@ -204,6 +201,12 @@ private fun FoundCard(summary: BackupSummary, hasLocalData: Boolean, onEvent: (R
 private fun Message(text: String, onPickFolder: () -> Unit, onStartFresh: () -> Unit) {
     Text(text, style = MaterialTheme.typography.bodyLarge)
     Choices(onPickFolder, onStartFresh)
+}
+
+private fun failText(reason: FailReason) = when (reason) {
+    FailReason.UNREADABLE -> R.string.onb_fail_unreadable
+    FailReason.DAMAGED -> R.string.onb_fail_damaged
+    FailReason.DATABASE -> R.string.onb_fail_database
 }
 
 @Composable

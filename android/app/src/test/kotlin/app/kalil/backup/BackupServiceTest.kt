@@ -64,7 +64,50 @@ class BackupServiceTest {
     fun `broken folder records an error for the Today banner`() = runTest {
         val (svc, settings) = service { throw IOException("folder deleted") }
         settings.setBackupFolder("content://gone")
-        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed("folder deleted"))
-        assertThat(settings.current().lastBackupError).isEqualTo("folder deleted")
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.FOLDER_UNAVAILABLE))
+        assertThat(settings.current().lastBackupError).isEqualTo("FOLDER_UNAVAILABLE")
+    }
+
+    @Test
+    fun `first backup into a folder that already has one keeps it as kalil-previous`() = runTest {
+        val root = tmp.newFolder("Shared")
+        val other = TestDb()
+        BackupSeed.seed(other.db)
+        val otherJson = BackupSerializer(other.db, other.clock, "0.1.0", "other").export()
+        other.close()
+        File(root, "kalil-latest.json").writeText(otherJson)
+
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://shared")
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        val previous = root.listFiles()!!.single { it.name.startsWith("kalil-previous-") }
+        assertThat(previous.readText()).isEqualTo(otherJson)
+        // Second backup: folder is adopted, no extra copies.
+        svc.backUpToFolder()
+        assertThat(root.listFiles()!!.count { it.name.startsWith("kalil-previous-") }).isEqualTo(1)
+    }
+
+    @Test
+    fun `newer-format backup in the folder is never overwritten`() = runTest {
+        val root = tmp.newFolder("Newer")
+        val newer = """{"app":"kalil","formatVersion":99,"data":{}}"""
+        File(root, "kalil-latest.json").writeText(newer)
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://newer")
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.NEWER_FORMAT_IN_FOLDER))
+        assertThat(File(root, "kalil-latest.json").readText()).isEqualTo(newer)
+    }
+
+    @Test
+    fun `settings travel in the backup`() = runTest {
+        val root = tmp.newFolder("S")
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setGeminiModel("gemini-x")
+        settings.setTheme(app.kalil.data.settings.ThemeMode.DARK)
+        settings.setBackupFolder("content://s")
+        svc.backUpToFolder()
+        val parsed = svc.serializer().parse(File(root, "kalil-latest.json").readText())
+        assertThat(parsed.data.settings!!.geminiModel).isEqualTo("gemini-x")
+        assertThat(parsed.data.settings!!.theme).isEqualTo("DARK")
     }
 }

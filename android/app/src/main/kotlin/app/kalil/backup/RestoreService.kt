@@ -4,7 +4,10 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
+import java.time.Clock
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,12 +26,15 @@ sealed interface ScanResult {
         }.map { it.logicalDay }.distinct().size
     }
 
+    /** Backup made by a newer app: ask the owner to update Kalil; never write to this folder. */
+    data object NewerFormat : ScanResult
+
     data object NotFound : ScanResult
 
-    data class Error(val message: String) : ScanResult
+    data object Unreadable : ScanResult
 }
 
-/** Restore from the L2 folder (T032) and from a single file (T033 Import). */
+/** Restore from the L2 folder (T032, Settings) and from a single file (T033 Import). */
 @Singleton
 class RestoreService
     @Inject
@@ -37,6 +43,7 @@ class RestoreService
         private val backup: BackupService,
         private val settings: SettingsStore,
         private val folderFactory: BackupFolderFactory,
+        private val clock: Clock,
     ) {
         /** True when the DB already holds the owner's data (e.g. Auto Backup restored it) → ask Replace/Merge. */
         suspend fun hasLocalData(): Boolean =
@@ -47,26 +54,80 @@ class RestoreService
         suspend fun scanFolder(uri: String): ScanResult = withContext(Dispatchers.IO) {
             try {
                 val serializer = backup.serializer()
-                val writer = FolderBackupWriter(folderFactory.open(uri)) { bytes ->
-                    runCatching { serializer.parse(String(bytes, Charsets.UTF_8)) }.isSuccess
+                when (
+                    val scan = FolderBackupWriter(
+                        folderFactory.open(uri),
+                        FolderBackupWriter.inspector(serializer),
+                    ).scan()
+                ) {
+                    FolderBackupWriter.Scan.NewerFormat -> ScanResult.NewerFormat
+                    FolderBackupWriter.Scan.None -> ScanResult.NotFound
+                    is FolderBackupWriter.Scan.Found ->
+                        ScanResult.Found(serializer.parse(scan.json), scan.path, usedFallback = scan.corruptLatest)
                 }
-                val found = writer.findNewestValid() ?: return@withContext ScanResult.NotFound
-                ScanResult.Found(serializer.parse(found.json), found.path, usedFallback = found.corruptLatest)
-            } catch (e: IOException) {
-                ScanResult.Error(e.message ?: "folder not readable")
-            } catch (e: SecurityException) {
-                ScanResult.Error(e.message ?: "no permission for folder")
+            } catch (_: IOException) {
+                ScanResult.Unreadable
+            } catch (_: SecurityException) {
+                ScanResult.Unreadable
             }
         }
 
         /** Parses a single backup file (manual Import). Throws [BackupException] with a reason. */
         suspend fun parseFile(text: String): ParsedBackup = backup.serializer().parse(text)
 
-        /** Restores in one transaction; afterwards onboarding is complete if a profile came back. */
-        suspend fun restore(parsed: ParsedBackup, mode: RestoreMode): RestoreReport {
+        /**
+         * Restores in one transaction. Before a Replace over existing data, a safety snapshot of the
+         * current data is kept (review US2 #8). Restoring from a folder also brings photos back and
+         * marks that folder as this install's backup folder. Throws on database errors (callers show
+         * a friendly message; nothing is changed because the transaction rolls back).
+         */
+        suspend fun restore(parsed: ParsedBackup, mode: RestoreMode, fromFolderUri: String? = null): RestoreReport {
+            if (mode == RestoreMode.REPLACE && hasLocalData()) keepSafetySnapshot()
             val report = backup.serializer().restore(parsed, mode)
+            parsed.data.settings?.let { settings.applyPortable(it) }
+            if (fromFolderUri != null) {
+                settings.setBackupFolder(fromFolderUri)
+                settings.setAdoptedFolder(fromFolderUri)
+                restorePhotos(fromFolderUri)
+            }
             if (db.profileDao().get() != null) settings.setOnboardingDone(true)
             // Secrets are never in backups (research D8): the owner re-enters keys in Settings.
             return report
+        }
+
+        /** files/restore-safety/kalil-before-restore-<stamp>.json, newest [KEEP_SAFETY] kept. */
+        private suspend fun keepSafetySnapshot() = withContext(Dispatchers.IO) {
+            val dir = File(backup.photosRoot().parentFile, SAFETY_DIR).apply { mkdirs() }
+            val stamp = STAMP.format(clock.instant().atZone(java.time.ZoneOffset.UTC))
+            File(dir, "kalil-before-restore-$stamp.json").writeText(backup.exportJson())
+            dir.listFiles().orEmpty().sortedByDescending { it.name }.drop(KEEP_SAFETY).forEach { it.delete() }
+        }
+
+        /** Copies photos/yyyy/MM/<id>.jpg from the folder back into the app (missing ones only). */
+        private suspend fun restorePhotos(uri: String) = withContext(Dispatchers.IO) {
+            runCatching {
+                val folder = folderFactory.open(uri)
+                val root = backup.photosRoot()
+                val base = FolderBackupWriter.PHOTOS_DIR
+                for (year in folder.list(base)) {
+                    for (month in folder.list("$base/$year")) {
+                        folder.list("$base/$year/$month")
+                            .filter { it.endsWith(".jpg") && !File(root, "$year/$month/$it").exists() }
+                            .forEach { name ->
+                                folder.read("$base/$year/$month/$name")?.let { bytes ->
+                                    val target = File(root, "$year/$month/$name")
+                                    target.parentFile?.mkdirs()
+                                    File(target.path + ".tmp").apply { writeBytes(bytes) }.renameTo(target)
+                                }
+                            }
+                    }
+                }
+            }
+        }
+
+        companion object {
+            const val SAFETY_DIR = "restore-safety"
+            const val KEEP_SAFETY = 5
+            private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
         }
     }

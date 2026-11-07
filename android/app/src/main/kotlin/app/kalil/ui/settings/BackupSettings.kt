@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,8 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.backup.BackupErrorCode
 import app.kalil.backup.RestoreMode
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
 import java.time.Instant
@@ -48,6 +51,12 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.pickedImport(uri)
     }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.folderPicked(uri)
+    }
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.restoreFolderPicked(uri)
+    }
     val messageText = state.message?.let { messageText(it) }
     LaunchedEffect(state.message) {
         if (messageText != null) {
@@ -62,6 +71,8 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
         onExport = { exporter.launch("kalil-export-$today.json") },
         onImport = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
         onConfirmImport = viewModel::confirmImport,
+        onChooseFolder = { folderPicker.launch(null) },
+        onRestoreFolder = { restorePicker.launch(null) },
     )
 }
 
@@ -72,6 +83,8 @@ fun BackupSettingsContent(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onConfirmImport: (RestoreMode?) -> Unit,
+    onChooseFolder: () -> Unit = {},
+    onRestoreFolder: () -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -84,7 +97,7 @@ fun BackupSettingsContent(
             stringResource(R.string.backup_layer_folder),
             when {
                 state.folderName == null -> stringResource(R.string.backup_folder_missing)
-                state.lastError != null -> stringResource(R.string.backup_folder_error, state.lastError)
+                state.lastError != null -> stringResource(errorText(state.lastError))
                 state.lastFolderBackup != null ->
                     stringResource(
                         R.string.backup_last_success,
@@ -100,6 +113,26 @@ fun BackupSettingsContent(
             Button(onClick = onBackUpNow, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.backup_now))
             }
+            OutlinedButton(onClick = onChooseFolder, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(
+                        if (state.folderName ==
+                            null
+                        ) {
+                            R.string.backup_choose_folder
+                        } else {
+                            R.string.backup_change_folder
+                        },
+                    ),
+                )
+            }
+            OutlinedButton(
+                onClick = onRestoreFolder,
+                enabled = !state.busy,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.backup_restore_folder))
+            }
             OutlinedButton(onClick = onExport, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.backup_export))
             }
@@ -113,20 +146,38 @@ fun BackupSettingsContent(
             onDismissRequest = { onConfirmImport(null) },
             title = { Text(stringResource(R.string.backup_import_title)) },
             text = {
-                Text(stringResource(R.string.backup_import_body, ltr(formatIso(pending.exportedAt)), pending.records))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.backup_import_body,
+                            pending.records,
+                            ltr(formatIso(pending.exportedAt)),
+                            formatNumber(pending.records),
+                        ),
+                    )
+                    Text(stringResource(R.string.backup_merge_hint), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.backup_replace_hint), style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = { onConfirmImport(RestoreMode.MERGE) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.onb_merge))
+                    }
+                    OutlinedButton(onClick = {
+                        onConfirmImport(RestoreMode.REPLACE)
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.onb_replace))
+                    }
+                }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    onConfirmImport(RestoreMode.MERGE)
-                }) { Text(stringResource(R.string.onb_merge)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    onConfirmImport(RestoreMode.REPLACE)
-                }) { Text(stringResource(R.string.onb_replace)) }
+                TextButton(onClick = { onConfirmImport(null) }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
+}
+
+private fun errorText(code: BackupErrorCode) = when (code) {
+    BackupErrorCode.FOLDER_UNAVAILABLE -> R.string.backup_error_folder_unavailable
+    BackupErrorCode.NEWER_FORMAT_IN_FOLDER -> R.string.backup_error_newer_format
+    BackupErrorCode.VERIFY_FAILED -> R.string.backup_error_verify_failed
 }
 
 @Composable
@@ -147,6 +198,8 @@ private fun messageText(message: BackupMessage): String = stringResource(
         BackupMessage.IMPORTED -> R.string.backup_msg_imported
         BackupMessage.IMPORT_FAILED -> R.string.backup_msg_import_failed
         BackupMessage.NO_FOLDER -> R.string.backup_folder_missing
+        BackupMessage.RESTORE_NONE -> R.string.backup_restore_none
+        BackupMessage.NEWER_FORMAT -> R.string.onb_newer_format
     },
 )
 

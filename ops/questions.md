@@ -76,3 +76,7 @@ answers in spec.md › Clarifications and marks the item answered. -->
   `profile.language`, so it is not in backups and Claude can't read it. → Assumed: the
   in-app language switch also writes `profile.language` once a profile exists (done with
   T035 onboarding / Settings). — status: open
+- [Review US2] Deferred (low): (a) restored `profile.language` is not yet applied to the app
+  locale automatically — the owner can switch in Settings; (b) if a debounced backup chain
+  fails after its retries, the next change or the daily run covers it (no immediate re-arm).
+  — status: open

@@ -39,8 +39,14 @@ sealed interface RestorePhase {
 
     data object Restoring : RestorePhase
 
-    data class Failed(val reason: String) : RestorePhase
+    /** The folder holds a backup from a newer Kalil: update the app first (nothing is written). */
+    data object NewerFormat : RestorePhase
+
+    data class Failed(val reason: FailReason) : RestorePhase
 }
+
+/** Translated in the UI — never raw exception text. */
+enum class FailReason { UNREADABLE, DAMAGED, DATABASE }
 
 data class RestoreUiState(val phase: RestorePhase = RestorePhase.Choose, val hasLocalData: Boolean = false)
 
@@ -70,6 +76,7 @@ class RestoreViewModel
         val exit: StateFlow<RestoreExit?> = _exit.asStateFlow()
 
         private var scan: ScanResult.Found? = null
+        private var scannedUri: String? = null
 
         init {
             viewModelScope.launch { _state.update { it.copy(hasLocalData = restore.hasLocalData()) } }
@@ -83,10 +90,14 @@ class RestoreViewModel
             }
         }
 
+        /**
+         * Only scans. The folder is saved as the backup folder after a successful restore, never
+         * before — so "Back → Start fresh" can't make the app overwrite this backup (review US2 #1/#2).
+         */
         private fun scanFolder(uri: Uri) = viewModelScope.launch {
             _state.update { it.copy(phase = RestorePhase.Scanning) }
             persist(uri)
-            settings.setBackupFolder(uri.toString())
+            scannedUri = uri.toString()
             val phase = when (val result = restore.scanFolder(uri.toString())) {
                 is ScanResult.Found -> {
                     scan = result
@@ -101,7 +112,8 @@ class RestoreViewModel
                     )
                 }
                 ScanResult.NotFound -> RestorePhase.NotFound
-                is ScanResult.Error -> RestorePhase.Failed(result.message)
+                ScanResult.NewerFormat -> RestorePhase.NewerFormat
+                ScanResult.Unreadable -> RestorePhase.Failed(FailReason.UNREADABLE)
             }
             _state.update { it.copy(phase = phase) }
         }
@@ -110,12 +122,15 @@ class RestoreViewModel
             val found = scan ?: return@launch
             _state.update { it.copy(phase = RestorePhase.Restoring) }
             try {
-                restore.restore(found.backup, mode)
+                restore.restore(found.backup, mode, fromFolderUri = scannedUri)
                 _exit.value = if (settings.current().onboardingDone) RestoreExit.DONE else RestoreExit.CONTINUE_SETUP
-            } catch (e: BackupException) {
-                _state.update { it.copy(phase = RestorePhase.Failed(e.reason.name)) }
-            } catch (e: IllegalStateException) {
-                _state.update { it.copy(phase = RestorePhase.Failed(e.message ?: "restore failed")) }
+            } catch (_: BackupException) {
+                _state.update { it.copy(phase = RestorePhase.Failed(FailReason.DAMAGED)) }
+            } catch (
+                @Suppress("TooGenericExceptionCaught") _: Exception,
+            ) {
+                // Database constraint/IO errors: the transaction rolled back, nothing changed. Never crash.
+                _state.update { it.copy(phase = RestorePhase.Failed(FailReason.DATABASE)) }
             }
         }
 

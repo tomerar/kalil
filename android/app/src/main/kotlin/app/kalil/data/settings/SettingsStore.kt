@@ -12,6 +12,16 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Settings that are part of the backup envelope (`data.settings`, optional, formatVersion 1). */
+@kotlinx.serialization.Serializable
+data class PortableSettings(
+    val aiEnabled: Boolean = true,
+    val geminiModel: String = AppSettings.DEFAULT_GEMINI_MODEL,
+    val theme: String = "SYSTEM",
+    val trueBlack: Boolean = false,
+    val includePhotosInFolderBackup: Boolean = true,
+)
+
 /** Backup layers (plan.md §1). L1 is the database itself. */
 enum class BackupLayer { FOLDER, AUTO_BACKUP, GITHUB }
 
@@ -25,7 +35,10 @@ data class AppSettings(
     val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
     val lastBackupAt: Map<BackupLayer, Long> = emptyMap(),
+    /** Error code of the last failed folder backup (BackupErrorCode name), null when OK. */
     val lastBackupError: String? = null,
+    /** The folder this install has written to (or restored from) — see FolderBackupWriter.preserveExisting. */
+    val adoptedFolderUri: String? = null,
 ) {
     companion object {
         /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
@@ -47,6 +60,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
                 p[lastBackupKey(layer)]?.let { layer to it }
             }.toMap(),
             lastBackupError = p[LAST_BACKUP_ERROR],
+            adoptedFolderUri = p[ADOPTED_FOLDER],
         )
     }
 
@@ -81,7 +95,22 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         if (layer == BackupLayer.FOLDER) it.remove(LAST_BACKUP_ERROR)
     }
 
-    suspend fun recordBackupError(message: String) = dataStore.edit { it[LAST_BACKUP_ERROR] = message }
+    suspend fun recordBackupError(code: String) = dataStore.edit { it[LAST_BACKUP_ERROR] = code }
+
+    suspend fun setAdoptedFolder(uri: String) = dataStore.edit { it[ADOPTED_FOLDER] = uri }
+
+    /** Non-secret preferences that travel inside backups (spec US2: "settings except secrets"). */
+    suspend fun portable(): PortableSettings = current().let {
+        PortableSettings(it.aiEnabled, it.geminiModel, it.theme.name, it.trueBlack, it.includePhotosInFolderBackup)
+    }
+
+    suspend fun applyPortable(p: PortableSettings) = dataStore.edit {
+        it[AI_ENABLED] = p.aiEnabled
+        it[GEMINI_MODEL] = p.geminiModel
+        it[THEME] = p.theme
+        it[TRUE_BLACK] = p.trueBlack
+        it[FOLDER_PHOTOS] = p.includePhotosInFolderBackup
+    }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")
 
@@ -96,5 +125,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val TRUE_BLACK = booleanPreferencesKey("true_black")
         private val FOLDER_PHOTOS = booleanPreferencesKey("folder_backup_photos")
         private val LAST_BACKUP_ERROR = stringPreferencesKey("last_backup_error")
+        private val ADOPTED_FOLDER = stringPreferencesKey("adopted_folder_uri")
     }
 }

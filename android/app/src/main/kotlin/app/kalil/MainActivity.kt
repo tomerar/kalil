@@ -25,13 +25,29 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
     @Inject lateinit var settings: SettingsStore
 
+    /**
+     * Android Auto Backup can restore the settings (onboarding done + folder URI) but never the
+     * folder permission. Then the newer folder backup must still be offered: route to restore-first
+     * onboarding (Merge is the default with local data) instead of Today (review US2 #6).
+     */
+    private suspend fun folderAccessOk(): Boolean {
+        val uri = settings.current().backupFolderUri ?: return true
+        val granted = contentResolver.persistedUriPermissions.any { it.uri.toString() == uri && it.isWritePermission }
+        if (!granted) settings.setBackupFolder(null)
+        return granted
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             KalilTheme {
                 // Local DataStore read (no network) — decides restore-first onboarding vs Today.
-                val onboardingDone by produceState<Boolean?>(null) { value = settings.current().onboardingDone }
+                val onboardingDone by produceState<Boolean?>(null) {
+                    value =
+                        settings.current().onboardingDone &&
+                        folderAccessOk()
+                }
                 when (val done = onboardingDone) {
                     null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                     else -> KalilApp(startInOnboarding = !done)

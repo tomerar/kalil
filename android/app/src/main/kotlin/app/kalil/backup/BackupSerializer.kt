@@ -5,6 +5,7 @@ import app.kalil.core.backup.RecordMerger
 import app.kalil.core.model.Versioned
 import app.kalil.data.KalilDatabase
 import app.kalil.data.dao.BaseDao
+import app.kalil.data.settings.PortableSettings
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,7 +33,8 @@ data class BackupMeta(
 
 data class ParsedBackup(val meta: BackupMeta, val data: BackupData)
 
-data class RestoreReport(val totalRecords: Int, val written: Int)
+/** [skippedOrphans]: items whose meal entry is missing from both sides (cannot be stored). */
+data class RestoreReport(val totalRecords: Int, val written: Int, val skippedOrphans: Int = 0)
 
 class BackupException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {
     enum class Reason { INVALID_JSON, NOT_KALIL, CHECKSUM_MISMATCH, NEWER_FORMAT, UNSUPPORTED_FORMAT, INVALID_DATA }
@@ -48,9 +50,13 @@ class BackupSerializer(
     private val clock: Clock,
     private val appVersion: String,
     private val deviceId: String,
+    /** Adds non-secret app settings to exports (BackupService passes SettingsStore.portable). */
+    private val portableSettings: (suspend () -> PortableSettings)? = null,
 ) {
-    /** Reads every table (including tombstones). */
-    suspend fun snapshot(): BackupData = BackupData(
+    /** Reads every table in ONE transaction, so the snapshot is consistent (no orphan items). */
+    suspend fun snapshot(): BackupData = db.withTransaction { readAll() }
+
+    private suspend fun readAll(): BackupData = BackupData(
         profile = db.profileDao().all().firstOrNull(),
         foodEntries = db.foodEntryDao().all(),
         foodItems = db.foodItemDao().all(),
@@ -76,7 +82,10 @@ class BackupSerializer(
 
     /** Full backup as compact JSON text. */
     suspend fun export(): String {
-        val data = json.encodeToJsonElement(BackupData.serializer(), snapshot())
+        val data = json.encodeToJsonElement(
+            BackupData.serializer(),
+            snapshot().copy(settings = portableSettings?.invoke()),
+        )
         val envelope = buildJsonObject {
             put("app", APP)
             put("formatVersion", FormatConverters.CURRENT)
@@ -137,12 +146,20 @@ class BackupSerializer(
     /** Restores in ONE transaction: all or nothing. */
     suspend fun restore(backup: ParsedBackup, mode: RestoreMode): RestoreReport {
         var written = 0
+        var orphans = 0
         db.withTransaction {
+            // Items must reference an entry from the backup (or, when merging, a local one);
+            // otherwise the food_item → food_entry foreign key would abort the whole restore.
+            val entryIds = backup.data.foodEntries.map { it.id }.toMutableSet()
+            if (mode == RestoreMode.MERGE) entryIds += db.foodEntryDao().all().map { it.id }
+            val items = backup.data.foodItems.partition { it.entryId in entryIds }
+            orphans = items.second.size
+            val data = backup.data.copy(foodItems = items.first)
             // Children first when clearing, parents first when writing (food_item → food_entry FK).
             if (mode == RestoreMode.REPLACE) tables.asReversed().forEach { it.clear() }
-            tables.forEach { written += it.restore(backup.data, mode) }
+            tables.forEach { written += it.restore(data, mode) }
         }
-        return RestoreReport(totalRecords = backup.data.recordCount, written = written)
+        return RestoreReport(totalRecords = backup.data.recordCount, written = written, skippedOrphans = orphans)
     }
 
     /** One table: how to read it from a backup, from the DB, write and clear it. */
@@ -151,12 +168,40 @@ class BackupSerializer(
         private val pick: (BackupData) -> List<T>,
         private val local: suspend () -> List<T>,
         val clear: suspend () -> Unit,
+        /** Natural key (e.g. logicalDay) for tables where two ids may describe the same thing. */
+        private val naturalKey: NaturalKey<T>? = null,
     ) {
         suspend fun restore(data: BackupData, mode: RestoreMode): Int {
             val incoming = pick(data)
-            val rows = if (mode == RestoreMode.REPLACE) incoming else RecordMerger.merge(local(), incoming)
+            val rows = if (mode == RestoreMode.REPLACE) {
+                incoming
+            } else {
+                val localRows = local()
+                RecordMerger.merge(localRows, naturalKey?.align(localRows, incoming) ?: incoming)
+            }
             if (rows.isNotEmpty()) dao.upsertAll(rows)
             return rows.size
+        }
+    }
+
+    /**
+     * Merge on a natural key: an incoming row with the same key as a local row but a different id
+     * is treated as a version of the local row (its id is rewritten), so unique indexes never make
+     * Room's upsert silently skip it and per-day tables never get two live rows (P0-08).
+     */
+    private class NaturalKey<T : Versioned>(
+        val key: (T) -> String,
+        val withId: (T, String) -> T,
+        /** Only rows that are not tombstones take part (weight: one LIVE row per day). */
+        val liveOnly: Boolean = false,
+    ) {
+        fun align(local: List<T>, incoming: List<T>): List<T> {
+            val byKey = local.filter { !liveOnly || it.deletedAt == null }.associateBy(key)
+            return incoming.map { row ->
+                val match = byKey[key(row)]
+                val eligible = !liveOnly || row.deletedAt == null
+                if (match != null && match.id != row.id && eligible) withId(row, match.id) else row
+            }
         }
     }
 
@@ -171,7 +216,13 @@ class BackupSerializer(
             Table(foodItemDao(), { it.foodItems }, { foodItemDao().all() }, { foodItemDao().clear() }),
             Table(libraryFoodDao(), { it.libraryFoods }, { libraryFoodDao().all() }, { libraryFoodDao().clear() }),
             Table(waterEntryDao(), { it.waterEntries }, { waterEntryDao().all() }, { waterEntryDao().clear() }),
-            Table(weightEntryDao(), { it.weightEntries }, { weightEntryDao().all() }, { weightEntryDao().clear() }),
+            Table(
+                weightEntryDao(),
+                { it.weightEntries },
+                { weightEntryDao().all() },
+                { weightEntryDao().clear() },
+                NaturalKey({ it.logicalDay }, { r, id -> r.copy(id = id) }, liveOnly = true),
+            ),
             Table(targetHistoryDao(), {
                 it.targetHistory
             }, { targetHistoryDao().all() }, { targetHistoryDao().clear() }),
@@ -184,16 +235,32 @@ class BackupSerializer(
             Table(microWorkoutLogDao(), {
                 it.microWorkoutLogs
             }, { microWorkoutLogDao().all() }, { microWorkoutLogDao().clear() }),
-            Table(stepDayDao(), { it.stepDays }, { stepDayDao().all() }, { stepDayDao().clear() }),
+            Table(
+                stepDayDao(),
+                { it.stepDays },
+                { stepDayDao().all() },
+                { stepDayDao().clear() },
+                NaturalKey({ it.logicalDay }, { r, id -> r.copy(id = id) }),
+            ),
             Table(reminderConfigDao(), {
                 it.reminderConfigs
             }, { reminderConfigDao().all() }, { reminderConfigDao().clear() }),
             Table(checkInDao(), { it.checkIns }, { checkInDao().all() }, { checkInDao().clear() }),
-            Table(dayStatusDao(), { it.dayStatuses }, { dayStatusDao().all() }, { dayStatusDao().clear() }),
+            Table(
+                dayStatusDao(),
+                { it.dayStatuses },
+                { dayStatusDao().all() },
+                { dayStatusDao().clear() },
+                NaturalKey({ it.logicalDay }, { r, id -> r.copy(id = id) }),
+            ),
             Table(fastLogDao(), { it.fastLogs }, { fastLogDao().all() }, { fastLogDao().clear() }),
-            Table(claudeMessageDao(), {
-                it.claudeMessages
-            }, { claudeMessageDao().all() }, { claudeMessageDao().clear() }),
+            Table(
+                claudeMessageDao(),
+                { it.claudeMessages },
+                { claudeMessageDao().all() },
+                { claudeMessageDao().clear() },
+                NaturalKey({ it.remoteId }, { r, id -> r.copy(id = id) }),
+            ),
             Table(weeklySummaryDao(), {
                 it.weeklySummaries
             }, { weeklySummaryDao().all() }, { weeklySummaryDao().clear() }),

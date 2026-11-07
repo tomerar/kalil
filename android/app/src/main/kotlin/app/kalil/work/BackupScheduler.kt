@@ -1,6 +1,7 @@
 package app.kalil.work
 
 import android.content.Context
+import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -35,7 +36,10 @@ class BackupScheduler
             scheduleDaily()
             scope.launch {
                 // Skip the initial emission: only real changes schedule a backup.
-                db.invalidationTracker.createFlow(*TABLES).drop(1).collect { onDataChanged() }
+                db.invalidationTracker.createFlow(*TABLES).drop(1).collect {
+                    // Never let one failure kill the trigger (or the app): the daily run still covers.
+                    runCatching { onDataChanged() }.onFailure { Log.w(TAG, "Could not schedule backup", it) }
+                }
             }
         }
 
@@ -66,6 +70,7 @@ class BackupScheduler
         }
 
         companion object {
+            private const val TAG = "KalilBackup"
             const val DEBOUNCED = "backup-debounced"
             const val DAILY = "backup-daily"
             const val NOW = "backup-now"

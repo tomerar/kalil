@@ -49,4 +49,13 @@ class BackupSchedulerTest {
         scheduler.scheduleDaily()
         assertThat(WorkManager.getInstance(context).getWorkInfosForUniqueWork(BackupScheduler.DAILY).get()).hasSize(1)
     }
+
+    @Test
+    fun `backup trigger watches every Room table`() {
+        val schema = java.io.File(
+            "schemas/app.kalil.data.KalilDatabase/${app.kalil.data.KalilDatabase.VERSION}.json",
+        ).readText()
+        val tables = Regex("\"tableName\": \"([a-z_]+)\"").findAll(schema).map { it.groupValues[1] }.toSet()
+        assertThat(BackupScheduler.TABLES.toSet()).isEqualTo(tables)
+    }
 }

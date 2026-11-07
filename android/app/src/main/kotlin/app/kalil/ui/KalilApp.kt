@@ -85,7 +85,10 @@ fun KalilApp(
                 )
             }
             composable<OnboardingFolderRoute> {
-                BackupFolderRoute(onContinue = { navController.navigate(OnboardingSetupRoute) })
+                BackupFolderRoute(
+                    onContinue = { navController.navigate(OnboardingSetupRoute) },
+                    onAlreadySetUp = { navController.enterMain() },
+                )
             }
             composable<OnboardingSetupRoute> { SetupRoute(onDone = { navController.enterMain() }) }
         }

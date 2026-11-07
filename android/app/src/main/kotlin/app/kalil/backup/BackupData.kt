@@ -21,6 +21,7 @@ import app.kalil.data.entity.WeeklySummaryEntity
 import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.entity.WorkoutPlanEntity
+import app.kalil.data.settings.PortableSettings
 import kotlinx.serialization.Serializable
 
 /**
@@ -51,6 +52,8 @@ data class BackupData(
     val fastingConfig: FastingConfigEntity? = null,
     val fastLogs: List<FastLogEntity> = emptyList(),
     val claudeMessages: List<ClaudeMessageEntity> = emptyList(),
+    /** Non-secret app preferences (optional; absent in tests and older files). */
+    val settings: PortableSettings? = null,
 ) {
     val recordCount: Int
         get() = listOfNotNull(profile, fastingConfig).size + listOf(

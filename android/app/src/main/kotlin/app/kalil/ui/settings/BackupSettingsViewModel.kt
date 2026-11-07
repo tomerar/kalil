@@ -1,15 +1,18 @@
 package app.kalil.ui.settings
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kalil.backup.BackupErrorCode
 import app.kalil.backup.BackupException
 import app.kalil.backup.BackupOutcome
 import app.kalil.backup.BackupService
 import app.kalil.backup.ParsedBackup
 import app.kalil.backup.RestoreMode
 import app.kalil.backup.RestoreService
+import app.kalil.backup.ScanResult
 import app.kalil.data.settings.AppSettings
 import app.kalil.data.settings.BackupLayer
 import app.kalil.data.settings.SettingsStore
@@ -27,14 +30,24 @@ import java.io.IOException
 import javax.inject.Inject
 
 /** Transient result messages shown once (snackbar). */
-enum class BackupMessage { BACKED_UP, BACKUP_FAILED, EXPORTED, EXPORT_FAILED, IMPORTED, IMPORT_FAILED, NO_FOLDER }
+enum class BackupMessage {
+    BACKED_UP,
+    BACKUP_FAILED,
+    EXPORTED,
+    EXPORT_FAILED,
+    IMPORTED,
+    IMPORT_FAILED,
+    NO_FOLDER,
+    RESTORE_NONE,
+    NEWER_FORMAT,
+}
 
 data class BackupSettingsUiState(
     val folderName: String? = null,
     val lastFolderBackup: Long? = null,
-    val lastError: String? = null,
+    val lastError: BackupErrorCode? = null,
     val busy: Boolean = false,
-    /** An import file parsed OK and waits for Replace/Merge. */
+    /** A backup parsed OK and waits for Merge / Replace / Cancel. */
     val pendingImport: PendingImport? = null,
     val message: BackupMessage? = null,
 )
@@ -52,6 +65,7 @@ class BackupSettingsViewModel
     ) : ViewModel() {
         private val transient = MutableStateFlow(BackupSettingsUiState())
         private var parsedImport: ParsedBackup? = null
+        private var importFolder: String? = null
 
         val state: StateFlow<BackupSettingsUiState> = combine(settings.settings, transient) { s, t -> t.from(s) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), BackupSettingsUiState())
@@ -59,16 +73,46 @@ class BackupSettingsViewModel
         private fun BackupSettingsUiState.from(s: AppSettings) = copy(
             folderName = s.backupFolderUri?.let { Uri.parse(it).lastPathSegment?.substringAfterLast(':') ?: it },
             lastFolderBackup = s.lastBackupAt[BackupLayer.FOLDER],
-            lastError = s.lastBackupError,
+            lastError = s.lastBackupError?.let { code -> BackupErrorCode.entries.firstOrNull { it.name == code } },
         )
 
         fun backUpNow() = launchBusy {
-            val message = when (backup.backUpToFolder()) {
-                is BackupOutcome.Written -> BackupMessage.BACKED_UP
-                BackupOutcome.NoFolder -> BackupMessage.NO_FOLDER
-                is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED
+            show(
+                when (backup.backUpToFolder()) {
+                    is BackupOutcome.Written -> BackupMessage.BACKED_UP
+                    BackupOutcome.NoFolder -> BackupMessage.NO_FOLDER
+                    is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED
+                },
+            )
+        }
+
+        /** Choose/change the backup folder (fixes a revoked or deleted folder — Today banner "Fix"). */
+        fun folderPicked(uri: Uri) = launchBusy {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
             }
-            transient.value = transient.value.copy(message = message)
+            settings.setBackupFolder(uri.toString())
+            // First write preserves any backup already there (kalil-previous-*.json).
+            val written = backup.backUpToFolder() is BackupOutcome.Written
+            show(if (written) BackupMessage.BACKED_UP else BackupMessage.BACKUP_FAILED)
+        }
+
+        /** Restore from a folder chosen now (Settings › Backups › Restore from folder). */
+        fun restoreFolderPicked(uri: Uri) = launchBusy {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            when (val scan = restore.scanFolder(uri.toString())) {
+                is ScanResult.Found -> offer(scan.backup, folder = uri.toString())
+                ScanResult.NewerFormat -> show(BackupMessage.NEWER_FORMAT)
+                ScanResult.NotFound, ScanResult.Unreadable -> show(BackupMessage.RESTORE_NONE)
+            }
         }
 
         /** Writes the full backup to a file the owner chose (share/save anywhere, FR-014). */
@@ -83,8 +127,7 @@ class BackupSettingsViewModel
             } catch (_: IOException) {
                 false
             }
-            transient.value =
-                transient.value.copy(message = if (ok) BackupMessage.EXPORTED else BackupMessage.EXPORT_FAILED)
+            show(if (ok) BackupMessage.EXPORTED else BackupMessage.EXPORT_FAILED)
         }
 
         fun pickedImport(source: Uri) = launchBusy {
@@ -93,28 +136,52 @@ class BackupSettingsViewModel
                     context.contentResolver.openInputStream(source)?.use { String(it.readBytes(), Charsets.UTF_8) }
                         ?: throw IOException("cannot open file")
                 }
-                val parsed = restore.parseFile(text)
-                parsedImport = parsed
-                transient.value =
-                    transient.value.copy(pendingImport = PendingImport(parsed.meta.exportedAt, parsed.data.recordCount))
-            } catch (_: BackupException) {
-                transient.value = transient.value.copy(message = BackupMessage.IMPORT_FAILED)
+                offer(restore.parseFile(text), folder = null)
+            } catch (e: BackupException) {
+                show(
+                    if (e.reason ==
+                        BackupException.Reason.NEWER_FORMAT
+                    ) {
+                        BackupMessage.NEWER_FORMAT
+                    } else {
+                        BackupMessage.IMPORT_FAILED
+                    },
+                )
             } catch (_: IOException) {
-                transient.value = transient.value.copy(message = BackupMessage.IMPORT_FAILED)
+                show(BackupMessage.IMPORT_FAILED)
             }
         }
 
+        private fun offer(parsed: ParsedBackup, folder: String?) {
+            parsedImport = parsed
+            importFolder = folder
+            transient.value =
+                transient.value.copy(pendingImport = PendingImport(parsed.meta.exportedAt, parsed.data.recordCount))
+        }
+
+        /** null = cancel. Errors never crash: the restore transaction rolls back and a message is shown. */
         fun confirmImport(mode: RestoreMode?) = launchBusy {
             val parsed = parsedImport
             parsedImport = null
             transient.value = transient.value.copy(pendingImport = null)
             if (mode == null || parsed == null) return@launchBusy
-            restore.restore(parsed, mode)
-            transient.value = transient.value.copy(message = BackupMessage.IMPORTED)
+            val ok = try {
+                restore.restore(parsed, mode, fromFolderUri = importFolder)
+                true
+            } catch (
+                @Suppress("TooGenericExceptionCaught") _: Exception,
+            ) {
+                false
+            }
+            show(if (ok) BackupMessage.IMPORTED else BackupMessage.IMPORT_FAILED)
         }
 
         fun messageShown() {
             transient.value = transient.value.copy(message = null)
+        }
+
+        private fun show(message: BackupMessage) {
+            transient.value = transient.value.copy(message = message)
         }
 
         private fun launchBusy(block: suspend () -> Unit) = viewModelScope.launch {

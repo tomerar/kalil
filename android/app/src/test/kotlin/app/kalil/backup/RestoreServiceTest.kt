@@ -42,13 +42,13 @@ class RestoreServiceTest {
         val newSettings = settings("new.preferences_pb")
         val newBackup =
             BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, newSettings) { FileBackupFolder(folder) }
-        val restore = RestoreService(newPhone.db, newBackup, newSettings) { FileBackupFolder(folder) }
+        val restore = RestoreService(newPhone.db, newBackup, newSettings, { FileBackupFolder(folder) }, newPhone.clock)
 
         assertThat(restore.hasLocalData()).isFalse()
         val found = restore.scanFolder("content://k") as ScanResult.Found
         assertThat(found.meals).isEqualTo(1) // e2 is a tombstone
         assertThat(found.weighIns).isEqualTo(1)
-        restore.restore(found.backup, RestoreMode.REPLACE)
+        restore.restore(found.backup, RestoreMode.REPLACE, fromFolderUri = "content://k")
 
         assertThat(newBackup.serializer().snapshot()).isEqualTo(
             BackupService(ctx, oldPhone.db, oldPhone.clock, oldPhone.dayClock, oldSettings) {
@@ -56,5 +56,29 @@ class RestoreServiceTest {
             }.serializer().snapshot(),
         )
         assertThat(newSettings.current().onboardingDone).isTrue()
+        assertThat(newSettings.current().backupFolderUri).isEqualTo("content://k")
+        assertThat(newSettings.current().adoptedFolderUri).isEqualTo("content://k")
+    }
+
+    @Test
+    fun `replace over existing data keeps a safety snapshot first`() = runTest {
+        val folder = tmp.newFolder("K2")
+        val settings =
+            SettingsStore(
+                PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                    tmp.newFile("x.preferences_pb").also { it.delete() }
+                },
+            )
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        BackupSeed.seed(newPhone.db)
+        val backup =
+            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings) { FileBackupFolder(folder) }
+        val restore = RestoreService(newPhone.db, backup, settings, { FileBackupFolder(folder) }, newPhone.clock)
+        val empty = BackupSerializer(oldPhone.db, oldPhone.clock, "t", "t").run { parse(export()) }
+        restore.restore(empty, RestoreMode.REPLACE)
+        val safety = java.io.File(ctx.filesDir, RestoreService.SAFETY_DIR).listFiles()!!.single()
+        val kept = backup.serializer().parse(safety.readText())
+        assertThat(kept.data.weightEntries.single().kg).isEqualTo(92.4)
+        assertThat(newPhone.db.weightEntryDao().all()).isEmpty()
     }
 }

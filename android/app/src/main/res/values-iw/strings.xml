@@ -79,7 +79,6 @@
     <string name="onb_replace">החלף בגיבוי</string>
     <string name="onb_restore_now">שחזר</string>
     <string name="onb_not_found">אין גיבוי של קליל בתיקייה הזו. בחר תיקייה אחרת או התחל מחדש.</string>
-    <string name="onb_restore_failed">השחזור לא הצליח (%1$s). קבצי הגיבוי לא השתנו — נסה תיקייה אחרת.</string>
     <string name="onb_folder_title">בחר תיקיית גיבוי</string>
     <string name="onb_folder_body">קליל שומר כאן עותק של הכול, כך שהנתונים שורדים התקנה מחדש. Documents/Kalil מתאימה.</string>
     <string name="onb_folder_pick">בחר תיקייה</string>
@@ -108,7 +107,6 @@
     <string name="backup_layer_auto">גיבוי של אנדרואיד (Google)</string>
     <string name="backup_layer_github">מאגר הנתונים ב-GitHub</string>
     <string name="backup_folder_missing">לא נבחרה תיקיית גיבוי</string>
-    <string name="backup_folder_error">הגיבוי האחרון נכשל: %1$s</string>
     <string name="backup_last_success">%1$s · גיבוי אחרון %2$s</string>
     <string name="backup_never">%1$s · עוד אין גיבוי</string>
     <string name="backup_auto_status">מנוהל על ידי אנדרואיד, בערך פעם ביום ב-Wi-Fi בזמן טעינה</string>
@@ -117,7 +115,11 @@
     <string name="backup_export">ייצא הכול</string>
     <string name="backup_import">ייבא</string>
     <string name="backup_import_title">לייבא את הגיבוי?</string>
-    <string name="backup_import_body">נשמר %1$s עם %2$d רשומות. מיזוג שומר את החדש מכל רשומה; החלפה מחליפה את כל הנתונים בקובץ.</string>
+    <plurals name="backup_import_body">
+        <item quantity="one">נשמר %1$s עם רשומה אחת.</item>
+        <item quantity="two">נשמר %1$s עם %2$s רשומות.</item>
+        <item quantity="other">נשמר %1$s עם %2$s רשומות.</item>
+    </plurals>
     <string name="backup_msg_done">הגיבוי נשמר</string>
     <string name="backup_msg_failed">הגיבוי נכשל — בדוק את התיקייה</string>
     <string name="backup_msg_exported">הייצוא נשמר</string>
@@ -166,4 +168,20 @@
     <string name="setup_finish">מתחילים עם קליל</string>
     <string name="error_required">חובה</string>
     <string name="error_out_of_range">כדאי לבדוק את המספר</string>
+
+    <string name="onb_newer_format">הגיבוי נוצר בגרסה חדשה יותר של קליל. עדכן קודם את האפליקציה — הגיבוי לא ישתנה.</string>
+    <string name="onb_fail_unreadable">קליל לא מצליח לקרוא את התיקייה. בחר אותה שוב או תיקייה אחרת.</string>
+    <string name="onb_fail_damaged">הגיבוי פגום. הקבצים שלך לא השתנו — נסה תיקייה אחרת.</string>
+    <string name="onb_fail_database">השחזור לא הצליח — שום דבר לא השתנה. נסה שוב או גיבוי אחר.</string>
+    <string name="onb_folder_has_backup">בתיקייה הזו כבר יש גיבוי של קליל (%1$s). חזור כדי לשחזר אותו — או המשך: הוא יישמר כעותק נפרד.</string>
+    <string name="backup_error_folder_unavailable">הגיבוי האחרון נכשל: התיקייה לא זמינה</string>
+    <string name="backup_error_newer_format">הגיבוי האחרון דולג: בתיקייה יש גיבוי מגרסה חדשה יותר</string>
+    <string name="backup_error_verify_failed">הגיבוי האחרון נכשל: לא ניתן לאמת את הקובץ</string>
+    <string name="backup_choose_folder">בחר תיקייה</string>
+    <string name="backup_change_folder">החלף תיקייה</string>
+    <string name="backup_restore_folder">שחזר מתיקייה</string>
+    <string name="backup_restore_none">אין גיבוי של קליל בתיקייה הזו</string>
+    <string name="backup_merge_hint">מיזוג שומר את הגרסה החדשה של כל רשומה.</string>
+    <string name="backup_replace_hint">החלפה מחליפה את כל הנתונים בגיבוי. הנתונים הנוכחיים נשמרים קודם כעותק ביטחון.</string>
+    <string name="action_cancel">ביטול</string>
 </resources>

@@ -107,4 +107,34 @@ class BackupRoundTripTest {
         serializer(target).run { restore(parse(pretty), RestoreMode.REPLACE) }
         assertThat(serializer(target).snapshot()).isEqualTo(serializer(source).snapshot())
     }
+
+    @Test
+    fun `merge matches per-day rows by day, not only by id (no silent skip, one live weight per day)`() = runTest {
+        BackupSeed.seed(source.db)
+        val text = serializer(source).export()
+        // Target logged the same day independently (different ids).
+        target.db.stepDayDao().upsert(app.kalil.data.entity.StepDayEntity("local-s", 1, 1, null, "2026-11-07", 100))
+        target.db.weightEntryDao().upsert(
+            app.kalil.data.entity.WeightEntryEntity("local-w", 1, 1, null, "2026-11-07", 95.0),
+        )
+        serializer(target).run { restore(parse(text), RestoreMode.MERGE) }
+        assertThat(target.db.stepDayDao().all().single().steps).isEqualTo(7400) // backup is newer
+        val liveWeights = target.db.weightEntryDao().all().filter { it.deletedAt == null }
+        assertThat(liveWeights.map { it.kg }).containsExactly(92.4)
+    }
+
+    @Test
+    fun `orphan items are skipped instead of aborting the whole restore`() = runTest {
+        BackupSeed.seed(source.db)
+        val parsed = serializer(source).run { parse(export()) }
+        val broken = parsed.copy(
+            data = parsed.data.copy(
+                foodItems = parsed.data.foodItems +
+                    parsed.data.foodItems.first().copy(id = "orphan", entryId = "missing-entry"),
+            ),
+        )
+        val report = serializer(target).restore(broken, RestoreMode.REPLACE)
+        assertThat(report.skippedOrphans).isEqualTo(1)
+        assertThat(target.db.foodItemDao().all().map { it.id }).containsExactly("i1", "i2")
+    }
 }

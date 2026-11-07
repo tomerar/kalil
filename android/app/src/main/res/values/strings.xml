@@ -86,7 +86,6 @@
     <string name="onb_replace">Replace with the backup</string>
     <string name="onb_restore_now">Restore</string>
     <string name="onb_not_found">No Kalil backup in that folder. Pick another folder or start fresh.</string>
-    <string name="onb_restore_failed">Couldn\'t restore (%1$s). Your backup files are unchanged — try another folder.</string>
     <string name="onb_folder_title">Choose a backup folder</string>
     <string name="onb_folder_body">Kalil saves a copy of everything here, so your data survives reinstalls. Documents/Kalil works well.</string>
     <string name="onb_folder_pick">Choose folder</string>
@@ -113,7 +112,6 @@
     <string name="backup_layer_auto">Android backup (Google)</string>
     <string name="backup_layer_github">GitHub data repo</string>
     <string name="backup_folder_missing">No backup folder chosen</string>
-    <string name="backup_folder_error">Last backup failed: %1$s</string>
     <string name="backup_last_success">%1$s · last backup %2$s</string>
     <string name="backup_never">%1$s · no backup yet</string>
     <string name="backup_auto_status">Managed by Android, about once a day on Wi-Fi while charging</string>
@@ -122,7 +120,10 @@
     <string name="backup_export">Export everything</string>
     <string name="backup_import">Import</string>
     <string name="backup_import_title">Import this backup?</string>
-    <string name="backup_import_body">Saved %1$s with %2$d records. Merge keeps the newest of each record; Replace swaps all data for the file.</string>
+    <plurals name="backup_import_body">
+        <item quantity="one">Saved %1$s with %2$s record.</item>
+        <item quantity="other">Saved %1$s with %2$s records.</item>
+    </plurals>
     <string name="backup_msg_done">Backed up</string>
     <string name="backup_msg_failed">Backup failed — check the folder</string>
     <string name="backup_msg_exported">Export saved</string>
@@ -171,4 +172,21 @@
     <string name="setup_finish">Start using Kalil</string>
     <string name="error_required">Required</string>
     <string name="error_out_of_range">Please check this number</string>
+
+    <!-- Backup safety (US2 review) -->
+    <string name="onb_newer_format">This backup was made by a newer Kalil. Update the app first — the backup stays untouched.</string>
+    <string name="onb_fail_unreadable">Kalil can\'t read that folder. Choose it again, or another folder.</string>
+    <string name="onb_fail_damaged">That backup is damaged. Your files are unchanged — try another folder.</string>
+    <string name="onb_fail_database">Couldn\'t restore — nothing was changed. Try again or use another backup.</string>
+    <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Go back to restore it — or continue: it will be kept as a separate copy.</string>
+    <string name="backup_error_folder_unavailable">Last backup failed: the folder is not available</string>
+    <string name="backup_error_newer_format">Last backup skipped: the folder has a backup from a newer Kalil</string>
+    <string name="backup_error_verify_failed">Last backup failed: the file couldn\'t be verified</string>
+    <string name="backup_choose_folder">Choose folder</string>
+    <string name="backup_change_folder">Change folder</string>
+    <string name="backup_restore_folder">Restore from folder</string>
+    <string name="backup_restore_none">No Kalil backup in that folder</string>
+    <string name="backup_merge_hint">Merge keeps the newest version of each record.</string>
+    <string name="backup_replace_hint">Replace swaps all data for the backup. Your current data is saved first as a safety copy.</string>
+    <string name="action_cancel">Cancel</string>
 </resources>
