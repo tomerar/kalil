@@ -135,7 +135,7 @@ migration test under Robolectric).
 - [x] T027 [P] [US2] Implement `RecordMerger` — `android/core/src/main/kotlin/app/kalil/core/backup/RecordMerger.kt`
 - [x] T028 [US2] `BackupSerializer` + format converters registry (v1) per
   contracts/backup-format.md — `android/app/src/main/kotlin/app/kalil/backup/BackupSerializer.kt`
-- [ ] T029 [US2] `FolderBackupWriter` (SAF persisted URI, atomic tmp→verify→replace,
+- [x] T029 [US2] `FolderBackupWriter` (SAF persisted URI, atomic tmp→verify→replace,
   daily copies, prune to 14, optional photos dir) — `android/app/src/main/kotlin/app/kalil/backup/FolderBackupWriter.kt`
 - [ ] T030 [US2] `BackupWorker` (debounced 15 min after DB change via unique work +
   daily periodic) — `android/app/src/main/kotlin/app/kalil/work/BackupWorker.kt`
