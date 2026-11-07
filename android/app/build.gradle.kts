@@ -102,6 +102,10 @@ android {
         buildConfig = true
     }
 
+    // Exported Room schemas are debug assets so MigrationTestHelper (Robolectric reads the
+    // merged app assets) can open every old version. Debug APK only; release is unaffected.
+    sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
