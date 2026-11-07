@@ -1,8 +1,23 @@
 # CLAUDE.md — Agent Instructions & Project Memory
 
 ## Project
-Kalil: single-user Android weight-loss app for the repo owner (Tomer). Hebrew RTL UI.
+Kalil: single-user Android weight-loss app for the repo owner (Tomer). English by
+default, full Hebrew (RTL) i18n.
 Read `.specify/memory/constitution.md` before any change — it overrides everything else.
+
+## Required reading for any code change
+- `docs/stack.md` — stack, architecture, conventions, budgets
+- `docs/design-system.md` + `specs/001-mvp-core/ux-flows.md` — all UI/UX
+- `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks
+
+## Skills & plugins (mandatory)
+- Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
+  (any UI), **kalil-migration** (any schema/backup change), **kalil-checkpoint**
+  (every ✅ checkpoint), **kalil-release** (release checkpoints).
+- **ponytail** plugin (YAGNI, "reuse before writing"). Install once per machine:
+  `/plugin marketplace add DietrichGebert/ponytail` then `/plugin install ponytail@ponytail`.
+  Use `/ponytail-review` at checkpoints. Ponytail never overrides the constitution:
+  tests, migrations, backups, validation, accessibility and i18n are always required.
 
 ## Workflow (Spec-Driven Development, Spec Kit layout)
 1. Feature work starts in `specs/###-feature-name/` (spec.md → plan.md → tasks.md).
@@ -39,8 +54,12 @@ Android project lives in `android/`.
   `ops/claude-review-prompt.md`.
 - 2026-11-07: Notifications = core motivation tool: up to 6 Claude msgs/hour, habit
   reminders uncapped, intensity setting. `tasks.md` (T001–T094) written. Builder
-  instructions: `ops/builder-prompt.md`. Next: builder session implements Phases 1–4
-  (v0.1.0) overnight, progress in `ops/build-log.md`.
+  instructions: `ops/builder-prompt.md`.
+- 2026-11-07: Constitution 1.2.0 — English default + Hebrew i18n, Principle VII (senior
+  workflow, skills, ponytail). Added `docs/design-system.md`, `docs/stack.md`,
+  `ux-flows.md`, project skills, tasks T095–T101 (i18n, theme, lint, screenshots,
+  components, widgets). Next: builder implements Phases 1–4 (v0.1.0), progress in
+  `ops/build-log.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

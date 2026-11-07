@@ -28,7 +28,7 @@ OnePlus 10T (OxygenOS — battery-optimization exemption required for reliable r
 **Performance Goals**: cold start < 1.5 s; Today screen renders < 300 ms from DB;
 photo compression < 1 s
 **Constraints**: offline-capable; $0/month; no own server; secrets never in backups or
-git; Hebrew RTL
+git; English default + Hebrew (RTL) i18n
 **Scale/Scope**: 1 user; ~10 screens; ~10 years of data (< 20 MB without photos)
 
 ## Constitution Check

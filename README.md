@@ -20,6 +20,13 @@ v0.1.0.
 | [`specs/001-mvp-core/research.md`](specs/001-mvp-core/research.md) | Technical decisions & rejected alternatives |
 | [`specs/001-mvp-core/data-model.md`](specs/001-mvp-core/data-model.md) | Entities and invariants |
 | [`specs/001-mvp-core/contracts/`](specs/001-mvp-core/contracts/) | Backup format, AI schema, Claude memory repo layout |
+| [`docs/stack.md`](docs/stack.md) | Tech stack, architecture, conventions, budgets |
+| [`docs/design-system.md`](docs/design-system.md) | Colors, typography, components, motion, notifications, i18n/RTL |
+| [`specs/001-mvp-core/ux-flows.md`](specs/001-mvp-core/ux-flows.md) | Navigation, every screen's hierarchy, key flows |
+| [`specs/001-mvp-core/tasks.md`](specs/001-mvp-core/tasks.md) | Ordered task list for the builder |
+| [`.claude/skills/`](.claude/skills/) | Project skills: task, screen, migration, checkpoint, release |
+| [`ops/builder-prompt.md`](ops/builder-prompt.md) | Autonomous builder instructions |
+| [`ops/claude-review-prompt.md`](ops/claude-review-prompt.md) | Hourly Claude companion instructions |
 | [`CLAUDE.md`](CLAUDE.md) | Instructions/memory for AI coding agents |
 
 ## Workflow (Spec-Driven Development)

@@ -18,7 +18,8 @@ day-start hour at write time. Timestamps keep the original UTC offset in `tzOffs
 `sex, birthYear, heightCm, activityLevel(SEDENTARY|LIGHT|MODERATE|ACTIVE),
 goalWeightKg, paceKgPerWeek, calorieFloorKcal(=1500), dayStartHour(=4),
 mode(LOSS|MAINTENANCE), manualTargetKcal?` (overrides algorithm if set),
-`proteinTargetG, waterGoalMl(=2500), stepGoal(=8000)`
+`proteinTargetG, waterGoalMl(=2500), stepGoal(=8000), language(en|he, default en),
+notificationIntensity(CALM|NORMAL|INTENSE, default INTENSE)`
 
 ### food_entry
 `loggedAt, tzOffsetMin, logicalDay, mealSlot(BREAKFAST|LUNCH|DINNER|SNACK|OTHER),

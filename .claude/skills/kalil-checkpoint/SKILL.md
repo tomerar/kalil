@@ -1,0 +1,27 @@
+---
+name: kalil-checkpoint
+description: Run the Kalil quality gate at every ✅ checkpoint in tasks.md — full build, all tests, lint, screenshot and i18n checks, ponytail review, build log update, push and CI confirmation.
+---
+
+# Kalil checkpoint gate
+
+Run all steps; the checkpoint passes only if every step is green.
+
+1. `git status` clean except intended changes; all tasks of the phase ticked or marked
+   blocked with a reason.
+2. Full build from `android/`:
+   `./gradlew ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:assembleDebug`
+   (plus screenshot tests once they exist: light/dark × LTR(en)/RTL(he) × 100%/200% font).
+3. **i18n gate**: string-parity test passes (every key in `values/` exists in `values-iw/`
+   and vice versa, same placeholders); no hard-coded UI strings (lint `HardcodedText`,
+   detekt rule); pseudo-locale (`en-XA`, `ar-XB`) debug build renders without clipping.
+4. **Data-safety gate** (from Phase 3 on): backup round-trip + fixture restore tests pass;
+   if the Room schema changed, a Migration + migration test exist and the schema JSON is
+   committed.
+5. **Ponytail review**: run `/ponytail-review` on the phase diff (if the plugin is
+   installed). Apply only simplifications that keep constitution requirements; note
+   the result in the build log.
+6. **Constitution re-check**: walk the table in `plan.md` › Constitution Check against
+   the new code; note any violation in `ops/questions.md` and fix before continuing.
+7. Update `ops/build-log.md` (status, timeline entry, anything the owner must do).
+8. Push the feature branch; `gh run watch` until CI finishes; if red, fix and repeat.

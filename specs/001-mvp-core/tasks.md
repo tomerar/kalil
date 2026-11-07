@@ -15,6 +15,10 @@
 - ✅ **Checkpoint** = stop, run the full verification, update `ops/build-log.md`,
   commit, push, ensure CI is green.
 - All paths are relative to repo root. Android project root = `android/`.
+- Task IDs T095–T101 were added later; they live in the phase where they appear (execute
+  in document order, not numeric order).
+- Skills: every task uses `kalil-task`; UI tasks also `kalil-screen`; schema/backup
+  changes `kalil-migration`; ✅ checkpoints `kalil-checkpoint`; releases `kalil-release`.
 - Package root: `app.kalil` (core: `app.kalil.core`). applicationId `app.kalil`,
   debug suffix `.dev`.
 
@@ -56,11 +60,29 @@
   MUST back it up. Never commit it. If `gh` cannot set secrets, write exact owner steps
   to `ops/questions.md` and continue (CI falls back to unsigned debug artifacts) —
   `ops/build-log.md`
-- [ ] T011 [P] Base app shell: `KalilApplication` (Hilt), `MainActivity`, RTL Hebrew locale
-  default, Material 3 theme (light/dark), bottom navigation placeholders: Today, Add,
-  Progress, Claude, Settings — `android/app/src/main/kotlin/app/kalil/ui/`
-- [ ] T012 [P] Hebrew strings resource file + copy guidelines comment (supportive,
-  non-judgmental) — `android/app/src/main/res/values/strings.xml`, `docs/copy-guidelines.md`
+- [ ] T011 [P] Base app shell (use skill `kalil-screen`): `KalilApplication` (Hilt),
+  `MainActivity`, Navigation Compose with bottom bar per ux-flows §1 (Today, Diary,
+  Progress, Claude) + Settings route from Today's avatar —
+  `android/app/src/main/kotlin/app/kalil/ui/`
+- [ ] T012 [P] i18n foundation: `values/strings.xml` (English, default) +
+  `values-iw/strings.xml` (Hebrew), `res/xml/locales_config.xml`, AppCompat per-app
+  locale + in-app Language setting (English / עברית), pseudo-locales in debug, and
+  `docs/copy-guidelines.md` (EN + HE voice rules from design-system §9) —
+  `android/app/src/main/res/`, `docs/copy-guidelines.md`
+- [ ] T095 🧪 [P] String parity unit test (same keys, same placeholders/plurals in en and
+  he) + lint `HardcodedText` as error — `android/app/src/test/kotlin/app/kalil/i18n/StringParityTest.kt`
+- [ ] T096 [P] Theme per design-system §3–§7: generate M3 light/dark schemes from seeds
+  (Material Theme Builder output committed), `KalilColors` data-viz palette, Rubik
+  bundled font + type scale, shapes, spacing tokens, motion specs —
+  `android/app/src/main/kotlin/app/kalil/ui/theme/`, `android/app/src/main/res/font/`
+- [ ] T097 [P] Static analysis: ktlint + detekt configured, wired into CI —
+  `android/build.gradle.kts`, `android/config/detekt.yml`
+- [ ] T098 [P] Screenshot testing infra (Roborazzi or Paparazzi): matrix light/dark ×
+  en/he × 100%/200% font, wired into CI — `android/app/src/test/kotlin/app/kalil/screenshot/`
+- [ ] T099 Component library per design-system §8 (`KalilRing`, `TripleRings`,
+  `MetricTile`, `NextActionCard`, `MealSlotSection`, `EntryRow`, `ProposalCard`,
+  `ClaudeCard`, `FastingTimer`, `StreakChip`, `CaptureFab`, `EmptyState`) with previews
+  and screenshot tests (`TrendChart` added in US5) — `android/app/src/main/kotlin/app/kalil/ui/components/`
 
 ✅ **Checkpoint P1**: CI green; `assembleDebug` APK installs and shows empty shell.
 
@@ -225,6 +247,9 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 - [ ] T065 [US3] Battery-optimization onboarding step (OnePlus/OxygenOS guidance) +
   "reminder reliability" check (scheduled vs fired log) — `android/app/src/main/kotlin/app/kalil/ui/onboarding/BatteryStep.kt`
 - [ ] T066 [US3] Notification permission (Android 13+) flow — same folder
+- [ ] T100 [US3] Home-screen widgets (Jetpack Glance): 4×2 (kcal left + water +250 +
+  camera) and 2×1 (water) per ux-flows §11 — `android/app/src/main/kotlin/app/kalil/widget/`
+- [ ] T101 [P] [US3] Quick-settings tile "+250 ml" — `android/app/src/main/kotlin/app/kalil/widget/WaterTileService.kt`
 
 ✅ **Checkpoint v0.3.0**
 
@@ -323,5 +348,6 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 | FR-050–055 | T081–T086 |
 | FR-060–063 | T042–T043, T046, T087–T090 |
 | FR-064–065 | T048–T051 |
-| FR-070–072 | T011–T012, T033, T091 |
+| FR-070–072 | T011–T012, T033, T091, T095–T099 |
+| FR-020 (widgets/tile) | T100–T101 |
 | FR-080–086 | T048–T059 |

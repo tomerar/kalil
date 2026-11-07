@@ -37,6 +37,11 @@ Supporting research: [`docs/market-research.md`](../../docs/market-research.md)
   notifications + in-app feed. Priority on UX: accurate information, at the right time,
   in the right structure, summarized precisely.
 - Q: Move Claude sync earlier? → A: **Yes, v0.2.0.**
+- Q: App language? → A: **English by default**, Hebrew as an option, with proper i18n
+  (FR-070, Constitution 1.2.0). UI examples written in Hebrew in the docs are
+  illustrative; both languages are required.
+- Q: Engineering approach? → A: Senior-level process with project skills and the
+  **ponytail** YAGNI plugin (Constitution VII, `CLAUDE.md`).
 - Q: Notification limit? → A: Owner rejected a 6/day cap: notifications are his main
   motivation driver. → **Up to 6 Claude messages per hour**, no daily cap, habit
   reminders uncapped; default intensity "Intense"; Claude adapts when ignored (FR-083,
@@ -444,7 +449,10 @@ the repo and see the note in the app after sync.
   (`ops/claude-review-prompt.md`), and the scheduled task MUST load them each run.
 
 **General**
-- **FR-070**: UI MUST be Hebrew and right-to-left; numbers in metric units.
+- **FR-070**: UI MUST default to **English**, with full **Hebrew** support (RTL layout,
+  masculine forms) selectable in Settings and via Android per-app language settings;
+  every string, plural and unit exists in both languages; numbers/dates formatted per
+  locale; metric units. AI (Gemini) and Claude respond in the selected language.
 - **FR-071**: The app MUST work fully offline except AI, barcode lookup and sync.
 - **FR-072**: Settings MUST show app version and last successful backup/sync time for
   each layer.

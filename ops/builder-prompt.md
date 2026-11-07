@@ -6,9 +6,13 @@ is to implement them faithfully, autonomously, for many hours, without asking qu
 
 ## 0. Before anything (every start, including resumes)
 
-1. Read, in order: `CLAUDE.md`, `.specify/memory/constitution.md`,
-   `specs/001-mvp-core/spec.md`, `plan.md`, `data-model.md`, `research.md`,
-   `contracts/*`, `tasks.md`.
+1. Read, in order: `CLAUDE.md`, `.specify/memory/constitution.md`, `docs/stack.md`,
+   `docs/design-system.md`, `specs/001-mvp-core/spec.md`, `plan.md`, `ux-flows.md`,
+   `data-model.md`, `research.md`, `contracts/*`, `tasks.md`, and the project skills in
+   `.claude/skills/*/SKILL.md`.
+1b. Confirm the **ponytail** plugin is available (`/ponytail-help`). If it is not
+   installed, note it in the build log as an owner action and follow its rule manually
+   (reuse before writing — see `kalil-task` step 3).
 2. If `ops/build-log.md` exists, read it: you may be resuming. Continue from the first
    unchecked task in `tasks.md`; never redo checked tasks.
 3. Check the toolchain: `java -version` (need 17+), Android SDK (`$ANDROID_HOME` or
@@ -22,8 +26,10 @@ is to implement them faithfully, autonomously, for many hours, without asking qu
 
 ## 1. The loop
 
-For each unchecked task in `tasks.md`, in order (respecting dependencies; [P] tasks may
-be batched):
+For each unchecked task in `tasks.md`, in document order (respecting dependencies; [P]
+tasks may be batched), follow the **`kalil-task`** skill. UI work also follows
+**`kalil-screen`**, schema/backup changes **`kalil-migration`**, every ✅ checkpoint
+**`kalil-checkpoint`**, every release checkpoint **`kalil-release`**. In summary:
 
 1. Re-read the relevant spec/contract section for the task.
 2. If it is a 🧪 task: write the tests first and confirm they fail for the right reason.
@@ -68,7 +74,10 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 - All numbers/logic in `:core`, test-first; AI/Claude output only as proposals.
 - No secrets in git (keystore, passwords, keys, tokens). `.gitignore` them first.
 - No paid services. No analytics, ads, accounts or own servers.
-- Hebrew RTL UI, supportive copy (see `docs/copy-guidelines.md` once created).
+- English default + full Hebrew (RTL) i18n, every string in both languages; supportive
+  copy (see `docs/copy-guidelines.md` once created).
+- UI exactly per `docs/design-system.md` + `specs/001-mvp-core/ux-flows.md`; stack and
+  conventions per `docs/stack.md`.
 - Don't change the constitution, spec or plan. If you believe they are wrong, write it in
   `ops/questions.md` and follow them anyway.
 - No `git push --force`, no rewriting `main`, no deleting branches/releases, no tags.

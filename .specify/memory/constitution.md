@@ -61,7 +61,9 @@ daily use easier.
 - Logging a known meal: ≤ 2 taps. Logging a new meal by photo: ≤ 20 seconds.
 - Water: one tap from the notification itself.
 - Reminders are respectful: quiet hours, snooze, and they stop once the action is done.
-- Hebrew, right-to-left UI by default.
+- Internationalized from day one: **English is the default language**, Hebrew is fully
+  supported (including right-to-left layout), switchable in-app. No hard-coded strings;
+  every string exists in both languages.
 
 ### VI. Spec-Driven, Test-First for Logic
 
@@ -100,7 +102,19 @@ Versioning of this document: MAJOR for removed/redefined principles, MINOR for a
 principles or sections, PATCH for wording. Every `plan.md` must contain a Constitution
 Check that passes before implementation starts.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-11-07
+### VII. Build Like a Senior Engineer
+
+- Reuse before writing (YAGNI — the ponytail ruleset): codebase → Kotlin stdlib →
+  AndroidX/Compose → existing dependency → new code. Never at the cost of tests,
+  validation, security, accessibility, i18n or data safety.
+- Work in small, verified steps using the project skills in `.claude/skills/`
+  (`kalil-task`, `kalil-checkpoint`, `kalil-screen`, `kalil-migration`, `kalil-release`).
+- UI follows `docs/design-system.md` and `ux-flows.md`; stack and conventions follow
+  `docs/stack.md`.
+
+**Version**: 1.2.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-11-07
+
+*1.2.0 — English default + Hebrew i18n (replaces Hebrew-only); added Principle VII.*
 
 *1.1.0 — Photos may be synced to the private data repo (opt-in) for Claude review;
 external AI reviewers limited to messages/proposals.*

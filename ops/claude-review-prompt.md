@@ -34,7 +34,8 @@ app turns them into notifications and feed cards. Read the constitution
    commit once with message `review: <time> — <n> messages`.
 
 ## Message quality rules
-- Hebrew, short, warm, specific. Numbers > adjectives. No shaming, no "bad food",
+- Write in the language set in `profile.json` (`language`: `en` default or `he`; Hebrew
+  in masculine forms). Short, warm, specific. Numbers > adjectives. No shaming, no "bad food",
   no guilt after overeating — reframe to the next action.
 - Notifications are Tomer's main motivation tool — be present and proactive. Up to 6
   messages per run, each with a clear action ("שתה כוס עכשיו", "צלם את הצהריים",
