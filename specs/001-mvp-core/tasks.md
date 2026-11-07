@@ -45,21 +45,21 @@
   (`MAJOR.MINOR.PATCH`); `versionCode = MAJOR*10000 + MINOR*100 + PATCH` for releases,
   and `(MAJOR*10000 + MINOR*100 + PATCH)*1000 + (GITHUB_RUN_NUMBER % 1000)` for dev builds
   (document in file) — `android/version.properties`, `android/app/build.gradle.kts`
-- [ ] T007 [P] CI workflow for PRs and feature-branch pushes: JDK 17, Gradle cache,
+- [x] T007 [P] CI workflow for PRs and feature-branch pushes: JDK 17, Gradle cache,
   `./gradlew lint :core:test :app:testDebugUnitTest :app:assembleDebug` —
   `.github/workflows/ci.yml`
-- [ ] T008 [P] Dev build workflow: on push to `main` → signed `assembleRelease` with
+- [x] T008 [P] Dev build workflow: on push to `main` → signed `assembleRelease` with
   versionName `X.Y.Z-dev.<run>`, upload APK as GitHub **pre-release** `dev-<run>`
   (keep last 10) — `.github/workflows/dev-build.yml`
-- [ ] T009 [P] Release workflow: on tag `v*` → verify tag == `version.properties`,
+- [x] T009 [P] Release workflow: on tag `v*` → verify tag == `version.properties`,
   signed release APK `kalil-vX.Y.Z.apk`, GitHub Release with notes from commits since
   previous tag — `.github/workflows/release.yml`
-- [ ] T010 Create the release keystore **once** (keytool, RSA 4096, validity 30 years),
+- [x] T010 Create the release keystore **once** (keytool, RSA 4096, validity 30 years),
   store as GitHub Actions secrets via `gh secret set`, save the `.jks` + passwords to
   `~/kalil-signing/` (outside the repo) and record in `ops/build-log.md` that the owner
   MUST back it up. Never commit it. If `gh` cannot set secrets, write exact owner steps
   to `ops/questions.md` and continue (CI falls back to unsigned debug artifacts) —
-  `ops/build-log.md`
+  `ops/build-log.md` *(done as owner script `ops/create-signing-key.sh`; see questions P0-03)*
 - [ ] T011 [P] Base app shell (use skill `kalil-screen`): `KalilApplication` (Hilt),
   `MainActivity`, Navigation Compose with bottom bar per ux-flows §1 (Today, Diary,
   Progress, Claude) + Settings route from Today's avatar —

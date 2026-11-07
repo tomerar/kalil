@@ -59,3 +59,8 @@ answers in spec.md › Clarifications and marks the item answered. -->
   log detekt as blocked. — status: open
 - [P0-13] Timezone: contracts use `+07:00` / Asia/Bangkok. → Assumed: the owner lives in
   Asia/Bangkok; the app always uses the device zone (no hard-coded zone). — status: open
+- [T010] Keystore not created by the builder (P0-03). Owner steps: on your own computer,
+  with JDK + `gh auth login`: `git clone tomerar/kalil && cd kalil && ops/create-signing-key.sh`
+  → back up `~/kalil-signing/` to your password manager → Actions › dev-build › Run
+  workflow. Tested here with a stub `gh` (keystore RSA 4096 / 30 y created correctly).
+  — status: open (owner action)
