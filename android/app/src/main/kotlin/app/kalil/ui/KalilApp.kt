@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -52,7 +53,7 @@ fun KalilApp(navController: NavHostController = rememberNavController()) {
                                 }
                             },
                             icon = { Icon(if (selected) top.selectedIcon else top.icon, contentDescription = null) },
-                            label = { Text(stringResource(top.label)) },
+                            label = { Text(stringResource(top.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         )
                     }
                 }

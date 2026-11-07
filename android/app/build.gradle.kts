@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
+    alias(libs.plugins.roborazzi)
 }
 
 // ---- Versioning (T006) — scheme documented in android/version.properties ----
@@ -135,6 +136,11 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// Screenshot goldens (T098) are committed; CI runs verifyRoborazziDebug against them.
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
+}
+
 dependencies {
     implementation(project(":core"))
 
@@ -182,4 +188,7 @@ dependencies {
     testImplementation(libs.work.testing)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.rule)
 }
