@@ -106,4 +106,29 @@
         <item quantity="one">%1$s weigh-in</item>
         <item quantity="other">%1$s weigh-ins</item>
     </plurals>
+
+    <!-- Settings › Backups (T033) -->
+    <string name="settings_backups">Backups</string>
+    <string name="backup_layer_folder">Backup folder</string>
+    <string name="backup_layer_auto">Android backup (Google)</string>
+    <string name="backup_layer_github">GitHub data repo</string>
+    <string name="backup_folder_missing">No backup folder chosen</string>
+    <string name="backup_folder_error">Last backup failed: %1$s</string>
+    <string name="backup_last_success">%1$s · last backup %2$s</string>
+    <string name="backup_never">%1$s · no backup yet</string>
+    <string name="backup_auto_status">Managed by Android, about once a day on Wi-Fi while charging</string>
+    <string name="backup_github_soon">Coming in v0.2 (Claude sync)</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_export">Export everything</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_import_title">Import this backup?</string>
+    <string name="backup_import_body">Saved %1$s with %2$d records. Merge keeps the newest of each record; Replace swaps all data for the file.</string>
+    <string name="backup_msg_done">Backed up</string>
+    <string name="backup_msg_failed">Backup failed — check the folder</string>
+    <string name="backup_msg_exported">Export saved</string>
+    <string name="backup_msg_export_failed">Couldn\'t save the export</string>
+    <string name="backup_msg_imported">Import complete</string>
+    <string name="backup_msg_import_failed">That file isn\'t a valid Kalil backup — nothing was changed</string>
+    <string name="backup_banner">Backups aren\'t working right now</string>
+    <string name="action_fix">Fix</string>
 </resources>

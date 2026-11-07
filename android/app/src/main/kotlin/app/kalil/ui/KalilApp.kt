@@ -32,7 +32,7 @@ import app.kalil.ui.onboarding.BackupFolderRoute
 import app.kalil.ui.onboarding.RestoreRoute
 import app.kalil.ui.progress.ProgressScreen
 import app.kalil.ui.settings.SettingsScreen
-import app.kalil.ui.today.TodayScreen
+import app.kalil.ui.today.TodayRoute
 
 @Composable
 fun KalilApp(
@@ -71,7 +71,7 @@ fun KalilApp(
             startDestination = if (startInOnboarding) OnboardingRestoreRoute else TodayRoute,
             modifier = Modifier.padding(padding),
         ) {
-            composable<TodayRoute> { TodayScreen(onOpenSettings = { navController.navigate(SettingsRoute) }) }
+            composable<TodayRoute> { TodayRoute(onOpenSettings = { navController.navigate(SettingsRoute) }) }
             composable<DiaryRoute> { DiaryScreen() }
             composable<ProgressRoute> { ProgressScreen() }
             composable<ClaudeRoute> { ClaudeFeedScreen() }

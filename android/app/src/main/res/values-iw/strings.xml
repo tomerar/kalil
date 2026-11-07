@@ -102,4 +102,28 @@
         <item quantity="two">%1$s שקילות</item>
         <item quantity="other">%1$s שקילות</item>
     </plurals>
+
+    <string name="settings_backups">גיבויים</string>
+    <string name="backup_layer_folder">תיקיית גיבוי</string>
+    <string name="backup_layer_auto">גיבוי של אנדרואיד (Google)</string>
+    <string name="backup_layer_github">מאגר הנתונים ב-GitHub</string>
+    <string name="backup_folder_missing">לא נבחרה תיקיית גיבוי</string>
+    <string name="backup_folder_error">הגיבוי האחרון נכשל: %1$s</string>
+    <string name="backup_last_success">%1$s · גיבוי אחרון %2$s</string>
+    <string name="backup_never">%1$s · עוד אין גיבוי</string>
+    <string name="backup_auto_status">מנוהל על ידי אנדרואיד, בערך פעם ביום ב-Wi-Fi בזמן טעינה</string>
+    <string name="backup_github_soon">בגרסה 0.2 (סנכרון Claude)</string>
+    <string name="backup_now">גבה עכשיו</string>
+    <string name="backup_export">ייצא הכול</string>
+    <string name="backup_import">ייבא</string>
+    <string name="backup_import_title">לייבא את הגיבוי?</string>
+    <string name="backup_import_body">נשמר %1$s עם %2$d רשומות. מיזוג שומר את החדש מכל רשומה; החלפה מחליפה את כל הנתונים בקובץ.</string>
+    <string name="backup_msg_done">הגיבוי נשמר</string>
+    <string name="backup_msg_failed">הגיבוי נכשל — בדוק את התיקייה</string>
+    <string name="backup_msg_exported">הייצוא נשמר</string>
+    <string name="backup_msg_export_failed">לא הצלחנו לשמור את הייצוא</string>
+    <string name="backup_msg_imported">הייבוא הושלם</string>
+    <string name="backup_msg_import_failed">זה לא קובץ גיבוי תקין של קליל — שום דבר לא שונה</string>
+    <string name="backup_banner">הגיבויים לא עובדים כרגע</string>
+    <string name="action_fix">תקן</string>
 </resources>

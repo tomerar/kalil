@@ -1,8 +1,10 @@
 package app.kalil.screenshot
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import app.kalil.ui.theme.KalilTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.robolectric.RuntimeEnvironment
@@ -38,7 +40,7 @@ fun captureMatrix(name: String, variants: List<ScreenshotVariant> = MATRIX, cont
         RuntimeEnvironment.setFontScale(v.fontScale)
         captureRoboImage("src/test/screenshots/${name}_${v.suffix}.png") {
             KalilTheme {
-                Surface(color = MaterialTheme.colorScheme.background) { content() }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
             }
         }
     }

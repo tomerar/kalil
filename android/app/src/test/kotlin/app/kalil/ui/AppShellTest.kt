@@ -11,6 +11,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.MainActivity
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,9 +39,15 @@ class AppShellTest {
     }
 }
 
+@HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
+@org.robolectric.annotation.Config(application = HiltTestApplication::class, qualifiers = "w411dp-h891dp-xxhdpi")
 class MainShellTest {
-    @get:Rule val compose = androidx.compose.ui.test.junit4.v2.createComposeRule()
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val compose = createHiltComposeRule()
 
     @Test
     fun bottomBarShowsFourDestinations_andAvatarOpensSettings() {
@@ -47,8 +56,12 @@ class MainShellTest {
         listOf("Today", "Diary", "Progress", "Claude").forEach {
             compose.onNode(hasText(it) and isSelectable()).assertExists()
         }
-        compose.onNodeWithContentDescription("Open settings").performClick()
+        // No backup folder yet → the Today banner offers a fix that opens Settings › Backups.
+        compose.onNodeWithText("Backups aren't working right now").assertIsDisplayed()
+        compose.onNodeWithText("Fix").performClick()
         compose.onNodeWithText("Settings").assertIsDisplayed()
+        compose.onNodeWithText("No backup folder chosen").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Export everything").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNode(hasText("Diary") and isSelectable()).performClick()
         compose.onNodeWithText("Coming in a next version.").assertIsDisplayed()

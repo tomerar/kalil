@@ -144,7 +144,7 @@ migration test under Robolectric).
 - [x] T032 [US2] Restore-first onboarding: on empty DB show "Restore from folder" /
   "Restore from GitHub" (enabled in v0.2) / "Start fresh"; Replace vs Merge choice —
   `android/app/src/main/kotlin/app/kalil/ui/onboarding/RestoreScreen.kt`
-- [ ] T033 [US2] Manual Export/Import (share sheet / file picker) + Settings "Backups"
+- [x] T033 [US2] Manual Export/Import (share sheet / file picker) + Settings "Backups"
   section with last success time per layer and a red banner on Today when the folder
   layer is broken — `android/app/src/main/kotlin/app/kalil/ui/settings/BackupSettings.kt`
 - [ ] T034 [US2] Fixture `fixtures/backup-v1.json` committed + test that restores it —
