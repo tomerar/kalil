@@ -14,6 +14,19 @@ a proper file-based memory, without paying for anything."
 
 Supporting research: [`docs/market-research.md`](../../docs/market-research.md)
 
+## Clarifications
+
+### Session 2026-11-07
+
+- Q: Which training worked before, and how often? → A: Mainly running; also gym
+  (weights) — owner has gym access — and home workouts. Target: **3 planned workouts per
+  week**. Owner also wants **micro-workouts spread through the day** (e.g., "10
+  push-ups now") as an additional option. → US6 extended (scenarios 5–6, FR-053–FR-055).
+- Q: Phone model / Android version? → A: **OnePlus 10T** (OxygenOS; launched on
+  Android 12, upgradable to newer versions). → minSdk 29 kept; OnePlus battery
+  optimization handled explicitly (edge case + FR-024).
+- Q: AI provider? → A: **Gemini free tier** to start; provider stays swappable.
+
 ---
 
 ## User Scenarios & Testing *(mandatory)*
@@ -182,9 +195,15 @@ done; the week view and streak update. Steps for today appear from Health Connec
    a daily step goal can be set with an optional "walk" reminder.
 4. **Given** workout calories, **Then** they do NOT get added to the eating budget by
    default (the adaptive TDEE already accounts for activity).
-5. Workout types and plan: [NEEDS CLARIFICATION: which training worked before — gym, home,
-   running, walking, other — and how many times per week? This determines whether we need
-   only "done/not done" or also exercise/sets logging.]
+5. **Given** the default plan of 3 workouts/week with types Run, Gym and Home,
+   **When** I log a run, **Then** I can enter distance and duration (pace computed);
+   gym/home logs need only type, duration and an optional note (no set-by-set logging in
+   the MVP).
+6. **Given** micro-workouts are enabled (default 3 per day between 10:00 and 19:00),
+   **When** a micro-workout prompt fires, **Then** it suggests one small exercise from my
+   list (e.g., "10 push-ups", "20 squats", "30 s plank") with "Done" / "Later" / "Skip"
+   actions in the notification, and done micro-workouts count toward a daily movement
+   tally (they do not replace the 3 planned workouts).
 
 ---
 
@@ -236,6 +255,8 @@ the repo and see the note in the app after sync.
 - Missing weigh-ins for days → trend interpolates; algorithm requires minimum data.
 - Large weight jump (> 2 kg/day) → ask "Typo?" before saving.
 - Notification permission denied (Android 13+) → onboarding explains and links to settings.
+- OEM battery optimization (OnePlus) kills background work → onboarding requests
+  exemption; Settings shows a "reminders reliability" check (last fired vs scheduled).
 
 ## Requirements *(mandatory)*
 
@@ -278,6 +299,9 @@ the repo and see the note in the app after sync.
 - **FR-021**: Water notifications MUST include direct "+250 ml / +500 ml" actions.
 - **FR-022**: Quiet hours, snooze and per-type on/off MUST be supported.
 - **FR-023**: Reminders MUST survive reboot and app update.
+- **FR-024**: Onboarding MUST ask for exemption from battery optimization and explain
+  OnePlus/OxygenOS background limits, because aggressive battery management can delay or
+  kill reminders.
 
 **Habits & behavior**
 - **FR-030**: Users MUST define meal windows; food logged outside them triggers a
@@ -304,6 +328,12 @@ the repo and see the note in the app after sync.
   (type, duration, note).
 - **FR-051**: Weekly adherence and streaks MUST be shown.
 - **FR-052**: Steps MUST be read from Health Connect when permission is granted.
+- **FR-053**: Workout types MUST include Run (distance + duration), Gym, Home, Walk and
+  Other; default plan = 3 workouts/week.
+- **FR-054**: Micro-workouts MUST be configurable (exercise list with reps/seconds,
+  prompts per day, time window) and loggable directly from the notification.
+- **FR-055**: The Today screen MUST show micro-workouts done today and the weekly
+  planned-workout adherence.
 
 **AI & Claude integration**
 - **FR-060**: All AI calls MUST go through one provider interface; default provider uses a
@@ -367,12 +397,11 @@ backup/restore.
   assumed. If a doctor/dietitian sets a target, the owner enters it and it overrides the
   algorithm (still respecting the floor). [The 1,500 kcal default floor assumes an adult
   male.]
-- Android phone with Android 10+ and Health Connect available. [NEEDS CLARIFICATION:
-  owner's phone model and Android version — affects minSdk and Health Connect setup.]
-- AI default: Google Gemini Flash free tier (vision capable). Free-tier limits change
-  often and data sent on unpaid tiers may be used by the provider to improve its
-  products; the owner accepts this for food photos. [NEEDS CLARIFICATION: confirm Gemini
-  free tier is acceptable, or prefer paying a few dollars/month for Claude API.]
+- Device: OnePlus 10T (OxygenOS). minSdk 29; Health Connect is used via the system
+  integration on Android 14+ or the Health Connect app on older versions.
+- AI default: Google Gemini Flash free tier (vision capable), confirmed by the owner.
+  Free-tier limits change often and data sent on unpaid tiers may be used by the
+  provider to improve its products; the owner accepts this for food photos.
 - "Claude access" means: the app pushes data to a private GitHub repo owned by the
   owner; Claude reads it in the owner's own Claude sessions (no extra cost) and writes
   `coach-notes.md` back.

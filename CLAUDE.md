@@ -29,9 +29,11 @@ Android project lives in `android/`.
 
 ## Current state (update this section as work progresses)
 - 2026-11-07: Constitution v1.0.0, spec/plan/research/data-model/contracts for
-  `001-mvp-core` drafted. Open clarifications: workout type/frequency, phone model &
-  Android version, Gemini free tier vs paid Claude API. Next step: `/speckit.clarify`
-  then `/speckit.tasks` for v0.1.0.
+  `001-mvp-core` drafted.
+- 2026-11-07: Clarifications answered (see spec.md › Clarifications): running + gym +
+  home, 3 workouts/week, plus micro-workouts during the day; device OnePlus 10T;
+  Gemini free tier. Next step: `/speckit.tasks` for v0.1.0, then create the signing
+  keystore and add it to GitHub secrets.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

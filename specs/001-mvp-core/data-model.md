@@ -51,7 +51,15 @@ barcode?, isMeal(bool), components? (JSON of items), useCount, lastUsedAt, favor
 `daysMask, timeMin, type, minDurationMin`
 
 ### workout_log
-`logicalDay, type, durationMin, note?, source(MANUAL|HEALTH_CONNECT)`
+`logicalDay, type(RUN|GYM|HOME|WALK|OTHER), durationMin, distanceM?, note?,
+source(MANUAL|HEALTH_CONNECT)`
+
+### micro_exercise
+`name, amount, unit(REPS|SECONDS), enabled` (seed: push-ups 10, squats 20, plank 30 s,
+lunges 10/leg, stairs 2 floors)
+
+### micro_workout_log
+`loggedAt, logicalDay, exerciseId, amount, status(DONE|SKIPPED)`
 
 ### step_day (cache from Health Connect)
 `logicalDay (unique), steps`

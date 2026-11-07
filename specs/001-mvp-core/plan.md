@@ -22,8 +22,8 @@ ML Kit Barcode Scanning (bundled, on-device), Health Connect client, Vico (chart
 folder (SAF) + Android Auto Backup + optional private GitHub data repo
 **Testing**: JUnit 5 + Truth for `:core`; Room migration tests (MigrationTestHelper);
 backup round-trip tests; Compose UI tests for critical flows
-**Target Platform**: Android 10+ (minSdk 29 — pending clarification), targetSdk = latest
-stable
+**Target Platform**: Android 10+ (minSdk 29), targetSdk = latest stable; primary device
+OnePlus 10T (OxygenOS — battery-optimization exemption required for reliable reminders)
 **Project Type**: Mobile app (single user, no backend)
 **Performance Goals**: cold start < 1.5 s; Today screen renders < 300 ms from DB;
 photo compression < 1 s
