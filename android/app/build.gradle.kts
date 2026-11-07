@@ -209,6 +209,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.tink.android)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.exifinterface)
 
     testImplementation(libs.junit4)
     testImplementation(libs.truth)

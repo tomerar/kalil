@@ -167,7 +167,7 @@ migration test under Robolectric).
   `android/app/src/main/kotlin/app/kalil/ui/add/ManualEntryScreen.kt`
 - [x] T039 [US1] Library: save meal as favorite, re-log in ≤ 2 taps, use counts —
   `android/app/src/main/kotlin/app/kalil/food/LibraryRepository.kt`
-- [ ] T040 [P] [US1] Photo capture (system camera `TakePicture`) + compression to ≤ 300 KB,
+- [x] T040 [P] [US1] Photo capture (system camera `TakePicture`) + compression to ≤ 300 KB,
   1024 px long side, stored under `files/photos/yyyy/MM/` — `android/app/src/main/kotlin/app/kalil/food/PhotoStore.kt`
 - [ ] T041 🧪 [US1] Tests for Gemini response parsing + validation using recorded JSON
   fixtures (valid, malformed, notFood, absurd kcal) —

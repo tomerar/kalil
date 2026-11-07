@@ -1,0 +1,114 @@
+package app.kalil.food
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.net.Uri
+import androidx.core.content.FileProvider
+import androidx.exifinterface.media.ExifInterface
+import app.kalil.data.repo.DayClock
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.max
+
+/**
+ * Meal photos (T040, FR-006): the system camera writes a full-size temp file; we keep a
+ * compressed JPEG ≤ 300 KB with a 1024 px long side under files/photos/yyyy/MM/<uuid>.jpg.
+ * Photos stay app-private (excluded from Auto Backup; mirrored only to the owner's folder).
+ */
+@Singleton
+class PhotoStore
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+        private val clock: DayClock,
+    ) {
+        /** A content:// URI for ActivityResultContracts.TakePicture plus the temp file behind it. */
+        fun newCaptureTarget(): Pair<Uri, File> {
+            val dir = File(context.cacheDir, CAPTURE_DIR).apply { mkdirs() }
+            val file = File(dir, "${DayClock.newId()}.jpg")
+            return FileProvider.getUriForFile(context, "${context.packageName}.files", file) to file
+        }
+
+        /** Compresses [source] into the photo store; returns the path relative to filesDir. Deletes [source]. */
+        suspend fun keep(source: File): String = withContext(Dispatchers.IO) {
+            val date = Instant.ofEpochMilli(clock.nowMillis()).atZone(clock.zone() as ZoneId)
+            val relative = "photos/%04d/%02d/%s.jpg".format(date.year, date.monthValue, DayClock.newId())
+            val target = File(context.filesDir, relative).apply { parentFile?.mkdirs() }
+            target.writeBytes(compress(source))
+            source.delete()
+            relative
+        }
+
+        fun file(relativePath: String): File = File(context.filesDir, relativePath)
+
+        companion object {
+            const val MAX_SIDE_PX = 1024
+            const val MAX_BYTES = 300 * 1024
+            private const val CAPTURE_DIR = "capture"
+            private const val START_QUALITY = 85
+            private const val MIN_QUALITY = 40
+            private const val QUALITY_STEP = 10
+
+            /** Decode with subsampling, apply EXIF rotation, scale to ≤ [MAX_SIDE_PX], JPEG ≤ [MAX_BYTES]. */
+            fun compress(source: File): ByteArray {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(source.path, bounds)
+                var sample = 1
+                while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE_PX) sample *= 2
+                val decoded =
+                    BitmapFactory.decodeFile(source.path, BitmapFactory.Options().apply { inSampleSize = sample })
+                        ?: error("Not an image")
+                val rotated =
+                    rotate(decoded, runCatching { ExifInterface(source.path).rotationDegrees }.getOrDefault(0))
+                val scale = MAX_SIDE_PX.toFloat() / max(rotated.width, rotated.height)
+                val scaled = if (scale < 1f) {
+                    Bitmap.createScaledBitmap(
+                        rotated,
+                        (rotated.width * scale).toInt(),
+                        (rotated.height * scale).toInt(),
+                        true,
+                    )
+                } else {
+                    rotated
+                }
+                var quality = START_QUALITY
+                var bytes: ByteArray
+                do {
+                    bytes =
+                        ByteArrayOutputStream().also {
+                            scaled.compress(Bitmap.CompressFormat.JPEG, quality, it)
+                        }.toByteArray()
+                    quality -= QUALITY_STEP
+                } while (bytes.size > MAX_BYTES && quality >= MIN_QUALITY)
+                return bytes
+            }
+
+            private fun rotate(b: Bitmap, degrees: Int): Bitmap =
+                if (degrees ==
+                    0
+                ) {
+                    b
+                } else {
+                    Bitmap.createBitmap(
+                        b,
+                        0,
+                        0,
+                        b.width,
+                        b.height,
+                        Matrix().apply {
+                            postRotate(degrees.toFloat())
+                        },
+                        true,
+                    )
+                }
+        }
+    }
