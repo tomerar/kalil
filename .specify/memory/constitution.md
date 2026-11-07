@@ -1,0 +1,100 @@
+# Kalil Constitution
+
+Kalil (קליל) is a single-user, personal Android app that helps its owner lose weight
+and keep it off. These principles govern every spec, plan, task and line of code.
+When a plan conflicts with this document, the plan changes, not the constitution.
+
+## Core Principles
+
+### I. Data Is Sacred (NON-NEGOTIABLE)
+
+The owner will uninstall, reinstall and update the app many times during development.
+No user data may ever be lost.
+
+- Every write to the database MUST also be reflected in at least one off-app copy
+  within 24 hours (see Backup Layers in `specs/001-mvp-core/plan.md`).
+- Database schema changes MUST ship with a tested Room migration.
+  `fallbackToDestructiveMigration` is forbidden.
+- On first launch after install the app MUST look for an existing backup and offer
+  to restore it before showing an empty state.
+- Release APKs MUST always be signed with the same key so updates install in place.
+- Backup formats are versioned contracts (`contracts/backup-format.md`); a newer app
+  MUST be able to restore every older format.
+
+### II. Deterministic Core, AI at the Edges
+
+Numbers that drive decisions are computed by plain, unit-tested code — never by an LLM.
+
+- Deterministic: calorie targets, expenditure (TDEE) estimation, weight trend, streaks,
+  water totals, reminder scheduling, safety floors.
+- AI is allowed only for: estimating food from a photo/text, conversational coaching,
+  narrative summaries and pattern spotting.
+- Every AI estimate is a *proposal*: the owner confirms or edits it before it is saved.
+- AI output MUST be parsed against a strict schema; invalid output is rejected, never
+  guessed at.
+- The app MUST remain fully usable when AI is unavailable (offline, quota, no key).
+
+### III. Local-First, Zero Required Cost
+
+- The phone is the source of truth. Every core feature works offline.
+- No paid service is required. Free tiers (AI API, GitHub) are optional enhancers and
+  must degrade gracefully when limits are hit.
+- No accounts, no own backend server, no analytics, no ads.
+
+### IV. Health Safety and Kindness
+
+The owner has a history of weight regain. The app supports sustainable change, not
+crash dieting.
+
+- A hard daily calorie floor exists (default 1,500 kcal) that neither the algorithm nor
+  AI can go below. Only the owner can change it, with a warning.
+- Planned weight loss rate is capped at 1% of body weight per week.
+- Copy is supportive and non-judgmental: no shaming, no "bad food" labels, no guilt
+  messages after over-eating. A missed day is data, not failure.
+- After reaching the goal the app switches to maintenance mode rather than stopping.
+
+### V. Low Friction Beats Feature Count
+
+Consistency was the owner's #1 problem. Every feature is judged by whether it makes
+daily use easier.
+
+- Logging a known meal: ≤ 2 taps. Logging a new meal by photo: ≤ 20 seconds.
+- Water: one tap from the notification itself.
+- Reminders are respectful: quiet hours, snooze, and they stop once the action is done.
+- Hebrew, right-to-left UI by default.
+
+### VI. Spec-Driven, Test-First for Logic
+
+- No feature code without an approved `spec.md` and `plan.md` under `specs/`.
+- Every user story is independently testable and shippable.
+- All deterministic calculations have unit tests written before implementation.
+- Database migrations and backup/restore round-trips have automated tests.
+
+## Technical Constraints
+
+- Platform: Android only. Kotlin, Jetpack Compose, Material 3.
+- Persistence: Room (SQLite). Secrets in encrypted storage, excluded from backups.
+- Background work: WorkManager; exact reminders via AlarmManager.
+- AI access goes through a single `AiProvider` interface so the model/vendor can be
+  swapped without touching features.
+- Photos are stored locally and compressed; they are not uploaded except to the AI
+  provider for analysis, and never to the GitHub data repo.
+
+## Release and Workflow
+
+- Flow per feature: `/speckit.specify` → `/speckit.clarify` → `/speckit.plan` →
+  `/speckit.tasks` → `/speckit.implement`, one feature branch per `specs/###-name`.
+- Versioning: Semantic Versioning (`MAJOR.MINOR.PATCH`). `versionCode` increases
+  monotonically. Every git tag `v*` builds a signed APK in GitHub Actions and attaches
+  it to a GitHub Release with changelog notes.
+- `main` is always installable. Work happens on feature branches merged via PR.
+
+## Governance
+
+This constitution supersedes other practices. Amendments require: a written reason,
+an updated version number below, and a check of all open specs/plans for conflicts.
+Versioning of this document: MAJOR for removed/redefined principles, MINOR for added
+principles or sections, PATCH for wording. Every `plan.md` must contain a Constitution
+Check that passes before implementation starts.
+
+**Version**: 1.0.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-11-07

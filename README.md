@@ -1,2 +1,48 @@
-# kalil
-Personal Android weight-loss companion AI photo calorie logging, smart reminders, adaptive targets. 
+# Kalil (קליל)
+
+Personal Android weight-loss companion — AI photo calorie logging, smart reminders,
+adaptive calorie targets, workouts and habits. Built for one person. Local-first, $0/month,
+developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com/github/spec-kit) conventions).
+
+## Status
+
+📐 **Specification phase** — no app code yet. Next: answer open clarifications → tasks →
+v0.1.0.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| [`.specify/memory/constitution.md`](.specify/memory/constitution.md) | Non-negotiable principles (data safety, deterministic core, $0, health safety) |
+| [`docs/market-research.md`](docs/market-research.md) | What we learned from MacroFactor, Noom, Cal AI, Lose It, MFP |
+| [`specs/001-mvp-core/spec.md`](specs/001-mvp-core/spec.md) | **What & why** — user stories, requirements, success criteria, release mapping |
+| [`specs/001-mvp-core/plan.md`](specs/001-mvp-core/plan.md) | **How** — architecture, algorithms, backup layers, AI, CI/APK |
+| [`specs/001-mvp-core/research.md`](specs/001-mvp-core/research.md) | Technical decisions & rejected alternatives |
+| [`specs/001-mvp-core/data-model.md`](specs/001-mvp-core/data-model.md) | Entities and invariants |
+| [`specs/001-mvp-core/contracts/`](specs/001-mvp-core/contracts/) | Backup format, AI schema, Claude memory repo layout |
+| [`CLAUDE.md`](CLAUDE.md) | Instructions/memory for AI coding agents |
+
+## Workflow (Spec-Driven Development)
+
+```text
+constitution → specify → clarify → plan → tasks → implement → release (APK)
+```
+
+Each feature lives in `specs/###-name/` with its own branch. No code without an approved
+spec and plan.
+
+## Releases
+
+APK builds are produced by GitHub Actions: every push to `main` → dev pre-release,
+every `v*` tag → release. All signed with the same key so updates install in place and
+data is never lost.
+
+| Version | Theme |
+|---|---|
+| v0.1.0 | Log food (photo/favorites/text) & never lose data |
+| v0.2.0 | Water & reminders |
+| v0.3.0 | Weight trend & adaptive target |
+| v0.4.0 | Organized eating & mindful snacking |
+| v0.5.0 | Workouts & steps |
+| v0.6.0 | AI coach, weekly review, Claude memory sync |
+| v1.0.0 | Stable after 4 weeks of real use |

@@ -1,0 +1,82 @@
+# Data Model — Kalil MVP
+
+## Conventions (all tables)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | TEXT (UUID v4) | Primary key; stable across devices/restores |
+| `createdAt` | INTEGER (epoch ms, UTC) | |
+| `updatedAt` | INTEGER (epoch ms, UTC) | Bumped on every change; merge key |
+| `deletedAt` | INTEGER? | Soft delete / tombstone; purged after 30 days |
+
+Dates that represent a "logical day" are stored as `TEXT yyyy-MM-dd` computed with the
+day-start hour at write time. Timestamps keep the original UTC offset in `tzOffsetMin`.
+
+## Entities
+
+### profile (single row)
+`sex, birthYear, heightCm, activityLevel(SEDENTARY|LIGHT|MODERATE|ACTIVE),
+goalWeightKg, paceKgPerWeek, calorieFloorKcal(=1500), dayStartHour(=4),
+mode(LOSS|MAINTENANCE), manualTargetKcal?` (overrides algorithm if set),
+`proteinTargetG, waterGoalMl(=2500), stepGoal(=8000)`
+
+### food_entry
+`loggedAt, tzOffsetMin, logicalDay, mealSlot(BREAKFAST|LUNCH|DINNER|SNACK|OTHER),
+source(PHOTO|TEXT|LIBRARY|BARCODE|MANUAL), photoPath?, aiStatus(NONE|PENDING|
+PROPOSED|CONFIRMED|FAILED), offSchedule(bool), note?`
+→ 1..n `food_item`
+
+### food_item
+`entryId → food_entry.id, name, grams?, kcal, proteinG, carbsG, fatG,
+origin(AI|LIBRARY|BARCODE|MANUAL), aiConfidence?(0..1), libraryFoodId?`
+Invariant: `kcal ≥ 0`; warn if |kcal − (4P+4C+9F)| > 25%.
+
+### library_food
+`name, aliases[], servingGrams?, kcalPerServing, proteinG, carbsG, fatG,
+barcode?, isMeal(bool), components? (JSON of items), useCount, lastUsedAt, favorite`
+
+### water_entry
+`loggedAt, logicalDay, ml`
+
+### weight_entry
+`logicalDay (unique among non-deleted), kg, source(MANUAL|HEALTH_CONNECT)`
+
+### target_history
+`weekStart, estimatedTdee, targetKcal, completeDays, reason (text), algorithmVersion`
+
+### meal_window
+`name, mealSlot, startMin, endMin, daysMask`
+
+### workout_plan
+`daysMask, timeMin, type, minDurationMin`
+
+### workout_log
+`logicalDay, type, durationMin, note?, source(MANUAL|HEALTH_CONNECT)`
+
+### step_day (cache from Health Connect)
+`logicalDay (unique), steps`
+
+### reminder_config
+`type(WATER|MEAL|WEIGH_IN|WORKOUT|WALK), enabled, scheduleJson, quietStartMin,
+quietEndMin`
+
+### check_in
+`loggedAt, reason(HUNGRY|BORED|STRESSED|TIRED|SOCIAL|CRAVING|OTHER), entryId?`
+
+### day_status
+`logicalDay (unique), markedComplete(bool)`
+
+### weekly_summary
+`weekStart, statsJson (deterministic), narrative?, generatedAt`
+
+### coach_note
+`source(CLAUDE_REPO|IN_APP), content (markdown), fetchedAt, repoSha?`
+
+## Not in the database
+- Secrets (AI key, GitHub token): encrypted DataStore, never backed up.
+- Photos: `files/photos/yyyy/MM/<uuid>.jpg` (≤ 300 KB). Included in L2 folder backups as
+  a separate `photos/` directory (optional toggle), excluded from L3 and L4.
+
+## Migrations
+- Schema exported (`room.schemaLocation`) and committed. Every version bump adds a
+  `Migration` + a `MigrationTestHelper` test. Destructive fallback is disabled.

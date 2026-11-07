@@ -1,0 +1,68 @@
+# Contract: Backup Format (v1)
+
+Used by layers L2 (folder), L4 (GitHub `snapshot/latest.json`) and manual Export.
+**Rule**: a newer app MUST restore every older `formatVersion`. Never remove or rename a
+field — only add (optional) fields or bump `formatVersion` with a converter.
+
+## File naming (L2 folder)
+
+```text
+<chosen folder>/
+├── kalil-latest.json                 # always the newest
+├── daily/kalil-2026-11-07.json       # last 14 kept
+└── photos/2026/11/<uuid>.jpg         # optional toggle
+```
+
+## Envelope
+
+```json
+{
+  "app": "kalil",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "appVersion": "0.1.0",
+  "exportedAt": "2026-11-07T22:30:00+07:00",
+  "deviceId": "uuid",
+  "checksum": "sha256 of canonical JSON of `data`",
+  "data": {
+    "profile": { },
+    "foodEntries": [ ],
+    "foodItems": [ ],
+    "libraryFoods": [ ],
+    "waterEntries": [ ],
+    "weightEntries": [ ],
+    "targetHistory": [ ],
+    "mealWindows": [ ],
+    "workoutPlans": [ ],
+    "workoutLogs": [ ],
+    "stepDays": [ ],
+    "reminderConfigs": [ ],
+    "checkIns": [ ],
+    "dayStatuses": [ ],
+    "weeklySummaries": [ ],
+    "coachNotes": [ ]
+  }
+}
+```
+
+Each record = the table columns from `data-model.md`, camelCase, including tombstones
+(`deletedAt`) so deletes propagate on merge.
+
+## Write procedure (atomic)
+1. Serialize → compute checksum → write to `kalil-latest.json.tmp`.
+2. Re-read and verify checksum.
+3. Rename over `kalil-latest.json` (or delete+rename where SAF lacks atomic rename).
+4. Once per logical day also copy to `daily/`; prune > 14.
+
+## Restore procedure
+1. Validate envelope, `app == "kalil"`, checksum.
+2. Convert `formatVersion` n → current with chained converters.
+3. Choose **Replace** (wipe + insert) or **Merge** (per id, newer `updatedAt` wins,
+   tombstone wins over older edit), in one DB transaction.
+4. Reschedule reminders; ask the owner to re-enter secrets.
+
+## Tests (required)
+- Round trip: DB → export → wipe → import → DB equals original.
+- Every historical fixture `fixtures/backup-v*.json` restores successfully.
+- Corrupted checksum is rejected with a clear message; a fallback to the newest valid
+  daily snapshot is offered.
