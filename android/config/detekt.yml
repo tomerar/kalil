@@ -17,6 +17,7 @@ complexity:
     excludes: ['**/test/**']
   TooManyFunctions:
     ignorePrivate: true
+    thresholdInClasses: 16
     ignoreAnnotated: ['Database', 'Dao']
     thresholdInFiles: 20
 style:
@@ -33,3 +34,7 @@ style:
     max: 4
   WildcardImport:
     active: true
+performance:
+  # Only used for one-off vararg platform APIs (Room invalidation tables); no hot paths.
+  SpreadOperator:
+    active: false

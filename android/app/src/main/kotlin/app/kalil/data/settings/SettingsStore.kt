@@ -52,6 +52,14 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun current(): AppSettings = settings.first()
 
+    /** Stable random id of this install (backup envelope `deviceId`). */
+    suspend fun deviceId(): String {
+        dataStore.data.first()[DEVICE_ID]?.let { return it }
+        var id = ""
+        dataStore.edit { p -> id = p[DEVICE_ID] ?: java.util.UUID.randomUUID().toString().also { p[DEVICE_ID] = it } }
+        return id
+    }
+
     suspend fun setOnboardingDone(done: Boolean) = dataStore.edit { it[ONBOARDING_DONE] = done }
 
     suspend fun setBackupFolder(uri: String?) = dataStore.edit {
@@ -80,6 +88,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     companion object {
         const val DATASTORE_NAME = "settings"
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        private val DEVICE_ID = stringPreferencesKey("device_id")
         private val BACKUP_FOLDER = stringPreferencesKey("backup_folder_uri")
         private val AI_ENABLED = booleanPreferencesKey("ai_enabled")
         private val GEMINI_MODEL = stringPreferencesKey("gemini_model")

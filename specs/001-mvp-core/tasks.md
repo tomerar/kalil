@@ -137,7 +137,7 @@ migration test under Robolectric).
   contracts/backup-format.md — `android/app/src/main/kotlin/app/kalil/backup/BackupSerializer.kt`
 - [x] T029 [US2] `FolderBackupWriter` (SAF persisted URI, atomic tmp→verify→replace,
   daily copies, prune to 14, optional photos dir) — `android/app/src/main/kotlin/app/kalil/backup/FolderBackupWriter.kt`
-- [ ] T030 [US2] `BackupWorker` (debounced 15 min after DB change via unique work +
+- [x] T030 [US2] `BackupWorker` (debounced 15 min after DB change via unique work +
   daily periodic) — `android/app/src/main/kotlin/app/kalil/work/BackupWorker.kt`
 - [x] T031 [US2] Auto Backup rules: include DB + prefs, exclude secrets and photos
   (`dataExtractionRules` + `fullBackupContent`) — `android/app/src/main/res/xml/`
