@@ -38,6 +38,9 @@ import kotlinx.serialization.Serializable
 /** Review an AI-analysed (or pending) entry. */
 @Serializable data class ReviewDest(val entryId: String)
 
+/** Barcode scan + lookup. */
+@Serializable data class BarcodeDest(val slot: String? = null)
+
 /** Describe a meal in words. */
 @Serializable data class TextEntryDest(val slot: String? = null)
 

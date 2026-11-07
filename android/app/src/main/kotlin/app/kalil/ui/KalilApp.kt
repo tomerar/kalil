@@ -22,6 +22,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.add.AddFoodRoute
+import app.kalil.ui.add.BarcodeRoute
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.add.ManualEntryRoute
 import app.kalil.ui.add.PhotoCaptureLauncher
@@ -32,6 +33,7 @@ import app.kalil.ui.add.rememberPhotoCapture
 import app.kalil.ui.claude.ClaudeFeedScreen
 import app.kalil.ui.diary.DiaryScreen
 import app.kalil.ui.navigation.AddFoodDest
+import app.kalil.ui.navigation.BarcodeDest
 import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
@@ -116,6 +118,11 @@ fun KalilApp(
                     onManual = { navController.navigate(ManualEntryDest(entryId = entryId)) },
                 )
             }
+            composable<BarcodeDest> {
+                BarcodeRoute(onDone = {
+                    navController.popBackStack(TodayRoute, inclusive = false)
+                }, onBack = { navController.popBackStack() })
+            }
             composable<TextEntryDest> { entry ->
                 val slot = entry.toRoute<TextEntryDest>().slot?.let { s ->
                     MealSlot.entries.firstOrNull { it.name == s }
@@ -156,12 +163,13 @@ private fun NavHostController.enterMain() = navigate(TodayRoute) {
     popUpTo(graph.id) { inclusive = true }
 }
 
-/** Where each logging method goes (barcode joins in T045). */
+/** Where each logging method goes. */
 private fun NavHostController.capture(method: CaptureMethod, slot: MealSlot?, camera: PhotoCaptureLauncher) {
     when (method) {
         CaptureMethod.CAMERA -> camera.launch(slot)
         CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name))
         CaptureMethod.TEXT -> navigate(TextEntryDest(slot = slot?.name))
+        CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name))
         else -> navigate(AddFoodDest(slot = slot?.name))
     }
 }

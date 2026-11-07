@@ -74,4 +74,21 @@ class ShellScreenshotTest {
         app.kalil.ui.add.ReviewProposalScreen(app.kalil.ui.add.ReviewSamples.proposed, {
         }, { _, _ -> }, {}, {}, {}, {}, {})
     }
+
+    @Test
+    fun barcode() = captureMatrix("barcode", MATRIX.filter { it.fontScale == 1f }) {
+        app.kalil.ui.add.BarcodeScreen(
+            app.kalil.ui.add.BarcodeUiState(
+                phase = app.kalil.ui.add.BarcodePhase.NOT_FOUND,
+                barcode = "7290000066318",
+                name = "Cottage 5%",
+                kcal100 = "95",
+            ),
+            {},
+            {},
+            {},
+            {},
+            {},
+        )
+    }
 }

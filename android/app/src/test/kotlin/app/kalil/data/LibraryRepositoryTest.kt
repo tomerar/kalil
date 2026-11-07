@@ -69,4 +69,18 @@ class LibraryRepositoryTest {
         assertThat(rice.useCount).isEqualTo(2)
         assertThat(library.hints().map { it.name }).contains("Rice")
     }
+
+    @Test
+    fun `barcode product saved per 100 g, logged by amount, found by barcode next time`() = runTest {
+        val per100 = app.kalil.food.LibraryComponent("Cottage 5%", 100.0, 95.0, 11.0, 1.3, 5.0)
+        val f = library.saveProduct("7290000066318", "Cottage 5%", per100)
+        val entry = food.get(library.logAmount(f.id, 250.0)!!)!!
+        assertThat(entry.entry.source).isEqualTo(FoodSource.BARCODE)
+        assertThat(entry.kcal).isWithin(1e-9).of(237.5)
+        assertThat(entry.items.single().origin).isEqualTo(ItemOrigin.BARCODE)
+        assertThat(library.byBarcode("7290000066318")!!.id).isEqualTo(f.id)
+        // Saving again updates the same row (no duplicates).
+        library.saveProduct("7290000066318", "Cottage cheese 5%", per100)
+        assertThat(t.db.libraryFoodDao().all().count { it.barcode == "7290000066318" }).isEqualTo(1)
+    }
 }

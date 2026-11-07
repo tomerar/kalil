@@ -107,6 +107,66 @@ class LibraryRepository
             return row
         }
 
+        suspend fun byBarcode(barcode: String): LibraryFoodEntity? = dao.byBarcode(barcode)
+
+        /** Saves/updates a packaged product per 100 g, keyed by barcode (FR-007). */
+        suspend fun saveProduct(barcode: String, name: String, per100: LibraryComponent): LibraryFoodEntity {
+            val now = clock.nowMillis()
+            val existing = dao.byBarcode(barcode)
+            val row = (
+                existing
+                    ?: LibraryFoodEntity(
+                        DayClock.newId(),
+                        now,
+                        now,
+                        null,
+                        name,
+                        kcalPerServing = 0.0,
+                        proteinG = 0.0,
+                        carbsG = 0.0,
+                        fatG = 0.0,
+                    )
+            )
+                .copy(
+                    updatedAt = now,
+                    name = name,
+                    barcode = barcode,
+                    servingGrams = PER_100,
+                    kcalPerServing = per100.kcal,
+                    proteinG = per100.proteinG,
+                    carbsG = per100.carbsG,
+                    fatG = per100.fatG,
+                )
+            dao.upsert(row)
+            return row
+        }
+
+        /** Logs [grams] of a per-serving library food (scaled linearly). Returns the entry id. */
+        suspend fun logAmount(
+            foodId: String,
+            grams: Double,
+            slot: MealSlot? = null,
+            source: FoodSource = FoodSource.BARCODE,
+        ): String? {
+            val f = dao.get(foodId) ?: return null
+            val base = f.servingGrams?.takeIf { it > 0 } ?: return null
+            val k = grams / base
+            val item =
+                NewItem(
+                    f.name,
+                    grams,
+                    f.kcalPerServing * k,
+                    f.proteinG * k,
+                    f.carbsG * k,
+                    f.fatG * k,
+                    ItemOrigin.BARCODE,
+                    libraryFoodId = f.id,
+                )
+            val id = food.log(source, listOf(item), slot)
+            markUsed(f)
+            return id
+        }
+
         suspend fun setFavorite(id: String, favorite: Boolean) {
             val f = dao.get(id) ?: return
             dao.upsert(f.copy(favorite = favorite, updatedAt = clock.nowMillis()))
@@ -166,6 +226,7 @@ class LibraryRepository
         companion object {
             const val RECENTS = 12
             const val HINTS = 30
+            const val PER_100 = 100.0
             private val json = Json { ignoreUnknownKeys = true }
         }
     }

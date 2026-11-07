@@ -33,3 +33,13 @@ object AiModule {
     fun aiProvider(http: OkHttpClient, secrets: SecretStore, settings: SettingsStore): AiProvider =
         GeminiProvider(http, secrets, settings)
 }
+
+@Module
+@InstallIn(SingletonComponent::class)
+object FoodDataModule {
+    @Provides
+    @Singleton
+    fun openFoodFacts(
+        http: OkHttpClient,
+    ): app.kalil.food.barcode.OpenFoodFacts = app.kalil.food.barcode.OpenFoodFacts(http)
+}

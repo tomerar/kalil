@@ -259,4 +259,17 @@
     <string name="ai_test_offline">אין חיבור או שהמכסה נגמרה — נסה שוב מאוחר יותר</string>
     <string name="ai_test_off">ה-AI כבוי</string>
     <string name="ai_privacy">תמונות ותיאורי ארוחות נשלחים ל-Google Gemini לניתוח. המפתח לעולם לא מגובה.</string>
+
+    <string name="barcode_scanning">קורא את הברקוד…</string>
+    <string name="barcode_none">לא נמצא ברקוד בתמונה. נסה שוב מקרוב ובתאורה טובה.</string>
+    <string name="barcode_scan_again">סרוק שוב</string>
+    <string name="barcode_offline">אין חיבור לחיפוש המוצר. נסה שוב, או הזן אותו למטה.</string>
+    <string name="barcode_unknown">המוצר %1$s עוד לא מוכר — הוסף אותו פעם אחת וקליל יזכור.</string>
+    <string name="barcode_per_100">ל-100 גרם (מהאריזה)</string>
+    <string name="barcode_found_per_100">%1$s קק״ל ל-100 גרם</string>
+    <string name="barcode_amount">כמה אכלת?</string>
+    <string name="barcode_serving">מנה אחת (%1$d גרם)</string>
+    <string name="barcode_100g">100 גרם</string>
+    <string name="barcode_log">רשום</string>
+    <string name="action_retry">נסה שוב</string>
 </resources>

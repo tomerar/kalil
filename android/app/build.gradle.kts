@@ -210,6 +210,7 @@ dependencies {
     implementation(libs.tink.android)
     implementation(libs.coil.compose)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.mlkit.barcode)
 
     testImplementation(libs.junit4)
     testImplementation(libs.truth)

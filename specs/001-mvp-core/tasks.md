@@ -182,7 +182,7 @@ migration test under Robolectric).
   question adds items) → CONFIRMED; corrections saved to library —
   `android/app/src/main/kotlin/app/kalil/ui/add/ReviewProposalScreen.kt`,
   `android/app/src/main/kotlin/app/kalil/work/AnalyzeWorker.kt`
-- [ ] T045 [P] [US1] Barcode: ML Kit scanner + Open Food Facts lookup + amount picker +
+- [x] T045 [P] [US1] Barcode: ML Kit scanner + Open Food Facts lookup + amount picker +
   manual add for unknown products — `android/app/src/main/kotlin/app/kalil/food/barcode/`
 - [x] T046 [US1] Settings: Gemini API key entry (encrypted), model name, test-connection
   button, "AI off" toggle — `android/app/src/main/kotlin/app/kalil/ui/settings/AiSettings.kt`
