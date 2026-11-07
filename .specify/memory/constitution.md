@@ -77,8 +77,11 @@ daily use easier.
 - Background work: WorkManager; exact reminders via AlarmManager.
 - AI access goes through a single `AiProvider` interface so the model/vendor can be
   swapped without touching features.
-- Photos are stored locally and compressed; they are not uploaded except to the AI
-  provider for analysis, and never to the GitHub data repo.
+- Photos are stored locally and compressed. They leave the phone only to (a) the AI
+  provider for analysis and (b) the owner's private GitHub data repo for Claude review
+  (opt-in setting, default on). Never to any other destination.
+- External AI reviewers (e.g., the hourly Claude task) follow Principle II: they may only
+  write *messages and proposals*; the app applies a change only after the owner confirms.
 
 ## Release and Workflow
 
@@ -97,4 +100,7 @@ Versioning of this document: MAJOR for removed/redefined principles, MINOR for a
 principles or sections, PATCH for wording. Every `plan.md` must contain a Constitution
 Check that passes before implementation starts.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-11-07
+**Version**: 1.1.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-11-07
+
+*1.1.0 — Photos may be synced to the private data repo (opt-in) for Claude review;
+external AI reviewers limited to messages/proposals.*

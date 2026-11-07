@@ -159,16 +159,36 @@ keeps every deterministic rule testable in milliseconds without an emulator.
   today, 14-day stats, target history, pattern stats, latest coach notes.
 - API key stored encrypted (DataStore + Tink, Android Keystore), excluded from all backups.
 
-### 4. Claude memory via GitHub data repo (free)
+### 4. Claude companion via GitHub data repo (Max subscription, $0 extra)
 
-- Separate private repo (e.g., `tomerar/kalil-data`), fine-grained token scoped to that
-  repo only (Contents: read/write), entered once in settings, encrypted.
-- App writes via GitHub REST Contents API; layout in
+```text
+ Phone (Kalil)                    kalil-data (private repo)              Claude (Max plan)
+ ─────────────                    ─────────────────────────              ─────────────────
+ Room DB ──push ≤10 min──────────▶ days/ state/ photos/ replies/ ──read──▶ hourly task
+                                                                           07:00–23:00
+ Feed + notifications ◀──pull 15m── outbox/ memory/ review/   ◀──write──  (review prompt
+ (delivery rules in :core)                                                 from ops/)
+```
+
+- Separate private repo `tomerar/kalil-data`; fine-grained token scoped to it only
+  (Contents read/write), entered once in settings, encrypted. Layout & message schema:
   [contracts/data-repo-layout.md](./contracts/data-repo-layout.md).
-- In any Claude session the owner attaches `kalil-data`; Claude reads `days/`,
-  `summaries/`, writes `memory/coach-notes.md` and `memory/insights.md`. The app pulls
-  those and shows them on the Coach screen + includes them in AI context.
-- Memory files are plain Markdown → human-readable, diffable, versioned by git.
+- Writes use the Git Data API (one commit per sync batch: tree + commit + ref update) to
+  avoid one commit per file and to stay atomic.
+- **Hourly review** = a Claude scheduled task on the owner's account, cron `0 7-23 * * *`
+  (Asia/Bangkok), whose prompt says: attach `kalil-data`, read
+  `ops/claude-review-prompt.md` from `tomerar/kalil`, follow it. The review logic is
+  therefore versioned and improvable via PRs.
+- Each run: diff since `review/last-run.json` → review new meals (photos), water pace,
+  fasting state, workouts, weight trend → write 0..n messages + update `memory/*` →
+  commit. No new data and nothing time-relevant → write only the run log.
+- `:core` `MessageDeliveryPolicy` implements delivery rules (deliverAt, expiry, quiet
+  hours, push budget, dedupe, bundling) — unit-tested.
+- Proposed changes go through the same validator as Gemini output before they can be
+  accepted.
+- Memory files are plain Markdown → human-readable, diffable, versioned by git; the
+  in-app Gemini coach includes `memory/coach-notes.md` + `food-knowledge.md` in context.
+- Usage: ~17 runs/day count toward the Max plan's usage limits; runs are short (diff only).
 
 ### 5. Reminders
 

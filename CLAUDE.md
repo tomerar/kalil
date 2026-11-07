@@ -32,11 +32,18 @@ Android project lives in `android/`.
   `001-mvp-core` drafted.
 - 2026-11-07: Clarifications answered (see spec.md › Clarifications): running + gym +
   home, 3 workouts/week, plus micro-workouts during the day; device OnePlus 10T;
-  Gemini free tier. Next step: `/speckit.tasks` for v0.1.0, then create the signing
-  keystore and add it to GitHub secrets.
+  Gemini free tier.
+- 2026-11-07: Constitution 1.1.0. Added US8 Claude companion (hourly review 07–23 via
+  scheduled task on owner's Max plan, messages via `kalil-data` outbox, delivered only in
+  Kalil) → moved to v0.2.0. Added fasting (cut-off + intermittent). Review instructions:
+  `ops/claude-review-prompt.md`. Next step: `/speckit.tasks` for v0.1.0, then signing
+  keystore → GitHub secrets.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
 - Main struggles: consistency of tracking, snacking/cravings, motivation, basic habits,
   mindless eating.
 - Will uninstall/reinstall often during development → data safety is critical.
+- Communication: speaks Hebrew; **always ask him questions as multiple-choice**
+  (AskUserQuestion), never as open text lists.
+- Has Claude Max ($100). Wants Claude messages accurate, timely, well-structured, concise.

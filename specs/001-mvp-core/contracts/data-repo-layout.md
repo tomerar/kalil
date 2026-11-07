@@ -1,53 +1,104 @@
-# Contract: GitHub Data Repo — Claude's Memory
+# Contract: GitHub Data Repo — Claude's Memory & Mailbox
 
-A **separate** private repo (suggested `tomerar/kalil-data`) — never the code repo.
+A **separate** private repo (suggested `tomerar/kalil-data`), never the code repo.
 The app authenticates with a fine-grained personal access token scoped to that single
-repo (permission: Contents read/write). No photos are ever uploaded.
+repo (Contents read/write). Claude accesses it from the owner's Claude account (hourly
+scheduled task + ad-hoc sessions).
 
 ## Layout
 
 ```text
 kalil-data/
-├── README.md                    # Explains layout to any AI/human reader
-├── profile.json                 # Current profile & goals (no secrets)
-├── days/2026/11/2026-11-07.json # One file per logical day (written by app)
+├── README.md                     # Explains layout to any AI/human reader
+├── profile.json                  # Profile, goals, fasting config, meal windows (app)
+├── state/now.json                # "Right now" snapshot: today so far, timers (app, ≤10 min old)
+├── days/2026/11/2026-11-07.json  # One file per logical day (app)
+├── photos/2026/11/<entryId>.jpg  # Compressed meal photos (app, opt-in)
 ├── summaries/
-│   ├── weekly/2026-W45.md       # Weekly summary: stats table + narrative (app)
-│   └── latest.md                # Rolling 30-day overview (app, deterministic)
-├── snapshot/latest.json         # Full backup (backup-format.md) for restore (app)
-└── memory/                      # Written by Claude, read by the app
-    ├── coach-notes.md           # Current advice / focus for the owner
-    ├── insights.md              # Long-term patterns Claude has found
-    └── decisions.md             # Agreed changes (e.g., "dinner window moved to 19:30")
+│   ├── weekly/2026-W45.md        # Weekly summary (app deterministic + Claude narrative)
+│   └── latest.md                 # Rolling 30-day overview (app, deterministic)
+├── snapshot/latest.json          # Full backup (backup-format.md) for restore (app)
+├── replies/<messageId>.json      # Owner's replies/feedback to Claude messages (app)
+├── outbox/                       # Written by Claude, consumed by app
+│   └── 2026-11-07/<messageId>.json
+├── review/last-run.json          # Claude run log: time, data seen, messages written (Claude)
+└── memory/                       # Claude's long-term memory (Claude; app reads)
+    ├── coach-notes.md            # Current focus/advice (≤ 400 words, shown in app)
+    ├── insights.md               # Long-term patterns
+    ├── food-knowledge.md         # Owner-specific foods, typical portions, oil habits
+    └── decisions.md              # Agreed changes, with dates
 ```
 
-## Day file (`days/.../YYYY-MM-DD.json`)
+## Ownership rules
+| Path | Writer | Reader |
+|---|---|---|
+| `profile.json`, `state/`, `days/`, `photos/`, `summaries/latest.md`, `snapshot/`, `replies/` | App | Claude |
+| `outbox/`, `review/`, `memory/`, narrative section of `summaries/weekly/` | Claude | App |
+
+Each side never edits the other's paths. The app deletes `outbox/<date>/` folders older
+than 14 days after importing them.
+
+## Day file (`days/YYYY/MM/YYYY-MM-DD.json`)
 
 ```json
 {
   "day": "2026-11-07",
-  "targetKcal": 1950,
-  "eatenKcal": 1820,
-  "proteinG": 120,
-  "meals": [{ "time": "13:05", "slot": "LUNCH", "kcal": 640, "items": ["..."],
-              "offSchedule": false, "checkIn": null }],
-  "waterMl": 2250,
-  "weightKg": 92.4,
-  "trendKg": 92.9,
+  "targetKcal": 1950, "eatenKcal": 1820, "proteinG": 120,
+  "meals": [{ "entryId": "uuid", "time": "13:05", "slot": "LUNCH", "kcal": 640,
+              "source": "PHOTO", "photo": "photos/2026/11/uuid.jpg",
+              "items": [{"name": "אורז", "grams": 200, "kcal": 260}],
+              "offSchedule": false, "checkIn": null, "claudeReviewed": false }],
+  "waterMl": 2250, "waterGoalMl": 2500,
+  "fasting": { "mode": "INTERMITTENT", "window": "12:00-20:00", "status": "EATING" },
+  "weightKg": 92.4, "trendKg": 92.9,
   "steps": 7400,
-  "workout": { "planned": true, "done": true, "type": "gym", "minutes": 50 },
+  "workout": { "planned": true, "done": true, "type": "RUN", "minutes": 35, "km": 5.2 },
+  "microWorkouts": { "done": 2, "prompted": 3 },
   "complete": true
 }
 ```
 
-## Ownership rules
-- App writes: `profile.json`, `days/`, `summaries/`, `snapshot/`. Claude must not edit
-  these (they are overwritten).
-- Claude writes: `memory/*`. App only reads these.
-- `memory/coach-notes.md` starts with a front-matter line `updated: YYYY-MM-DD` and
-  should stay under ~400 words (it is injected into the in-app AI context).
+## Message file (`outbox/YYYY-MM-DD/<messageId>.json`)
+
+```json
+{
+  "id": "2026-11-07T14:02-lunch-oil",
+  "type": "CORRECTION",
+  "priority": "NORMAL",
+  "title": "תיקון לארוחת הצהריים",
+  "bodyMd": "נראה שהאורז מוקפץ בשמן. הוספתי ~1 כף שמן.",
+  "card": { "kind": "diff", "rows": [["ארוחת צהריים", "640", "760"]] },
+  "deliverAt": "2026-11-07T14:05:00+07:00",
+  "expiresAt": "2026-11-08T04:00:00+07:00",
+  "dedupeKey": "correction:entry-uuid",
+  "proposedChange": {
+    "op": "ADD_ITEM", "entryId": "uuid",
+    "item": { "name": "שמן (הערכה)", "grams": 14, "kcal": 120, "proteinG": 0, "carbsG": 0, "fatG": 14 }
+  },
+  "actions": ["ACCEPT", "EDIT", "DISMISS"],
+  "quickReplies": ["בלי שמן", "יותר שמן"]
+}
+```
+
+- `type`: NUDGE (timely suggestion), ALERT (needs attention), CORRECTION (proposed data
+  change), SUMMARY (daily/weekly), INSIGHT (pattern), QUESTION (Claude asks the owner).
+- `proposedChange.op`: ADD_ITEM | UPDATE_ITEM | UPDATE_LIBRARY_FOOD — validated by the
+  app with the same sanity bounds as AI analysis; nothing applied without owner tap.
+- `card.kind`: `diff` | `progress` (label, value, goal) | `table` | `checklist` — rendered
+  natively, so summaries are scannable.
+
+## Delivery rules (enforced by the app, deterministic)
+1. Not before `deliverAt`; drop after `expiresAt`.
+2. Quiet hours: hold until quiet hours end (unless `ALERT` + `HIGH`… still held; nothing
+   wakes the owner at night).
+3. Push budget: max 6 Claude notifications/day (configurable); overflow → feed only.
+   SUMMARY at 23:00 is always pushed.
+4. Same `dedupeKey` within 24 h → keep newest only.
+5. Bundle: if ≥ 2 messages become due within 5 min, show one grouped notification.
 
 ## Sync schedule
-- Push: daily at 23:30 (or next time online) + after weekly summary + manual "Sync now".
-- Pull `memory/*`: on app start (≤ once/hour) and after push.
-- Conflicts: app-owned paths → app wins; Claude-owned paths → repo wins.
+- App push: debounced ≤ 10 min after any change (07:00–23:00), plus `state/now.json` at
+  :50 each hour so Claude's run at :00 sees fresh state. Photos uploaded with their entry.
+- App pull: every 15 min when online, on app open, and right after each push.
+- Claude run: hourly at :00, 07:00–23:00 (scheduled task), instructions from
+  `ops/claude-review-prompt.md` in the code repo.

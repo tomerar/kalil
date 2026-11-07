@@ -40,9 +40,10 @@ data is never lost.
 | Version | Theme |
 |---|---|
 | v0.1.0 | Log food (photo/favorites/text) & never lose data |
-| v0.2.0 | Water & reminders |
-| v0.3.0 | Weight trend & adaptive target |
-| v0.4.0 | Organized eating & mindful snacking |
-| v0.5.0 | Workouts & steps |
-| v0.6.0 | AI coach, weekly review, Claude memory sync |
+| v0.2.0 | Claude companion — hourly review, corrections, smart notifications |
+| v0.3.0 | Water & reminders |
+| v0.4.0 | Weight trend & adaptive target |
+| v0.5.0 | Organized eating, mindful snacking & fasting |
+| v0.6.0 | Workouts, micro-workouts & steps |
+| v0.7.0 | In-app AI coach chat & weekly review |
 | v1.0.0 | Stable after 4 weeks of real use |

@@ -26,6 +26,21 @@ Supporting research: [`docs/market-research.md`](../../docs/market-research.md)
   Android 12, upgradable to newer versions). → minSdk 29 kept; OnePlus battery
   optimization handled explicitly (edge case + FR-024).
 - Q: AI provider? → A: **Gemini free tier** to start; provider stays swappable.
+- Q: Use the owner's Claude subscription? → A: Owner has **Claude Max ($100)**. The app
+  cannot call Claude with the subscription, so the chosen design is **Gemini (instant, in
+  app) + Claude (via the owner's subscription, a scheduled task reading/writing the
+  private data repo)**. → new US8 "Claude companion".
+- Q: How often does Claude review? → A: **Every hour, 07:00–23:00** (incl. a daily summary
+  at 23:00). Claude reviews everything — food, water, fasting, workouts, weight — and
+  sends notes, alerts, summaries and opinions according to the configured goals.
+- Q: Where are Claude's messages delivered? → A: **Only inside Kalil**, as push
+  notifications + in-app feed. Priority on UX: accurate information, at the right time,
+  in the right structure, summarized precisely.
+- Q: Move Claude sync earlier? → A: **Yes, v0.2.0.**
+- Q: Fasting? → A: Support **both** intermittent fasting windows (e.g., 16:8 with timer)
+  and a simple eating cut-off time; each optional. → US4 scenarios 4–6, FR-033–FR-035.
+- Note: Max includes monthly API credits per Anthropic's help center; a real-time
+  `ClaudeProvider` in the app could later use them — out of scope for MVP.
 
 ---
 
@@ -139,6 +154,15 @@ after a week of data the Insights screen shows when/why off-schedule eating happ
    "wait and drink water" timer, with no guilt messaging.
 3. **Given** ≥ 7 days of check-ins, **When** I open Insights, **Then** I see deterministic
    stats (e.g., "62% of off-schedule eating was after 21:00, most often 'Bored'").
+4. **Given** an eating cut-off of 21:00 is enabled, **When** it is 20:30, **Then** I get
+   one "Kitchen closes in 30 min — anything left to eat?" reminder; food logged after the
+   cut-off is marked off-schedule and triggers the check-in.
+5. **Given** intermittent fasting 16:8 with eating window 12:00–20:00, **Then** Today shows
+   a live fasting/eating timer, I get a notification when the window opens and 30 min
+   before it closes, and a food log inside the fast asks "Break the fast now?" before
+   saving.
+6. **Given** a fast completed, **Then** it is recorded (planned vs actual hours) and counts
+   in streaks and Insights; breaking a fast early is recorded neutrally, never shamed.
 
 ---
 
@@ -207,7 +231,46 @@ done; the week view and streak update. Steps for today appear from Health Connec
 
 ---
 
-### User Story 7 — AI coach, weekly review and Claude memory (Priority: P3)
+### User Story 8 — Claude companion: hourly review, smart messages (Priority: P1)
+
+Every hour from 07:00 to 23:00, Claude (running on the owner's Max subscription as a
+scheduled task) reads my latest data from the private data repo, reviews meals and
+photos, checks water, fasting, workouts and weight against my goals, and sends me only
+the messages that matter now — inside Kalil, as notifications and in a feed.
+
+**Why this priority**: The owner wants Claude as an active, precise coach: right
+information, right time, right format. It also corrects the known under-estimation of
+photo AI (spec research) at zero extra cost.
+
+**Independent Test**: Log a photo meal at 13:00 → by ~14:05 a Claude correction proposal
+(e.g., "Added ~1 tbsp oil: +120 kcal") appears in Kalil; accept with one tap; totals
+update. At 23:00 a daily summary notification arrives with a structured card.
+
+**Acceptance Scenarios**:
+
+1. **Given** new data since the last run, **When** the hourly run happens, **Then** Claude
+   reviews it and writes zero or more messages to the data repo; **Given** no new data and
+   nothing time-relevant, **Then** Claude writes nothing (no noise).
+2. **Given** Claude proposes a correction to a logged meal, **Then** Kalil shows it as a
+   proposal (old → new, reason) with Accept / Edit / Dismiss; nothing changes without my
+   tap (Constitution II). Accepted corrections update my food library.
+3. **Given** a message has `deliverAt` in the future (e.g., "before dinner at 18:45"),
+   **Then** Kalil delivers the notification at that time, not when synced.
+4. **Given** the daily budget of Claude push notifications (default 6) is reached, **Then**
+   further non-urgent messages go to the feed only.
+5. **Given** quiet hours, **Then** no Claude notification is shown; messages wait for
+   morning or expire per `expiresAt`.
+6. **Given** 23:00, **Then** a daily summary arrives: a structured card (calories vs
+   target, protein, water, fasting, workouts/micro-workouts, steps, weight trend) + 2–3
+   sentences: one win, one thing to improve tomorrow, one concrete plan.
+7. **Given** the data repo is unreachable or Claude didn't run, **Then** Kalil works
+   normally; Settings shows "last Claude review: <time>".
+8. **Given** I reply to a Claude message in the feed (quick replies or short text),
+   **Then** the reply is pushed to the repo and Claude takes it into account next run.
+
+---
+
+### User Story 7 — In-app AI coach chat and weekly review (Priority: P3)
 
 I can chat with an AI coach that knows my data, get a smart weekly summary, and my data
 is mirrored to a private GitHub repo so Claude can analyze it with me and leave
@@ -310,6 +373,11 @@ the repo and see the note in the app after sync.
   options and a 10-minute delay timer.
 - **FR-032**: Insights MUST show deterministic pattern stats (time of day, reasons,
   weekday vs weekend) once ≥ 7 days of data exist.
+- **FR-033**: Optional eating cut-off time with a pre-cut-off reminder.
+- **FR-034**: Optional intermittent fasting schedule (presets 14:10, 16:8, 18:6, custom)
+  with live timer on Today, window open/close notifications, and fast history.
+- **FR-035**: Fasting and cut-off MUST be disabled automatically if they would push the
+  day's achievable intake below the calorie floor (warn, don't enforce restriction).
 
 **Weight & targets**
 - **FR-040**: Users MUST be able to log weight manually; Health Connect weight import is
@@ -342,9 +410,25 @@ the repo and see the note in the app after sync.
 - **FR-062**: Coach chat MUST receive a deterministic context summary and cannot modify
   targets or data without user confirmation.
 - **FR-063**: Weekly summary MUST combine deterministic stats with optional AI narrative.
-- **FR-064**: Optional GitHub sync MUST push daily data files (no photos) to a private
-  data repo and pull `memory/coach-notes.md` back.
+- **FR-064**: GitHub sync MUST push daily data files (and meal photos if opted in) to a
+  private data repo and pull `memory/*` and Claude messages back.
 - **FR-065**: The GitHub data repo MUST also be usable as a restore source.
+
+**Claude companion (US8)**
+- **FR-080**: The app MUST push changed data to the data repo within 10 minutes of a
+  change (debounced) between 07:00 and 23:00, including compressed meal photos
+  (opt-in, default on), so each hourly Claude run sees fresh data.
+- **FR-081**: The app MUST pull Claude messages at least every 15 minutes when online and
+  immediately on app open.
+- **FR-082**: Claude messages follow `contracts/data-repo-layout.md` (types: NUDGE,
+  ALERT, CORRECTION, SUMMARY, INSIGHT, QUESTION) with priority, deliverAt, expiresAt and
+  optional actions/proposed change.
+- **FR-083**: The app MUST enforce delivery rules deterministically: quiet hours, daily
+  push budget, de-duplication by `dedupeKey`, expiry.
+- **FR-084**: A Claude Feed screen MUST list all messages with structured cards and
+  quick actions; summaries render as tables/progress bars, not walls of text.
+- **FR-085**: The hourly review instructions for Claude MUST live versioned in this repo
+  (`ops/claude-review-prompt.md`), and the scheduled task MUST load them each run.
 
 **General**
 - **FR-070**: UI MUST be Hebrew and right-to-left; numbers in metric units.
@@ -389,7 +473,12 @@ backup/restore.
   over 4 weeks, without going below the calorie floor.
 - **SC-007**: All AI-dependent features fail gracefully: 100% of core flows work in
   airplane mode.
-- **SC-008**: Monthly running cost is $0 with default settings.
+- **SC-008**: Monthly running cost is $0 with default settings (beyond the owner's
+  existing Claude subscription).
+- **SC-009**: ≥ 80% of Claude photo-meal correction proposals arrive within 70 minutes of
+  logging (07:00–23:00).
+- **SC-010**: Owner rates Claude messages "useful" ≥ 70% of the time (thumbs up/down in
+  the feed); push notifications never exceed the daily budget.
 
 ## Assumptions
 
@@ -403,8 +492,9 @@ backup/restore.
   Free-tier limits change often and data sent on unpaid tiers may be used by the
   provider to improve its products; the owner accepts this for food photos.
 - "Claude access" means: the app pushes data to a private GitHub repo owned by the
-  owner; Claude reads it in the owner's own Claude sessions (no extra cost) and writes
-  `coach-notes.md` back.
+  owner; Claude reads it in the owner's own Claude sessions and in an hourly scheduled
+  task on the owner's Max plan (no extra cost; counts toward plan usage limits) and writes
+  messages and memory files back.
 - Barcode data from Open Food Facts (free); coverage of Israeli products may be partial.
 - Out of scope for this MVP: wearables beyond Health Connect, social features, meal
   plans/recipes generation, iOS, micronutrients beyond protein/carbs/fat.
@@ -414,9 +504,10 @@ backup/restore.
 | Version | Stories | Theme |
 |---|---|---|
 | v0.1.0 | US1 (manual + favorites + photo) + US2 | Log & never lose data |
-| v0.2.0 | US3 | Water & reminders |
-| v0.3.0 | US5 | Weight trend & adaptive target |
-| v0.4.0 | US4 | Organized eating & snacking |
-| v0.5.0 | US6 | Workouts & steps |
-| v0.6.0 | US7 | AI coach, weekly review, Claude sync |
+| v0.2.0 | US8 + data-repo sync (FR-064/065) | Claude companion |
+| v0.3.0 | US3 | Water & reminders |
+| v0.4.0 | US5 | Weight trend & adaptive target |
+| v0.5.0 | US4 (incl. fasting) | Organized eating, snacking, fasting |
+| v0.6.0 | US6 | Workouts, micro-workouts & steps |
+| v0.7.0 | US7 | In-app coach chat & weekly review |
 | v1.0.0 | Polish + 4 weeks of real use | Stable |

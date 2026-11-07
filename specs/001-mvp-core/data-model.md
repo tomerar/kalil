@@ -74,6 +74,18 @@ quietEndMin`
 ### day_status
 `logicalDay (unique), markedComplete(bool)`
 
+### fasting_config (single row)
+`mode(OFF|CUTOFF|INTERMITTENT), cutoffMin?, windowStartMin?, windowEndMin?, preset?`
+
+### fast_log
+`startAt, plannedEndAt, actualEndAt?, status(ACTIVE|COMPLETED|BROKEN_EARLY)`
+
+### claude_message
+`remoteId (unique), type(NUDGE|ALERT|CORRECTION|SUMMARY|INSIGHT|QUESTION),
+priority(LOW|NORMAL|HIGH), title, bodyMd, cardJson?, deliverAt, expiresAt?, dedupeKey,
+proposedChangeJson?, state(NEW|NOTIFIED|READ|ACCEPTED|DISMISSED|EXPIRED), feedback?(UP|DOWN),
+replyText?`
+
 ### weekly_summary
 `weekStart, statsJson (deterministic), narrative?, generatedAt`
 
@@ -83,7 +95,8 @@ quietEndMin`
 ## Not in the database
 - Secrets (AI key, GitHub token): encrypted DataStore, never backed up.
 - Photos: `files/photos/yyyy/MM/<uuid>.jpg` (≤ 300 KB). Included in L2 folder backups as
-  a separate `photos/` directory (optional toggle), excluded from L3 and L4.
+  a separate `photos/` directory (optional toggle), excluded from L3; uploaded to L4
+  (`photos/`) only when "Share photos with Claude" is on.
 
 ## Migrations
 - Schema exported (`room.schemaLocation`) and committed. Every version bump adds a
