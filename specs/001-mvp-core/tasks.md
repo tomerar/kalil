@@ -64,7 +64,7 @@
   `MainActivity`, Navigation Compose with bottom bar per ux-flows §1 (Today, Diary,
   Progress, Claude) + Settings route from Today's avatar —
   `android/app/src/main/kotlin/app/kalil/ui/`
-- [ ] T012 [P] i18n foundation: `values/strings.xml` (English, default) +
+- [x] T012 [P] i18n foundation: `values/strings.xml` (English, default) +
   `values-iw/strings.xml` (Hebrew), `res/xml/locales_config.xml`, AppCompat per-app
   locale + in-app Language setting (English / עברית), pseudo-locales in debug, and
   `docs/copy-guidelines.md` (EN + HE voice rules from design-system §9) —

@@ -78,6 +78,8 @@ android {
         debug {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-debug"
+            // Pseudo-locales en-XA / ar-XB catch clipping and mirroring bugs (design-system §11).
+            isPseudoLocalesEnabled = true
         }
         release {
             isMinifyEnabled = false

@@ -14,4 +14,9 @@
     <string name="today_empty_title">Your day starts here</string>
     <string name="today_empty_body">Snap your first meal and Kalil will keep count for you.</string>
     <string name="coming_soon">Coming in a next version.</string>
+
+    <!-- Settings › Language -->
+    <string name="settings_language">Language</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_hebrew" translatable="false">עברית</string>
 </resources>

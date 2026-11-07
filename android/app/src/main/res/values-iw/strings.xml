@@ -13,4 +13,6 @@
     <string name="today_empty_title">היום שלך מתחיל כאן</string>
     <string name="today_empty_body">צלם את הארוחה הראשונה וקליל יספור בשבילך.</string>
     <string name="coming_soon">יגיע בגרסה הבאה.</string>
+
+    <string name="settings_language">שפה</string>
 </resources>

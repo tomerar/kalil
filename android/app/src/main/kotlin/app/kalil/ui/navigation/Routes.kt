@@ -5,11 +5,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.kalil.R
 import kotlinx.serialization.Serializable
@@ -34,6 +34,6 @@ enum class TopLevelDestination(
 ) {
     TODAY(TodayRoute, R.string.nav_today, Icons.Rounded.Home, Icons.Outlined.Home),
     DIARY(DiaryRoute, R.string.nav_diary, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
-    PROGRESS(ProgressRoute, R.string.nav_progress, Icons.Rounded.ShowChart, Icons.Outlined.ShowChart),
+    PROGRESS(ProgressRoute, R.string.nav_progress, Icons.AutoMirrored.Rounded.ShowChart, Icons.AutoMirrored.Outlined.ShowChart),
     CLAUDE(ClaudeRoute, R.string.nav_claude, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
 }
