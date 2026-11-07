@@ -1,6 +1,6 @@
 # Build Log
 
-## Status: Phase 1 — Setup (T001…) — updated 2026-11-07
+## Status: Phase 3 — US2 data safety (T025…) — updated 2026-11-07
 
 ## Morning report
 - Done: —
@@ -32,3 +32,15 @@
 ## Timeline
 - 2026-11-07 Architecture & specs complete (architect session).
 - 2026-11-07 Builder: Phase 0 analysis done.
+- 2026-11-07 Phase 1 done (T001–T012, T095–T099). CI green on GitHub incl. screenshot
+  verification (goldens rendered here match CI). Screenshot review caught and fixed: Hebrew
+  time ranges reversed (bidi), ring hero number clipped at 200% font, bottom-nav labels
+  wrapping. CI moved to JDK 21 (Robolectric SDK 35+ requirement).
+- ✅ Checkpoint P1: gate green (ktlint, detekt, Android Lint, :core:test, unit + Robolectric
+  + screenshot tests, assembleDebug). Ponytail plugin not available (P0-11) — YAGNI applied
+  manually: no new deps beyond stack.md; Tink/DataStore/Room from the stack.
+- 2026-11-07 Phase 2 done (T013–T024): LogicalDay, TargetCalculator, NutritionValidator
+  test-first in :core (29 tests); Room schema v1 (21 tables) exported; repositories with
+  soft delete/undo; migration harness under Robolectric; SecretStore (Tink AEAD);
+  SettingsStore.
+- ✅ Checkpoint P2: gate green; independent reviewer run on P1+P2 diff (see below).
