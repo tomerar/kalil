@@ -1,6 +1,6 @@
 # Build Log
 
-## Status: Phase 3 — US2 data safety (T025…) — updated 2026-11-07
+## Status: Phase 4 — US1 (T036…) — updated 2026-11-07
 
 ## Morning report
 - Done: —
@@ -50,3 +50,12 @@
   recovery; double soft-delete lost items on undo; zone captured once; NaN AI values kept;
   deficit reported wrongly under floor; i18n plurals/a11y duplicates. Deferred: language
   in profile (with T035).
+- 2026-11-07 Phase 3 (US2) done: T025–T034 — backup format v1 with canonical checksum,
+  RecordMerger, SAF folder writer (atomic, 14 dailies, photos), debounced+daily BackupWorker,
+  Auto Backup rules, restore-first onboarding, Settings › Backups (export/import/folder),
+  frozen fixture backup-v1.json, manual test plan (ops/manual-tests.md › US2).
+- ✅ Checkpoint US2: gate green. Independent review found 6 HIGH data-safety issues (newer
+  format overwritten, Start fresh could overwrite a folder backup, inconsistent snapshot,
+  restore crashes, banner "Fix" dead end, Auto-Backup restore skipping the newer folder
+  backup) — all fixed with tests in b21ddbd. Two LOW items deferred (questions.md).
+- T035 done: onboarding profile + goal with live :core target preview.
