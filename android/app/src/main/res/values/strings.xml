@@ -10,9 +10,6 @@
     <string name="settings_title">Settings</string>
     <string name="cd_open_settings">Open settings</string>
     <string name="cd_back">Back</string>
-
-    <string name="today_empty_title">Your day starts here</string>
-    <string name="today_empty_body">Snap your first meal and Kalil will keep count for you.</string>
     <string name="coming_soon">Coming in a next version.</string>
 
     <!-- Settings › Language -->
@@ -189,4 +186,22 @@
     <string name="backup_merge_hint">Merge keeps the newest version of each record.</string>
     <string name="backup_replace_hint">Replace swaps all data for the backup. Your current data is saved first as a safety copy.</string>
     <string name="action_cancel">Cancel</string>
+
+    <!-- Today (T036) -->
+    <string name="today_left_caption">left today</string>
+    <string name="today_over_caption">over target — tomorrow we keep going</string>
+    <string name="today_consumed_of">%1$s kcal</string>
+    <string name="today_ring_cd">%1$s kilocalories left of %2$s</string>
+    <string name="today_ring_cd_over">%1$s kilocalories over the target of %2$s</string>
+    <string name="today_protein">Protein %1$s g</string>
+    <string name="next_snap_first">📷 Snap your first meal of the day</string>
+    <string name="next_snap_meal">📷 %1$s — snap it now</string>
+    <string name="next_log_missed">%1$s isn\'t logged yet — add it when you can</string>
+    <string name="water_add_250">+250</string>
+    <string name="tile_steps">Steps</string>
+    <string name="slot_breakfast">Breakfast</string>
+    <string name="slot_lunch">Lunch</string>
+    <string name="slot_dinner">Dinner</string>
+    <string name="slot_snack">Snack</string>
+    <string name="slot_other">Other</string>
 </resources>

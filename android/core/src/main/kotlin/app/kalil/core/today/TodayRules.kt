@@ -1,0 +1,57 @@
+package app.kalil.core.today
+
+import app.kalil.core.habits.WindowSpec
+import app.kalil.core.model.MealSlot
+
+/** Calories for the day. Over target is reported as a positive overage, never as "negative left". */
+data class Energy(val targetKcal: Int, val eatenKcal: Int, val remainingKcal: Int, val overKcal: Int) {
+    /** Ring fill; > 1 means over target (drawn in the darker shade of the same color, never red). */
+    val progress: Float get() = if (targetKcal > 0) eatenKcal.toFloat() / targetKcal else 0f
+}
+
+enum class SlotState { LOGGED, NOW, MISSED, UPCOMING }
+
+/** The single most important suggestion on Today (ux-flows §2.3). Habit sources join in later releases. */
+sealed interface NextAction {
+    data object SnapFirstMeal : NextAction
+
+    data class SnapMeal(val slot: MealSlot) : NextAction
+
+    data class LogMissed(val slot: MealSlot) : NextAction
+
+    data object None : NextAction
+}
+
+/** Deterministic Today rules (Constitution II). */
+object TodayRules {
+    fun energy(targetKcal: Int, eatenKcal: Int) = Energy(
+        targetKcal = targetKcal,
+        eatenKcal = eatenKcal,
+        remainingKcal = (targetKcal - eatenKcal).coerceAtLeast(0),
+        overKcal = (eatenKcal - targetKcal).coerceAtLeast(0),
+    )
+
+    fun slotState(window: WindowSpec, nowMin: Int, hasEntries: Boolean): SlotState = when {
+        hasEntries -> SlotState.LOGGED
+        nowMin > window.endMin -> SlotState.MISSED
+        nowMin >= window.startMin -> SlotState.NOW
+        else -> SlotState.UPCOMING
+    }
+
+    /** Priority: first meal of an empty day → open window without food → latest missed window. */
+    fun nextAction(
+        windows: List<WindowSpec>,
+        loggedSlots: Set<MealSlot>,
+        nowMin: Int,
+        anyEntryToday: Boolean,
+    ): NextAction {
+        if (!anyEntryToday) return NextAction.SnapFirstMeal
+        val states = windows.sortedBy { it.startMin }.map { it to slotState(it, nowMin, it.slot in loggedSlots) }
+        states.firstOrNull { it.second == SlotState.NOW }?.let { return NextAction.SnapMeal(it.first.slot) }
+        states.lastOrNull { it.second == SlotState.MISSED }?.let { return NextAction.LogMissed(it.first.slot) }
+        return NextAction.None
+    }
+
+    /** 0..1 fraction for bars; the exact number is always shown next to it. */
+    fun fraction(value: Double, goal: Int): Float = if (goal <= 0) 0f else (value / goal).toFloat().coerceIn(0f, 1f)
+}

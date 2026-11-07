@@ -159,7 +159,7 @@ migration test under Robolectric).
 
 - [x] T035 [US1] Onboarding profile screens (sex, birth year, height, weight, activity,
   goal, pace, optional manual target) → `TargetCalculator` — `android/app/src/main/kotlin/app/kalil/ui/onboarding/`
-- [ ] T036 [US1] Today screen: kcal eaten/remaining ring, protein bar, list of today's
+- [x] T036 [US1] Today screen: kcal eaten/remaining ring, protein bar, list of today's
   entries by meal slot, placeholders for water/steps/workout — `android/app/src/main/kotlin/app/kalil/ui/today/`
 - [ ] T037 [P] [US1] Add Food hub: Recents, Favorites, search library, buttons Photo /
   Barcode / Text / Manual — `android/app/src/main/kotlin/app/kalil/ui/add/AddFoodScreen.kt`

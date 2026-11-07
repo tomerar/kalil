@@ -88,7 +88,7 @@ fun KalilRing(
                 }
             }
             Text(
-                ltr(caption),
+                caption,
                 style = captionStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

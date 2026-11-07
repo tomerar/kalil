@@ -9,9 +9,6 @@
     <string name="settings_title">הגדרות</string>
     <string name="cd_open_settings">פתח הגדרות</string>
     <string name="cd_back">חזרה</string>
-
-    <string name="today_empty_title">היום שלך מתחיל כאן</string>
-    <string name="today_empty_body">צלם את הארוחה הראשונה וקליל יספור בשבילך.</string>
     <string name="coming_soon">יגיע בגרסה הבאה.</string>
 
     <string name="settings_language">שפה</string>
@@ -184,4 +181,21 @@
     <string name="backup_merge_hint">מיזוג שומר את הגרסה החדשה של כל רשומה.</string>
     <string name="backup_replace_hint">החלפה מחליפה את כל הנתונים בגיבוי. הנתונים הנוכחיים נשמרים קודם כעותק ביטחון.</string>
     <string name="action_cancel">ביטול</string>
+
+    <string name="today_left_caption">נשארו היום</string>
+    <string name="today_over_caption">מעל היעד — מחר ממשיכים</string>
+    <string name="today_consumed_of">%1$s קק״ל</string>
+    <string name="today_ring_cd">נשארו %1$s קילוקלוריות מתוך %2$s</string>
+    <string name="today_ring_cd_over">%1$s קילוקלוריות מעל היעד של %2$s</string>
+    <string name="today_protein">חלבון %1$s גרם</string>
+    <string name="next_snap_first">📷 צלם את הארוחה הראשונה של היום</string>
+    <string name="next_snap_meal">📷 %1$s — צלם עכשיו</string>
+    <string name="next_log_missed">%1$s עוד לא נרשמה — הוסף כשנוח לך</string>
+    <string name="water_add_250">+250</string>
+    <string name="tile_steps">צעדים</string>
+    <string name="slot_breakfast">ארוחת בוקר</string>
+    <string name="slot_lunch">ארוחת צהריים</string>
+    <string name="slot_dinner">ארוחת ערב</string>
+    <string name="slot_snack">נשנוש</string>
+    <string name="slot_other">אחר</string>
 </resources>

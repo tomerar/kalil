@@ -10,6 +10,7 @@ naming:
 complexity:
   LongParameterList:
     functionThreshold: 8
+    constructorThreshold: 10 # Hilt-injected constructors
     ignoreDefaultParameters: true
     ignoreAnnotated: ['Composable']
   LongMethod:

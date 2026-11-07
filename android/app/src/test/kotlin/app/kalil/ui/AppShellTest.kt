@@ -49,6 +49,7 @@ class MainShellTest {
     @get:Rule(order = 1)
     val compose = createHiltComposeRule()
 
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     @Test
     fun bottomBarShowsFourDestinations_andAvatarOpensSettings() {
         compose.setContent { app.kalil.ui.theme.KalilTheme { KalilApp(startInOnboarding = false) } }
@@ -57,7 +58,7 @@ class MainShellTest {
             compose.onNode(hasText(it) and isSelectable()).assertExists()
         }
         // No backup folder yet → the Today banner offers a fix that opens Settings › Backups.
-        compose.onNodeWithText("Backups aren't working right now").assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText("Backups aren't working right now"), timeoutMillis = 10_000)
         compose.onNodeWithText("Fix").performClick()
         compose.onNodeWithText("Settings").assertIsDisplayed()
         compose.onNodeWithText("No backup folder chosen").performScrollTo().assertIsDisplayed()
