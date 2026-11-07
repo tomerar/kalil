@@ -172,7 +172,7 @@ migration test under Robolectric).
 - [ ] T041 🧪 [US1] Tests for Gemini response parsing + validation using recorded JSON
   fixtures (valid, malformed, notFood, absurd kcal) —
   `android/app/src/test/kotlin/app/kalil/ai/GeminiParsingTest.kt`
-- [ ] T042 [US1] `AiProvider` interface + `GeminiProvider` (REST via OkHttp, structured
+- [x] T042 [US1] `AiProvider` interface + `GeminiProvider` (REST via OkHttp, structured
   JSON output, model name from settings, prompt per contracts/ai-food-analysis.md incl.
   library hints) — `android/app/src/main/kotlin/app/kalil/ai/`
 - [ ] T043 [US1] `AiRateLimiter` (4/min, 60/day) in `:core` with tests —
