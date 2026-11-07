@@ -6,8 +6,9 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 ## Status
 
-📐 **Specification phase** — no app code yet. Next: answer open clarifications → tasks →
-v0.1.0.
+🧪 **v0.1.0 in testing** — log food fast (photo / favorites / barcode / text / manual) and never
+lose data (folder backups, restore-first onboarding). Next: v0.2.0 Claude companion.
+Builder progress: [`ops/build-log.md`](ops/build-log.md).
 
 ## Where things are
 
@@ -50,7 +51,7 @@ data is never lost.
 
 | Version | Theme |
 |---|---|
-| v0.1.0 | Log food (photo/favorites/text) & never lose data |
+| v0.1.0 | Log food (photo/favorites/text) & never lose data — **in testing** |
 | v0.2.0 | Claude companion — hourly review, corrections, smart notifications |
 | v0.3.0 | Water & reminders |
 | v0.4.0 | Weight trend & adaptive target |

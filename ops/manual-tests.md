@@ -27,3 +27,25 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
 
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
+
+### v0.1.0 — Log food fast & never lose data (~20 min)
+Prerequisite: install the newest `dev-*` APK over any earlier Kalil (never uninstall first).
+1. Fresh install → "Welcome to Kalil" → **Start fresh** → choose `Documents/Kalil` → About you →
+   Goal: drag the pace slider — it stops at 1% of your weight; the target card explains the
+   number. **Start using Kalil** → Today shows the full target "left today".
+2. Settings (avatar) › AI: paste your Gemini key → **Test connection** → "Works".
+3. Today › camera button → photo of a plate → the review screen opens at once → "Analyzing…"
+   → items appear. Change one portion with − / +, pick "1 tbsp" for oil → **Confirm**. Today
+   shows the meal with photo, the ring updates, an "Undo" snackbar appears.
+4. Airplane mode → take another photo → the entry shows "Waiting for analysis" and does NOT
+   change calories → tap it → **Enter manually** → save → it counts. Turn airplane mode off.
+5. Edit the first meal → **Save as a favorite**. Long-press the camera button → Favorite →
+   tap the meal → logged (2 taps). Undo works.
+6. Long-press → Barcode → photo of a product barcode → amount → **Log it**. An unknown
+   product: enter per-100 g values once; scan again → it is known.
+7. Long-press → Describe it → "2 eggs and a slice of bread" → Analyze → review → Confirm.
+8. Delete an entry (swipe or editor) → Undo restores it.
+9. Settings › Backups → **Back up now** → in Files, `Documents/Kalil/kalil-latest.json` exists.
+   Then run "Always — data safety" above (install over, uninstall/reinstall + restore).
+10. Switch language to עברית on the welcome screen or in Settings — everything is RTL Hebrew,
+    numbers like "85 / 140" read correctly.
