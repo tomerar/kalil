@@ -1,0 +1,17 @@
+# Build outputs
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+captures/
+# Local config
+local.properties
+.idea/
+*.iml
+.DS_Store
+# Signing material — NEVER commit (Constitution I / CLAUDE.md hard rules)
+*.jks
+*.keystore
+keystore.properties
+kalil-signing/
