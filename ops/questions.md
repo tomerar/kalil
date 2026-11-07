@@ -56,7 +56,7 @@ answers in spec.md › Clarifications and marks the item answered. -->
 - [P0-12] [T097] detekt's latest **stable** line is 1.23.x (2.0 is alpha), which bundles
   an older Kotlin compiler than the project's Kotlin 2.4. → Assumed: use detekt 1.23.8;
   if it cannot analyse Kotlin 2.4 sources, keep ktlint + Android Lint as the gate and
-  log detekt as blocked. — status: open
+  log detekt as blocked. — status: resolved (works with the Kotlin 2.4 sources, T097)
 - [P0-13] Timezone: contracts use `+07:00` / Asia/Bangkok. → Assumed: the owner lives in
   Asia/Bangkok; the app always uses the device zone (no hard-coded zone). — status: open
 - [T010] Keystore not created by the builder (P0-03). Owner steps: on your own computer,

@@ -28,7 +28,7 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v6
       - name: Build, lint and test
-        run: ./gradlew --console=plain lint :core:test :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew --console=plain ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:assembleDebug
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7

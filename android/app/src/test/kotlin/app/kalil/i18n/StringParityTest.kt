@@ -42,25 +42,28 @@ class StringParityTest {
         val files = File(res, dir).listFiles { f -> f.name.endsWith(".xml") }.orEmpty()
         for (file in files) {
             val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
-            val root = doc.documentElement
-            if (root.tagName != "resources") continue
+            val root = doc.documentElement.takeIf { it.tagName == "resources" } ?: continue
             val children = root.childNodes
-            for (i in 0 until children.length) {
-                val el = children.item(i) as? Element ?: continue
-                if (el.getAttribute("translatable") == "false") continue
-                val name = el.getAttribute("name")
-                when (el.tagName) {
-                    "string" -> out["string/$name"] = placeholders(el.textContent)
-                    "plurals" -> {
-                        val items = el.getElementsByTagName("item")
-                        val all = (0 until items.length).flatMap { placeholders(items.item(it).textContent) }
-                        out["plurals/$name"] = all.distinct().sorted()
-                    }
-                    "string-array" -> out["array/$name"] = listOf(el.getElementsByTagName("item").length.toString())
-                }
-            }
+            (0 until children.length)
+                .mapNotNull { children.item(it) as? Element }
+                .filter { it.getAttribute("translatable") != "false" }
+                .forEach { el -> entry(el)?.let { (key, value) -> out[key] = value } }
         }
         return out
+    }
+
+    private fun entry(el: Element): Pair<String, List<String>>? {
+        val name = el.getAttribute("name")
+        return when (el.tagName) {
+            "string" -> "string/$name" to placeholders(el.textContent)
+            "plurals" -> {
+                val items = el.getElementsByTagName("item")
+                "plurals/$name" to (0 until items.length).flatMap { placeholders(items.item(it).textContent) }
+                    .distinct().sorted()
+            }
+            "string-array" -> "array/$name" to listOf(el.getElementsByTagName("item").length.toString())
+            else -> null
+        }
     }
 
     private fun placeholders(text: String): List<String> =

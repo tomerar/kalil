@@ -75,7 +75,7 @@
   (Material Theme Builder output committed), `KalilColors` data-viz palette, Rubik
   bundled font + type scale, shapes, spacing tokens, motion specs —
   `android/app/src/main/kotlin/app/kalil/ui/theme/`, `android/app/src/main/res/font/`
-- [ ] T097 [P] Static analysis: ktlint + detekt configured, wired into CI —
+- [x] T097 [P] Static analysis: ktlint + detekt configured, wired into CI —
   `android/build.gradle.kts`, `android/config/detekt.yml`
 - [ ] T098 [P] Screenshot testing infra (Roborazzi or Paparazzi): matrix light/dark ×
   en/he × 100%/200% font, wired into CI — `android/app/src/test/kotlin/app/kalil/screenshot/`

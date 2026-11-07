@@ -32,7 +32,9 @@ val forbidAndroidDeps = tasks.register("forbidAndroidDeps") {
     val artifacts = coreArtifacts
     doLast {
         val bad = artifacts.get()
-            .mapNotNull { (it.id.componentIdentifier as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.group }
+            .mapNotNull {
+                (it.id.componentIdentifier as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.group
+            }
             .filter { it.startsWith("androidx") || it.startsWith("com.android") || it.startsWith("com.google.android") }
             .distinct()
         check(bad.isEmpty()) { ":core must stay pure Kotlin, found Android deps: $bad" }
