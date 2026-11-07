@@ -71,7 +71,7 @@
   `android/app/src/main/res/`, `docs/copy-guidelines.md`
 - [x] T095 🧪 [P] String parity unit test (same keys, same placeholders/plurals in en and
   he) + lint `HardcodedText` as error — `android/app/src/test/kotlin/app/kalil/i18n/StringParityTest.kt`
-- [ ] T096 [P] Theme per design-system §3–§7: generate M3 light/dark schemes from seeds
+- [x] T096 [P] Theme per design-system §3–§7: generate M3 light/dark schemes from seeds
   (Material Theme Builder output committed), `KalilColors` data-viz palette, Rubik
   bundled font + type scale, shapes, spacing tokens, motion specs —
   `android/app/src/main/kotlin/app/kalil/ui/theme/`, `android/app/src/main/res/font/`

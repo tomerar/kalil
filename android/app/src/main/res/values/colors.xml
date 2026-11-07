@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="kalil_green">#2F8F6B</color>
-    <color name="kalil_window_background">#F7FAF7</color>
+    <color name="kalil_window_background">#F5FBF5</color>
     <color name="kalil_launcher_background">#2F8F6B</color>
 </resources>
