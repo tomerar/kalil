@@ -129,10 +129,10 @@ migration test under Robolectric).
 - [ ] T025 🧪 [US2] Backup serializer round-trip test: DB → JSON (contract v1, checksum)
   → wipe → import → equal; corrupted checksum rejected —
   `android/app/src/test/kotlin/app/kalil/backup/BackupRoundTripTest.kt`
-- [ ] T026 🧪 [P] [US2] Merge tests in `:core` (`RecordMerger`: newer `updatedAt` wins,
+- [x] T026 🧪 [P] [US2] Merge tests in `:core` (`RecordMerger`: newer `updatedAt` wins,
   tombstone wins over older edit, unknown ids inserted) —
   `android/core/src/test/kotlin/app/kalil/core/backup/RecordMergerTest.kt`
-- [ ] T027 [P] [US2] Implement `RecordMerger` — `android/core/src/main/kotlin/app/kalil/core/backup/RecordMerger.kt`
+- [x] T027 [P] [US2] Implement `RecordMerger` — `android/core/src/main/kotlin/app/kalil/core/backup/RecordMerger.kt`
 - [ ] T028 [US2] `BackupSerializer` + format converters registry (v1) per
   contracts/backup-format.md — `android/app/src/main/kotlin/app/kalil/backup/BackupSerializer.kt`
 - [ ] T029 [US2] `FolderBackupWriter` (SAF persisted URI, atomic tmp→verify→replace,
