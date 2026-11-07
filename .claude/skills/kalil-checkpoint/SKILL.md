@@ -21,6 +21,11 @@ Run all steps; the checkpoint passes only if every step is green.
 5. **Ponytail review**: run `/ponytail-review` on the phase diff (if the plugin is
    installed). Apply only simplifications that keep constitution requirements; note
    the result in the build log.
+5b. **Independent review**: spawn a fresh reviewer subagent with only the phase diff
+   (`git diff <phase-start>..HEAD`), the phase's spec scenarios/FRs, the relevant
+   contracts, `docs/design-system.md` (for UI) and the constitution. Ask it to find
+   correctness bugs, spec mismatches, data-loss risks, i18n/RTL and accessibility gaps.
+   Fix confirmed findings; log the rest with reasons.
 6. **Constitution re-check**: walk the table in `plan.md` › Constitution Check against
    the new code; note any violation in `ops/questions.md` and fix before continuing.
 7. Update `ops/build-log.md` (status, timeline entry, anything the owner must do).

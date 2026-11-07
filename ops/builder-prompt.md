@@ -24,6 +24,18 @@ is to implement them faithfully, autonomously, for many hours, without asking qu
 4. Work on branch `001-mvp-core` (create from `main` if missing). Open a **draft PR**
    to `main` titled `001-mvp-core: Kalil MVP` after the first push.
 
+## 0.5 Phase 0 — Pre-implementation analysis (first session only, ~20 min)
+
+Like Spec Kit's `/speckit.analyze`, before writing any code:
+1. Also read `docs/product-brief.md` and `docs/decisions.md` (settled decisions D-01…).
+2. Cross-check consistency: every FR has tasks (traceability table), every task cites
+   real spec/contract sections, data-model ↔ backup contract ↔ data-repo contract agree,
+   ux-flows ↔ design-system agree, no constitution violations.
+3. Write findings to `ops/questions.md` (with your assumed resolution) and a short
+   "Phase 0 analysis" entry in `ops/build-log.md`. Fix only obvious typos in docs; never
+   change product decisions.
+4. Plan the night: list in the build log which phases you will attempt, in order.
+
 ## 1. The loop
 
 For each unchecked task in `tasks.md`, in document order (respecting dependencies; [P]
@@ -108,6 +120,21 @@ Structure:
 ## Timeline
 - <time> T0xx done — note
 ```
+
+## 5.5 Working smart over a long session
+
+- **State lives in files, not in your context**: tasks.md checkboxes, `ops/build-log.md`,
+  commits. After any context compaction or restart, re-run step 0 and continue — you
+  must be able to resume from the repo alone.
+- **Subagents**: use them for (a) independent review at checkpoints — a fresh reviewer
+  that gets the diff + the relevant spec sections, not your conclusions; (b) research
+  on library versions/APIs; (c) parallel `[P]` tasks touching disjoint files. Never let
+  two agents edit the same file.
+- **Verify, don't assume**: check library versions and APIs against official docs;
+  run the code; read error output fully before changing things.
+- **Small diffs**: one task = one focused commit. Refactors only when a task needs them.
+- **Prefer the platform** (ponytail): AndroidX/Compose/Kotlin stdlib before new
+  dependencies; every new dependency must be justified in the commit message.
 
 ## 6. Pace and scope
 

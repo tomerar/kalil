@@ -42,6 +42,9 @@ Supporting research: [`docs/market-research.md`](../../docs/market-research.md)
   illustrative; both languages are required.
 - Q: Engineering approach? → A: Senior-level process with project skills and the
   **ponytail** YAGNI plugin (Constitution VII, `CLAUDE.md`).
+- Q: Visual design? → A: Mockup canvas (Today EN/HE, review, Claude feed, fasting dark,
+  progress, palette) **approved as a starting point**; `docs/design-system.md` is the
+  binding source; refinements happen during building with the owner.
 - Q: Notification limit? → A: Owner rejected a 6/day cap: notifications are his main
   motivation driver. → **Up to 6 Claude messages per hour**, no daily cap, habit
   reminders uncapped; default intensity "Intense"; Claude adapts when ignored (FR-083,

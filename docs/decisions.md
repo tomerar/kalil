@@ -1,0 +1,31 @@
+# Decision Log (ADR-lite)
+
+Every significant decision made with the owner during the architecture session
+(2026-11-07), with the reason. Builders: these are settled — don't re-litigate them; if
+one looks wrong, write it in `ops/questions.md` and follow it anyway.
+
+| # | Decision | Why | Where it lives |
+|---|---|---|---|
+| D-01 | Native Android only: Kotlin + Jetpack Compose + Material 3 | Owner uses only Android; needs exact alarms, Health Connect, SAF, notification actions | `docs/stack.md` |
+| D-02 | Local-first: Room is the source of truth; no own backend, no accounts | $0, offline, privacy | Constitution III |
+| D-03 | **Four backup layers** (Room → folder JSON snapshots via SAF → Android Auto Backup → private GitHub data repo) | Owner will uninstall/reinstall often; Auto Backup timing is not controllable | `plan.md` §1, `contracts/backup-format.md` |
+| D-04 | **One permanent signing key**, created once, stored in GitHub secrets + owner's password manager | Same signature = updates install in place = no forced uninstall = no data loss | `tasks.md` T005/T010 |
+| D-05 | Restore-first onboarding (offer restore before anything else) | Reinstalls must never start empty by accident | `ux-flows.md` §9 |
+| D-06 | Deterministic core in pure-Kotlin `:core`, test-first; AI only proposes | Owner asked for "AI + deterministic processes"; numbers must be trustworthy | Constitution II |
+| D-07 | Adaptive TDEE (MacroFactor-style) implemented as plain code, weekly, ±150 kcal/week clamp, 1%/week pace cap, 1,500 kcal floor | Static formulas are often hundreds of kcal off; safety for a regain-prone owner | `plan.md` §2 |
+| D-08 | Photo AI = **Gemini Flash free tier**, behind a swappable `AiProvider` | Best free vision API; Claude subscription cannot be used as an app API key | `research.md` D4 |
+| D-09 | Photo estimates always need confirmation + "oil/butter/sauce?" step + personal food library | Research: photo apps underestimate ~⅓; hidden oil is the main error | `spec.md` US1 |
+| D-10 | **Claude companion = hourly scheduled task (07:00–23:00) on the owner's Max plan**, reading/writing the private `kalil-data` repo | Uses the existing subscription at $0 extra; Claude acts as the "dietitian" reviewing Gemini, water, fasting, workouts | `spec.md` US8, `contracts/data-repo-layout.md`, `ops/claude-review-prompt.md` |
+| D-11 | Claude's messages are delivered **only inside Kalil** (notifications + feed), as structured cards | Owner wants accurate info, at the right time, in the right structure | `spec.md` FR-082–084 |
+| D-12 | Notifications are the core motivation tool: **up to 6 Claude messages/hour**, no daily cap, habit reminders uncapped, intensity default "Intense", adapt when ignored; nothing at night | Owner explicitly rejected a low cap — notifications drive his actions | `spec.md` FR-083/086 |
+| D-13 | Claude companion ships early (**v0.2.0**) | Highest-value differentiator; also an extra backup layer | Release mapping |
+| D-14 | Fasting: both eating cut-off and intermittent fasting (16:8 etc.), optional, never below calorie floor | Owner asked for both | `spec.md` US4 |
+| D-15 | Workouts: running + gym + home, **3/week**, plus **micro-workouts** through the day (e.g., 10 push-ups) | What worked for the owner before + his request | `spec.md` US6 |
+| D-16 | Device: **OnePlus 10T** → battery-optimization exemption in onboarding + reminder reliability check | OxygenOS aggressively kills background work | `spec.md` FR-024 |
+| D-17 | **English default, full Hebrew (RTL)** i18n, in-app switch | Owner's request; done properly with resources, plurals, bidi | Constitution V, design-system §11 |
+| D-18 | Visual language: Kalil green, fixed semantic data colors, no red for eating more, Rubik font, remaining-centric Today, camera-first FAB, 3 daily rings | Research of Cal AI, MacroFactor, Zero, Apple rings, Duolingo, Noom — good parts only | `docs/design-system.md`, mockup canvas |
+| D-19 | Mockup canvas approved **as a starting point** (2026-11-07) | Owner: "looks good as a start" | design-system §3.1 link |
+| D-20 | Spec-Driven Development (Spec Kit layout) + project skills + **ponytail** (YAGNI) | Senior-level, verifiable, resumable work by an autonomous builder | Constitution VII, `CLAUDE.md` |
+| D-21 | APKs via GitHub Actions: dev pre-release on every merge to `main`; owner tags `v*` releases after testing | Installable builds without Play Store; owner stays in control of "real" releases | `plan.md` §6 |
+| D-22 | Health safety: 1,500 kcal floor, ≤1%/week loss, kind copy, maintenance mode with regain alert | Regain history; sustainable change | Constitution IV |
+| D-23 | Questions to the owner are always **multiple-choice** | Owner preference | `CLAUDE.md` |

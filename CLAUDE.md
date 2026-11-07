@@ -6,6 +6,8 @@ default, full Hebrew (RTL) i18n.
 Read `.specify/memory/constitution.md` before any change — it overrides everything else.
 
 ## Required reading for any code change
+- `docs/product-brief.md` — who the owner is and what Kalil must solve
+- `docs/decisions.md` — settled decisions D-01…D-23 (don't re-litigate)
 - `docs/stack.md` — stack, architecture, conventions, budgets
 - `docs/design-system.md` + `specs/001-mvp-core/ux-flows.md` — all UI/UX
 - `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks
@@ -58,7 +60,10 @@ Android project lives in `android/`.
 - 2026-11-07: Constitution 1.2.0 — English default + Hebrew i18n, Principle VII (senior
   workflow, skills, ponytail). Added `docs/design-system.md`, `docs/stack.md`,
   `ux-flows.md`, project skills, tasks T095–T101 (i18n, theme, lint, screenshots,
-  components, widgets). Next: builder implements Phases 1–4 (v0.1.0), progress in
+  components, widgets).
+- 2026-11-07: Mockup canvas approved as a starting point. Added `docs/decisions.md`,
+  `docs/product-brief.md`, ops stubs, kickoff prompt `ops/kickoff-prompt.md`. Next:
+  builder session — Phase 0 analysis, then Phases 1–4 (v0.1.0), progress in
   `ops/build-log.md`.
 
 ## Owner context (relevant to product decisions)
