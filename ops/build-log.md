@@ -3,11 +3,28 @@
 ## Status: Phase 4 — US1 (T036…) — updated 2026-11-07
 
 ## Morning report
-- Done: —
-- Releases merged to main (dev APK links): —
-- Blocked: —
-- Owner actions needed (in order): —
-- Questions/assumptions: see `ops/questions.md`
+- **Done tonight**: Phase 0 analysis; Phases 1–4 complete (T001–T047, T095–T099) = v0.1.0
+  "log food fast & never lose data". 3 independent checkpoint reviews; every HIGH finding
+  fixed with tests (see Timeline).
+- **Releases merged to main**: see below (filled after merge).
+- **Blocked**: none. Notes: no signed dev pre-release can be published until the signing key
+  exists (owner action 1) — until then CI uploads a debug APK artifact (app id `app.kalil.dev`).
+- **Owner actions needed (in order)**:
+  1. **Create the permanent signing key — and BACK UP `~/kalil-signing/` to your password
+     manager.** On your computer: `gh auth login`, clone `tomerar/kalil`, run
+     `ops/create-signing-key.sh` (sets the 4 GitHub secrets). Then Actions › dev-build › Run
+     workflow (on main) → a signed `dev-<n>` pre-release appears. Losing the key = updates
+     can't install over the app.
+  2. Get a free Gemini API key (Google AI Studio) → Kalil › Settings › AI → paste → Test.
+  3. Install the dev APK on the OnePlus 10T and run `ops/manual-tests.md` › v0.1.0 +
+     "Always — data safety". Tag `v0.1.0` yourself only when happy (CI builds the release).
+  4. Optional: install the ponytail plugin for `/ponytail-review` (not available in this
+     cloud session; YAGNI applied manually).
+  5. For v0.2.0 (Claude companion): create private repo `tomerar/kalil-data` + fine-grained
+     token (quickstart.md §4).
+- **Questions/assumptions**: `ops/questions.md` — 13 Phase 0 items (P0-01…P0-13) + 4 later
+  (T010 key, JDK 21 CI, review deferrals). Highest impact: P0-02 (versionCode scheme so
+  updates always install) and P0-03 (key created by you, not by a cloud container).
 
 ## Phase 0 analysis (2026-11-07)
 - Read all docs, contracts, skills. Traceability FR → tasks: every FR group has tasks
