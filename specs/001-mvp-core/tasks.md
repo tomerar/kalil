@@ -184,7 +184,7 @@ migration test under Robolectric).
   `android/app/src/main/kotlin/app/kalil/work/AnalyzeWorker.kt`
 - [ ] T045 [P] [US1] Barcode: ML Kit scanner + Open Food Facts lookup + amount picker +
   manual add for unknown products — `android/app/src/main/kotlin/app/kalil/food/barcode/`
-- [ ] T046 [US1] Settings: Gemini API key entry (encrypted), model name, test-connection
+- [x] T046 [US1] Settings: Gemini API key entry (encrypted), model name, test-connection
   button, "AI off" toggle — `android/app/src/main/kotlin/app/kalil/ui/settings/AiSettings.kt`
 - [ ] T047 [US1] Compose UI tests: log favorite in ≤ 2 taps; offline photo stays pending
   and manual entry works — `android/app/src/androidTest/kotlin/app/kalil/ui/LoggingFlowTest.kt`
