@@ -18,10 +18,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.kalil.ui.add.AddFoodRoute
+import app.kalil.ui.add.CaptureMethod
+import app.kalil.ui.add.ManualEntryRoute
 import app.kalil.ui.claude.ClaudeFeedScreen
 import app.kalil.ui.diary.DiaryScreen
+import app.kalil.ui.navigation.AddFoodDest
 import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.DiaryRoute
+import app.kalil.ui.navigation.ManualEntryDest
 import app.kalil.ui.navigation.OnboardingFolderRoute
 import app.kalil.ui.navigation.OnboardingRestoreRoute
 import app.kalil.ui.navigation.OnboardingSetupRoute
@@ -73,7 +78,26 @@ fun KalilApp(
             startDestination = if (startInOnboarding) OnboardingRestoreRoute else TodayRoute,
             modifier = Modifier.padding(padding),
         ) {
-            composable<TodayRoute> { TodayRoute(onOpenSettings = { navController.navigate(SettingsRoute) }) }
+            composable<TodayRoute> {
+                TodayRoute(
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onCapture = { method, slot -> navController.capture(method, slot) },
+                    onOpenEntry = { navController.navigate(ManualEntryDest(entryId = it)) },
+                )
+            }
+            composable<AddFoodDest> {
+                AddFoodRoute(
+                    onBack = { navController.popBackStack() },
+                    onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
+                    onMethod = { method, slot -> navController.capture(method, slot) },
+                )
+            }
+            composable<ManualEntryDest> {
+                ManualEntryRoute(
+                    onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
             composable<DiaryRoute> { DiaryScreen() }
             composable<ProgressRoute> { ProgressScreen() }
             composable<ClaudeRoute> { ClaudeFeedScreen() }
@@ -98,4 +122,12 @@ fun KalilApp(
 /** Leaves onboarding for Today, clearing the onboarding back stack. */
 private fun NavHostController.enterMain() = navigate(TodayRoute) {
     popUpTo(graph.id) { inclusive = true }
+}
+
+/** Where each logging method goes. Photo, text and barcode flows join in T040–T045. */
+private fun NavHostController.capture(method: CaptureMethod, slot: app.kalil.core.model.MealSlot?) {
+    when (method) {
+        CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name))
+        else -> navigate(AddFoodDest(slot = slot?.name))
+    }
 }

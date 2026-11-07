@@ -198,4 +198,31 @@
     <string name="slot_dinner">ארוחת ערב</string>
     <string name="slot_snack">נשנוש</string>
     <string name="slot_other">אחר</string>
+
+    <string name="add_food_title">הוספת מזון</string>
+    <string name="add_food_search">חפש במאכלים שלך</string>
+    <string name="add_food_favorites">מועדפים</string>
+    <string name="add_food_recents">אחרונים</string>
+    <string name="add_food_results">תוצאות</string>
+    <string name="add_food_no_favorites">שמור ארוחה כמועדפת והיא תירשם מכאן בנגיעה אחת.</string>
+    <string name="add_food_no_results">עוד אין — הוסף ידנית וזה יופיע בפעם הבאה.</string>
+    <string name="method_photo">צילום</string>
+    <string name="method_manual">ידני</string>
+    <string name="slot_auto">אוטומטי</string>
+    <string name="manual_title">הוספה ידנית</string>
+    <string name="edit_entry_title">עריכת רישום</string>
+    <string name="manual_name">מאכל</string>
+    <string name="manual_kcal">קלוריות</string>
+    <string name="manual_grams">כמות</string>
+    <string name="manual_protein">חלבון</string>
+    <string name="manual_carbs">פחמימות</string>
+    <string name="manual_fat">שומן</string>
+    <string name="manual_add_item">+ הוסף פריט</string>
+    <string name="manual_remove_item">הסר פריט</string>
+    <string name="manual_save_favorite">שמור כמועדף</string>
+    <string name="action_save">שמור</string>
+    <string name="action_undo">בטל</string>
+    <string name="snack_logged">נרשם</string>
+    <string name="snack_deleted">הרישום נמחק</string>
+    <string name="weight_dialog_title">המשקל היום</string>
 </resources>

@@ -204,4 +204,32 @@
     <string name="slot_dinner">Dinner</string>
     <string name="slot_snack">Snack</string>
     <string name="slot_other">Other</string>
+
+    <!-- Add food / manual entry (T037–T038) -->
+    <string name="add_food_title">Add food</string>
+    <string name="add_food_search">Search your foods</string>
+    <string name="add_food_favorites">Favorites</string>
+    <string name="add_food_recents">Recent</string>
+    <string name="add_food_results">Results</string>
+    <string name="add_food_no_favorites">Save a meal as a favorite and it logs here in one tap.</string>
+    <string name="add_food_no_results">Nothing yet — add it manually and it will appear next time.</string>
+    <string name="method_photo">Photo</string>
+    <string name="method_manual">Manual</string>
+    <string name="slot_auto">Auto</string>
+    <string name="manual_title">Add manually</string>
+    <string name="edit_entry_title">Edit entry</string>
+    <string name="manual_name">Food</string>
+    <string name="manual_kcal">Calories</string>
+    <string name="manual_grams">Amount</string>
+    <string name="manual_protein">Protein</string>
+    <string name="manual_carbs">Carbs</string>
+    <string name="manual_fat">Fat</string>
+    <string name="manual_add_item">+ Add another item</string>
+    <string name="manual_remove_item">Remove item</string>
+    <string name="manual_save_favorite">Save as a favorite</string>
+    <string name="action_save">Save</string>
+    <string name="action_undo">Undo</string>
+    <string name="snack_logged">Logged</string>
+    <string name="snack_deleted">Entry deleted</string>
+    <string name="weight_dialog_title">Weight today</string>
 </resources>

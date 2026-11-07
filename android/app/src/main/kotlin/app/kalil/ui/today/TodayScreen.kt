@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -23,13 +24,21 @@ import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,13 +50,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.model.MealSlot
+import app.kalil.core.target.TargetCalculator
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.SlotState
+import app.kalil.food.UndoEvent
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction
@@ -78,12 +90,66 @@ fun TodayRoute(
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    var weightDialog by remember { mutableStateOf(false) }
+    val logged = stringResource(R.string.snack_logged)
+    val deleted = stringResource(R.string.snack_deleted)
+    val undoLabel = stringResource(R.string.action_undo)
+    LaunchedEffect(Unit) {
+        viewModel.undo.collect { event ->
+            viewModel.undoShown()
+            val text = if (event is UndoEvent.Logged) logged else deleted
+            if (snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
+                SnackbarResult.ActionPerformed
+            ) {
+                viewModel.undo(event)
+            }
+        }
+    }
     TodayScreen(
         state = state,
         onOpenSettings = onOpenSettings,
-        onCapture = onCapture,
+        onCapture = { method, slot ->
+            when (method) {
+                CaptureMethod.WATER -> viewModel.addWater(WATER_STEP_ML)
+                CaptureMethod.WEIGHT -> weightDialog = true
+                else -> onCapture(method, slot)
+            }
+        },
         onOpenEntry = onOpenEntry,
         onAddWater = viewModel::addWater,
+        snackbar = snackbar,
+    )
+    if (weightDialog) {
+        WeightDialog(initial = state.weightKg, onDismiss = { weightDialog = false }) {
+            viewModel.logWeight(it)
+            weightDialog = false
+        }
+    }
+}
+
+@Composable
+private fun WeightDialog(initial: Double?, onDismiss: () -> Unit, onSave: (Double) -> Unit) {
+    var text by remember { mutableStateOf(initial?.toString().orEmpty()) }
+    val value = text.replace(',', '.').toDoubleOrNull()
+    val valid = value != null && value in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.weight_dialog_title)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' || it == ',' }.take(WEIGHT_CHARS) },
+                suffix = { Text(stringResource(R.string.unit_kg)) },
+                singleLine = true,
+                isError = text.isNotEmpty() && !valid,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { value?.let(onSave) }, enabled = valid) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -95,6 +161,7 @@ fun TodayScreen(
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (String) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -110,6 +177,7 @@ fun TodayScreen(
                 item { Tiles(state, onAddWater, onCapture) }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
             }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
             CaptureFab(
                 expanded = fabExpanded,
                 onExpandedChange = { fabExpanded = it },
@@ -320,6 +388,7 @@ private fun formatKg(kg: Double): String =
     NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 1 }.format(kg)
 
 private const val WATER_STEP_ML = 250
+private const val WEIGHT_CHARS = 6
 private const val MINUTES_PER_HOUR = 60
 
 @KalilPreviews

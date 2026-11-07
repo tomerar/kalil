@@ -32,6 +32,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object OnboardingSetupRoute
 
+/** Add Food hub; [slot] = MealSlot name or null for automatic. */
+@Serializable data class AddFoodDest(val slot: String? = null)
+
+/** Manual entry (new) or edit ([entryId] set). */
+@Serializable data class ManualEntryDest(val entryId: String? = null, val slot: String? = null)
+
 /** The 4 bottom-navigation destinations, in ux-flows §1 order. */
 enum class TopLevelDestination(
     val route: Any,

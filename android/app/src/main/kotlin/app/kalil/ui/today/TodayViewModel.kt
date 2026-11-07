@@ -22,6 +22,8 @@ import app.kalil.data.repo.ProfileRepository
 import app.kalil.data.repo.WaterRepository
 import app.kalil.data.repo.WeightRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.food.UndoEvent
+import app.kalil.food.UndoEvents
 import app.kalil.ui.components.EntryBadge
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -84,10 +86,25 @@ class TodayViewModel
         profiles: ProfileRepository,
         private val food: FoodRepository,
         private val water: WaterRepository,
-        weights: WeightRepository,
+        private val weights: WeightRepository,
         mealWindows: MealWindowDao,
         settings: SettingsStore,
+        private val undoEvents: UndoEvents,
     ) : ViewModel() {
+        /** Logged/deleted entries to show as "Undo" snackbars. */
+        val undo = undoEvents.flow
+
+        fun undoShown() = undoEvents.consumed()
+
+        fun undo(event: UndoEvent) = viewModelScope.launch {
+            when (event) {
+                is UndoEvent.Logged -> food.softDelete(event.entryId)
+                is UndoEvent.Deleted -> food.restore(event.entryId)
+            }
+        }
+
+        fun logWeight(kg: Double) = viewModelScope.launch { runCatching { weights.logToday(kg) } }
+
         /** (logical day, minute of day), re-evaluated every minute so windows and day roll over. */
         private val now: Flow<Pair<String, Int>> = flow {
             while (true) {

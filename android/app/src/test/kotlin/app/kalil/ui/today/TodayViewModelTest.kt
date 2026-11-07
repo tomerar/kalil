@@ -122,6 +122,7 @@ class TodayViewModelTest {
                 WeightRepository(t.db.weightEntryDao(), t.dayClock),
                 t.db.mealWindowDao(),
                 settings,
+                app.kalil.food.UndoEvents(),
             )
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }

@@ -161,9 +161,9 @@ migration test under Robolectric).
   goal, pace, optional manual target) → `TargetCalculator` — `android/app/src/main/kotlin/app/kalil/ui/onboarding/`
 - [x] T036 [US1] Today screen: kcal eaten/remaining ring, protein bar, list of today's
   entries by meal slot, placeholders for water/steps/workout — `android/app/src/main/kotlin/app/kalil/ui/today/`
-- [ ] T037 [P] [US1] Add Food hub: Recents, Favorites, search library, buttons Photo /
+- [x] T037 [P] [US1] Add Food hub: Recents, Favorites, search library, buttons Photo /
   Barcode / Text / Manual — `android/app/src/main/kotlin/app/kalil/ui/add/AddFoodScreen.kt`
-- [ ] T038 [P] [US1] Manual entry + edit/delete entry (soft delete, undo snackbar) —
+- [x] T038 [P] [US1] Manual entry + edit/delete entry (soft delete, undo snackbar) —
   `android/app/src/main/kotlin/app/kalil/ui/add/ManualEntryScreen.kt`
 - [x] T039 [US1] Library: save meal as favorite, re-log in ≤ 2 taps, use counts —
   `android/app/src/main/kotlin/app/kalil/food/LibraryRepository.kt`

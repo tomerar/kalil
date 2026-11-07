@@ -37,4 +37,35 @@ class ShellScreenshotTest {
             {},
         )
     }
+
+    @Test
+    fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
+        app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
+    }
+
+    @Test
+    fun manualEntry() = captureMatrix("manual_entry", MATRIX.filter { !it.dark }) {
+        app.kalil.ui.add.ManualEntryScreen(
+            app.kalil.ui.add.ManualEntryUiState(
+                items = listOf(
+                    app.kalil.ui.add.ItemForm(
+                        name = "Rice",
+                        grams = "200",
+                        kcal = "260",
+                        protein = "5",
+                        carbs = "56",
+                        fat = "1",
+                    ),
+                ),
+            ),
+            {},
+            { _, _ -> },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+        )
+    }
 }

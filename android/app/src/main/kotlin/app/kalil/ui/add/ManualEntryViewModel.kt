@@ -1,0 +1,166 @@
+package app.kalil.ui.add
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kalil.core.food.NutritionValidator
+import app.kalil.core.model.FoodSource
+import app.kalil.core.model.ItemOrigin
+import app.kalil.core.model.MealSlot
+import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.NewItem
+import app.kalil.food.LibraryRepository
+import app.kalil.food.UndoEvent
+import app.kalil.food.UndoEvents
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** One editable item row (text fields as typed; "," accepted as decimal separator). */
+data class ItemForm(
+    val id: String? = null,
+    val name: String = "",
+    val grams: String = "",
+    val kcal: String = "",
+    val protein: String = "",
+    val carbs: String = "",
+    val fat: String = "",
+    val origin: ItemOrigin = ItemOrigin.MANUAL,
+)
+
+data class ManualEntryUiState(
+    val editing: Boolean = false,
+    val slot: MealSlot? = null,
+    val items: List<ItemForm> = listOf(ItemForm()),
+    val saveAsFavorite: Boolean = false,
+    /** Indexes of items with invalid numbers. */
+    val invalid: Set<Int> = emptySet(),
+    val done: Boolean = false,
+)
+
+/** Manual entry + edit/delete (T038, FR-008). Deletes are soft and undoable from Today. */
+@HiltViewModel
+class ManualEntryViewModel
+    @Inject
+    constructor(
+        handle: SavedStateHandle,
+        private val food: FoodRepository,
+        private val library: LibraryRepository,
+        private val undo: UndoEvents,
+        private val clock: DayClock,
+    ) : ViewModel() {
+        private val entryId: String? = handle.get<String>("entryId")
+        private val _state = MutableStateFlow(
+            ManualEntryUiState(
+                slot = handle.get<String>("slot")?.let { s ->
+                    MealSlot.entries.firstOrNull { it.name == s }
+                },
+            ),
+        )
+        val state: StateFlow<ManualEntryUiState> = _state.asStateFlow()
+
+        init {
+            if (entryId != null) {
+                viewModelScope.launch {
+                    val e = food.get(entryId) ?: return@launch
+                    _state.update {
+                        it.copy(
+                            editing = true,
+                            slot = e.entry.mealSlot,
+                            items = e.items.map { i ->
+                                ItemForm(
+                                    i.id,
+                                    i.name,
+                                    i.grams?.fmt().orEmpty(),
+                                    i.kcal.fmt(),
+                                    i.proteinG.fmt(),
+                                    i.carbsG.fmt(),
+                                    i.fatG.fmt(),
+                                    i.origin,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        fun onItem(index: Int, item: ItemForm) = _state.update {
+            it.copy(items = it.items.toMutableList().also { l -> l[index] = item }, invalid = it.invalid - index)
+        }
+
+        fun addItem() = _state.update { it.copy(items = it.items + ItemForm()) }
+
+        fun removeItem(index: Int) = _state.update { s ->
+            if (s.items.size <=
+                1
+            ) {
+                s
+            } else {
+                s.copy(items = s.items.filterIndexed { i, _ -> i != index }, invalid = emptySet())
+            }
+        }
+
+        fun onSlot(slot: MealSlot?) = _state.update { it.copy(slot = slot) }
+
+        fun onFavorite(on: Boolean) = _state.update { it.copy(saveAsFavorite = on) }
+
+        fun save() = viewModelScope.launch {
+            val s = _state.value
+            val parsed = s.items.map { it.parse() }
+            val invalid = parsed.indices.filter { parsed[it] == null }.toSet()
+            if (invalid.isNotEmpty()) {
+                _state.update { it.copy(invalid = invalid) }
+                return@launch
+            }
+            val items = parsed.filterNotNull()
+            val id = if (entryId == null) {
+                food.log(FoodSource.MANUAL, items, s.slot).also { undo.emit(UndoEvent.Logged(it)) }
+            } else {
+                val existing = food.get(entryId)!!
+                val now = clock.nowMillis()
+                food.save(
+                    existing.entry.copy(mealSlot = s.slot ?: existing.entry.mealSlot),
+                    s.items.zip(items).map { (form, item) ->
+                        val entity = item.toEntity(entryId, now)
+                        if (form.id != null) entity.copy(id = form.id) else entity
+                    },
+                )
+                entryId
+            }
+            if (s.saveAsFavorite) {
+                food.get(id)?.let {
+                    library.saveAsFavorite(it, items.joinToString(" + ") { i -> i.name })
+                }
+            }
+            _state.update { it.copy(done = true) }
+        }
+
+        fun delete() = viewModelScope.launch {
+            val id = entryId ?: return@launch
+            if (food.softDelete(id)) undo.emit(UndoEvent.Deleted(id))
+            _state.update { it.copy(done = true) }
+        }
+
+        private fun ItemForm.parse(): NewItem? {
+            val kcal = kcal.num() ?: return null
+            val p = protein.num() ?: 0.0
+            val c = carbs.num() ?: 0.0
+            val f = fat.num() ?: 0.0
+            val g = grams.num()
+            val ok = name.isNotBlank() &&
+                kcal in 0.0..NutritionValidator.MAX_KCAL_PER_ITEM &&
+                listOf(p, c, f).all { it >= 0 } &&
+                (g == null || g in 0.0..NutritionValidator.MAX_GRAMS_PER_ITEM)
+            return if (ok) NewItem(name.trim(), g, kcal, p, c, f, origin) else null
+        }
+
+        private fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+
+        private fun Double.fmt(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
+    }
