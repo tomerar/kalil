@@ -1,0 +1,38 @@
+package app.kalil.data.repo
+
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.data.dao.ProfileDao
+import java.time.Clock
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** A moment as stored: UTC epoch ms + original offset + the owner's logical day. */
+data class Stamp(val epochMillis: Long, val tzOffsetMin: Int, val logicalDay: String)
+
+/**
+ * The single source of "now" for the data layer (stack.md: inject a Clock, never
+ * System.currentTimeMillis in logic). Logical day uses the profile's day-start hour.
+ */
+@Singleton
+class DayClock
+    @Inject
+    constructor(
+        private val clock: Clock,
+        private val profileDao: ProfileDao,
+    ) {
+        fun nowMillis(): Long = clock.millis()
+
+        suspend fun dayStartHour(): Int = profileDao.get()?.dayStartHour ?: LogicalDay.DEFAULT_DAY_START_HOUR
+
+        suspend fun stamp(epochMillis: Long = clock.millis()): Stamp {
+            val offset = LogicalDay.offsetMinutes(epochMillis, clock.zone)
+            return Stamp(epochMillis, offset, LogicalDay.of(epochMillis, offset, dayStartHour()).toString())
+        }
+
+        suspend fun today(): String = stamp().logicalDay
+
+        companion object {
+            fun newId(): String = UUID.randomUUID().toString()
+        }
+    }

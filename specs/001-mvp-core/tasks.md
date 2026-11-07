@@ -109,7 +109,7 @@
   avoids early migrations — `android/app/src/main/kotlin/app/kalil/data/entity/`
 - [x] T020 DAOs (Flow-based reads, soft-delete aware) + `KalilDatabase` v1 with exported
   schema, `fallbackToDestructiveMigration` NOT used — `android/app/src/main/kotlin/app/kalil/data/`
-- [ ] T021 Repositories with `updatedAt` stamping and soft delete — `android/app/src/main/kotlin/app/kalil/data/repo/`
+- [x] T021 Repositories with `updatedAt` stamping and soft delete — `android/app/src/main/kotlin/app/kalil/data/repo/`
 - [ ] T022 🧪 Migration test harness (`MigrationTestHelper`) with a v1 schema smoke test,
   ready for future versions — `android/app/src/androidTest/kotlin/app/kalil/data/MigrationTest.kt`
 - [ ] T023 [P] Encrypted secrets store (DataStore + Tink AEAD, Keystore master key):

@@ -64,25 +64,45 @@ import app.kalil.data.entity.WorkoutPlanEntity
 )
 abstract class KalilDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
+
     abstract fun fastingConfigDao(): FastingConfigDao
+
     abstract fun foodEntryDao(): FoodEntryDao
+
     abstract fun foodItemDao(): FoodItemDao
+
     abstract fun libraryFoodDao(): LibraryFoodDao
+
     abstract fun waterEntryDao(): WaterEntryDao
+
     abstract fun weightEntryDao(): WeightEntryDao
+
     abstract fun targetHistoryDao(): TargetHistoryDao
+
     abstract fun mealWindowDao(): MealWindowDao
+
     abstract fun workoutPlanDao(): WorkoutPlanDao
+
     abstract fun workoutLogDao(): WorkoutLogDao
+
     abstract fun microExerciseDao(): MicroExerciseDao
+
     abstract fun microWorkoutLogDao(): MicroWorkoutLogDao
+
     abstract fun stepDayDao(): StepDayDao
+
     abstract fun reminderConfigDao(): ReminderConfigDao
+
     abstract fun checkInDao(): CheckInDao
+
     abstract fun dayStatusDao(): DayStatusDao
+
     abstract fun fastLogDao(): FastLogDao
+
     abstract fun claudeMessageDao(): ClaudeMessageDao
+
     abstract fun weeklySummaryDao(): WeeklySummaryDao
+
     abstract fun coachNoteDao(): CoachNoteDao
 
     companion object {

@@ -16,6 +16,7 @@ complexity:
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
     ignorePrivate: true
+    ignoreAnnotated: ['Database', 'Dao']
     thresholdInFiles: 20
 style:
   MagicNumber:

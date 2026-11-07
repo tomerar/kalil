@@ -15,7 +15,9 @@ import javax.inject.Singleton
 object DatabaseModule {
     @Provides
     @Singleton
-    fun database(@ApplicationContext context: Context): KalilDatabase = KalilDatabaseFactory.create(context)
+    fun database(
+        @ApplicationContext context: Context,
+    ): KalilDatabase = KalilDatabaseFactory.create(context)
 
     @Provides fun profileDao(db: KalilDatabase) = db.profileDao()
 

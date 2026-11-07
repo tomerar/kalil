@@ -93,10 +93,15 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
 
 @Dao
 interface LibraryFoodDao : BaseDao<LibraryFoodEntity> {
-    @Query("SELECT * FROM library_food WHERE favorite = 1 AND deletedAt IS NULL ORDER BY lastUsedAt DESC, useCount DESC")
+    @Query(
+        "SELECT * FROM library_food WHERE favorite = 1 AND deletedAt IS NULL ORDER BY lastUsedAt DESC, useCount DESC",
+    )
     fun observeFavorites(): Flow<List<LibraryFoodEntity>>
 
-    @Query("SELECT * FROM library_food WHERE deletedAt IS NULL AND lastUsedAt IS NOT NULL ORDER BY lastUsedAt DESC LIMIT :limit")
+    @Query(
+        "SELECT * FROM library_food WHERE deletedAt IS NULL AND lastUsedAt IS NOT NULL " +
+            "ORDER BY lastUsedAt DESC LIMIT :limit",
+    )
     fun observeRecents(limit: Int): Flow<List<LibraryFoodEntity>>
 
     @Query(
