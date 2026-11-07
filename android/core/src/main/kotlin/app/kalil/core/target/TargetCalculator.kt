@@ -1,0 +1,115 @@
+package app.kalil.core.target
+
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+enum class Sex { MALE, FEMALE }
+
+enum class ActivityLevel(val factor: Double) {
+    SEDENTARY(1.2),
+    LIGHT(1.375),
+    MODERATE(1.55),
+    ACTIVE(1.725),
+}
+
+enum class Mode { LOSS, MAINTENANCE }
+
+/** Which rule decided the final target — shown to the owner as a plain-language reason. */
+enum class Limit { PACE, ONE_PERCENT, MAX_DEFICIT, FLOOR, MANUAL, NONE }
+
+object Bmr {
+    private const val KG = 10.0
+    private const val CM = 6.25
+    private const val AGE = 5.0
+    private const val MALE = 5.0
+    private const val FEMALE = -161.0
+
+    /** Mifflin-St Jeor resting energy (kcal/day). */
+    fun mifflinStJeor(sex: Sex, weightKg: Double, heightCm: Double, age: Int): Double =
+        KG * weightKg + CM * heightCm - AGE * age + if (sex == Sex.MALE) MALE else FEMALE
+}
+
+data class TargetInput(
+    val sex: Sex,
+    val age: Int,
+    val heightCm: Double,
+    val weightKg: Double,
+    val activity: ActivityLevel,
+    val goalWeightKg: Double,
+    val paceKgPerWeek: Double,
+    val mode: Mode = Mode.LOSS,
+    val calorieFloorKcal: Int = TargetCalculator.DEFAULT_FLOOR_KCAL,
+    val manualTargetKcal: Int? = null,
+)
+
+data class TargetResult(
+    val bmrKcal: Int,
+    val tdeeKcal: Int,
+    val deficitKcal: Int,
+    val targetKcal: Int,
+    val limitedBy: Limit,
+)
+
+/**
+ * Initial calorie target (plan.md §2, FR-042, Constitution IV):
+ * deficit = min(pace·7700/7, 1%·weight·7700/7, 1000); target = max(TDEE − deficit, floor).
+ * A manual override (e.g. from a dietitian) replaces the algorithm but is still floored.
+ */
+object TargetCalculator {
+    const val DEFAULT_FLOOR_KCAL = 1500
+    const val KCAL_PER_KG = 7700.0
+    const val MAX_DEFICIT_KCAL = 1000.0
+    const val MAX_WEEKLY_LOSS_FRACTION = 0.01
+    private const val DAYS_PER_WEEK = 7.0
+    private const val MIN_HEIGHT_CM = 100.0
+    private const val MAX_HEIGHT_CM = 250.0
+    private const val MAX_WEIGHT_KG = 400.0
+    private const val MAX_AGE = 120
+
+    fun ageFrom(birthYear: Int, currentYear: Int): Int = currentYear - birthYear
+
+    fun compute(input: TargetInput): TargetResult {
+        validate(input)
+        val bmr = Bmr.mifflinStJeor(input.sex, input.weightKg, input.heightCm, input.age)
+        val tdee = bmr * input.activity.factor
+        val (deficit, deficitLimit) = deficit(input)
+        val floor = input.calorieFloorKcal
+        val (raw, limit) = when (val manual = input.manualTargetKcal) {
+            null -> (tdee - deficit).roundToInt() to deficitLimit
+            else -> manual to Limit.MANUAL
+        }
+        val target = max(raw, floor)
+        return TargetResult(
+            bmrKcal = bmr.roundToInt(),
+            tdeeKcal = tdee.roundToInt(),
+            deficitKcal = deficit.roundToInt(),
+            targetKcal = target,
+            limitedBy = if (raw < floor) Limit.FLOOR else limit,
+        )
+    }
+
+    private fun deficit(input: TargetInput): Pair<Double, Limit> {
+        if (input.mode == Mode.MAINTENANCE || input.goalWeightKg >= input.weightKg || input.paceKgPerWeek == 0.0) {
+            return 0.0 to Limit.NONE
+        }
+        val pace = input.paceKgPerWeek * KCAL_PER_KG / DAYS_PER_WEEK
+        val onePercent = MAX_WEEKLY_LOSS_FRACTION * input.weightKg * KCAL_PER_KG / DAYS_PER_WEEK
+        val smallest = min(pace, min(onePercent, MAX_DEFICIT_KCAL))
+        val limit = when (smallest) {
+            pace -> Limit.PACE
+            onePercent -> Limit.ONE_PERCENT
+            else -> Limit.MAX_DEFICIT
+        }
+        return smallest to limit
+    }
+
+    private fun validate(i: TargetInput) {
+        require(i.weightKg > 0 && i.weightKg <= MAX_WEIGHT_KG) { "weightKg out of range: ${i.weightKg}" }
+        require(i.heightCm in MIN_HEIGHT_CM..MAX_HEIGHT_CM) { "heightCm out of range: ${i.heightCm}" }
+        require(i.age in 1..MAX_AGE) { "age out of range: ${i.age}" }
+        require(i.paceKgPerWeek >= 0) { "pace must be >= 0" }
+        require(i.goalWeightKg > 0) { "goal weight must be > 0" }
+        require(i.calorieFloorKcal > 0) { "floor must be > 0" }
+    }
+}
