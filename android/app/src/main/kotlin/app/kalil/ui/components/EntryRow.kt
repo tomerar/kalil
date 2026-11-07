@@ -23,6 +23,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +40,7 @@ import app.kalil.R
 import app.kalil.ui.theme.ChipShape
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.theme.ThumbShape
+import kotlinx.coroutines.launch
 
 enum class EntryBadge { NONE, AI, CLAUDE, PENDING }
 
@@ -111,18 +113,23 @@ fun EntryRow(
         return
     }
     val state = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
         enableDismissFromStartToEnd = false,
-        onDismiss = { value -> if (value == SwipeToDismissBoxValue.EndToStart) onDelete() },
+        onDismiss = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) onDelete()
+            // Snap back so the row is visible again if it stays in the list (e.g. after Undo).
+            scope.launch { state.reset() }
+        },
         backgroundContent = {
             Box(
                 Modifier.fillMaxSize().background(
                     MaterialTheme.colorScheme.surfaceContainerHighest,
                 ).padding(horizontal = 24.dp),
                 contentAlignment = Alignment.CenterEnd,
-            ) { Icon(Icons.Rounded.Delete, contentDescription = deleteLabel) }
+            ) { Icon(Icons.Rounded.Delete, contentDescription = null) } // exposed via customActions
         },
     ) { row() }
 }

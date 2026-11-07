@@ -110,7 +110,8 @@ fun ClaudeCard(
 private fun ProgressRows(rows: List<ProgressRow>) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         rows.forEach { row ->
-            Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "${row.label}: ${row.text}" }) {
+            val cd = stringResource(R.string.a11y_label_value, row.label, row.text)
+            Column(Modifier.semantics(mergeDescendants = true) { contentDescription = cd }) {
                 Row {
                     Text(row.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Text(ltr(row.text), style = MaterialTheme.typography.bodyMedium)
@@ -156,6 +157,7 @@ private fun ChecklistBody(list: ClaudeCardBody.Checklist) {
     val open = stringResource(R.string.checklist_open)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         list.items.forEach { (text, checked) ->
+            val cd = stringResource(R.string.a11y_pair, text, if (checked) done else open)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.semantics(mergeDescendants = true) {

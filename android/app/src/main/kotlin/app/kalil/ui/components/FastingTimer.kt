@@ -42,7 +42,7 @@ fun FastingTimer(
             value = elapsed,
             unit = "",
             caption = phase,
-            contentDescription = "$phase, $caption",
+            contentDescription = stringResource(R.string.a11y_pair, phase, caption),
             color = KalilTheme.data.fasting,
             overflowColor = KalilTheme.data.fasting,
             size = size,

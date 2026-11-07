@@ -40,7 +40,7 @@ class ComponentBehaviorTest {
         compose.onNodeWithContentDescription("Snap a meal").performClick()
         assertThat(camera).isEqualTo(1)
         compose.onNodeWithContentDescription("Snap a meal").performTouchInput { longClick() }
-        compose.onNodeWithText("Favorite").assertExists()
+        compose.onNodeWithContentDescription("Favorite").assertExists()
         compose.onNodeWithContentDescription("Favorite").performClick()
         assertThat(favorite).isEqualTo(1)
         assertThat(camera).isEqualTo(1)

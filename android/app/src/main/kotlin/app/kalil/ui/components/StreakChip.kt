@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -26,7 +27,7 @@ import app.kalil.ui.theme.KalilTheme
 @Composable
 fun StreakChip(days: Int, freezeAvailable: Boolean, modifier: Modifier = Modifier) {
     val cd = buildString {
-        append(stringResource(R.string.streak_cd, days))
+        append(pluralStringResource(R.plurals.streak_days, days, days))
         if (freezeAvailable) append(". ").append(stringResource(R.string.streak_freeze_cd))
     }
     Surface(

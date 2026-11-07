@@ -21,13 +21,18 @@
     <string name="unit_ml">מ״ל</string>
     <string name="unit_kg">ק״ג</string>
 
-    <string name="ring_cd">%1$s: %2$s %3$s, %4$s</string>
     <string name="triple_rings_cd">טבעות יומיות. רישום %1$d%%, מים %2$d%%, תנועה %3$d%%</string>
     <string name="ring_log">רישום</string>
     <string name="ring_water">מים</string>
     <string name="ring_move">תנועה</string>
     <string name="metric_of_goal">מתוך %1$s</string>
-    <string name="streak_cd">רצף של %1$d ימים</string>
+    <plurals name="streak_days">
+        <item quantity="one">רצף של יום אחד</item>
+        <item quantity="two">רצף של יומיים</item>
+        <item quantity="other">רצף של %1$d ימים</item>
+    </plurals>
+    <string name="a11y_pair">%1$s, %2$s</string>
+    <string name="a11y_label_value">%1$s: %2$s</string>
     <string name="streak_freeze_cd">הקפאת רצף זמינה</string>
     <string name="meal_not_logged">לא נרשם — צלם או הוסף</string>
     <string name="meal_later">בהמשך היום</string>

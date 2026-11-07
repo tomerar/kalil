@@ -27,13 +27,18 @@
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->
-    <string name="ring_cd">%1$s: %2$s %3$s, %4$s</string>
     <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
     <string name="ring_log">Log</string>
     <string name="ring_water">Water</string>
     <string name="ring_move">Move</string>
     <string name="metric_of_goal">of %1$s</string>
-    <string name="streak_cd">%1$d day streak</string>
+    <plurals name="streak_days">
+        <item quantity="one">%1$d-day streak</item>
+        <item quantity="other">%1$d-day streak</item>
+    </plurals>
+    <!-- Accessibility sentence parts (translators may reorder) -->
+    <string name="a11y_pair">%1$s, %2$s</string>
+    <string name="a11y_label_value">%1$s: %2$s</string>
     <string name="streak_freeze_cd">Streak freeze available</string>
     <string name="meal_not_logged">Not logged — snap or add</string>
     <string name="meal_later">Later today</string>
