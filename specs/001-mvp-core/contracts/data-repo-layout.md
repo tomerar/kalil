@@ -91,8 +91,9 @@ than 14 days after importing them.
 1. Not before `deliverAt`; drop after `expiresAt`.
 2. Quiet hours: hold until quiet hours end (unless `ALERT` + `HIGH`… still held; nothing
    wakes the owner at night).
-3. Push budget: max 6 Claude notifications/day (configurable); overflow → feed only.
-   SUMMARY at 23:00 is always pushed.
+3. Hourly limit: max 6 Claude notifications per hour (configurable 1–10, no daily cap);
+   overflow in the same hour → bundled into one notification. SUMMARY at 23:00 is always
+   pushed. Habit reminders are not counted.
 4. Same `dedupeKey` within 24 h → keep newest only.
 5. Bundle: if ≥ 2 messages become due within 5 min, show one grouped notification.
 

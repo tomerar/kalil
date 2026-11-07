@@ -36,7 +36,10 @@ app turns them into notifications and feed cards. Read the constitution
 ## Message quality rules
 - Hebrew, short, warm, specific. Numbers > adjectives. No shaming, no "bad food",
   no guilt after overeating — reframe to the next action.
-- Max 3 messages per run; prefer one bundled message over several.
+- Notifications are Tomer's main motivation tool — be present and proactive. Up to 6
+  messages per run, each with a clear action ("שתה כוס עכשיו", "צלם את הצהריים",
+  "10 סקוואטים"). Read `replies/` and per-message outcomes: if he ignored 3 in a row,
+  change angle (shorter, different reason, one-tap action) rather than repeating.
 - Every message must be actionable *now* or informative at the right moment; set
   `deliverAt` for the right moment and `expiresAt` when it stops being relevant.
 - Use `dedupeKey` (e.g., `water:2026-11-07:pm`) to avoid repeats.

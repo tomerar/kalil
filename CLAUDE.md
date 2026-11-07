@@ -36,8 +36,11 @@ Android project lives in `android/`.
 - 2026-11-07: Constitution 1.1.0. Added US8 Claude companion (hourly review 07–23 via
   scheduled task on owner's Max plan, messages via `kalil-data` outbox, delivered only in
   Kalil) → moved to v0.2.0. Added fasting (cut-off + intermittent). Review instructions:
-  `ops/claude-review-prompt.md`. Next step: `/speckit.tasks` for v0.1.0, then signing
-  keystore → GitHub secrets.
+  `ops/claude-review-prompt.md`.
+- 2026-11-07: Notifications = core motivation tool: up to 6 Claude msgs/hour, habit
+  reminders uncapped, intensity setting. `tasks.md` (T001–T094) written. Builder
+  instructions: `ops/builder-prompt.md`. Next: builder session implements Phases 1–4
+  (v0.1.0) overnight, progress in `ops/build-log.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

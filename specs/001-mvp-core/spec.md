@@ -37,6 +37,10 @@ Supporting research: [`docs/market-research.md`](../../docs/market-research.md)
   notifications + in-app feed. Priority on UX: accurate information, at the right time,
   in the right structure, summarized precisely.
 - Q: Move Claude sync earlier? → A: **Yes, v0.2.0.**
+- Q: Notification limit? → A: Owner rejected a 6/day cap: notifications are his main
+  motivation driver. → **Up to 6 Claude messages per hour**, no daily cap, habit
+  reminders uncapped; default intensity "Intense"; Claude adapts when ignored (FR-083,
+  FR-086).
 - Q: Fasting? → A: Support **both** intermittent fasting windows (e.g., 16:8 with timer)
   and a simple eating cut-off time; each optional. → US4 scenarios 4–6, FR-033–FR-035.
 - Note: Max includes monthly API credits per Anthropic's help center; a real-time
@@ -256,8 +260,12 @@ update. At 23:00 a daily summary notification arrives with a structured card.
    tap (Constitution II). Accepted corrections update my food library.
 3. **Given** a message has `deliverAt` in the future (e.g., "before dinner at 18:45"),
    **Then** Kalil delivers the notification at that time, not when synced.
-4. **Given** the daily budget of Claude push notifications (default 6) is reached, **Then**
-   further non-urgent messages go to the feed only.
+4. **Given** Claude has already pushed the hourly maximum (default 6 per hour,
+   configurable 1–10; no daily cap), **Then** further messages that hour are bundled into
+   one notification. Habit reminders (water, meals, fasting, workouts, micro-workouts) are
+   NOT counted against this limit — they fire whenever their rules say so.
+4a. **Given** I ignored 3 Claude notifications in a row, **Then** Claude changes approach
+   (shorter, different angle, a concrete one-tap action) instead of repeating itself.
 5. **Given** quiet hours, **Then** no Claude notification is shown; messages wait for
    morning or expire per `expiresAt`.
 6. **Given** 23:00, **Then** a daily summary arrives: a structured card (calories vs
@@ -423,8 +431,13 @@ the repo and see the note in the app after sync.
 - **FR-082**: Claude messages follow `contracts/data-repo-layout.md` (types: NUDGE,
   ALERT, CORRECTION, SUMMARY, INSIGHT, QUESTION) with priority, deliverAt, expiresAt and
   optional actions/proposed change.
-- **FR-083**: The app MUST enforce delivery rules deterministically: quiet hours, daily
-  push budget, de-duplication by `dedupeKey`, expiry.
+- **FR-083**: The app MUST enforce delivery rules deterministically: quiet hours, hourly
+  push limit (default 6/hour, configurable), de-duplication by `dedupeKey`, expiry,
+  bundling. Notifications are a core motivation tool for the owner: the design goal is
+  *frequent, timely, action-driving* messages, not minimal ones.
+- **FR-086**: Notification intensity setting (Calm / Normal / Intense, default Intense)
+  scales reminder frequency and Claude's hourly limit; the app tracks per-message
+  outcome (acted / ignored) and exports it so Claude can adapt.
 - **FR-084**: A Claude Feed screen MUST list all messages with structured cards and
   quick actions; summaries render as tables/progress bars, not walls of text.
 - **FR-085**: The hourly review instructions for Claude MUST live versioned in this repo
@@ -478,7 +491,8 @@ backup/restore.
 - **SC-009**: ≥ 80% of Claude photo-meal correction proposals arrive within 70 minutes of
   logging (07:00–23:00).
 - **SC-010**: Owner rates Claude messages "useful" ≥ 70% of the time (thumbs up/down in
-  the feed); push notifications never exceed the daily budget.
+  the feed), and ≥ 40% of action-type notifications (water, meal photo, micro-workout)
+  lead to the action within 30 minutes.
 
 ## Assumptions
 
