@@ -7,14 +7,18 @@
   "log food fast & never lose data". 3 independent checkpoint reviews; every HIGH finding
   fixed with tests (see Timeline).
 - **Releases merged to main**: see below (filled after merge).
-- **Blocked**: none. Notes: no signed dev pre-release can be published until the signing key
-  exists (owner action 1) — until then CI uploads a debug APK artifact (app id `app.kalil.dev`).
+- **Blocked**: none. Notes: no signed dev pre-release can be published until you add the 4
+  signing secrets (owner action 1) — until then CI uploads a debug APK artifact (app id `app.kalil.dev`).
 - **Owner actions needed (in order)**:
-  1. **Create the permanent signing key — and BACK UP `~/kalil-signing/` to your password
-     manager.** On your computer: `gh auth login`, clone `tomerar/kalil`, run
-     `ops/create-signing-key.sh` (sets the 4 GitHub secrets). Then Actions › dev-build › Run
-     workflow (on main) → a signed `dev-<n>` pre-release appears. Losing the key = updates
-     can't install over the app.
+  1. **SAVE THE SIGNING KEY NOW, then add the GitHub secrets.** The builder created the one
+     permanent key (RSA 4096, 30 years, SHA-256 `49:72:32:EE:…:D4:32`) and sent it in the chat
+     as 3 files: `kalil-release.jks`, `kalil-signing-secrets.txt` (alias + passwords + the 4
+     secret names) and `KALIL_KEYSTORE_B64.txt`. **Store all three in your password manager
+     before the cloud session ends — they exist nowhere else.** Then GitHub › tomerar/kalil ›
+     Settings › Secrets and variables › Actions: add `KALIL_KEYSTORE_B64`,
+     `KALIL_KEYSTORE_PASSWORD`, `KALIL_KEY_ALIAS`, `KALIL_KEY_PASSWORD` (the builder could not:
+     the session's proxy blocks the secrets API). Then Actions › dev-build › Run workflow (main)
+     → signed `dev-<n>` pre-release. Losing the key = updates can't install over the app.
   2. Get a free Gemini API key (Google AI Studio) → Kalil › Settings › AI → paste → Test.
   3. Install the dev APK on the OnePlus 10T and run `ops/manual-tests.md` › v0.1.0 +
      "Always — data safety". Tag `v0.1.0` yourself only when happy (CI builds the release).
@@ -76,3 +80,6 @@
   restore crashes, banner "Fix" dead end, Auto-Backup restore skipping the newer folder
   backup) — all fixed with tests in b21ddbd. Two LOW items deferred (questions.md).
 - T035 done: onboarding profile + goal with live :core target preview.
+- 2026-11-07 T010 redone at the owner's request: keystore generated in the session scratchpad
+  (never in git), delivered to the owner as chat files; GitHub secrets API blocked by the
+  session proxy (HTTP 403) → owner adds the 4 secrets in the GitHub UI.

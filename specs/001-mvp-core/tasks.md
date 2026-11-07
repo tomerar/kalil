@@ -59,7 +59,7 @@
   `~/kalil-signing/` (outside the repo) and record in `ops/build-log.md` that the owner
   MUST back it up. Never commit it. If `gh` cannot set secrets, write exact owner steps
   to `ops/questions.md` and continue (CI falls back to unsigned debug artifacts) —
-  `ops/build-log.md` *(done as owner script `ops/create-signing-key.sh`; see questions P0-03)*
+  `ops/build-log.md` *(key generated in-session per owner, delivered as chat files; owner adds the 4 GitHub secrets — see questions T010)*
 - [x] T011 [P] Base app shell (use skill `kalil-screen`): `KalilApplication` (Hilt),
   `MainActivity`, Navigation Compose with bottom bar per ux-flows §1 (Today, Diary,
   Progress, Claude) + Settings route from Today's avatar —

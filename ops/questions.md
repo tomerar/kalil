@@ -80,3 +80,7 @@ answers in spec.md › Clarifications and marks the item answered. -->
   locale automatically — the owner can switch in Settings; (b) if a debounced backup chain
   fails after its retries, the next change or the daily run covers it (no immediate re-arm).
   — status: open
+- [T010] Owner answer (2026-11-07): create the key in this session and send the .jks + alias/
+  passwords as chat files. Done; secrets could not be set (proxy blocks the Actions secrets API,
+  HTTP 403) → owner adds them via GitHub Settings. `ops/create-signing-key.sh` remains for a
+  re-upload (`REUPLOAD=1`) or a future machine. P0-03 — status: answered
