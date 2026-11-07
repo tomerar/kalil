@@ -1,0 +1,253 @@
+package app.kalil.ui.onboarding
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
+import app.kalil.core.habits.DefaultSchedule
+import app.kalil.core.model.Language
+import app.kalil.core.target.ActivityLevel
+import app.kalil.core.target.Sex
+import app.kalil.core.target.TargetCalculator
+import app.kalil.core.target.TargetInput
+import app.kalil.core.target.TargetResult
+import app.kalil.data.KalilDatabase
+import app.kalil.data.entity.MealWindowEntity
+import app.kalil.data.entity.ProfileEntity
+import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.ProfileRepository
+import app.kalil.data.repo.WeightRepository
+import app.kalil.data.settings.SettingsStore
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import javax.inject.Inject
+
+enum class FieldError { REQUIRED, OUT_OF_RANGE }
+
+/** Raw form text (numbers accept "," or "."), plus the derived preview from :core. */
+data class SetupUiState(
+    val step: Int = 0,
+    val sex: Sex = Sex.MALE,
+    val birthYear: String = "",
+    val heightCm: String = "",
+    val weightKg: String = "",
+    val activity: ActivityLevel = ActivityLevel.LIGHT,
+    val goalWeightKg: String = "",
+    val paceKgPerWeek: Double = DEFAULT_PACE,
+    val manualTargetOn: Boolean = false,
+    val manualTarget: String = "",
+    val errors: Map<String, FieldError> = emptyMap(),
+    val preview: TargetResult? = null,
+    val maxPace: Double = DEFAULT_MAX_PACE,
+    val weeksToGoal: Int? = null,
+    /** Projected date to reach the goal (from the injected clock, not the composable). */
+    val goalDate: LocalDate? = null,
+    val saving: Boolean = false,
+) {
+    companion object {
+        const val DEFAULT_PACE = 0.5
+        const val DEFAULT_MAX_PACE = 1.0
+        const val MIN_PACE = 0.1
+    }
+}
+
+sealed interface SetupEvent {
+    data class SexChanged(val sex: Sex) : SetupEvent
+
+    data class Field(val key: String, val value: String) : SetupEvent
+
+    data class ActivityChanged(val level: ActivityLevel) : SetupEvent
+
+    data class PaceChanged(val kg: Double) : SetupEvent
+
+    data class ManualTargetToggled(val on: Boolean) : SetupEvent
+
+    data object Next : SetupEvent
+
+    data object Back : SetupEvent
+
+    data class Finish(val language: Language) : SetupEvent
+}
+
+/** Onboarding steps 3–4 (ux-flows §9, T035): profile + goal → TargetCalculator (:core). */
+@HiltViewModel
+class SetupViewModel
+    @Inject
+    constructor(
+        private val db: KalilDatabase,
+        private val profiles: ProfileRepository,
+        private val weights: WeightRepository,
+        private val settings: SettingsStore,
+        private val clock: DayClock,
+    ) : ViewModel() {
+        private val _state = MutableStateFlow(SetupUiState())
+        val state: StateFlow<SetupUiState> = _state.asStateFlow()
+
+        private val _done = MutableStateFlow(false)
+        val done: StateFlow<Boolean> = _done.asStateFlow()
+
+        fun onEvent(e: SetupEvent) {
+            when (e) {
+                is SetupEvent.SexChanged -> update { copy(sex = e.sex) }
+                is SetupEvent.ActivityChanged -> update { copy(activity = e.level) }
+                is SetupEvent.PaceChanged -> update { copy(paceKgPerWeek = e.kg) }
+                is SetupEvent.ManualTargetToggled -> update { copy(manualTargetOn = e.on) }
+                is SetupEvent.Field -> update { withField(e.key, e.value) }
+                SetupEvent.Next -> next()
+                SetupEvent.Back -> _state.update { it.copy(step = 0) }
+                is SetupEvent.Finish -> finish(e.language)
+            }
+        }
+
+        private fun SetupUiState.withField(key: String, value: String): SetupUiState = when (key) {
+            BIRTH_YEAR -> copy(birthYear = value.digitsOnly(YEAR_DIGITS))
+            HEIGHT -> copy(heightCm = value.decimal())
+            WEIGHT -> copy(weightKg = value.decimal())
+            GOAL -> copy(goalWeightKg = value.decimal())
+            MANUAL -> copy(manualTarget = value.digitsOnly(KCAL_DIGITS))
+            else -> this
+        }.copy(errors = errors - key)
+
+        private fun next() {
+            val errs = validateProfile(_state.value)
+            _state.update { it.copy(errors = errs, step = if (errs.isEmpty()) 1 else 0) }
+            recompute()
+        }
+
+        private fun update(block: SetupUiState.() -> SetupUiState) {
+            _state.update(block)
+            recompute()
+        }
+
+        /** Live preview: target, pace cap (1%/week) and weeks to goal — all from :core. */
+        private fun recompute() {
+            val s = _state.value
+            val weight = s.weightKg.toKg() ?: return
+            val maxPace = TargetCalculator.maxPaceKgPerWeek(weight).coerceAtMost(SetupUiState.DEFAULT_MAX_PACE)
+            val pace = s.paceKgPerWeek.coerceIn(SetupUiState.MIN_PACE, maxPace)
+            val weeks = s.goalWeightKg.toKg()?.let { goal -> TargetCalculator.weeksToGoal(weight, goal, pace) }
+            val input = input(s.copy(paceKgPerWeek = pace))
+            _state.update {
+                it.copy(
+                    maxPace = maxPace,
+                    paceKgPerWeek = pace,
+                    preview = input?.let { i -> runCatching { TargetCalculator.compute(i) }.getOrNull() },
+                    weeksToGoal = weeks,
+                    goalDate = weeks?.let { w -> today().plusWeeks(w.toLong()) },
+                )
+            }
+        }
+
+        private fun input(s: SetupUiState): TargetInput? {
+            val year = s.birthYear.toIntOrNull()
+            val height = s.heightCm.toKg()
+            val weight = s.weightKg.toKg()
+            if (year == null || height == null || weight == null) return null
+            return TargetInput(
+                sex = s.sex,
+                age = TargetCalculator.ageFrom(year, today().year),
+                heightCm = height,
+                weightKg = weight,
+                activity = s.activity,
+                goalWeightKg = s.goalWeightKg.toKg() ?: weight,
+                paceKgPerWeek = s.paceKgPerWeek,
+                manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
+            )
+        }
+
+        private fun validateProfile(s: SetupUiState): Map<String, FieldError> = buildMap {
+            val year = today().year.toDouble()
+            check(BIRTH_YEAR, s.birthYear.toIntOrNull()?.toDouble(), (year - MAX_AGE)..(year - MIN_AGE))
+            check(HEIGHT, s.heightCm.toKg(), MIN_HEIGHT..MAX_HEIGHT)
+            check(WEIGHT, s.weightKg.toKg(), TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
+        }
+
+        private fun MutableMap<String, FieldError>.check(
+            key: String,
+            value: Double?,
+            range: ClosedFloatingPointRange<Double>,
+        ) {
+            when {
+                value == null -> put(key, FieldError.REQUIRED)
+                value !in range -> put(key, FieldError.OUT_OF_RANGE)
+            }
+        }
+
+        private fun finish(language: Language) = viewModelScope.launch {
+            val s = _state.value
+            val goal = s.goalWeightKg.toKg()
+            val errs = buildMap {
+                check(GOAL, goal, TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
+                if (s.manualTargetOn) check(MANUAL, s.manualTarget.toIntOrNull()?.toDouble(), MIN_MANUAL..MAX_MANUAL)
+            }
+            val height = s.heightCm.toKg()
+            val weight = s.weightKg.toKg()
+            val complete = goal != null && height != null && weight != null
+            if (errs.isNotEmpty() || !complete) {
+                _state.update { it.copy(errors = errs) }
+                return@launch
+            }
+            _state.update { it.copy(saving = true) }
+            val now = clock.nowMillis()
+            db.withTransaction {
+                profiles.save(
+                    ProfileEntity(
+                        createdAt = now,
+                        updatedAt = now,
+                        sex = s.sex,
+                        birthYear = s.birthYear.toInt(),
+                        heightCm = height,
+                        activityLevel = s.activity,
+                        goalWeightKg = goal,
+                        paceKgPerWeek = s.paceKgPerWeek,
+                        manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
+                        proteinTargetG = TargetCalculator.defaultProteinG(goal),
+                        language = language,
+                    ),
+                )
+                weights.logToday(weight)
+                seedMealWindows(now)
+            }
+            settings.setOnboardingDone(true)
+            _done.value = true
+        }
+
+        private suspend fun seedMealWindows(now: Long) {
+            if (db.mealWindowDao().all().isNotEmpty()) return
+            db.mealWindowDao().upsertAll(
+                DefaultSchedule.mealWindows.map {
+                    MealWindowEntity(DayClock.newId(), now, now, null, it.slot.name, it.slot, it.startMin, it.endMin)
+                },
+            )
+        }
+
+        private fun today(): LocalDate = Instant.ofEpochMilli(clock.nowMillis()).atZone(clock.zone()).toLocalDate()
+
+        companion object {
+            const val BIRTH_YEAR = "birthYear"
+            const val HEIGHT = "height"
+            const val WEIGHT = "weight"
+            const val GOAL = "goal"
+            const val MANUAL = "manual"
+            private const val MIN_AGE = 16
+            private const val MAX_AGE = 100
+            private const val MIN_HEIGHT = 120.0
+            private const val MAX_HEIGHT = 230.0
+            private const val MIN_MANUAL = 1000.0
+            private const val MAX_MANUAL = 5000.0
+            private const val YEAR_DIGITS = 4
+            private const val KCAL_DIGITS = 4
+            private const val DECIMAL_CHARS = 6
+
+            fun String.toKg(): Double? = replace(',', '.').toDoubleOrNull()
+
+            private fun String.decimal(): String = filter { it.isDigit() || it == '.' || it == ',' }.take(DECIMAL_CHARS)
+
+            private fun String.digitsOnly(max: Int): String = filter(Char::isDigit).take(max)
+        }
+    }

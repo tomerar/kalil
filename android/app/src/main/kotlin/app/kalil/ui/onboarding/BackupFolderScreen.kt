@@ -64,12 +64,6 @@ class BackupFolderViewModel
             }
             settings.setBackupFolder(uri.toString())
         }
-
-        /** Last onboarding step for now; profile steps (T035) are inserted before it. */
-        fun finish(onDone: () -> Unit) = viewModelScope.launch {
-            settings.setOnboardingDone(true)
-            onDone()
-        }
     }
 
 @Composable
@@ -78,7 +72,7 @@ fun BackupFolderRoute(onContinue: () -> Unit, viewModel: BackupFolderViewModel =
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) viewModel.onFolderPicked(uri)
     }
-    BackupFolderScreen(chosen, onPick = { picker.launch(null) }, onContinue = { viewModel.finish(onContinue) })
+    BackupFolderScreen(chosen, onPick = { picker.launch(null) }, onContinue = onContinue)
 }
 
 /** Onboarding step 2 (ux-flows §9): backup folder is required to continue (Constitution I). */

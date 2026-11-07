@@ -110,4 +110,23 @@ class TargetCalculatorTest {
         assertThrows<IllegalArgumentException> { TargetCalculator.compute(base.copy(heightCm = 30.0)) }
         assertThrows<IllegalArgumentException> { TargetCalculator.compute(base.copy(weightKg = 351.0)) }
     }
+
+    @Test
+    fun `default protein target is 1_6 g per kg of goal weight rounded to 5`() {
+        assertThat(TargetCalculator.defaultProteinG(goalWeightKg = 80.0)).isEqualTo(130) // 128 → 130
+        assertThat(TargetCalculator.defaultProteinG(goalWeightKg = 72.0)).isEqualTo(115) // 115.2 → 115
+    }
+
+    @Test
+    fun `max pace is 1 percent of body weight per week`() {
+        assertThat(TargetCalculator.maxPaceKgPerWeek(92.0)).isWithin(1e-9).of(0.92)
+    }
+
+    @Test
+    fun `weeks to goal`() {
+        assertThat(TargetCalculator.weeksToGoal(92.0, 80.0, 0.5)).isEqualTo(24)
+        assertThat(TargetCalculator.weeksToGoal(92.0, 80.0, 0.7)).isEqualTo(18) // 17.1 → 18 (round up)
+        assertThat(TargetCalculator.weeksToGoal(80.0, 80.0, 0.5)).isEqualTo(0)
+        assertThat(TargetCalculator.weeksToGoal(92.0, 80.0, 0.0)).isNull()
+    }
 }

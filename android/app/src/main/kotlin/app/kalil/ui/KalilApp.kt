@@ -24,12 +24,14 @@ import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.OnboardingFolderRoute
 import app.kalil.ui.navigation.OnboardingRestoreRoute
+import app.kalil.ui.navigation.OnboardingSetupRoute
 import app.kalil.ui.navigation.ProgressRoute
 import app.kalil.ui.navigation.SettingsRoute
 import app.kalil.ui.navigation.TodayRoute
 import app.kalil.ui.navigation.TopLevelDestination
 import app.kalil.ui.onboarding.BackupFolderRoute
 import app.kalil.ui.onboarding.RestoreRoute
+import app.kalil.ui.onboarding.SetupRoute
 import app.kalil.ui.progress.ProgressScreen
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.today.TodayRoute
@@ -82,7 +84,10 @@ fun KalilApp(
                     onStartFresh = { navController.navigate(OnboardingFolderRoute) },
                 )
             }
-            composable<OnboardingFolderRoute> { BackupFolderRoute(onContinue = { navController.enterMain() }) }
+            composable<OnboardingFolderRoute> {
+                BackupFolderRoute(onContinue = { navController.navigate(OnboardingSetupRoute) })
+            }
+            composable<OnboardingSetupRoute> { SetupRoute(onDone = { navController.enterMain() }) }
         }
     }
 }

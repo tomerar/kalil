@@ -1,0 +1,318 @@
+package app.kalil.ui.onboarding
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kalil.R
+import app.kalil.core.model.Language
+import app.kalil.core.target.ActivityLevel
+import app.kalil.core.target.Limit
+import app.kalil.core.target.Sex
+import app.kalil.i18n.AppLanguage
+import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.ltr
+import app.kalil.ui.theme.CardShape
+import app.kalil.ui.theme.KalilTheme
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.math.roundToInt
+
+@Composable
+fun SetupRoute(onDone: () -> Unit, viewModel: SetupViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val done by viewModel.done.collectAsStateWithLifecycle()
+    LaunchedEffect(done) { if (done) onDone() }
+    val language = when (AppLanguage.fromTag(LocalConfiguration.current.locales[0].language)) {
+        AppLanguage.HEBREW -> Language.HE
+        AppLanguage.ENGLISH -> Language.EN
+    }
+    SetupScreen(state) { event ->
+        viewModel.onEvent(if (event is SetupEvent.Finish) SetupEvent.Finish(language) else event)
+    }
+}
+
+/** Onboarding steps 3 (about you) and 4 (goal), ux-flows §9. */
+@Composable
+fun SetupScreen(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (state.step == 0) ProfileStep(state, onEvent) else GoalStep(state, onEvent)
+        }
+    }
+}
+
+@Composable
+private fun Title(text: String, body: String) {
+    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+    Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun ProfileStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
+    Title(stringResource(R.string.setup_profile_title), stringResource(R.string.setup_profile_body))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(state.sex == Sex.MALE, {
+            onEvent(SetupEvent.SexChanged(Sex.MALE))
+        }, { Text(stringResource(R.string.sex_male)) })
+        FilterChip(state.sex == Sex.FEMALE, {
+            onEvent(SetupEvent.SexChanged(Sex.FEMALE))
+        }, { Text(stringResource(R.string.sex_female)) })
+    }
+    NumberField(
+        SetupViewModel.BIRTH_YEAR,
+        state.birthYear,
+        R.string.setup_birth_year,
+        null,
+        state,
+        onEvent,
+        decimal = false,
+    )
+    NumberField(SetupViewModel.HEIGHT, state.heightCm, R.string.setup_height, R.string.unit_cm, state, onEvent)
+    NumberField(SetupViewModel.WEIGHT, state.weightKg, R.string.setup_weight, R.string.unit_kg, state, onEvent)
+    Text(stringResource(R.string.setup_activity), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.selectableGroup()) {
+        ActivityLevel.entries.forEach { level ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .selectable(state.activity == level, role = Role.RadioButton) {
+                        onEvent(SetupEvent.ActivityChanged(level))
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = state.activity == level, onClick = null)
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(stringResource(activityLabel(level)), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(activityHint(level)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+    Button(onClick = { onEvent(SetupEvent.Next) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        Text(stringResource(R.string.action_continue))
+    }
+}
+
+@Composable
+private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
+    Title(stringResource(R.string.setup_goal_title), stringResource(R.string.setup_goal_body))
+    NumberField(SetupViewModel.GOAL, state.goalWeightKg, R.string.setup_goal_weight, R.string.unit_kg, state, onEvent)
+    Text(
+        stringResource(R.string.setup_pace, ltr(formatKg(state.paceKgPerWeek))),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    val steps = ((state.maxPace - SetupUiState.MIN_PACE) / PACE_STEP).roundToInt() - 1
+    Slider(
+        value = state.paceKgPerWeek.toFloat(),
+        onValueChange = { onEvent(SetupEvent.PaceChanged((it / PACE_STEP).roundToInt() * PACE_STEP)) },
+        valueRange = SetupUiState.MIN_PACE.toFloat()..state.maxPace.toFloat(),
+        steps = steps.coerceAtLeast(0),
+    )
+    Text(
+        stringResource(R.string.setup_pace_cap, ltr(formatKg(state.maxPace))),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val weeks = state.weeksToGoal
+    val goalDate = state.goalDate
+    if (weeks != null && weeks > 0 && goalDate != null) {
+        Text(
+            pluralStringResource(R.plurals.setup_projection, weeks, weeks, ltr(formatDate(goalDate))),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    TargetPreview(state)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.setup_manual_target), modifier = Modifier.weight(1f))
+        Switch(checked = state.manualTargetOn, onCheckedChange = { onEvent(SetupEvent.ManualTargetToggled(it)) })
+    }
+    if (state.manualTargetOn) {
+        NumberField(
+            SetupViewModel.MANUAL,
+            state.manualTarget,
+            R.string.setup_manual_value,
+            R.string.unit_kcal,
+            state,
+            onEvent,
+            decimal = false,
+        )
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { onEvent(SetupEvent.Back) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.cd_back))
+        }
+    }
+    Button(
+        onClick = { onEvent(SetupEvent.Finish(Language.EN)) },
+        enabled = !state.saving,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+    ) { Text(stringResource(R.string.setup_finish)) }
+}
+
+@Composable
+private fun TargetPreview(state: SetupUiState) {
+    val preview = state.preview ?: return
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.setup_target_label), style = MaterialTheme.typography.labelLarge)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(formatNumber(preview.targetKcal), style = MaterialTheme.typography.displaySmall)
+                Text(
+                    stringResource(R.string.unit_kcal),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                )
+            }
+            Text(
+                stringResource(
+                    limitReason(preview.limitedBy),
+                    formatNumber(preview.tdeeKcal),
+                    formatNumber(preview.deficitKcal),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NumberField(
+    key: String,
+    value: String,
+    label: Int,
+    unit: Int?,
+    state: SetupUiState,
+    onEvent: (SetupEvent) -> Unit,
+    decimal: Boolean = true,
+) {
+    val error = state.errors[key]
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onEvent(SetupEvent.Field(key, it)) },
+        label = { Text(stringResource(label)) },
+        suffix = unit?.let { { Text(stringResource(it)) } },
+        isError = error != null,
+        supportingText = error?.let {
+            {
+                Text(
+                    stringResource(
+                        if (it ==
+                            FieldError.REQUIRED
+                        ) {
+                            R.string.error_required
+                        } else {
+                            R.string.error_out_of_range
+                        },
+                    ),
+                )
+            }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
+            imeAction = ImeAction.Next,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+private fun activityLabel(l: ActivityLevel) = when (l) {
+    ActivityLevel.SEDENTARY -> R.string.activity_sedentary
+    ActivityLevel.LIGHT -> R.string.activity_light
+    ActivityLevel.MODERATE -> R.string.activity_moderate
+    ActivityLevel.ACTIVE -> R.string.activity_active
+}
+
+private fun activityHint(l: ActivityLevel) = when (l) {
+    ActivityLevel.SEDENTARY -> R.string.activity_sedentary_hint
+    ActivityLevel.LIGHT -> R.string.activity_light_hint
+    ActivityLevel.MODERATE -> R.string.activity_moderate_hint
+    ActivityLevel.ACTIVE -> R.string.activity_active_hint
+}
+
+private fun limitReason(limit: Limit) = when (limit) {
+    Limit.PACE -> R.string.target_reason_pace
+    Limit.ONE_PERCENT -> R.string.target_reason_one_percent
+    Limit.MAX_DEFICIT -> R.string.target_reason_max_deficit
+    Limit.FLOOR -> R.string.target_reason_floor
+    Limit.MANUAL -> R.string.target_reason_manual
+    Limit.NONE -> R.string.target_reason_none
+}
+
+@Composable
+private fun formatKg(kg: Double): String {
+    val nf = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 2 }
+    return nf.format(kg)
+}
+
+@Composable
+private fun formatDate(date: LocalDate): String =
+    date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(LocalConfiguration.current.locales[0]))
+
+private const val PACE_STEP = 0.05
+
+@KalilPreviews
+@Composable
+private fun SetupGoalPreview() = KalilTheme {
+    SetupScreen(
+        SetupUiState(
+            step = 1,
+            birthYear = "1988",
+            heightCm = "178",
+            weightKg = "92",
+            goalWeightKg = "80",
+            preview = app.kalil.core.target.TargetResult(1848, 2540, 550, 1990, Limit.PACE),
+            maxPace = 0.92,
+            weeksToGoal = 24,
+        ),
+    ) {}
+}

@@ -157,7 +157,7 @@ migration test under Robolectric).
 
 ## Phase 4 — US1: Log food fast and see my day (P1) → v0.1.0
 
-- [ ] T035 [US1] Onboarding profile screens (sex, birth year, height, weight, activity,
+- [x] T035 [US1] Onboarding profile screens (sex, birth year, height, weight, activity,
   goal, pace, optional manual target) → `TargetCalculator` — `android/app/src/main/kotlin/app/kalil/ui/onboarding/`
 - [ ] T036 [US1] Today screen: kcal eaten/remaining ring, protein bar, list of today's
   entries by meal slot, placeholders for water/steps/workout — `android/app/src/main/kotlin/app/kalil/ui/today/`

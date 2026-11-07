@@ -126,4 +126,44 @@
     <string name="backup_msg_import_failed">זה לא קובץ גיבוי תקין של קליל — שום דבר לא שונה</string>
     <string name="backup_banner">הגיבויים לא עובדים כרגע</string>
     <string name="action_fix">תקן</string>
+
+    <string name="setup_profile_title">קצת עליך</string>
+    <string name="setup_profile_body">משמש רק להערכת צריכת האנרגיה שלך. נשאר בטלפון.</string>
+    <string name="sex_male">גבר</string>
+    <string name="sex_female">אישה</string>
+    <string name="setup_birth_year">שנת לידה</string>
+    <string name="setup_height">גובה</string>
+    <string name="setup_weight">המשקל היום</string>
+    <string name="unit_cm">ס״מ</string>
+    <string name="setup_activity">פעילות יומית (מלבד אימונים)</string>
+    <string name="activity_sedentary">בעיקר יושב</string>
+    <string name="activity_sedentary_hint">עבודה משרדית, מעט הליכה</string>
+    <string name="activity_light">פעיל קלות</string>
+    <string name="activity_light_hint">קצת הליכה, חלק מהיום על הרגליים</string>
+    <string name="activity_moderate">פעיל</string>
+    <string name="activity_moderate_hint">רוב היום על הרגליים</string>
+    <string name="activity_active">פעיל מאוד</string>
+    <string name="activity_active_hint">עבודה פיזית או הרבה תנועה</string>
+    <string name="setup_goal_title">היעד שלך</string>
+    <string name="setup_goal_body">קצב יציב שומר על התוצאה. קליל לעולם לא מתכנן יותר מ-1% מהמשקל בשבוע.</string>
+    <string name="setup_goal_weight">משקל יעד</string>
+    <string name="setup_pace">קצב: %1$s ק״ג בשבוע</string>
+    <string name="setup_pace_cap">עד %1$s ק״ג בשבוע (1%% מהמשקל שלך)</string>
+    <plurals name="setup_projection">
+        <item quantity="one">בערך שבוע %1$d — סביב %2$s</item>
+        <item quantity="two">בערך שבועיים (%1$d) — סביב %2$s</item>
+        <item quantity="other">בערך %1$d שבועות — סביב %2$s</item>
+    </plurals>
+    <string name="setup_target_label">היעד היומי שלך</string>
+    <string name="target_reason_pace">הוצאה משוערת %1$s קק״ל פחות %2$s לפי הקצב שבחרת</string>
+    <string name="target_reason_one_percent">הוצאה משוערת %1$s קק״ל פחות %2$s (מוגבל ל-1%% מהמשקל בשבוע)</string>
+    <string name="target_reason_max_deficit">הוצאה משוערת %1$s קק״ל פחות %2$s (המקסימום הבטוח)</string>
+    <string name="target_reason_floor">נשמר על המינימום הבטוח (הוצאה משוערת %1$s קק״ל)</string>
+    <string name="target_reason_manual">היעד שבחרת (הוצאה משוערת %1$s קק״ל)</string>
+    <string name="target_reason_none">תואם להוצאה המשוערת: %1$s קק״ל</string>
+    <string name="setup_manual_target">להשתמש ביעד משלי (למשל מתזונאי)</string>
+    <string name="setup_manual_value">יעד יומי</string>
+    <string name="setup_finish">מתחילים עם קליל</string>
+    <string name="error_required">חובה</string>
+    <string name="error_out_of_range">כדאי לבדוק את המספר</string>
 </resources>

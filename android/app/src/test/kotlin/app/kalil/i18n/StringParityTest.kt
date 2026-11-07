@@ -31,6 +31,41 @@ class StringParityTest {
         assertWithMessage("placeholder mismatches").that(mismatches).isEmpty()
     }
 
+    /** A stray "%" in a formatted string crashes String.format at runtime ("1% of" → "% o"). */
+    @Test
+    fun everyFormattedStringFormatsWithDummyArguments() {
+        val failures = mutableListOf<String>()
+        for (dir in listOf("values", "values-iw")) {
+            rawTexts(dir).forEach { (key, text) ->
+                val holders = placeholders(text)
+                if (holders.isEmpty()) return@forEach
+                val args = holders.sortedBy { it.substringBefore('$').drop(1).toIntOrNull() ?: 0 }
+                    .map<String, Any> { if (it.last() == 'd') 1 else "x" }.toTypedArray()
+                runCatching { String.format(java.util.Locale.ROOT, text.replace("\\'", "'"), *args) }
+                    .onFailure { failures += "$dir/$key: ${it.message}" }
+            }
+        }
+        assertWithMessage("strings that crash when formatted").that(failures).isEmpty()
+    }
+
+    private fun rawTexts(dir: String): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        File(res, dir).listFiles { f -> f.name.endsWith(".xml") }.orEmpty().forEach { file ->
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            listOf("string", "item").forEach { tag ->
+                val nodes = doc.getElementsByTagName(tag)
+                (0 until nodes.length).map { nodes.item(it) as Element }.forEach { el ->
+                    val name = el.getAttribute("name").ifEmpty {
+                        (el.parentNode as Element).getAttribute("name") + "/" +
+                            el.getAttribute("quantity")
+                    }
+                    out += name to el.textContent
+                }
+            }
+        }
+        return out
+    }
+
     @Test
     fun parserDetectsPlaceholders() {
         assertWithMessage("sanity").that(placeholders("%1\$d of %2\$s, 100%% done")).containsExactly("%1\$d", "%2\$s")

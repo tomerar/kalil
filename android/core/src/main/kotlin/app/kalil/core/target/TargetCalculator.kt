@@ -70,7 +70,25 @@ object TargetCalculator {
     const val MAX_WEIGHT_KG = 350.0
     private const val MAX_AGE = 120
 
+    private const val PROTEIN_G_PER_KG = 1.6
+    private const val FLOAT_EPSILON = 1e-9
+    private const val PROTEIN_ROUNDING = 5
+
     fun ageFrom(birthYear: Int, currentYear: Int): Int = currentYear - birthYear
+
+    /** Default protein target: 1.6 g per kg of goal weight, rounded to the nearest 5 g. */
+    fun defaultProteinG(goalWeightKg: Double): Int =
+        (goalWeightKg * PROTEIN_G_PER_KG / PROTEIN_ROUNDING).roundToInt() * PROTEIN_ROUNDING
+
+    /** Highest selectable pace (Constitution IV): 1% of body weight per week. */
+    fun maxPaceKgPerWeek(weightKg: Double): Double = weightKg * MAX_WEEKLY_LOSS_FRACTION
+
+    /** Whole weeks to reach the goal at [paceKgPerWeek] (rounded up); null when the pace is 0. */
+    fun weeksToGoal(weightKg: Double, goalWeightKg: Double, paceKgPerWeek: Double): Int? = when {
+        weightKg <= goalWeightKg -> 0
+        paceKgPerWeek <= 0.0 -> null
+        else -> kotlin.math.ceil((weightKg - goalWeightKg) / paceKgPerWeek - FLOAT_EPSILON).toInt()
+    }
 
     fun compute(input: TargetInput): TargetResult {
         validate(input)

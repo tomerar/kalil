@@ -30,6 +30,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object OnboardingFolderRoute
 
+@Serializable data object OnboardingSetupRoute
+
 /** The 4 bottom-navigation destinations, in ux-flows §1 order. */
 enum class TopLevelDestination(
     val route: Any,

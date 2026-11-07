@@ -131,4 +131,44 @@
     <string name="backup_msg_import_failed">That file isn\'t a valid Kalil backup — nothing was changed</string>
     <string name="backup_banner">Backups aren\'t working right now</string>
     <string name="action_fix">Fix</string>
+
+    <!-- Onboarding setup (T035) -->
+    <string name="setup_profile_title">About you</string>
+    <string name="setup_profile_body">Used only to estimate your energy needs. Stays on your phone.</string>
+    <string name="sex_male">Male</string>
+    <string name="sex_female">Female</string>
+    <string name="setup_birth_year">Birth year</string>
+    <string name="setup_height">Height</string>
+    <string name="setup_weight">Weight today</string>
+    <string name="unit_cm">cm</string>
+    <string name="setup_activity">Daily activity (besides workouts)</string>
+    <string name="activity_sedentary">Mostly sitting</string>
+    <string name="activity_sedentary_hint">Desk work, little walking</string>
+    <string name="activity_light">Lightly active</string>
+    <string name="activity_light_hint">Some walking, on your feet part of the day</string>
+    <string name="activity_moderate">Active</string>
+    <string name="activity_moderate_hint">On your feet most of the day</string>
+    <string name="activity_active">Very active</string>
+    <string name="activity_active_hint">Physical work or lots of movement</string>
+    <string name="setup_goal_title">Your goal</string>
+    <string name="setup_goal_body">A steady pace keeps the weight off. Kalil never plans more than 1 percent of your weight per week.</string>
+    <string name="setup_goal_weight">Goal weight</string>
+    <string name="setup_pace">Pace: %1$s kg per week</string>
+    <string name="setup_pace_cap">Up to %1$s kg/week (1%% of your weight)</string>
+    <plurals name="setup_projection">
+        <item quantity="one">About %1$d week — around %2$s</item>
+        <item quantity="other">About %1$d weeks — around %2$s</item>
+    </plurals>
+    <string name="setup_target_label">Your daily target</string>
+    <string name="target_reason_pace">Estimated use %1$s kcal minus %2$s for your chosen pace</string>
+    <string name="target_reason_one_percent">Estimated use %1$s kcal minus %2$s (capped at 1%% of your weight per week)</string>
+    <string name="target_reason_max_deficit">Estimated use %1$s kcal minus %2$s (the safe maximum)</string>
+    <string name="target_reason_floor">Kept at the safe minimum (estimated use %1$s kcal)</string>
+    <string name="target_reason_manual">Your own target (estimated use %1$s kcal)</string>
+    <string name="target_reason_none">Matches your estimated use of %1$s kcal</string>
+    <string name="setup_manual_target">Use my own target (e.g. from a dietitian)</string>
+    <string name="setup_manual_value">Daily target</string>
+    <string name="setup_finish">Start using Kalil</string>
+    <string name="error_required">Required</string>
+    <string name="error_out_of_range">Please check this number</string>
 </resources>

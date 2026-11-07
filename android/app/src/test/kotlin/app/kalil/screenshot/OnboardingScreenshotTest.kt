@@ -33,4 +33,33 @@ class OnboardingScreenshotTest {
 
     @Test
     fun backupFolder() = captureMatrix("onboarding_folder") { BackupFolderScreen(folderChosen = false, {}, {}) }
+
+    @Test
+    fun setupProfileWithErrors() = captureMatrix("onboarding_setup_profile") {
+        app.kalil.ui.onboarding.SetupScreen(
+            app.kalil.ui.onboarding.SetupUiState(
+                birthYear = "1988",
+                errors = mapOf(
+                    app.kalil.ui.onboarding.SetupViewModel.HEIGHT to app.kalil.ui.onboarding.FieldError.REQUIRED,
+                ),
+            ),
+        ) {}
+    }
+
+    @Test
+    fun setupGoal() = captureMatrix("onboarding_setup_goal") {
+        app.kalil.ui.onboarding.SetupScreen(
+            app.kalil.ui.onboarding.SetupUiState(
+                step = 1,
+                birthYear = "1988",
+                heightCm = "178",
+                weightKg = "92",
+                goalWeightKg = "80",
+                maxPace = 0.92,
+                weeksToGoal = 24,
+                goalDate = java.time.LocalDate.of(2027, 4, 24),
+                preview = app.kalil.core.target.TargetResult(1848, 2540, 550, 1990, app.kalil.core.target.Limit.PACE),
+            ),
+        ) {}
+    }
 }

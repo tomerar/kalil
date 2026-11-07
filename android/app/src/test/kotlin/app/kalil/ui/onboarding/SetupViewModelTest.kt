@@ -1,0 +1,92 @@
+package app.kalil.ui.onboarding
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.model.Language
+import app.kalil.core.model.MealSlot
+import app.kalil.core.target.Limit
+import app.kalil.data.TestDb
+import app.kalil.data.repo.ProfileRepository
+import app.kalil.data.repo.WeightRepository
+import app.kalil.data.settings.SettingsStore
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SetupViewModelTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val t = TestDb()
+
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun close() {
+        Dispatchers.resetMain()
+        t.close()
+    }
+
+    @Test
+    fun `validation, live target preview and saving the profile`() = runTest {
+        val settings =
+            SettingsStore(
+                PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                    tmp.newFile("s.preferences_pb").also { it.delete() }
+                },
+            )
+        val vm =
+            SetupViewModel(
+                t.db,
+                ProfileRepository(t.db.profileDao(), t.dayClock),
+                WeightRepository(t.db.weightEntryDao(), t.dayClock),
+                settings,
+                t.dayClock,
+            )
+
+        vm.onEvent(SetupEvent.Next)
+        assertThat(vm.state.value.step).isEqualTo(0)
+        assertThat(
+            vm.state.value.errors.keys,
+        ).containsExactly(SetupViewModel.BIRTH_YEAR, SetupViewModel.HEIGHT, SetupViewModel.WEIGHT)
+
+        vm.onEvent(SetupEvent.Field(SetupViewModel.BIRTH_YEAR, "1988"))
+        vm.onEvent(SetupEvent.Field(SetupViewModel.HEIGHT, "178"))
+        vm.onEvent(SetupEvent.Field(SetupViewModel.WEIGHT, "92,0")) // comma decimal accepted
+        vm.onEvent(SetupEvent.Next)
+        assertThat(vm.state.value.step).isEqualTo(1)
+
+        vm.onEvent(SetupEvent.Field(SetupViewModel.GOAL, "80"))
+        val s = vm.state.value
+        assertThat(s.maxPace).isWithin(1e-9).of(0.92)
+        assertThat(s.preview!!.targetKcal).isEqualTo(1990) // matches TargetCalculatorTest
+        assertThat(s.preview!!.limitedBy).isEqualTo(Limit.PACE)
+        assertThat(s.weeksToGoal).isEqualTo(24)
+        assertThat(s.goalDate).isEqualTo(java.time.LocalDate.of(2027, 4, 24))
+
+        vm.onEvent(SetupEvent.PaceChanged(5.0)) // slider can't exceed 1%/week
+        assertThat(vm.state.value.paceKgPerWeek).isWithin(1e-9).of(0.92)
+
+        vm.onEvent(SetupEvent.Finish(Language.HE))
+        // Room writes on its own threads → wait in real time.
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.done.first { it } } }
+        val profile = t.db.profileDao().get()!!
+        assertThat(profile.goalWeightKg).isEqualTo(80.0)
+        assertThat(profile.language).isEqualTo(Language.HE)
+        assertThat(profile.proteinTargetG).isEqualTo(130)
+        assertThat(t.db.weightEntryDao().forDay("2026-11-07")!!.kg).isEqualTo(92.0)
+        assertThat(t.db.mealWindowDao().all().map { it.mealSlot })
+            .containsExactly(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER)
+        assertThat(settings.current().onboardingDone).isTrue()
+    }
+}
