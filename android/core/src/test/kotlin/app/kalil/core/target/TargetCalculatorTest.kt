@@ -72,11 +72,15 @@ class TargetCalculatorTest {
         )
         assertThat(r.targetKcal).isEqualTo(1500)
         assertThat(r.limitedBy).isEqualTo(Limit.FLOOR)
+        // Reported deficit is the real one (TDEE − target), not the algorithm's wish.
+        assertThat(r.deficitKcal).isEqualTo(r.tdeeKcal - 1500)
     }
 
     @Test
     fun `manual override is used but still floored`() {
-        assertThat(TargetCalculator.compute(base.copy(manualTargetKcal = 1800)).targetKcal).isEqualTo(1800)
+        val manual = TargetCalculator.compute(base.copy(manualTargetKcal = 1800))
+        assertThat(manual.targetKcal).isEqualTo(1800)
+        assertThat(manual.deficitKcal).isEqualTo(2540 - 1800)
         val low = TargetCalculator.compute(base.copy(manualTargetKcal = 1200))
         assertThat(low.targetKcal).isEqualTo(1500)
         assertThat(low.limitedBy).isEqualTo(Limit.FLOOR)
@@ -104,5 +108,6 @@ class TargetCalculatorTest {
         assertThrows<IllegalArgumentException> { TargetCalculator.compute(base.copy(weightKg = 0.0)) }
         assertThrows<IllegalArgumentException> { TargetCalculator.compute(base.copy(paceKgPerWeek = -0.1)) }
         assertThrows<IllegalArgumentException> { TargetCalculator.compute(base.copy(heightCm = 30.0)) }
+        assertThrows<IllegalArgumentException> { TargetCalculator.compute(base.copy(weightKg = 351.0)) }
     }
 }

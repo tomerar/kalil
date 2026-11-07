@@ -131,6 +131,9 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
     @Query("SELECT COALESCE(SUM(ml), 0) FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL")
     fun observeTotal(day: String): Flow<Int>
 
+    @Query("SELECT * FROM water_entry WHERE id = :id")
+    suspend fun get(id: String): WaterEntryEntity?
+
     @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
     fun observeDay(day: String): Flow<List<WaterEntryEntity>>
 

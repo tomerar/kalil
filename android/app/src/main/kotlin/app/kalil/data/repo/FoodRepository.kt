@@ -61,6 +61,8 @@ class FoodRepository
             val now = clock.nowMillis()
             return db.withTransaction {
                 val entry = entries.get(entryId) ?: return@withTransaction false
+                // Idempotent: deleting twice must not move deletedAt (undo would lose the items).
+                if ((entry.deletedAt != null) == deleted) return@withTransaction true
                 val stamp = if (deleted) now else null
                 entries.upsert(entry.copy(deletedAt = stamp, updatedAt = now))
                 val all = items.all().filter { it.entryId == entryId }

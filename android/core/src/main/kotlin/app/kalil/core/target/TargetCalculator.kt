@@ -64,7 +64,10 @@ object TargetCalculator {
     private const val DAYS_PER_WEEK = 7.0
     private const val MIN_HEIGHT_CM = 100.0
     private const val MAX_HEIGHT_CM = 250.0
-    private const val MAX_WEIGHT_KG = 400.0
+
+    /** Plausible adult body weight range; shared by validation everywhere (WeightRepository). */
+    const val MIN_WEIGHT_KG = 25.0
+    const val MAX_WEIGHT_KG = 350.0
     private const val MAX_AGE = 120
 
     fun ageFrom(birthYear: Int, currentYear: Int): Int = currentYear - birthYear
@@ -80,10 +83,12 @@ object TargetCalculator {
             else -> manual to Limit.MANUAL
         }
         val target = max(raw, floor)
+        val tdeeKcal = tdee.roundToInt()
         return TargetResult(
             bmrKcal = bmr.roundToInt(),
-            tdeeKcal = tdee.roundToInt(),
-            deficitKcal = deficit.roundToInt(),
+            tdeeKcal = tdeeKcal,
+            // The deficit actually planned (after floor / manual override), never the algorithm's wish.
+            deficitKcal = (tdeeKcal - target).coerceAtLeast(0),
             targetKcal = target,
             limitedBy = if (raw < floor) Limit.FLOOR else limit,
         )
@@ -105,7 +110,7 @@ object TargetCalculator {
     }
 
     private fun validate(i: TargetInput) {
-        require(i.weightKg > 0 && i.weightKg <= MAX_WEIGHT_KG) { "weightKg out of range: ${i.weightKg}" }
+        require(i.weightKg in MIN_WEIGHT_KG..MAX_WEIGHT_KG) { "weightKg out of range: ${i.weightKg}" }
         require(i.heightCm in MIN_HEIGHT_CM..MAX_HEIGHT_CM) { "heightCm out of range: ${i.heightCm}" }
         require(i.age in 1..MAX_AGE) { "age out of range: ${i.age}" }
         require(i.paceKgPerWeek >= 0) { "pace must be >= 0" }

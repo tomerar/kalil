@@ -1,6 +1,7 @@
 package app.kalil.data.repo
 
 import app.kalil.core.model.MeasureSource
+import app.kalil.core.target.TargetCalculator
 import app.kalil.data.dao.DayStatusDao
 import app.kalil.data.dao.WaterEntryDao
 import app.kalil.data.dao.WeightEntryDao
@@ -8,6 +9,8 @@ import app.kalil.data.entity.DayStatusEntity
 import app.kalil.data.entity.WaterEntryEntity
 import app.kalil.data.entity.WeightEntryEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,9 +44,17 @@ class WaterRepository
         }
 
         suspend fun softDelete(id: String) {
-            val row = dao.all().firstOrNull { it.id == id } ?: return
+            val row = dao.get(id) ?: return
+            if (row.deletedAt != null) return
             val now = clock.nowMillis()
             dao.upsert(row.copy(deletedAt = now, updatedAt = now))
+        }
+
+        /** Undo of [softDelete]. */
+        suspend fun restore(id: String) {
+            val row = dao.get(id) ?: return
+            if (row.deletedAt == null) return
+            dao.upsert(row.copy(deletedAt = null, updatedAt = clock.nowMillis()))
         }
 
         companion object {
@@ -59,30 +70,29 @@ class WeightRepository
         private val dao: WeightEntryDao,
         private val clock: DayClock,
     ) {
+        private val writeLock = Mutex()
+
         fun observeAll(): Flow<List<WeightEntryEntity>> = dao.observeAll()
 
         fun observeLatest(): Flow<WeightEntryEntity?> = dao.observeLatest()
 
+        /** Serialized so concurrent writers (manual + Health Connect) never create two live rows. */
         suspend fun logForDay(
             day: String,
             kg: Double,
             source: MeasureSource = MeasureSource.MANUAL,
         ): WeightEntryEntity {
-            require(kg in MIN_KG..MAX_KG) { "kg out of range: $kg" }
-            val now = clock.nowMillis()
-            val existing = dao.forDay(day)
-            val row = existing?.copy(kg = kg, source = source, updatedAt = now)
-                ?: WeightEntryEntity(DayClock.newId(), now, now, null, day, kg, source)
-            dao.upsert(row)
-            return row
+            require(kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG) { "kg out of range: $kg" }
+            return writeLock.withLock {
+                val now = clock.nowMillis()
+                val row = dao.forDay(day)?.copy(kg = kg, source = source, updatedAt = now)
+                    ?: WeightEntryEntity(DayClock.newId(), now, now, null, day, kg, source)
+                dao.upsert(row)
+                row
+            }
         }
 
         suspend fun logToday(kg: Double): WeightEntryEntity = logForDay(clock.today(), kg)
-
-        companion object {
-            const val MIN_KG = 25.0
-            const val MAX_KG = 350.0
-        }
     }
 
 @Singleton

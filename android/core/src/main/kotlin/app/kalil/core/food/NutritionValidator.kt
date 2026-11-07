@@ -15,7 +15,14 @@ data class NutritionItem(
 
 enum class ItemFlag { MACRO_MISMATCH, LOW_CONFIDENCE }
 
-enum class DropReason { KCAL_OUT_OF_RANGE, GRAMS_OUT_OF_RANGE, NEGATIVE_VALUE, INVALID_CONFIDENCE, BLANK_NAME }
+enum class DropReason {
+    NOT_A_NUMBER,
+    KCAL_OUT_OF_RANGE,
+    GRAMS_OUT_OF_RANGE,
+    NEGATIVE_VALUE,
+    INVALID_CONFIDENCE,
+    BLANK_NAME,
+}
 
 data class ValidatedItem(val item: NutritionItem, val flags: Set<ItemFlag>)
 
@@ -59,8 +66,10 @@ object NutritionValidator {
 
     private fun dropReason(i: NutritionItem): DropReason? = when {
         i.name.isBlank() -> DropReason.BLANK_NAME
+        listOfNotNull(i.kcal, i.proteinG, i.carbsG, i.fatG, i.grams, i.confidence).any { !it.isFinite() } ->
+            DropReason.NOT_A_NUMBER
         i.proteinG < 0 || i.carbsG < 0 || i.fatG < 0 -> DropReason.NEGATIVE_VALUE
-        i.kcal < 0 || i.kcal > MAX_KCAL_PER_ITEM || i.kcal.isNaN() -> DropReason.KCAL_OUT_OF_RANGE
+        i.kcal < 0 || i.kcal > MAX_KCAL_PER_ITEM -> DropReason.KCAL_OUT_OF_RANGE
         i.grams != null && (i.grams < 0 || i.grams > MAX_GRAMS_PER_ITEM) -> DropReason.GRAMS_OUT_OF_RANGE
         i.confidence != null && i.confidence !in 0.0..1.0 -> DropReason.INVALID_CONFIDENCE
         else -> null

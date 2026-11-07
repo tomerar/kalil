@@ -100,4 +100,19 @@ class NutritionValidatorTest {
         val r = NutritionValidator.validate(listOf(item(confidence = 1.5)), false) as ValidationResult.Items
         assertThat(r.dropped.single().reason).isEqualTo(DropReason.INVALID_CONFIDENCE)
     }
+
+    @Test
+    fun `NaN or infinite values are dropped, never kept or guessed`() {
+        val r = NutritionValidator.validate(
+            listOf(
+                item(p = Double.NaN),
+                item(grams = Double.POSITIVE_INFINITY),
+                item(kcal = Double.NaN),
+                item(f = Double.POSITIVE_INFINITY),
+            ),
+            false,
+        ) as ValidationResult.Items
+        assertThat(r.items).isEmpty()
+        assertThat(r.dropped.map { it.reason }.toSet()).containsExactly(DropReason.NOT_A_NUMBER)
+    }
 }

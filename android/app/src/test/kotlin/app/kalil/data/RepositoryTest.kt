@@ -120,4 +120,33 @@ class RepositoryTest {
         repo.softDelete(id)
         assertThat(repo.observeTotal("2026-11-07").first()).isEqualTo(250)
     }
+
+    @Test
+    fun `deleting twice then undo still restores the items`() = runTest {
+        val (e, items) = newEntry()
+        food.save(e, items)
+        food.softDelete(e.id)
+        t.advance(5_000)
+        food.softDelete(e.id)
+        food.restore(e.id)
+        assertThat(food.observeDay("2026-11-07").first().single().items).hasSize(2)
+    }
+
+    @Test
+    fun `water undo restores the entry`() = runTest {
+        val repo = WaterRepository(t.db.waterEntryDao(), t.dayClock)
+        val id = repo.add(250)
+        repo.softDelete(id)
+        repo.restore(id)
+        assertThat(repo.observeTotal("2026-11-07").first()).isEqualTo(250)
+    }
+
+    @Test
+    fun `zone change applies to the next write`() = runTest {
+        var zone = java.time.ZoneId.of("Asia/Bangkok")
+        val clock = DayClock(t.clock, t.db.profileDao()) { zone }
+        assertThat(clock.stamp().tzOffsetMin).isEqualTo(420)
+        zone = java.time.ZoneId.of("Asia/Jerusalem")
+        assertThat(clock.stamp().tzOffsetMin).isEqualTo(120)
+    }
 }

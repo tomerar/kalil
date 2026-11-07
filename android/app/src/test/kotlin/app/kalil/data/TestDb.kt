@@ -23,7 +23,7 @@ class TestDb(start: Instant = Instant.parse("2026-11-07T06:00:00Z")) {
         clock = Clock.offset(clock, java.time.Duration.ofMillis(millis))
     }
 
-    val dayClock: DayClock = DayClock(MutableClock(), db.profileDao())
+    val dayClock: DayClock = DayClock(MutableClock(), db.profileDao()) { clock.zone }
 
     /** Delegates to the current [clock], so tests can advance time after construction. */
     private inner class MutableClock : Clock() {

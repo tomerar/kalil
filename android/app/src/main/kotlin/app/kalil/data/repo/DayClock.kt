@@ -3,6 +3,7 @@ package app.kalil.data.repo
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.data.dao.ProfileDao
 import java.time.Clock
+import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -10,9 +11,15 @@ import javax.inject.Singleton
 /** A moment as stored: UTC epoch ms + original offset + the owner's logical day. */
 data class Stamp(val epochMillis: Long, val tzOffsetMin: Int, val logicalDay: String)
 
+/** The device time zone at the moment of a write (it changes when travelling). */
+fun interface ZoneProvider {
+    fun zone(): ZoneId
+}
+
 /**
  * The single source of "now" for the data layer (stack.md: inject a Clock, never
- * System.currentTimeMillis in logic). Logical day uses the profile's day-start hour.
+ * System.currentTimeMillis in logic). Logical day uses the profile's day-start hour and the
+ * zone read at each write.
  */
 @Singleton
 class DayClock
@@ -20,13 +27,16 @@ class DayClock
     constructor(
         private val clock: Clock,
         private val profileDao: ProfileDao,
+        private val zoneProvider: ZoneProvider,
     ) {
         fun nowMillis(): Long = clock.millis()
+
+        fun zone(): ZoneId = zoneProvider.zone()
 
         suspend fun dayStartHour(): Int = profileDao.get()?.dayStartHour ?: LogicalDay.DEFAULT_DAY_START_HOUR
 
         suspend fun stamp(epochMillis: Long = clock.millis()): Stamp {
-            val offset = LogicalDay.offsetMinutes(epochMillis, clock.zone)
+            val offset = LogicalDay.offsetMinutes(epochMillis, zoneProvider.zone())
             return Stamp(epochMillis, offset, LogicalDay.of(epochMillis, offset, dayStartHour()).toString())
         }
 
