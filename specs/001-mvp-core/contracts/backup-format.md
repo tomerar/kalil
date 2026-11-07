@@ -40,10 +40,22 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
     "checkIns": [ ],
     "dayStatuses": [ ],
     "weeklySummaries": [ ],
-    "coachNotes": [ ]
+    "coachNotes": [ ],
+    "microExercises": [ ],
+    "microWorkoutLogs": [ ],
+    "fastingConfig": { },
+    "fastLogs": [ ],
+    "claudeMessages": [ ]
   }
 }
 ```
+
+- The last five keys were added as **optional** in v1 by the builder (ops/questions.md
+  P0-04); a reader treats every missing array as empty and a missing object as absent.
+- `checksum` = lowercase hex SHA-256 of the **canonical** JSON of `data`: compact, object
+  keys sorted recursively, UTF-8. Pretty-printing or key order never breaks verification.
+- Reader ignores unknown keys inside `data` (forward tolerance); a `formatVersion` newer
+  than the app is refused with "update the app".
 
 Each record = the table columns from `data-model.md`, camelCase, including tombstones
 (`deletedAt`) so deletes propagate on merge.

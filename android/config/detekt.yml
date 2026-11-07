@@ -14,6 +14,7 @@ complexity:
     ignoreAnnotated: ['Composable']
   LongMethod:
     ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**']
   TooManyFunctions:
     ignorePrivate: true
     ignoreAnnotated: ['Database', 'Dao']

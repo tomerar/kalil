@@ -1,0 +1,256 @@
+package app.kalil.backup
+
+import androidx.room.withTransaction
+import app.kalil.core.backup.RecordMerger
+import app.kalil.core.model.Versioned
+import app.kalil.data.KalilDatabase
+import app.kalil.data.dao.BaseDao
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import java.security.MessageDigest
+import java.time.Clock
+import java.time.OffsetDateTime
+
+enum class RestoreMode { REPLACE, MERGE }
+
+data class BackupMeta(
+    val formatVersion: Int,
+    val schemaVersion: Int,
+    val appVersion: String,
+    val exportedAt: String,
+    val deviceId: String,
+)
+
+data class ParsedBackup(val meta: BackupMeta, val data: BackupData)
+
+data class RestoreReport(val totalRecords: Int, val written: Int)
+
+class BackupException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {
+    enum class Reason { INVALID_JSON, NOT_KALIL, CHECKSUM_MISMATCH, NEWER_FORMAT, UNSUPPORTED_FORMAT, INVALID_DATA }
+}
+
+/**
+ * Backup format v1 (contracts/backup-format.md): envelope + `data`, checksum = SHA-256 of the
+ * canonical JSON of `data` (keys sorted, no whitespace), so formatting never breaks a backup.
+ * A newer app restores every older formatVersion through [FormatConverters] (Constitution I).
+ */
+class BackupSerializer(
+    private val db: KalilDatabase,
+    private val clock: Clock,
+    private val appVersion: String,
+    private val deviceId: String,
+) {
+    /** Reads every table (including tombstones). */
+    suspend fun snapshot(): BackupData = BackupData(
+        profile = db.profileDao().all().firstOrNull(),
+        foodEntries = db.foodEntryDao().all(),
+        foodItems = db.foodItemDao().all(),
+        libraryFoods = db.libraryFoodDao().all(),
+        waterEntries = db.waterEntryDao().all(),
+        weightEntries = db.weightEntryDao().all(),
+        targetHistory = db.targetHistoryDao().all(),
+        mealWindows = db.mealWindowDao().all(),
+        workoutPlans = db.workoutPlanDao().all(),
+        workoutLogs = db.workoutLogDao().all(),
+        stepDays = db.stepDayDao().all(),
+        reminderConfigs = db.reminderConfigDao().all(),
+        checkIns = db.checkInDao().all(),
+        dayStatuses = db.dayStatusDao().all(),
+        weeklySummaries = db.weeklySummaryDao().all(),
+        coachNotes = db.coachNoteDao().all(),
+        microExercises = db.microExerciseDao().all(),
+        microWorkoutLogs = db.microWorkoutLogDao().all(),
+        fastingConfig = db.fastingConfigDao().all().firstOrNull(),
+        fastLogs = db.fastLogDao().all(),
+        claudeMessages = db.claudeMessageDao().all(),
+    ).sorted()
+
+    /** Full backup as compact JSON text. */
+    suspend fun export(): String {
+        val data = json.encodeToJsonElement(BackupData.serializer(), snapshot())
+        val envelope = buildJsonObject {
+            put("app", APP)
+            put("formatVersion", FormatConverters.CURRENT)
+            put("schemaVersion", KalilDatabase.VERSION)
+            put("appVersion", appVersion)
+            put("exportedAt", OffsetDateTime.now(clock).withNano(0).toString())
+            put("deviceId", deviceId)
+            put("checksum", checksum(data))
+            put("data", data)
+        }
+        return json.encodeToString(JsonElement.serializer(), envelope)
+    }
+
+    /** Validates envelope + checksum and converts older formats. Throws [BackupException]. */
+    fun parse(text: String): ParsedBackup {
+        val root = parseRoot(text)
+        if (root.string("app") != APP) fail(BackupException.Reason.NOT_KALIL, "not a Kalil backup")
+        val format = checkFormat(root["formatVersion"]?.jsonPrimitive?.intOrNull)
+        val rawData = root["data"] as? JsonObject ?: fail(BackupException.Reason.INVALID_DATA, "missing data")
+        if (root.string("checksum") != checksum(rawData)) {
+            fail(BackupException.Reason.CHECKSUM_MISMATCH, "checksum mismatch — file is damaged")
+        }
+        val data = decodeData(FormatConverters.upgrade(rawData, from = format))
+        val meta = BackupMeta(
+            formatVersion = format,
+            schemaVersion = root["schemaVersion"]?.jsonPrimitive?.intOrNull ?: 0,
+            appVersion = root.string("appVersion").orEmpty(),
+            exportedAt = root.string("exportedAt").orEmpty(),
+            deviceId = root.string("deviceId").orEmpty(),
+        )
+        return ParsedBackup(meta, data)
+    }
+
+    private fun parseRoot(text: String): JsonObject {
+        val element = try {
+            Json.parseToJsonElement(text)
+        } catch (e: SerializationException) {
+            fail(BackupException.Reason.INVALID_JSON, e.message ?: "invalid JSON", e)
+        }
+        return element as? JsonObject ?: fail(BackupException.Reason.INVALID_JSON, "not a JSON object")
+    }
+
+    private fun checkFormat(format: Int?): Int = when {
+        format == null || format < 1 -> fail(BackupException.Reason.UNSUPPORTED_FORMAT, "unsupported format $format")
+        format > FormatConverters.CURRENT ->
+            fail(BackupException.Reason.NEWER_FORMAT, "backup format $format is newer than this app")
+        else -> format
+    }
+
+    private fun decodeData(data: JsonObject): BackupData = try {
+        json.decodeFromJsonElement(BackupData.serializer(), data)
+    } catch (e: SerializationException) {
+        fail(BackupException.Reason.INVALID_DATA, e.message ?: "invalid data", e)
+    } catch (e: IllegalArgumentException) {
+        fail(BackupException.Reason.INVALID_DATA, e.message ?: "invalid data", e)
+    }
+
+    /** Restores in ONE transaction: all or nothing. */
+    suspend fun restore(backup: ParsedBackup, mode: RestoreMode): RestoreReport {
+        var written = 0
+        db.withTransaction {
+            // Children first when clearing, parents first when writing (food_item → food_entry FK).
+            if (mode == RestoreMode.REPLACE) tables.asReversed().forEach { it.clear() }
+            tables.forEach { written += it.restore(backup.data, mode) }
+        }
+        return RestoreReport(totalRecords = backup.data.recordCount, written = written)
+    }
+
+    /** One table: how to read it from a backup, from the DB, write and clear it. */
+    private class Table<T : Versioned>(
+        private val dao: BaseDao<T>,
+        private val pick: (BackupData) -> List<T>,
+        private val local: suspend () -> List<T>,
+        val clear: suspend () -> Unit,
+    ) {
+        suspend fun restore(data: BackupData, mode: RestoreMode): Int {
+            val incoming = pick(data)
+            val rows = if (mode == RestoreMode.REPLACE) incoming else RecordMerger.merge(local(), incoming)
+            if (rows.isNotEmpty()) dao.upsertAll(rows)
+            return rows.size
+        }
+    }
+
+    /** Every table, parents before children. A new table MUST be added here and to [BackupData]. */
+    private val tables: List<Table<*>> = with(db) {
+        listOf(
+            Table(profileDao(), { listOfNotNull(it.profile) }, { profileDao().all() }, { profileDao().clear() }),
+            Table(fastingConfigDao(), {
+                listOfNotNull(it.fastingConfig)
+            }, { fastingConfigDao().all() }, { fastingConfigDao().clear() }),
+            Table(foodEntryDao(), { it.foodEntries }, { foodEntryDao().all() }, { foodEntryDao().clear() }),
+            Table(foodItemDao(), { it.foodItems }, { foodItemDao().all() }, { foodItemDao().clear() }),
+            Table(libraryFoodDao(), { it.libraryFoods }, { libraryFoodDao().all() }, { libraryFoodDao().clear() }),
+            Table(waterEntryDao(), { it.waterEntries }, { waterEntryDao().all() }, { waterEntryDao().clear() }),
+            Table(weightEntryDao(), { it.weightEntries }, { weightEntryDao().all() }, { weightEntryDao().clear() }),
+            Table(targetHistoryDao(), {
+                it.targetHistory
+            }, { targetHistoryDao().all() }, { targetHistoryDao().clear() }),
+            Table(mealWindowDao(), { it.mealWindows }, { mealWindowDao().all() }, { mealWindowDao().clear() }),
+            Table(workoutPlanDao(), { it.workoutPlans }, { workoutPlanDao().all() }, { workoutPlanDao().clear() }),
+            Table(workoutLogDao(), { it.workoutLogs }, { workoutLogDao().all() }, { workoutLogDao().clear() }),
+            Table(microExerciseDao(), {
+                it.microExercises
+            }, { microExerciseDao().all() }, { microExerciseDao().clear() }),
+            Table(microWorkoutLogDao(), {
+                it.microWorkoutLogs
+            }, { microWorkoutLogDao().all() }, { microWorkoutLogDao().clear() }),
+            Table(stepDayDao(), { it.stepDays }, { stepDayDao().all() }, { stepDayDao().clear() }),
+            Table(reminderConfigDao(), {
+                it.reminderConfigs
+            }, { reminderConfigDao().all() }, { reminderConfigDao().clear() }),
+            Table(checkInDao(), { it.checkIns }, { checkInDao().all() }, { checkInDao().clear() }),
+            Table(dayStatusDao(), { it.dayStatuses }, { dayStatusDao().all() }, { dayStatusDao().clear() }),
+            Table(fastLogDao(), { it.fastLogs }, { fastLogDao().all() }, { fastLogDao().clear() }),
+            Table(claudeMessageDao(), {
+                it.claudeMessages
+            }, { claudeMessageDao().all() }, { claudeMessageDao().clear() }),
+            Table(weeklySummaryDao(), {
+                it.weeklySummaries
+            }, { weeklySummaryDao().all() }, { weeklySummaryDao().clear() }),
+            Table(coachNoteDao(), { it.coachNotes }, { coachNoteDao().all() }, { coachNoteDao().clear() }),
+        )
+    }
+
+    companion object {
+        const val APP = "kalil"
+
+        /** encodeDefaults: every column is written, so a backup is a complete row copy. */
+        val json = Json {
+            encodeDefaults = true
+            ignoreUnknownKeys = true
+        }
+
+        fun checksum(data: JsonElement): String {
+            val bytes = MessageDigest.getInstance("SHA-256").digest(canonical(data).toByteArray(Charsets.UTF_8))
+            return bytes.joinToString("") { "%02x".format(it) }
+        }
+
+        /** Compact JSON with object keys sorted recursively. */
+        fun canonical(e: JsonElement): String = when (e) {
+            is JsonObject -> e.keys.sorted().joinToString(",", "{", "}") {
+                JsonPrimitive(it).toString() + ":" + canonical(e.getValue(it))
+            }
+            is JsonArray -> e.joinToString(",", "[", "]") { canonical(it) }
+            else -> e.toString()
+        }
+
+        private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+        private fun fail(reason: BackupException.Reason, message: String, cause: Throwable? = null): Nothing =
+            throw BackupException(reason, message, cause)
+    }
+}
+
+/**
+ * Registry of format converters n → n+1 operating on the raw `data` object. To add format 2:
+ * bump [CURRENT], add `1 to { data -> ...v2 data... }`, and commit fixture backup-v2.json
+ * (skill kalil-migration). Old fixtures must keep restoring.
+ */
+object FormatConverters {
+    const val CURRENT = 1
+
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = emptyMap()
+
+    fun upgrade(data: JsonObject, from: Int): JsonObject {
+        var current = data
+        for (version in from until CURRENT) {
+            val step = steps[version]
+                ?: throw BackupException(
+                    BackupException.Reason.UNSUPPORTED_FORMAT,
+                    "no converter $version→${version + 1}",
+                )
+            current = step(current)
+        }
+        return current
+    }
+}
