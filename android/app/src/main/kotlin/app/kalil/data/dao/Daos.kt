@@ -1,0 +1,302 @@
+package app.kalil.data.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import app.kalil.data.entity.CheckInEntity
+import app.kalil.data.entity.ClaudeMessageEntity
+import app.kalil.data.entity.CoachNoteEntity
+import app.kalil.data.entity.DayStatusEntity
+import app.kalil.data.entity.FastLogEntity
+import app.kalil.data.entity.FastingConfigEntity
+import app.kalil.data.entity.FoodEntryEntity
+import app.kalil.data.entity.FoodItemEntity
+import app.kalil.data.entity.LibraryFoodEntity
+import app.kalil.data.entity.MealWindowEntity
+import app.kalil.data.entity.MicroExerciseEntity
+import app.kalil.data.entity.MicroWorkoutLogEntity
+import app.kalil.data.entity.ProfileEntity
+import app.kalil.data.entity.ReminderConfigEntity
+import app.kalil.data.entity.StepDayEntity
+import app.kalil.data.entity.TargetHistoryEntity
+import app.kalil.data.entity.WaterEntryEntity
+import app.kalil.data.entity.WeeklySummaryEntity
+import app.kalil.data.entity.WeightEntryEntity
+import app.kalil.data.entity.WorkoutLogEntity
+import app.kalil.data.entity.WorkoutPlanEntity
+import kotlinx.coroutines.flow.Flow
+
+// Every DAO exposes `all()` (including tombstones, for backup) and `clear()` (Replace restore,
+// inside a transaction). UI reads always filter `deletedAt IS NULL`.
+
+@Dao
+interface ProfileDao : BaseDao<ProfileEntity> {
+    @Query("SELECT * FROM profile WHERE id = 'profile' AND deletedAt IS NULL")
+    fun observe(): Flow<ProfileEntity?>
+
+    @Query("SELECT * FROM profile WHERE id = 'profile' AND deletedAt IS NULL")
+    suspend fun get(): ProfileEntity?
+
+    @Query("SELECT * FROM profile")
+    suspend fun all(): List<ProfileEntity>
+
+    @Query("DELETE FROM profile")
+    suspend fun clear()
+}
+
+@Dao
+interface FastingConfigDao : BaseDao<FastingConfigEntity> {
+    @Query("SELECT * FROM fasting_config WHERE deletedAt IS NULL LIMIT 1")
+    fun observe(): Flow<FastingConfigEntity?>
+
+    @Query("SELECT * FROM fasting_config")
+    suspend fun all(): List<FastingConfigEntity>
+
+    @Query("DELETE FROM fasting_config")
+    suspend fun clear()
+}
+
+@Dao
+interface FoodEntryDao : BaseDao<FoodEntryEntity> {
+    @Query("SELECT * FROM food_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
+    fun observeDay(day: String): Flow<List<FoodEntryEntity>>
+
+    @Query("SELECT * FROM food_entry WHERE id = :id")
+    suspend fun get(id: String): FoodEntryEntity?
+
+    @Query("SELECT * FROM food_entry WHERE aiStatus = 'PENDING' AND deletedAt IS NULL ORDER BY loggedAt")
+    suspend fun pending(): List<FoodEntryEntity>
+
+    @Query("SELECT * FROM food_entry")
+    suspend fun all(): List<FoodEntryEntity>
+
+    @Query("DELETE FROM food_entry")
+    suspend fun clear()
+}
+
+@Dao
+interface FoodItemDao : BaseDao<FoodItemEntity> {
+    @Query(
+        "SELECT i.* FROM food_item i JOIN food_entry e ON e.id = i.entryId " +
+            "WHERE e.logicalDay = :day AND i.deletedAt IS NULL AND e.deletedAt IS NULL",
+    )
+    fun observeDay(day: String): Flow<List<FoodItemEntity>>
+
+    @Query("SELECT * FROM food_item WHERE entryId = :entryId AND deletedAt IS NULL")
+    suspend fun forEntry(entryId: String): List<FoodItemEntity>
+
+    @Query("SELECT * FROM food_item")
+    suspend fun all(): List<FoodItemEntity>
+
+    @Query("DELETE FROM food_item")
+    suspend fun clear()
+}
+
+@Dao
+interface LibraryFoodDao : BaseDao<LibraryFoodEntity> {
+    @Query("SELECT * FROM library_food WHERE favorite = 1 AND deletedAt IS NULL ORDER BY lastUsedAt DESC, useCount DESC")
+    fun observeFavorites(): Flow<List<LibraryFoodEntity>>
+
+    @Query("SELECT * FROM library_food WHERE deletedAt IS NULL AND lastUsedAt IS NOT NULL ORDER BY lastUsedAt DESC LIMIT :limit")
+    fun observeRecents(limit: Int): Flow<List<LibraryFoodEntity>>
+
+    @Query(
+        "SELECT * FROM library_food WHERE deletedAt IS NULL AND (name LIKE '%' || :q || '%' " +
+            "OR aliasesJson LIKE '%' || :q || '%') ORDER BY useCount DESC LIMIT 50",
+    )
+    fun search(q: String): Flow<List<LibraryFoodEntity>>
+
+    @Query("SELECT * FROM library_food WHERE deletedAt IS NULL ORDER BY useCount DESC, lastUsedAt DESC LIMIT :limit")
+    suspend fun topByUse(limit: Int): List<LibraryFoodEntity>
+
+    @Query("SELECT * FROM library_food WHERE barcode = :barcode AND deletedAt IS NULL LIMIT 1")
+    suspend fun byBarcode(barcode: String): LibraryFoodEntity?
+
+    @Query("SELECT * FROM library_food WHERE id = :id")
+    suspend fun get(id: String): LibraryFoodEntity?
+
+    @Query("SELECT * FROM library_food")
+    suspend fun all(): List<LibraryFoodEntity>
+
+    @Query("DELETE FROM library_food")
+    suspend fun clear()
+}
+
+@Dao
+interface WaterEntryDao : BaseDao<WaterEntryEntity> {
+    @Query("SELECT COALESCE(SUM(ml), 0) FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL")
+    fun observeTotal(day: String): Flow<Int>
+
+    @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
+    fun observeDay(day: String): Flow<List<WaterEntryEntity>>
+
+    @Query("SELECT * FROM water_entry")
+    suspend fun all(): List<WaterEntryEntity>
+
+    @Query("DELETE FROM water_entry")
+    suspend fun clear()
+}
+
+@Dao
+interface WeightEntryDao : BaseDao<WeightEntryEntity> {
+    @Query("SELECT * FROM weight_entry WHERE deletedAt IS NULL ORDER BY logicalDay")
+    fun observeAll(): Flow<List<WeightEntryEntity>>
+
+    @Query("SELECT * FROM weight_entry WHERE logicalDay = :day AND deletedAt IS NULL LIMIT 1")
+    suspend fun forDay(day: String): WeightEntryEntity?
+
+    @Query("SELECT * FROM weight_entry WHERE deletedAt IS NULL ORDER BY logicalDay DESC LIMIT 1")
+    fun observeLatest(): Flow<WeightEntryEntity?>
+
+    @Query("SELECT * FROM weight_entry")
+    suspend fun all(): List<WeightEntryEntity>
+
+    @Query("DELETE FROM weight_entry")
+    suspend fun clear()
+}
+
+@Dao
+interface TargetHistoryDao : BaseDao<TargetHistoryEntity> {
+    @Query("SELECT * FROM target_history WHERE deletedAt IS NULL ORDER BY weekStart DESC")
+    fun observeAll(): Flow<List<TargetHistoryEntity>>
+
+    @Query("SELECT * FROM target_history")
+    suspend fun all(): List<TargetHistoryEntity>
+
+    @Query("DELETE FROM target_history")
+    suspend fun clear()
+}
+
+@Dao
+interface MealWindowDao : BaseDao<MealWindowEntity> {
+    @Query("SELECT * FROM meal_window WHERE deletedAt IS NULL ORDER BY startMin")
+    fun observeAll(): Flow<List<MealWindowEntity>>
+
+    @Query("SELECT * FROM meal_window")
+    suspend fun all(): List<MealWindowEntity>
+
+    @Query("DELETE FROM meal_window")
+    suspend fun clear()
+}
+
+@Dao
+interface WorkoutPlanDao : BaseDao<WorkoutPlanEntity> {
+    @Query("SELECT * FROM workout_plan")
+    suspend fun all(): List<WorkoutPlanEntity>
+
+    @Query("DELETE FROM workout_plan")
+    suspend fun clear()
+}
+
+@Dao
+interface WorkoutLogDao : BaseDao<WorkoutLogEntity> {
+    @Query("SELECT * FROM workout_log WHERE logicalDay = :day AND deletedAt IS NULL")
+    fun observeDay(day: String): Flow<List<WorkoutLogEntity>>
+
+    @Query("SELECT * FROM workout_log")
+    suspend fun all(): List<WorkoutLogEntity>
+
+    @Query("DELETE FROM workout_log")
+    suspend fun clear()
+}
+
+@Dao
+interface MicroExerciseDao : BaseDao<MicroExerciseEntity> {
+    @Query("SELECT * FROM micro_exercise")
+    suspend fun all(): List<MicroExerciseEntity>
+
+    @Query("DELETE FROM micro_exercise")
+    suspend fun clear()
+}
+
+@Dao
+interface MicroWorkoutLogDao : BaseDao<MicroWorkoutLogEntity> {
+    @Query("SELECT * FROM micro_workout_log")
+    suspend fun all(): List<MicroWorkoutLogEntity>
+
+    @Query("DELETE FROM micro_workout_log")
+    suspend fun clear()
+}
+
+@Dao
+interface StepDayDao : BaseDao<StepDayEntity> {
+    @Query("SELECT * FROM step_day WHERE logicalDay = :day AND deletedAt IS NULL")
+    fun observeDay(day: String): Flow<StepDayEntity?>
+
+    @Query("SELECT * FROM step_day")
+    suspend fun all(): List<StepDayEntity>
+
+    @Query("DELETE FROM step_day")
+    suspend fun clear()
+}
+
+@Dao
+interface ReminderConfigDao : BaseDao<ReminderConfigEntity> {
+    @Query("SELECT * FROM reminder_config")
+    suspend fun all(): List<ReminderConfigEntity>
+
+    @Query("DELETE FROM reminder_config")
+    suspend fun clear()
+}
+
+@Dao
+interface CheckInDao : BaseDao<CheckInEntity> {
+    @Query("SELECT * FROM check_in")
+    suspend fun all(): List<CheckInEntity>
+
+    @Query("DELETE FROM check_in")
+    suspend fun clear()
+}
+
+@Dao
+interface DayStatusDao : BaseDao<DayStatusEntity> {
+    @Query("SELECT * FROM day_status WHERE logicalDay = :day AND deletedAt IS NULL")
+    fun observeDay(day: String): Flow<DayStatusEntity?>
+
+    @Query("SELECT * FROM day_status")
+    suspend fun all(): List<DayStatusEntity>
+
+    @Query("DELETE FROM day_status")
+    suspend fun clear()
+}
+
+@Dao
+interface FastLogDao : BaseDao<FastLogEntity> {
+    @Query("SELECT * FROM fast_log")
+    suspend fun all(): List<FastLogEntity>
+
+    @Query("DELETE FROM fast_log")
+    suspend fun clear()
+}
+
+@Dao
+interface ClaudeMessageDao : BaseDao<ClaudeMessageEntity> {
+    @Query("SELECT * FROM claude_message WHERE deletedAt IS NULL ORDER BY deliverAt DESC")
+    fun observeAll(): Flow<List<ClaudeMessageEntity>>
+
+    @Query("SELECT * FROM claude_message")
+    suspend fun all(): List<ClaudeMessageEntity>
+
+    @Query("DELETE FROM claude_message")
+    suspend fun clear()
+}
+
+@Dao
+interface WeeklySummaryDao : BaseDao<WeeklySummaryEntity> {
+    @Query("SELECT * FROM weekly_summary")
+    suspend fun all(): List<WeeklySummaryEntity>
+
+    @Query("DELETE FROM weekly_summary")
+    suspend fun clear()
+}
+
+@Dao
+interface CoachNoteDao : BaseDao<CoachNoteEntity> {
+    @Query("SELECT * FROM coach_note WHERE deletedAt IS NULL ORDER BY fetchedAt DESC LIMIT 1")
+    fun observeLatest(): Flow<CoachNoteEntity?>
+
+    @Query("SELECT * FROM coach_note")
+    suspend fun all(): List<CoachNoteEntity>
+
+    @Query("DELETE FROM coach_note")
+    suspend fun clear()
+}

@@ -104,10 +104,10 @@
 - [x] T018 [P] Implement `NutritionValidator` — `android/core/src/main/kotlin/app/kalil/core/food/NutritionValidator.kt`
 
 ### Data layer
-- [ ] T019 Room entities for **all** tables in data-model.md with common columns
+- [x] T019 Room entities for **all** tables in data-model.md with common columns
   (`id` UUID, `createdAt`, `updatedAt`, `deletedAt`) — designing the full schema now
   avoids early migrations — `android/app/src/main/kotlin/app/kalil/data/entity/`
-- [ ] T020 DAOs (Flow-based reads, soft-delete aware) + `KalilDatabase` v1 with exported
+- [x] T020 DAOs (Flow-based reads, soft-delete aware) + `KalilDatabase` v1 with exported
   schema, `fallbackToDestructiveMigration` NOT used — `android/app/src/main/kotlin/app/kalil/data/`
 - [ ] T021 Repositories with `updatedAt` stamping and soft delete — `android/app/src/main/kotlin/app/kalil/data/repo/`
 - [ ] T022 🧪 Migration test harness (`MigrationTestHelper`) with a v1 schema smoke test,
