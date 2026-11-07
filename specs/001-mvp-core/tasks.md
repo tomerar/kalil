@@ -186,7 +186,7 @@ migration test under Robolectric).
   manual add for unknown products — `android/app/src/main/kotlin/app/kalil/food/barcode/`
 - [x] T046 [US1] Settings: Gemini API key entry (encrypted), model name, test-connection
   button, "AI off" toggle — `android/app/src/main/kotlin/app/kalil/ui/settings/AiSettings.kt`
-- [ ] T047 [US1] Compose UI tests: log favorite in ≤ 2 taps; offline photo stays pending
+- [x] T047 [US1] Compose UI tests: log favorite in ≤ 2 taps; offline photo stays pending
   and manual entry works — `android/app/src/androidTest/kotlin/app/kalil/ui/LoggingFlowTest.kt`
 
 ✅ **Checkpoint v0.1.0**: all tests green; set `version.properties` to `0.1.0`; update
