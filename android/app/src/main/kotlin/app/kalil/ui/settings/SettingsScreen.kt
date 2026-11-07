@@ -61,6 +61,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             LanguageSection()
             BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+            AiSettingsSection()
         }
     }
 }
