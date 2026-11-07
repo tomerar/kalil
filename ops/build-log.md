@@ -43,4 +43,10 @@
   test-first in :core (29 tests); Room schema v1 (21 tables) exported; repositories with
   soft delete/undo; migration harness under Robolectric; SecretStore (Tink AEAD);
   SettingsStore.
-- ✅ Checkpoint P2: gate green; independent reviewer run on P1+P2 diff (see below).
+- ✅ Checkpoint P2: gate green; independent reviewer run on P1+P2 diff. Findings fixed:
+  (HIGH) dev builds after a tag would be a downgrade → dev builds count as next patch;
+  versionCode wrap; debug-signed release builds now refused; dev-build only from main and
+  secrets scoped to build steps; Auto Backup rules missing → T031 done early + keyset
+  recovery; double soft-delete lost items on undo; zone captured once; NaN AI values kept;
+  deficit reported wrongly under floor; i18n plurals/a11y duplicates. Deferred: language
+  in profile (with T035).

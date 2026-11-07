@@ -72,3 +72,7 @@ answers in spec.md › Clarifications and marks the item answered. -->
   require a **JDK 21 runtime** (DefaultSdkProvider UnsupportedOperationException). →
   Assumed: CI/build runs on JDK 21; bytecode still targets JVM 17 (`jvmTarget = 17`), so
   the app's compatibility is unchanged. (change in `.github/workflows/*.yml`) — status: open
+- [Review P1+P2] Language choice is stored only by AppCompat (per-app locale), not in
+  `profile.language`, so it is not in backups and Claude can't read it. → Assumed: the
+  in-app language switch also writes `profile.language` once a profile exists (done with
+  T035 onboarding / Settings). — status: open
