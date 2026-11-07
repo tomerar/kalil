@@ -4,3 +4,58 @@ Format: `- [T###] Question → Assumed: … (change in <file>) — status: open|
 
 <!-- Builder appends below. The owner answers via the architect session, which records
 answers in spec.md › Clarifications and marks the item answered. -->
+
+## Phase 0 analysis (builder, 2026-11-07)
+
+- [P0-01] Branch: builder-prompt says `001-mvp-core`, but this cloud session is bound to
+  branch `ccr-a6cc6426-ttqle1` (harness rule: push only there). → Assumed: all work on
+  `ccr-a6cc6426-ttqle1`; the draft PR from it to `main` plays the role of `001-mvp-core`.
+  — status: open
+- [P0-02] [T006] versionCode scheme: release = `base`, dev = `base*1000 + run` makes every
+  dev build's versionCode *higher* than the later tagged release → installing the tagged
+  release over a dev build is a downgrade (Android refuses → uninstall → data-loss risk,
+  Constitution I). → Assumed: both use `base*1000 + n`; dev `n = run % 999` (0–998),
+  release `n = 999`, so a tagged release always installs over every dev build of the
+  same version, and the next version's dev builds install over it. (change in
+  `android/app/build.gradle.kts`) — status: open
+- [P0-03] [T010] This builder runs in an **ephemeral cloud container** without GitHub
+  CLI auth (no `gh secret set`) — a keystore generated here would be lost when the
+  container is reclaimed and the owner could never back it up. → Assumed: do NOT
+  generate the key here. Provide `ops/create-signing-key.sh` that the owner runs once on
+  his own machine (creates `~/kalil-signing/`, sets the 4 GitHub secrets). Until then
+  CI builds unsigned-release/debug **workflow artifacts only** and never publishes a
+  differently-signed pre-release (that would later force an uninstall). — status: open
+- [P0-04] [backup-format] The v1 `data` envelope lacks tables that exist in data-model:
+  `microExercises`, `microWorkoutLogs`, `fastingConfig`, `fastLogs`, `claudeMessages`
+  (and `foodItems` vs `food_item` naming is fine). → Assumed: added as **optional**
+  arrays in formatVersion 1 (nothing shipped yet; readers treat missing arrays as
+  empty). Contract updated in the same commit as the serializer. — status: open
+- [P0-05] [data-model claude_message] FR-086 requires per-message outcome tracking
+  (acted/ignored + timestamps) but the table has no columns for it. → Assumed: schema v1
+  adds `notifiedAt?`, `actedAt?`, `outcome?(ACTED|IGNORED)` now (avoids an early
+  migration). — status: open
+- [P0-06] [ai-food-analysis] Request says `locale: "he-IL"` but FR-070 says AI answers in
+  the selected app language. → Assumed: locale = current app language (`en-US` default,
+  `he-IL` when Hebrew). — status: open
+- [P0-07] [data-model profile] No current-weight column; onboarding asks weight. →
+  Assumed: onboarding weight is stored as the first `weight_entry` (source MANUAL); the
+  target calculator reads the latest weight entry. — status: open
+- [P0-08] [weight_entry] "logicalDay unique among non-deleted" needs a partial unique
+  index, which Room annotations can't express. → Assumed: enforced in
+  `WeightRepository` (upsert by day) + test. — status: open
+- [P0-09] [T022/T047] CI has no emulator. → Assumed: migration test and Compose UI flow
+  tests run under **Robolectric** in `src/test` (allowed by Checkpoint P2 text); the
+  `androidTest` path from tasks.md is not used. — status: open
+- [P0-10] [T096] Material Theme Builder is a web tool. → Assumed: schemes generated with
+  Google's official `@material/material-color-utilities` (the library Theme Builder
+  uses) by a committed script `android/tools/gen-colors.mjs`; output `Color.kt` committed.
+  — status: open
+- [P0-11] Ponytail plugin is not installable in this cloud session (`/plugin` is a CLI
+  command). → Assumed: YAGNI rule applied manually per `kalil-task` step 3; owner may run
+  `/ponytail-review` later. — status: open
+- [P0-12] [T097] detekt's latest **stable** line is 1.23.x (2.0 is alpha), which bundles
+  an older Kotlin compiler than the project's Kotlin 2.4. → Assumed: use detekt 1.23.8;
+  if it cannot analyse Kotlin 2.4 sources, keep ktlint + Android Lint as the gate and
+  log detekt as blocked. — status: open
+- [P0-13] Timezone: contracts use `+07:00` / Asia/Bangkok. → Assumed: the owner lives in
+  Asia/Bangkok; the app always uses the device zone (no hard-coded zone). — status: open

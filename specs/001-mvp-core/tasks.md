@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md), [data-model.md](./data-model.md),
 [research.md](./research.md), [contracts/](./contracts/)
-**Constitution**: [.specify/memory/constitution.md](../../.specify/memory/constitution.md) v1.1.0
+**Constitution**: [.specify/memory/constitution.md](../../.specify/memory/constitution.md) v1.2.0
 
 ## Format
 
