@@ -90,3 +90,8 @@ answers in spec.md › Clarifications and marks the item answered. -->
   chip and logging a whole multi-item meal from Recents without saving it as a favorite;
   favorite logging from Today is long-press + 2 taps (from the Add Food hub it is 1 tap).
   — status: open
+- [v0.1.0] Release APK is ~81 MB (budget < 30 MB, stack.md §4): R8/resource shrinking is off.
+  Enabling it untested risks runtime crashes (serialization, Room, Hilt reflection) that debug
+  tests can't catch. → Assumed: ship v0.1.0 unshrunk; enable `isMinifyEnabled` +
+  `isShrinkResources` with a release smoke test in T092. Verified: the owner's key signs the
+  release APK (SHA-256 49:72:32:EE…D4:32). — status: open
