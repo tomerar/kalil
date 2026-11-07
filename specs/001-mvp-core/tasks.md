@@ -112,7 +112,7 @@
 - [x] T021 Repositories with `updatedAt` stamping and soft delete — `android/app/src/main/kotlin/app/kalil/data/repo/`
 - [x] T022 🧪 Migration test harness (`MigrationTestHelper`) with a v1 schema smoke test,
   ready for future versions — `android/app/src/androidTest/kotlin/app/kalil/data/MigrationTest.kt` *(runs under Robolectric in `src/test`, P0-09)*
-- [ ] T023 [P] Encrypted secrets store (DataStore + Tink AEAD, Keystore master key):
+- [x] T023 [P] Encrypted secrets store (DataStore + Tink AEAD, Keystore master key):
   Gemini key, GitHub token — `android/app/src/main/kotlin/app/kalil/data/secrets/SecretStore.kt`
 - [ ] T024 [P] Settings/Profile DataStore wrapper + Hilt modules — `android/app/src/main/kotlin/app/kalil/di/`
 
