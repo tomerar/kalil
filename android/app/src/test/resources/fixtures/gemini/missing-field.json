@@ -1,0 +1,19 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "{\"items\": [{\"name\": \"Rice\", \"grams\": 200, \"proteinG\": 5, \"carbsG\": 56, \"fatG\": 1, \"confidence\": 0.8}], \"hiddenFatLikely\": false, \"notFood\": false}"
+     }
+    ]
+   },
+   "finishReason": "STOP"
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 812,
+  "candidatesTokenCount": 120
+ }
+}

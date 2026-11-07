@@ -1,0 +1,19 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "{\"items\": [{\"name\": \"Salad\", \"nameEn\": \"salad\", \"grams\": 250, \"kcal\": 9000, \"proteinG\": 5, \"carbsG\": 10, \"fatG\": 3, \"confidence\": 0.9, \"matchedLibraryId\": null}, {\"name\": \"Dressing\", \"nameEn\": \"dressing\", \"grams\": 20, \"kcal\": 300, \"proteinG\": 0, \"carbsG\": 1, \"fatG\": 2, \"confidence\": 0.8, \"matchedLibraryId\": null}], \"hiddenFatLikely\": false, \"notFood\": false, \"notes\": \"\"}"
+     }
+    ]
+   },
+   "finishReason": "STOP"
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 812,
+  "candidatesTokenCount": 120
+ }
+}
