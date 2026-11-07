@@ -114,7 +114,7 @@
   ready for future versions — `android/app/src/androidTest/kotlin/app/kalil/data/MigrationTest.kt` *(runs under Robolectric in `src/test`, P0-09)*
 - [x] T023 [P] Encrypted secrets store (DataStore + Tink AEAD, Keystore master key):
   Gemini key, GitHub token — `android/app/src/main/kotlin/app/kalil/data/secrets/SecretStore.kt`
-- [ ] T024 [P] Settings/Profile DataStore wrapper + Hilt modules — `android/app/src/main/kotlin/app/kalil/di/`
+- [x] T024 [P] Settings/Profile DataStore wrapper + Hilt modules — `android/app/src/main/kotlin/app/kalil/di/`
 
 ✅ **Checkpoint P2**: `:core:test` green, Room compiles, migration harness runs in CI
 (Robolectric or instrumented-emulator job; if emulator is unavailable in CI, run the

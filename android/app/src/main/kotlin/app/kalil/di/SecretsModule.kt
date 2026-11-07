@@ -21,7 +21,9 @@ import javax.inject.Singleton
 object SecretsModule {
     @Provides
     @Singleton
-    fun aead(@ApplicationContext context: Context): Aead {
+    fun aead(
+        @ApplicationContext context: Context,
+    ): Aead {
         AeadConfig.register()
         val handle = AndroidKeysetManager.Builder()
             .withSharedPref(context, SecretStore.KEYSET_NAME, SecretStore.KEYSET_PREFS)
@@ -34,7 +36,10 @@ object SecretsModule {
 
     @Provides
     @Singleton
-    fun secretStore(@ApplicationContext context: Context, aead: Aead): SecretStore = SecretStore(
+    fun secretStore(
+        @ApplicationContext context: Context,
+        aead: Aead,
+    ): SecretStore = SecretStore(
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(SecretStore.DATASTORE_NAME) },
         aead,
     )
