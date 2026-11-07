@@ -69,4 +69,41 @@
     <string name="capture_workout">Workout</string>
     <string name="checklist_done">Done</string>
     <string name="checklist_open">Not yet</string>
+
+    <!-- Onboarding: restore first (ux-flows §9) -->
+    <string name="onb_welcome_title">Welcome to Kalil</string>
+    <string name="onb_welcome_body">Had Kalil before? Bring your history back first — nothing is lost.</string>
+    <string name="onb_restore_folder">Restore from backup folder</string>
+    <string name="onb_restore_github_soon">Restore from GitHub (coming in v0.2)</string>
+    <string name="onb_start_fresh">Start fresh</string>
+    <string name="onb_scanning">Looking for your backup…</string>
+    <string name="onb_restoring">Restoring your data…</string>
+    <string name="onb_found_title">Backup found</string>
+    <string name="onb_found_from">Saved %1$s</string>
+    <string name="onb_used_fallback">The newest file was damaged, so this is the latest good daily copy.</string>
+    <string name="onb_local_data_choice">This phone already has Kalil data. How should we combine them?</string>
+    <string name="onb_merge">Merge (keep the newest of each)</string>
+    <string name="onb_replace">Replace with the backup</string>
+    <string name="onb_restore_now">Restore</string>
+    <string name="onb_not_found">No Kalil backup in that folder. Pick another folder or start fresh.</string>
+    <string name="onb_restore_failed">Couldn\'t restore (%1$s). Your backup files are unchanged — try another folder.</string>
+    <string name="onb_folder_title">Choose a backup folder</string>
+    <string name="onb_folder_body">Kalil saves a copy of everything here, so your data survives reinstalls. Documents/Kalil works well.</string>
+    <string name="onb_folder_pick">Choose folder</string>
+    <string name="onb_folder_change">Change folder</string>
+    <string name="onb_folder_chosen">Backup folder set</string>
+    <string name="action_continue">Continue</string>
+    <string name="list_separator">" · "</string>
+    <plurals name="count_meals">
+        <item quantity="one">%1$s meal</item>
+        <item quantity="other">%1$s meals</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <plurals name="count_weighins">
+        <item quantity="one">%1$s weigh-in</item>
+        <item quantity="other">%1$s weigh-ins</item>
+    </plurals>
 </resources>

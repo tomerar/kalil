@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -48,7 +49,8 @@ fun SettingsScreen(onBack: () -> Unit) {
 /** Settings › Language (ux-flows §10). Language names are shown in their own script. */
 @Composable
 private fun LanguageSection() {
-    var selected by remember { mutableStateOf(AppLanguage.current()) }
+    val shown = AppLanguage.fromTag(LocalConfiguration.current.locales[0].language)
+    var selected by remember(shown) { mutableStateOf(shown) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text(
             stringResource(R.string.settings_language),

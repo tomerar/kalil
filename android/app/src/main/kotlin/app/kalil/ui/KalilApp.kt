@@ -22,20 +22,26 @@ import app.kalil.ui.claude.ClaudeFeedScreen
 import app.kalil.ui.diary.DiaryScreen
 import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.DiaryRoute
+import app.kalil.ui.navigation.OnboardingFolderRoute
+import app.kalil.ui.navigation.OnboardingRestoreRoute
 import app.kalil.ui.navigation.ProgressRoute
 import app.kalil.ui.navigation.SettingsRoute
 import app.kalil.ui.navigation.TodayRoute
 import app.kalil.ui.navigation.TopLevelDestination
+import app.kalil.ui.onboarding.BackupFolderRoute
+import app.kalil.ui.onboarding.RestoreRoute
 import app.kalil.ui.progress.ProgressScreen
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.today.TodayScreen
 
 @Composable
-fun KalilApp(navController: NavHostController = rememberNavController()) {
+fun KalilApp(
+    startInOnboarding: Boolean = false,
+    navController: NavHostController = rememberNavController(),
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true } ||
-        destination == null
+    val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
 
     Scaffold(
         bottomBar = {
@@ -62,7 +68,7 @@ fun KalilApp(navController: NavHostController = rememberNavController()) {
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = TodayRoute,
+            startDestination = if (startInOnboarding) OnboardingRestoreRoute else TodayRoute,
             modifier = Modifier.padding(padding),
         ) {
             composable<TodayRoute> { TodayScreen(onOpenSettings = { navController.navigate(SettingsRoute) }) }
@@ -70,6 +76,18 @@ fun KalilApp(navController: NavHostController = rememberNavController()) {
             composable<ProgressRoute> { ProgressScreen() }
             composable<ClaudeRoute> { ClaudeFeedScreen() }
             composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
+            composable<OnboardingRestoreRoute> {
+                RestoreRoute(
+                    onDone = { navController.enterMain() },
+                    onStartFresh = { navController.navigate(OnboardingFolderRoute) },
+                )
+            }
+            composable<OnboardingFolderRoute> { BackupFolderRoute(onContinue = { navController.enterMain() }) }
         }
     }
+}
+
+/** Leaves onboarding for Today, clearing the onboarding back stack. */
+private fun NavHostController.enterMain() = navigate(TodayRoute) {
+    popUpTo(graph.id) { inclusive = true }
 }

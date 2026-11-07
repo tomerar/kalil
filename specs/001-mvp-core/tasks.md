@@ -141,7 +141,7 @@ migration test under Robolectric).
   daily periodic) — `android/app/src/main/kotlin/app/kalil/work/BackupWorker.kt`
 - [x] T031 [US2] Auto Backup rules: include DB + prefs, exclude secrets and photos
   (`dataExtractionRules` + `fullBackupContent`) — `android/app/src/main/res/xml/`
-- [ ] T032 [US2] Restore-first onboarding: on empty DB show "Restore from folder" /
+- [x] T032 [US2] Restore-first onboarding: on empty DB show "Restore from folder" /
   "Restore from GitHub" (enabled in v0.2) / "Start fresh"; Replace vs Merge choice —
   `android/app/src/main/kotlin/app/kalil/ui/onboarding/RestoreScreen.kt`
 - [ ] T033 [US2] Manual Export/Import (share sheet / file picker) + Settings "Backups"

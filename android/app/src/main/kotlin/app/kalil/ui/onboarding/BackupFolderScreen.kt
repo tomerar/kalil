@@ -1,0 +1,123 @@
+package app.kalil.ui.onboarding
+
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.kalil.R
+import app.kalil.data.settings.SettingsStore
+import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.theme.KalilTheme
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class BackupFolderViewModel
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+        private val settings: SettingsStore,
+    ) : ViewModel() {
+        val folderChosen: StateFlow<Boolean> = settings.settings.map { it.backupFolderUri != null }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+        fun onFolderPicked(uri: android.net.Uri) = viewModelScope.launch {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            settings.setBackupFolder(uri.toString())
+        }
+
+        /** Last onboarding step for now; profile steps (T035) are inserted before it. */
+        fun finish(onDone: () -> Unit) = viewModelScope.launch {
+            settings.setOnboardingDone(true)
+            onDone()
+        }
+    }
+
+@Composable
+fun BackupFolderRoute(onContinue: () -> Unit, viewModel: BackupFolderViewModel = hiltViewModel()) {
+    val chosen by viewModel.folderChosen.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.onFolderPicked(uri)
+    }
+    BackupFolderScreen(chosen, onPick = { picker.launch(null) }, onContinue = { viewModel.finish(onContinue) })
+}
+
+/** Onboarding step 2 (ux-flows §9): backup folder is required to continue (Constitution I). */
+@Composable
+fun BackupFolderScreen(folderChosen: Boolean, onPick: () -> Unit, onContinue: () -> Unit) {
+    // Own surface: correct content color in dark theme without relying on a parent Scaffold.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        BackupFolderScreenContent(folderChosen, onPick, onContinue)
+    }
+}
+
+@Composable
+private fun BackupFolderScreenContent(folderChosen: Boolean, onPick: () -> Unit, onContinue: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.primary)
+        Text(
+            stringResource(R.string.onb_folder_title),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.onb_folder_body), style = MaterialTheme.typography.bodyLarge)
+        if (folderChosen) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.onb_folder_chosen), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+        OutlinedButton(onClick = onPick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(if (folderChosen) R.string.onb_folder_change else R.string.onb_folder_pick))
+        }
+        Button(onClick = onContinue, enabled = folderChosen, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.action_continue))
+        }
+    }
+}
+
+@KalilPreviews
+@Composable
+private fun BackupFolderScreenPreview() = KalilTheme { BackupFolderScreen(folderChosen = true, {}, {}) }

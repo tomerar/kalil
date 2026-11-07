@@ -25,6 +25,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object SettingsRoute
 
+/** Onboarding (ux-flows §9): restore first, then backup folder, then setup steps. */
+@Serializable data object OnboardingRestoreRoute
+
+@Serializable data object OnboardingFolderRoute
+
 /** The 4 bottom-navigation destinations, in ux-flows §1 order. */
 enum class TopLevelDestination(
     val route: Any,

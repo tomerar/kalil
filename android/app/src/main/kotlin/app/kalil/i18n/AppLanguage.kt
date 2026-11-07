@@ -11,10 +11,10 @@ enum class AppLanguage(val tag: String) {
 
     companion object {
         /** Current in-app language; empty app locales = system default, which falls back to English. */
-        fun current(): AppLanguage {
-            val tag = AppCompatDelegate.getApplicationLocales()[0]?.language
-            return if (tag == "iw" || tag == "he") HEBREW else ENGLISH
-        }
+        fun current(): AppLanguage = fromTag(AppCompatDelegate.getApplicationLocales()[0]?.language)
+
+        /** Language actually shown (in-app choice or system locale). Use with LocalConfiguration. */
+        fun fromTag(tag: String?): AppLanguage = if (tag == "iw" || tag == "he") HEBREW else ENGLISH
 
         /** Applies the language app-wide; AppCompat recreates activities and persists the choice. */
         fun apply(language: AppLanguage) {

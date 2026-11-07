@@ -1,12 +1,14 @@
 package app.kalil.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.MainActivity
 import org.junit.Rule
@@ -14,11 +16,33 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
+@org.robolectric.annotation.Config(qualifiers = "w411dp-h891dp-xxhdpi") // ~ OnePlus 10T
 class AppShellTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test
+    fun freshInstall_offersRestoreBeforeAnythingElse() {
+        // FR-012 / D-05: restore choices first, no bottom bar, GitHub restore disabled until v0.2.
+        // The start gate reads DataStore off the main thread; wait for the first screen.
+        compose.waitUntilAtLeastOneExists(hasText("Restore from backup folder"), timeoutMillis = 10_000)
+        compose.onNodeWithText("Restore from backup folder").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Restore from GitHub (coming in v0.2)").assertIsNotEnabled()
+        compose.onNode(hasText("Today") and isSelectable()).assertDoesNotExist()
+        // Start fresh → backup folder step; Continue disabled until a folder is chosen.
+        compose.onNodeWithText("Start fresh").performScrollTo().performClick()
+        compose.onNodeWithText("Choose a backup folder").assertIsDisplayed()
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class MainShellTest {
+    @get:Rule val compose = androidx.compose.ui.test.junit4.v2.createComposeRule()
+
     @Test
     fun bottomBarShowsFourDestinations_andAvatarOpensSettings() {
+        compose.setContent { app.kalil.ui.theme.KalilTheme { KalilApp(startInOnboarding = false) } }
         // Bottom-bar items are selectable tabs; the Today title is plain text.
         listOf("Today", "Diary", "Progress", "Claude").forEach {
             compose.onNode(hasText(it) and isSelectable()).assertExists()

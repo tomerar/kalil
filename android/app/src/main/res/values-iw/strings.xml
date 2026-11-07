@@ -63,4 +63,43 @@
     <string name="capture_workout">אימון</string>
     <string name="checklist_done">בוצע</string>
     <string name="checklist_open">עוד לא</string>
+
+    <string name="onb_welcome_title">ברוך הבא לקליל</string>
+    <string name="onb_welcome_body">היה לך קליל בעבר? קודם נחזיר את ההיסטוריה שלך — שום דבר לא הולך לאיבוד.</string>
+    <string name="onb_restore_folder">שחזר מתיקיית גיבוי</string>
+    <string name="onb_restore_github_soon">שחזר מ-GitHub (בגרסה 0.2)</string>
+    <string name="onb_start_fresh">התחל מחדש</string>
+    <string name="onb_scanning">מחפש את הגיבוי שלך…</string>
+    <string name="onb_restoring">משחזר את הנתונים…</string>
+    <string name="onb_found_title">נמצא גיבוי</string>
+    <string name="onb_found_from">נשמר %1$s</string>
+    <string name="onb_used_fallback">הקובץ החדש ביותר נפגם, לכן זה העותק היומי התקין האחרון.</string>
+    <string name="onb_local_data_choice">בטלפון כבר יש נתוני קליל. איך לשלב?</string>
+    <string name="onb_merge">מזג (שומר את החדש מכל רשומה)</string>
+    <string name="onb_replace">החלף בגיבוי</string>
+    <string name="onb_restore_now">שחזר</string>
+    <string name="onb_not_found">אין גיבוי של קליל בתיקייה הזו. בחר תיקייה אחרת או התחל מחדש.</string>
+    <string name="onb_restore_failed">השחזור לא הצליח (%1$s). קבצי הגיבוי לא השתנו — נסה תיקייה אחרת.</string>
+    <string name="onb_folder_title">בחר תיקיית גיבוי</string>
+    <string name="onb_folder_body">קליל שומר כאן עותק של הכול, כך שהנתונים שורדים התקנה מחדש. Documents/Kalil מתאימה.</string>
+    <string name="onb_folder_pick">בחר תיקייה</string>
+    <string name="onb_folder_change">החלף תיקייה</string>
+    <string name="onb_folder_chosen">תיקיית הגיבוי נבחרה</string>
+    <string name="action_continue">המשך</string>
+    <string name="list_separator">" · "</string>
+    <plurals name="count_meals">
+        <item quantity="one">ארוחה אחת</item>
+        <item quantity="two">%1$s ארוחות</item>
+        <item quantity="other">%1$s ארוחות</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">יום אחד</item>
+        <item quantity="two">יומיים</item>
+        <item quantity="other">%1$s ימים</item>
+    </plurals>
+    <plurals name="count_weighins">
+        <item quantity="one">שקילה אחת</item>
+        <item quantity="two">%1$s שקילות</item>
+        <item quantity="other">%1$s שקילות</item>
+    </plurals>
 </resources>
