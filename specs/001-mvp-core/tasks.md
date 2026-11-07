@@ -91,17 +91,17 @@
 ## Phase 2 — Foundational (blocks all stories)
 
 ### Core logic (test-first)
-- [ ] T013 🧪 [P] Tests for `LogicalDay` (day-start hour 04:00, tz offset, DST-free
+- [x] T013 🧪 [P] Tests for `LogicalDay` (day-start hour 04:00, tz offset, DST-free
   Asia/Bangkok + generic zone) — `android/core/src/test/kotlin/app/kalil/core/logicalday/LogicalDayTest.kt`
-- [ ] T014 [P] Implement `LogicalDay` — `android/core/src/main/kotlin/app/kalil/core/logicalday/LogicalDay.kt`
-- [ ] T015 🧪 [P] Tests for `Bmr`, `TargetCalculator` (Mifflin-St Jeor male, activity
+- [x] T014 [P] Implement `LogicalDay` — `android/core/src/main/kotlin/app/kalil/core/logicalday/LogicalDay.kt`
+- [x] T015 🧪 [P] Tests for `Bmr`, `TargetCalculator` (Mifflin-St Jeor male, activity
   factors, deficit = min(pace, 1% bw, 1000), floor 1500, manual override still floored) —
   `android/core/src/test/kotlin/app/kalil/core/target/TargetCalculatorTest.kt`
-- [ ] T016 [P] Implement `Bmr`, `TargetCalculator` — `android/core/src/main/kotlin/app/kalil/core/target/`
-- [ ] T017 🧪 [P] Tests for `NutritionValidator` (per-item bounds, macro-kcal consistency
+- [x] T016 [P] Implement `Bmr`, `TargetCalculator` — `android/core/src/main/kotlin/app/kalil/core/target/`
+- [x] T017 🧪 [P] Tests for `NutritionValidator` (per-item bounds, macro-kcal consistency
   ±25%, confidence flags) shared by Gemini and Claude proposals —
   `android/core/src/test/kotlin/app/kalil/core/food/NutritionValidatorTest.kt`
-- [ ] T018 [P] Implement `NutritionValidator` — `android/core/src/main/kotlin/app/kalil/core/food/NutritionValidator.kt`
+- [x] T018 [P] Implement `NutritionValidator` — `android/core/src/main/kotlin/app/kalil/core/food/NutritionValidator.kt`
 
 ### Data layer
 - [ ] T019 Room entities for **all** tables in data-model.md with common columns
