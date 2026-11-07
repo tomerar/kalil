@@ -1,8 +1,8 @@
 import java.util.Base64
 import java.util.Properties
 
-val RELEASE_SUFFIX = 999
-val MAX_DEV_SUFFIX = 998
+val releaseSuffix = 999
+val maxDevSuffix = 998
 
 plugins {
     alias(libs.plugins.android.application)
@@ -32,9 +32,9 @@ val versionAlreadyReleased = providers.environmentVariable("KALIL_VERSION_RELEAS
 val devBaseCode = if (versionAlreadyReleased) baseCode + 1 else baseCode
 val devBaseVersion = if (versionAlreadyReleased) "$vMajor.$vMinor.${vPatch + 1}" else baseVersion
 // Dev builds of one base use min(run, 998): never wraps, never passes the tag's 999.
-val devSuffix = runNumber.coerceIn(0, MAX_DEV_SUFFIX)
+val devSuffix = runNumber.coerceIn(0, maxDevSuffix)
 val computedVersionCode = when (channel) {
-    "release" -> baseCode * 1000 + RELEASE_SUFFIX
+    "release" -> baseCode * 1000 + releaseSuffix
     "dev" -> devBaseCode * 1000 + devSuffix
     else -> baseCode * 1000
 }
