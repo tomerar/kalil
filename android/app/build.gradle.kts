@@ -1,6 +1,9 @@
 import java.util.Base64
 import java.util.Properties
 
+val RELEASE_SUFFIX = 999
+val MAX_DEV_SUFFIX = 998
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -22,17 +25,25 @@ val baseVersion = "$vMajor.$vMinor.$vPatch"
 val baseCode = vMajor * 10000 + vMinor * 100 + vPatch
 // KALIL_CHANNEL: "release" (tag build), "dev" (main pre-release), unset = local.
 val channel = providers.environmentVariable("KALIL_CHANNEL").orNull
-val runNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull()
+val runNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull() ?: 0
+// Set by dev-build.yml when tag v<version.properties> already exists: dev builds then count as
+// the NEXT patch so they always install over the tagged release (review finding, P0-02).
+val versionAlreadyReleased = providers.environmentVariable("KALIL_VERSION_RELEASED").orNull == "true"
+val devBaseCode = if (versionAlreadyReleased) baseCode + 1 else baseCode
+val devBaseVersion = if (versionAlreadyReleased) "$vMajor.$vMinor.${vPatch + 1}" else baseVersion
+// Dev builds of one base use min(run, 998): never wraps, never passes the tag's 999.
+val devSuffix = runNumber.coerceIn(0, MAX_DEV_SUFFIX)
 val computedVersionCode = when (channel) {
-    "release" -> baseCode * 1000 + 999
-    "dev" -> baseCode * 1000 + ((runNumber ?: 0) % 999)
+    "release" -> baseCode * 1000 + RELEASE_SUFFIX
+    "dev" -> devBaseCode * 1000 + devSuffix
     else -> baseCode * 1000
 }
 val computedVersionName = when (channel) {
     "release" -> baseVersion
-    "dev" -> "$baseVersion-dev.${runNumber ?: 0}"
+    "dev" -> "$devBaseVersion-dev.$runNumber"
     else -> "$baseVersion-local"
 }
+check(vMinor < 100 && vPatch < 99) { "MINOR must be < 100 and PATCH < 99 for the versionCode scheme" }
 
 // ---- Signing (T005) — one permanent key, only from env/CI secrets, never in git ----
 val keystoreB64 = providers.environmentVariable("KALIL_KEYSTORE_B64").orNull
@@ -129,6 +140,22 @@ android {
         warningsAsErrors = false
         abortOnError = true
         error += listOf("HardcodedText", "MissingTranslation", "ExtraTranslation", "RtlHardcoded")
+    }
+}
+
+// A release-type APK signed with the debug key must never be produced by accident: installing it
+// would force an uninstall (data loss) before the next properly signed update (review finding).
+val allowDebugSignedRelease = providers.gradleProperty("kalil.allowDebugSignedRelease").orNull == "true"
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    val missingKey = !hasReleaseKey
+    val allowed = allowDebugSignedRelease
+    doFirst {
+        if (missingKey && !allowed) {
+            throw GradleException(
+                "Release signing secrets are missing. Refusing to build a debug-signed release APK. " +
+                    "(Override for experiments only: -Pkalil.allowDebugSignedRelease=true)",
+            )
+        }
     }
 }
 

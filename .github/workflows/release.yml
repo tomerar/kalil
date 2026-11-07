@@ -17,10 +17,6 @@ jobs:
         working-directory: android
     env:
       KALIL_CHANNEL: release
-      KALIL_KEYSTORE_B64: ${{ secrets.KALIL_KEYSTORE_B64 }}
-      KALIL_KEYSTORE_PASSWORD: ${{ secrets.KALIL_KEYSTORE_PASSWORD }}
-      KALIL_KEY_ALIAS: ${{ secrets.KALIL_KEY_ALIAS }}
-      KALIL_KEY_PASSWORD: ${{ secrets.KALIL_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,7 +26,12 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
-      - name: Verify tag matches version.properties and secrets exist
+      - name: Verify tag matches version.properties, is on main, and secrets exist
+        env:
+          KALIL_KEYSTORE_B64: ${{ secrets.KALIL_KEYSTORE_B64 }}
+          KALIL_KEYSTORE_PASSWORD: ${{ secrets.KALIL_KEYSTORE_PASSWORD }}
+          KALIL_KEY_ALIAS: ${{ secrets.KALIL_KEY_ALIAS }}
+          KALIL_KEY_PASSWORD: ${{ secrets.KALIL_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           VERSION=$(grep -E '^(MAJOR|MINOR|PATCH)=' version.properties | cut -d= -f2 | paste -sd.)
@@ -40,9 +41,17 @@ jobs:
           if [ -z "$KALIL_KEYSTORE_B64" ] || [ -z "$KALIL_KEYSTORE_PASSWORD" ] || [ -z "$KALIL_KEY_ALIAS" ] || [ -z "$KALIL_KEY_PASSWORD" ]; then
             echo "::error::Release signing secrets missing — refusing to publish a differently signed release."; exit 1
           fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tagged commit is not on main."; exit 1
+          fi
       - name: Test
         run: ./gradlew --console=plain :core:test :app:testDebugUnitTest
       - name: Build signed release APK
+        env:
+          KALIL_KEYSTORE_B64: ${{ secrets.KALIL_KEYSTORE_B64 }}
+          KALIL_KEYSTORE_PASSWORD: ${{ secrets.KALIL_KEYSTORE_PASSWORD }}
+          KALIL_KEY_ALIAS: ${{ secrets.KALIL_KEY_ALIAS }}
+          KALIL_KEY_PASSWORD: ${{ secrets.KALIL_KEY_PASSWORD }}
         run: ./gradlew --console=plain :app:assembleRelease
       - name: Publish GitHub Release
         env:
