@@ -1,12 +1,17 @@
 # Build Log
 
-## Status: Phase 4 — US1 (T036…) — updated 2026-11-07
+## Status: v0.1.0 merged to main (not tagged) — next: Phase 5 (US8, v0.2.0) — updated 2026-11-07 20:05 UTC
 
 ## Morning report
 - **Done tonight**: Phase 0 analysis; Phases 1–4 complete (T001–T047, T095–T099) = v0.1.0
   "log food fast & never lose data". 3 independent checkpoint reviews; every HIGH finding
   fixed with tests (see Timeline).
-- **Releases merged to main**: see below (filled after merge).
+- **Releases merged to main**: v0.1.0 — PR #1 merged with a merge commit `3cd1585`
+  (https://github.com/tomerar/kalil/pull/1). dev-build run #1:
+  https://github.com/tomerar/kalil/actions/runs/42409061009 — until the signing secrets exist it
+  uploads a **debug** APK artifact (`kalil-debug-apk-1`, app id `app.kalil.dev`, installs next to
+  the real app); after you add the secrets, re-run dev-build on main → signed `dev-<n>`
+  pre-release on the Releases page. **Not tagged** — tag `v0.1.0` yourself after testing.
 - **Blocked**: none. Notes: no signed dev pre-release can be published until you add the 4
   signing secrets (owner action 1) — until then CI uploads a debug APK artifact (app id `app.kalil.dev`).
 - **Owner actions needed (in order)**:
@@ -83,3 +88,8 @@
 - 2026-11-07 T010 redone at the owner's request: keystore generated in the session scratchpad
   (never in git), delivered to the owner as chat files; GitHub secrets API blocked by the
   session proxy (HTTP 403) → owner adds the 4 secrets in the GitHub UI.
+- 2026-11-07 Phase 4 checkpoint review: 3 HIGH (AI result overwriting/reviving owner-edited
+  entries, photo learning corrupting barcode products, review screen not editable) + mediums
+  fixed with regression tests (02ea7e9); remaining deferrals in questions.md.
+- ✅ Checkpoint v0.1.0: gate green locally and in CI (a41237a); release key test-signed the APK.
+  Merged to main (3cd1585). No tag created.
