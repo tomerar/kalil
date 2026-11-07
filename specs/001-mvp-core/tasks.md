@@ -26,22 +26,22 @@
 
 ## Phase 1 — Setup (project skeleton, CI, signing)
 
-- [ ] T001 Create Gradle project (Kotlin DSL, version catalog, latest stable AGP/Kotlin/
+- [x] T001 Create Gradle project (Kotlin DSL, version catalog, latest stable AGP/Kotlin/
   Compose BOM verified at build time) with modules `:core` (JVM) and `:app` (Android) —
   `android/settings.gradle.kts`, `android/build.gradle.kts`, `android/gradle/libs.versions.toml`
-- [ ] T002 Add Gradle wrapper and `.gitignore` (build outputs, `local.properties`, `*.jks`,
+- [x] T002 Add Gradle wrapper and `.gitignore` (build outputs, `local.properties`, `*.jks`,
   `*.keystore`, `keystore.properties`, `.idea/`) — `android/gradlew`, `.gitignore`
-- [ ] T003 [P] Configure `:core` as pure Kotlin JVM module with JUnit 5 + Truth; zero
+- [x] T003 [P] Configure `:core` as pure Kotlin JVM module with JUnit 5 + Truth; zero
   Android dependencies (fail build if any) — `android/core/build.gradle.kts`
-- [ ] T004 [P] Configure `:app`: minSdk 29, latest stable targetSdk/compileSdk, Compose +
+- [x] T004 [P] Configure `:app`: minSdk 29, latest stable targetSdk/compileSdk, Compose +
   Material 3, Hilt, Room (KSP, `room.schemaLocation=android/app/schemas`), WorkManager,
   DataStore, kotlinx.serialization, OkHttp; `applicationIdSuffix ".dev"` for debug —
   `android/app/build.gradle.kts`
-- [ ] T005 Signing config reading from env vars `KALIL_KEYSTORE_B64`, `KALIL_KEYSTORE_PASSWORD`,
+- [x] T005 Signing config reading from env vars `KALIL_KEYSTORE_B64`, `KALIL_KEYSTORE_PASSWORD`,
   `KALIL_KEY_ALIAS`, `KALIL_KEY_PASSWORD` (decoded to a temp file in CI); release *and*
   dev-channel builds use it; local builds without env fall back to debug signing with a
   loud warning — `android/app/build.gradle.kts`
-- [ ] T006 Versioning: `versionName` from `android/version.properties`
+- [x] T006 Versioning: `versionName` from `android/version.properties`
   (`MAJOR.MINOR.PATCH`); `versionCode = MAJOR*10000 + MINOR*100 + PATCH` for releases,
   and `(MAJOR*10000 + MINOR*100 + PATCH)*1000 + (GITHUB_RUN_NUMBER % 1000)` for dev builds
   (document in file) — `android/version.properties`, `android/app/build.gradle.kts`
