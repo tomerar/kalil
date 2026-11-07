@@ -33,11 +33,11 @@ origin(AI|LIBRARY|BARCODE|MANUAL), aiConfidence?(0..1), libraryFoodId?`
 Invariant: `kcal ≥ 0`; warn if |kcal − (4P+4C+9F)| > 25%.
 
 ### library_food
-`name, aliases[], servingGrams?, kcalPerServing, proteinG, carbsG, fatG,
-barcode?, isMeal(bool), components? (JSON of items), useCount, lastUsedAt, favorite`
+`name, aliasesJson (JSON array), servingGrams?, kcalPerServing, proteinG, carbsG, fatG,
+barcode?, isMeal(bool), componentsJson? (JSON of items), useCount, lastUsedAt?, favorite`
 
 ### water_entry
-`loggedAt, logicalDay, ml`
+`loggedAt, tzOffsetMin, logicalDay, ml`
 
 ### weight_entry
 `logicalDay (unique among non-deleted), kg, source(MANUAL|HEALTH_CONNECT)`
@@ -84,8 +84,8 @@ quietEndMin`
 ### claude_message
 `remoteId (unique), type(NUDGE|ALERT|CORRECTION|SUMMARY|INSIGHT|QUESTION),
 priority(LOW|NORMAL|HIGH), title, bodyMd, cardJson?, deliverAt, expiresAt?, dedupeKey,
-proposedChangeJson?, state(NEW|NOTIFIED|READ|ACCEPTED|DISMISSED|EXPIRED), feedback?(UP|DOWN),
-replyText?`
+proposedChangeJson?, actionsJson, quickRepliesJson, state(NEW|NOTIFIED|READ|ACCEPTED|DISMISSED|EXPIRED),
+feedback?(UP|DOWN), replyText?, notifiedAt?, actedAt?, outcome?(ACTED|IGNORED)` (outcome columns: FR-086)
 
 ### weekly_summary
 `weekStart, statsJson (deterministic), narrative?, generatedAt`
@@ -98,6 +98,13 @@ replyText?`
 - Photos: `files/photos/yyyy/MM/<uuid>.jpg` (≤ 300 KB). Included in L2 folder backups as
   a separate `photos/` directory (optional toggle), excluded from L3; uploaded to L4
   (`photos/`) only when "Share photos with Claude" is on.
+
+## Schema v1 notes (builder, T019)
+- Implemented as Room schema **version 1** (`android/app/schemas/app.kalil.data.KalilDatabase/1.json`).
+- Enums are stored by constant name (TEXT); constants are append-only (`app.kalil.core.model`).
+- `food_item.entryId` has a foreign key to `food_entry` without cascade (soft deletes).
+- `step_day` and `day_status` have a unique index on `logicalDay` (rows are updated in place).
+- `meal_window.daysMask`: bit 0 = Monday … bit 6 = Sunday (127 = every day).
 
 ## Migrations
 - Schema exported (`room.schemaLocation`) and committed. Every version bump adds a
