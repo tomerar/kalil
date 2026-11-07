@@ -165,7 +165,7 @@ migration test under Robolectric).
   Barcode / Text / Manual — `android/app/src/main/kotlin/app/kalil/ui/add/AddFoodScreen.kt`
 - [ ] T038 [P] [US1] Manual entry + edit/delete entry (soft delete, undo snackbar) —
   `android/app/src/main/kotlin/app/kalil/ui/add/ManualEntryScreen.kt`
-- [ ] T039 [US1] Library: save meal as favorite, re-log in ≤ 2 taps, use counts —
+- [x] T039 [US1] Library: save meal as favorite, re-log in ≤ 2 taps, use counts —
   `android/app/src/main/kotlin/app/kalil/food/LibraryRepository.kt`
 - [ ] T040 [P] [US1] Photo capture (system camera `TakePicture`) + compression to ≤ 300 KB,
   1024 px long side, stored under `files/photos/yyyy/MM/` — `android/app/src/main/kotlin/app/kalil/food/PhotoStore.kt`

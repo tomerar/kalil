@@ -1,6 +1,13 @@
 package app.kalil.data.repo
 
 import androidx.room.withTransaction
+import app.kalil.core.habits.MealTiming
+import app.kalil.core.habits.WindowSpec
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.model.AiStatus
+import app.kalil.core.model.FoodSource
+import app.kalil.core.model.ItemOrigin
+import app.kalil.core.model.MealSlot
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.FoodEntryEntity
 import app.kalil.data.entity.FoodItemEntity
@@ -8,6 +15,36 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** An item to log (no ids yet). */
+data class NewItem(
+    val name: String,
+    val grams: Double?,
+    val kcal: Double,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+    val origin: ItemOrigin,
+    val aiConfidence: Double? = null,
+    val libraryFoodId: String? = null,
+) {
+    fun toEntity(entryId: String, now: Long) = FoodItemEntity(
+        DayClock.newId(),
+        now,
+        now,
+        null,
+        entryId,
+        name,
+        grams,
+        kcal,
+        proteinG,
+        carbsG,
+        fatG,
+        origin,
+        aiConfidence,
+        libraryFoodId,
+    )
+}
 
 data class EntryWithItems(val entry: FoodEntryEntity, val items: List<FoodItemEntity>) {
     val kcal: Double get() = items.sumOf { it.kcal }
@@ -32,6 +69,38 @@ class FoodRepository
                 val byEntry = i.groupBy { it.entryId }
                 e.map { EntryWithItems(it, byEntry[it.id].orEmpty()) }
             }
+
+        /**
+         * Logs a new entry now. Slot = the given one, or the current meal window (MealTiming);
+         * outside every window the entry is marked off-schedule (FR-030). Returns the entry id.
+         */
+        suspend fun log(
+            source: FoodSource,
+            items: List<NewItem>,
+            slot: MealSlot? = null,
+            photoPath: String? = null,
+            aiStatus: AiStatus = AiStatus.NONE,
+        ): String {
+            val s = clock.stamp()
+            val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
+                .map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
+            val timing = MealTiming.classify(windows, LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin))
+            val entry = FoodEntryEntity(
+                id = DayClock.newId(),
+                createdAt = s.epochMillis,
+                updatedAt = s.epochMillis,
+                loggedAt = s.epochMillis,
+                tzOffsetMin = s.tzOffsetMin,
+                logicalDay = s.logicalDay,
+                mealSlot = slot ?: timing.slot,
+                source = source,
+                photoPath = photoPath,
+                aiStatus = aiStatus,
+                offSchedule = timing.offSchedule,
+            )
+            save(entry, items.map { it.toEntity(entry.id, s.epochMillis) })
+            return entry.id
+        }
 
         suspend fun get(entryId: String): EntryWithItems? {
             val entry = entries.get(entryId) ?: return null
