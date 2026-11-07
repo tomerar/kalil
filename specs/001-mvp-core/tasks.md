@@ -177,7 +177,7 @@ migration test under Robolectric).
   library hints) — `android/app/src/main/kotlin/app/kalil/ai/`
 - [x] T043 [US1] `AiRateLimiter` (4/min, 60/day) in `:core` with tests —
   `android/core/src/main/kotlin/app/kalil/core/ai/AiRateLimiter.kt`
-- [ ] T044 [US1] Photo/Text analysis flow: PENDING entry → `AnalyzeWorker` (network
+- [x] T044 [US1] Photo/Text analysis flow: PENDING entry → `AnalyzeWorker` (network
   constraint, backoff on 429) → PROPOSED → review screen (items editable, hidden-fat
   question adds items) → CONFIRMED; corrections saved to library —
   `android/app/src/main/kotlin/app/kalil/ui/add/ReviewProposalScreen.kt`,

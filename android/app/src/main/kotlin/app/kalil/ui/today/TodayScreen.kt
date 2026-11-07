@@ -86,7 +86,7 @@ import java.time.format.FormatStyle
 fun TodayRoute(
     onOpenSettings: () -> Unit,
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
-    onOpenEntry: (String) -> Unit = {},
+    onOpenEntry: (EntryUi) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -159,7 +159,7 @@ fun TodayScreen(
     state: TodayUiState,
     onOpenSettings: () -> Unit,
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
-    onOpenEntry: (String) -> Unit = {},
+    onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -322,13 +322,22 @@ private fun Tiles(state: TodayUiState, onAddWater: (Int) -> Unit, onCapture: (Ca
             KalilTheme.data.movement,
             goal = null,
         )
-        MetricTile(Icons.Rounded.FitnessCenter, stringResource(R.string.capture_workout), "—", KalilTheme.data.movement)
+        MetricTile(
+            Icons.Rounded.FitnessCenter,
+            stringResource(R.string.capture_workout),
+            "—",
+            KalilTheme.data.movement,
+        )
         Spacer(Modifier.width(8.dp))
     }
 }
 
 @Composable
-private fun Meal(section: MealSectionUi, onCapture: (CaptureMethod, MealSlot?) -> Unit, onOpenEntry: (String) -> Unit) {
+private fun Meal(
+    section: MealSectionUi,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    onOpenEntry: (EntryUi) -> Unit,
+) {
     val context = LocalContext.current
     val range = if (section.startMin != null &&
         section.endMin != null
@@ -359,7 +368,7 @@ private fun Meal(section: MealSectionUi, onCapture: (CaptureMethod, MealSlot?) -
                 fatG = e.fatG,
                 photo = e.photoPath?.let { rememberAsyncImagePainter(File(context.filesDir, it)) },
                 badge = e.badge,
-                onClick = { onOpenEntry(e.id) },
+                onClick = { onOpenEntry(e) },
             )
         }
     }

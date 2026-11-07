@@ -48,6 +48,8 @@ data class EntryUi(
     val fatG: Int,
     val photoPath: String?,
     val badge: EntryBadge,
+    /** Pending/proposed/failed AI entry → opens the review screen, not the editor. */
+    val needsReview: Boolean = false,
 )
 
 data class MealSectionUi(
@@ -143,7 +145,8 @@ class TodayViewModel
             windows: List<WindowSpec>,
         ): TodayUiState {
             val target = profile?.let { targetFor(it, weightKg, d.day) } ?: 0
-            val eaten = d.entries.sumOf { it.kcal }.toInt()
+            val counted = d.entries.filter { it.counts }
+            val eaten = counted.sumOf { it.kcal }.toInt()
             val bySlot = d.entries.groupBy { it.entry.mealSlot }
             val sections = windows.sortedBy { it.startMin }.map { w ->
                 val entries = bySlot[w.slot].orEmpty()
@@ -169,7 +172,7 @@ class TodayViewModel
                 loading = false,
                 day = d.day,
                 energy = TodayRules.energy(target, eaten),
-                proteinG = d.entries.sumOf { it.proteinG }.toInt(),
+                proteinG = counted.sumOf { it.proteinG }.toInt(),
                 proteinTargetG = profile?.proteinTargetG ?: 0,
                 logRing = if (passed.isEmpty()) 0f else passed.count { it.slot in loggedSlots }.toFloat() / passed.size,
                 waterRing = TodayRules.fraction(d.waterMl.toDouble(), profile?.waterGoalMl ?: 0),
@@ -201,12 +204,13 @@ class TodayViewModel
 
         fun addWater(ml: Int) = viewModelScope.launch { water.add(ml) }
 
-        private fun List<EntryWithItems>.kcal() = sumOf { it.kcal }.toInt()
+        private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.toInt()
 
         private fun List<EntryWithItems>.ui() = sortedBy { it.entry.loggedAt }.map { e ->
             EntryUi(
                 id = e.entry.id,
-                name = e.items.joinToString(" + ") { it.name },
+                name = e.items.joinToString(" + ") { it.name }.ifBlank { e.entry.note.orEmpty() },
+                needsReview = !e.counts,
                 kcal = e.kcal.toInt(),
                 proteinG = e.proteinG.toInt(),
                 carbsG = e.carbsG.toInt(),

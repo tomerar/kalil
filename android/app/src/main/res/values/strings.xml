@@ -232,4 +232,40 @@
     <string name="snack_logged">Logged</string>
     <string name="snack_deleted">Entry deleted</string>
     <string name="weight_dialog_title">Weight today</string>
+
+    <!-- Review (T044) -->
+    <string name="review_title">Check your meal</string>
+    <string name="review_confirm">Confirm · %1$s kcal</string>
+    <string name="review_manual">Enter manually</string>
+    <string name="review_photo_cd">Meal photo</string>
+    <string name="review_waiting">Analyzing…</string>
+    <string name="review_waiting_hint">No connection or AI key? It stays saved and is analyzed later — or enter it manually now.</string>
+    <string name="review_failed">Couldn\'t identify food here. Enter it manually — the photo stays with the entry.</string>
+    <string name="review_hidden_fat">Cooked with oil or butter, or has sauce?</string>
+    <string name="fat_none">None</string>
+    <string name="fat_tsp">1 tsp</string>
+    <string name="fat_tbsp">1 tbsp</string>
+    <string name="fat_two_tbsp">2 tbsp</string>
+    <string name="review_oil_item">Oil (estimate)</string>
+    <string name="review_low_confidence">Not sure about this one — check the amount</string>
+    <string name="review_less">Less</string>
+    <string name="review_more">More</string>
+    <string name="text_hint">What did you eat? e.g. 2 eggs and a slice of bread</string>
+    <string name="text_analyze">Analyze</string>
+
+    <!-- Settings › AI (T046) -->
+    <string name="settings_ai">AI (photo and text analysis)</string>
+    <string name="ai_enabled">Use AI to analyze meals</string>
+    <string name="ai_key_set">Gemini key saved (encrypted on this phone)</string>
+    <string name="ai_key_missing">No Gemini key yet — get a free one in Google AI Studio</string>
+    <string name="ai_key_label">Gemini API key</string>
+    <string name="ai_model_label">Model</string>
+    <string name="ai_test">Test connection</string>
+    <string name="ai_remove_key">Remove key</string>
+    <string name="ai_test_running">Testing…</string>
+    <string name="ai_test_ok">Works — photos will be analyzed</string>
+    <string name="ai_test_bad_key">The key or model was rejected — check them</string>
+    <string name="ai_test_offline">No connection or quota reached — try again later</string>
+    <string name="ai_test_off">AI is turned off</string>
+    <string name="ai_privacy">Meal photos and descriptions are sent to Google Gemini for analysis. The key is never backed up.</string>
 </resources>

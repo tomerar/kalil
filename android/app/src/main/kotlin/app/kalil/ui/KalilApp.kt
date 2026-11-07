@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -18,9 +19,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import app.kalil.core.model.MealSlot
 import app.kalil.ui.add.AddFoodRoute
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.add.ManualEntryRoute
+import app.kalil.ui.add.PhotoCaptureLauncher
+import app.kalil.ui.add.PhotoCaptureViewModel
+import app.kalil.ui.add.ReviewProposalRoute
+import app.kalil.ui.add.TextEntryScreen
+import app.kalil.ui.add.rememberPhotoCapture
 import app.kalil.ui.claude.ClaudeFeedScreen
 import app.kalil.ui.diary.DiaryScreen
 import app.kalil.ui.navigation.AddFoodDest
@@ -31,7 +39,9 @@ import app.kalil.ui.navigation.OnboardingFolderRoute
 import app.kalil.ui.navigation.OnboardingRestoreRoute
 import app.kalil.ui.navigation.OnboardingSetupRoute
 import app.kalil.ui.navigation.ProgressRoute
+import app.kalil.ui.navigation.ReviewDest
 import app.kalil.ui.navigation.SettingsRoute
+import app.kalil.ui.navigation.TextEntryDest
 import app.kalil.ui.navigation.TodayRoute
 import app.kalil.ui.navigation.TopLevelDestination
 import app.kalil.ui.onboarding.BackupFolderRoute
@@ -50,6 +60,10 @@ fun KalilApp(
     val destination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
 
+    val capture: PhotoCaptureViewModel = hiltViewModel()
+    val camera = rememberPhotoCapture(onEntry = { id ->
+        navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) }
+    }, viewModel = capture)
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
@@ -81,16 +95,34 @@ fun KalilApp(
             composable<TodayRoute> {
                 TodayRoute(
                     onOpenSettings = { navController.navigate(SettingsRoute) },
-                    onCapture = { method, slot -> navController.capture(method, slot) },
-                    onOpenEntry = { navController.navigate(ManualEntryDest(entryId = it)) },
+                    onCapture = { method, slot -> navController.capture(method, slot, camera) },
+                    onOpenEntry = { e ->
+                        navController.navigate(if (e.needsReview) ReviewDest(e.id) else ManualEntryDest(entryId = e.id))
+                    },
                 )
             }
             composable<AddFoodDest> {
                 AddFoodRoute(
                     onBack = { navController.popBackStack() },
                     onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
-                    onMethod = { method, slot -> navController.capture(method, slot) },
+                    onMethod = { method, slot -> navController.capture(method, slot, camera) },
                 )
+            }
+            composable<ReviewDest> { entry ->
+                val entryId = entry.toRoute<ReviewDest>().entryId
+                ReviewProposalRoute(
+                    onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                    onBack = { navController.popBackStack(TodayRoute, inclusive = false) },
+                    onManual = { navController.navigate(ManualEntryDest(entryId = entryId)) },
+                )
+            }
+            composable<TextEntryDest> { entry ->
+                val slot = entry.toRoute<TextEntryDest>().slot?.let { s ->
+                    MealSlot.entries.firstOrNull { it.name == s }
+                }
+                TextEntryScreen(slot, onBack = { navController.popBackStack() }) { text, chosen ->
+                    capture.text(text, chosen) { id -> navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) } }
+                }
             }
             composable<ManualEntryDest> {
                 ManualEntryRoute(
@@ -124,10 +156,12 @@ private fun NavHostController.enterMain() = navigate(TodayRoute) {
     popUpTo(graph.id) { inclusive = true }
 }
 
-/** Where each logging method goes. Photo, text and barcode flows join in T040–T045. */
-private fun NavHostController.capture(method: CaptureMethod, slot: app.kalil.core.model.MealSlot?) {
+/** Where each logging method goes (barcode joins in T045). */
+private fun NavHostController.capture(method: CaptureMethod, slot: MealSlot?, camera: PhotoCaptureLauncher) {
     when (method) {
+        CaptureMethod.CAMERA -> camera.launch(slot)
         CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name))
+        CaptureMethod.TEXT -> navigate(TextEntryDest(slot = slot?.name))
         else -> navigate(AddFoodDest(slot = slot?.name))
     }
 }

@@ -47,6 +47,9 @@ data class NewItem(
 }
 
 data class EntryWithItems(val entry: FoodEntryEntity, val items: List<FoodItemEntity>) {
+    /** Only confirmed (or non-AI) entries count toward the day (Constitution II). */
+    val counts: Boolean get() = entry.aiStatus == AiStatus.NONE || entry.aiStatus == AiStatus.CONFIRMED
+
     val kcal: Double get() = items.sumOf { it.kcal }
     val proteinG: Double get() = items.sumOf { it.proteinG }
     val carbsG: Double get() = items.sumOf { it.carbsG }
@@ -101,6 +104,14 @@ class FoodRepository
             save(entry, items.map { it.toEntity(entry.id, s.epochMillis) })
             return entry.id
         }
+
+        fun observe(entryId: String): Flow<EntryWithItems?> =
+            combine(entries.observe(entryId), items.observeForEntry(entryId)) { e, i ->
+                e?.let { EntryWithItems(it, i) }
+            }
+
+        /** Entries still waiting for AI analysis (re-enqueued when a key is added). */
+        suspend fun pending(): List<EntryWithItems> = entries.pending().mapNotNull { get(it.id) }
 
         suspend fun get(entryId: String): EntryWithItems? {
             val entry = entries.get(entryId) ?: return null

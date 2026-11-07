@@ -225,4 +225,38 @@
     <string name="snack_logged">נרשם</string>
     <string name="snack_deleted">הרישום נמחק</string>
     <string name="weight_dialog_title">המשקל היום</string>
+
+    <string name="review_title">בדוק את הארוחה</string>
+    <string name="review_confirm">אשר · %1$s קק״ל</string>
+    <string name="review_manual">הזנה ידנית</string>
+    <string name="review_photo_cd">תמונת הארוחה</string>
+    <string name="review_waiting">מנתח…</string>
+    <string name="review_waiting_hint">אין חיבור או מפתח AI? זה נשמר וינותח מאוחר יותר — או הזן ידנית עכשיו.</string>
+    <string name="review_failed">לא זוהה כאן אוכל. הזן ידנית — התמונה נשארת עם הרישום.</string>
+    <string name="review_hidden_fat">בושל בשמן או חמאה, או שיש רוטב?</string>
+    <string name="fat_none">בלי</string>
+    <string name="fat_tsp">כפית</string>
+    <string name="fat_tbsp">כף</string>
+    <string name="fat_two_tbsp">2 כפות</string>
+    <string name="review_oil_item">שמן (הערכה)</string>
+    <string name="review_low_confidence">לא בטוח בזה — בדוק את הכמות</string>
+    <string name="review_less">פחות</string>
+    <string name="review_more">יותר</string>
+    <string name="text_hint">מה אכלת? למשל 2 ביצים ופרוסת לחם</string>
+    <string name="text_analyze">נתח</string>
+
+    <string name="settings_ai">AI (ניתוח תמונות וטקסט)</string>
+    <string name="ai_enabled">השתמש ב-AI לניתוח ארוחות</string>
+    <string name="ai_key_set">מפתח Gemini נשמר (מוצפן בטלפון)</string>
+    <string name="ai_key_missing">עוד אין מפתח Gemini — קבל מפתח חינמי ב-Google AI Studio</string>
+    <string name="ai_key_label">מפתח API של Gemini</string>
+    <string name="ai_model_label">מודל</string>
+    <string name="ai_test">בדוק חיבור</string>
+    <string name="ai_remove_key">הסר מפתח</string>
+    <string name="ai_test_running">בודק…</string>
+    <string name="ai_test_ok">עובד — התמונות ינותחו</string>
+    <string name="ai_test_bad_key">המפתח או המודל נדחו — כדאי לבדוק</string>
+    <string name="ai_test_offline">אין חיבור או שהמכסה נגמרה — נסה שוב מאוחר יותר</string>
+    <string name="ai_test_off">ה-AI כבוי</string>
+    <string name="ai_privacy">תמונות ותיאורי ארוחות נשלחים ל-Google Gemini לניתוח. המפתח לעולם לא מגובה.</string>
 </resources>

@@ -68,4 +68,10 @@ class ShellScreenshotTest {
             {},
         )
     }
+
+    @Test
+    fun reviewProposal() = captureMatrix("review_proposed") {
+        app.kalil.ui.add.ReviewProposalScreen(app.kalil.ui.add.ReviewSamples.proposed, {
+        }, { _, _ -> }, {}, {}, {}, {}, {})
+    }
 }

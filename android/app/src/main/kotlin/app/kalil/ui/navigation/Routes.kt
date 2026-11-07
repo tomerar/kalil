@@ -35,6 +35,12 @@ import kotlinx.serialization.Serializable
 /** Add Food hub; [slot] = MealSlot name or null for automatic. */
 @Serializable data class AddFoodDest(val slot: String? = null)
 
+/** Review an AI-analysed (or pending) entry. */
+@Serializable data class ReviewDest(val entryId: String)
+
+/** Describe a meal in words. */
+@Serializable data class TextEntryDest(val slot: String? = null)
+
 /** Manual entry (new) or edit ([entryId] set). */
 @Serializable data class ManualEntryDest(val entryId: String? = null, val slot: String? = null)
 

@@ -63,6 +63,9 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query("SELECT * FROM food_entry WHERE id = :id")
     suspend fun get(id: String): FoodEntryEntity?
 
+    @Query("SELECT * FROM food_entry WHERE id = :id")
+    fun observe(id: String): Flow<FoodEntryEntity?>
+
     @Query("SELECT * FROM food_entry WHERE aiStatus = 'PENDING' AND deletedAt IS NULL ORDER BY loggedAt")
     suspend fun pending(): List<FoodEntryEntity>
 
@@ -83,6 +86,9 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
 
     @Query("SELECT * FROM food_item WHERE entryId = :entryId AND deletedAt IS NULL")
     suspend fun forEntry(entryId: String): List<FoodItemEntity>
+
+    @Query("SELECT * FROM food_item WHERE entryId = :entryId AND deletedAt IS NULL")
+    fun observeForEntry(entryId: String): Flow<List<FoodItemEntity>>
 
     @Query("SELECT * FROM food_item")
     suspend fun all(): List<FoodItemEntity>

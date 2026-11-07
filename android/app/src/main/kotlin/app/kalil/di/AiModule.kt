@@ -26,6 +26,10 @@ object AiModule {
 
     @Provides
     @Singleton
+    fun rateLimiter(): app.kalil.core.ai.AiRateLimiter = app.kalil.core.ai.AiRateLimiter()
+
+    @Provides
+    @Singleton
     fun aiProvider(http: OkHttpClient, secrets: SecretStore, settings: SettingsStore): AiProvider =
         GeminiProvider(http, secrets, settings)
 }

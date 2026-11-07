@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.core.food.NutritionValidator
+import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
@@ -72,7 +73,7 @@ class ManualEntryViewModel
                         it.copy(
                             editing = true,
                             slot = e.entry.mealSlot,
-                            items = e.items.map { i ->
+                            items = e.items.ifEmpty { null }?.map { i ->
                                 ItemForm(
                                     i.id,
                                     i.name,
@@ -83,7 +84,7 @@ class ManualEntryViewModel
                                     i.fatG.fmt(),
                                     i.origin,
                                 )
-                            },
+                            } ?: listOf(ItemForm(name = e.entry.note.orEmpty())),
                         )
                     }
                 }
@@ -124,8 +125,10 @@ class ManualEntryViewModel
             } else {
                 val existing = food.get(entryId)!!
                 val now = clock.nowMillis()
+                // Entering values for a pending/failed photo is the owner's confirmation (Constitution II).
+                val status = if (existing.entry.aiStatus == AiStatus.NONE) AiStatus.NONE else AiStatus.CONFIRMED
                 food.save(
-                    existing.entry.copy(mealSlot = s.slot ?: existing.entry.mealSlot),
+                    existing.entry.copy(mealSlot = s.slot ?: existing.entry.mealSlot, aiStatus = status),
                     s.items.zip(items).map { (form, item) ->
                         val entity = item.toEntity(entryId, now)
                         if (form.id != null) entity.copy(id = form.id) else entity
