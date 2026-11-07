@@ -20,7 +20,9 @@ class AnalyzeWorker
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val id = inputData.getString(ENTRY_ID) ?: return Result.failure()
-            return when (analysis.analyze(id)) {
+            // Unexpected errors (IO, database) retry with backoff instead of failing forever.
+            val outcome = runCatching { analysis.analyze(id) }.getOrDefault(AnalyzeOutcome.Retry)
+            return when (outcome) {
                 AnalyzeOutcome.Done, AnalyzeOutcome.Stop -> Result.success()
                 AnalyzeOutcome.Retry -> Result.retry()
             }

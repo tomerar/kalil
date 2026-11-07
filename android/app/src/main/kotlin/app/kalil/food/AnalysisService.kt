@@ -94,8 +94,8 @@ class AnalysisService
         suspend fun retryPending() = food.pending().forEach { enqueue(it.entry.id) }
 
         suspend fun analyze(entryId: String): AnalyzeOutcome {
-            val e = food.get(entryId) ?: return AnalyzeOutcome.Done
-            if (e.entry.aiStatus != AiStatus.PENDING || e.entry.deletedAt != null) return AnalyzeOutcome.Done
+            val e = food.get(entryId)?.takeIf { it.entry.aiStatus == AiStatus.PENDING && it.entry.deletedAt == null }
+                ?: return AnalyzeOutcome.Done
             val s = clock.stamp()
             if (limiter.tryAcquire(
                     s.epochMillis,
@@ -104,9 +104,15 @@ class AnalysisService
             ) {
                 return AnalyzeOutcome.Retry
             }
+            val photo = e.entry.photoPath?.let { photos.file(it) }?.takeIf(File::exists)?.readBytes()
+            val text = e.entry.note.takeIf { e.entry.source == FoodSource.TEXT }
+            if (photo == null && text.isNullOrBlank()) {
+                applyResult(entryId, FoodAnalysis.Invalid("nothing to analyse"))
+                return AnalyzeOutcome.Done
+            }
             val request = FoodRequest(
-                photoJpeg = e.entry.photoPath?.let { photos.file(it) }?.takeIf(File::exists)?.readBytes(),
-                text = e.entry.note.takeIf { e.entry.source == FoodSource.TEXT },
+                photoJpeg = photo,
+                text = text,
                 locale = if (profiles.get()?.language == Language.HE) "he-IL" else "en-US",
                 mealSlot = e.entry.mealSlot,
                 localTime = LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin).let {
@@ -120,31 +126,41 @@ class AnalysisService
                 is AiResult.Retryable -> AnalyzeOutcome.Retry
                 is AiResult.Fatal -> AnalyzeOutcome.Stop
                 is AiResult.Ok -> {
-                    when (val a = r.value) {
-                        is FoodAnalysis.Proposal -> food.save(
-                            e.entry.copy(aiStatus = AiStatus.PROPOSED, note = a.notes.ifBlank { e.entry.note }),
-                            a.items.map {
-                                NewItem(
-                                    it.item.name,
-                                    it.item.grams,
-                                    it.item.kcal,
-                                    it.item.proteinG,
-                                    it.item.carbsG,
-                                    it.item.fatG,
-                                    ItemOrigin.AI,
-                                    it.item.confidence,
-                                    it.matchedLibraryId,
-                                )
-                                    .toEntity(entryId, clock.nowMillis())
-                            },
-                        )
-                        FoodAnalysis.NoFood, is FoodAnalysis.Invalid -> food.save(
-                            e.entry.copy(aiStatus = AiStatus.FAILED),
-                            emptyList(),
-                        )
-                    }
+                    applyResult(entryId, r.value)
                     AnalyzeOutcome.Done
                 }
+            }
+        }
+
+        /**
+         * Writes the AI result only if the entry is STILL pending and not deleted — re-read inside
+         * the transaction, because the owner may have entered it manually or deleted it while
+         * Gemini was thinking (review P4 #1). The owner's own text/note is never replaced.
+         */
+        private suspend fun applyResult(entryId: String, analysis: FoodAnalysis) = food.transaction {
+            val current = food.get(entryId) ?: return@transaction
+            if (current.entry.aiStatus != AiStatus.PENDING || current.entry.deletedAt != null) return@transaction
+            val now = clock.nowMillis()
+            if (analysis is FoodAnalysis.Proposal && analysis.items.isNotEmpty()) {
+                food.save(
+                    current.entry.copy(aiStatus = AiStatus.PROPOSED),
+                    analysis.items.map {
+                        NewItem(
+                            it.item.name,
+                            it.item.grams,
+                            it.item.kcal,
+                            it.item.proteinG,
+                            it.item.carbsG,
+                            it.item.fatG,
+                            ItemOrigin.AI,
+                            it.item.confidence,
+                            it.matchedLibraryId,
+                        ).toEntity(entryId, now)
+                    },
+                )
+            } else {
+                // No food, invalid output, or every item dropped by validation → manual entry.
+                food.save(current.entry.copy(aiStatus = AiStatus.FAILED), emptyList())
             }
         }
 

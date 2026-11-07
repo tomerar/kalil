@@ -13,6 +13,8 @@ complexity:
     constructorThreshold: 10 # Hilt-injected constructors
     ignoreDefaultParameters: true
     ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
   LongMethod:
     ignoreAnnotated: ['Composable']
     excludes: ['**/test/**']

@@ -110,6 +110,9 @@ class FoodRepository
                 e?.let { EntryWithItems(it, i) }
             }
 
+        /** Runs [block] in one database transaction (read-check-write without races). */
+        suspend fun <R> transaction(block: suspend () -> R): R = db.withTransaction { block() }
+
         /** Entries still waiting for AI analysis (re-enqueued when a key is added). */
         suspend fun pending(): List<EntryWithItems> = entries.pending().mapNotNull { get(it.id) }
 

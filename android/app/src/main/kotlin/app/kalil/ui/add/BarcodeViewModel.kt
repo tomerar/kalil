@@ -3,6 +3,7 @@ package app.kalil.ui.add
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.Language
 import app.kalil.core.model.MealSlot
 import app.kalil.data.dao.ProfileDao
@@ -37,6 +38,8 @@ data class BarcodeUiState(
     val servingGrams: Double? = null,
     val grams: String = "100",
     val done: Boolean = false,
+    val invalid: Boolean = false,
+    val saving: Boolean = false,
 )
 
 @HiltViewModel
@@ -70,15 +73,16 @@ class BarcodeViewModel
 
         private suspend fun lookup(code: String) {
             library.byBarcode(code)?.let { f ->
+                val k = LibraryRepository.PER_100 / (f.servingGrams?.takeIf { it > 0 } ?: LibraryRepository.PER_100)
                 _state.update {
                     it.copy(
                         phase = BarcodePhase.FOUND,
                         barcode = code,
                         name = f.name,
-                        kcal100 = f.kcalPerServing.fmt(),
-                        protein100 = f.proteinG.fmt(),
-                        carbs100 = f.carbsG.fmt(),
-                        fat100 = f.fatG.fmt(),
+                        kcal100 = (f.kcalPerServing * k).fmt(),
+                        protein100 = (f.proteinG * k).fmt(),
+                        carbs100 = (f.carbsG * k).fmt(),
+                        fat100 = (f.fatG * k).fmt(),
                     )
                 }
                 return
@@ -105,30 +109,48 @@ class BarcodeViewModel
 
         fun retry() = viewModelScope.launch { _state.value.barcode?.let { lookup(it) } }
 
-        fun edit(block: BarcodeUiState.() -> BarcodeUiState) = _state.update(block)
+        fun edit(block: BarcodeUiState.() -> BarcodeUiState) = _state.update { it.block().copy(invalid = false) }
 
         /** Saves the product (per 100 g, with barcode) to the library and logs the eaten amount. */
         fun log() = viewModelScope.launch {
             val s = _state.value
+            if (s.saving) return@launch
             val code = s.barcode ?: return@launch
-            val kcal = s.kcal100.num() ?: return@launch
-            val grams = s.grams.num()?.takeIf { it > 0 } ?: return@launch
-            if (s.name.isBlank()) return@launch
-            val per100 =
-                LibraryComponent(
-                    s.name.trim(),
-                    LibraryRepository.PER_100,
-                    kcal,
-                    s.protein100.num() ?: 0.0,
-                    s.carbs100.num() ?: 0.0,
-                    s.fat100.num() ?: 0.0,
-                )
-            val food = library.saveProduct(code, s.name.trim(), per100)
-            library.logAmount(food.id, grams, slot)?.let { undo.emit(UndoEvent.Logged(it)) }
+            val v = validated(s) ?: return@launch
+            _state.update { it.copy(saving = true) }
+            val food = library.saveProduct(code, s.name.trim(), v.first)
+            library.logAmount(food.id, v.second, slot)?.let { undo.emit(UndoEvent.Logged(it)) }
             _state.update { it.copy(done = true) }
         }
 
-        private fun String.num() = replace(',', '.').trim().toDoubleOrNull()
+        /** Same sanity bounds as everywhere (NutritionValidator); null = invalid input (review P4 #6). */
+        private fun validated(s: BarcodeUiState): Pair<LibraryComponent, Double>? {
+            val kcal = s.kcal100.num()
+            val macros = listOf(s.protein100, s.carbs100, s.fat100).map { it.num() ?: 0.0 }
+            val grams = s.grams.num()
+            val ok = s.name.isNotBlank() &&
+                kcal != null &&
+                kcal in 0.0..MAX_KCAL_PER_100 &&
+                macros.all { it in 0.0..LibraryRepository.PER_100 } &&
+                grams != null &&
+                grams > 0 &&
+                grams <= NutritionValidator.MAX_GRAMS_PER_ITEM
+            if (!ok) {
+                _state.update { it.copy(invalid = true) }
+                return null
+            }
+            return LibraryComponent(
+                s.name.trim(),
+                LibraryRepository.PER_100,
+                kcal!!,
+                macros[0],
+                macros[1],
+                macros[2],
+            ) to
+                grams!!
+        }
+
+        private fun String.num() = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }
 
         private fun Double.fmt(): String = if (this % 1.0 ==
             0.0
@@ -140,5 +162,8 @@ class BarcodeViewModel
 
         companion object {
             private const val DEFAULT_GRAMS = 100.0
+
+            /** Pure fat is ~900 kcal per 100 g; anything above is a typo. */
+            private const val MAX_KCAL_PER_100 = 900.0
         }
     }

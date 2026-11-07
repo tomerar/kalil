@@ -84,3 +84,9 @@ answers in spec.md › Clarifications and marks the item answered. -->
   passwords as chat files. Done; secrets could not be set (proxy blocks the Actions secrets API,
   HTTP 403) → owner adds them via GitHub Settings. `ops/create-signing-key.sh` remains for a
   re-upload (`REUPLOAD=1`) or a future machine. P0-03 — status: answered
+- [Review P4] Deferred (medium/low): AI hiddenFatLikely/dropped-item flags are not persisted
+  (the oil question is always asked — FR-004 requires asking anyway); no "proposal ready"
+  notification yet (notifications arrive with US3, v0.3.0); entry-level "same as last time"
+  chip and logging a whole multi-item meal from Recents without saving it as a favorite;
+  favorite logging from Today is long-press + 2 taps (from the Add Food hub it is 1 tap).
+  — status: open

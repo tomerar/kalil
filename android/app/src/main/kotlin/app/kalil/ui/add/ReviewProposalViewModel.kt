@@ -36,6 +36,7 @@ data class ReviewUiState(
     val hiddenFat: HiddenFat = HiddenFat.NONE,
     val slot: MealSlot = MealSlot.OTHER,
     val done: Boolean = false,
+    val saving: Boolean = false,
 ) {
     val totalKcal: Int get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).toInt()
 }
@@ -108,6 +109,30 @@ class ReviewProposalViewModel
             )
         }
 
+        /** Replaces an item with the owner's edit; changing only grams scales kcal and macros. */
+        fun update(index: Int, edited: NutritionItem) = _state.update { s ->
+            s.copy(
+                items = s.items.mapIndexed { i, r ->
+                    if (i != index) return@mapIndexed r
+                    val old = r.item
+                    val gramsOnly = edited.grams != old.grams && edited.kcal == old.kcal && edited.grams != null
+                    val item = if (gramsOnly) {
+                        PortionMath.scale(
+                            old,
+                            edited.grams!!,
+                        ).copy(name = edited.name)
+                    } else {
+                        edited
+                    }
+                    r.copy(item = item, lowConfidence = false)
+                },
+            )
+        }
+
+        fun add(item: NutritionItem) = _state.update { s ->
+            s.copy(items = s.items + ReviewItem(item, lowConfidence = false, matchedLibraryId = null))
+        }
+
         fun remove(index: Int) = _state.update { s -> s.copy(items = s.items.filterIndexed { i, _ -> i != index }) }
 
         fun hiddenFat(amount: HiddenFat) = _state.update { it.copy(hiddenFat = amount) }
@@ -116,6 +141,8 @@ class ReviewProposalViewModel
 
         fun confirm(oilName: String) = viewModelScope.launch {
             val s = _state.value
+            if (s.saving || s.done) return@launch // double tap
+            _state.update { it.copy(saving = true) }
             val items = s.items.map { r ->
                 val i = r.item
                 NewItem(

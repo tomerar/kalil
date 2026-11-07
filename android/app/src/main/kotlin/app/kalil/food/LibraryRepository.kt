@@ -178,9 +178,11 @@ class LibraryRepository
          */
         suspend fun learn(item: NewItem) {
             val now = clock.nowMillis()
+            // Never overwrite a packaged product (barcode rows are per 100 g) — review P4 #2.
             val existing = dao.all().firstOrNull {
                 it.deletedAt == null &&
                     !it.isMeal &&
+                    it.barcode == null &&
                     it.name.equals(item.name, ignoreCase = true)
             }
             val row = (

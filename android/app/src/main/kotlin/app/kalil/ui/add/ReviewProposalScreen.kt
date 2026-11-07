@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -25,24 +27,32 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.food.HiddenFat
+import app.kalil.core.food.NutritionItem
+import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
@@ -67,6 +77,8 @@ fun ReviewProposalRoute(
         onBack = onBack,
         onGrams = viewModel::changeGrams,
         onRemove = viewModel::remove,
+        onUpdate = viewModel::update,
+        onAdd = viewModel::add,
         onHiddenFat = viewModel::hiddenFat,
         onSlot = viewModel::slot,
         onManual = onManual,
@@ -86,6 +98,8 @@ fun ReviewProposalScreen(
     onSlot: (MealSlot) -> Unit,
     onManual: () -> Unit,
     onConfirm: () -> Unit,
+    onUpdate: (Int, NutritionItem) -> Unit = { _, _ -> },
+    onAdd: (NutritionItem) -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -106,7 +120,7 @@ fun ReviewProposalScreen(
                     }
                     Button(
                         onClick = onConfirm,
-                        enabled = state.phase == ReviewPhase.PROPOSED && state.items.isNotEmpty(),
+                        enabled = state.phase == ReviewPhase.PROPOSED && state.items.isNotEmpty() && !state.saving,
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) {
                         Text(stringResource(R.string.review_confirm, formatNumber(state.totalKcal)))
@@ -149,7 +163,25 @@ fun ReviewProposalScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 ReviewPhase.PROPOSED -> {
-                    state.items.forEachIndexed { i, r -> ItemRow(r, { g -> onGrams(i, g) }) { onRemove(i) } }
+                    var editing by remember { mutableStateOf<Int?>(null) }
+                    state.items.forEachIndexed {
+                        i,
+                        r,
+                        ->
+                        ItemRow(r, { g -> onGrams(i, g) }, onEdit = { editing = i }) { onRemove(i) }
+                    }
+                    TextButton(onClick = { editing = NEW_ITEM }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        Text(stringResource(R.string.manual_add_item))
+                    }
+                    editing?.let { index ->
+                        ItemEditDialog(
+                            initial = state.items.getOrNull(index)?.item,
+                            onDismiss = { editing = null },
+                        ) { item ->
+                            if (index == NEW_ITEM) onAdd(item) else onUpdate(index, item)
+                            editing = null
+                        }
+                    }
                     Text(
                         stringResource(R.string.review_hidden_fat),
                         style = MaterialTheme.typography.titleMedium,
@@ -180,9 +212,10 @@ fun ReviewProposalScreen(
 }
 
 @Composable
-private fun ItemRow(r: ReviewItem, onGrams: (Double) -> Unit, onRemove: () -> Unit) {
+private fun ItemRow(r: ReviewItem, onGrams: (Double) -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
     val i = r.item
     Surface(
+        onClick = onEdit,
         shape = CardShape,
         color = with(MaterialTheme.colorScheme) { if (r.lowConfidence) tertiaryContainer else surfaceContainerLow },
         modifier = Modifier.padding(horizontal = 16.dp),
@@ -233,6 +266,81 @@ private fun fatLabel(f: HiddenFat) = when (f) {
     HiddenFat.TWO_TABLESPOONS -> R.string.fat_two_tbsp
 }
 
+/** Edit sheet for one item: name, grams, kcal, macros (FR-003/FR-005). */
+@Composable
+private fun ItemEditDialog(initial: NutritionItem?, onDismiss: () -> Unit, onSave: (NutritionItem) -> Unit) {
+    fun Double?.txt() = this?.let {
+        if (it % 1.0 ==
+            0.0
+        ) {
+            it.toLong().toString()
+        } else {
+            "%.1f".format(java.util.Locale.ROOT, it)
+        }
+    }.orEmpty()
+    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    var grams by remember { mutableStateOf(initial?.grams.txt()) }
+    var kcal by remember { mutableStateOf(initial?.kcal.txt()) }
+    var protein by remember { mutableStateOf(initial?.proteinG.txt()) }
+    var carbs by remember { mutableStateOf(initial?.carbsG.txt()) }
+    var fat by remember { mutableStateOf(initial?.fatG.txt()) }
+
+    fun num(t: String) = t.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    val k = num(kcal)
+    val g = grams.takeIf { it.isNotBlank() }?.let(::num)
+    val valid = name.isNotBlank() &&
+        k != null &&
+        k <= NutritionValidator.MAX_KCAL_PER_ITEM &&
+        (grams.isBlank() || (g != null && g <= NutritionValidator.MAX_GRAMS_PER_ITEM))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (initial == null) R.string.manual_add_item else R.string.action_edit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, {
+                    name = it
+                }, label = { Text(stringResource(R.string.manual_name)) }, singleLine = true)
+                listOf(
+                    Triple(R.string.manual_grams, grams) { v: String -> grams = v },
+                    Triple(R.string.manual_kcal, kcal) { v: String -> kcal = v },
+                    Triple(R.string.manual_protein, protein) { v: String -> protein = v },
+                    Triple(R.string.manual_carbs, carbs) { v: String -> carbs = v },
+                    Triple(R.string.manual_fat, fat) { v: String -> fat = v },
+                ).forEach { (label, value, set) ->
+                    OutlinedTextField(
+                        value,
+                        { v -> set(v.filter { it.isDigit() || it == '.' || it == ',' }.take(MAX_NUM_CHARS)) },
+                        label = { Text(stringResource(label), maxLines = 1) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = valid,
+                onClick = {
+                    onSave(
+                        NutritionItem(
+                            name.trim(),
+                            g,
+                            k!!,
+                            num(protein) ?: 0.0,
+                            num(carbs) ?: 0.0,
+                            num(fat) ?: 0.0,
+                            null,
+                        ),
+                    )
+                },
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private const val NEW_ITEM = -1
+private const val MAX_NUM_CHARS = 7
 private const val STEP_UP = 1.1
 private const val STEP_DOWN = 0.9
 private const val MIN_GRAMS = 5.0

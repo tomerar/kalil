@@ -83,4 +83,18 @@ class LibraryRepositoryTest {
         library.saveProduct("7290000066318", "Cottage cheese 5%", per100)
         assertThat(t.db.libraryFoodDao().all().count { it.barcode == "7290000066318" }).isEqualTo(1)
     }
+
+    @Test
+    fun `learning a photo item never overwrites a barcode product with the same name (review P4 #2)`() = runTest {
+        val bamba = library.saveProduct(
+            "729",
+            "Bamba",
+            app.kalil.food.LibraryComponent("Bamba", 100.0, 540.0, 15.0, 50.0, 33.0),
+        )
+        library.learn(NewItem("Bamba", 25.0, 135.0, 4.0, 12.0, 8.0, ItemOrigin.AI))
+        val product = t.db.libraryFoodDao().get(bamba.id)!!
+        assertThat(product.kcalPerServing).isEqualTo(540.0)
+        assertThat(product.servingGrams).isEqualTo(100.0)
+        assertThat(t.db.libraryFoodDao().all().count { it.name == "Bamba" }).isEqualTo(2)
+    }
 }

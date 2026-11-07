@@ -27,12 +27,24 @@ class PhotoCaptureViewModel
     ) : ViewModel() {
         fun target() = photos.newCaptureTarget()
 
+        private var busy = false
+
+        /** A broken/unsupported image must never crash the app (review P4 #8). */
         fun captured(file: File, slot: MealSlot?, onEntry: (String) -> Unit) = viewModelScope.launch {
-            onEntry(analysis.startPhoto(file, slot))
+            runCatching { analysis.startPhoto(file, slot) }
+                .onSuccess(onEntry)
+                .onFailure { android.util.Log.w("KalilPhoto", "Could not keep photo", it) }
         }
 
+        /** Ignores double taps on Analyze (one entry per description). */
         fun text(text: String, slot: MealSlot?, onEntry: (String) -> Unit) = viewModelScope.launch {
-            onEntry(analysis.startText(text, slot))
+            if (busy) return@launch
+            busy = true
+            try {
+                onEntry(analysis.startText(text, slot))
+            } finally {
+                busy = false
+            }
         }
     }
 

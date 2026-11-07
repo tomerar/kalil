@@ -85,7 +85,11 @@ class AiSettingsViewModel
 
         fun removeKey() = viewModelScope.launch { secrets.clear(SecretKey.GEMINI_API_KEY) }
 
-        fun setModel(model: String) = viewModelScope.launch { if (model.isNotBlank()) settings.setGeminiModel(model) }
+        fun setModel(model: String) = viewModelScope.launch {
+            if (model.isBlank()) return@launch
+            settings.setGeminiModel(model)
+            analysis.retryPending() // a wrong model name left photos pending — try again
+        }
 
         fun setEnabled(on: Boolean) = viewModelScope.launch {
             settings.setAiEnabled(on)

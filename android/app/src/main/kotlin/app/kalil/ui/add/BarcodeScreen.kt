@@ -172,6 +172,7 @@ private fun ProductForm(
         }, { Text(stringResource(R.string.barcode_100g)) })
     }
     Field(state.grams, R.string.manual_grams, R.string.unit_g) { v -> onEdit { copy(grams = v) } }
+    if (state.invalid) Text(stringResource(R.string.error_out_of_range), color = MaterialTheme.colorScheme.error)
     Button(onClick = onLog, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(stringResource(R.string.barcode_log))
     }

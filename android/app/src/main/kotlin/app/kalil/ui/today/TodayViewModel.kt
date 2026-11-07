@@ -166,7 +166,8 @@ class TodayViewModel
             } else {
                 listOf(MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui()))
             }
-            val loggedSlots = bySlot.keys
+            // Pending/proposed/failed photos don't make a meal "logged" yet (review P4 #11).
+            val loggedSlots = counted.map { it.entry.mealSlot }.toSet()
             val passed = windows.filter { it.startMin <= d.minute }
             return TodayUiState(
                 loading = false,
@@ -217,7 +218,7 @@ class TodayViewModel
                 fatG = e.fatG.toInt(),
                 photoPath = e.entry.photoPath,
                 badge = when {
-                    e.entry.aiStatus == AiStatus.PENDING || e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.PENDING
+                    e.entry.aiStatus != AiStatus.NONE && e.entry.aiStatus != AiStatus.CONFIRMED -> EntryBadge.PENDING
                     e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI
                     else -> EntryBadge.NONE
                 },

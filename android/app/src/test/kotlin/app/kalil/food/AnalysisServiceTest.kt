@@ -109,4 +109,41 @@ class AnalysisServiceTest {
         service.enqueue(id)
         assertThat(WorkManager.getInstance(context).getWorkInfosForUniqueWork("analyze-$id").get()).hasSize(1)
     }
+
+    private val proposal get() = AiResult.Ok(
+        GeminiProvider.parse(File("src/test/resources/fixtures/gemini/valid.json").readText()),
+    )
+
+    @Test
+    fun `result arriving after the owner entered it manually does not overwrite it (review P4 #1)`() = runTest {
+        val id = service.startText("omelette", null)
+        val manual = food.get(id)!!
+        food.save(
+            manual.entry.copy(aiStatus = AiStatus.CONFIRMED),
+            listOf(NewItem("Omelette", null, 500.0, 30.0, 2.0, 40.0, ItemOrigin.MANUAL).toEntity(id, 0)),
+        )
+        next = proposal
+        service.analyze(id) // Gemini answers late
+        val after = food.get(id)!!
+        assertThat(after.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
+        assertThat(after.items.map { it.name }).containsExactly("Omelette")
+    }
+
+    @Test
+    fun `entry deleted during analysis stays deleted`() = runTest {
+        val id = service.startText("toast", null)
+        food.softDelete(id)
+        next = proposal
+        service.analyze(id)
+        assertThat(food.get(id)!!.entry.deletedAt).isNotNull()
+    }
+
+    @Test
+    fun `proposal whose items were all dropped becomes FAILED (manual entry), never an empty proposal`() = runTest {
+        val id = service.startText("salad", null)
+        next = AiResult.Ok(FoodAnalysis.Proposal(emptyList(), emptyList(), hiddenFatLikely = false, notes = ""))
+        service.analyze(id)
+        assertThat(food.get(id)!!.entry.aiStatus).isEqualTo(AiStatus.FAILED)
+        assertThat(food.get(id)!!.entry.note).isEqualTo("salad") // owner's text kept
+    }
 }
