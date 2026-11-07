@@ -147,7 +147,7 @@ migration test under Robolectric).
 - [x] T033 [US2] Manual Export/Import (share sheet / file picker) + Settings "Backups"
   section with last success time per layer and a red banner on Today when the folder
   layer is broken — `android/app/src/main/kotlin/app/kalil/ui/settings/BackupSettings.kt`
-- [ ] T034 [US2] Fixture `fixtures/backup-v1.json` committed + test that restores it —
+- [x] T034 [US2] Fixture `fixtures/backup-v1.json` committed + test that restores it —
   `android/app/src/test/resources/fixtures/backup-v1.json`
 
 ✅ **Checkpoint US2**: round-trip + fixture tests green; manual test plan written in
