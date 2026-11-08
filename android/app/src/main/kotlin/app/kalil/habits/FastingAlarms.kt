@@ -42,6 +42,8 @@ class FastingAlarms
         private val habits: HabitsRepository,
         private val reminders: ReminderRepository,
         private val clock: DayClock,
+        /** The ongoing notification follows every plan change, boot and phase edge (T223). */
+        private val ongoing: FastingOngoing = FastingOngoing(context, habits, clock),
     ) {
         private val alarms get() = context.getSystemService(AlarmManager::class.java)
 
@@ -77,6 +79,14 @@ class FastingAlarms
                     alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent(r.kind))
                 }
             }
+            ongoing.update()
+        }
+
+        /** Refresh tick or "End fast" from the ongoing notification. */
+        suspend fun onOngoing(action: String?) {
+            if (action == FastingOngoing.ACTION_END) habits.breakFastNow()
+            habits.syncFastLog()
+            ongoing.update()
         }
 
         /** Boot / update / time change: bring the fast log up to date, then re-arm. */
@@ -141,6 +151,7 @@ class FastingReceiver : BroadcastReceiver() {
                     when (intent.action) {
                         FastingAlarms.ACTION -> intent.getStringExtra(FastingAlarms.EXTRA_KIND)
                             ?.let { k -> ReminderKind.entries.firstOrNull { it.name == k } }?.let { alarms.fire(it) }
+                        FastingOngoing.ACTION_REFRESH, FastingOngoing.ACTION_END -> alarms.onOngoing(intent.action)
                         else -> alarms.refresh() // boot, update, time change
                     }
                 }.onFailure { app.kalil.util.KLog.w("KalilFasting", "fasting alarm failed", it) }

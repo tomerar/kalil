@@ -712,4 +712,11 @@
     <string name="cd_open_progress">פתח התקדמות</string>
     <string name="cd_open_water">פתח מים</string>
     <string name="review_analyzing_text">קורא את התיאור שלך…</string>
+    <string name="channel_fasting_live">צום פעיל</string>
+    <string name="live_fasting_title">בצום</string>
+    <string name="live_kitchen_title">המטבח סגור</string>
+    <string name="live_eating_title">חלון האכילה פתוח</string>
+    <string name="live_fasting_text">חלון האכילה נפתח כשהטיימר נגמר.</string>
+    <string name="live_eating_text">החלון נסגר כשהטיימר נגמר.</string>
+    <string name="live_end_fast">סיים צום</string>
 </resources>

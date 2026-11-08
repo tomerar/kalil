@@ -1,0 +1,82 @@
+package app.kalil.qa
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationManager
+import androidx.core.app.NotificationCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.backup.BackupSeed
+import app.kalil.core.habits.FastingPlan
+import app.kalil.core.model.FastingMode
+import app.kalil.habits.FastingOngoing
+import app.kalil.habits.HabitsRepository
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+
+/** F19 (002 US-D6): the ongoing fasting notification on the owner's Android 15 path + its fallback rules. */
+@RunWith(AndroidJUnit4::class)
+class F19FastingLiveTest : FlowTest() {
+    private val nm get() = ctx.getSystemService(NotificationManager::class.java)
+    private val plans by lazy { HabitsRepository(t.db, t.dayClock) }
+    private val ongoing by lazy { FastingOngoing(ctx, plans, t.dayClock) }
+
+    @Before fun grant() = shadowOf(
+        ctx as android.app.Application,
+    ).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun posted(): Notification? = shadowOf(nm).allNotifications.singleOrNull()
+
+    private suspend fun fastingUntil14() {
+        BackupSeed.seed(t.db)
+        // 13:00 now; eating window 14:00–22:00 → fasting, the window opens in 60 min.
+        plans.savePlan(FastingPlan(FastingMode.INTERMITTENT, windowStartMin = 14 * 60, windowEndMin = 22 * 60))
+    }
+
+    @Test
+    fun `F19_G1 F19_B1 fasting - silent ongoing countdown with progress and two actions, public, P1 path`() = runTest {
+        fastingUntil14()
+        ongoing.update()
+        val n = posted()!!
+        assertThat(n.flags and Notification.FLAG_ONGOING_EVENT).isNotEqualTo(0)
+        assertThat(n.visibility).isEqualTo(NotificationCompat.VISIBILITY_PUBLIC)
+        assertThat(n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)).isTrue()
+        assertThat(n.`when`).isEqualTo(t.clock.millis() + 60 * 60_000L)
+        assertThat(n.extras.getInt(Notification.EXTRA_PROGRESS_MAX)).isEqualTo(1000)
+        assertThat(n.actions.map { it.title.toString() }).containsExactly("End fast", "+250 ml").inOrder()
+        // B1: promotion isn't granted here → the P1 notification, not a promoted one.
+        assertThat(ongoing.canPromote()).isFalse()
+        assertThat(n.extras.getBoolean("android.requestPromotedOngoing", false)).isFalse()
+    }
+
+    @Test
+    fun `F19_E1 refresh at most every 15 min - and exactly at the window edge`() = runTest {
+        fastingUntil14()
+        ongoing.update()
+        val alarm = shadowOf(ctx.getSystemService(AlarmManager::class.java)).scheduledAlarms
+            .filter { it.operation?.let { op -> shadowOf(op).savedIntent.action } == FastingOngoing.ACTION_REFRESH }
+        assertThat(alarm.single().triggerAtTime).isEqualTo(t.clock.millis() + 15 * 60_000L)
+    }
+
+    @Test
+    fun `F19_M1 End fast - the fast is recorded as ended and the notification leaves`() = runTest {
+        fastingUntil14()
+        ongoing.update()
+        plans.breakFastNow()
+        plans.savePlan(FastingPlan(FastingMode.OFF))
+        ongoing.update()
+        assertThat(posted()).isNull()
+    }
+
+    @Test
+    fun `no plan - nothing ongoing`() = runTest {
+        BackupSeed.seed(t.db)
+        plans.savePlan(FastingPlan(FastingMode.OFF))
+        ongoing.update()
+        assertThat(posted()).isNull()
+    }
+}

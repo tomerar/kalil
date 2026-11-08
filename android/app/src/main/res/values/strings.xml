@@ -715,4 +715,11 @@
     <string name="cd_open_progress">Open progress</string>
     <string name="cd_open_water">Open water</string>
     <string name="review_analyzing_text">Reading your description…</string>
+    <string name="channel_fasting_live">Fast in progress</string>
+    <string name="live_fasting_title">Fasting</string>
+    <string name="live_kitchen_title">Kitchen closed</string>
+    <string name="live_eating_title">Eating window open</string>
+    <string name="live_fasting_text">Your eating window opens when the timer ends.</string>
+    <string name="live_eating_text">The window closes when the timer ends.</string>
+    <string name="live_end_fast">End fast</string>
 </resources>

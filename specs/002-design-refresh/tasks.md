@@ -89,9 +89,9 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 - [x] T222 🧪 Fasting notification content model + cadence rules (phase edges, ≤ 15 min) in
   `:core` — `core/fasting/FastingNotificationModel.kt`
-- [ ] T223 `FastingNotificationController`: P1 ongoing notification (API ≤ 35) [LiveUpdate];
+- [x] T223 `FastingNotificationController`: P1 ongoing notification (API ≤ 35) [LiveUpdate];
   restores after reboot — `notify/`
-- [ ] T224 API 36+ promoted Live Update (ProgressStyle) with requirement checks + automatic
+- [x] T224 API 36+ promoted Live Update (ProgressStyle) with requirement checks + automatic
   fallback — `notify/FastingLiveUpdate.kt`
 - [ ] T225 Widgets on canonical layouts: Expressive toolbar, Checklist, Text; theme-aware —
   `widget/`
