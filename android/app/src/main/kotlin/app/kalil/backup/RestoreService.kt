@@ -89,6 +89,7 @@ class RestoreService
             val report = backup.serializer().restore(parsed, mode)
             try {
                 parsed.data.settings?.let { settings.applyPortable(it) }
+                parsed.data.appearance?.let { settings.applyAppearance(it) }
                 if (fromFolderUri != null) {
                     settings.setBackupFolder(fromFolderUri)
                     settings.setAdoptedFolder(fromFolderUri)

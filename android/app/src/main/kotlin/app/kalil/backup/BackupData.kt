@@ -54,6 +54,8 @@ data class BackupData(
     val claudeMessages: List<ClaudeMessageEntity> = emptyList(),
     /** Non-secret app preferences (optional; absent in tests and older files). */
     val settings: PortableSettings? = null,
+    /** Settings › Appearance (002, optional; absent in older files → the phone keeps its own). */
+    val appearance: app.kalil.data.settings.AppearanceSettings? = null,
 ) {
     val recordCount: Int
         get() = listOfNotNull(profile, fastingConfig).size + listOf(

@@ -48,11 +48,11 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   scheme (5 themes × light/dark × 3 contrast) — `android/app/src/test/kotlin/app/kalil/ui/theme/ThemeQualityTest.kt`
 - [x] T204 Generate schemes (script P0-10 extended) + `KalilThemeSpec`, `KalilDataColors`
   (v2 strong tones), `KalilShapes` (shape scale) — `android/app/src/main/kotlin/app/kalil/ui/theme/`
-- [ ] T205 [P] `KalilMotion` v2 (spatial/effects/value/tweens/stagger) + `rememberReduceMotion()`
+- [x] T205 [P] `KalilMotion` v2 (spatial/effects/value/tweens/stagger) + `rememberReduceMotion()`
   + animator-scale awareness — `ui/theme/KalilMotion.kt`
-- [ ] T206 🧪 [P] `KalilHaptics` with API fallback table + per-type rate limit; tests with
+- [x] T206 🧪 [P] `KalilHaptics` with API fallback table + per-type rate limit; tests with
   fake view — `ui/haptics/KalilHaptics.kt`
-- [ ] T207 AppearanceSettings in DataStore + backup inclusion (optional `appearance` object)
+- [x] T207 AppearanceSettings in DataStore + backup inclusion (optional `appearance` object)
   + restore tests — `data/`, `backup/` (skill `kalil-migration` for the backup contract)
 - [ ] T208 Settings › Appearance screen [Themes] with circular reveal and outlined switch —
   `ui/settings/AppearanceScreen.kt`

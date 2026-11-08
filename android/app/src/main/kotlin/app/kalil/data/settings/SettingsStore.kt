@@ -27,6 +27,31 @@ data class PortableSettings(
     val healthConnectSteps: Boolean? = null,
 )
 
+/**
+ * Settings › Appearance (002 US-D2): theme KALIL|FOREST|OCEAN|SUNSET|MONO, mode SYSTEM|LIGHT|DARK, contrast
+ * SYSTEM|STANDARD|MEDIUM|HIGH, in-app reduce motion. Stored as names; unknown values fall back to defaults.
+ * Travels in backups as the optional `data.appearance` object (backup-format.md).
+ */
+@kotlinx.serialization.Serializable
+data class AppearanceSettings(
+    val theme: String = "KALIL",
+    val mode: String = "SYSTEM",
+    val contrast: String = "SYSTEM",
+    val reduceMotion: Boolean = false,
+) {
+    fun sanitized() = AppearanceSettings(
+        theme = theme.takeIf { it in THEMES } ?: "KALIL",
+        mode = mode.takeIf { m -> ThemeMode.entries.any { it.name == m } } ?: "SYSTEM",
+        contrast = contrast.takeIf { it in CONTRASTS } ?: "SYSTEM",
+        reduceMotion = reduceMotion,
+    )
+
+    companion object {
+        val THEMES = listOf("KALIL", "FOREST", "OCEAN", "SUNSET", "MONO")
+        val CONTRASTS = listOf("SYSTEM", "STANDARD", "MEDIUM", "HIGH")
+    }
+}
+
 /** Backup layers (plan.md §1). L1 is the database itself. */
 enum class BackupLayer { FOLDER, AUTO_BACKUP, GITHUB }
 
@@ -216,6 +241,38 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setAdoptedFolder(uri: String) = dataStore.edit { it[ADOPTED_FOLDER] = uri }
 
+    suspend fun appearance(): AppearanceSettings {
+        val p = dataStore.data.first()
+        return AppearanceSettings(
+            theme = p[THEME_NAME] ?: "KALIL",
+            mode = p[THEME] ?: "SYSTEM",
+            contrast = p[CONTRAST] ?: "SYSTEM",
+            reduceMotion = p[REDUCE_MOTION] ?: false,
+        ).sanitized()
+    }
+
+    val appearanceFlow = dataStore.data.map { p ->
+        AppearanceSettings(
+            p[THEME_NAME] ?: "KALIL",
+            p[THEME] ?: "SYSTEM",
+            p[CONTRAST] ?: "SYSTEM",
+            p[REDUCE_MOTION] ?: false,
+        )
+            .sanitized()
+    }
+
+    suspend fun setAppearance(a: AppearanceSettings) = applyAppearance(a)
+
+    /** From the owner or a backup; unknown names become the defaults. */
+    suspend fun applyAppearance(a: AppearanceSettings) = a.sanitized().let { s ->
+        dataStore.edit {
+            it[THEME_NAME] = s.theme
+            it[THEME] = s.mode
+            it[CONTRAST] = s.contrast
+            it[REDUCE_MOTION] = s.reduceMotion
+        }
+    }
+
     /** Non-secret preferences that travel inside backups (spec US2: "settings except secrets"). */
     suspend fun portable(): PortableSettings = current().let {
         PortableSettings(
@@ -252,6 +309,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val GEMINI_MODEL = stringPreferencesKey("gemini_model")
         private val THEME = stringPreferencesKey("theme")
         private val TRUE_BLACK = booleanPreferencesKey("true_black")
+        private val THEME_NAME = stringPreferencesKey("theme_name")
+        private val CONTRAST = stringPreferencesKey("contrast")
+        private val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         private val FOLDER_PHOTOS = booleanPreferencesKey("folder_backup_photos")
         private val LAST_BACKUP_ERROR = stringPreferencesKey("last_backup_error")
         private val ADOPTED_FOLDER = stringPreferencesKey("adopted_folder_uri")

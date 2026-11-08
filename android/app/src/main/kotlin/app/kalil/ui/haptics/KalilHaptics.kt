@@ -1,0 +1,73 @@
+package app.kalil.ui.haptics
+
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
+
+/** Kalil's haptic vocabulary (design-system v2 §D, FR-D03). */
+enum class KalilHaptic { CONFIRM, REJECT, SEGMENT_TICK, SEGMENT_FREQUENT_TICK, CLOCK_TICK, LONG_PRESS, GESTURE_END }
+
+/**
+ * Plays [KalilHaptic]s through `View.performHapticFeedback` (it respects the system haptics setting),
+ * with the API fallback table and a per-type rate limit (CONFIRM/REJECT 300 ms; ticks never debounced).
+ */
+class KalilHaptics(
+    private val sdk: Int = Build.VERSION.SDK_INT,
+    private val clock: () -> Long = { System.nanoTime() / NANOS_PER_MILLI },
+    private val perform: (Int) -> Boolean,
+) {
+    private val last = mutableMapOf<KalilHaptic, Long>()
+
+    fun perform(type: KalilHaptic) {
+        val constant = constant(type, sdk) ?: return
+        val limit = RATE_LIMIT[type]
+        val now = clock()
+        if (limit != null) {
+            val previous = last[type]
+            if (previous != null && now - previous < limit) return
+            last[type] = now
+        }
+        perform(constant)
+    }
+
+    companion object {
+        private const val NANOS_PER_MILLI = 1_000_000L
+        private const val CONFIRM_LIMIT_MS = 300L
+        private val RATE_LIMIT = mapOf(KalilHaptic.CONFIRM to CONFIRM_LIMIT_MS, KalilHaptic.REJECT to CONFIRM_LIMIT_MS)
+
+        /** The constant for [type] on [sdk], or null when nothing should play (design-system v2 §D table). */
+        @Suppress("InlinedApi") // the table only returns a constant on an API that has it
+        fun constant(type: KalilHaptic, sdk: Int): Int? = when (type) {
+            KalilHaptic.CONFIRM -> if (sdk >=
+                30
+            ) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.CONTEXT_CLICK
+            }
+            KalilHaptic.REJECT -> if (sdk >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+            KalilHaptic.SEGMENT_TICK ->
+                if (sdk >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK
+            KalilHaptic.SEGMENT_FREQUENT_TICK ->
+                if (sdk >=
+                    34
+                ) {
+                    HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+                } else {
+                    HapticFeedbackConstants.TEXT_HANDLE_MOVE
+                }
+            KalilHaptic.CLOCK_TICK -> HapticFeedbackConstants.CLOCK_TICK
+            KalilHaptic.LONG_PRESS -> HapticFeedbackConstants.LONG_PRESS
+            KalilHaptic.GESTURE_END -> if (sdk >= 30) HapticFeedbackConstants.GESTURE_END else null
+        }
+    }
+}
+
+/** Haptics for this composition's view. */
+@Composable
+fun rememberKalilHaptics(): KalilHaptics {
+    val view = LocalView.current
+    return remember(view) { KalilHaptics { view.performHapticFeedback(it) } }
+}
