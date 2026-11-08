@@ -21,3 +21,12 @@ Precondition: `kalil-checkpoint` passed for the phase.
    (what to tap, what should happen, including an uninstall/reinstall check).
 6. **Do not create or push a `v*` tag.** The owner tags after testing on his phone.
 7. Re-open/continue work on the feature branch for the next release.
+
+## Distribution check (D-43/D-44, added 2026-11-08)
+After the release PR is merged to main (version.properties changed):
+1. Confirm the `beta-build` run is green and the new `beta-<version>.<n>` release is **Latest**
+   with `kalil-beta.apk` attached; confirm `dev-build` published `alpha-<n>`.
+2. README › Download links still resolve; README › Status describes the new version in 2–3
+   lines (not a growing run-on list). Release notes = the CHANGELOG section for this version.
+3. Never touch `android/app/alpha-debug.keystore` or the `.beta` app id.
+4. Report the download link to the owner in the build log.
