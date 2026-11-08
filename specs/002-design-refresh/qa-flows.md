@@ -1,0 +1,61 @@
+# QA Flow Catalog — 002-design-refresh (F14–F19)
+
+Method: [`docs/qa-strategy.md`](../../docs/qa-strategy.md) (six shapes: **G** good · **B** bad ·
+**M** mixed · **E** edge · **I** interruption · **R** recovery). `[A]` automated · `[D]` device.
+F01–F13 from 001 remain the regression baseline for every 002 release.
+
+## F14 Themes, contrast, reduce motion (US-D1, US-D2 · FR-D02–D04, FR-D11)
+- **G1** [A] Each theme × light/dark renders all key screens (screenshot matrix).
+- **G2** [A] Distinctness test: ΔE ≥ 12 among data colors and vs primary in every scheme.
+- **G3** [A] Contrast test: AA for every text role in every scheme × contrast level.
+- **B1** [A] Corrupt/unknown appearance value in DataStore/backup → falls back to Kalil/System.
+- **M1** [A] Change theme while a sheet is open → sheet re-themes, no crash, state kept.
+- **E1** [A] System contrast High + in-app override Standard → override wins; clear override → system.
+- **E2** [A] Animator scale 0 → no animation; in-app reduce motion → 150 ms fades.
+- **I1** [A] Process death during theme reveal → theme applied on restart.
+- **R1** [A] Restore backup → appearance restored.
+
+## F15 Bento Today & layout policy (US-D3 · FR-D05, FR-D13)
+- **G1** [A] Persona states (morning, lunch window, active fast, workout evening, all done)
+  → expected hero, spotlight and slot order (policy unit tests).
+- **G2** [A] Anchors (water tile, FAB, NextActionCard, nav) have identical bounds across all states.
+- **B1** [A] Missing data (no weight yet, no Health Connect) → tiles show empty states, no gaps.
+- **M1** [A] Fast ends while the app is open → layout unchanged until next resume.
+- **E1** [A] Font scale 1.5/2.0 → one column, same order, no truncated numbers.
+- **E2** [A] Occlusion check: no text under FAB/nav in en/he, 100/200% (FR-D13).
+- **I1** [A] Rotation / process death → same layout.
+- **R1** [A] Life mode switched back to Normal → hero and spotlight restored on resume.
+
+## F16 Capture continuity & motion (US-D4, US-D5 · FR-D01–D03, FR-D06)
+- **G1** [A] FAB tap opens camera; long-press/a11y action opens menu with 6 items.
+- **G2** [A] Confirm → exactly one CONFIRM haptic at commit; value spring ends without overshoot.
+- **B1** [A] Analysis fails → Confirm stays disabled, manual path shown, no haptic spam.
+- **M1** [A] Confirm while the target meal slot is off-screen → fade fallback, Today scrolls to entry.
+- **E1** [A] 10 rapid +250 taps → 10 logs, ticks rate-limited per type.
+- **E2** [A] Predictive back mid-gesture cancel → state unchanged.
+- **I1** [A] Process death on Review → entry pending/proposed, never lost (001 F05 I1 still green).
+
+## F17 Life modes (US-D8 · FR-D09)
+- **G1** [A] Each mode applies the FR-D09 table to reminders, targets, streaks, fasting/workouts.
+- **G2** [A] Adaptive TDEE excludes Sick/Travel/Break days (fixture).
+- **B1** [A] Planned end in the past → mode ends at next resume, Normal restored.
+- **M1** [A] Travel + time-zone change → logical day follows device zone, no duplicate day.
+- **E1** [A] Mode starts mid-day → that day counts as mode day; streak paused, not broken.
+- **R1** [A] Backup/restore and data-repo export include the mode; Claude-visible in `profile.json`.
+
+## F18 Weekly Story (US-D8 · FR-D10)
+- **G1** [A] Persona week → 5 deterministic cards; Monday 06:00 availability.
+- **B1** [A] Week with < 3 logged days → rough-week variant, kind copy.
+- **M1** [A] Claude narrative missing → cards complete without it.
+- **E1** [A] RTL: chart and tap zones mirror; numbers isolated.
+- **E2** [A] No auto-advance; TalkBack reads each card fully.
+- **I1** [A] Process death mid-story → resume on same card.
+
+## F19 Lock screen, widgets, notifications (US-D6 · FR-D07, FR-D08)
+- **G1** [A+D] API ≤ 35: ongoing fasting notification with countdown, progress, actions (owner's phone).
+- **G2** [A] API 36 with promotion allowed → ProgressStyle promoted; content identical.
+- **B1** [A] Promotion not allowed / permission missing → P1 fallback automatically.
+- **M1** [A+D] End fast from notification → Today, fast history and Claude export updated.
+- **E1** [A] Update cadence ≤ every 15 min + phase edges (no battery drain).
+- **E2** [A+D] Widgets in each theme; checklist toggles update Today.
+- **I1** [D] Reboot during fast → notification restored with correct remaining time.

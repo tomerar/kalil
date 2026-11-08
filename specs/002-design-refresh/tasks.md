@@ -1,0 +1,127 @@
+# Tasks: Kalil Design Refresh (002) → v0.8.0 … v1.0.0
+
+**Input**: [spec.md](./spec.md), [plan.md](./plan.md), [design-system-v2.md](./design-system-v2.md),
+[qa-flows.md](./qa-flows.md), mockups https://claude.ai/artifact/B85XBbDGqU3ub3ef6En9dw
+**Precondition**: 001 Phase 12 stable gate green (`specs/001-mvp-core/tasks-qa.md`).
+**Format/skills**: same as 001 (`kalil-task`, `kalil-screen`, `kalil-migration`,
+`kalil-checkpoint`, `kalil-qa`, `kalil-release`). 🧪 = test first. Branch `002-design-refresh`.
+Every UI task is checked against the mockup board named in brackets.
+
+---
+
+## Phase 13 — Foundation: tokens, haptics, themes (US-D1, US-D2) → v0.8.0
+
+- [ ] T201 Merge `design-system-v2.md` into `docs/design-system.md` (v2), keep v1 history
+  section; update CLAUDE.md "Required reading" — `docs/design-system.md`
+- [ ] T202 Version check: if material3 1.5.0 is stable now, record decision in
+  `ops/questions.md` and plan T249 earlier; otherwise continue with wrappers — `android/gradle/libs.versions.toml`
+- [ ] T203 🧪 [P] Theme generation tests: distinctness ΔE ≥ 12 and AA contrast for every
+  scheme (5 themes × light/dark × 3 contrast) — `android/app/src/test/kotlin/app/kalil/ui/theme/ThemeQualityTest.kt`
+- [ ] T204 Generate schemes (script P0-10 extended) + `KalilThemeSpec`, `KalilDataColors`
+  (v2 strong tones), `KalilShapes` (shape scale) — `android/app/src/main/kotlin/app/kalil/ui/theme/`
+- [ ] T205 [P] `KalilMotion` v2 (spatial/effects/value/tweens/stagger) + `rememberReduceMotion()`
+  + animator-scale awareness — `ui/theme/KalilMotion.kt`
+- [ ] T206 🧪 [P] `KalilHaptics` with API fallback table + per-type rate limit; tests with
+  fake view — `ui/haptics/KalilHaptics.kt`
+- [ ] T207 AppearanceSettings in DataStore + backup inclusion (optional `appearance` object)
+  + restore tests — `data/`, `backup/` (skill `kalil-migration` for the backup contract)
+- [ ] T208 Settings › Appearance screen [Themes] with circular reveal and outlined switch —
+  `ui/settings/AppearanceScreen.kt`
+- [ ] T209 Apply value spring + CONFIRM-on-commit + `ConfirmMorphButton` to all existing log
+  confirmations [Motion] — `ui/components/`
+- [ ] T210 Screenshot matrix extended to themes × light/dark × en/he × 100/200% + occlusion
+  assertions (FR-D13) — `src/test/.../screenshot/`
+- [ ] T211 QA F14 six shapes; ✅ checkpoint + release v0.8.0
+
+## Phase 14 — Bento Today, capture, continuity (US-D3, US-D4, US-D5) → v0.9.0
+
+- [ ] T212 🧪 [P] `TodayLayoutPolicy` tests (personas: morning, lunch window, active fast,
+  workout evening, all done, life modes, font scale) — `android/core/src/test/kotlin/app/kalil/core/layout/`
+- [ ] T213 [P] Implement `TodayLayoutPolicy` (hero variant, single spotlight, fixed anchors,
+  columns) — `android/core/src/main/kotlin/app/kalil/core/layout/`
+- [ ] T214 `BentoGrid`, `WaterAnchorTile`, `SpotlightTile`, `FastingHero` [Main, TodayFasting,
+  TodayHe] — `ui/components/`
+- [ ] T215 Rebuild Today with header avatar → Settings & Life mode, re-layout on resume only,
+  bottom padding rule, depth-2 sheets per tile — `ui/today/`
+- [ ] T216 `KalilFabMenu` (camera icon; long-press + a11y custom action "More ways to log") —
+  `ui/components/KalilFabMenu.kt`
+- [ ] T217 Review v2 [Review]: `KalilLoadingIndicator`, staggered items, `ConfidenceBadge`
+  (shape + text), `KalilFloatingToolbar` above keyboard, Confirm disabled until done —
+  `ui/add/ReviewProposalScreen.kt`
+- [ ] T218 `SharedTransitionLayout` + container transform FAB→Review, entry→slot with fade
+  fallback; ring→Target, weight→chart, meal→detail, Claude card→detail; predictive back —
+  `ui/navigation/`
+- [ ] T219 Fade-through tab transitions; autoMirror directional icons; sheet scrim blur
+  only when supported — `ui/`
+- [ ] T220 Macrobenchmark + Baseline Profile for Today and Review (jank < 1%) — `android/benchmark/`
+- [ ] T221 QA F15 + F16 six shapes; ✅ checkpoint + release v0.9.0
+
+## Phase 15 — Lock screen, widgets, charts (US-D6, US-D7) → v0.10.0
+
+- [ ] T222 🧪 Fasting notification content model + cadence rules (phase edges, ≤ 15 min) in
+  `:core` — `core/fasting/FastingNotificationModel.kt`
+- [ ] T223 `FastingNotificationController`: P1 ongoing notification (API ≤ 35) [LiveUpdate];
+  restores after reboot — `notify/`
+- [ ] T224 API 36+ promoted Live Update (ProgressStyle) with requirement checks + automatic
+  fallback — `notify/FastingLiveUpdate.kt`
+- [ ] T225 Widgets on canonical layouts: Expressive toolbar, Checklist, Text; theme-aware —
+  `widget/`
+- [ ] T226 Notification polish: channel accents, meal photo large icon on corrections,
+  water progress text — `notify/`
+- [ ] T227 Charts v2: scrub indicator + bubble + `SEGMENT_FREQUENT_TICK`, range chips with
+  animated rescale, trend band + goal + milestones, RTL direction, labels never overlap —
+  `ui/progress/`
+- [ ] T228 QA F19 (+ F14/F15 regressions); ✅ checkpoint + release v0.10.0
+
+## Phase 16 — Life modes, Weekly Story, celebrations, full QA (US-D8) → v1.0.0
+
+- [ ] T229 🧪 `LifeModeRules` tests (FR-D09 table, adaptive TDEE exclusion, streak pause,
+  planned end) — `core/lifemode/`
+- [ ] T230 Implement `LifeModeRules`; integrate with ReminderRules, streaks, AdaptiveTdee,
+  Today hero, exporter (`profile.json`) — `core/`, `app/`
+- [ ] T231 `life_mode` table + migration + backup optional array (skill `kalil-migration`)
+- [ ] T232 Life mode sheet [LifeModes] (radio semantics, neutral colors) + entry points
+  (avatar menu, NextActionCard after 2 unlogged days) — `ui/lifemode/`
+- [ ] T233 🧪 `WeeklyStoryBuilder` tests (Mon–Sun, rough-week variant, deterministic) —
+  `core/story/`
+- [ ] T234 Implement `WeeklyStoryBuilder` + `weekly_story` table/migration + Monday 06:00
+  worker + optional Claude narrative — `core/story/`, `work/`
+- [ ] T235 Story UI [Story]: `StoryPager`, no auto-advance, RTL tap zones, TalkBack —
+  `ui/story/`
+- [ ] T236 Earned celebrations (≤ 1 s particles + success haptic, once per milestone,
+  reduce-motion aware) — `ui/components/Celebration.kt`
+- [ ] T237 Hidden delights (≤ 5, documented in `docs/design-system.md`) — `ui/`
+- [ ] T238 Update `ops/claude-review-prompt.md`: life-mode tone rules, weekly-story narrative
+  format — `ops/`
+- [ ] T239 QA F17 + F18 six shapes
+- [ ] T240 Full regression: F01–F19 all shapes, all themes, en/he, 100/200%; risk register
+  review (add design-related risks); QA report `ops/qa/report-v1.0.0.md`
+- [ ] T241 Owner manual script for 1.0 in `ops/manual-tests.md` (themes, bento states, lock
+  screen on the OnePlus 10T, widgets, life modes, story)
+- [ ] T242 ✅ Kalil 1.0 checkpoint + release v1.0.0 via `kalil-release` (owner tags)
+
+## Deferred / conditional
+- [ ] T249 (conditional) material3 1.5.0 stable → swap wrappers for `MaterialExpressiveTheme`,
+  `FloatingActionButtonMenu`, `HorizontalFloatingToolbar`, `LoadingIndicator`; screenshot
+  diff ≈ 0; separate PR.
+
+## Dependencies
+Phase 13 → 14 → 15 → 16. Within a phase, 🧪 before implementation; [P] = parallel.
+`TodayLayoutPolicy` (T213) needs `LifeModeRules` inputs as an interface first (stub until T230).
+
+## Traceability
+| FR | Tasks |
+|---|---|
+| FR-D01 | T202, T216–T217, T249 |
+| FR-D02 | T205, T209 |
+| FR-D03 | T206, T209, T227 |
+| FR-D04 | T203–T204, T207–T208 |
+| FR-D05 | T212–T215 |
+| FR-D06 | T218–T219 |
+| FR-D07 | T222–T224 |
+| FR-D08 | T225 |
+| FR-D09 | T229–T232 |
+| FR-D10 | T233–T235 |
+| FR-D11 | T208, T210, T217, T232, T235 |
+| FR-D12 | T220 |
+| FR-D13 | T210, T215 |

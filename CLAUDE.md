@@ -7,13 +7,15 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-29 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-37 (don't re-litigate)
 - `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
 - `docs/stack.md` — stack, architecture, conventions, budgets
 - `docs/design-system.md` + `specs/001-mvp-core/ux-flows.md` — all UI/UX
-- `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks
+- `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks, tasks-qa, qa-flows
+- `specs/002-design-refresh/` — design refresh (approved): spec, design-system-v2, plan,
+  qa-flows F14–F19, tasks T201–T242 — starts only after the 001 stable gate
 
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
@@ -86,6 +88,9 @@ Android project lives in `android/`.
 - 2026-11-08: Builder merged v0.2.0 (Claude companion, 64da584) and v0.3.0 (water & reminders,
   daf1d1f) to main — not tagged; v0.4.0 (weight trend & adaptive target) checkpoint passed.
   Progress and owner actions: `ops/build-log.md`.
+
+- 2026-11-08: 002 approved after independent review (D-30…D-37). Builder plan: 001 → Phase 12
+  stable → 002 Phases 13–16 → v1.0.0 via `ops/finish-all-prompt.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
