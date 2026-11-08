@@ -279,41 +279,43 @@ Deferred (logged): L6 disabled switch label not dimmed; L7 `runCatching` around 
 schedulers also catches cancellation (pre-existing, harmless there).
 
 ## 2026-11-08 — Phase 12 T110 builder choices (risk controls)
-- R07 photo retention: risks.md suggests "keep photos 180 days by default". Question → Assumed the
+- **[answered A6, ops/architect-answers-2026-11-08.md]** R07 photo retention: risks.md suggests "keep photos 180 days by default". Question → Assumed the
   conservative default **Keep forever** (deleting the owner's photos is data loss); the owner can pick
   1 year or 180 days in Settings › Backups. Photos are removed only after a folder backup that mirrors
   photos succeeded (the folder copy stays). Meals and numbers are never removed. Storage meter turns
   red at 1 GB.
-- R05 integrity: automatic backups pause when a table that had ≥ 10 rows is empty or the total of the
+- **[answered A7, ops/architect-answers-2026-11-08.md]** R05 integrity: automatic backups pause when a table that had ≥ 10 rows is empty or the total of the
   key tables (meals, weights, water, favorites, workouts) fell below half of the last backup; the owner's
   "Back up now" counts as confirmation.
 - R03 AI health counts are kept on the phone only (no-backup storage), 7 days.
-- BUG-005 / data-model.md "tombstones purged after 30 days": Question → Assumed keep tombstones (no
+- **[answered A5, ops/architect-answers-2026-11-08.md]** BUG-005 / data-model.md "tombstones purged after 30 days": Question → Assumed keep tombstones (no
   purge). A purged tombstone lets an older backup (merge) resurrect a deleted meal; storage cost is tiny.
   Architect: confirm or amend data-model.md.
-- QA F01 G1 lists "day setup" and "coach-marks" (ux-flows §9 steps 5 and 7); neither exists in the
+- **[answered A8, ops/architect-answers-2026-11-08.md]** QA F01 G1 lists "day setup" and "coach-marks" (ux-flows §9 steps 5 and 7); neither exists in the
   app and no task in tasks.md covers them (meal times are set in Settings, defaults are seeded).
   Question → Assumed out of scope for 001 (the test covers the existing path); propose for 002's
   onboarding redesign. Architect/owner: confirm.
-- QA F02 M1 "safety copy listed": no screen lists the restore safety copies (they're files in
+- **[answered A9, ops/architect-answers-2026-11-08.md]** QA F02 M1 "safety copy listed": no screen lists the restore safety copies (they're files in
   `restore-safety/`). Assumed acceptable for 001 (the copy exists and restores); listed for 002.
 
 ## 2026-11-08 — Phase 12 charters (T112) — choices and open S4s
-- **Stale Claude corrections** are detected by time: the meal changed after the message was imported.
+- **[answered A3, ops/architect-answers-2026-11-08.md]** **Stale Claude corrections** are detected by time: the meal changed after the message was imported.
   A change between Claude's review (:00) and the import (:05) is not caught; a future outbox field
   "basedOnUpdatedAt" would close it (contract change → architect).
 - **Edit form conflict** uses a content fingerprint, not timestamps (two writes in the same ms are caught).
 - **Daily self-checks** now run at ≈ 10:00 and skip quiet hours; a reminder is not lost, it comes next day.
-- **Architect question:** the weekly summary job runs Sunday 23:00 — inside default quiet hours. It is
+- **[answered A1, ops/architect-answers-2026-11-08.md]** **Architect question:** the weekly summary job runs Sunday 23:00 — inside default quiet hours. It is
   posted silently today. Keep 23:00 or move it to Monday 08:00?
-- **S4 (open, logged for 1.0):** PortableSettings does not carry the Claude hourly limit or the Health
+- **[answered A11, ops/architect-answers-2026-11-08.md]** **S4 (open, logged for 1.0):** PortableSettings does not carry the Claude hourly limit or the Health
   Connect steps switch; ENTRY_GONE messages stay open in the feed; dismissing one notification of a
   bundle leaves the summary; outcome may be overwritten when the notifier and an owner tap race (guarded
   by ClaudeMessageLock — no repro).
-- **Phase 12 review (independent reviewer) — fixed:** stale window now covers Claude's review lag
+- **[answered A10, ops/architect-answers-2026-11-08.md]** **Phase 12 review (independent reviewer) — fixed:** stale window now covers Claude's review lag
   (90 min, ignoring the first 10 min after logging = AI analysis); deleted meal → ENTRY_GONE, not STALE;
   conflict banner announced (live region) and scrolled into view; quiet hours only hold notifications
   (weekly bookkeeping still runs); restore re-arms alarms even if a later step fails; each re-arm runs
   on its own. **Logged (S4):** on a conflict the owner's typed changes are replaced by the latest meal
   (he re-types; nothing saved is lost); the form's version check is not in the same transaction as the
   save (a sub-second window).
+- **[answered A2, A4, ops/architect-answers-2026-11-08.md]** Daily Claude summary moves to 22:00 (before
+  quiet hours); R17 platform check = monthly maintenance session (`ops/monthly-maintenance-prompt.md`).
