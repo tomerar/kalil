@@ -212,7 +212,9 @@ internal fun TimeButton(label: Int, minute: Int, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TimeDialog(minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
-    val state = rememberTimePickerState(initialHour = minute / HOUR, initialMinute = minute % HOUR, is24Hour = true)
+    // A stored value outside 0..1439 (old backup / synced JSON) must not crash the picker (1.0.1).
+    val safe = Math.floorMod(minute, HOUR * HOURS_PER_DAY)
+    val state = rememberTimePickerState(initialHour = safe / HOUR, initialMinute = safe % HOUR, is24Hour = true)
     AlertDialog(
         onDismissRequest = onDismiss,
         text = { TimePicker(state) },
@@ -235,6 +237,7 @@ private fun label(type: ReminderType) = when (type) {
 internal fun hhmm(minute: Int) = "%02d:%02d".format(minute / HOUR, minute % HOUR)
 
 private const val HOUR = 60
+private const val HOURS_PER_DAY = 24
 private const val STEP = 15
 private const val MIN_INTERVAL = 30
 private const val MAX_INTERVAL = 240
