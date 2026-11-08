@@ -680,4 +680,21 @@
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_mode">Light or dark</string>
+    <string name="appearance_system">Follow the phone</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_contrast">Contrast</string>
+    <string name="appearance_contrast_standard">Standard</string>
+    <string name="appearance_contrast_medium">Medium</string>
+    <string name="appearance_contrast_high">High</string>
+    <string name="appearance_reduce_motion">Reduce motion</string>
+    <string name="appearance_true_black">True black in dark mode</string>
+    <string name="theme_kalil">Kalil</string>
+    <string name="theme_forest">Forest</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_sunset">Sunset</string>
+    <string name="theme_mono">Mono</string>
 </resources>

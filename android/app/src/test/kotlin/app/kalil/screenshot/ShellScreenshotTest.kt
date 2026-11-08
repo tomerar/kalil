@@ -32,6 +32,19 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun appearanceSettings() = captureMatrix("settings_appearance") {
+        app.kalil.ui.settings.AppearanceContent(
+            app.kalil.ui.settings.AppearanceUiState(app.kalil.data.settings.AppearanceSettings(theme = "OCEAN")),
+            dark = false,
+            onTheme = { _, _ -> },
+            onMode = {},
+            onContrast = {},
+            onReduceMotion = {},
+            onTrueBlack = {},
+        )
+    }
+
+    @Test
     fun backupSettings() = captureMatrix("settings_backups") {
         BackupSettingsContent(
             BackupSettingsUiState(

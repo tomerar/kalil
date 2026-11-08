@@ -30,3 +30,27 @@ data class KalilThemeSpec(
 
     fun dataColors(): KalilDataColors = if (dark) KalilDataColorsDark else KalilDataColorsLight
 }
+
+/**
+ * The contrast to use: the in-app override, or the phone's contrast setting (API 34+:
+ * UiModeManager.contrast −1…1 → standard / medium ≥ 0.33 / high ≥ 0.66).
+ */
+fun resolveContrast(setting: String, context: android.content.Context): KalilContrast =
+    KalilContrast.entries.firstOrNull { it.name == setting } ?: systemContrast(context)
+
+private fun systemContrast(context: android.content.Context): KalilContrast {
+    if (android.os.Build.VERSION.SDK_INT <
+        android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    ) {
+        return KalilContrast.STANDARD
+    }
+    val c = context.getSystemService(android.app.UiModeManager::class.java)?.contrast ?: 0f
+    return when {
+        c >= HIGH_FROM -> KalilContrast.HIGH
+        c >= MEDIUM_FROM -> KalilContrast.MEDIUM
+        else -> KalilContrast.STANDARD
+    }
+}
+
+private const val MEDIUM_FROM = 0.33f
+private const val HIGH_FROM = 0.66f

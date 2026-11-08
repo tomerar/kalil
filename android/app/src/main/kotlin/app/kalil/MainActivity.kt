@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
@@ -74,20 +75,42 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handle(intent)
         setContent {
-            KalilTheme {
-                // Local DataStore read (no network) — decides restore-first onboarding vs Today.
-                val onboardingDone by produceState<Boolean?>(null) {
-                    value =
-                        settings.current().onboardingDone &&
-                        folderAccessOk()
-                }
-                when (val done = onboardingDone) {
-                    null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    else -> KalilApp(
-                        startInOnboarding = !done,
-                        openFeedRequest = openFeed.intValue,
-                        snapRequest = snap.value,
-                    )
+            val appearance by settings.appearanceFlow.collectAsState(initial = null)
+            val trueBlack by produceState(false) { settings.settings.collect { value = it.trueBlack } }
+            val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+            val a = appearance ?: app.kalil.data.settings.AppearanceSettings()
+            val reveal = androidx.compose.runtime.remember { app.kalil.ui.theme.ThemeRevealState() }
+            KalilTheme(
+                darkTheme = when (a.mode) {
+                    "LIGHT" -> false
+                    "DARK" -> true
+                    else -> systemDark
+                },
+                trueBlack = trueBlack,
+                theme = app.kalil.ui.theme.KalilThemeName.valueOf(a.theme),
+                contrast = app.kalil.ui.theme.resolveContrast(a.contrast, this),
+            ) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    app.kalil.ui.theme.LocalReduceMotion provides a.reduceMotion,
+                    app.kalil.ui.theme.LocalThemeReveal provides reveal,
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        // Local DataStore read (no network) — decides restore-first onboarding vs Today.
+                        val onboardingDone by produceState<Boolean?>(null) {
+                            value =
+                                settings.current().onboardingDone &&
+                                folderAccessOk()
+                        }
+                        when (val done = onboardingDone) {
+                            null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                            else -> KalilApp(
+                                startInOnboarding = !done,
+                                openFeedRequest = openFeed.intValue,
+                                snapRequest = snap.value,
+                            )
+                        }
+                        app.kalil.ui.theme.ThemeRevealOverlay(reveal)
+                    }
                 }
             }
         }

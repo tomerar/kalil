@@ -677,4 +677,21 @@
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
+    <string name="settings_appearance">מראה</string>
+    <string name="appearance_theme">ערכת נושא</string>
+    <string name="appearance_mode">בהיר או כהה</string>
+    <string name="appearance_system">לפי הטלפון</string>
+    <string name="appearance_light">בהיר</string>
+    <string name="appearance_dark">כהה</string>
+    <string name="appearance_contrast">ניגודיות</string>
+    <string name="appearance_contrast_standard">רגילה</string>
+    <string name="appearance_contrast_medium">בינונית</string>
+    <string name="appearance_contrast_high">גבוהה</string>
+    <string name="appearance_reduce_motion">פחות תנועה</string>
+    <string name="appearance_true_black">שחור מלא במצב כהה</string>
+    <string name="theme_kalil">קליל</string>
+    <string name="theme_forest">יער</string>
+    <string name="theme_ocean">אוקיינוס</string>
+    <string name="theme_sunset">שקיעה</string>
+    <string name="theme_mono">מונו</string>
 </resources>
