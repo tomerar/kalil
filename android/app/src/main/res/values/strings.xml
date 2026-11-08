@@ -642,4 +642,6 @@
     <string name="manual_macro_mismatch">Calories and protein/carbs/fat don\'t quite match — worth a quick check. You can still save.</string>
     <string name="keys_prompt">Restored. Your Gemini key and GitHub token are never in backups — add them again in Settings.</string>
     <string name="keys_prompt_action">Add keys</string>
+    <string name="check_drill_title">Monthly restore drill</string>
+    <string name="check_drill_text">10 minutes this month: restore your backup on a spare profile or phone (ops/manual-tests.md › Always — data safety). It proves your data is really safe.</string>
 </resources>

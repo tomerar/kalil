@@ -45,6 +45,10 @@ class SelfChecks
                     settings.setTokenReminderSent(left)
                 }
             }
+            // R19: a monthly restore drill keeps the backups honest (a backup you never restored is a hope).
+            if (today.dayOfMonth == 1 && s.onboardingDone) {
+                post(DRILL_ID, R.string.check_drill_title, context.getString(R.string.check_drill_text))
+            }
             if (today.dayOfWeek == DayOfWeek.SUNDAY) {
                 val (fired, missed) = ReminderLog.week(context)
                 if (DailyChecks.reliabilityAlert(fired, missed)) {
@@ -94,6 +98,7 @@ class SelfChecks
             const val CHANNEL = "checks"
             private const val TOKEN_ID = 7950
             private const val RELIABILITY_ID = 7951
+            private const val DRILL_ID = 7952
         }
     }
 

@@ -639,4 +639,6 @@
     <string name="manual_macro_mismatch">הקלוריות והחלבון/פחמימות/שומן לא ממש מתאימים — כדאי לבדוק. אפשר לשמור בכל מקרה.</string>
     <string name="keys_prompt">השחזור הושלם. מפתח Gemini והטוקן של GitHub אף פעם לא נשמרים בגיבוי — הוסף אותם שוב בהגדרות.</string>
     <string name="keys_prompt_action">הוסף מפתחות</string>
+    <string name="check_drill_title">תרגיל שחזור חודשי</string>
+    <string name="check_drill_text">10 דקות החודש: שחזר את הגיבוי בפרופיל או בטלפון נוסף (ops/manual-tests.md › Always — data safety). כך יודעים שהנתונים באמת בטוחים.</string>
 </resources>
