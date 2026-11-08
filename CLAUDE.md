@@ -8,7 +8,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
 - `docs/decisions.md` — settled decisions D-01…D-29 (don't re-litigate)
-- `docs/roadmap.md` — stages and gates (001 → QA stable → live use → 002 → 1.0)
+- `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
 - `docs/stack.md` — stack, architecture, conventions, budgets

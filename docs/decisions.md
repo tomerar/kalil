@@ -33,5 +33,5 @@ one looks wrong, write it in `ops/questions.md` and follow it anyway.
 | D-25 | Build/CI on JDK 21 runtime, bytecode JVM 17; UI/migration tests under Robolectric | Robolectric SDK 35+ needs JDK 21; no emulator in CI | `docs/stack.md` |
 | D-26 | **Full QA by flow** in six shapes (good, bad, mixed, edge, interruption, recovery) + i18n/a11y/theme/perf passes; Phase 12 before "stable" | Owner asked for complete, professional QA | `docs/qa-strategy.md`, `qa-flows.md`, `tasks-qa.md`, skill `kalil-qa` |
 | D-27 | **Prevention first**: risk register R01–R19 with prevention + detection + test, reviewed every release | Owner: "prevention is better than cure" | `docs/risks.md` |
-| D-28 | Roadmap gates: 001 → Phase 12 QA (stable) → 2–4 weeks live use → 002 design refresh → Kalil 1.0 | Stability before new design work | `docs/roadmap.md` |
+| D-28 | Roadmap gates: 001 → Phase 12 QA (stable) → **002 design refresh immediately** (prep in parallel) → Kalil 1.0 → live use | Owner: don't live with a half-nice product; stability gate still required before 002 | `docs/roadmap.md` |
 | D-29 | 002 decisions: wait for material3 1.5 **stable**; **no companion**; themes = Kalil + Forest/Ocean/Sunset/Mono; top priorities bento Today, motion/haptics/transitions, fasting Live Update, Weekly Story + Life modes | Owner answers 2026-11-08 | `specs/002-design-refresh/spec.md` |

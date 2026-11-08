@@ -18,7 +18,7 @@ working continuously without stopping to ask me anything.
    → **Phase 12 Full QA & hardening** (`specs/001-mvp-core/tasks-qa.md`, T102–T115,
    skill kalil-qa: every flow in qa-flows.md in six shapes — good, bad, mixed, edge,
    interruption, recovery — plus the preventive controls in docs/risks.md).
-   Do NOT start specs/002-design-refresh — it begins only after the owner signs off.
+   Do NOT start specs/002-design-refresh — it begins right after the Phase 12 stable gate, once the architect has published its plan.md + tasks.md and the owner approved the mockups.
 4. Same method every task: kalil-task (test-first in :core), kalil-screen for UI,
    kalil-migration for any schema/backup change (schema v1 is SHIPPED now — every change
    needs a Migration + test), kalil-checkpoint at every ✅ (incl. independent reviewer
