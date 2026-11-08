@@ -1,0 +1,249 @@
+package app.kalil.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.kalil.R
+import app.kalil.core.model.ReminderType
+import app.kalil.core.reminders.QuietHours
+import app.kalil.core.reminders.ReminderRules
+import app.kalil.core.reminders.ReminderSchedule
+import app.kalil.notify.ReminderRepository
+import app.kalil.notify.ReminderScheduler
+import app.kalil.notify.ReminderSetting
+import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.ltr
+import app.kalil.ui.theme.KalilTheme
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** Settings › Reminders (T064, FR-020…FR-022): per type on/off, schedule, shared quiet hours. */
+@HiltViewModel
+class ReminderSettingsViewModel
+    @Inject
+    constructor(
+        private val repo: ReminderRepository,
+        private val scheduler: ReminderScheduler,
+        private val claude: app.kalil.notify.ClaudeNotifier,
+    ) : ViewModel() {
+        private val _state = MutableStateFlow<List<ReminderSetting>>(emptyList())
+        val state: StateFlow<List<ReminderSetting>> = _state.asStateFlow()
+
+        init {
+            viewModelScope.launch { _state.value = repo.all() }
+        }
+
+        fun update(setting: ReminderSetting) = viewModelScope.launch {
+            repo.save(setting)
+            reload()
+        }
+
+        fun setQuiet(quiet: QuietHours) = viewModelScope.launch {
+            repo.saveQuietHours(quiet)
+            reload()
+            claude.deliver() // Claude's next alarm follows the new quiet hours at once
+        }
+
+        private suspend fun reload() {
+            _state.value = repo.all()
+            scheduler.rescheduleAll() // changes take effect at once
+        }
+    }
+
+@Composable
+fun ReminderSettingsSection(viewModel: ReminderSettingsViewModel = hiltViewModel()) {
+    val settings by viewModel.state.collectAsStateWithLifecycle()
+    ReminderSettingsContent(settings, viewModel::update, viewModel::setQuiet)
+    // Reminder reliability (T065): permission, battery, reminders the OS killed.
+    androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        app.kalil.ui.onboarding.ReminderAccessCard(
+            app.kalil.ui.onboarding.rememberReminderAccess(),
+            app.kalil.ui.onboarding.rememberReminderFixes(),
+        )
+    }
+}
+
+@Composable
+fun ReminderSettingsContent(
+    settings: List<ReminderSetting>,
+    onUpdate: (ReminderSetting) -> Unit,
+    onQuiet: (QuietHours) -> Unit,
+) {
+    var picking by remember { mutableStateOf<TimeTarget?>(null) }
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.settings_reminders),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+        )
+        settings.forEach { s ->
+            ToggleRow(stringResource(label(s.type)), s.enabled) { onUpdate(s.copy(enabled = it)) }
+            if (!s.enabled) return@forEach
+            when (val sch = s.schedule) {
+                is ReminderSchedule.Interval -> {
+                    Stepper(
+                        stringResource(R.string.reminder_every, sch.everyMin),
+                        canDown = sch.everyMin > MIN_INTERVAL,
+                        canUp = sch.everyMin < MAX_INTERVAL,
+                        onDown = { onUpdate(s.copy(schedule = sch.copy(everyMin = sch.everyMin - STEP))) },
+                        onUp = { onUpdate(s.copy(schedule = sch.copy(everyMin = sch.everyMin + STEP))) },
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TimeButton(R.string.reminder_from, sch.startMin) {
+                            picking =
+                                TimeTarget(sch.startMin) { m -> onUpdate(s.copy(schedule = sch.copy(startMin = m))) }
+                        }
+                        TimeButton(R.string.reminder_until, sch.endMin) {
+                            picking =
+                                TimeTarget(sch.endMin) { m -> onUpdate(s.copy(schedule = sch.copy(endMin = m))) }
+                        }
+                    }
+                }
+                is ReminderSchedule.Daily -> TimeButton(R.string.reminder_at, sch.atMin) {
+                    picking = TimeTarget(sch.atMin) { m -> onUpdate(s.copy(schedule = ReminderSchedule.Daily(m))) }
+                }
+                else -> Text(
+                    stringResource(R.string.reminder_meal_rule),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // Never cancel silently (review M6): say why this reminder can't show.
+            if (s.schedule != null && ReminderRules.inQuiet(s.schedule, s.quiet)) {
+                Text(
+                    stringResource(R.string.reminder_in_quiet),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        val quiet = settings.firstOrNull()?.quiet ?: ReminderRepository.DEFAULT_QUIET
+        Text(
+            stringResource(R.string.reminder_quiet),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TimeButton(R.string.reminder_from, quiet.startMin) {
+                picking =
+                    TimeTarget(quiet.startMin) { onQuiet(quiet.copy(startMin = it)) }
+            }
+            TimeButton(R.string.reminder_until, quiet.endMin) {
+                picking =
+                    TimeTarget(quiet.endMin) { onQuiet(quiet.copy(endMin = it)) }
+            }
+        }
+        Text(
+            stringResource(R.string.reminder_quiet_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    picking?.let { target ->
+        TimeDialog(target.minute, onDismiss = { picking = null }) {
+            target.onPick(it)
+            picking = null
+        }
+    }
+}
+
+private class TimeTarget(val minute: Int, val onPick: (Int) -> Unit)
+
+@Composable
+private fun ToggleRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun Stepper(text: String, canDown: Boolean, canUp: Boolean, onDown: () -> Unit, onUp: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        IconButton(onClick = onDown, enabled = canDown) {
+            Icon(Icons.Rounded.Remove, stringResource(R.string.reminder_shorter_interval))
+        }
+        IconButton(onClick = onUp, enabled = canUp) {
+            Icon(Icons.Rounded.Add, stringResource(R.string.reminder_longer_interval))
+        }
+    }
+}
+
+@Composable
+private fun TimeButton(label: Int, minute: Int, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(label, ltr(hhmm(minute))))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeDialog(minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val state = rememberTimePickerState(initialHour = minute / HOUR, initialMinute = minute % HOUR, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { TimePicker(state) },
+        confirmButton = {
+            TextButton(onClick = {
+                onPick(state.hour * HOUR + state.minute)
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private fun label(type: ReminderType) = when (type) {
+    ReminderType.WATER -> R.string.reminder_type_water
+    ReminderType.MEAL -> R.string.reminder_type_meal
+    ReminderType.WEIGH_IN -> R.string.reminder_type_weigh
+    ReminderType.WORKOUT, ReminderType.WALK -> R.string.reminder_type_water
+}
+
+private fun hhmm(minute: Int) = "%02d:%02d".format(minute / HOUR, minute % HOUR)
+
+private const val HOUR = 60
+private const val STEP = 15
+private const val MIN_INTERVAL = 30
+private const val MAX_INTERVAL = 240
+
+@KalilPreviews
+@Composable
+private fun ReminderSettingsPreview() = KalilTheme {
+    ReminderSettingsContent(ReminderRepository.TYPES.map { ReminderRepository.default(it) }, {}, {})
+}

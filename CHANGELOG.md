@@ -5,6 +5,26 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-11-08 (in testing)
+Water & basic-habit reminders (US3).
+### Added
+- Reminder rules in `:core` (test-first): water every 90 min 08:00–21:00 unless the goal is
+  met, a meal reminder 45 min after a window with nothing logged, morning weigh-in only if not
+  weighed, quiet hours 22:30–07:00, snooze (T060–T061).
+- Water sheet on Today: +250 / +500 / custom, today's log with remove, undo (T062).
+- Reminder notifications with direct actions: +250/+500 ml, 📷 Snap, inline weigh-in, Later;
+  exact alarms with fallback, re-armed after reboot and updates (T063).
+- Settings › Reminders: per type on/off, interval, times, one quiet-hours setting (also used
+  for Claude's messages) and a reminder-reliability check (T064–T065).
+- Onboarding "reminders that arrive" step: notifications permission, battery optimization,
+  OnePlus guidance (T065–T066).
+- Home-screen widgets (4×2 calories + water + snap, 2×1 water) and a "+250 ml" quick-settings
+  tile (T100–T101).
+### Fixed
+- Two reactions to the same Claude message at once (e.g. a reply and 👍) no longer overwrite
+  each other.
+- עברית: תזכורות למים, לארוחות ולשקילה עם פעולות ישירות מההתראה, ווידג׳טים למסך הבית.
+
 ## [0.2.0] — 2026-11-08 (in testing)
 Claude companion (US8).
 ### Added

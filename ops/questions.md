@@ -138,3 +138,22 @@ L6 feed shows messages as they become due; L7 notification Accept needs an unloc
 Deferred (logged): L4 photos of deleted meals stay in the private repo (deleting a path that may
 not exist risks a failing tree commit — revisit with a tree listing); L5 target falls back to the
 calorie floor when no weight exists (onboarding always records a weight, so only theoretical).
+- T063–T066 (US3): meal reminders fire 45 min after a meal window ENDS (tasks.md wording),
+  only if that meal has nothing logged. Defaults: water every 90 min 08:00–21:00, weigh-in
+  07:30, quiet hours 22:30–07:00 — one quiet-hours setting shared by all reminders and Claude.
+  Rows are written only when the owner changes a setting (no migration needed for defaults).
+  Snooze ("Later") = 30 min, never into quiet hours. Inline weigh-in accepts 30–300 kg only.
+  Onboarding ends with a "reminders that arrive" step (notifications + battery exemption +
+  OnePlus guidance); Settings › Reminders shows the same checks plus "a reminder didn't arrive".
+
+## 2026-11-08 — v0.3.0 checkpoint review (independent reviewer): no HIGH
+Fixed with tests: M1 a snooze survives later re-arms; M2 reminder times on the wall clock from
+one clock reading (DST-safe) + re-arm on time/time-zone change; M3 "didn't arrive" recorded before
+a stale schedule is overwritten and cleared when a reminder is off; M4 widgets read live data in
+their session (a tap redraws at once); M5 interval stepper labels say what they do; M6 water
+windows past midnight work, and a time inside quiet hours shows a hint instead of silently never
+firing; L7 reminder settings saved one at a time, quiet hours one shared value; L8 tile tap can't
+be lost; L9 grouped/isolated numbers in notifications, widgets, tile; L10 Claude's alarm follows a
+quiet-hours change at once.
+Deferred (logged): meal notification "Log favorite" action and per-notification deep links
+(water → water sheet, weigh-in → weight dialog) — today they open Today; nice-to-have for v1.0.

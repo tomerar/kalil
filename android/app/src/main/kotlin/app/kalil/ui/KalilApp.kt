@@ -38,6 +38,7 @@ import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
 import app.kalil.ui.navigation.OnboardingFolderRoute
+import app.kalil.ui.navigation.OnboardingRemindersRoute
 import app.kalil.ui.navigation.OnboardingRestoreRoute
 import app.kalil.ui.navigation.OnboardingSetupRoute
 import app.kalil.ui.navigation.ProgressRoute
@@ -47,6 +48,7 @@ import app.kalil.ui.navigation.TextEntryDest
 import app.kalil.ui.navigation.TodayRoute
 import app.kalil.ui.navigation.TopLevelDestination
 import app.kalil.ui.onboarding.BackupFolderRoute
+import app.kalil.ui.onboarding.RemindersStepRoute
 import app.kalil.ui.onboarding.RestoreRoute
 import app.kalil.ui.onboarding.SetupRoute
 import app.kalil.ui.progress.ProgressScreen
@@ -59,6 +61,8 @@ fun KalilApp(
     navController: NavHostController = rememberNavController(),
     /** Incremented when a Claude notification was tapped → show the feed. */
     openFeedRequest: Int = 0,
+    /** "📷 Snap" from a meal reminder: (request counter, meal) → camera for that meal. */
+    snapRequest: Pair<Int, MealSlot?> = 0 to null,
 ) {
     androidx.compose.runtime.LaunchedEffect(openFeedRequest) {
         if (openFeedRequest > 0 && !startInOnboarding) {
@@ -73,6 +77,9 @@ fun KalilApp(
     val camera = rememberPhotoCapture(onEntry = { id ->
         navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) }
     }, viewModel = capture)
+    androidx.compose.runtime.LaunchedEffect(snapRequest.first) {
+        if (snapRequest.first > 0 && !startInOnboarding) camera.launch(snapRequest.second)
+    }
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
@@ -150,17 +157,20 @@ fun KalilApp(
             composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
             composable<OnboardingRestoreRoute> {
                 RestoreRoute(
-                    onDone = { navController.enterMain() },
+                    onDone = { navController.navigate(OnboardingRemindersRoute) },
                     onStartFresh = { navController.navigate(OnboardingFolderRoute) },
                 )
             }
             composable<OnboardingFolderRoute> {
                 BackupFolderRoute(
                     onContinue = { navController.navigate(OnboardingSetupRoute) },
-                    onAlreadySetUp = { navController.enterMain() },
+                    onAlreadySetUp = { navController.navigate(OnboardingRemindersRoute) },
                 )
             }
-            composable<OnboardingSetupRoute> { SetupRoute(onDone = { navController.enterMain() }) }
+            composable<OnboardingSetupRoute> {
+                SetupRoute(onDone = { navController.navigate(OnboardingRemindersRoute) })
+            }
+            composable<OnboardingRemindersRoute> { RemindersStepRoute(onDone = { navController.enterMain() }) }
         }
     }
 }

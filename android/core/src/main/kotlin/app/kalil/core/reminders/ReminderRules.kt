@@ -1,0 +1,95 @@
+package app.kalil.core.reminders
+
+import app.kalil.core.model.MealSlot
+import app.kalil.core.model.ReminderType
+
+/** Quiet hours as minutes of day; may wrap midnight (22:30–07:00). */
+data class QuietHours(val startMin: Int, val endMin: Int) {
+    fun contains(minuteOfDay: Int): Boolean {
+        val m = Math.floorMod(minuteOfDay, DAY)
+        return if (startMin <= endMin) m in startMin until endMin else m >= startMin || m < endMin
+    }
+
+    private companion object {
+        const val DAY = 24 * 60
+    }
+}
+
+data class MealWindow(val slot: MealSlot, val startMin: Int, val endMin: Int)
+
+/** When a reminder type may fire (stored as reminder_config.scheduleJson). */
+sealed interface ReminderSchedule {
+    /** Every [everyMin] minutes from [startMin] to [endMin] (water, walks). */
+    data class Interval(val everyMin: Int, val startMin: Int, val endMin: Int) : ReminderSchedule
+
+    /** Once a day at [atMin] (weigh-in, workout). */
+    data class Daily(val atMin: Int) : ReminderSchedule
+
+    /** [ReminderRules.MEAL_GRACE_MIN] after each meal window ends (log reminder). */
+    data class Meals(val windows: List<MealWindow>) : ReminderSchedule
+}
+
+/** Next firing: minute of day (≥ 1440 = tomorrow) and, for meal reminders, which meal. */
+data class Fire(val minute: Int, val slot: MealSlot? = null)
+
+/** What the day looks like when a reminder is about to show. */
+data class DayFacts(
+    val waterMl: Int,
+    val waterGoalMl: Int,
+    val loggedSlots: Set<MealSlot>,
+    val weighedToday: Boolean,
+)
+
+/**
+ * Habit reminder rules (US3, FR-020…FR-022), deterministic and pure: when the next reminder
+ * fires (quiet hours skipped) and whether it is still worth showing at that moment.
+ */
+object ReminderRules {
+    const val MEAL_GRACE_MIN = 45
+    const val MISSED_GRACE_MIN = 15
+    private const val MINUTE_MILLIS = 60_000L
+    private const val DAY = 24 * 60
+
+    /** Next fire strictly after [nowMin] within the next 24 h, or null if every slot is in quiet hours. */
+    fun next(schedule: ReminderSchedule, nowMin: Int, quiet: QuietHours): Fire? =
+        candidates(schedule).flatMap { listOf(it, it.copy(minute = it.minute + DAY)) }
+            .filter { it.minute > nowMin && it.minute <= nowMin + DAY && !quiet.contains(it.minute) }
+            .minByOrNull { it.minute }
+
+    /** Still relevant right now? (water goal not met, meal not logged, no weight today). */
+    fun shouldShow(type: ReminderType, slot: MealSlot?, facts: DayFacts): Boolean = when (type) {
+        ReminderType.WATER -> facts.waterMl < facts.waterGoalMl
+        ReminderType.MEAL -> slot != null && slot !in facts.loggedSlots
+        ReminderType.WEIGH_IN -> !facts.weighedToday
+        ReminderType.WORKOUT, ReminderType.WALK -> true
+    }
+
+    /** Snoozed reminder returns after [snoozeMin], or when quiet hours end. */
+    fun snoozeUntil(nowMin: Int, snoozeMin: Int, quiet: QuietHours): Int {
+        val at = nowMin + snoozeMin
+        if (!quiet.contains(at)) return at
+        val end = if (Math.floorMod(at, DAY) >= quiet.endMin) quiet.endMin + DAY else quiet.endMin
+        return at - Math.floorMod(at, DAY) + end
+    }
+
+    /** Every firing time falls in quiet hours → this reminder can never show (the settings explain it). */
+    fun inQuiet(schedule: ReminderSchedule, quiet: QuietHours): Boolean =
+        candidates(schedule).let { c -> c.isNotEmpty() && c.all { quiet.contains(it.minute) } }
+
+    /** T065: the alarm was due more than [MISSED_GRACE_MIN] ago and never fired → battery optimisation. */
+    fun missed(scheduledAt: Long?, firedAt: Long?, now: Long): Boolean =
+        scheduledAt != null &&
+            now - scheduledAt > MISSED_GRACE_MIN * MINUTE_MILLIS &&
+            (firedAt == null || firedAt < scheduledAt)
+
+    private fun candidates(s: ReminderSchedule): List<Fire> = when (s) {
+        is ReminderSchedule.Interval -> {
+            // An end before the start means the window runs past midnight (20:00–00:30).
+            val end = if (s.endMin < s.startMin) s.endMin + DAY else s.endMin
+            if (s.everyMin <= 0) emptyList() else (s.startMin..end step s.everyMin).map { Fire(Math.floorMod(it, DAY)) }
+        }
+
+        is ReminderSchedule.Daily -> listOf(Fire(s.atMin))
+        is ReminderSchedule.Meals -> s.windows.map { Fire(it.endMin + MEAL_GRACE_MIN, it.slot) }
+    }
+}

@@ -26,7 +26,6 @@ import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,6 +43,7 @@ class ClaudeNotifier
         private val db: KalilDatabase,
         private val settings: SettingsStore,
         private val clock: DayClock,
+        private val writes: app.kalil.claude.ClaudeMessageLock = app.kalil.claude.ClaudeMessageLock(),
     ) {
         private val dao get() = db.claudeMessageDao()
 
@@ -65,21 +65,18 @@ class ClaudeNotifier
             )
         }
 
-        /** One evaluation at a time: alarm, boot, app start and sync can all call this at once (review M2). */
-        private val lock = Mutex()
-
-        suspend fun deliver() = lock.withLock { deliverLocked() }
+        /**
+         * One evaluation at a time (alarm, boot, app start and sync can all call this, review M2), and
+         * never interleaved with an owner reaction (shared claude_message write lock).
+         */
+        suspend fun deliver() = writes.mutex.withLock { deliverLocked() }
 
         private suspend fun deliverLocked() {
             val now = clock.nowMillis()
             val all = dao.all().filter { it.deletedAt == null }
             recordOutcomes(all, now)
             val byId = all.associateBy { it.id }
-            val config = DeliveryConfig(
-                zone = clock.zone(),
-                hourlyLimit = settings.current().claudeHourlyLimit,
-                intensity = db.profileDao().get()?.notificationIntensity ?: DeliveryConfig(clock.zone()).intensity,
-            )
+            val config = config()
             val sent = all.filter { it.type != MessageType.SUMMARY }.mapNotNull { it.notifiedAt }.distinct()
             val plan = MessageDeliveryPolicy.plan(all.map(::pending), sent, now, config)
 
@@ -105,6 +102,20 @@ class ClaudeNotifier
                 }
             }
             schedule(plan.nextWakeAt)
+        }
+
+        /** One quiet-hours setting for everything (reminder settings, T064) + the owner's limit/intensity. */
+        private suspend fun config(): DeliveryConfig {
+            val quiet = db.reminderConfigDao().all().firstOrNull { it.deletedAt == null }
+                ?.let { app.kalil.core.reminders.QuietHours(it.quietStartMin, it.quietEndMin) }
+                ?: ReminderRepository.DEFAULT_QUIET
+            return DeliveryConfig(
+                zone = clock.zone(),
+                quietStartMin = quiet.startMin,
+                quietEndMin = quiet.endMin,
+                hourlyLimit = settings.current().claudeHourlyLimit,
+                intensity = db.profileDao().get()?.notificationIntensity ?: DeliveryConfig(clock.zone()).intensity,
+            )
         }
 
         /** Already handled (read in the feed, accepted, dismissed…) counts as notified: never shown again. */

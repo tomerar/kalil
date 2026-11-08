@@ -28,6 +28,29 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
 
+### v0.3.0 — Water & reminders (~15 min, spread over a day)
+Install the newest `dev-*` APK over v0.2.0.
+1. Settings › Reminders: water on, every 90 min from 08:00 until 21:00; meals on; weigh-in at
+   07:30; quiet hours 22:30–07:00. Below it: notifications on ✓, battery ✓ (if not, tap "Let
+   Kalil run in the background", and on OnePlus also App info › Battery › Allow background
+   activity).
+2. Today › tap the Water tile → sheet: **+500** → total updates, snackbar **Undo** removes it.
+   Custom 330 → Add. Remove one row with × → Undo brings it back.
+3. Wait for (or set a water time a few minutes ahead) a water reminder → it shows
+   "💧 Time for a glass of water" with **+250 ml / +500 ml / Later**. Tap **+250 ml** without
+   opening the app → the notification closes, Today's total is +250.
+4. **Later** on a reminder → it comes back 30 min later (not inside quiet hours).
+5. Reach your water goal → no more water reminders that day.
+6. Don't log lunch; 45 min after the lunch window ends → "Lunch — did you eat?" with **📷 Snap**
+   → the camera opens for lunch. Log a meal on time → no reminder for it.
+7. Next morning 07:30 without weighing → weigh-in reminder → **Log weight**, type 91.8 → saved
+   (Today shows it). Typing 9 is ignored.
+8. Restart the phone → reminders keep coming (Settings › Reminders shows no "didn't arrive").
+9. Long-press the home screen › Widgets › Kalil: add "Kalil — today" (4×2) and "Kalil — water"
+   (2×1). +250 on a widget updates both widgets and Today. 📷 Snap opens the camera.
+10. Pull down quick settings › edit › add "+250 ml water" tile → tap it → water +250.
+11. עברית: reminders, the water sheet and widgets read RTL; times like 08:00 stay LTR.
+
 ### v0.2.0 — Claude companion (~20 min)
 Prerequisite: `ops/kalil-data-README.md` steps 1–3 (repo + token) and
 `ops/claude-scheduled-task.md` (scheduled task). Install the newest `dev-*` APK over v0.1.0.

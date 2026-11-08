@@ -1,0 +1,166 @@
+package app.kalil.widget
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.Button
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.LinearProgressIndicator
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.padding
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import app.kalil.MainActivity
+import app.kalil.R
+import app.kalil.notify.ReminderScheduler
+
+/** ux-flows §11: 4×2 — kcal left + water +250 + camera. */
+class TodayWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val data = context.widgetEntryPoint().widgetData()
+        val initial = data.snapshot()
+        // Read inside the session: a tap updates the same running session (review M4).
+        provideContent {
+            val s by data.observe().collectAsState(initial)
+            GlanceTheme { TodayContent(context, s) }
+        }
+    }
+}
+
+/** ux-flows §11: 2×1 — water only. */
+class WaterWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val data = context.widgetEntryPoint().widgetData()
+        val initial = data.snapshot()
+        provideContent {
+            val s by data.observe().collectAsState(initial)
+            GlanceTheme { WaterContent(context, s) }
+        }
+    }
+}
+
+class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = TodayWidget()
+}
+
+class WaterWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = WaterWidget()
+}
+
+object Widgets {
+    suspend fun updateAll(context: Context) {
+        TodayWidget().updateAll(context)
+        WaterWidget().updateAll(context)
+    }
+}
+
+/** +N ml straight from the widget (no app launch), then refresh. */
+class AddWaterAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val ml = parameters[ML] ?: ReminderScheduler.SMALL_ML
+        context.widgetEntryPoint().water().add(ml)
+        Widgets.updateAll(context)
+    }
+
+    companion object {
+        val ML = ActionParameters.Key<Int>("ml")
+    }
+}
+
+@Composable
+private fun TodayContent(context: Context, s: WidgetSnapshot) {
+    Column(
+        GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(24.dp).padding(12.dp)
+            .clickable(
+                actionStartActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)),
+            ),
+    ) {
+        Text(
+            if (!s.hasProfile) {
+                context.getString(R.string.app_name)
+            } else if (s.overKcal > 0) {
+                context.getString(R.string.widget_over, num(s.overKcal))
+            } else {
+                context.getString(R.string.widget_left, num(s.kcalLeft))
+            },
+            style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface),
+        )
+        Spacer(GlanceModifier.padding(top = 4.dp))
+        WaterLine(context, s)
+        Spacer(GlanceModifier.padding(top = 8.dp))
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Button(
+                context.getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML)),
+                actionRunCallback<AddWaterAction>(actionParametersOf(AddWaterAction.ML to ReminderScheduler.SMALL_ML)),
+            )
+            Spacer(GlanceModifier.width(8.dp))
+            Button(
+                context.getString(R.string.widget_snap),
+                actionStartActivity(
+                    Intent(context, MainActivity::class.java).setAction(ReminderScheduler.ACTION_SNAP)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WaterContent(context: Context, s: WidgetSnapshot) {
+    Column(
+        GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(24.dp).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WaterLine(context, s)
+        Button(
+            context.getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML)),
+            actionRunCallback<AddWaterAction>(actionParametersOf(AddWaterAction.ML to ReminderScheduler.SMALL_ML)),
+        )
+    }
+}
+
+@Composable
+private fun WaterLine(context: Context, s: WidgetSnapshot) {
+    Text(
+        context.getString(R.string.widget_water, num(s.waterMl), num(s.waterGoalMl)),
+        style = TextStyle(fontSize = 14.sp, color = GlanceTheme.colors.onSurfaceVariant),
+    )
+    LinearProgressIndicator(
+        progress = if (s.waterGoalMl > 0) (s.waterMl.toFloat() / s.waterGoalMl).coerceIn(0f, 1f) else 0f,
+        modifier = GlanceModifier.fillMaxWidth().padding(vertical = 4.dp),
+        color = GlanceTheme.colors.primary,
+        backgroundColor = GlanceTheme.colors.surfaceVariant,
+    )
+}
+
+/** Locale-grouped number, isolated LTR so "+250" / "1,250" read right inside Hebrew (design-system §10–11). */
+fun num(value: Int): String = androidx.core.text.BidiFormatter.getInstance()
+    .unicodeWrap(
+        java.text.NumberFormat.getIntegerInstance().format(value),
+        androidx.core.text.TextDirectionHeuristicsCompat.LTR,
+    )

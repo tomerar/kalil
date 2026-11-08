@@ -23,6 +23,8 @@ class WaterRepository
     ) {
         fun observeTotal(day: String): Flow<Int> = dao.observeTotal(day)
 
+        fun observeDay(day: String): Flow<List<WaterEntryEntity>> = dao.observeDay(day)
+
         /** Logs [ml] now; returns the new entry id (for undo). */
         suspend fun add(ml: Int): String {
             require(ml in 1..MAX_ML_PER_ENTRY) { "ml out of range: $ml" }

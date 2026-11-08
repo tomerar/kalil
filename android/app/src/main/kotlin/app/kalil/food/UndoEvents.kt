@@ -13,6 +13,11 @@ sealed interface UndoEvent {
     data class Logged(override val entryId: String) : UndoEvent
 
     data class Deleted(override val entryId: String) : UndoEvent
+
+    /** Water added from Today (T062) — undo removes it. */
+    data class WaterLogged(override val entryId: String) : UndoEvent
+
+    data class WaterDeleted(override val entryId: String) : UndoEvent
 }
 
 /** App-wide bus from logging/editing screens to Today's snackbar. */

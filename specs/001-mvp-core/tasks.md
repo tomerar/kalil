@@ -235,21 +235,21 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 6 — US3: Water & reminders (P1) → v0.3.0
 
-- [ ] T060 🧪 [P] [US3] `ReminderRules` tests (skip water if goal met, meal reminder only if
+- [x] T060 🧪 [P] [US3] `ReminderRules` tests (skip water if goal met, meal reminder only if
   window passed +45 min with nothing logged, weigh-in only if none today, quiet hours) —
   `android/core/src/test/kotlin/app/kalil/core/reminders/ReminderRulesTest.kt`
-- [ ] T061 [P] [US3] Implement `ReminderRules` — `android/core/src/main/kotlin/app/kalil/core/reminders/`
-- [ ] T062 [US3] Water tracking UI on Today (+250/+500/custom, undo) — `android/app/src/main/kotlin/app/kalil/ui/today/WaterCard.kt`
-- [ ] T063 [US3] Alarm scheduler (exact with inexact fallback), boot + package-replaced
+- [x] T061 [P] [US3] Implement `ReminderRules` — `android/core/src/main/kotlin/app/kalil/core/reminders/`
+- [x] T062 [US3] Water tracking UI on Today (+250/+500/custom, undo) — `android/app/src/main/kotlin/app/kalil/ui/today/WaterCard.kt`
+- [x] T063 [US3] Alarm scheduler (exact with inexact fallback), boot + package-replaced
   receivers, notification actions writing water directly — `android/app/src/main/kotlin/app/kalil/notify/`
-- [ ] T064 [US3] Reminder settings screen (per type, schedule, quiet hours, snooze) —
+- [x] T064 [US3] Reminder settings screen (per type, schedule, quiet hours, snooze) —
   `android/app/src/main/kotlin/app/kalil/ui/settings/ReminderSettings.kt`
-- [ ] T065 [US3] Battery-optimization onboarding step (OnePlus/OxygenOS guidance) +
+- [x] T065 [US3] Battery-optimization onboarding step (OnePlus/OxygenOS guidance) +
   "reminder reliability" check (scheduled vs fired log) — `android/app/src/main/kotlin/app/kalil/ui/onboarding/BatteryStep.kt`
-- [ ] T066 [US3] Notification permission (Android 13+) flow — same folder
-- [ ] T100 [US3] Home-screen widgets (Jetpack Glance): 4×2 (kcal left + water +250 +
+- [x] T066 [US3] Notification permission (Android 13+) flow — same folder
+- [x] T100 [US3] Home-screen widgets (Jetpack Glance): 4×2 (kcal left + water +250 +
   camera) and 2×1 (water) per ux-flows §11 — `android/app/src/main/kotlin/app/kalil/widget/`
-- [ ] T101 [P] [US3] Quick-settings tile "+250 ml" — `android/app/src/main/kotlin/app/kalil/widget/WaterTileService.kt`
+- [x] T101 [P] [US3] Quick-settings tile "+250 ml" — `android/app/src/main/kotlin/app/kalil/widget/WaterTileService.kt`
 
 ✅ **Checkpoint v0.3.0**
 

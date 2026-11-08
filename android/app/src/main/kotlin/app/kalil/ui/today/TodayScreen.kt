@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,10 +96,18 @@ fun TodayRoute(
     val logged = stringResource(R.string.snack_logged)
     val deleted = stringResource(R.string.snack_deleted)
     val undoLabel = stringResource(R.string.action_undo)
+    val waterAdded = stringResource(R.string.snack_water_added)
+    val waterRemoved = stringResource(R.string.snack_water_removed)
+    var waterSheet by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         viewModel.undo.collect { event ->
             viewModel.undoShown()
-            val text = if (event is UndoEvent.Logged) logged else deleted
+            val text = when (event) {
+                is UndoEvent.Logged -> logged
+                is UndoEvent.Deleted -> deleted
+                is UndoEvent.WaterLogged -> waterAdded
+                is UndoEvent.WaterDeleted -> waterRemoved
+            }
             if (snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
                 SnackbarResult.ActionPerformed
             ) {
@@ -118,8 +127,12 @@ fun TodayRoute(
         },
         onOpenEntry = onOpenEntry,
         onAddWater = viewModel::addWater,
+        onOpenWater = { waterSheet = true },
         snackbar = snackbar,
     )
+    if (waterSheet) {
+        WaterSheet(state, viewModel::addWater, viewModel::removeWater) { waterSheet = false }
+    }
     if (weightDialog) {
         WeightDialog(initial = state.weightKg, onDismiss = { weightDialog = false }) {
             viewModel.logWeight(it)
@@ -161,6 +174,7 @@ fun TodayScreen(
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
+    onOpenWater: () -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
@@ -174,7 +188,7 @@ fun TodayScreen(
                 if (state.backupBroken) item { BackupBanner(onFix = onOpenSettings) }
                 item { Hero(state) }
                 item { NextAction(state.nextAction, onCapture) }
-                item { Tiles(state, onAddWater, onCapture) }
+                item { Tiles(state, onAddWater, onOpenWater, onCapture) }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
@@ -293,7 +307,12 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
 }
 
 @Composable
-private fun Tiles(state: TodayUiState, onAddWater: (Int) -> Unit, onCapture: (CaptureMethod, MealSlot?) -> Unit) {
+private fun Tiles(
+    state: TodayUiState,
+    onAddWater: (Int) -> Unit,
+    onOpenWater: () -> Unit,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+) {
     val ml = stringResource(R.string.unit_ml)
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -307,6 +326,7 @@ private fun Tiles(state: TodayUiState, onAddWater: (Int) -> Unit, onCapture: (Ca
             goal = "${formatNumber(state.waterGoalMl)} $ml",
             actionLabel = ltr(stringResource(R.string.water_add_250)),
             onAction = { onAddWater(WATER_STEP_ML) },
+            onClick = onOpenWater,
         )
         MetricTile(
             Icons.Rounded.MonitorWeight,
