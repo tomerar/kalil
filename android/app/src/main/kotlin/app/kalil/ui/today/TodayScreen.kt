@@ -491,7 +491,10 @@ private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState, o
             Column {
                 Hero(state)
                 // Eating window / cut-off open: the fasting card stays under the ring (review: was lost).
-                if (state.fasting != app.kalil.core.habits.FastState.Off) {
+                // (Only these states: a fast starting while Today is visible must not push the anchors — F15 M1.)
+                if (state.fasting is app.kalil.core.habits.FastState.Eating ||
+                    state.fasting is app.kalil.core.habits.FastState.Open
+                ) {
                     FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(16.dp))
                 }
             }
