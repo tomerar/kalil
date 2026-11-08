@@ -208,7 +208,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
   Claude", last push/pull/Claude-run times — `android/app/src/main/kotlin/app/kalil/work/SyncWorker.kt`
 - [x] T051 [US8] Restore from GitHub (`snapshot/latest.json`) enabled in onboarding —
   `android/app/src/main/kotlin/app/kalil/ui/onboarding/RestoreScreen.kt`
-- [ ] T052 🧪 [P] [US8] `MessageDeliveryPolicy` tests (deliverAt, expiresAt, quiet hours,
+- [x] T052 🧪 [P] [US8] `MessageDeliveryPolicy` tests (deliverAt, expiresAt, quiet hours,
   hourly limit default 6 with overflow bundled and SUMMARY exempt, intensity setting,
   dedupeKey 24 h, bundling within 5 min, acted/ignored outcome tracking) —
   `android/core/src/test/kotlin/app/kalil/core/messages/MessageDeliveryPolicyTest.kt`
