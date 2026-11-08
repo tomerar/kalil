@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -39,6 +38,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 
@@ -116,10 +116,12 @@ fun ManualEntryScreen(
             TextButton(onClick = onAddItem, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text(stringResource(R.string.manual_add_item))
             }
-            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.manual_save_favorite), modifier = Modifier.weight(1f))
-                Switch(checked = state.saveAsFavorite, onCheckedChange = onFavorite)
-            }
+            LabeledSwitch(
+                stringResource(R.string.manual_save_favorite),
+                state.saveAsFavorite,
+                onFavorite,
+                Modifier.padding(horizontal = 16.dp),
+            )
         }
     }
 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,6 +61,7 @@ import app.kalil.movement.exerciseLabel
 import app.kalil.movement.workoutTypeName
 import app.kalil.notify.ReminderRepository
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
@@ -271,7 +273,12 @@ fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, 
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    Switch(checked = e.enabled, onCheckedChange = { actions.onExercise(e, it) })
+                    val name = exerciseLabel(context, e.name, e.amount, e.unit)
+                    Switch(
+                        checked = e.enabled,
+                        onCheckedChange = { actions.onExercise(e, it) },
+                        modifier = Modifier.semantics { contentDescription = name },
+                    )
                 }
             }
             OutlinedButton(onClick = { adding = true }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -280,18 +287,12 @@ fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, 
         }
 
         Heading(R.string.movement_steps)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(
-                stringResource(R.string.health_import_steps),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = state.stepsOn && stepsAvailable,
-                onCheckedChange = actions.onSteps,
-                enabled = stepsAvailable,
-            )
-        }
+        LabeledSwitch(
+            stringResource(R.string.health_import_steps),
+            state.stepsOn && stepsAvailable,
+            actions.onSteps,
+            enabled = stepsAvailable,
+        )
         if (!stepsAvailable) {
             Text(
                 stringResource(R.string.health_unavailable),
@@ -365,12 +366,11 @@ private fun SwitchRow(
 ) = SwitchRow(stringResource(label), checked, onChange)
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
+private fun SwitchRow(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) = LabeledSwitch(label, checked, onChange)
 
 @Composable
 private fun Stepper(text: String, onLess: () -> Unit, onMore: () -> Unit) {

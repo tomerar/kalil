@@ -199,6 +199,7 @@ fun TodayRoute(
             workoutDialog = false
         }
     }
+    app.kalil.ui.settings.WhatsNewOnUpdate()
     if (waterSheet) {
         WaterSheet(state, viewModel::addWater, viewModel::removeWater) { waterSheet = false }
     }

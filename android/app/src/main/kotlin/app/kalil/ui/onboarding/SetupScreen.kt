@@ -20,7 +20,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import app.kalil.core.target.Limit
 import app.kalil.core.target.Sex
 import app.kalil.i18n.AppLanguage
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.CardShape
@@ -167,10 +167,9 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         )
     }
     TargetPreview(state)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.setup_manual_target), modifier = Modifier.weight(1f))
-        Switch(checked = state.manualTargetOn, onCheckedChange = { onEvent(SetupEvent.ManualTargetToggled(it)) })
-    }
+    LabeledSwitch(stringResource(R.string.setup_manual_target), state.manualTargetOn, {
+        onEvent(SetupEvent.ManualTargetToggled(it))
+    })
     if (state.manualTargetOn) {
         NumberField(
             SetupViewModel.MANUAL,

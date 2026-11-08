@@ -16,7 +16,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.sync.GitHubRestore
 import app.kalil.sync.SyncService
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
@@ -196,10 +196,7 @@ fun ClaudeSyncContent(
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.sync_share_photos), modifier = Modifier.weight(1f))
-            Switch(checked = state.sharePhotos, onCheckedChange = onSharePhotos)
-        }
+        LabeledSwitch(stringResource(R.string.sync_share_photos), state.sharePhotos, onSharePhotos)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {

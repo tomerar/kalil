@@ -60,6 +60,8 @@ data class AppSettings(
     val healthConnectWeight: Boolean = false,
     /** Steps from Health Connect (T086, device-local like the weight import). */
     val healthConnectSteps: Boolean = false,
+    /** Base version whose "What's new" the owner has seen (T093); null before the first run. */
+    val whatsNewSeen: String? = null,
 ) {
     companion object {
         /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
@@ -94,6 +96,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
             healthConnectWeight = p[HC_WEIGHT] ?: false,
             healthConnectSteps = p[HC_STEPS] ?: false,
+            whatsNewSeen = p[WHATS_NEW_SEEN],
         )
     }
 
@@ -159,6 +162,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setHealthConnectSteps(on: Boolean) = dataStore.edit { it[HC_STEPS] = on }
 
+    suspend fun setWhatsNewSeen(version: String) = dataStore.edit { it[WHATS_NEW_SEEN] = version }
+
     suspend fun setNotificationsAsked() = dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
 
     suspend fun setClaudeHourlyLimit(limit: Int) = dataStore.edit {
@@ -206,5 +211,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
         private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")
         private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
+        private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
     }
 }

@@ -605,4 +605,15 @@
     <string name="coach_you_said">אתה: %1$s</string>
     <string name="coach_said">המאמן: %1$s</string>
     <string name="coach_thinking">המאמן עונה</string>
+    <string name="settings_about">אודות</string>
+    <string name="about_version">גרסה %1$s</string>
+    <string name="whats_new_open">מה חדש</string>
+    <string name="whats_new_title">מה חדש ב-Kalil %1$s</string>
+    <string name="whats_new_ok">הבנתי</string>
+    <string-array name="whats_new_items">
+        <item>מאמן: שאל כל דבר מהלשונית Claude — הוא מכיר את המספרים של היום ורק מציע.</item>
+        <item>סיכום שבועי בכל יום ראשון ב-20:00 במסך התקדמות.</item>
+        <item>אימונים, מיקרו-אימונים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
+        <item>זמני ארוחות, "בא לי לנשנש" עדין, וצום שאף פעם לא יורד מתחת לרצפה שלך.</item>
+    </string-array>
 </resources>

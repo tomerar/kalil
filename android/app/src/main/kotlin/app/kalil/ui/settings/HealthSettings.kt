@@ -3,15 +3,11 @@ package app.kalil.ui.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -25,6 +21,7 @@ import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.data.settings.SettingsStore
 import app.kalil.health.HealthConnectWeights
+import app.kalil.ui.components.LabeledSwitch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -77,14 +74,12 @@ fun HealthSettingsContent(available: Boolean, enabled: Boolean, onToggle: (Boole
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(
-                stringResource(R.string.health_import_weight),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(checked = enabled && available, onCheckedChange = onToggle, enabled = available)
-        }
+        LabeledSwitch(
+            stringResource(R.string.health_import_weight),
+            enabled && available,
+            onToggle,
+            enabled = available,
+        )
         Text(
             stringResource(if (available) R.string.health_weight_note else R.string.health_unavailable),
             style = MaterialTheme.typography.bodyMedium,

@@ -67,6 +67,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             HealthSettingsSection()
             AiSettingsSection()
             ClaudeSyncSection()
+            AboutSection()
         }
     }
 }

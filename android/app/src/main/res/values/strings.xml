@@ -607,4 +607,15 @@
     <string name="coach_you_said">You: %1$s</string>
     <string name="coach_said">Coach: %1$s</string>
     <string name="coach_thinking">The coach is answering</string>
+    <string name="settings_about">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="whats_new_open">What\'s new</string>
+    <string name="whats_new_title">What\'s new in Kalil %1$s</string>
+    <string name="whats_new_ok">Got it</string>
+    <string-array name="whats_new_items">
+        <item>Coach: ask anything from the Claude tab — it knows today\'s numbers and only suggests.</item>
+        <item>Weekly review every Sunday at 20:00 in Progress.</item>
+        <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
+        <item>Meal times, a kind "I want to snack" flow and fasting that never goes below your floor.</item>
+    </string-array>
 </resources>
