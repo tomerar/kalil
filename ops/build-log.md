@@ -1,8 +1,11 @@
 # Build Log
 
-## Status: 003 Phase 18 done (T313–T323), v1.2.0 checkpoint passed, PR open — previously: Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
+## Status: v1.2.0 merged (PR #14, e37ab4e) — beta/alpha builds not run (Actions refused the jobs) — previously: Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **v1.2.0 merged, not yet downloadable.** PR #14 merged after green CI (merge `e37ab4e`, 21:07 UTC). beta-build #9 and
+  dev-build #32 failed in 3 s with no runner and no logs — Actions refused the jobs (monthly minutes / spending
+  limit). Latest is still `beta-1.1.0.8`. **Owner:** Actions › beta-build › Run workflow (main), and dev-build for alpha.
 - **003 Easy Mode, part 2 (v1.2.0) — checkpoint passed.** Settings as a short list of places (incl. My goal), one-card
   backup, swipe-delete + earlier days on Today, craving timer that keeps going, fasting buttons, notifications that
   answer, live barcode. T323: five independent first-time re-audits until **0 S1/S2** (18 S2 found and fixed on the
@@ -257,3 +260,6 @@
   hub, backup card, My day/Reminders, appId in backups, Today swipe-delete + ‹ day ›).
 - 2026-11-08 night: Phase 18 T319–T323 done. T323 re-audits by fresh agents: rounds 1–4 found 6/6/4/2 S2 (all fixed
   with tests), round 5: 0 S1/S2. Phase review 2 HIGH / 3 MEDIUM fixed. Local gate green; v1.2.0 release prep done.
+- 2026-11-08 21:21 v1.2.0 distribution check: PR #14 merged (e37ab4e) after CI green on e0d6048 (one CI red before:
+  F20_M1 time-of-day test flake, fixed). beta-build #9 / dev-build #32: failed to start (no runner, no logs —
+  Actions quota). Not re-run (would hit the same limit). Morning report updated.
