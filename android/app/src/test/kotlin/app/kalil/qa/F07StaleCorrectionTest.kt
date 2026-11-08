@@ -83,12 +83,8 @@ class SettingsAndTodayRegressionTest {
         compose.setContent { KalilTheme { SettingsScreen(onBack = {}) } }
         compose.onNodeWithText("עברית").performScrollTo().performClick()
         compose.waitForIdle()
-        val deadline = System.currentTimeMillis() + 5_000
-        while (runBlocking { db.profileDao().get()!!.language } != Language.HE &&
-            System.currentTimeMillis() < deadline
-        ) {
-            Thread.sleep(50)
-        }
+        // waitUntil pumps the main looper, where the save runs (a sleep loop would block it).
+        compose.waitUntil(5_000) { runBlocking { db.profileDao().get()!!.language } == Language.HE }
         assertThat(runBlocking { db.profileDao().get()!!.language }).isEqualTo(Language.HE)
     }
 

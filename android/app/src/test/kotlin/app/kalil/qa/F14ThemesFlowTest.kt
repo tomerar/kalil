@@ -115,16 +115,15 @@ class F14ThemesFlowTest {
                 apply: suspend () -> Unit,
             ) = kotlinx.coroutines.awaitCancellation()
         }
+        val vm = AppearanceViewModel(settings)
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.theme.LocalThemeReveal provides endless) {
-                KalilTheme { AppearanceSection(AppearanceViewModel(settings)) }
+                KalilTheme { AppearanceSection(vm) }
             }
         }
         compose.onNodeWithText("Ocean").performClick()
-        val deadline = System.currentTimeMillis() + 5_000
-        while (runBlocking { settings.appearance().theme } != "OCEAN" && System.currentTimeMillis() < deadline) {
-            Thread.sleep(50)
-        }
+        // waitUntil pumps the main looper (the save runs there); the reveal is still "playing".
+        compose.waitUntil(5_000) { runBlocking { settings.appearance().theme } == "OCEAN" }
         assertThat(runBlocking { settings.appearance().theme }).isEqualTo("OCEAN")
         io.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
