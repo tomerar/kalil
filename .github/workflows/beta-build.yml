@@ -48,8 +48,11 @@ jobs:
           TAG="beta-${VERSION}.${GITHUB_RUN_NUMBER}"
           NAME="kalil-beta-${VERSION}.${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$NAME"
+          # Fixed-name copy → permanent direct link in README:
+          # https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk
+          cp "$NAME" kalil-beta.apk
           cp app/build/outputs/mapping/release/mapping.txt "${NAME%.apk}-mapping.txt"
-          gh release create "$TAG" "$NAME" "${NAME%.apk}-mapping.txt" \
+          gh release create "$TAG" kalil-beta.apk "$NAME" "${NAME%.apk}-mapping.txt" \
             --latest --target "$GITHUB_SHA" \
             --title "Kalil beta ${VERSION} (#${GITHUB_RUN_NUMBER})" \
             --notes "Daily-use build. On the phone: download ${NAME} → install OVER the existing Kalil beta (never uninstall first). Data stays. What's new: see CHANGELOG.md."

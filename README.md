@@ -4,6 +4,17 @@ Personal Android weight-loss companion — AI photo calorie logging, smart remin
 adaptive calorie targets, workouts and habits. Built for one person. Local-first, $0/month,
 developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com/github/spec-kit) conventions).
 
+## ⬇️ Download (always the latest)
+
+| | Link | Use |
+|---|---|---|
+| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk)** · [release notes](https://github.com/tomerar/kalil/releases/latest) | Daily use — a new build with every version |
+| Kalil alpha | [Releases › `alpha-…`](https://github.com/tomerar/kalil/releases) | Try the newest merge (bigger, slower) |
+
+Open the link on the phone (signed in to GitHub — private repo) → install **over** the existing
+app. Never uninstall first: your data stays. First-time setup and moving data between apps:
+[`ops/install-guide.md`](ops/install-guide.md).
+
 ## Status
 
 🧪 **v1.0.0 in testing — Kalil 1.0** — life modes (sick, travel, break), a Monday Weekly Story and earned celebrations, on v0.10.0 lock-screen fasting, widgets and explorable charts (design refresh part 3), on v0.9.0 bento Today, capture and connected screens, v0.8.0 themes, motion and haptics and v0.7.2: fully QA-tested (176 flow cases in six shapes, risk controls), with your day set up in onboarding; an in-app coach chat and a Sunday weekly review, on top of v0.6.0 workouts (plan, reminders, pace), micro-workouts from the notification and Health Connect steps, on top of v0.5.0 meal times, a kind "I want to snack" flow and fasting (cut-off or 16:8-style windows, never below your calorie floor) plus eating patterns, on top of v0.4.0 weight trend & a weekly adaptive calorie target, v0.3.0 water & reminders and v0.2.0 Claude companion: hourly review via your private `kalil-data` repo,
