@@ -32,10 +32,6 @@ jobs:
           for i in 1 2 3 4; do ./gradlew --console=plain :app:syncRobolectricJars && break; sleep $((i * 20)); done
       - name: Build, lint and test
         run: ./gradlew --console=plain ktlintCheck detekt lint :core:test :app:verifyRoborazziDebug :app:assembleDebug
-      - name: Minified release build + smoke test (debug-signed, never published)
-        run: |
-          ./gradlew --console=plain :app:assembleRelease -Pkalil.allowDebugSignedRelease=true
-          python3 scripts/release_smoke.py
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -52,3 +48,23 @@ jobs:
           name: kalil-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 14
+
+  # T092: the minified release on its own runner (R8 needs the memory a test run has already used).
+  release-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Minified release build + smoke test (debug-signed, never published)
+        run: |
+          ./gradlew --console=plain -Dorg.gradle.jvmargs="-Xmx5g -XX:+UseParallelGC" \
+            :app:assembleRelease -Pkalil.allowDebugSignedRelease=true
+          python3 scripts/release_smoke.py
