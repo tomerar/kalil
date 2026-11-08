@@ -29,6 +29,8 @@ class KalilApplication :
 
     @Inject lateinit var widgetData: app.kalil.widget.WidgetData
 
+    @Inject lateinit var healthWeights: app.kalil.health.HealthConnectWeights
+
     /** Process-wide scope for observers that live as long as the app (backup trigger). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -42,6 +44,8 @@ class KalilApplication :
         claudeNotifier.createChannels()
         reminderScheduler.createChannels()
         widgetData.start(this, appScope)
+        app.kalil.target.WeeklyTargetWorker.schedule(this)
+        appScope.launch { healthWeights.importIfEnabled() } // smart-scale weigh-ins since last time
         // Some OEMs drop alarms with the process: re-arm on every start.
         appScope.launch { runCatching { reminderScheduler.rescheduleAll() } }
         appScope.launch { runCatching { claudeNotifier.deliver() } } // re-arm the alarm after process start

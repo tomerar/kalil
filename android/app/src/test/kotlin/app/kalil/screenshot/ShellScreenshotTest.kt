@@ -98,6 +98,11 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun progress() = captureMatrix("progress") {
+        app.kalil.ui.progress.ProgressScreen(app.kalil.ui.progress.ProgressSamples.sample, {}, {})
+    }
+
+    @Test
     fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
     }

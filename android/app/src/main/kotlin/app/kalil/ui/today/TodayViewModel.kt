@@ -76,6 +76,8 @@ data class TodayUiState(
     val waterGoalMl: Int = 0,
     /** Today's water log, oldest first (sheet with remove + undo). */
     val waterEntries: List<WaterItem> = emptyList(),
+    /** Owner marked the day complete (T074). */
+    val dayComplete: Boolean = false,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
     val meals: List<MealSectionUi> = emptyList(),
@@ -85,6 +87,7 @@ data class TodayUiState(
 /** Today (ux-flows §2, T036). All numbers come from :core rules; this class only combines flows. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
+@Suppress("LongParameterList") // Today shows everything: one injected source per data kind
 class TodayViewModel
     @Inject
     constructor(
@@ -96,7 +99,11 @@ class TodayViewModel
         mealWindows: MealWindowDao,
         settings: SettingsStore,
         private val undoEvents: UndoEvents,
+        private val dayStatus: app.kalil.data.repo.DayStatusRepository,
+        targetHistory: app.kalil.data.dao.TargetHistoryDao,
     ) : ViewModel() {
+        private val profileAndTargets = combine(profiles.observe(), targetHistory.observeAll()) { p, h -> p to h }
+
         /** Logged/deleted entries to show as "Undo" snackbars. */
         val undo = undoEvents.flow
 
@@ -123,17 +130,19 @@ class TodayViewModel
         }.distinctUntilChanged()
 
         private val dayData = now.flatMapLatest { (day, minute) ->
-            combine(food.observeDay(day), water.observeDay(day)) { entries, w -> DayData(day, minute, entries, w) }
+            combine(food.observeDay(day), water.observeDay(day), dayStatus.observe(day)) { entries, w, status ->
+                DayData(day, minute, entries, w, status?.takeIf { it.deletedAt == null }?.markedComplete == true)
+            }
         }
 
         val state: StateFlow<TodayUiState> = combine(
             dayData,
-            profiles.observe(),
+            profileAndTargets,
             weights.observeLatest(),
             mealWindows.observeAll(),
             settings.settings,
-        ) { d, profile, weight, windows, s ->
-            build(d, profile, weight?.kg, windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) })
+        ) { d, (profile, history), weight, windows, s ->
+            build(d, profile, history, weight?.kg, windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) })
                 .copy(backupBroken = s.backupFolderUri == null || s.lastBackupError != null)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), TodayUiState())
 
@@ -142,6 +151,7 @@ class TodayViewModel
             val minute: Int,
             val entries: List<EntryWithItems>,
             val water: List<app.kalil.data.entity.WaterEntryEntity>,
+            val complete: Boolean,
         ) {
             val waterMl: Int get() = water.sumOf { it.ml }
         }
@@ -149,10 +159,11 @@ class TodayViewModel
         private fun build(
             d: DayData,
             profile: ProfileEntity?,
+            history: List<app.kalil.data.entity.TargetHistoryEntity>,
             weightKg: Double?,
             windows: List<WindowSpec>,
         ): TodayUiState {
-            val target = profile?.let { targetFor(it, weightKg, d.day) } ?: 0
+            val target = profile?.let { CurrentTarget.kcal(it, weightKg, d.day, history) } ?: 0
             val counted = d.entries.filter { it.counts }
             val eaten = counted.sumOf { it.kcal }.toInt()
             val bySlot = d.entries.groupBy { it.entry.mealSlot }
@@ -194,14 +205,14 @@ class TodayViewModel
                 weightKg = weightKg,
                 nextAction = TodayRules.nextAction(windows, loggedSlots, d.minute, d.entries.isNotEmpty()),
                 meals = sections + otherSection,
+                dayComplete = d.complete,
             )
         }
 
-        private fun targetFor(p: ProfileEntity, weightKg: Double?, day: String): Int = CurrentTarget.kcal(
-            p,
-            weightKg,
-            day,
-        )
+        /** T074: "this day's log is complete" — the weekly target update counts it (plan.md §2). */
+        fun setDayComplete(complete: Boolean) = viewModelScope.launch {
+            state.value.day.takeIf { it.isNotEmpty() }?.let { dayStatus.setComplete(it, complete) }
+        }
 
         /** +250/+500/custom (T062); every add can be undone from the snackbar. */
         fun addWater(ml: Int) = viewModelScope.launch {

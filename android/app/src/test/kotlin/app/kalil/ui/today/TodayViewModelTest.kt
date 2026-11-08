@@ -124,6 +124,8 @@ class TodayViewModelTest {
                 t.db.mealWindowDao(),
                 settings,
                 undo,
+                app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock),
+                t.db.targetHistoryDao(),
             )
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }
@@ -157,5 +159,11 @@ class TodayViewModelTest {
         vm.undo(removed)
         waitWater(500)
         vm.addWater(0) // out of range → ignored, never a crash
+
+        // T074: mark the day complete → stored for the weekly update and shown on Today.
+        assertThat(state.dayComplete).isFalse()
+        vm.setDayComplete(true)
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.dayComplete } } }
+        assertThat(t.db.dayStatusDao().all().single { it.logicalDay == "2026-11-07" }.markedComplete).isTrue()
     }
 }

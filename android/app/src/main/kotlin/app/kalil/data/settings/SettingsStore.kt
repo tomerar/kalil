@@ -56,6 +56,8 @@ data class AppSettings(
     val claudeHourlyLimit: Int = DeliveryConfig.DEFAULT_LIMIT,
     /** The notification permission prompt was shown once (never nag). */
     val notificationsAsked: Boolean = false,
+    /** Import weigh-ins from Health Connect (T073, optional). */
+    val healthConnectWeight: Boolean = false,
 ) {
     companion object {
         /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
@@ -88,6 +90,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             syncError = p[SYNC_ERROR],
             claudeHourlyLimit = p[CLAUDE_LIMIT] ?: DeliveryConfig.DEFAULT_LIMIT,
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
+            healthConnectWeight = p[HC_WEIGHT] ?: false,
         )
     }
 
@@ -149,6 +152,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun recordSyncError(code: String) = dataStore.edit { it[SYNC_ERROR] = code }
 
+    suspend fun setHealthConnectWeight(on: Boolean) = dataStore.edit { it[HC_WEIGHT] = on }
+
     suspend fun setNotificationsAsked() = dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
 
     suspend fun setClaudeHourlyLimit(limit: Int) = dataStore.edit {
@@ -194,5 +199,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val SYNC_ERROR = stringPreferencesKey("sync_error")
         private val CLAUDE_LIMIT = intPreferencesKey("claude_hourly_limit")
         private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
+        private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")
     }
 }
