@@ -69,6 +69,18 @@ class KalilApplication :
         }
         // Some OEMs drop alarms with the process: re-arm on every start.
         appScope.launch { runCatching { reminderScheduler.rescheduleAll() } }
-        appScope.launch { runCatching { claudeNotifier.deliver() } } // re-arm the alarm after process start
+        appScope.launch { runCatching { claudeNotifier.deliver() } }
+        // After a restore, every alarm follows the restored settings at once (QA C2-1).
+        appScope.launch {
+            app.kalil.backup.RestoreService.restoredEvents.collect {
+                runCatching {
+                    reminderScheduler.rescheduleAll()
+                    habits.syncFastLog()
+                    fastingAlarms.rescheduleAll()
+                    movementAlarms.rescheduleAll()
+                    claudeNotifier.deliver()
+                }
+            }
+        } // re-arm the alarm after process start
     }
 }

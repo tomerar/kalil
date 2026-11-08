@@ -221,7 +221,18 @@ class MovementAlarms
 
         private fun cancel(kind: MovementKind) = NotificationManagerCompat.from(context).cancel(notificationId(kind))
 
-        private fun armIn(kind: MovementKind) = arm(kind, clock.nowMillis() + ReminderRepository.SNOOZE_MIN * MINUTE)
+        /** "Later" in 30 min — moved to the end of quiet hours when it would land inside them (QA C4-3). */
+        private suspend fun armIn(kind: MovementKind) {
+            val stamp = clock.stamp()
+            val minute = LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin)
+            val target = app.kalil.core.reminders.ReminderRules.snoozeUntil(
+                minute,
+                ReminderRepository.SNOOZE_MIN,
+                reminders.quietHours(),
+            )
+            val today = Instant.ofEpochMilli(stamp.epochMillis).atZone(clock.zone()).toLocalDate()
+            arm(kind, at(today.plusDays((target / MINUTES_PER_DAY).toLong()), target % MINUTES_PER_DAY))
+        }
 
         private fun builder(title: String, text: String) = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kalil).setContentTitle(title).setContentText(text)
@@ -313,6 +324,7 @@ class MovementAlarms
             private const val DAYS_AHEAD = 7
             private const val HOUR = 60
             private const val MINUTE = 60_000L
+            private const val MINUTES_PER_DAY = 24 * 60
 
             /** "Even 15 minutes counts": the nudge's Done logs 15 minutes. */
             private const val NUDGE_MIN = 15

@@ -54,7 +54,9 @@ sealed interface ProposedChange {
 }
 
 /** CLOSED = already accepted/dismissed, expired or superseded — nothing changes. */
-enum class AcceptResult { APPLIED, INVALID, ENTRY_GONE, NO_PROPOSAL, CLOSED }
+
+/** STALE: the meal changed after Claude looked — never applied silently (QA F07 M1). */
+enum class AcceptResult { APPLIED, INVALID, ENTRY_GONE, NO_PROPOSAL, CLOSED, STALE }
 
 /** A message the owner can still act on (not handled, not expired/superseded). */
 fun ClaudeMessageEntity.isOpen(now: Long) =
@@ -99,6 +101,16 @@ class ClaudeActions
             return food.transaction {
                 val current = dao.byId(messageId)
                 if (current == null || !current.isOpen(clock.millis())) return@transaction AcceptResult.CLOSED
+                // The owner (or another correction) changed this meal after the message arrived: Claude's
+                // numbers may count something twice. Only an owner-edited Accept is taken as his choice.
+                val entryId = when (proposal) {
+                    is ProposedChange.AddItem -> proposal.entryId
+                    is ProposedChange.UpdateItem -> proposal.entryId
+                    else -> null
+                }
+                if (edited == null && entryId != null && changedSince(entryId, current.createdAt)) {
+                    return@transaction AcceptResult.STALE
+                }
                 val r = applyChange(proposal, newItem)
                 if (r == AcceptResult.APPLIED) {
                     library.learn(newItem) // accepted corrections update the food library (US8 #2)
@@ -106,6 +118,11 @@ class ClaudeActions
                 }
                 r
             }
+        }
+
+        private suspend fun changedSince(entryId: String, since: Long): Boolean {
+            val e = food.get(entryId) ?: return false
+            return (listOf(e.entry.updatedAt) + e.items.map { it.updatedAt }).max() > since
         }
 
         private suspend fun applyChange(proposal: ProposedChange, newItem: NewItem): AcceptResult {

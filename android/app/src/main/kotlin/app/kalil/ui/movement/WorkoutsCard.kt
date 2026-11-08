@@ -94,13 +94,15 @@ private fun WorkoutRow(w: WorkoutLogEntity, onDelete: (String) -> Unit) {
     } else {
         stringResource(R.string.progress_workout_line, formatNumber(w.durationMin))
     }
+    // Name and numbers share one weighted column: at 200% font the numbers wrap below, never squeeze the name.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(workoutTypeName(w.type)),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        Text(detail, style = MaterialTheme.typography.bodyMedium)
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(workoutTypeName(w.type)), style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodyMedium)
+        }
         // A workout logged by mistake can be removed (review M4).
         androidx.compose.material3.IconButton(onClick = { confirm = true }) {
             androidx.compose.material3.Icon(

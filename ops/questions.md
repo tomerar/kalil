@@ -297,3 +297,16 @@ schedulers also catches cancellation (pre-existing, harmless there).
   onboarding redesign. Architect/owner: confirm.
 - QA F02 M1 "safety copy listed": no screen lists the restore safety copies (they're files in
   `restore-safety/`). Assumed acceptable for 001 (the copy exists and restores); listed for 002.
+
+## 2026-11-08 — Phase 12 charters (T112) — choices and open S4s
+- **Stale Claude corrections** are detected by time: the meal changed after the message was imported.
+  A change between Claude's review (:00) and the import (:05) is not caught; a future outbox field
+  "basedOnUpdatedAt" would close it (contract change → architect).
+- **Edit form conflict** uses a content fingerprint, not timestamps (two writes in the same ms are caught).
+- **Daily self-checks** now run at ≈ 10:00 and skip quiet hours; a reminder is not lost, it comes next day.
+- **Architect question:** the weekly summary job runs Sunday 23:00 — inside default quiet hours. It is
+  posted silently today. Keep 23:00 or move it to Monday 08:00?
+- **S4 (open, logged for 1.0):** PortableSettings does not carry the Claude hourly limit or the Health
+  Connect steps switch; ENTRY_GONE messages stay open in the feed; dismissing one notification of a
+  bundle leaves the summary; outcome may be overwritten when the notifier and an owner tap race (guarded
+  by ClaudeMessageLock — no repro).

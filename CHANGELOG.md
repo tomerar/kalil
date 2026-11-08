@@ -5,6 +5,28 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-11-08 (stable candidate — owner QA pass, then the owner tags)
+Polish (Phase 11) and full QA (Phase 12): every flow tested in six shapes, risk controls.
+### Added
+- Risk controls: GitHub token expiry reminders and a Today banner when the token is rejected (R02);
+  AI success/failure count (R03); weekly reminder self-check (R04); integrity check that pauses
+  automatic backups when data suddenly shrinks (R05); backup-age banner (R06); photo storage meter and
+  keep-photos choice (R07); "Claude hasn't reviewed for 3 h" warning (R10); log redaction (R12);
+  monthly restore drill (R19); Claude risk watch in the review prompt.
+- R8 + resource shrinking (release 16.5 MB) with a release smoke test; "What's new" after updates;
+  switches announce what they control (TalkBack).
+- QA: 120 flow cases, 100 % covered; persona fixtures; coverage matrix `ops/qa/coverage.md`.
+### Fixed
+- Onboarding keeps its values (process death, system Back); goal must be below today's weight.
+- Restore applies the language, asks for keys again and arms reminders, fasting and workouts at once.
+- A meal edit never drops a Claude correction accepted meanwhile; an old correction is never applied
+  over your newer edit (you review it in the feed).
+- Language switch in Settings is saved to the profile (backup, AI prompts).
+- A photo waiting for AI counts as logged (no "did you eat?" reminder).
+- Self-checks and workout "Later" respect quiet hours; token reminder says the real days left.
+- 200 % font: meal times and workout rows wrap cleanly.
+- עברית: גרסה יציבה לבדיקה — בדיקות מלאות לכל זרימה, הגנות מפני סיכונים ותיקוני באגים.
+
 ## [0.7.0] — 2026-11-08 (in testing)
 In-app coach chat & weekly review (US7).
 ### Added

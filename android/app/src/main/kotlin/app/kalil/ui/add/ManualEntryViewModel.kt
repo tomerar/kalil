@@ -42,6 +42,8 @@ data class ManualEntryUiState(
     val saveAsFavorite: Boolean = false,
     /** Indexes of items with invalid numbers. */
     val invalid: Set<Int> = emptySet(),
+    /** The meal changed while editing; the form was reloaded with the latest version. */
+    val conflict: Boolean = false,
     /** F04 B2: items whose kcal and macros disagree by > 25 % — a warning, saving still allowed. */
     val mismatch: Set<Int> = emptySet(),
     val done: Boolean = false,
@@ -76,28 +78,45 @@ class ManualEntryViewModel
             if (saved != null) {
                 _state.update { it.copy(items = saved, editing = entryId != null, mismatch = mismatches(saved)) }
             } else if (entryId != null) {
-                viewModelScope.launch {
-                    val e = food.get(entryId) ?: return@launch
-                    _state.update {
-                        it.copy(
-                            editing = true,
-                            slot = e.entry.mealSlot,
-                            items = e.items.ifEmpty { null }?.map { i ->
-                                ItemForm(
-                                    i.id,
-                                    i.name,
-                                    i.grams?.fmt().orEmpty(),
-                                    i.kcal.fmt(),
-                                    i.proteinG.fmt(),
-                                    i.carbsG.fmt(),
-                                    i.fatG.fmt(),
-                                    i.origin,
-                                )
-                            } ?: listOf(ItemForm(name = e.entry.note.orEmpty())),
-                        )
-                    }
-                }
+                viewModelScope.launch { load(entryId) }
             }
+        }
+
+        /** Loads the meal and remembers its version, so a change made meanwhile is never overwritten. */
+        private suspend fun load(id: String, conflict: Boolean = false) {
+            val e = food.get(id) ?: return
+            handle[LOADED] = version(e)
+            val items = e.items.ifEmpty { null }?.map { i ->
+                ItemForm(
+                    i.id,
+                    i.name,
+                    i.grams?.fmt().orEmpty(),
+                    i.kcal.fmt(),
+                    i.proteinG.fmt(),
+                    i.carbsG.fmt(),
+                    i.fatG.fmt(),
+                    i.origin,
+                )
+            } ?: listOf(ItemForm(name = e.entry.note.orEmpty()))
+            _state.update {
+                it.copy(
+                    editing = true,
+                    slot = e.entry.mealSlot,
+                    items = items,
+                    mismatch = mismatches(items),
+                    conflict = conflict,
+                )
+            }
+            handle.remove<String>(FORM)
+        }
+
+        /** Content fingerprint: any change (even within the same millisecond) gives a new version. */
+        private fun version(e: app.kalil.data.repo.EntryWithItems): Long {
+            val entry = listOf(e.entry.updatedAt, e.entry.deletedAt, e.entry.mealSlot)
+            val items = e.items.sortedBy { it.id }.map {
+                listOf(it.id, it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG)
+            }
+            return (entry + items).hashCode().toLong()
         }
 
         fun onItem(index: Int, item: ItemForm) = edit {
@@ -147,6 +166,13 @@ class ManualEntryViewModel
                 food.log(FoodSource.MANUAL, items, s.slot).also { undo.emit(UndoEvent.Logged(it)) }
             } else {
                 val existing = food.get(entryId)!!
+                // QA C3-1: the meal changed while the form was open (e.g. Claude's correction accepted from a
+                // notification) → reload and say so; never silently drop the other change.
+                val loaded = handle.get<Long>(LOADED)
+                if (loaded != null && version(existing) != loaded) {
+                    load(entryId, conflict = true)
+                    return@launch
+                }
                 val now = clock.nowMillis()
                 // Entering values for a pending/failed photo is the owner's confirmation (Constitution II).
                 val status = if (existing.entry.aiStatus == AiStatus.NONE) AiStatus.NONE else AiStatus.CONFIRMED
@@ -190,6 +216,7 @@ class ManualEntryViewModel
 
         private companion object {
             const val FORM = "form"
+            const val LOADED = "loaded_version"
             val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         }
 

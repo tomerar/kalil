@@ -72,6 +72,7 @@ fun ClaudeFeedRoute(onOpenCoach: () -> Unit = {}, viewModel: ClaudeFeedViewModel
                         FeedMessage.INVALID -> R.string.feed_invalid
                         FeedMessage.ENTRY_GONE -> R.string.feed_gone
                         FeedMessage.CLOSED -> R.string.feed_closed
+                        FeedMessage.STALE -> R.string.feed_stale
                     },
                 ),
             )

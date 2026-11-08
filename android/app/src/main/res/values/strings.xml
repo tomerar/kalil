@@ -613,8 +613,9 @@
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">0.7.0</string>
+    <string name="whats_new_version" translatable="false">0.7.1</string>
     <string-array name="whats_new_items">
+        <item>Safer and steadier: backup and sync health checks, quiet-hours fixes, and many small fixes from a full test pass.</item>
         <item>Coach: ask anything from the Claude tab — it knows today\'s numbers and only suggests.</item>
         <item>Weekly review every Sunday at 20:00 in Progress.</item>
         <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
@@ -644,4 +645,7 @@
     <string name="keys_prompt_action">Add keys</string>
     <string name="check_drill_title">Monthly restore drill</string>
     <string name="check_drill_text">10 minutes this month: restore your backup on a spare profile or phone (ops/manual-tests.md › Always — data safety). It proves your data is really safe.</string>
+    <string name="sync_token_banner">GitHub didn\'t accept the sync token, so Claude can\'t see new data. Your data is safe — add a new token in Settings.</string>
+    <string name="feed_stale">This meal changed after Claude looked, so nothing was applied. Check it — or tap Edit to apply your version.</string>
+    <string name="manual_conflict">This meal changed while you were editing (for example, a correction you accepted). It\'s been reloaded — check it and save again.</string>
 </resources>

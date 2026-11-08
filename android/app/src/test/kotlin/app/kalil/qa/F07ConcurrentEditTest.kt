@@ -1,0 +1,111 @@
+package app.kalil.qa
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.claude.AcceptResult
+import app.kalil.claude.ClaudeActions
+import app.kalil.core.model.FoodSource
+import app.kalil.core.model.ItemOrigin
+import app.kalil.core.model.MessageState
+import app.kalil.data.repo.NewItem
+import app.kalil.food.LibraryRepository
+import app.kalil.food.UndoEvents
+import app.kalil.sync.OutboxImporter
+import app.kalil.ui.add.ManualEntryViewModel
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** QA charter 3: Claude and the owner change the same meal within minutes. */
+@RunWith(AndroidJUnit4::class)
+class F07ConcurrentEditTest : FlowTest() {
+    private val library by lazy { LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock) }
+
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun reset() = Dispatchers.resetMain()
+
+    private fun actions() = ClaudeActions(t.db, food, library, t.clock)
+
+    private fun editor(entryId: String) =
+        ManualEntryViewModel(SavedStateHandle(mapOf("entryId" to entryId)), food, library, UndoEvents(), t.dayClock)
+
+    private suspend fun ManualEntryViewModel.awaitLoaded() =
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { state.first { it.editing && it.items[0].id != null } }
+        }
+
+    private suspend fun ManualEntryViewModel.awaitDone() =
+        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.done } } }
+
+    private suspend fun claudeProposes(change: String): String {
+        val text = """
+            {"id":"c-${System.nanoTime()}","type":"CORRECTION","title":"Fix","bodyMd":"x",
+             "deliverAt":"2026-11-07T13:00:00+07:00","proposedChange":$change}
+        """.trimIndent()
+        val m = OutboxImporter.parse(text, t.clock.millis())!!
+        t.db.claudeMessageDao().upsert(m)
+        return m.id
+    }
+
+    private suspend fun lunch(): String = food.log(
+        FoodSource.MANUAL,
+        listOf(NewItem("Rice", 200.0, 260.0, 5.0, 56.0, 1.0, ItemOrigin.MANUAL)),
+    )
+
+    @Test
+    fun `F07_M3 an accepted Claude item survives an edit form opened earlier (QA C3-1)`() = runTest {
+        val id = lunch()
+        val form = editor(id)
+        form.awaitLoaded() // owner opened "Edit" on lunch
+        val msg = claudeProposes(
+            """{"op":"ADD_ITEM","entryId":"$id","item":{"name":"Oil (estimate)","grams":14,"kcal":120,"fatG":14}}""",
+        )
+        assertThat(actions().accept(msg)).isEqualTo(AcceptResult.APPLIED) // accepted from the notification
+        assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
+
+        form.onItem(0, form.state.value.items[0].copy(grams = "150", kcal = "195"))
+        form.save() // the meal changed meanwhile → reloaded with the latest version, owner told
+        withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict } } }
+        assertThat(form.state.value.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
+
+        assertThat(t.db.claudeMessageDao().byId(msg)!!.state).isEqualTo(MessageState.ACCEPTED)
+        // Expected: the accepted oil is still in the meal (or the owner is told the meal changed).
+        assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
+    }
+
+    @Test
+    fun `F07_M4 a stale UPDATE_ITEM never overwrites the owner's newer edit (QA C3-2)`() = runTest {
+        val id = lunch()
+        val riceId = food.get(id)!!.items.single().id
+        // Claude reviewed at :00 and proposes 180 g / 234 kcal for the rice it saw (200 g).
+        val msg = claudeProposes(
+            """{"op":"UPDATE_ITEM","entryId":"$id","itemId":"$riceId",
+               "item":{"name":"Rice","grams":180,"kcal":234,"proteinG":4.5,"carbsG":50,"fatG":1}}""",
+        )
+        hours(0.1)
+        // Minutes later the owner corrects the rice himself: 120 g / 156 kcal (same item id is kept).
+        val form = editor(id)
+        form.awaitLoaded()
+        form.onItem(0, form.state.value.items[0].copy(grams = "120", kcal = "156"))
+        form.save()
+        form.awaitDone()
+        assertThat(food.get(id)!!.items.single().kcal).isEqualTo(156.0)
+
+        // Then he taps Accept on the (older) notification, which still shows Claude's old diff.
+        val r = actions().accept(msg)
+        // Expected: recognised as stale (the item changed after Claude saw it) → review in the feed.
+        assertThat(r).isNotEqualTo(AcceptResult.APPLIED)
+        assertThat(food.get(id)!!.items.single().kcal).isEqualTo(156.0)
+    }
+}

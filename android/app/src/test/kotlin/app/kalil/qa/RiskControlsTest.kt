@@ -26,7 +26,12 @@ class RiskControlsTest : FlowTest() {
         settings.setOnboardingDone(true)
         settings.setDataRepo("o/r")
         settings.setTokenExpiry("2026-11-20") // 13 days from Sat 2026-11-07
-        val checks = app.kalil.health.SelfChecks(ctx, settings, t.dayClock)
+        val checks = app.kalil.health.SelfChecks(
+            ctx,
+            settings,
+            t.dayClock,
+            app.kalil.notify.ReminderRepository(t.db, t.dayClock),
+        )
         checks.run()
         assertThat(notifications().map { it.extras.getString("android.title") }).containsExactly("Claude sync token")
         checks.run() // same day again: not repeated

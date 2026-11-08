@@ -90,6 +90,8 @@ data class TodayUiState(
     val backupBroken: Boolean = false,
     /** F02 R1: restored — add the keys again (they never travel in backups). */
     val keysPrompt: Boolean = false,
+    /** F07 B3 / R02: GitHub rejected the sync token — Claude sees no new data until it's replaced. */
+    val syncTokenRejected: Boolean = false,
 )
 
 /** Today (ux-flows §2, T036). All numbers come from :core rules; this class only combines flows. */
@@ -200,6 +202,7 @@ class TodayViewModel
                     ),
                 fasting = fast,
                 keysPrompt = s.keysPrompt,
+                syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
                 fastLiftedToday = app.kalil.core.habits.FloorSafety.liftToday(
                     base.energy.eatenKcal,
                     base.floorKcal,

@@ -84,7 +84,7 @@ data class ClaudeFeedUiState(
     val today: LocalDate? = null,
 )
 
-enum class FeedMessage { APPLIED, INVALID, ENTRY_GONE, CLOSED }
+enum class FeedMessage { APPLIED, INVALID, ENTRY_GONE, CLOSED, STALE }
 
 /** Claude Feed (T056, ux-flows §6, FR-084). Reactions go through [ClaudeActions] (outcomes, validation). */
 @HiltViewModel
@@ -156,6 +156,7 @@ class ClaudeFeedViewModel
                     AcceptResult.ENTRY_GONE -> FeedMessage.ENTRY_GONE
                     AcceptResult.INVALID, AcceptResult.NO_PROPOSAL -> FeedMessage.INVALID
                     AcceptResult.CLOSED -> FeedMessage.CLOSED
+                    AcceptResult.STALE -> FeedMessage.STALE
                 },
             )
             if (r == AcceptResult.APPLIED || r == AcceptResult.CLOSED) notifier.cancel(id)

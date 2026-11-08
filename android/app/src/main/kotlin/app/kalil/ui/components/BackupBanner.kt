@@ -53,7 +53,7 @@ fun NoticeBanner(text: String, action: String, modifier: Modifier = Modifier, on
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp).weight(1f),
             )
-            TextButton(onClick = onAction) { Text(action) }
+            if (action.isNotEmpty()) TextButton(onClick = onAction) { Text(action) }
         }
     }
 }

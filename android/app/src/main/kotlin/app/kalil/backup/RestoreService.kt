@@ -102,10 +102,11 @@ class RestoreService
                 } else {
                     app.kalil.i18n.AppLanguage.ENGLISH
                 }
-                withContext(Dispatchers.Main) { app.kalil.i18n.AppLanguage.apply(lang) }
+                withContext(Dispatchers.Main.immediate) { app.kalil.i18n.AppLanguage.apply(lang) }
             }
             // Secrets are never in backups (research D8): Today asks the owner to add the keys again.
             settings.setKeysPrompt(true)
+            restoredEvents.tryEmit(Unit) // the app re-arms every alarm from the restored settings (QA C2-1)
             return report
         }
 
@@ -140,6 +141,8 @@ class RestoreService
         }
 
         companion object {
+            /** Fired after every restore; KalilApplication re-arms reminders, fasting, movement and Claude alarms. */
+            val restoredEvents = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
             const val SAFETY_DIR = "restore-safety"
             const val KEEP_SAFETY = 5
             private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")

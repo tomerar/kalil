@@ -2,6 +2,52 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-019 200% font: meal-window time split mid-number; workout name squeezed — S3 — status: verified
+Flow: F04/F10 (a11y pass)  ·  Build: 0.7.0
+Actual: "08:00–0 / 9:30" on Today (he, 200%); Hebrew workout name squeezed by the numbers.
+Fix: name + time / name + numbers in a FlowRow (wrap as whole units) + re-recorded screenshots.
+
+### BUG-018 Workout "Later" into quiet hours was dropped — S3 — status: verified
+Flow: F10 (edge)  ·  Steps: Later at 22:15, quiet from 22:30.  Expected: moved to the end of quiet hours.
+Fix: MovementAlarms.armIn follows ReminderRules.snoozeUntil + regression test F06QuietEdgesTest.F10_E2.
+
+### BUG-017 Token reminder said the threshold, not the real days left — S3 — status: verified
+Flow: F07 (bad)  ·  Fix: real days left in the text + regression test F06QuietEdgesTest.F07_B5.
+
+### BUG-016 Daily self-checks notified inside quiet hours — S3 — status: verified
+Flow: F06 (edge)  ·  Actual: the daily worker ran at install time (e.g. 23:45) and notified.
+Fix: worker anchored to ≈ 10:00 and does nothing inside quiet hours (nothing marked sent) + regression
+test F06QuietEdgesTest.F06_E2.
+
+### BUG-015 GitHub token rejected — no Today banner — S2 — status: verified
+Flow: F07 (bad, risk R02)  ·  Expected: Today says sync stopped and how to fix.  Actual: only Settings.
+Fix: Today NoticeBanner "GitHub didn't accept the sync token…" + regression test
+SettingsAndTodayRegressionTest.F07_B3.
+
+### BUG-014 Language switch in Settings didn't update the profile — S2 — status: verified
+Flow: F12 (good)  ·  Actual: UI switched, profile.language (backup, AI prompts) stayed old.
+Fix: LanguageViewModel saves profile.language + regression test SettingsAndTodayRegressionTest.F12_G1.
+
+### BUG-013 Stale Claude correction applied over the owner's newer edit — S2 — status: verified
+Flow: F07 (mixed)  ·  Steps: Claude proposes a fix → owner edits the meal → taps Accept on the old
+notification.  Expected: not applied silently.  Actual: overwritten / double counted.
+Fix: Accept returns STALE when the meal changed after the message (feed asks the owner to review)
++ regression tests F07StaleCorrectionTest.F07_M1, F07ConcurrentEditTest.F07_M4.
+
+### BUG-012 Edit form overwrote a correction accepted while it was open — S2 — status: verified
+Flow: F07 (mixed)  ·  Steps: open Edit on lunch → accept Claude's "add oil" from the notification → Save.
+Expected: oil kept.  Actual: oil silently removed.
+Fix: the form remembers a content version; on Save after a change it reloads the latest meal and shows
+"This meal changed meanwhile" + regression test F07ConcurrentEditTest.F07_M3.
+
+### BUG-011 Restored fasting plan not armed until the next app start — S3 — status: verified
+Flow: F02 (recovery)  ·  Fix: RestoreService emits restoredEvents; the app re-arms reminders, fasting,
+movement and Claude alarms at once + regression test F02RestoreRearmTest.F02_R3.
+
+### BUG-010 Lunch snapped offline (AI pending) still got "did you eat lunch?" — S3 — status: verified
+Flow: F06 (mixed)  ·  Fix: pending entries count as logged in ReminderScheduler.facts + regression test
+F06PendingMealReminderTest.F06_M3.
+
 ### BUG-009 After a restore the language isn't applied and keys aren't asked for — S2 — status: verified
 Flow: F02 (shape: recovery)  ·  Build: 0.7.0
 Steps: Restore a backup whose profile is Hebrew.        Expected: Hebrew at once; asked to re-enter keys.

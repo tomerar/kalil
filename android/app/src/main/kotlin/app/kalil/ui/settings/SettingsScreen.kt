@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.i18n.AppLanguage
 import kotlinx.coroutines.launch
@@ -74,7 +75,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
 /** Settings › Language (ux-flows §10). Language names are shown in their own script. */
 @Composable
-private fun LanguageSection() {
+private fun LanguageSection(viewModel: LanguageViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()) {
     val shown = AppLanguage.fromTag(LocalConfiguration.current.locales[0].language)
     var selected by remember(shown) { mutableStateOf(shown) }
     Column(Modifier.padding(horizontal = 16.dp)) {
@@ -98,7 +99,7 @@ private fun LanguageSection() {
                             role = Role.RadioButton,
                             onClick = {
                                 selected = language
-                                AppLanguage.apply(language)
+                                viewModel.choose(language)
                             },
                         ),
                     verticalAlignment = Alignment.CenterVertically,
@@ -110,3 +111,25 @@ private fun LanguageSection() {
         }
     }
 }
+
+/** Settings › Language: the app language and profile.language (exported to Claude, used for AI answers). */
+@dagger.hilt.android.lifecycle.HiltViewModel
+class LanguageViewModel
+    @javax.inject.Inject
+    constructor(
+        private val profiles: app.kalil.data.repo.ProfileRepository,
+    ) : androidx.lifecycle.ViewModel() {
+        fun choose(language: AppLanguage) {
+            AppLanguage.apply(language)
+            viewModelScope.launch {
+                val lang = if (language ==
+                    AppLanguage.HEBREW
+                ) {
+                    app.kalil.core.model.Language.HE
+                } else {
+                    app.kalil.core.model.Language.EN
+                }
+                profiles.get()?.takeIf { it.language != lang }?.let { profiles.save(it.copy(language = lang)) }
+            }
+        }
+    }

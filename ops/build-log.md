@@ -1,9 +1,23 @@
 # Build Log
 
-## Status: session 2 — v0.5.0 merged; v0.6.0 + v0.7.0 checkpoints passed, PR #6 open; next Phase 11 → Phase 12 — updated 2026-11-08
+## Status: session 2 — 001 complete (Phases 1–12); v0.7.1 stable candidate in PR #6; Phase 12 stable gate green — updated 2026-11-08
 
 ## Morning report
-- **Now (latest first)**: v0.6.0 (workouts, micro-workouts, steps) and v0.7.0 (coach chat, Sunday
+- **Now (latest first)**: **001 is complete.** Phase 11 (polish) and Phase 12 (full QA) are done:
+  120 flow cases in six shapes, **100 % covered** (`ops/qa/coverage.md`), 0 open S1/S2, every risk
+  R01–R19 has prevention + detection (R01 needs your key-backup confirmation; R17 monthly check
+  proposed for the architect). QA report: `ops/qa/report-v0.7.1.md` → **ship v0.7.1 as the stable
+  candidate**. Everything (v0.6.0, v0.7.0, v0.7.1) is in PR #6 (https://github.com/tomerar/kalil/pull/6);
+  merged after green CI. **Not tagged** — tag `v0.7.1` yourself after your QA pass.
+- **Your QA pass (≈ 60 min)**: `ops/manual-tests.md` › "QA pass" — every device-only case by ID.
+- **Fixed by QA tonight** (all with regression tests, `ops/qa/bugs.md` BUG-002…BUG-019): onboarding
+  keeps its values; restore applies language, asks for keys and arms alarms at once; a meal edit never
+  drops or double-counts a Claude correction; language switch saved to the profile; Today banner when
+  GitHub rejects the token; quiet hours respected by self-checks and "Later"; 200 % font layouts.
+- **Architect questions** (`ops/questions.md`): weekly summary at Sunday 23:00 vs quiet hours; outbox
+  field for exact Claude-correction staleness; R17 monthly platform check.
+- 002 design refresh is **not started** (waits for your QA pass + live use, per the roadmap).
+- **Earlier — before Phase 11**: v0.6.0 (workouts, micro-workouts, steps) and v0.7.0 (coach chat, Sunday
   weekly review) are both in PR #6 (https://github.com/tomerar/kalil/pull/6) — each checkpoint passed
   with an independent review (v0.6.0: 2 HIGH + 6 MEDIUM fixed; v0.7.0: 0 HIGH + 5 MEDIUM fixed) and a
   QA report (`ops/qa/report-v0.6.0.md`, `ops/qa/report-v0.7.0.md`, 0 open S1/S2). Merge after green CI.
@@ -135,3 +149,8 @@
 - 2026-11-08 Phase 7 (US5) T067–T074 done: weight trend + adaptive weekly target in :core
   (test-first), Progress screen (Vico), weekly target worker, Health Connect import, day complete.
 
+- 2026-11-08 Phase 12: exploratory charters (T112) found 10 bugs (BUG-010…BUG-019, 4 × S2) — all
+  fixed with regression tests; 7 new catalog cases. Coverage 120/120. A restore test deadlocked on
+  `Dispatchers.Main` under Robolectric (CI timeout) → `Main.immediate`. QA report v0.7.1: ship.
+- ✅ Checkpoint Phase 12 (stable gate): 100 % coverage, 0 open S1/S2, risks covered (R01 owner
+  action, R17 architect). v0.7.1 stable candidate via kalil-release; not tagged.

@@ -611,6 +611,7 @@
     <string name="whats_new_title">מה חדש ב-Kalil %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
+        <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולסנכרון, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
         <item>מאמן: שאל כל דבר מהלשונית Claude — הוא מכיר את המספרים של היום ורק מציע.</item>
         <item>סיכום שבועי בכל יום ראשון ב-20:00 במסך התקדמות.</item>
         <item>אימונים, מיקרו-אימונים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
@@ -641,4 +642,7 @@
     <string name="keys_prompt_action">הוסף מפתחות</string>
     <string name="check_drill_title">תרגיל שחזור חודשי</string>
     <string name="check_drill_text">10 דקות החודש: שחזר את הגיבוי בפרופיל או בטלפון נוסף (ops/manual-tests.md › Always — data safety). כך יודעים שהנתונים באמת בטוחים.</string>
+    <string name="sync_token_banner">GitHub לא קיבל את טוקן הסנכרון, ולכן Claude לא רואה נתונים חדשים. הנתונים שלך בטוחים — הוסף טוקן חדש בהגדרות.</string>
+    <string name="feed_stale">הארוחה השתנתה אחרי ש-Claude בדק אותה, ולכן שום דבר לא הוחל. כדאי לבדוק — או ללחוץ עריכה כדי להחיל את הגרסה שלך.</string>
+    <string name="manual_conflict">הארוחה השתנתה בזמן העריכה (למשל תיקון שאישרת). היא נטענה מחדש — בדוק ושמור שוב.</string>
 </resources>

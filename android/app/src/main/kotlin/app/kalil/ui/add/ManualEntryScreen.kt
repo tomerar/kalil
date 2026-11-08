@@ -105,6 +105,9 @@ fun ManualEntryScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (state.conflict) {
+                app.kalil.ui.components.NoticeBanner(stringResource(R.string.manual_conflict), "", onAction = {})
+            }
             SlotChips(state.slot, onSlot, allowAuto = !state.editing)
             state.items.forEachIndexed { index, item ->
                 ItemCard(

@@ -149,11 +149,8 @@ class ReminderScheduler
             val s = clock.stamp()
             val profile = db.profileDao().get()
             val water = db.waterEntryDao().observeTotal(s.logicalDay).first()
+            // A meal snapped and waiting for AI is still logged — no "did you eat?" for it (QA C1-1).
             val counted = db.foodEntryDao().all().filter { it.deletedAt == null && it.logicalDay == s.logicalDay }
-                .filter {
-                    it.aiStatus == app.kalil.core.model.AiStatus.NONE ||
-                        it.aiStatus == app.kalil.core.model.AiStatus.CONFIRMED
-                }
             return DayFacts(
                 waterMl = water,
                 waterGoalMl = profile?.waterGoalMl ?: 0,

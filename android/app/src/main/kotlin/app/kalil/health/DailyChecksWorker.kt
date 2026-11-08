@@ -34,15 +34,26 @@ class SelfChecks
         @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
         private val settings: SettingsStore,
         private val clock: DayClock,
+        private val reminders: app.kalil.notify.ReminderRepository,
     ) {
         suspend fun run() {
+            // Quiet hours: nothing now and nothing marked sent; the next daily run (≈ 10:00) delivers (QA C4-1).
+            val minute = clock.stamp().let {
+                app.kalil.core.logicalday.LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin)
+            }
+            if (reminders.quietHours().contains(minute)) return
             val today = LocalDate.parse(clock.stamp().logicalDay)
             val s = settings.current()
             val expiry = s.tokenExpiresOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             if (s.dataRepo != null && expiry != null) {
-                DailyChecks.tokenReminder(expiry, today, s.tokenReminderSent)?.let { left ->
-                    post(TOKEN_ID, R.string.check_token_title, tokenText(left))
-                    settings.setTokenReminderSent(left)
+                DailyChecks.tokenReminder(expiry, today, s.tokenReminderSent)?.let { threshold ->
+                    // The real days left in the text, not the threshold (QA C4-2).
+                    post(
+                        TOKEN_ID,
+                        R.string.check_token_title,
+                        tokenText(java.time.temporal.ChronoUnit.DAYS.between(today, expiry).toInt()),
+                    )
+                    settings.setTokenReminderSent(threshold)
                 }
             }
             // R19: a monthly restore drill keeps the backups honest (a backup you never restored is a hope).
@@ -116,13 +127,21 @@ class DailyChecksWorker
         }
 
         companion object {
-            private const val UNIQUE = "daily-checks"
+            private const val UNIQUE = "daily-checks-v2" // v2: anchored to 10:00
+            private const val OLD_UNIQUE = "daily-checks"
+            private const val RUN_HOUR = 10
 
+            /** Daily at about 10:00 local time — never at the hour the app happened to be installed. */
             fun schedule(context: Context) {
-                val request = PeriodicWorkRequestBuilder<DailyChecksWorker>(1, TimeUnit.DAYS).build()
-                WorkManager.getInstance(
-                    context,
-                ).enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.KEEP, request)
+                val now = java.time.ZonedDateTime.now()
+                var next = now.toLocalDate().atTime(RUN_HOUR, 0).atZone(now.zone)
+                if (!next.isAfter(now)) next = next.plusDays(1)
+                val delay = java.time.Duration.between(now, next).toMinutes()
+                val request = PeriodicWorkRequestBuilder<DailyChecksWorker>(1, TimeUnit.DAYS)
+                    .setInitialDelay(delay, TimeUnit.MINUTES).build()
+                val wm = WorkManager.getInstance(context)
+                wm.cancelUniqueWork(OLD_UNIQUE) // the unanchored v1 job
+                wm.enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.KEEP, request)
             }
         }
     }

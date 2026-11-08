@@ -33,6 +33,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [A] Process killed mid-restore → transaction rolled back, DB unchanged, retry works.
 - **R1** [A] After restore: reminders rescheduled, secrets prompt shown, language applied.
 - **I2** [A] Database suddenly lost its history (bad migration) → automatic backups pause, Today banner, good backup untouched; owner's "Back up now" confirms. *(added Phase 12, R05)*
+- **R3** [A] Restore with a fasting plan → its alarms are armed at once, not at the next app start. *(added T112 charter 2)*
 
 ## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
 - **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.
@@ -78,6 +79,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E1** [A] Quiet hours boundaries 22:29/22:30/06:59/07:00; snooze into quiet hours → deferred.
 - **I1** [A+D] Reboot / app update → all alarms re-armed.
 - **R1** [D] Reliability check shows missed reminders after OEM kill; fix guidance works.
+- **E2** [A] Daily self-checks never notify inside quiet hours; nothing is marked sent, it comes the next day. *(added T112 charter 4)*
+- **M3** [A] Lunch snapped offline (AI pending) counts as logged → no "did you eat?" reminder. *(added T112 charter 1)*
 
 ## F07 Claude companion sync & messages (US8 · FR-064, FR-080–FR-086)
 - **G1** [A] Push day files/photos → FakeGitHub contains contract-valid files.
@@ -93,6 +96,9 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E2** [A] Same dedupeKey twice in 24 h → newest only; expired → never shown.
 - **I1** [A] Sync interrupted mid-batch → retried atomically, no partial commit.
 - **R1** [A] Reply/feedback written to `replies/` and outcomes (acted/ignored) exported.
+- **B5** [A] Token-expiry reminder quotes the real days left. *(added T112 charter 4)*
+- **M3** [A] Edit form open while a Claude correction is accepted → Save never drops it; form reloads and says so. *(added T112 charter 3)*
+- **M4** [A] Stale UPDATE_ITEM tapped after the owner's own edit → not applied. *(added T112 charter 3)*
 
 ## F08 Weight & adaptive target (US5 · FR-040–FR-045)
 - **G1** [A] 21-day fixture → expected TDEE/target within tolerance; reason text shown.
@@ -125,6 +131,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **G3** [A] Workout done (app or notification) → no reminder or evening nudge that day. *(added v0.6.0 QA)*
 - **I1** [A+D] Reboot / time change → movement alarms re-armed. *(added v0.6.0 QA)*
 - **R1** [A] Restore / plans deleted by the owner → defaults are not re-seeded over them. *(added v0.6.0 QA)*
+- **E2** [A] Workout "Later" into quiet hours → moved to their end, never dropped. *(added T112 charter 4)*
 
 ## F11 Coach chat & weekly review (US7 · FR-060–FR-063)
 - **G1** [A] Question → answer consistent with remaining kcal; context ≤ 2k tokens.

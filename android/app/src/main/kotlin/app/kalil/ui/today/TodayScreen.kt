@@ -239,6 +239,15 @@ fun TodayScreen(
             ) {
                 item { Header(state, onOpenSettings) }
                 if (state.backupBroken) item { BackupBanner(onFix = onOpenSettings) }
+                if (state.syncTokenRejected) {
+                    item {
+                        app.kalil.ui.components.NoticeBanner(
+                            stringResource(R.string.sync_token_banner),
+                            stringResource(R.string.action_fix),
+                            onAction = onOpenSettings,
+                        )
+                    }
+                }
                 if (state.keysPrompt) {
                     item {
                         app.kalil.ui.components.NoticeBanner(
