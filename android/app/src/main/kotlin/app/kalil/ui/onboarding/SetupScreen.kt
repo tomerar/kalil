@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -118,7 +120,15 @@ private fun ProfileStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         decimal = false,
     )
     NumberField(SetupViewModel.HEIGHT, state.heightCm, R.string.setup_height, R.string.unit_cm, state, onEvent)
-    NumberField(SetupViewModel.WEIGHT, state.weightKg, R.string.setup_weight, R.string.unit_kg, state, onEvent)
+    NumberField(
+        SetupViewModel.WEIGHT,
+        state.weightKg,
+        R.string.setup_weight,
+        R.string.unit_kg,
+        state,
+        onEvent,
+        imeAction = ImeAction.Done,
+    )
     Text(stringResource(R.string.setup_activity), style = MaterialTheme.typography.titleMedium)
     Column(Modifier.selectableGroup()) {
         ActivityLevel.entries.forEach { level ->
@@ -149,7 +159,15 @@ private fun ProfileStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
 @Composable
 private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
     Title(stringResource(R.string.setup_goal_title), stringResource(R.string.setup_goal_body))
-    NumberField(SetupViewModel.GOAL, state.goalWeightKg, R.string.setup_goal_weight, R.string.unit_kg, state, onEvent)
+    NumberField(
+        SetupViewModel.GOAL,
+        state.goalWeightKg,
+        R.string.setup_goal_weight,
+        R.string.unit_kg,
+        state,
+        onEvent,
+        imeAction = ImeAction.Done,
+    )
     Text(
         stringResource(R.string.setup_pace, ltr(formatKg(state.paceKgPerWeek))),
         style = MaterialTheme.typography.titleMedium,
@@ -187,6 +205,7 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
             state,
             onEvent,
             decimal = false,
+            imeAction = ImeAction.Done,
         )
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,8 +259,10 @@ private fun NumberField(
     state: SetupUiState,
     onEvent: (SetupEvent) -> Unit,
     decimal: Boolean = true,
+    imeAction: ImeAction = ImeAction.Next,
 ) {
     val error = state.errors[key]
+    val focus = LocalFocusManager.current
     OutlinedTextField(
         value = value,
         onValueChange = { onEvent(SetupEvent.Field(key, it)) },
@@ -266,8 +287,10 @@ private fun NumberField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
-            imeAction = ImeAction.Next,
+            imeAction = imeAction,
         ),
+        // Last field of a step: Done hides the keyboard (owner report 1.0.1).
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus(force = true) }),
         modifier = Modifier.fillMaxWidth(),
     )
 }

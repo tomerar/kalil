@@ -5,6 +5,12 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.0.2] — 2026-11-08 — hotfix
+### Fixed
+- **The keyboard can always be closed:** tap any empty space, or press Done on the last field of
+  a step (onboarding weight, goal, manual target). Applies across the app.
+- עברית: אפשר לסגור את המקלדת בלחיצה על אזור ריק או על "סיום".
+
 ## [1.0.1] — 2026-11-08 — hotfix
 ### Fixed
 - **Onboarding crashed on the first digit of your weight.** The live pace preview treated "9"
