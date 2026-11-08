@@ -911,4 +911,11 @@
     <string name="channel_craving">טיימר נשנוש</string>
     <string name="craving_done_title">עברו 10 דקות</string>
     <string name="craving_done_text">עדיין רעב? אפשר לרשום — או לוותר. כל החלטה בסדר.</string>
+    <string name="weigh_saved">נשמר: %1$s ק״ג</string>
+    <string name="weigh_not_number">לא נשמר — רק מספר, למשל 92.4</string>
+    <string name="weigh_out_of_range">לא נשמר — משקל בין %1$d ל-%2$d ק״ג</string>
+    <string name="health_denied">קליל לא קיבל גישה למשקל שלך. אפשר לאשר את זה ב-Health Connect.</string>
+    <string name="health_open_permissions">פתח הרשאות</string>
+    <string name="health_needs_update">צריך לעדכן את Health Connect כדי שקליל יוכל לקרוא את המשקל שלך.</string>
+    <string name="health_update">עדכן את Health Connect</string>
 </resources>

@@ -30,7 +30,7 @@
 - [x] T317 Guided "העבר נתונים" (beta ↔ alpha, other phone): show source app + record counts on "נמצא גיבוי" [U-S-18]
 - [x] T318 Swipe-to-delete + undo on Today; ‹ day › switcher; hide "יומן" tab (FR-E13) [U-D-06, U-D-07]
 - [x] T319 Craving chip + timer notification; fasting start/end buttons on the card (FR-E13) [U-D-09, U-D-18]
-- [ ] T320 Notification actions confirm/explain (weigh-in); Health Connect denial feedback (FR-E13) [U-D-08, U-O-19]
+- [x] T320 Notification actions confirm/explain (weigh-in); Health Connect denial feedback (FR-E13) [U-D-08, U-O-19]
 - [ ] T321 Onboarding progress "שלב X מתוך Y"; GitHub restore under "דרכים נוספות"; coach-marks after restore [U-O-15, U-O-17, U-O-21, U-S-19]
 - [ ] T322 S3 polish: rings legend or removal, steps tile copy, meal chips FlowRow in time order, RTL number+unit isolation, photo-save failure snackbar, live barcode scanner [U-D-11, U-D-13, U-D-14, U-D-16, U-D-17, U-D-19]
 - [ ] T323 Independent re-audit (first-time shape, all flows) → 0 S1/S2; owner fresh-install acceptance; ✅ checkpoint + release v1.2.0

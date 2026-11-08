@@ -910,4 +910,11 @@
     <string name="channel_craving">Snack timer</string>
     <string name="craving_done_title">10 minutes are up</string>
     <string name="craving_done_text">Still hungry? Log it — or let it pass. Either way is fine.</string>
+    <string name="weigh_saved">Saved: %1$s kg</string>
+    <string name="weigh_not_number">Not saved — type just the number, for example 92.4</string>
+    <string name="weigh_out_of_range">Not saved — a weight between %1$d and %2$d kg</string>
+    <string name="health_denied">Kalil didn\'t get access to your weight. You can allow it in Health Connect.</string>
+    <string name="health_open_permissions">Open permissions</string>
+    <string name="health_needs_update">Health Connect needs an update before Kalil can read your weight.</string>
+    <string name="health_update">Update Health Connect</string>
 </resources>

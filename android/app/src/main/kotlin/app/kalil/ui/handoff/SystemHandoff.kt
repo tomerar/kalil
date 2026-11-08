@@ -73,6 +73,22 @@ object SystemIntents {
         appDetails(context),
     )
 
+    /** Health Connect's permissions for Kalil (Android 14+), then its app, then Kalil's app info (003 U-O-19). */
+    fun healthPermissions(context: Context): List<Intent> = listOf(
+        Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS")
+            .putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
+        Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS"),
+        appDetails(context),
+    )
+
+    /** The Play Store page that updates Health Connect (or the web page when there is no store). */
+    fun healthUpdate(): List<Intent> = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$HEALTH_CONNECT_PACKAGE")),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$HEALTH_CONNECT_PACKAGE")),
+    )
+
+    private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
+
     /** Google's free key page for photo recognition (FR-E08). */
     const val AI_KEY_URL = "https://aistudio.google.com/apikey"
 

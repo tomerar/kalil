@@ -128,6 +128,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [A] Weekly worker missed (phone off Sunday) → runs on next start, once.
 - **R1** [A] Merge-restore a backup with the same week → still one weekly target; Today uses it. *(added v0.4.0 QA)*
 - **B3** [A] No weigh-ins in the window → "not enough weigh-ins" (never blamed on logging). *(added v0.4.0 QA)*
+- **G2** [A] (003 T320) Weigh-in notification reply "92,4 kg" → saved → the notification says "Saved: 92.4 kg" (en + he) and leaves by itself.
+- **B4** [A] (003 T320) Reply with words or 924 → not saved; the notification says why (just a number / the range) with the reply box again.
 
 ## F09 Meal windows, snacking, fasting (US4 · FR-030–FR-035)
 - **G1** [A] Off-schedule log → check-in reason saved; Insights after 7 days.
@@ -171,6 +173,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **G1** [A] Switch en ↔ he → whole app re-renders, `profile.language` saved and exported.
 - **E1** [A] 200% font on every main screen → no clipped critical numbers.
 - **B1** [A] Secrets never appear in logs, backups, exports or data repo (grep test over outputs).
+- **U2** [A] (003 T320) Health Connect weight declined → a plain explanation and "Open permissions" (never a switch silently back off).
+- **U3** [A] (003 T320) Health Connect needs an update → "Update Health Connect", not a dead switch.
 
 ## F13 Updates & signing (D-04, P0-02)
 - **G1** [A+D] Install dev build over previous release and release over dev builds of the same version → succeeds, data intact.

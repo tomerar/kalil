@@ -415,3 +415,6 @@ re-confirming; a tap before meals load keeps them; typed key survives rotation; 
 copy: gender-neutral "auto-moved" line, quiet-hours note without the old 23:00 exception, "קליל" (no Latin
 Kalil), "חיבור ל-Claude" instead of "סנכרון", one feature name, plainer wording (CopyLintTest now also catches
 Latin Kalil and "סנכרון" in Hebrew).
+- 2026-11-08 T319 "Start fast" on the card for a cut-off plan? → Assumed: intermittent plans only (a cut-off
+  kitchen has no fast to start/end; the card shows status there). "End fast" uses the existing kind confirm.
+  The craving chip lives in the Snack section (never moves Today's anchors, F15) from 14:00 to the 04:00 day end.

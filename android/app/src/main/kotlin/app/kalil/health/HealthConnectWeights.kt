@@ -37,6 +37,10 @@ class HealthConnectWeights
 
         fun available(): Boolean = HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
 
+        /** Health Connect is installed but must be updated first (003 U-O-19: an update link, not a dead switch). */
+        fun needsUpdate(): Boolean =
+            HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
+
         private fun client() = HealthConnectClient.getOrCreate(context)
 
         suspend fun granted(): Boolean = available() &&

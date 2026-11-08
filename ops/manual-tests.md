@@ -304,3 +304,7 @@ clearing data — never uninstall the daily app.
 5. **F09 I2** — after 14:00, the Snack section shows "מתחשק לך לנשנש?" → "חכה 10 דק׳ עם מים" → leave Kalil →
    after 10 minutes a notification "עברו 10 דקות" → tap → Kalil asks "איך אתה מרגיש עכשיו?". *(Doze timing on
    OnePlus: suspected — exact alarm only if "Alarms & reminders" is allowed; otherwise a few minutes late.)*
+6. **F08 G2/B4** — when the weigh-in notification comes, reply "92,4" → it changes to "נשמר: 92.4 ק״ג" and leaves.
+   Next time reply "בערך 90" → "לא נשמר — רק מספר, למשל 92.4" with the reply box again.
+7. **F12 U2** — Settings › Health Connect: turn on weight, then tap "Don't allow" → a note + "פתח הרשאות" opens Health
+   Connect's screen for Kalil. *(Exact screen on OnePlus/OxygenOS 15: suspected — falls back to Health Connect's app.)*
