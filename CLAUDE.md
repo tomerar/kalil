@@ -70,6 +70,9 @@ Android project lives in `android/`.
   actions pending: back up keystore, add 4 signing secrets, run dev-build, Gemini key,
   manual test, tag v0.1.0. Next builder session: `ops/session-2-prompt.md` (Phase 5,
   v0.2.0 Claude companion).
+- 2026-11-08: Builder reached v0.3.0 (73/101). Architect drafted
+  `specs/002-design-refresh/` (research + spec, Status: Draft) — **do not implement until
+  001 is complete and the owner approves**; open questions pending.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
