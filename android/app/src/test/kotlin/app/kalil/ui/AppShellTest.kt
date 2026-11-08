@@ -62,8 +62,11 @@ class MainShellTest {
         // 003 FR-E10: the Claude tab appears only once Claude is connected.
         compose.onNode(hasText("Claude") and isSelectable()).assertDoesNotExist()
         // No backup folder yet → the Today banner offers a fix that opens Settings › Backups.
-        compose.waitUntilAtLeastOneExists(hasText("Backups aren't working right now"), timeoutMillis = 10_000)
-        compose.onNodeWithText("Fix").performClick()
+        compose.waitUntilAtLeastOneExists(
+            hasText("Backup paused — the data on your phone is safe."),
+            timeoutMillis = 10_000,
+        )
+        compose.onNodeWithText("Fix the backup").performClick()
         compose.onNodeWithText("Settings").assertIsDisplayed()
         compose.onNodeWithText("No backup folder chosen").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Export everything").performScrollTo().assertIsDisplayed()

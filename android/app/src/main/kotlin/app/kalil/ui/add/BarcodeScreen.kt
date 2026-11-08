@@ -175,7 +175,15 @@ private fun ProductForm(
         }, { Text(stringResource(R.string.barcode_100g)) })
     }
     Field(state.grams, R.string.manual_grams, R.string.unit_g) { v -> onEdit { copy(grams = v) } }
-    if (state.invalid) Text(stringResource(R.string.error_out_of_range), color = MaterialTheme.colorScheme.error)
+    if (state.invalid) {
+        Text(
+            stringResource(
+                R.string.error_range_grams,
+                app.kalil.ui.components.formatNumber(app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM.toInt()),
+            ),
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
     app.kalil.ui.components.RejectOnInvalid(state.invalid)
     app.kalil.ui.components.ConfirmMorphButton(
         text = stringResource(R.string.barcode_log),

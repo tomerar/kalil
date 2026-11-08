@@ -179,7 +179,7 @@ class F01OnboardingFlowTest {
         tap("Choose folder")
         answerFolderPicker(null)
         compose.onNodeWithText("Continue").assertIsNotEnabled()
-        compose.onNodeWithText("Kalil saves a copy of everything here", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("so your data survives reinstalls", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Backup folder set").assertDoesNotExist()
         tap("Choose folder") // retry
         answerFolderPicker(treeUri)
@@ -194,8 +194,8 @@ class F01OnboardingFlowTest {
         fillProfile(height = "50", weight = "600")
         tap("Continue")
         compose.onNodeWithText("About you").assertIsDisplayed()
-        field("Height").assertTextContains("Please check this number")
-        field("Weight today").assertTextContains("Please check this number")
+        field("Height").assertTextContains("Height in cm, between 120 and 230", substring = true)
+        field("Weight today").assertTextContains("Weight in kg, between 25 and 350", substring = true)
         compose.onNodeWithText("Your goal").assertDoesNotExist()
         // Fixing the typos lets the owner continue.
         type("Height", "178")
@@ -339,7 +339,7 @@ class F01OnboardingFlowTest {
         type("Goal weight", "95")
         tap("Start using Kalil")
         compose.waitForIdle()
-        field("Goal weight").assertTextContains("Please check this number")
+        field("Goal weight").assertTextContains("Your goal should be below today's weight", substring = true)
         compose.onNodeWithText("Reminders that actually arrive").assertDoesNotExist()
     }
 }

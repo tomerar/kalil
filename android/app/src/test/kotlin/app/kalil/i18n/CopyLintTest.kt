@@ -22,6 +22,7 @@ class CopyLintTest {
         "OnePlus",
         "AIza",
         "Documents/Kalil",
+        "„Kalil“",
     )
 
     private fun values(dir: String): List<Pair<String, String>> =

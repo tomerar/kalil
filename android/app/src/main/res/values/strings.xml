@@ -43,7 +43,7 @@
     <string name="badge_ai">AI</string>
     <string name="badge_claude">Claude</string>
     <string name="badge_pending">Waiting for analysis</string>
-    <string name="macros_short">P %1$s · C %2$s · F %3$s</string>
+    <string name="macros_short">Protein %1$s · Carbs %2$s · Fat %3$s</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_accept">Accept</string>
@@ -77,12 +77,12 @@
     <string name="onb_found_from">Saved %1$s</string>
     <string name="onb_used_fallback">The newest file was damaged, so this is the latest good daily copy.</string>
     <string name="onb_local_data_choice">This phone already has Kalil data. How should we combine them?</string>
-    <string name="onb_merge">Merge (keep the newest of each)</string>
-    <string name="onb_replace">Replace with the backup</string>
+    <string name="onb_merge">Combine both (recommended)</string>
+    <string name="onb_replace">Only the backup (the current data is kept aside)</string>
     <string name="onb_restore_now">Restore</string>
     <string name="onb_not_found">No Kalil backup in that folder. Pick another folder or start fresh.</string>
     <string name="onb_folder_title">Choose a backup folder</string>
-    <string name="onb_folder_body">Kalil saves a copy of everything here, so your data survives reinstalls. Documents/Kalil works well.</string>
+    <string name="onb_folder_body">Choose where to keep a copy, so your data survives reinstalls. On the next screen: Documents › New folder “Kalil” › “Use this folder”.</string>
     <string name="onb_folder_pick">Choose folder</string>
     <string name="onb_folder_change">Change folder</string>
     <string name="onb_folder_chosen">Backup folder set</string>
@@ -112,20 +112,20 @@
     <string name="backup_auto_status">Managed by Android, about once a day on Wi-Fi while charging</string>
     <string name="backup_github_soon">Set up under Claude sync below</string>
     <string name="backup_now">Back up now</string>
-    <string name="backup_export">Export everything</string>
-    <string name="backup_import">Import</string>
+    <string name="backup_export">Save a backup file</string>
+    <string name="backup_import">Open a backup file</string>
     <string name="backup_import_title">Import this backup?</string>
     <plurals name="backup_import_body">
         <item quantity="one">Saved %1$s with %2$s record.</item>
         <item quantity="other">Saved %1$s with %2$s records.</item>
     </plurals>
     <string name="backup_msg_done">Backed up</string>
-    <string name="backup_msg_failed">Backup failed — check the folder</string>
+    <string name="backup_msg_failed">The backup wasn\'t saved. Choose the backup folder again.</string>
     <string name="backup_msg_exported">Export saved</string>
     <string name="backup_msg_export_failed">Couldn\'t save the export</string>
     <string name="backup_msg_imported">Import complete</string>
     <string name="backup_msg_import_failed">That file isn\'t a valid Kalil backup — nothing was changed</string>
-    <string name="backup_banner">Backups aren\'t working right now</string>
+    <string name="backup_banner">Backup paused — the data on your phone is safe.</string>
     <string name="action_fix">Fix</string>
 
     <!-- Onboarding setup (T035) -->
@@ -165,8 +165,6 @@
     <string name="setup_manual_target">Use my own target (e.g. from a dietitian)</string>
     <string name="setup_manual_value">Daily target</string>
     <string name="setup_finish">Start using Kalil</string>
-    <string name="error_required">Required</string>
-    <string name="error_out_of_range">Please check this number</string>
 
     <!-- Backup safety (US2 review) -->
     <string name="onb_newer_format">This backup was made by a newer Kalil. Update the app first — the backup stays untouched.</string>
@@ -174,7 +172,7 @@
     <string name="onb_fail_damaged">That backup is damaged. Your files are unchanged — try another folder.</string>
     <string name="onb_fail_database">Couldn\'t restore — nothing was changed. Try again or use another backup.</string>
     <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Go back to restore it — or continue: it will be kept as a separate copy.</string>
-    <string name="backup_error_folder_unavailable">Last backup failed: the folder is not available</string>
+    <string name="backup_error_folder_unavailable">No access to the backup folder. Choose it again — that restores access.</string>
     <string name="backup_error_newer_format">Last backup skipped: the folder has a backup from a newer Kalil</string>
     <string name="backup_error_verify_failed">Last backup failed: the file couldn\'t be verified</string>
     <string name="backup_choose_folder">Choose folder</string>
@@ -237,7 +235,7 @@
     <string name="review_manual">Enter manually</string>
     <string name="review_photo_cd">Meal photo</string>
     <string name="review_waiting">Analyzing…</string>
-    <string name="review_waiting_hint">No connection or AI key? It stays saved and is analyzed later — or enter it manually now.</string>
+    <string name="review_waiting_hint">Saved. We\'ll recognise the food once there\'s a connection — or enter it manually now.</string>
     <string name="review_failed">Couldn\'t identify food here. Enter it manually — the photo stays with the entry.</string>
     <string name="review_hidden_fat">Cooked with oil or butter, or has sauce?</string>
     <string name="fat_none">None</string>
@@ -394,7 +392,7 @@
     <string name="reminder_shorter_interval">Remind more often (shorter interval)</string>
     <string name="reminder_longer_interval">Remind less often (longer interval)</string>
     <string name="reminder_in_quiet">This time is inside quiet hours, so it won\'t show — pick a time outside them.</string>
-    <string name="day_complete">Mark day complete</string>
+    <string name="day_complete">I logged everything I ate today</string>
     <string name="day_complete_hint">Everything you ate today is logged. Complete days make the weekly target more accurate.</string>
     <string name="channel_target">Weekly target</string>
     <string name="weekly_title">Your target this week: %1$s kcal</string>
@@ -411,7 +409,7 @@
     <string name="progress_log_weight">Log weight</string>
     <string name="progress_unconfirmed">%1$d imported weigh-ins are far from your trend and aren\'t counted. If they\'re right, type today\'s weight.</string>
     <string name="progress_targets">Weekly targets</string>
-    <string name="progress_trend">Trend</string>
+    <string name="progress_trend">Average weight (without daily swings)</string>
     <string name="progress_change_7">7 days</string>
     <string name="progress_change_30">30 days</string>
     <string name="progress_chart_cd">Weight chart. Trend %1$s, change over 7 days %2$s.</string>
@@ -423,8 +421,8 @@
     <string name="reason_updated">You burn about %1$s kcal a day (trend %2$s).</string>
     <string name="reason_clamped">You burn about %1$s kcal a day — changed by at most 150 kcal this week.</string>
     <string name="reason_floor">Kept at your calorie floor for safety.</string>
-    <string name="reason_not_enough">Unchanged: %1$d complete days of the last 14 (%2$d needed).</string>
-    <string name="settings_health">Health Connect</string>
+    <string name="reason_not_enough">Your target updates once %2$d of the last 14 days are complete (now %1$d).</string>
+    <string name="settings_health">Steps and weight from other apps</string>
     <string name="health_import_weight">Import weight from Health Connect</string>
     <string name="health_weight_note">Weigh-ins from a smart scale appear in Kalil. A weight you type for a day always wins.</string>
     <string name="health_unavailable">Health Connect isn\'t available on this phone — weight works fine by hand.</string>
@@ -501,7 +499,7 @@
     <string name="workout_done">Done</string>
     <string name="workout_nudge_title">Still possible today</string>
     <string name="workout_nudge_text">Even 15 minutes counts.</string>
-    <string name="micro_title">Micro-workout</string>
+    <string name="micro_title">Quick exercise</string>
     <string name="micro_done">Done</string>
     <string name="micro_skip">Skip</string>
     <plurals name="micro_pushups">
@@ -530,7 +528,7 @@
     <string name="walk_text_steps">%1$s of %2$s steps so far today. Ten minutes outside helps.</string>
     <string name="walk_text">Ten minutes outside helps.</string>
     <string name="tile_workouts">Workouts this week</string>
-    <string name="tile_micro">Micro-workouts</string>
+    <string name="tile_micro">Quick exercises</string>
     <string name="tile_steps_enable">Turn on</string>
     <string name="tile_log">Log</string>
     <plurals name="streak_weeks">
@@ -543,7 +541,7 @@
     <string name="workout_pace">Pace %1$s /km</string>
     <string name="workout_note">Note (optional)</string>
     <string name="workout_duration_error">Enter %1$s minutes</string>
-    <string name="settings_movement">Workouts &amp; micro-workouts</string>
+    <string name="settings_movement">Workouts and quick exercises</string>
     <string name="movement_plan">Weekly plan</string>
     <string name="movement_add_plan">Add workout</string>
     <string name="movement_remove_plan">Remove this workout</string>
@@ -570,7 +568,7 @@
     <string name="progress_workouts_none">No workouts logged yet. Log one from Today.</string>
     <string name="progress_run_line">%1$s km · %2$s /km · %3$s min</string>
     <string name="progress_workout_line">%1$s min</string>
-    <string name="progress_micro_week">Micro-workouts this week: %1$s</string>
+    <string name="progress_micro_week">Quick exercises this week: %1$s</string>
     <string name="snack_workout_logged">Workout logged</string>
     <string name="snack_micro_logged">Micro-workout logged</string>
     <string name="workout_delete_title">Delete this workout?</string>
@@ -630,7 +628,7 @@
         <item>Meal times, a kind “I want to snack” flow and fasting that never goes below your floor.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
-    <string name="backup_error_integrity">Your data has far fewer entries than your last backup, so automatic backups are paused to keep that copy safe. Deleted things on purpose? Tap Back up now. Otherwise restore from your backup folder.</string>
+    <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
     <string name="feed_review_late">Claude hasn\'t sent an update for 3 hours. Your data is safe.</string>
     <string name="ai_week_stats">Last 7 days: %1$s analyses, %2$s didn\'t work.</string>
     <string name="photos_storage">Meal photos on this phone: %1$s MB</string>
@@ -706,7 +704,7 @@
     <string name="spot_meal_body">The window is open — a photo is enough.</string>
     <string name="spot_workout_title">Today\'s workout: %1$s</string>
     <string name="spot_workout_body">Even 15 minutes counts.</string>
-    <string name="spot_micro_title">A quick micro-workout?</string>
+    <string name="spot_micro_title">A quick exercise?</string>
     <string name="spot_micro_body">One set now, then back to your day.</string>
     <string name="calm_title">Taking it easy today</string>
     <string name="calm_body">Targets and streaks are paused. Log what you like — water still counts.</string>
@@ -855,4 +853,14 @@
     <string name="ai_turn_on">Turn on photo food recognition</string>
     <string name="onb_day_sleep_set">Bedtime set to %1$s</string>
     <string name="sync_error_remote_exists">GitHub already has Kalil data. Choose what to do in Settings › Claude.</string>
+    <string name="error_required_field">Fill in %1$s so we can work out your target</string>
+    <string name="error_range_year">A year between %1$d and %2$d</string>
+    <string name="error_range_height">Height in cm, between %1$d and %2$d (for example 178)</string>
+    <string name="error_range_weight">Weight in kg, between %1$d and %2$d (for example 85.5)</string>
+    <string name="error_range_kcal">Daily calories, between %1$d and %2$d</string>
+    <string name="error_goal_below">Your goal should be below today\'s weight (%1$s kg)</string>
+    <string name="error_item_range">Calories per item: up to %1$s; amount: up to %2$s g. Fix the number marked in red.</string>
+    <string name="error_range_grams">Amount in grams, between 1 and %1$s</string>
+    <string name="error_range_weight_dialog">Weight in kg, between %1$d and %2$d (for example 85.5)</string>
+    <string name="backup_fix">Fix the backup</string>
 </resources>

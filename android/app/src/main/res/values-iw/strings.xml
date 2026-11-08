@@ -37,7 +37,7 @@
     <string name="badge_ai">AI</string>
     <string name="badge_claude">Claude</string>
     <string name="badge_pending">ממתין לניתוח</string>
-    <string name="macros_short">ח %1$s · פ %2$s · ש %3$s</string>
+    <string name="macros_short">חלבון %1$s · פחמימות %2$s · שומן %3$s</string>
     <string name="action_edit">ערוך</string>
     <string name="action_delete">מחק</string>
     <string name="action_accept">אשר</string>
@@ -70,12 +70,12 @@
     <string name="onb_found_from">נשמר %1$s</string>
     <string name="onb_used_fallback">הקובץ החדש ביותר נפגם, לכן זה העותק היומי התקין האחרון.</string>
     <string name="onb_local_data_choice">בטלפון כבר יש נתוני קליל. איך לשלב?</string>
-    <string name="onb_merge">מזג (שומר את החדש מכל רשומה)</string>
-    <string name="onb_replace">החלף בגיבוי</string>
+    <string name="onb_merge">שלב את שניהם (מומלץ)</string>
+    <string name="onb_replace">רק הגיבוי (הנוכחי נשמר בצד)</string>
     <string name="onb_restore_now">שחזר</string>
     <string name="onb_not_found">אין גיבוי של קליל בתיקייה הזו. בחר תיקייה אחרת או התחל מחדש.</string>
     <string name="onb_folder_title">בחר תיקיית גיבוי</string>
-    <string name="onb_folder_body">קליל שומר כאן עותק של הכול, כך שהנתונים שורדים התקנה מחדש. Documents/Kalil מתאימה.</string>
+    <string name="onb_folder_body">בחר איפה לשמור עותק, כדי שהנתונים ישרדו התקנה מחדש. במסך הבא: Documents › תיקייה חדשה „Kalil“ › „שימוש בתיקייה הזו“.</string>
     <string name="onb_folder_pick">בחר תיקייה</string>
     <string name="onb_folder_change">החלף תיקייה</string>
     <string name="onb_folder_chosen">תיקיית הגיבוי נבחרה</string>
@@ -107,8 +107,8 @@
     <string name="backup_auto_status">מנוהל על ידי אנדרואיד, בערך פעם ביום ב-Wi-Fi בזמן טעינה</string>
     <string name="backup_github_soon">מוגדר בחיבור ל-Claude למטה</string>
     <string name="backup_now">גבה עכשיו</string>
-    <string name="backup_export">ייצא הכול</string>
-    <string name="backup_import">ייבא</string>
+    <string name="backup_export">שמור קובץ גיבוי</string>
+    <string name="backup_import">פתח קובץ גיבוי</string>
     <string name="backup_import_title">לייבא את הגיבוי?</string>
     <plurals name="backup_import_body">
         <item quantity="one">נשמר %1$s עם רשומה אחת.</item>
@@ -116,12 +116,12 @@
         <item quantity="other">נשמר %1$s עם %2$s רשומות.</item>
     </plurals>
     <string name="backup_msg_done">הגיבוי נשמר</string>
-    <string name="backup_msg_failed">הגיבוי נכשל — בדוק את התיקייה</string>
+    <string name="backup_msg_failed">הגיבוי לא נשמר. בחר שוב את תיקיית הגיבוי.</string>
     <string name="backup_msg_exported">הייצוא נשמר</string>
     <string name="backup_msg_export_failed">לא הצלחנו לשמור את הייצוא</string>
     <string name="backup_msg_imported">הייבוא הושלם</string>
     <string name="backup_msg_import_failed">זה לא קובץ גיבוי תקין של קליל — שום דבר לא שונה</string>
-    <string name="backup_banner">הגיבויים לא עובדים כרגע</string>
+    <string name="backup_banner">הגיבוי נעצר — הנתונים בטלפון בטוחים.</string>
     <string name="action_fix">תקן</string>
 
     <string name="setup_profile_title">קצת עליך</string>
@@ -161,15 +161,13 @@
     <string name="setup_manual_target">להשתמש ביעד משלי (למשל מתזונאי)</string>
     <string name="setup_manual_value">יעד יומי</string>
     <string name="setup_finish">מתחילים עם קליל</string>
-    <string name="error_required">חובה</string>
-    <string name="error_out_of_range">כדאי לבדוק את המספר</string>
 
     <string name="onb_newer_format">הגיבוי נוצר בגרסה חדשה יותר של קליל. עדכן קודם את האפליקציה — הגיבוי לא ישתנה.</string>
     <string name="onb_fail_unreadable">קליל לא מצליח לקרוא את התיקייה. בחר אותה שוב או תיקייה אחרת.</string>
     <string name="onb_fail_damaged">הגיבוי פגום. הקבצים שלך לא השתנו — נסה תיקייה אחרת.</string>
     <string name="onb_fail_database">השחזור לא הצליח — שום דבר לא השתנה. נסה שוב או גיבוי אחר.</string>
     <string name="onb_folder_has_backup">בתיקייה הזו כבר יש גיבוי של קליל (%1$s). חזור כדי לשחזר אותו — או המשך: הוא יישמר כעותק נפרד.</string>
-    <string name="backup_error_folder_unavailable">הגיבוי האחרון נכשל: התיקייה לא זמינה</string>
+    <string name="backup_error_folder_unavailable">אין גישה לתיקיית הגיבוי. בחר אותה שוב — זה מחזיר את הגישה.</string>
     <string name="backup_error_newer_format">הגיבוי האחרון דולג: בתיקייה יש גיבוי מגרסה חדשה יותר</string>
     <string name="backup_error_verify_failed">הגיבוי האחרון נכשל: לא ניתן לאמת את הקובץ</string>
     <string name="backup_choose_folder">בחר תיקייה</string>
@@ -229,7 +227,7 @@
     <string name="review_manual">הזנה ידנית</string>
     <string name="review_photo_cd">תמונת הארוחה</string>
     <string name="review_waiting">מנתח…</string>
-    <string name="review_waiting_hint">אין חיבור או מפתח AI? זה נשמר וינותח מאוחר יותר — או הזן ידנית עכשיו.</string>
+    <string name="review_waiting_hint">נשמר. נזהה את האוכל כשיהיה חיבור — או הזן ידנית עכשיו.</string>
     <string name="review_failed">לא זוהה כאן אוכל. הזן ידנית — התמונה נשארת עם הרישום.</string>
     <string name="review_hidden_fat">בושל בשמן או חמאה, או שיש רוטב?</string>
     <string name="fat_none">בלי</string>
@@ -386,7 +384,7 @@
     <string name="reminder_shorter_interval">להזכיר יותר (מרווח קצר יותר)</string>
     <string name="reminder_longer_interval">להזכיר פחות (מרווח ארוך יותר)</string>
     <string name="reminder_in_quiet">השעה הזו בתוך שעות השקט ולכן לא תוצג — בחר שעה מחוץ להן.</string>
-    <string name="day_complete">סמן יום כמלא</string>
+    <string name="day_complete">רשמתי את כל מה שאכלתי היום</string>
     <string name="day_complete_hint">כל מה שאכלת היום רשום. ימים מלאים הופכים את היעד השבועי למדויק יותר.</string>
     <string name="channel_target">יעד שבועי</string>
     <string name="weekly_title">היעד שלך השבוע: %1$s קק״ל</string>
@@ -403,7 +401,7 @@
     <string name="progress_log_weight">רשום משקל</string>
     <string name="progress_unconfirmed">%1$d שקילות מיובאות רחוקות מהמגמה ולא נספרות. אם הן נכונות, הקלד את המשקל של היום.</string>
     <string name="progress_targets">יעדים שבועיים</string>
-    <string name="progress_trend">מגמה</string>
+    <string name="progress_trend">משקל ממוצע (בלי תנודות יומיות)</string>
     <string name="progress_change_7">7 ימים</string>
     <string name="progress_change_30">30 ימים</string>
     <string name="progress_chart_cd">גרף משקל. מגמה %1$s, שינוי ב-7 ימים %2$s.</string>
@@ -415,8 +413,8 @@
     <string name="reason_updated">אתה שורף בערך %1$s קק״ל ביום (מגמה %2$s).</string>
     <string name="reason_clamped">אתה שורף בערך %1$s קק״ל ביום — שינוי של עד 150 קק״ל השבוע.</string>
     <string name="reason_floor">נשאר ברצפת הקלוריות ליתר ביטחון.</string>
-    <string name="reason_not_enough">ללא שינוי: %1$d ימים מלאים מתוך 14 האחרונים (צריך %2$d).</string>
-    <string name="settings_health">Health Connect</string>
+    <string name="reason_not_enough">היעד יתעדכן כשיהיו %2$d ימים מלאים מתוך 14 האחרונים (עכשיו %1$d).</string>
+    <string name="settings_health">צעדים ומשקל מאפליקציות אחרות</string>
     <string name="health_import_weight">ייבא משקל מ-Health Connect</string>
     <string name="health_weight_note">שקילות ממשקל חכם יופיעו בקליל. משקל שהקלדת ליום תמיד גובר.</string>
     <string name="health_unavailable">Health Connect לא זמין בטלפון הזה — רישום משקל ידני עובד מצוין.</string>
@@ -481,7 +479,7 @@
     <string name="patterns_week">מחוץ לזמנים ביום — ימי חול %1$s, סוף שבוע %2$s.</string>
     <string name="patterns_busiest">השעה העמוסה: %1$s.</string>
     <string name="patterns_fasts">צומות: %1$d מתוך %2$d הגיעו לתוכנית.</string>
-    <!-- US6 אימונים, מיקרו-אימונים, צעדים (T083–T086) -->
+    <!-- US6 אימונים, תרגילים קצרים, צעדים (T083–T086) -->
     <string name="channel_movement">תנועה</string>
     <string name="workout_run">ריצה</string>
     <string name="workout_gym">חדר כושר</string>
@@ -493,7 +491,7 @@
     <string name="workout_done">בוצע</string>
     <string name="workout_nudge_title">עוד אפשרי היום</string>
     <string name="workout_nudge_text">גם 15 דקות נחשבות.</string>
-    <string name="micro_title">מיקרו-אימון</string>
+    <string name="micro_title">תרגיל קצר</string>
     <string name="micro_done">בוצע</string>
     <string name="micro_skip">דלג</string>
     <plurals name="micro_pushups">
@@ -527,7 +525,7 @@
     <string name="walk_text_steps">%1$s מתוך %2$s צעדים עד עכשיו. עשר דקות בחוץ עוזרות.</string>
     <string name="walk_text">עשר דקות בחוץ עוזרות.</string>
     <string name="tile_workouts">אימונים השבוע</string>
-    <string name="tile_micro">מיקרו-אימונים</string>
+    <string name="tile_micro">תרגילים קצרים</string>
     <string name="tile_steps_enable">הפעל</string>
     <string name="tile_log">רשום</string>
     <plurals name="streak_weeks">
@@ -541,14 +539,14 @@
     <string name="workout_pace">קצב %1$s לק״מ</string>
     <string name="workout_note">הערה (לא חובה)</string>
     <string name="workout_duration_error">הזן %1$s דקות</string>
-    <string name="settings_movement">אימונים ומיקרו-אימונים</string>
+    <string name="settings_movement">אימונים ותרגילים קצרים</string>
     <string name="movement_plan">תוכנית שבועית</string>
     <string name="movement_add_plan">הוסף אימון</string>
     <string name="movement_remove_plan">הסר את האימון הזה</string>
     <string name="movement_minutes">%1$d דק׳</string>
     <string name="movement_reminders">תזכיר לי בשעת האימון</string>
     <string name="movement_nudge">תזכורת ערב ב-%1$s אם לא בוצע</string>
-    <string name="movement_micro">תזכורות למיקרו-אימונים</string>
+    <string name="movement_micro">תזכורות לתרגילים קצרים</string>
     <string name="movement_micro_per_day">תזכורות ביום: %1$d</string>
     <string name="movement_exercises">תרגילים</string>
     <string name="movement_add_exercise">הוסף תרגיל</string>
@@ -568,9 +566,9 @@
     <string name="progress_workouts_none">עוד לא נרשמו אימונים. אפשר לרשום מהמסך \"היום\".</string>
     <string name="progress_run_line">%1$s ק״מ · %2$s לק״מ · %3$s דק׳</string>
     <string name="progress_workout_line">%1$s דק׳</string>
-    <string name="progress_micro_week">מיקרו-אימונים השבוע: %1$s</string>
+    <string name="progress_micro_week">תרגילים קצרים השבוע: %1$s</string>
     <string name="snack_workout_logged">האימון נרשם</string>
-    <string name="snack_micro_logged">המיקרו-אימון נרשם</string>
+    <string name="snack_micro_logged">התרגיל הקצר נרשם</string>
     <string name="workout_delete_title">למחוק את האימון?</string>
     <string name="cd_delete_workout">מחק %1$s, %2$s</string>
     <string name="exercise_edit">עריכת תרגיל</string>
@@ -622,11 +620,11 @@
         <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולחיבור ל-Claude, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
         <item>מאמן: שאל כל דבר מהלשונית Claude — הוא מכיר את המספרים של היום ורק מציע.</item>
         <item>סיכום שבועי בכל יום ראשון ב-21:00 במסך התקדמות.</item>
-        <item>אימונים, מיקרו-אימונים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
+        <item>אימונים, תרגילים קצרים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
         <item>זמני ארוחות, „בא לי לנשנש“ עדין, וצום שאף פעם לא יורד מתחת לרצפה שלך.</item>
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
-    <string name="backup_error_integrity">בנתונים שלך יש הרבה פחות רשומות מאשר בגיבוי האחרון, ולכן הגיבויים האוטומטיים מושהים כדי לשמור על העותק הזה. מחקת בכוונה? לחץ \"גבה עכשיו\". אחרת, שחזר מתיקיית הגיבוי.</string>
+    <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
     <string name="feed_review_late">Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים.</string>
     <string name="ai_week_stats">ב-7 הימים האחרונים: %1$s ניתוחים, %2$s לא הצליחו.</string>
     <string name="photos_storage">תמונות ארוחות בטלפון: %1$s MB</string>
@@ -703,7 +701,7 @@
     <string name="spot_meal_body">החלון פתוח — מספיקה תמונה.</string>
     <string name="spot_workout_title">האימון של היום: %1$s</string>
     <string name="spot_workout_body">גם 15 דקות נחשבות.</string>
-    <string name="spot_micro_title">מיקרו-אימון קצר?</string>
+    <string name="spot_micro_title">תרגיל קצר?</string>
     <string name="spot_micro_body">סט אחד עכשיו, ואז חוזרים ליום.</string>
     <string name="calm_title">היום לוקחים בקלות</string>
     <string name="calm_body">היעדים והרצפים בהשהיה. רשום מה שבא לך — מים עדיין נחשבים.</string>
@@ -854,4 +852,14 @@
     <string name="ai_turn_on">הפעל זיהוי אוכל מתמונה</string>
     <string name="onb_day_sleep_set">שעת השינה נקבעה ל-%1$s</string>
     <string name="sync_error_remote_exists">ב-GitHub כבר יש נתונים של קליל. בהגדרות › Claude אפשר לבחור מה לעשות.</string>
+    <string name="error_required_field">צריך למלא את %1$s כדי לחשב יעד</string>
+    <string name="error_range_year">שנה בין %1$d ל-%2$d</string>
+    <string name="error_range_height">גובה בס״מ, בין %1$d ל-%2$d (למשל 178)</string>
+    <string name="error_range_weight">משקל בק״ג, בין %1$d ל-%2$d (למשל 85.5)</string>
+    <string name="error_range_kcal">יעד יומי בקלוריות, בין %1$d ל-%2$d</string>
+    <string name="error_goal_below">היעד צריך להיות נמוך מהמשקל של היום (%1$s ק״ג)</string>
+    <string name="error_item_range">קלוריות לפריט: עד %1$s; כמות: עד %2$s גרם. תקן את המספר המסומן.</string>
+    <string name="error_range_grams">כמות בגרמים, בין 1 ל-%1$s</string>
+    <string name="error_range_weight_dialog">משקל בק״ג, בין %1$d ל-%2$d (למשל 85.5)</string>
+    <string name="backup_fix">תקן את הגיבוי</string>
 </resources>

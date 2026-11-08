@@ -211,7 +211,20 @@ private fun ItemCard(
                     onChange(item.copy(fat = it))
                 }
             }
-            if (invalid) Text(stringResource(R.string.error_out_of_range), color = MaterialTheme.colorScheme.error)
+            if (invalid) {
+                Text(
+                    stringResource(
+                        R.string.error_item_range,
+                        app.kalil.ui.components.formatNumber(
+                            app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt(),
+                        ),
+                        app.kalil.ui.components.formatNumber(
+                            app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM.toInt(),
+                        ),
+                    ),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             // F04 B2: a gentle check, never a blocker.
             if (mismatch && !invalid) {
                 Text(

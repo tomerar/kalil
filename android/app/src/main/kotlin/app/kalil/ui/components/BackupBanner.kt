@@ -33,7 +33,7 @@ fun BackupBanner(onFix: () -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp).weight(1f),
             )
-            TextButton(onClick = onFix) { Text(stringResource(R.string.action_fix)) }
+            TextButton(onClick = onFix) { Text(stringResource(R.string.backup_fix)) }
         }
     }
 }

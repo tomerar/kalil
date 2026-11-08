@@ -27,7 +27,8 @@ import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
-enum class FieldError { REQUIRED, OUT_OF_RANGE }
+/** 003 FR-E12 (U-O-13): each error names the field and says the range or the reason. */
+enum class FieldError { REQUIRED, OUT_OF_RANGE, GOAL_NOT_BELOW }
 
 /** Raw form text (numbers accept "," or "."), plus the derived preview from :core. */
 data class SetupUiState(
@@ -247,7 +248,7 @@ class SetupViewModel
                 check(GOAL, goal, TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
                 // F01 B2: a weight-loss goal must be below today's weight.
                 val current = s.weightKg.toKg()
-                if (goal != null && current != null && goal >= current) put(GOAL, FieldError.OUT_OF_RANGE)
+                if (goal != null && current != null && goal >= current) put(GOAL, FieldError.GOAL_NOT_BELOW)
                 if (s.manualTargetOn) check(MANUAL, s.manualTarget.toIntOrNull()?.toDouble(), MIN_MANUAL..MAX_MANUAL)
             }
             val height = s.heightCm.toKg()
@@ -301,12 +302,12 @@ class SetupViewModel
             const val MANUAL = "manual"
             private const val DRAFT = "setup_draft"
             private val draftJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-            private const val MIN_AGE = 16
-            private const val MAX_AGE = 100
-            private const val MIN_HEIGHT = 120.0
-            private const val MAX_HEIGHT = 230.0
-            private const val MIN_MANUAL = 1000.0
-            private const val MAX_MANUAL = 5000.0
+            const val MIN_AGE = 16
+            const val MAX_AGE = 100
+            const val MIN_HEIGHT = 120.0
+            const val MAX_HEIGHT = 230.0
+            const val MIN_MANUAL = 1000.0
+            const val MAX_MANUAL = 5000.0
             private const val YEAR_DIGITS = 4
             private const val KCAL_DIGITS = 4
             private const val DECIMAL_CHARS = 6
