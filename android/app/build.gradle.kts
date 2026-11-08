@@ -255,6 +255,8 @@ val syncRobolectricJars by tasks.registering(Sync::class) {
 
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricJars)
+    // T103: `-Pkalil.writeFixtures=true` rewrites the persona fixtures on purpose.
+    providers.gradleProperty("kalil.writeFixtures").orNull?.let { systemProperty("kalil.writeFixtures", it) }
     val dir = layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", dir)
