@@ -88,8 +88,10 @@ class HabitsRepository
             val plan = plan()
             val now = clock.stamp()
             val minute = LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin)
-            val active = activeFast()
-            when (val state = FastingStateMachine.state(plan, minute)) {
+            val found = activeFast()
+            val state = FastingStateMachine.state(plan, minute)
+            val active = found?.takeUnless { state is FastState.Fasting && closeIfStale(it, state, now.epochMillis) }
+            when (state) {
                 is FastState.Fasting -> {
                     val start = now.epochMillis - state.fastedMin * MINUTE
                     // One fast per night: a fast already broken (or logged) for this start isn't recreated (review H1).
@@ -134,10 +136,33 @@ class HabitsRepository
             }
         }
 
+        /**
+         * A fast left "active" from an earlier night (the app didn't run when the window opened) is closed as it
+         * ended then — so tonight's fast can start (review HIGH 1). True when it was closed.
+         */
+        private suspend fun closeIfStale(found: FastLogEntity, state: FastState.Fasting, now: Long): Boolean {
+            if (found.plannedEndAt > now - state.fastedMin * MINUTE) return false
+            val ate = firstFoodBetween(found.startAt, found.plannedEndAt)
+            db.fastLogDao().upsert(
+                found.copy(
+                    actualEndAt = ate ?: found.plannedEndAt,
+                    status = if (ate == null) FastStatus.COMPLETED else FastStatus.BROKEN_EARLY,
+                    updatedAt = now,
+                ),
+            )
+            return true
+        }
+
         private suspend fun firstFoodBetween(from: Long, to: Long): Long? =
             db.foodEntryDao().all().filter {
                 it.deletedAt == null && it.loggedAt in from until to
             }.minOfOrNull { it.loggedAt }
+
+        /** Every change to the fast log (End fast in Today, a meal breaking the fast, a restore). */
+        fun observeFastLog() = db.fastLogDao().observeAll()
+
+        /** A fast is running right now (not ended early with "End fast" or a meal). */
+        suspend fun hasActiveFast(): Boolean = activeFast() != null
 
         private suspend fun activeFast() = db.fastLogDao().all().firstOrNull {
             it.deletedAt == null &&

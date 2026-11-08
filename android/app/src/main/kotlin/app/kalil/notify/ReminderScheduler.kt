@@ -215,6 +215,15 @@ class ReminderScheduler
         private suspend fun water(): NotificationCompat.Builder {
             val f = facts()
             return NotificationCompat.Builder(context, CHANNEL_WATER)
+                // 002 T226: water accent + today's progress (the text already says "1,250 / 2,500 ml").
+                .setColor(context.getColor(R.color.data_water))
+                .apply {
+                    if (f.waterGoalMl >
+                        0
+                    ) {
+                        setProgress(f.waterGoalMl, f.waterMl.coerceIn(0, f.waterGoalMl), false)
+                    }
+                }
                 .setContentTitle(context.getString(R.string.reminder_water_title))
                 .setContentText(
                     context.getString(

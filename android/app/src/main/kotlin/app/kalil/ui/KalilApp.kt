@@ -66,10 +66,19 @@ fun KalilApp(
     openFeedRequest: Int = 0,
     /** "📷 Snap" from a meal reminder: (request counter, meal) → camera for that meal. */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
+    weightRequest: Int = 0,
 ) {
     androidx.compose.runtime.LaunchedEffect(openFeedRequest) {
         if (openFeedRequest > 0 && !startInOnboarding) {
             navController.navigate(ClaudeRoute) { launchSingleTop = true }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(weightRequest) {
+        if (weightRequest > 0 && !startInOnboarding) {
+            navController.navigate(TodayRoute) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
         }
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -123,6 +132,7 @@ fun KalilApp(
                     composable<TodayRoute> {
                         ProvideNavScope {
                             TodayRoute(
+                                weightRequest = weightRequest,
                                 onOpenSettings = { navController.navigate(SettingsRoute) },
                                 onOpenProgress = {
                                     navController.navigate(ProgressRoute) {

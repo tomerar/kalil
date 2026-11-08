@@ -27,6 +27,8 @@ interface WidgetEntryPoint {
     fun widgetData(): WidgetData
 
     fun water(): WaterRepository
+
+    fun settings(): app.kalil.data.settings.SettingsStore
 }
 
 fun Context.widgetEntryPoint(): WidgetEntryPoint = EntryPointAccessors.fromApplication(
@@ -41,6 +43,10 @@ data class WidgetSnapshot(
     val waterMl: Int,
     val waterGoalMl: Int,
     val hasProfile: Boolean,
+    /** 002 T225: the next action (Text widget) and today's checklist (Checklist widget). */
+    val nextAction: app.kalil.core.today.NextAction = app.kalil.core.today.NextAction.None,
+    val loggedSlots: Set<app.kalil.core.model.MealSlot> = emptySet(),
+    val weighedToday: Boolean = false,
 )
 
 @Singleton
@@ -59,13 +65,22 @@ class WidgetData
                 it.deletedAt == null && it.logicalDay <= day
             }.maxByOrNull { it.logicalDay }?.kg
             val target = CurrentTarget.kcal(profile, weight, day, db.targetHistoryDao().all())
-            val eaten = food.observeDay(day).first().filter { it.counts }.sumOf { it.kcal }.roundToInt()
+            val entries = food.observeDay(day).first()
+            val eaten = entries.filter { it.counts }.sumOf { it.kcal }.roundToInt()
+            val stamp = clock.stamp()
+            val minute = app.kalil.core.logicalday.LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin)
+            val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
+                .map { app.kalil.core.habits.WindowSpec(it.mealSlot, it.startMin, it.endMin) }
+            val logged = entries.filter { it.counts }.map { it.entry.mealSlot }.toSet()
             return WidgetSnapshot(
                 kcalLeft = (target - eaten).coerceAtLeast(0),
                 overKcal = (eaten - target).coerceAtLeast(0),
                 waterMl = water.observeTotal(day).first(),
                 waterGoalMl = profile.waterGoalMl,
                 hasProfile = true,
+                nextAction = app.kalil.core.today.TodayRules.nextAction(windows, logged, minute, entries.isNotEmpty()),
+                loggedSlots = logged,
+                weighedToday = db.weightEntryDao().all().any { it.deletedAt == null && it.logicalDay == day },
             )
         }
 
@@ -84,7 +99,15 @@ class WidgetData
         }
 
         private companion object {
-            val TABLES = arrayOf("food_entry", "food_item", "water_entry", "weight_entry", "profile", "target_history")
+            val TABLES = arrayOf(
+                "food_entry",
+                "food_item",
+                "water_entry",
+                "weight_entry",
+                "profile",
+                "target_history",
+                "meal_window",
+            )
             const val DEBOUNCE_MILLIS = 1_000L
         }
     }

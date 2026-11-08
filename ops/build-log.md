@@ -1,6 +1,6 @@
 # Build Log
 
-## Status: session 2 — v0.8.0 merged (PR #7); v0.9.0 (002 Phase 14: bento Today, capture, continuity) checkpoint passed; next Phase 15 (T222, lock-screen fasting, widgets, charts) — updated 2026-11-08
+## Status: session 2 — v0.9.0 merged (PR #8, 4344fd3); v0.10.0 (002 Phase 15: fasting Live Update, widgets, notifications, charts) checkpoint in progress — updated 2026-11-08
 
 ## Morning report
 - **Now (latest first)**: **v0.8.0 merged** (PR #7, merge `9919abf`). **v0.9.0 checkpoint passed** (002 Phase 14):
@@ -198,3 +198,11 @@
   back, :benchmark module, F15/F16 six shapes. Independent review: 2 HIGH + 2 MEDIUM + 6 LOW — all HIGH/MEDIUM
   and 4 LOW fixed, rest logged. Two more full-suite flakes/hangs fixed (DataStore real-IO waits).
 - ✅ Checkpoint Phase 14 / v0.9.0: gate green; coverage 156/156 (F17–F19 planned).
+- 2026-11-08 PR #8 (v0.9.0) merged after green CI (push + pull_request) → 4344fd3.
+- 2026-11-08 002 Phase 15 (T222–T227): FastingNotificationModel (core, test-first), P1 ongoing notification +
+  API 36 promoted Live Update, canonical widgets (toolbar, checklist), notification accents + meal photo,
+  charts v2 (range chips, scrub, goal line). Independent review: 2 HIGH + 4 MEDIUM + 5 LOW — all HIGH/MEDIUM
+  and 4 LOW fixed (incl. a stale "active" fast never closing), rest logged in questions.md.
+- ✅ Checkpoint Phase 15 / v0.10.0: gate green (344 app tests, :core, lint, detekt, screenshots, assembleDebug);
+  coverage 164/164 (F17–F18 planned). Ponytail plugin not installed — manual YAGNI pass (no new abstractions;
+  the fast-log observer reuses the Room flow; widget refresh reuses `Widgets.updateAll`).

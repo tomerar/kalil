@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="kalil_green">#2F8F6B</color>
+    <!-- Notification accents (002 T226): data colors, design-system v2 §B. -->
+    <color name="data_fasting">#4C5FD5</color>
+    <color name="data_water">#1F63A8</color>
+    <color name="data_claude">#C46A43</color>
     <color name="kalil_window_background">#F5FBF5</color>
     <color name="kalil_launcher_background">#2F8F6B</color>
 </resources>

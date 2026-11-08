@@ -33,4 +33,17 @@ class WidgetDataTest {
         water.add(500)
         assertThat(data.snapshot().waterMl).isEqualTo(750)
     }
+
+    @Test
+    fun `F19_E2 checklist and text widgets - logged meals, weigh-in and the next action`() = runTest {
+        val water = WaterRepository(t.db.waterEntryDao(), t.dayClock)
+        val data = WidgetData(t.db, FoodRepository(t.db, t.dayClock), water, t.dayClock)
+        BackupSeed.seed(t.db)
+        val before = data.snapshot()
+        app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock).logToday(91.8)
+        val s = data.snapshot()
+        assertThat(s.weighedToday).isTrue()
+        assertThat(s.loggedSlots).isEqualTo(before.loggedSlots)
+        assertThat(s.nextAction).isNotNull()
+    }
 }

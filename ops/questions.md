@@ -367,3 +367,16 @@ description…" for text entries. **Logged (LOW):** Review's floating toolbar ma
 above the keyboard (outer Scaffold insets) — check on device; the calm NextActionCard keeps a "Snap"
 button (it matches the text); Review-open Macrobenchmark not written (startup + Today scroll cover SC-D2/3);
 life modes reach the layout policy with Phase 16.
+
+## 2026-11-08 — Phase 15 checkpoint review (independent reviewer)
+Fixed: End fast (notification or Today) now removes the ongoing notification at once — an ended fast
+wins over the plan's "fasting" until the window opens; the app watches the fast log; a fast left "active"
+from an earlier night is closed at its planned end (or first meal) so tonight's fast can start. A cut-off
+day arms a wake-up exactly when the kitchen closes, so "kitchen closed" appears on time with its own text.
+Only a fast refreshes every 15 min; other phases wake only at their edge. The countdown ends on the minute.
+The weight widget opens Today's weight dialog once per tap (no reopen when returning to Today). The chart
+scrub ticks once per weigh-in crossed. Widgets refresh as soon as the theme changes. A goal more than 5 kg
+from the shown weights no longer flattens the chart (the line is left out). The water notification shows a
+progress bar only when a goal is set. "New low" copy is now "Lowest so far" / "הכי נמוך עד עכשיו".
+**Logged (LOW):** the widget "next action" refreshes on data change or the 30-min update, not on the clock
+alone; the "lowest so far" line uses the trend, not single weigh-ins (deliberate: no praise for a noisy dip).

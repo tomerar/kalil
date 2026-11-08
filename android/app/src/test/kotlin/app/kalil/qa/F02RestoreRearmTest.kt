@@ -72,6 +72,8 @@ class F02RestoreRearmTest : FlowTest() {
         // What KalilApplication does on the event: "window opens 12:00" and "closes soon 19:30" armed now.
         val reminderRepo = ReminderRepository(t.db, t.dayClock)
         FastingAlarms(ctx, HabitsRepository(t.db, t.dayClock), reminderRepo, t.dayClock).rescheduleAll()
-        assertThat(FakeAlarms.armed(FastingReceiver::class.java)).hasSize(2)
+        // The two reminders; the ongoing notification's own refresh tick (002 F19) is armed beside them.
+        val fasting = FakeAlarms.armed(FastingReceiver::class.java)
+        assertThat(fasting.filter { it.action != app.kalil.habits.FastingOngoing.ACTION_REFRESH }).hasSize(2)
     }
 }

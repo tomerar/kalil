@@ -613,8 +613,9 @@
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">0.9.0</string>
+    <string name="whats_new_version" translatable="false">0.10.0</string>
     <string-array name="whats_new_items">
+        <item>Your fast on the lock screen, new widgets, and a weight chart you can explore.</item>
         <item>A calmer Today: fixed places for everything, one spotlight for what matters now.</item>
         <item>Themes: pick Kalil, Forest, Ocean, Sunset or Mono in Settings › Appearance.</item>
         <item>Your day: set wake-up, sleep and meal times — reminders and Claude follow them.</item>
@@ -715,4 +716,23 @@
     <string name="cd_open_progress">Open progress</string>
     <string name="cd_open_water">Open water</string>
     <string name="review_analyzing_text">Reading your description…</string>
+    <string name="channel_fasting_live">Fast in progress</string>
+    <string name="live_fasting_title">Fasting</string>
+    <string name="live_kitchen_title">Kitchen closed</string>
+    <string name="live_eating_title">Eating window open</string>
+    <string name="live_fasting_text">Your eating window opens when the timer ends.</string>
+    <string name="live_eating_text">The window closes when the timer ends.</string>
+    <string name="live_end_fast">End fast</string>
+    <string name="widget_checklist_title">Today</string>
+    <string name="widget_done_mark">✓</string>
+    <string name="widget_open_mark">○</string>
+    <string name="widget_toolbar_label">Kalil — quick log</string>
+    <string name="widget_checklist_label">Kalil — today\'s checklist</string>
+    <string name="chart_range_2w">2W</string>
+    <string name="chart_range_1m">1M</string>
+    <string name="chart_range_3m">3M</string>
+    <string name="chart_range_all">All</string>
+    <string name="chart_goal">Goal</string>
+    <string name="chart_new_low">Lowest so far: %1$s</string>
+    <string name="live_kitchen_text">The kitchen opens again when the timer ends.</string>
 </resources>

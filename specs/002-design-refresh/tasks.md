@@ -87,20 +87,20 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 ## Phase 15 — Lock screen, widgets, charts (US-D6, US-D7) → v0.10.0
 
-- [ ] T222 🧪 Fasting notification content model + cadence rules (phase edges, ≤ 15 min) in
+- [x] T222 🧪 Fasting notification content model + cadence rules (phase edges, ≤ 15 min) in
   `:core` — `core/fasting/FastingNotificationModel.kt`
-- [ ] T223 `FastingNotificationController`: P1 ongoing notification (API ≤ 35) [LiveUpdate];
+- [x] T223 `FastingNotificationController`: P1 ongoing notification (API ≤ 35) [LiveUpdate];
   restores after reboot — `notify/`
-- [ ] T224 API 36+ promoted Live Update (ProgressStyle) with requirement checks + automatic
+- [x] T224 API 36+ promoted Live Update (ProgressStyle) with requirement checks + automatic
   fallback — `notify/FastingLiveUpdate.kt`
-- [ ] T225 Widgets on canonical layouts: Expressive toolbar, Checklist, Text; theme-aware —
+- [x] T225 Widgets on canonical layouts: Expressive toolbar, Checklist, Text; theme-aware —
   `widget/`
-- [ ] T226 Notification polish: channel accents, meal photo large icon on corrections,
+- [x] T226 Notification polish: channel accents, meal photo large icon on corrections,
   water progress text — `notify/`
-- [ ] T227 Charts v2: scrub indicator + bubble + `SEGMENT_FREQUENT_TICK`, range chips with
+- [x] T227 Charts v2: scrub indicator + bubble + `SEGMENT_FREQUENT_TICK`, range chips with
   animated rescale, trend band + goal + milestones, RTL direction, labels never overlap —
   `ui/progress/`
-- [ ] T228 QA F19 (+ F14/F15 regressions); ✅ checkpoint + release v0.10.0
+- [x] T228 QA F19 (+ F14/F15 regressions); ✅ checkpoint + release v0.10.0
 
 ## Phase 16 — Life modes, Weekly Story, celebrations, full QA (US-D8) → v1.0.0
 

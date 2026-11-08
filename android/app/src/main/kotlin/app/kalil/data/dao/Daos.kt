@@ -278,6 +278,9 @@ interface FastLogDao : BaseDao<FastLogEntity> {
     @Query("SELECT * FROM fast_log")
     suspend fun all(): List<FastLogEntity>
 
+    @Query("SELECT * FROM fast_log")
+    fun observeAll(): Flow<List<FastLogEntity>>
+
     @Query("DELETE FROM fast_log")
     suspend fun clear()
 }
