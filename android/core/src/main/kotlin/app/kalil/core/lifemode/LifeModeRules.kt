@@ -22,6 +22,9 @@ data class LifeModeEffects(
     val fastingWorkoutsPaused: Boolean,
 ) {
     fun allows(type: ReminderType): Boolean = type in reminders
+
+    /** Today's NextActionCard asks for meals only in Normal (Travel: no meal-window nags; Sick/Break: rest). */
+    val mealNudges: Boolean get() = ReminderType.MEAL in reminders && !streaksPaused
 }
 
 /** Life modes (002 FR-D09, D-36): kindness without corrupting the algorithm — pause, never shame. */

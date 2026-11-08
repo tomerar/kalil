@@ -88,7 +88,7 @@ fun StoryScreen(story: WeeklyStory, narrative: String?, onClose: () -> Unit) {
                 val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
                     androidx.compose.ui.unit.LayoutDirection.Rtl
                 StoryPage(
-                    if (card != null) cardText(card, story.rough) else narrativeText(narrative.orEmpty()),
+                    if (card != null) cardText(card, story.rough, story.rest) else narrativeText(narrative.orEmpty()),
                     Modifier.pointerInput(rtl, pages) {
                         detectTapGestures { offset ->
                             val third = size.width / TAP_ZONES
@@ -143,7 +143,7 @@ private fun StoryPage(text: StoryText, modifier: Modifier = Modifier) {
 private fun narrativeText(narrative: String) = StoryText(stringResource(R.string.story_claude_title), narrative)
 
 @Composable
-fun cardText(card: StoryCard, rough: Boolean): StoryText = when (card) {
+fun cardText(card: StoryCard, rough: Boolean, rest: Boolean = false): StoryText = when (card) {
     is StoryCard.BestHabit -> when (val habit = card.habit) {
         null -> StoryText(stringResource(R.string.story_best_none), stringResource(R.string.story_best_none_detail))
         else -> StoryText(
@@ -157,19 +157,24 @@ fun cardText(card: StoryCard, rough: Boolean): StoryText = when (card) {
             pluralStringResource(R.plurals.story_days_of_7, card.days, card.days),
         )
     }
-    is StoryCard.Calories -> StoryText(
-        stringResource(if (rough) R.string.story_calories_rough else R.string.story_calories),
-        if (card.daysLogged == 0) {
-            stringResource(R.string.story_no_data)
-        } else {
-            stringResource(
-                R.string.story_calories_detail,
-                card.daysOnTarget,
-                card.daysLogged,
-                card.avgKcal?.let { app.kalil.ui.components.formatNumber(it) } ?: "—",
-            )
-        },
-    )
+    is StoryCard.Calories -> if (rest) {
+        // A rest week (life modes): targets were paused, so no numbers about them.
+        StoryText(stringResource(R.string.story_rest), stringResource(R.string.story_rest_detail))
+    } else {
+        StoryText(
+            stringResource(if (rough) R.string.story_calories_rough else R.string.story_calories),
+            if (card.daysLogged == 0) {
+                stringResource(R.string.story_no_data)
+            } else {
+                stringResource(
+                    R.string.story_calories_detail,
+                    card.daysOnTarget,
+                    card.daysLogged,
+                    card.avgKcal?.let { app.kalil.ui.components.formatNumber(it) } ?: "—",
+                )
+            },
+        )
+    }
     is StoryCard.Movement -> StoryText(
         stringResource(R.string.story_movement),
         stringResource(
@@ -202,6 +207,7 @@ fun cardText(card: StoryCard, rough: Boolean): StoryText = when (card) {
                 Focus.WORKOUTS -> R.string.story_focus_workouts
                 Focus.CALORIES -> R.string.story_focus_calories
                 Focus.KEEP_GOING -> R.string.story_focus_keep
+                Focus.REST -> R.string.story_focus_rest
             },
         ),
     )

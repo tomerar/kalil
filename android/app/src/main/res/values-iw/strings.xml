@@ -795,4 +795,7 @@
     <string name="timeline_empty">דף חלק. היום שלך.</string>
     <string name="timeline_water">מים</string>
     <string name="cd_avatar_menu">הגדרות ומצב חיים</string>
+    <string name="story_rest">שבוע של מנוחה</string>
+    <string name="story_rest_detail">היעדים היו בהשהיה, אז אין מספרים להראות — ואין מה להשלים.</string>
+    <string name="story_focus_rest">תחזור בקצב שלך. ארוחה אחת או כוס מים אחת זו התחלה מצוינת.</string>
 </resources>

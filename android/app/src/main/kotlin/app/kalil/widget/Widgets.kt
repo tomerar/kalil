@@ -106,6 +106,8 @@ private fun TodayContent(context: Context, s: WidgetSnapshot) {
         Text(
             if (!s.hasProfile) {
                 context.getString(R.string.app_name)
+            } else if (!s.showTargets) {
+                context.getString(R.string.calm_title)
             } else if (s.overKcal > 0) {
                 context.getString(R.string.widget_over, num(s.overKcal))
             } else {

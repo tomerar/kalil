@@ -91,4 +91,13 @@ class TodayRulesTest {
         assertThat(TodayRules.fraction(200.0, 140)).isEqualTo(1f)
         assertThat(TodayRules.fraction(10.0, 0)).isEqualTo(0f)
     }
+
+    @Test
+    fun `next action - in a life mode without meal nags, the card stays calm`() {
+        val all = listOf(breakfast, lunch, dinner)
+        assertThat(TodayRules.nextAction(all, emptySet(), 420, anyEntryToday = false, mealNudges = false))
+            .isEqualTo(NextAction.None)
+        assertThat(TodayRules.nextAction(all, setOf(MealSlot.BREAKFAST), 900, anyEntryToday = true, mealNudges = false))
+            .isEqualTo(NextAction.None)
+    }
 }

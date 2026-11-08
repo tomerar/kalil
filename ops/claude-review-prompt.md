@@ -35,7 +35,7 @@ app turns them into notifications and feed cards. Read the constitution
    for the week Mon–Sun that just ended. Add at most 3 short sentences as one `SUMMARY` message with
    `dedupeKey` **`weekly-story-<Monday yyyy-MM-dd>`** (the week's first day): one real win, one honest
    pattern, one small focus for this week — plain language first, numbers second, never a scolding.
-   The app shows it as the story's last card; without it the story is complete.
+   The app shows it as the story's last card, as **plain text** (no Markdown); without it the story is complete.
 4b. At the 23:00 run: no owner-facing messages — update `memory/*` and the run log only.
    Every CORRECTION/NUDGE about a specific meal includes `basedOn` with the meal's
    `entryUpdatedAt` from the day file.

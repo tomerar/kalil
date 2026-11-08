@@ -51,14 +51,26 @@ class WeeklyStories
             val end = week.plusDays(DAYS - 1L)
             val days = (0 until DAYS).map { loader.day(week.plusDays(it.toLong()).toString()) }
             val stats = summary.stats(week, days, profile.waterGoalMl, profile)
-            val (done, planned) = stats.workouts.split("/").map { it.toIntOrNull() ?: 0 }
+            // Life modes (FR-D09): paused days neither count as planned workouts nor shape the story.
+            val periods = app.kalil.lifemode.LifeModeRepository(db, clock).periods()
+            val weekDays = (0L until DAYS).map { week.plusDays(it) }
+            val paused = weekDays.filter {
+                app.kalil.core.lifemode.LifeModeRules.effects(
+                    app.kalil.core.lifemode.LifeModeRules.modeOn(it, periods),
+                ).streaksPaused
+            }.toSet()
+            val masks = db.workoutPlanDao().all().filter { it.deletedAt == null }.map { it.daysMask }
+            val planned = weekDays.count { d ->
+                d !in paused && masks.any { it and app.kalil.movement.MovementRepository.maskOf(d.dayOfWeek) != 0 }
+            }
+            val done = minOf(stats.workouts.substringBefore("/").toIntOrNull() ?: 0, planned)
             val fasts = db.fastLogDao().all().count {
                 it.deletedAt == null &&
                     it.status == FastStatus.COMPLETED &&
                     it.actualEndAt != null &&
                     dayOf(it.actualEndAt!!) in week..end
             }
-            val story = WeeklyStoryBuilder.build(StoryInput(end, stats, done, planned, fasts))
+            val story = WeeklyStoryBuilder.build(StoryInput(end, stats, done, planned, fasts, paused.size))
             val stamp = clock.nowMillis()
             val row = WeeklyStoryEntity(
                 DayClock.newId(),

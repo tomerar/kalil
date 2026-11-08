@@ -85,4 +85,15 @@ class WeeklyStoryBuilderTest {
         val json = kotlinx.serialization.json.Json.encodeToString(WeeklyStory.serializer(), story)
         assertThat(kotlinx.serialization.json.Json.decodeFromString(WeeklyStory.serializer(), json)).isEqualTo(story)
     }
+
+    @Test
+    fun `a week mostly in Sick, Travel or Break - the rest variant, never rough, the focus is rest`() {
+        val sick = WeeklyStoryBuilder.build(
+            StoryInput(sunday, good.copy(daysLogged = 1, daysOnTarget = 0), 0, 1, 0, pausedDays = 5),
+        )
+        assertThat(sick.rest).isTrue()
+        assertThat(sick.rough).isFalse()
+        assertThat(sick.cards.last()).isEqualTo(StoryCard.Focus(Focus.REST))
+        assertThat(build(good).rest).isFalse()
+    }
 }

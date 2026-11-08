@@ -171,12 +171,16 @@ class HabitsRepository
         fun observeLife(days: kotlinx.coroutines.flow.Flow<String>): kotlinx.coroutines.flow.Flow<LifeToday> =
             kotlinx.coroutines.flow.combine(
                 days,
-                db.invalidationTracker.createFlow("food_entry", "life_mode"),
+                db.invalidationTracker.createFlow("food_entry", "water_entry", "weight_entry", "life_mode"),
             ) { day, _ -> day }.map { day ->
                 val today = java.time.LocalDate.parse(day)
                 val mode = lifeModes.current()
-                val logged = db.foodEntryDao().all().filter { it.deletedAt == null }
-                    .map { java.time.LocalDate.parse(it.logicalDay) }.toSet()
+                // Any logging counts as "not quiet": food, water or a weigh-in (review L13).
+                val logged = (
+                    db.foodEntryDao().all().filter { it.deletedAt == null }.map { it.logicalDay } +
+                        db.waterEntryDao().all().filter { it.deletedAt == null }.map { it.logicalDay } +
+                        db.weightEntryDao().all().filter { it.deletedAt == null }.map { it.logicalDay }
+                ).map { java.time.LocalDate.parse(it) }.toSet()
                 LifeToday(mode, app.kalil.core.lifemode.LifeModeRules.suggestAfterQuietDays(logged, today, mode))
             }
 

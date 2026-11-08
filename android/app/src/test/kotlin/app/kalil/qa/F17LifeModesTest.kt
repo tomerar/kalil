@@ -62,6 +62,10 @@ class F17LifeModesTest : FlowTest() {
         FastingOngoing(ctx, habits, t.dayClock).update()
         assertThat(nm.allNotifications.none { it.channelId == FastingOngoing.LIVE_CHANNEL }).isTrue()
         assertThat(habits.observeLife(flowOf("2026-11-07")).first().mode).isEqualTo(LifeMode.SICK)
+        // Widgets too: no kcal numbers, no meal asks (review M4).
+        val widget = app.kalil.widget.WidgetData(t.db, food, water, t.dayClock).snapshot()
+        assertThat(widget.showTargets).isFalse()
+        assertThat(widget.nextAction).isEqualTo(app.kalil.core.today.NextAction.None)
     }
 
     @Test
@@ -138,5 +142,17 @@ class F17LifeModesTest : FlowTest() {
         val life = Json.parseToJsonElement(String(profile.bytes!!)).jsonObject["lifeMode"]!!.jsonObject
         assertThat(life["mode"]!!.jsonPrimitive.content).isEqualTo("BREAK")
         assertThat(life["plannedEnd"]!!.jsonPrimitive.content).isEqualTo("2026-11-10")
+    }
+
+    @Test
+    fun `F17_R1 a merge restore brought a second open period - Normal ends both at once`() = runTest {
+        BackupSeed.seed(t.db)
+        modes.set(LifeMode.TRAVEL)
+        t.db.lifeModeDao().upsert( // an open Sick period from the merged backup, started earlier
+            app.kalil.data.entity.LifeModeEntity("merged", 1, 1, null, LifeMode.SICK, "2026-11-05"),
+        )
+        modes.set(LifeMode.NORMAL)
+        assertThat(modes.current()).isEqualTo(LifeMode.NORMAL)
+        assertThat(t.db.lifeModeDao().all().single { it.id == "merged" }.endedDay).isEqualTo("2026-11-07")
     }
 }

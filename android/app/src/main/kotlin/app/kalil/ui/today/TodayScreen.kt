@@ -1,7 +1,6 @@
 package app.kalil.ui.today
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -127,9 +125,8 @@ fun TodayRoute(
     val newStory = stories?.firstOrNull()?.row?.takeIf { it.viewedAt == null }?.id
     if (lifeSheet) {
         val lifeVm: app.kalil.ui.lifemode.LifeModeViewModel = hiltViewModel()
-        val life by lifeVm.state.collectAsStateWithLifecycle()
         app.kalil.ui.lifemode.LifeModeSheet(
-            current = life.mode,
+            current = state.lifeMode, // what Today shows (planned end already applied) — never a stale default
             onChoose = { mode, length ->
                 lifeVm.choose(mode, length, java.time.LocalDate.parse(state.day)) { lifeSheet = false }
             },
@@ -365,16 +362,6 @@ fun TodayScreen(
                 item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress) }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
                 item(key = "next") { NextAction(state.nextAction, onCapture, onOpenLifeMode) }
-                newStory?.let { id ->
-                    item(key = "story") {
-                        NextActionCard(
-                            text = stringResource(R.string.story_new),
-                            actionLabel = stringResource(R.string.story_open),
-                            onAction = { onOpenStory(id) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    }
-                }
                 item(key = "anchors") {
                     Anchors(
                         plan.columns,
@@ -392,6 +379,17 @@ fun TodayScreen(
                     item(key = "spotlight") { Spotlight(spot, movement, onCapture, onMicroDone) }
                 }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
+                // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
+                newStory?.let { id ->
+                    item(key = "story") {
+                        NextActionCard(
+                            text = stringResource(R.string.story_new),
+                            actionLabel = stringResource(R.string.story_open),
+                            onAction = { onOpenStory(id) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
                 item { DayFooter(state.dayComplete, onDayComplete) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
@@ -477,9 +475,6 @@ private fun Header(state: TodayUiState, onOpenSettings: () -> Unit, onOpenLifeMo
 
 @Composable
 private fun Hero(state: TodayUiState) {
-    // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day.
-    var timeline by remember { mutableStateOf(false) }
-    if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     val e = state.energy
     val over = e.overKcal > 0
     val value = if (over) "+${formatNumber(e.overKcal)}" else formatNumber(e.remainingKcal)
@@ -499,9 +494,6 @@ private fun Hero(state: TodayUiState) {
             caption = "$caption\n$consumed",
             contentDescription = cd,
             size = 220.dp,
-            modifier = Modifier.pointerInput(Unit) {
-                detectTapGestures(onLongPress = { timeline = true })
-            },
         )
         val proteinText = stringResource(
             R.string.today_protein,
@@ -585,11 +577,19 @@ private fun HeroSlot(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOp
 
 @Composable
 private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOpenProgress: () -> Unit) {
+    // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
+    var timeline by remember { mutableStateOf(false) }
+    if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     when (hero) {
         // Ring → Progress › target (shared element, US-D5 #1).
         app.kalil.core.layout.Hero.RING -> Box(
             Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
-                .clickable(onClickLabel = stringResource(R.string.cd_open_progress), onClick = onOpenProgress),
+                .combinedClickable(
+                    onClickLabel = stringResource(R.string.cd_open_progress),
+                    onClick = onOpenProgress,
+                    onLongClickLabel = stringResource(R.string.timeline_title),
+                    onLongClick = { timeline = true },
+                ),
         ) {
             Column {
                 Hero(state)
@@ -929,11 +929,14 @@ private fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
     val water = stringResource(R.string.timeline_water)
     val kcal = stringResource(R.string.unit_kcal)
     val ml = stringResource(R.string.unit_ml)
-    val rows = remember(state.meals, state.waterEntries, kcal, ml) {
-        (
-            state.meals.flatMap { m -> m.entries.map { it.time to "${it.name} · ${it.kcal} $kcal" } } +
-                state.waterEntries.map { it.time to "$water · ${it.ml} $ml" }
-        ).sortedBy { it.first }
+    val meals = state.meals.flatMap { m ->
+        m.entries.map { it.time to "${it.name} · ${ltr("${formatNumber(it.kcal)} $kcal")}" }
+    }
+    val drinks = state.waterEntries.map { it.time to "$water · ${ltr("${formatNumber(it.ml)} $ml")}" }
+    // In logical-day order: 01:30 after midnight belongs after 23:00 (the day starts at 04:00).
+    val rows = (meals + drinks).sortedBy { (time, _) ->
+        val (h, m) = time.split(":").map { it.toIntOrNull() ?: 0 }
+        Math.floorMod(h * MINUTES_PER_HOUR + m - DAY_START_MIN, MINUTES_PER_DAY_UI)
     }
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
@@ -954,3 +957,6 @@ private fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
         }
     }
 }
+
+private const val DAY_START_MIN = 4 * 60
+private const val MINUTES_PER_DAY_UI = 24 * 60

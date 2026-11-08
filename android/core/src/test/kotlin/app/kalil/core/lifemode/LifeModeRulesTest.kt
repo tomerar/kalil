@@ -16,6 +16,8 @@ class LifeModeRulesTest {
     fun `F17_G1 the FR-D09 table`() {
         val normal = LifeModeRules.effects(LifeMode.NORMAL)
         assertThat(ReminderType.entries.all { normal.allows(it) }).isTrue()
+        assertThat(normal.mealNudges).isTrue()
+        assertThat(LifeMode.entries.filter { LifeModeRules.effects(it).mealNudges }).containsExactly(LifeMode.NORMAL)
         assertThat(normal.showTargets).isTrue()
         assertThat(normal.streaksPaused).isFalse()
         assertThat(normal.excludeFromTdee).isFalse()

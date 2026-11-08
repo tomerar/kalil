@@ -48,7 +48,10 @@ object TodayRules {
         nowMin: Int,
         anyEntryToday: Boolean,
         suggestLifeMode: Boolean = false,
+        /** false in a life mode (FR-D09): no meal asks, the card stays calm. */
+        mealNudges: Boolean = true,
     ): NextAction {
+        if (!mealNudges) return NextAction.None
         if (!anyEntryToday && suggestLifeMode) return NextAction.SuggestLifeMode
         if (!anyEntryToday) return NextAction.SnapFirstMeal
         val states = windows.sortedBy { it.startMin }.map { it to slotState(it, nowMin, it.slot in loggedSlots) }

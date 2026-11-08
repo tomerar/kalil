@@ -8,7 +8,7 @@ import java.time.temporal.TemporalAdjusters
 
 enum class Habit { LOGGING, WATER, FASTING }
 
-enum class Focus { ONE_MEAL_A_DAY, WATER, WORKOUTS, CALORIES, KEEP_GOING }
+enum class Focus { ONE_MEAL_A_DAY, WATER, WORKOUTS, CALORIES, KEEP_GOING, REST }
 
 /** One page of the Weekly Story. Numbers are null when there was no data (never a made-up zero). */
 @Serializable
@@ -36,6 +36,8 @@ data class StoryInput(
     val workoutsDone: Int,
     val workoutsPlanned: Int,
     val fastsCompleted: Int,
+    /** Days of the week lived in Sick, Travel or Break (FR-D09). */
+    val pausedDays: Int = 0,
 )
 
 @Serializable
@@ -43,6 +45,8 @@ data class WeeklyStory(
     @Serializable(with = LocalDateText::class) val weekStart: LocalDate,
     val rough: Boolean,
     val cards: List<StoryCard>,
+    /** Most of the week in a life mode: a rest story — no targets, never "rough" (pause, never shame). */
+    val rest: Boolean = false,
 )
 
 /** 002 FR-D10: the Weekly Story — deterministic, Mon–Sun, shown from Monday 06:00, kind when rough. */
@@ -50,6 +54,7 @@ object WeeklyStoryBuilder {
     const val SHOW_FROM_MIN = 6 * 60
     const val ROUGH_BELOW_DAYS = 3
     private const val WATER_GOOD_DAYS = 4
+    private const val REST_FROM_DAYS = 4
 
     /** The Monday of the week whose story is the latest one on [today], or null before Monday 06:00. */
     fun weekToShow(today: LocalDate, minuteOfDay: Int): LocalDate? {
@@ -60,7 +65,8 @@ object WeeklyStoryBuilder {
 
     fun build(i: StoryInput): WeeklyStory {
         val s = i.stats
-        val rough = s.daysLogged < ROUGH_BELOW_DAYS
+        val rest = i.pausedDays >= REST_FROM_DAYS
+        val rough = !rest && s.daysLogged < ROUGH_BELOW_DAYS
         val best = listOf(
             Habit.LOGGING to s.daysLogged,
             Habit.WATER to s.waterDaysMet,
@@ -69,6 +75,7 @@ object WeeklyStoryBuilder {
             .filter { it.second > 0 }
             .maxByOrNull { it.second } // first wins a tie: the list order is the tie-break
         val focus = when {
+            rest -> Focus.REST
             rough -> Focus.ONE_MEAL_A_DAY
             s.waterDaysMet < WATER_GOOD_DAYS -> Focus.WATER
             i.workoutsDone < i.workoutsPlanned -> Focus.WORKOUTS
@@ -78,6 +85,7 @@ object WeeklyStoryBuilder {
         return WeeklyStory(
             weekStart = i.weekEnd.minusDays(6),
             rough = rough,
+            rest = rest,
             cards = listOf(
                 StoryCard.BestHabit(best?.first, best?.second ?: 0),
                 StoryCard.Calories(s.daysOnTarget, s.daysLogged, s.avgKcal),

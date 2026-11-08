@@ -4,11 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,10 +69,10 @@ fun Celebration(milestone: Milestone, reduceMotion: Boolean, onDone: () -> Unit)
                 }
             }
         }
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.inverseSurface,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 96.dp)
+        // A plain Box, not a Surface: a Surface would swallow touches underneath (§K: never blocks touches).
+        Box(
+            Modifier.align(Alignment.TopCenter).padding(top = 96.dp)
+                .background(MaterialTheme.colorScheme.inverseSurface, MaterialTheme.shapes.large)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         ) {
             Text(
@@ -93,6 +93,7 @@ fun celebrationText(m: Milestone): Int = when (m) {
 }
 
 private const val DURATION_MS = 900
+private const val LINE_MS = 2_500L
 private const val PARTICLES = 18
 private const val FULL_TURN = 360.0
 private const val REACH = 0.35f

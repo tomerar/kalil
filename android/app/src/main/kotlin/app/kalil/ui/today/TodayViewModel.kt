@@ -215,7 +215,8 @@ class TodayViewModel
             ) { s, plan, life -> Triple(s, plan, life) },
         ) { d, (profile, history), weight, windows, (s, plan, life) ->
             val specs = windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
-            val base = build(d, profile, history, weight?.kg, specs, life.suggest)
+            val nudges = app.kalil.core.lifemode.LifeModeRules.effects(life.mode).mealNudges
+            val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges)
             val fast = app.kalil.core.habits.FastingStateMachine.state(plan, d.minute)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
@@ -256,6 +257,7 @@ class TodayViewModel
             weightKg: Double?,
             windows: List<WindowSpec>,
             suggestLifeMode: Boolean = false,
+            mealNudges: Boolean = true,
         ): TodayUiState {
             val target = profile?.let { CurrentTarget.kcal(it, weightKg, d.day, history) } ?: 0
             val counted = d.entries.filter { it.counts }
@@ -303,6 +305,7 @@ class TodayViewModel
                     d.minute,
                     d.entries.isNotEmpty(),
                     suggestLifeMode,
+                    mealNudges,
                 ),
                 meals = sections + otherSection,
                 dayComplete = d.complete,

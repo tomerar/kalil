@@ -66,7 +66,7 @@ class CelebrationsTest {
         }
         compose.onNodeWithText("Fast complete. Well done.").assertIsDisplayed()
         assertThat(played).containsExactly(android.view.HapticFeedbackConstants.CONFIRM)
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.mainClock.advanceTimeBy(3_000) // the line stays 2.5 s so it can be read
         compose.waitForIdle()
         assertThat(done).isTrue()
     }

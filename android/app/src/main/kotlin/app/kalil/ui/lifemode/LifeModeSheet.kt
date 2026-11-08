@@ -11,7 +11,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
@@ -33,8 +32,6 @@ import app.kalil.R
 import app.kalil.core.layout.LifeMode
 import app.kalil.lifemode.LifeModeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
@@ -42,32 +39,14 @@ import javax.inject.Inject
 /** How long the owner expects the mode to last (null = until I switch back). */
 enum class ModeLength(val days: Long?) { OPEN(null), THREE_DAYS(3), ONE_WEEK(7) }
 
-data class LifeModeUiState(val mode: LifeMode = LifeMode.NORMAL, val plannedEnd: LocalDate? = null)
-
 @HiltViewModel
 class LifeModeViewModel
     @Inject
     constructor(private val repo: LifeModeRepository) : ViewModel() {
-        private val _state = MutableStateFlow(LifeModeUiState())
-        val state: StateFlow<LifeModeUiState> = _state
-
-        init {
-            viewModelScope.launch { refresh() }
-        }
-
-        private suspend fun refresh() {
-            val open = repo.open()
-            _state.value = LifeModeUiState(
-                mode = open?.mode ?: LifeMode.NORMAL,
-                plannedEnd = open?.plannedEndDay?.let(LocalDate::parse),
-            )
-        }
-
         /** Saves the mode; [today] + [length] = the last planned day (inclusive). */
         fun choose(mode: LifeMode, length: ModeLength, today: LocalDate, done: () -> Unit) {
             viewModelScope.launch {
                 repo.set(mode, length.days?.let { today.plusDays(it - 1) }?.takeIf { mode != LifeMode.NORMAL })
-                refresh()
                 done()
             }
         }
@@ -88,7 +67,7 @@ fun LifeModeSheet(
 
 @Composable
 fun LifeModeContent(current: LifeMode, onChoose: (LifeMode, ModeLength) -> Unit) {
-    var selected by rememberSaveable { mutableStateOf(current) }
+    var selected by rememberSaveable(current) { mutableStateOf(current) }
     var length by rememberSaveable { mutableStateOf(ModeLength.OPEN) }
     Column(
         Modifier
@@ -136,14 +115,22 @@ fun LifeModeContent(current: LifeMode, onChoose: (LifeMode, ModeLength) -> Unit)
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
             )
-            Row(Modifier.selectableGroup()) {
+            Column(Modifier.selectableGroup()) {
                 ModeLength.entries.forEach { l ->
-                    FilterChip(
-                        selected = length == l,
-                        onClick = { length = l },
-                        label = { Text(stringResource(lengthName(l))) },
-                        modifier = Modifier.padding(end = 8.dp).heightIn(min = 48.dp),
-                    )
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(selected = length == l, role = Role.RadioButton, onClick = { length = l }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = length == l, onClick = null)
+                        Text(
+                            stringResource(lengthName(l)),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 16.dp),
+                        )
+                    }
                 }
             }
         }

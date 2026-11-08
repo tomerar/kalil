@@ -797,4 +797,7 @@
     <string name="timeline_empty">A blank page. The day is yours.</string>
     <string name="timeline_water">Water</string>
     <string name="cd_avatar_menu">Settings and life mode</string>
+    <string name="story_rest">A week to rest</string>
+    <string name="story_rest_detail">Targets were paused, so there are no numbers to show — and nothing to catch up on.</string>
+    <string name="story_focus_rest">Ease back in when you\'re ready. One meal or one glass of water is a fine start.</string>
 </resources>

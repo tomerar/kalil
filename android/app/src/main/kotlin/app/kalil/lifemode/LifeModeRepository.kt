@@ -1,5 +1,6 @@
 package app.kalil.lifemode
 
+import androidx.room.withTransaction
 import app.kalil.core.layout.LifeMode
 import app.kalil.core.lifemode.LifeModeEffects
 import app.kalil.core.lifemode.LifeModePeriod
@@ -45,11 +46,13 @@ class LifeModeRepository
          * Starts [mode] today (a mid-day start covers the whole day — F17 E1) with an optional planned last
          * day, or goes back to Normal. Any open period ends today.
          */
-        suspend fun set(mode: LifeMode, plannedEnd: LocalDate? = null) {
+        suspend fun set(mode: LifeMode, plannedEnd: LocalDate? = null) = db.withTransaction {
             val now = clock.nowMillis()
             val today = clock.today()
-            open()?.let { o ->
-                if (o.startDay == today) {
+            expire()
+            // Every open period ends (a merge restore can bring a second one — review M6).
+            dao.all().filter { it.deletedAt == null && it.endedDay == null }.forEach { o ->
+                if (o.startDay >= today) {
                     // Changed the same day: the earlier choice simply didn't happen.
                     dao.upsert(o.copy(deletedAt = now, updatedAt = now))
                 } else {
