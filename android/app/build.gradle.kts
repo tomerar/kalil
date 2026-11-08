@@ -233,3 +233,24 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.rule)
 }
+
+// CI hardening: Robolectric's android-all jar comes through Gradle (cached, retried) instead of
+// Robolectric's own runtime download, which failed on CI runners a few times (ops/questions.md).
+// Keep the version in step with Robolectric (see ~/.m2/repository/org/robolectric/ after a run).
+val robolectricJars: Configuration by configurations.creating { isTransitive = false }
+
+dependencies {
+    robolectricJars("org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
+}
+
+val syncRobolectricJars by tasks.registering(Sync::class) {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricJars)
+    val dir = layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", dir)
+}
