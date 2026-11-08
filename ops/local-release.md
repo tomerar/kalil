@@ -1,0 +1,27 @@
+# Local release — when GitHub Actions can't run (D-50)
+
+Use when Actions jobs fail with "spending limit / payments" (free minutes used up) and the owner chose
+not to pay. The builder session has the Android SDK; GitHub's REST API still works.
+
+1. **Gate locally** on the PR branch, fresh (no cached test results):
+   `./gradlew --console=plain clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`
+   then `:app:verifyRoborazziDebug :app:assembleDebug`. All green, or don't merge.
+2. **Merge the PR** with the REST API (`PUT /repos/tomerar/kalil/pulls/<n>/merge`, merge_method=merge) and
+   note in the PR: "CI unavailable (Actions quota); local gate green at <sha>".
+3. **Build the beta from main** (same key and app id as CI, D-43/D-44):
+   ```
+   git checkout main && git pull
+   cd android
+   KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=100 ./gradlew --console=plain -Dorg.gradle.jvmargs="-Xmx5g" :app:assembleRelease
+   python3 scripts/release_smoke.py
+   ```
+   Local beta builds use run number **100, 101, …** (versionCode = base·1000 + n); never reuse one.
+4. **Publish** with the REST API:
+   - `POST /repos/tomerar/kalil/releases` — tag `beta-<version>.<n>`, target = main SHA,
+     name `Kalil beta <version> (#<n>, local build)`, `make_latest: "true"`, notes from CHANGELOG.
+   - Upload assets to `https://uploads.github.com/repos/tomerar/kalil/releases/<id>/assets?name=…`:
+     `kalil-beta.apk` (fixed name — the README link), `kalil-beta-<version>.<n>.apk`, and the mapping file.
+   - Verify: `GET /releases/latest` shows the tag and `kalil-beta.apk`.
+5. **If uploads are blocked** by the session proxy: send `kalil-beta.apk` to the owner as a chat file
+   (he downloads it on the phone and installs over the existing app), and say so in the build log.
+6. Alpha (`dev-build`) is skipped while Actions is down. Log everything in `ops/build-log.md`.
