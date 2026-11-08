@@ -5,6 +5,23 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-11-08 (in testing) — Easy Mode, part 1
+Day one works without guessing (003 Phase 17).
+### Changed
+- **"Your day" sets itself:** change wake-up or bedtime and untouched meals move with it (with Undo). A problem
+  shows right under its meal, with a one-tap fix ("Move to 09:00–10:30"); Continue never blocks — it fixes and
+  tells you. A bedtime of 11:00 asks "did you mean 23:00?".
+- **Settings take you there:** every banner, notification and "fix" button opens the exact Settings section.
+  Notifications, battery and OnePlus background steps are explained first, open the right system screen, and
+  confirm when they're on ("Great — it's set up"). The permission dialog no longer pops up unexplained.
+- **Photo recognition in 2 minutes:** a guided step (open Google's page → paste → automatic test), in onboarding
+  and in Settings. Without a key, the camera offers the setup or logging without a photo — no endless spinner.
+- **One tap on the main button** shows every way to log, labelled; long-press still opens the camera.
+- **Plain words:** no file paths or "token/API" jargon; the Claude tab appears once Claude is connected; the
+  coach says it needs a key before you type. One name everywhere: קליל.
+- עברית: קליל פשוט יותר מהיום הראשון — היום שלי מסתדר לבד, כל תיקון לוקח אותך בדיוק למקום, וזיהוי אוכל מתמונה ב-2 דקות.
+
+
 ## [1.0.2] — 2026-11-08 — hotfix
 ### Fixed
 - **The keyboard can always be closed:** tap any empty space, or press Done on the last field of

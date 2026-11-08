@@ -32,7 +32,8 @@ class AppShellRtlTest {
             direction = LocalLayoutDirection.current
             KalilTheme { KalilApp() }
         }
-        listOf("היום", "יומן", "התקדמות", "Claude").forEach {
+        listOf("היום", "יומן", "התקדמות").forEach {
+            // Claude: only once connected (003 FR-E10)
             compose.onNode(hasText(it) and isSelectable()).assertExists()
         }
         assertThat(direction).isEqualTo(LayoutDirection.Rtl)

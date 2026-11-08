@@ -133,6 +133,18 @@ plain language first, numbers second; rough-week story is kind and forward-looki
 - **Hidden delights** (≤ 5, never needed for any function). Current list:
   1. Long-press the kcal ring → "Your day so far": meals and water in time order.
 
+### L. Easy Mode principles (003, binding for every UI change — `specs/003-easy-mode/spec.md`)
+- **P1 No guessing.** Every screen answers what is this, what do I do now, what happens next.
+- **P2 The app fixes what it can compute** (meal times from wake/sleep, quiet hours, folder) — one-tap fixes.
+- **P3 Errors are help:** what happened, where (the field is marked: red outline + icon), the next step as a button;
+  no jargon or file paths; numbers carry units and ranges.
+- **P4 Never strand him in Settings:** `SystemHandoff` (explain → most specific screen → detect on return →
+  confirm); every in-app "go to Settings" opens the exact section (`SettingsRoute(section)`).
+- **P5 Visible, not hidden:** no primary function behind long-press or swipe only (the main button opens a
+  labelled sheet; long-press = camera is an extra).
+- **P6 Nothing half-set-up is shown as working:** setup cards with the time it takes (photo key, Claude).
+- **P7 One name, one language:** "קליל" everywhere; Hebrew quotes „…“; enforced by `CopyLintTest`.
+
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
 ### 1. Design principles

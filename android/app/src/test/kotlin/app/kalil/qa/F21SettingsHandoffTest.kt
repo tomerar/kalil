@@ -93,7 +93,8 @@ class F21SettingsHandoffTest {
                 }, { opens++ })
             }
         }
-        compose.onNodeWithText("In the window, tap Allow.", substring = true).assertIsDisplayed() // steps before opening
+        // Steps are on screen before opening.
+        compose.onNodeWithText("In the window, tap Allow.", substring = true).assertIsDisplayed()
         tap("Let Kalil run")
         compose.waitForIdle()
         assertThat(opens).isEqualTo(1)

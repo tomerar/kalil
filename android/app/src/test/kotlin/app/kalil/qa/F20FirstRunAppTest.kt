@@ -1,0 +1,91 @@
+package app.kalil.qa
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.backup.BackupSeed
+import app.kalil.data.KalilDatabase
+import app.kalil.data.secrets.SecretKey
+import app.kalil.data.secrets.SecretStore
+import app.kalil.data.settings.SettingsStore
+import app.kalil.ui.KalilApp
+import app.kalil.ui.createHiltComposeRule
+import app.kalil.ui.navigation.SettingsSection
+import app.kalil.ui.theme.KalilTheme
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import javax.inject.Inject
+
+/** F20 (003 US-E1, US-E3, US-E4): the first day works — or each missing piece says how to fix it, in one tap. */
+@OptIn(ExperimentalTestApi::class)
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+@Config(application = HiltTestApplication::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class F20FirstRunAppTest {
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val compose = createHiltComposeRule()
+
+    @Inject lateinit var db: KalilDatabase
+
+    @Inject lateinit var settings: SettingsStore
+
+    @Inject lateinit var secrets: SecretStore
+
+    @Before fun setUp() {
+        hilt.inject()
+        runBlocking { BackupSeed.seed(db) }
+    }
+
+    private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
+
+    @Test
+    fun `F20_E1 a notification's fix opens the exact Settings section, not the top of Settings`() {
+        compose.setContent {
+            KalilTheme { KalilApp(startInOnboarding = false, settingsRequest = 1 to SettingsSection.REMINDERS) }
+        }
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasTestTag("settings_REMINDERS"), 10_000)
+        compose.waitForIdle()
+        compose.onNodeWithTag("settings_REMINDERS").assertIsDisplayed()
+    }
+
+    @Test
+    fun `F20_M1 camera before the photo key - long-press offers setup or logging without a photo`() {
+        compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
+        waitFor("Photo recognition isn't on yet")
+        compose.onNodeWithText("Log without a photo").performTouchInput { click() }
+        compose.waitUntil(10_000) {
+            runCatching { compose.onNodeWithText("Photo recognition isn't on yet").assertDoesNotExist() }.isSuccess
+        }
+    }
+
+    @Test
+    fun `F20_G1 with the key saved the camera opens directly - and the Claude tab stays hidden until connected`() {
+        runBlocking { secrets.set(SecretKey.GEMINI_API_KEY, "AIzaSyD" + "a".repeat(32)) }
+        compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.onNodeWithText("Claude").assertDoesNotExist() // FR-E10: hidden until set up
+        compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Photo recognition isn't on yet").assertDoesNotExist()
+    }
+}
