@@ -1,8 +1,15 @@
 # Build Log
 
-## Status: v1.2.0 merged (PR #14, e37ab4e) — beta/alpha builds not run (Actions refused the jobs) — previously: Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
+## Status: v1.2.1 merged (PR #15, e1d3a75), beta-1.2.1.100 built locally and sent to the owner as a file (D-50); not published as a release — previously: v1.2.0 merged (PR #14, e37ab4e); Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **v1.2.1 (= 1.2.0 + Google "AQ." photo-key fix) — built locally, delivered as a chat file.** PR #15 merged
+  (`e1d3a75`) after the full local gate (`clean … --rerun-tasks`, 83/83 tasks, + Roborazzi + assembleDebug) at d0b6018;
+  CI unavailable (Actions quota). Beta from main: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=100` → `app.kalil.beta`
+  1.2.1-beta.100, versionCode 10201100, 17.4 MB, signed with the fixed alpha key (SHA-256 3f247ba3…3d11684),
+  `release_smoke.py` OK. APK SHA-256 c1544da7711ea40512095342a5f4581e0355404de4d1f96520e13645408c7ddc.
+  **Not published:** this session can't create GitHub releases or upload assets, so per local-release.md step 5
+  the APK went to the owner as a file; README link still serves beta-1.1.0.8. Alpha skipped (Actions down).
 - **v1.2.0 merged, not yet downloadable.** PR #14 merged after green CI (merge `e37ab4e`, 21:07 UTC). beta-build #9 and
   dev-build #32 failed in 3 s with no runner and no logs — Actions refused the jobs (monthly minutes / spending
   limit). Latest is still `beta-1.1.0.8`. **Owner:** Actions › beta-build › Run workflow (main), and dev-build for alpha.
@@ -263,3 +270,7 @@
 - 2026-11-08 21:21 v1.2.0 distribution check: PR #14 merged (e37ab4e) after CI green on e0d6048 (one CI red before:
   F20_M1 time-of-day test flake, fixed). beta-build #9 / dev-build #32: failed to start (no runner, no logs —
   Actions quota). Not re-run (would hit the same limit). Morning report updated.
+
+- 2026-11-08 22:25 Local release (D-50): PR #15 gate green at d0b6018 → merged e1d3a75 (comment on PR: CI unavailable,
+  local gate green). beta 1.2.1.100 built from main + smoke OK; delivered as a chat file (release publishing not
+  available from this session). Next local beta build: run number 101.
