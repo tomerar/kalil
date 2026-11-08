@@ -107,7 +107,7 @@ class A11ySweepTest {
             emptyList(),
             app.kalil.core.habits.FastingPlan(app.kalil.core.model.FastingMode.INTERMITTENT, 12 * 60, 20 * 60),
             {},
-            { _, _ -> },
+            onPlan = { _, _ -> },
         )
     }
 }

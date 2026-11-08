@@ -205,6 +205,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [A] Process death mid-edit keeps wake-up, automatic moves and touched meals.
 - **R1** [A] Undo puts a moved meal back (and it then counts as his).
 - **U1** [A] First-time, Hebrew: only "Continue" with a broken meal → saved, fixed and told.
+- **U2** [A] Settings › Reminders shows each meal's time and quiet hours "from bedtime"; "change" opens My day = the same Day setup, with fasting below (FR-E04, U-S-11).
 
 ---
 

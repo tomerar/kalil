@@ -890,4 +890,7 @@
     <string name="backup_more">More options</string>
     <string name="backup_less">Fewer options</string>
     <string name="onb_folder_chosen_named">Chosen: %1$s ✓</string>
+    <string name="reminders_arrive_title">So reminders arrive</string>
+    <string name="reminder_quiet_computed">Quiet hours: %1$s (worked out from your bedtime)</string>
+    <string name="reminder_change_sleep">Change wake-up and bedtime</string>
 </resources>

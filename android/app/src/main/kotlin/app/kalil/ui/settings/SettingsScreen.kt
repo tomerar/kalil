@@ -150,7 +150,12 @@ fun SettingsScreen(onBack: () -> Unit, section: app.kalil.ui.navigation.Settings
     if (current == null) {
         SettingsHub(onBack = onBack, onOpen = { place = it })
     } else {
-        SettingsPlaceScreen(current, section, onBack = { if (fromLink) onBack() else place = null })
+        SettingsPlaceScreen(
+            current,
+            section,
+            onBack = { if (fromLink) onBack() else place = null },
+            onOpenPlace = { place = it },
+        )
     }
 }
 
@@ -233,6 +238,7 @@ private fun SettingsPlaceScreen(
     place: SettingsPlace,
     section: app.kalil.ui.navigation.SettingsSection?,
     onBack: () -> Unit,
+    onOpenPlace: (SettingsPlace) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -268,13 +274,26 @@ private fun SettingsPlaceScreen(
         },
     )
     Scaffold(topBar = { SettingsTopBar(title, onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        if (place == SettingsPlace.MY_DAY) {
+            // FR-E04 / U-O-18: the same "Your day" screen (it scrolls itself), fasting below the meals.
+            androidx.compose.foundation.layout.Box(Modifier.padding(padding).testTag("settings_MY_DAY")) {
+                app.kalil.ui.onboarding.DaySetupRoute(
+                    onDone = {},
+                    fromSettings = true,
+                    footer = { HabitSettingsSection(showMeals = false) },
+                )
+            }
+            return@Scaffold
+        }
         Column(Modifier.padding(padding).verticalScroll(scroll).padding(bottom = 24.dp)) {
             when (place) {
                 SettingsPlace.BACKUP -> Anchor(S.BACKUP) {
                     BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
                 }
-                SettingsPlace.REMINDERS -> Anchor(S.REMINDERS) { ReminderSettingsSection() }
-                SettingsPlace.MY_DAY -> Anchor(S.MY_DAY) { HabitSettingsSection() }
+                SettingsPlace.REMINDERS -> Anchor(S.REMINDERS) {
+                    ReminderSettingsSection(onOpenMyDay = { onOpenPlace(SettingsPlace.MY_DAY) })
+                }
+                SettingsPlace.MY_DAY -> Unit // handled above
                 SettingsPlace.WORKOUTS -> Anchor(S.WORKOUTS) { MovementSettingsSection() }
                 SettingsPlace.PHOTO_AI -> Anchor(S.PHOTO_AI) { AiSettingsSection() }
                 SettingsPlace.APPEARANCE -> {

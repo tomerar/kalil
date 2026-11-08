@@ -260,7 +260,12 @@ class DaySetupViewModel
     }
 
 @Composable
-fun DaySetupRoute(onDone: () -> Unit, viewModel: DaySetupViewModel = hiltViewModel(), fromSettings: Boolean = false) {
+fun DaySetupRoute(
+    onDone: () -> Unit,
+    viewModel: DaySetupViewModel = hiltViewModel(),
+    fromSettings: Boolean = false,
+    footer: @Composable () -> Unit = {},
+) {
     viewModel.fromSettings = fromSettings
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -288,6 +293,7 @@ fun DaySetupRoute(onDone: () -> Unit, viewModel: DaySetupViewModel = hiltViewMod
         onUndoMove = viewModel::undoMove,
         onSave = { viewModel.save() },
         showSkip = !fromSettings,
+        footer = footer,
     )
 }
 
@@ -311,6 +317,7 @@ fun DaySetupScreen(
     onUndoMove: (MealSlot) -> Unit,
     onSave: () -> Unit,
     showSkip: Boolean = true,
+    footer: @Composable () -> Unit = {},
 ) {
     var picking by rememberSaveable(stateSaver = PickingSaver) { mutableStateOf<Picking?>(null) }
     val problems = state.problems
@@ -345,6 +352,11 @@ fun DaySetupScreen(
                     onFix(p)
                 }
             }
+            val quiet = DaySetup.quietHours(state.wakeMin, state.sleepMin)
+            Text(
+                stringResource(R.string.reminder_quiet_computed, ltr("${hhmm(quiet.startMin)}–${hhmm(quiet.endMin)}")),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Text(
                 stringResource(R.string.onb_day_quiet_note),
                 style = MaterialTheme.typography.bodyMedium,
@@ -398,6 +410,7 @@ fun DaySetupScreen(
                     }
                 }
             }
+            footer()
             // One button (review M6): with problems left it says it will fix them; Continue never blocks.
             Button(onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text(

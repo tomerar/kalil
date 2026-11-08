@@ -891,4 +891,7 @@
     <string name="backup_more">עוד אפשרויות</string>
     <string name="backup_less">פחות אפשרויות</string>
     <string name="onb_folder_chosen_named">נבחרה: %1$s ✓</string>
+    <string name="reminders_arrive_title">שהתזכורות יגיעו</string>
+    <string name="reminder_quiet_computed">שעות שקט: %1$s (מחושב משעת השינה)</string>
+    <string name="reminder_change_sleep">שנה שעות קימה ושינה</string>
 </resources>

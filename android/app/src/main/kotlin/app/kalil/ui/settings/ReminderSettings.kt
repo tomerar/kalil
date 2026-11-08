@@ -47,6 +47,7 @@ import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.today.slotName
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,8 +67,15 @@ class ReminderSettingsViewModel
         private val _state = MutableStateFlow<List<ReminderSetting>>(emptyList())
         val state: StateFlow<List<ReminderSetting>> = _state.asStateFlow()
 
+        /** The meal windows the meal reminder follows — shown as times, not a rule (U-S-11). */
+        private val _meals = MutableStateFlow<List<app.kalil.core.reminders.MealWindow>>(emptyList())
+        val meals: StateFlow<List<app.kalil.core.reminders.MealWindow>> = _meals.asStateFlow()
+
         init {
-            viewModelScope.launch { _state.value = repo.all() }
+            viewModelScope.launch {
+                _state.value = repo.all()
+                _meals.value = repo.mealWindows().sortedBy { it.startMin }
+            }
         }
 
         fun update(setting: ReminderSetting) = viewModelScope.launch {
@@ -88,10 +96,16 @@ class ReminderSettingsViewModel
     }
 
 @Composable
-fun ReminderSettingsSection(viewModel: ReminderSettingsViewModel = hiltViewModel()) {
+fun ReminderSettingsSection(onOpenMyDay: () -> Unit = {}, viewModel: ReminderSettingsViewModel = hiltViewModel()) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
-    ReminderSettingsContent(settings, viewModel::update, viewModel::setQuiet)
-    // Reminder reliability (T065): permission, battery, reminders the OS killed.
+    val meals by viewModel.meals.collectAsStateWithLifecycle()
+    ReminderSettingsContent(settings, viewModel::update, viewModel::setQuiet, meals = meals, onOpenMyDay = onOpenMyDay)
+    // Reminder reliability (T065, U-S-12): a titled card — "so reminders arrive".
+    Text(
+        stringResource(R.string.reminders_arrive_title),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
+    )
     androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         app.kalil.ui.onboarding.ReminderAccessCard(
             app.kalil.ui.onboarding.rememberReminderAccess(),
@@ -105,6 +119,8 @@ fun ReminderSettingsContent(
     settings: List<ReminderSetting>,
     onUpdate: (ReminderSetting) -> Unit,
     onQuiet: (QuietHours) -> Unit,
+    meals: List<app.kalil.core.reminders.MealWindow> = emptyList(),
+    onOpenMyDay: () -> Unit = {},
 ) {
     var picking by remember { mutableStateOf<TimeTarget?>(null) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -139,8 +155,14 @@ fun ReminderSettingsContent(
                 is ReminderSchedule.Daily -> TimeButton(R.string.reminder_at, sch.atMin) {
                     picking = TimeTarget(sch.atMin) { m -> onUpdate(s.copy(schedule = ReminderSchedule.Daily(m))) }
                 }
+                // Meal reminders: the actual times (from My day), each meal at its window's start.
                 else -> Text(
-                    stringResource(R.string.reminder_meal_rule),
+                    if (meals.isEmpty()) {
+                        stringResource(R.string.reminder_meal_rule)
+                    } else {
+                        val names = meals.map { stringResource(slotName(it.slot)) }
+                        meals.mapIndexed { i, m -> "${names[i]} ${ltr(hhmm(m.startMin))}" }.joinToString(" · ")
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -156,19 +178,12 @@ fun ReminderSettingsContent(
         }
         val quiet = settings.firstOrNull()?.quiet ?: ReminderRepository.DEFAULT_QUIET
         Text(
-            stringResource(R.string.reminder_quiet),
+            stringResource(R.string.reminder_quiet_computed, ltr("${hhmm(quiet.startMin)}–${hhmm(quiet.endMin)}")),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = 8.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TimeButton(R.string.reminder_from, quiet.startMin) {
-                picking =
-                    TimeTarget(quiet.startMin) { onQuiet(quiet.copy(startMin = it)) }
-            }
-            TimeButton(R.string.reminder_until, quiet.endMin) {
-                picking =
-                    TimeTarget(quiet.endMin) { onQuiet(quiet.copy(endMin = it)) }
-            }
+        androidx.compose.material3.TextButton(onClick = onOpenMyDay, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.reminder_change_sleep))
         }
         Text(
             stringResource(R.string.reminder_quiet_note),

@@ -116,4 +116,18 @@ class F20FirstRunAppTest {
         compose.onNodeWithText("Not set up — 2 minutes").assertIsDisplayed() // photo key
         compose.onNodeWithText("Wake 07:00", substring = true).assertIsDisplayed()
     }
+
+    @Test
+    fun `F22_U2 Settings - Reminders shows each meal's time and quiet hours from bedtime, My day is the same Day setup`() {
+        compose.setContent {
+            KalilTheme {
+                app.kalil.ui.settings.SettingsScreen(onBack = {}, section = SettingsSection.REMINDERS)
+            }
+        }
+        waitFor("Lunch 12:30") // the seed's lunch window, not a rule to decode
+        compose.onNodeWithText("Quiet hours", substring = true).assertExists()
+        compose.onNodeWithText("Change wake-up and bedtime").performTouchInput { click() }
+        waitFor("Wake up 07:00")
+        compose.onNodeWithText("Off", substring = false).assertExists() // fasting choices under the meals
+    }
 }
