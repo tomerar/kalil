@@ -23,11 +23,11 @@ data class TodayState(
 enum class Hero { RING, FASTING, CALM }
 
 sealed interface Spotlight {
-    data object WORKOUT : Spotlight
+    data object Workout : Spotlight
 
-    data object MICRO_WORKOUT : Spotlight
+    data object MicroWorkout : Spotlight
 
-    data object CLAUDE_NOTE : Spotlight
+    data object ClaudeNote : Spotlight
 
     data class MealWindow(val slot: MealSlot) : Spotlight
 }
@@ -70,9 +70,9 @@ object TodayLayoutPolicy {
         val workoutOpen = s.workoutPlanned && !s.workoutDone
         return when {
             !travel && !s.fastActive && s.openMealWindow != null -> Spotlight.MealWindow(s.openMealWindow)
-            !travel && workoutOpen && s.minuteOfDay >= EVENING -> Spotlight.WORKOUT
-            !travel && s.microDue -> Spotlight.MICRO_WORKOUT
-            s.claudeNote -> Spotlight.CLAUDE_NOTE
+            !travel && workoutOpen && s.minuteOfDay >= EVENING -> Spotlight.Workout
+            !travel && s.microDue -> Spotlight.MicroWorkout
+            s.claudeNote -> Spotlight.ClaudeNote
             else -> null
         }
     }

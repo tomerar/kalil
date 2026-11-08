@@ -38,10 +38,10 @@ class TodayLayoutPolicyTest {
     @Test
     fun `F15_G1 workout evening - the planned workout beats a micro-workout and a Claude note`() {
         val s = morning.copy(minuteOfDay = at(18), workoutPlanned = true, microDue = true, claudeNote = true)
-        assertThat(TodayLayoutPolicy.layout(s).spotlight).isEqualTo(Spotlight.WORKOUT)
-        assertThat(TodayLayoutPolicy.layout(s.copy(minuteOfDay = at(11))).spotlight).isEqualTo(Spotlight.MICRO_WORKOUT)
+        assertThat(TodayLayoutPolicy.layout(s).spotlight).isEqualTo(Spotlight.Workout)
+        assertThat(TodayLayoutPolicy.layout(s.copy(minuteOfDay = at(11))).spotlight).isEqualTo(Spotlight.MicroWorkout)
         assertThat(TodayLayoutPolicy.layout(s.copy(workoutDone = true, microDue = false)).spotlight)
-            .isEqualTo(Spotlight.CLAUDE_NOTE)
+            .isEqualTo(Spotlight.ClaudeNote)
     }
 
     @Test
@@ -61,7 +61,7 @@ class TodayLayoutPolicyTest {
         assertThat(travel.hero).isEqualTo(Hero.RING)
         assertThat(travel.spotlight).isNull() // no meal-window nags, workouts optional
         assertThat(TodayLayoutPolicy.layout(busy.copy(lifeMode = LifeMode.TRAVEL, claudeNote = true)).spotlight)
-            .isEqualTo(Spotlight.CLAUDE_NOTE)
+            .isEqualTo(Spotlight.ClaudeNote)
     }
 
     @Test
@@ -69,7 +69,7 @@ class TodayLayoutPolicyTest {
         val s = morning.copy(minuteOfDay = at(18), workoutPlanned = true, lifeMode = LifeMode.SICK)
         val normal = TodayLayoutPolicy.layout(s.copy(lifeMode = LifeMode.NORMAL))
         assertThat(normal.hero).isEqualTo(Hero.RING)
-        assertThat(normal.spotlight).isEqualTo(Spotlight.WORKOUT)
+        assertThat(normal.spotlight).isEqualTo(Spotlight.Workout)
     }
 
     @Test

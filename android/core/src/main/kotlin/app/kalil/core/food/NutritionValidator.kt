@@ -92,7 +92,10 @@ object NutritionValidator {
     }
 }
 
-/** AI item confidence as the owner sees it (002 US-D4 #3): high = no badge; medium = "check portion"; low = "please edit". */
+/**
+ * AI item confidence as the owner sees it (002 US-D4 #3): high = no badge; medium = "check portion";
+ * low = "please edit".
+ */
 enum class Confidence {
     HIGH,
     MEDIUM,

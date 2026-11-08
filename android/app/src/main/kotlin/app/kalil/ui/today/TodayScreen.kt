@@ -587,7 +587,7 @@ private fun Spotlight(
             { onCapture(CaptureMethod.CAMERA, spot.slot) },
             m,
         )
-        app.kalil.core.layout.Spotlight.WORKOUT -> {
+        app.kalil.core.layout.Spotlight.Workout -> {
             val type = movement.summary?.plannedToday?.type
             app.kalil.ui.components.SpotlightTile(
                 Icons.Rounded.FitnessCenter,
@@ -602,7 +602,7 @@ private fun Spotlight(
                 m,
             )
         }
-        app.kalil.core.layout.Spotlight.MICRO_WORKOUT -> app.kalil.ui.components.SpotlightTile(
+        app.kalil.core.layout.Spotlight.MicroWorkout -> app.kalil.ui.components.SpotlightTile(
             Icons.Rounded.SelfImprovement,
             stringResource(R.string.spot_micro_title),
             stringResource(R.string.spot_micro_body),
@@ -611,7 +611,7 @@ private fun Spotlight(
             onMicroDone,
             m,
         )
-        app.kalil.core.layout.Spotlight.CLAUDE_NOTE -> Unit // Claude notes live in the feed until Phase 16
+        app.kalil.core.layout.Spotlight.ClaudeNote -> Unit // Claude notes live in the feed until Phase 16
     }
 }
 
