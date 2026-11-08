@@ -289,4 +289,14 @@
     <string name="onb_restore_github">שחזר מ-GitHub ‏(kalil-data)</string>
     <string name="onb_github_body">הזן את מאגר הנתונים והטוקן שלו. כליל ישחזר את התמונה האחרונה שסנכרון Claude שמר שם.</string>
     <string name="onb_github_find">מצא את הנתונים שלי</string>
+    <string name="channel_claude">הודעות Claude</string>
+    <string name="channel_claude_summary">סיכום יומי של Claude</string>
+    <string name="claude_accept">אשר</string>
+    <string name="claude_dismiss">דחה</string>
+    <string name="claude_review_needed">השינוי של Claude דורש בדיקה — הקש לבדיקה</string>
+    <plurals name="claude_bundle_title">
+        <item quantity="one">הודעה אחת מ-Claude</item>
+        <item quantity="two">%d הודעות מ-Claude</item>
+        <item quantity="other">%d הודעות מ-Claude</item>
+    </plurals>
 </resources>

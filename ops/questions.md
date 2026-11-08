@@ -112,3 +112,9 @@ answers in spec.md › Clarifications and marks the item answered. -->
   first due message; intensity scales the limit (Intense ×1, Normal ×⅔, Calm ×⅓, min 1);
   "ignored" = no reaction 3 h after the notification (or by expiry). Quiet hours default
   22:30–07:00 (same as reminders).
+- T055: Accept from a notification applies the proposal directly (it is the owner's tap; the
+  same NutritionValidator runs). If it can't apply (entry deleted, values out of range) a "tap to
+  review" notification opens the feed — Android 12+ forbids opening the app from an action.
+  Dismiss = outcome IGNORED (tells Claude the angle didn't land); open/reply/thumbs = ACTED.
+  Exact alarms via USE_EXACT_ALARM (personal sideloaded app). Notification permission is asked
+  once after onboarding. Quiet hours use the 22:30–07:00 default until US3's reminder settings.

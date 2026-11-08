@@ -4,8 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.kalil.core.messages.DeliveryConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -50,6 +52,10 @@ data class AppSettings(
     /** Last daily full snapshot pushed (snapshot/latest.json at most once a day). */
     val lastSnapshotPushAt: Long? = null,
     val syncError: String? = null,
+    /** Claude notifications per hour, 1–10 (FR-083), scaled by intensity. */
+    val claudeHourlyLimit: Int = DeliveryConfig.DEFAULT_LIMIT,
+    /** The notification permission prompt was shown once (never nag). */
+    val notificationsAsked: Boolean = false,
 ) {
     companion object {
         /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
@@ -80,6 +86,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             lastClaudeRunAt = p[LAST_CLAUDE_RUN],
             lastSnapshotPushAt = p[LAST_SNAPSHOT_PUSH],
             syncError = p[SYNC_ERROR],
+            claudeHourlyLimit = p[CLAUDE_LIMIT] ?: DeliveryConfig.DEFAULT_LIMIT,
+            notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
         )
     }
 
@@ -141,6 +149,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun recordSyncError(code: String) = dataStore.edit { it[SYNC_ERROR] = code }
 
+    suspend fun setNotificationsAsked() = dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
+
+    suspend fun setClaudeHourlyLimit(limit: Int) = dataStore.edit {
+        it[CLAUDE_LIMIT] =
+            limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
+    }
+
     suspend fun setAdoptedFolder(uri: String) = dataStore.edit { it[ADOPTED_FOLDER] = uri }
 
     /** Non-secret preferences that travel inside backups (spec US2: "settings except secrets"). */
@@ -177,5 +192,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val LAST_CLAUDE_RUN = longPreferencesKey("last_claude_run")
         private val LAST_SNAPSHOT_PUSH = longPreferencesKey("last_snapshot_push")
         private val SYNC_ERROR = stringPreferencesKey("sync_error")
+        private val CLAUDE_LIMIT = intPreferencesKey("claude_hourly_limit")
+        private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
     }
 }

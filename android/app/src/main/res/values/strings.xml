@@ -299,4 +299,13 @@
     <string name="onb_restore_github">Restore from GitHub (kalil-data)</string>
     <string name="onb_github_body">Enter your data repo and its token. Kalil restores the latest snapshot Claude sync saved there.</string>
     <string name="onb_github_find">Find my data</string>
+    <string name="channel_claude">Claude messages</string>
+    <string name="channel_claude_summary">Claude daily summary</string>
+    <string name="claude_accept">Accept</string>
+    <string name="claude_dismiss">Dismiss</string>
+    <string name="claude_review_needed">Claude\'s change needs a look — tap to review</string>
+    <plurals name="claude_bundle_title">
+        <item quantity="one">%d message from Claude</item>
+        <item quantity="other">%d messages from Claude</item>
+    </plurals>
 </resources>

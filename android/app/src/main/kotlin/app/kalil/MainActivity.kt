@@ -11,11 +11,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import app.kalil.data.settings.SettingsStore
 import app.kalil.ui.KalilApp
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.work.SyncScheduler
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -59,8 +61,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val notificationPermission =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
+
     override fun onStart() {
         super.onStart()
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
+        lifecycleScope.launch { askForNotificationsOnce() }
+    }
+
+    /** Notifications are the core motivation tool: ask once, after onboarding (Android 13+). */
+    private suspend fun askForNotificationsOnce() {
+        val s = settings.current()
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ||
+            !s.onboardingDone ||
+            s.notificationsAsked
+        ) {
+            return
+        }
+        settings.setNotificationsAsked()
+        notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 }

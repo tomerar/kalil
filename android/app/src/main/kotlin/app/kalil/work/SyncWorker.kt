@@ -19,6 +19,7 @@ import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.sync.SyncWindow
 import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
+import app.kalil.notify.ClaudeNotifier
 import app.kalil.sync.SyncOutcome
 import app.kalil.sync.SyncService
 import dagger.assisted.Assisted
@@ -40,12 +41,14 @@ class SyncWorker
         @Assisted params: WorkerParameters,
         private val sync: SyncService,
         private val scheduler: SyncScheduler,
+        private val notifier: ClaudeNotifier,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val mode = inputData.getString(MODE) ?: MODE_PULL
             if (mode == MODE_STATE) scheduler.scheduleStatePush() // keep the :50 chain alive whatever happens
             val pushed = if (mode == MODE_PULL) SyncOutcome.Done else sync.push()
             val outcome = if (pushed == SyncOutcome.Done) sync.pull() else pushed
+            notifier.deliver() // new messages, outcomes and the next alarm — also when offline
             return when (outcome) {
                 SyncOutcome.Done, SyncOutcome.NotConfigured, SyncOutcome.Unauthorized -> Result.success()
                 SyncOutcome.Retry -> if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()

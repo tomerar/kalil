@@ -215,7 +215,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 - [x] T053 [P] [US8] Implement `MessageDeliveryPolicy` — `android/core/src/main/kotlin/app/kalil/core/messages/`
 - [x] T054 [US8] Outbox importer (parse/validate message JSON, store `claude_message`,
   delete imported dated folders > 14 days) — `android/app/src/main/kotlin/app/kalil/sync/OutboxImporter.kt`
-- [ ] T055 [US8] Notification scheduler for messages (exact alarms at deliverAt via policy;
+- [x] T055 [US8] Notification scheduler for messages (exact alarms at deliverAt via policy;
   channels: Claude-normal, Claude-summary) + actions Accept/Dismiss —
   `android/app/src/main/kotlin/app/kalil/notify/ClaudeNotifier.kt`
 - [ ] T056 [US8] Claude Feed screen: cards (`diff`, `progress`, `table`, `checklist`),
