@@ -732,4 +732,24 @@
     <string name="chart_goal">יעד</string>
     <string name="chart_new_low">הכי נמוך עד עכשיו: %1$s</string>
     <string name="live_kitchen_text">המטבח נפתח שוב כשהטיימר נגמר.</string>
+    <string name="life_mode_title">מצב חיים</string>
+    <string name="life_mode_intro">החיים קורים. בחר מה מתאים השבוע — כליל מתאים את עצמו ושום דבר לא הולך לאיבוד.</string>
+    <string name="life_mode_normal">רגיל</string>
+    <string name="life_mode_sick">חולה</string>
+    <string name="life_mode_travel">בטיול</string>
+    <string name="life_mode_break">הפסקה</string>
+    <string name="life_mode_normal_effects">הכול לפי התוכנית.</string>
+    <string name="life_mode_sick_effects">רק תזכורות מים. היעדים מוסתרים. רצפים, צום ואימונים בהשהיה. הימים האלה לא משנים את היעד שלך.</string>
+    <string name="life_mode_travel_effects">בלי תזכורות לחלונות ארוחה. היעדים מוצגים. רצפים בהשהיה, צום ואימונים לפי רצונך. הימים האלה לא משנים את היעד שלך.</string>
+    <string name="life_mode_break_effects">רק תזכורות מים. היעדים מוסתרים. רצפים, צום ואימונים בהשהיה. הימים האלה לא משנים את היעד שלך.</string>
+    <string name="life_mode_length">לכמה זמן?</string>
+    <string name="life_mode_length_open">עד שאחזיר</string>
+    <string name="life_mode_length_3">3 ימים</string>
+    <string name="life_mode_length_7">שבוע</string>
+    <string name="life_mode_save">שמירה</string>
+    <string name="life_mode_menu">מצב חיים</string>
+    <string name="life_mode_chip_cd">מצב חיים: %1$s. הקש פעמיים כדי לשנות.</string>
+    <string name="next_life_mode_title">כמה ימים שקטים</string>
+    <string name="next_life_mode_text">חולה, בטיול או בהפסקה? מצב חיים משהה רצפים ושומר על היעד שלך מדויק.</string>
+    <string name="next_life_mode_action">בחירת מצב</string>
 </resources>

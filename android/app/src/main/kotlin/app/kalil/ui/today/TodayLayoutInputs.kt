@@ -8,7 +8,7 @@ import app.kalil.core.today.NextAction
 import app.kalil.core.today.SlotState
 import app.kalil.ui.movement.MovementUi
 
-/** What the policy needs from Today's state (002 US-D3). Life modes arrive with Phase 16. */
+/** What the policy needs from Today's state (002 US-D3, life modes FR-D09). */
 fun todayLayoutOf(state: TodayUiState, movement: MovementUi, minuteOfDay: Int, fontScale: Float): TodayLayout {
     val fasting = state.fasting is FastState.Fasting || state.fasting is FastState.KitchenClosed
     // An open, empty meal window — unless NextActionCard already asks for that very meal.
@@ -29,6 +29,7 @@ fun todayLayoutOf(state: TodayUiState, movement: MovementUi, minuteOfDay: Int, f
             workoutDone = sum?.doneToday == true,
             microDue = microDue,
             allDone = state.dayComplete,
+            lifeMode = state.lifeMode,
             fontScale = fontScale,
         ),
     )

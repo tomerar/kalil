@@ -110,6 +110,20 @@ fun TodayRoute(
     }
     // Held in the ViewModel: returning from another screen keeps the layout (no 13:00 fallback frame).
     LaunchedEffect(loaded, fontScale) { if (loaded && viewModel.frozenLayout == null) freeze() }
+    // The owner's own choice of life mode re-lays Today at once (it's not something changing under them).
+    LaunchedEffect(state.lifeMode) { if (loaded && viewModel.frozenLayout != null) freeze() }
+    var lifeSheet by rememberSaveable { mutableStateOf(false) }
+    if (lifeSheet) {
+        val lifeVm: app.kalil.ui.lifemode.LifeModeViewModel = hiltViewModel()
+        val life by lifeVm.state.collectAsStateWithLifecycle()
+        app.kalil.ui.lifemode.LifeModeSheet(
+            current = life.mode,
+            onChoose = { mode, length ->
+                lifeVm.choose(mode, length, java.time.LocalDate.parse(state.day)) { lifeSheet = false }
+            },
+            onDismiss = { lifeSheet = false },
+        )
+    }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         if (latest.first.day.isNotEmpty() && latest.second.summary != null) freeze()
         onPauseOrDispose {}
@@ -183,6 +197,7 @@ fun TodayRoute(
         onCoachNext = { viewModel.coachNext() },
         onCoachSkip = { viewModel.coachSkip() },
         onOpenSettings = onOpenSettings,
+        onOpenLifeMode = { lifeSheet = true },
         onCapture = { method, slot ->
             when (method) {
                 CaptureMethod.WATER -> viewModel.addWater(WATER_STEP_ML)
@@ -276,6 +291,7 @@ fun TodayScreen(
     /** A just-logged entry: Today scrolls its meal into view (F16 M1; the shared element falls back to a fade). */
     focusEntryId: String? = null,
     onFocused: () -> Unit = {},
+    onOpenLifeMode: () -> Unit = {},
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -300,7 +316,7 @@ fun TodayScreen(
                 contentPadding = PaddingValues(bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item { Header(state, onOpenSettings) }
+                item { Header(state, onOpenSettings, onOpenLifeMode) }
                 if (state.backupBroken) item { BackupBanner(onFix = onOpenSettings) }
                 if (state.syncTokenRejected) {
                     item {
@@ -328,7 +344,7 @@ fun TodayScreen(
                 }
                 item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress) }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
-                item(key = "next") { NextAction(state.nextAction, onCapture) }
+                item(key = "next") { NextAction(state.nextAction, onCapture, onOpenLifeMode) }
                 item(key = "anchors") {
                     Anchors(
                         plan.columns,
@@ -387,12 +403,44 @@ private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<
 )
 
 @Composable
-private fun Header(state: TodayUiState, onOpenSettings: () -> Unit) {
+private fun Header(state: TodayUiState, onOpenSettings: () -> Unit, onOpenLifeMode: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(formatDay(state.day), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(formatDay(state.day), style = MaterialTheme.typography.headlineSmall)
+            if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
+                // A neutral chip (never a data colour) that says which mode is on; tap to change.
+                val name = stringResource(app.kalil.ui.lifemode.modeName(state.lifeMode))
+                val cd = stringResource(R.string.life_mode_chip_cd, name)
+                androidx.compose.material3.AssistChip(
+                    onClick = onOpenLifeMode,
+                    label = { Text(name) },
+                    modifier = Modifier.semantics { contentDescription = cd },
+                )
+            }
+        }
         TripleRings(state.logRing, state.waterRing, state.moveRing)
-        IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.cd_open_settings))
+        // Avatar → Settings & Life mode (002 US-D3 #1).
+        var menu by remember { mutableStateOf(false) }
+        Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.cd_open_settings))
+            }
+            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.settings_title)) },
+                    onClick = {
+                        menu = false
+                        onOpenSettings()
+                    },
+                )
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.life_mode_menu)) },
+                    onClick = {
+                        menu = false
+                        onOpenLifeMode()
+                    },
+                )
+            }
         }
     }
 }
@@ -450,7 +498,16 @@ private fun Hero(state: TodayUiState) {
 }
 
 @Composable
-private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit) {
+private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit, onOpenLifeMode: () -> Unit) {
+    if (action == NextAction.SuggestLifeMode) {
+        NextActionCard(
+            text = stringResource(R.string.next_life_mode_text),
+            actionLabel = stringResource(R.string.next_life_mode_action),
+            onAction = onOpenLifeMode,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        return
+    }
     val (text, slot) = when (action) {
         NextAction.SnapFirstMeal -> stringResource(R.string.next_snap_first) to null
         is NextAction.SnapMeal -> stringResource(R.string.next_snap_meal, stringResource(slotName(action.slot))) to
@@ -458,7 +515,7 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
         is NextAction.LogMissed -> stringResource(R.string.next_log_missed, stringResource(slotName(action.slot))) to
             action.slot
         // The card is an anchor (US-D3 #2): with nothing to do it stays, calmly.
-        NextAction.None -> stringResource(R.string.next_none) to null
+        NextAction.None, NextAction.SuggestLifeMode -> stringResource(R.string.next_none) to null
     }
     NextActionCard(
         text = text,

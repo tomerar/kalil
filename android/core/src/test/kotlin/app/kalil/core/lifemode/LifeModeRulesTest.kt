@@ -90,4 +90,14 @@ class LifeModeRulesTest {
         assertThat(LifeModeRules.modeOn(mon.plusDays(3), listOf(a, b))).isEqualTo(LifeMode.SICK)
         assertThat(LifeModeRules.modeOn(mon.plusDays(1), listOf(a, b))).isEqualTo(LifeMode.TRAVEL)
     }
+
+    @Test
+    fun `NextActionCard offers a mode after 2 whole days with nothing logged - in Normal, never for a new user`() {
+        val today = mon.plusDays(5)
+        val before = setOf(mon, mon.plusDays(1), mon.plusDays(2))
+        assertThat(LifeModeRules.suggestAfterQuietDays(before, today, LifeMode.NORMAL)).isTrue()
+        assertThat(LifeModeRules.suggestAfterQuietDays(before + mon.plusDays(4), today, LifeMode.NORMAL)).isFalse()
+        assertThat(LifeModeRules.suggestAfterQuietDays(before, today, LifeMode.SICK)).isFalse()
+        assertThat(LifeModeRules.suggestAfterQuietDays(emptySet(), today, LifeMode.NORMAL)).isFalse()
+    }
 }

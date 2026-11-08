@@ -64,6 +64,19 @@ object LifeModeRules {
         return past + if (current.met) 1 else 0
     }
 
+    /**
+     * NextActionCard offers a life mode (US-D8 #1) after 2 whole days with nothing logged — only in Normal,
+     * and only for someone who logged before (a new user isn't "quiet").
+     */
+    fun suggestAfterQuietDays(loggedDays: Set<LocalDate>, today: LocalDate, mode: LifeMode): Boolean {
+        val quiet = (1L..QUIET_DAYS).map { today.minusDays(it) }
+        return mode == LifeMode.NORMAL &&
+            quiet.none { it in loggedDays } &&
+            loggedDays.any { it < today.minusDays(QUIET_DAYS) }
+    }
+
+    private const val QUIET_DAYS = 2L
+
     private fun covers(p: LifeModePeriod, day: LocalDate): Boolean =
         day >= p.start &&
             (p.ended == null || day < p.ended) &&

@@ -99,7 +99,7 @@ class FastingAlarms
         suspend fun fire(kind: ReminderKind) {
             habits.syncFastLog()
             val minute = clock.stamp().let { LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin) }
-            if (canNotify(context) && !reminders.quietHours().contains(minute)) {
+            if (canNotify(context) && !reminders.quietHours().contains(minute) && !habits.fastingPaused()) {
                 val (title, text) = when (kind) {
                     ReminderKind.WINDOW_OPENS -> R.string.fasting_opens_title to R.string.fasting_opens_text
                     ReminderKind.WINDOW_CLOSES_SOON -> R.string.fasting_closes_title to R.string.fasting_closes_text

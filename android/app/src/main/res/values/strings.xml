@@ -735,4 +735,24 @@
     <string name="chart_goal">Goal</string>
     <string name="chart_new_low">Lowest so far: %1$s</string>
     <string name="live_kitchen_text">The kitchen opens again when the timer ends.</string>
+    <string name="life_mode_title">Life mode</string>
+    <string name="life_mode_intro">Life happens. Pick what fits this week — Kalil adjusts and nothing is lost.</string>
+    <string name="life_mode_normal">Normal</string>
+    <string name="life_mode_sick">Sick</string>
+    <string name="life_mode_travel">Travel</string>
+    <string name="life_mode_break">Break</string>
+    <string name="life_mode_normal_effects">Everything as planned.</string>
+    <string name="life_mode_sick_effects">Water reminders only. Targets hidden. Streaks, fasting and workouts paused. These days don\'t change your target.</string>
+    <string name="life_mode_travel_effects">No meal-window reminders. Targets shown. Streaks paused, fasting and workouts optional. These days don\'t change your target.</string>
+    <string name="life_mode_break_effects">Water reminders only. Targets hidden. Streaks, fasting and workouts paused. These days don\'t change your target.</string>
+    <string name="life_mode_length">For how long?</string>
+    <string name="life_mode_length_open">Until I switch back</string>
+    <string name="life_mode_length_3">3 days</string>
+    <string name="life_mode_length_7">A week</string>
+    <string name="life_mode_save">Save</string>
+    <string name="life_mode_menu">Life mode</string>
+    <string name="life_mode_chip_cd">Life mode: %1$s. Double tap to change.</string>
+    <string name="next_life_mode_title">A couple of quiet days</string>
+    <string name="next_life_mode_text">Sick, travelling or taking a break? A life mode pauses streaks and keeps your target honest.</string>
+    <string name="next_life_mode_action">Choose a mode</string>
 </resources>

@@ -83,6 +83,13 @@ class KalilApplication :
                 runCatching { fastingAlarms.onOngoing(null) }
             }
         }
+        // A life mode change (FR-D09) applies at once: the fast notification and widgets follow it.
+        appScope.launch {
+            habits.lifeModes.observePeriods().distinctUntilChanged().drop(1).collect {
+                runCatching { fastingAlarms.onOngoing(null) }
+                runCatching { app.kalil.widget.Widgets.updateAll(this@KalilApplication) }
+            }
+        }
         // Some OEMs drop alarms with the process: re-arm on every start.
         appScope.launch { runCatching { reminderScheduler.rescheduleAll() } }
         appScope.launch { runCatching { claudeNotifier.deliver() } }

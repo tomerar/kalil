@@ -19,6 +19,9 @@ sealed interface NextAction {
 
     data class LogMissed(val slot: MealSlot) : NextAction
 
+    /** 2 quiet days: "Sick, travelling or taking a break?" (002 US-D8 #1). */
+    data object SuggestLifeMode : NextAction
+
     data object None : NextAction
 }
 
@@ -44,7 +47,9 @@ object TodayRules {
         loggedSlots: Set<MealSlot>,
         nowMin: Int,
         anyEntryToday: Boolean,
+        suggestLifeMode: Boolean = false,
     ): NextAction {
+        if (!anyEntryToday && suggestLifeMode) return NextAction.SuggestLifeMode
         if (!anyEntryToday) return NextAction.SnapFirstMeal
         val states = windows.sortedBy { it.startMin }.map { it to slotState(it, nowMin, it.slot in loggedSlots) }
         states.firstOrNull { it.second == SlotState.NOW }?.let { return NextAction.SnapMeal(it.first.slot) }

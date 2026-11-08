@@ -126,7 +126,9 @@ class ReminderScheduler
             val setting = reminders.all().firstOrNull { it.type == type }
             val minute = minuteNow()
             val active = setting?.takeIf { it.enabled && !it.quiet.contains(minute) }
-            if (active != null && ReminderRules.shouldShow(type, slot, facts())) post(type, slot)
+            // Life modes (FR-D09): Sick/Break keep water only; Travel drops meal-window nags.
+            val allowed = app.kalil.lifemode.LifeModeRepository(db, clock).effects().allows(type)
+            if (active != null && allowed && ReminderRules.shouldShow(type, slot, facts())) post(type, slot)
             ReminderLog.fired(context, type, clock.nowMillis())
             rescheduleAll()
         }

@@ -158,6 +158,28 @@ class HabitsRepository
                 it.deletedAt == null && it.loggedAt in from until to
             }.minOfOrNull { it.loggedAt }
 
+        /** Life modes (002 FR-D09). */
+        val lifeModes by lazy { app.kalil.lifemode.LifeModeRepository(db, clock) }
+
+        /** Sick and Break pause fasting reminders and the ongoing fast notification. */
+        suspend fun fastingPaused(): Boolean = lifeModes.effects().fastingWorkoutsPaused
+
+        /**
+         * Today's life mode and whether NextActionCard should offer one (2 quiet days), recomputed when food or
+         * modes change and when [days] (the logical day) rolls over.
+         */
+        fun observeLife(days: kotlinx.coroutines.flow.Flow<String>): kotlinx.coroutines.flow.Flow<LifeToday> =
+            kotlinx.coroutines.flow.combine(
+                days,
+                db.invalidationTracker.createFlow("food_entry", "life_mode"),
+            ) { day, _ -> day }.map { day ->
+                val today = java.time.LocalDate.parse(day)
+                val mode = lifeModes.current()
+                val logged = db.foodEntryDao().all().filter { it.deletedAt == null }
+                    .map { java.time.LocalDate.parse(it.logicalDay) }.toSet()
+                LifeToday(mode, app.kalil.core.lifemode.LifeModeRules.suggestAfterQuietDays(logged, today, mode))
+            }
+
         /** Every change to the fast log (End fast in Today, a meal breaking the fast, a restore). */
         fun observeFastLog() = db.fastLogDao().observeAll()
 
@@ -196,3 +218,9 @@ class HabitsRepository
             private const val MINUTES_PER_DAY = 24 * 60
         }
     }
+
+/** Today's life mode (+ the 2-quiet-days suggestion). */
+data class LifeToday(
+    val mode: app.kalil.core.layout.LifeMode = app.kalil.core.layout.LifeMode.NORMAL,
+    val suggest: Boolean = false,
+)
