@@ -60,6 +60,10 @@ data class AppSettings(
     val healthConnectWeight: Boolean = false,
     /** Steps from Health Connect (T086, device-local like the weight import). */
     val healthConnectSteps: Boolean = false,
+    /** R02: the fine-grained GitHub token's expiry date (yyyy-MM-dd), as the owner entered it. */
+    val tokenExpiresOn: String? = null,
+    /** R02: the last reminder threshold sent (14, 3, 0 days left). */
+    val tokenReminderSent: Int? = null,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
     val photoKeepDays: Int? = null,
     /** Live row counts at the last good folder backup (R05 integrity check), "table=n,…". */
@@ -102,6 +106,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             healthConnectSteps = p[HC_STEPS] ?: false,
             whatsNewSeen = p[WHATS_NEW_SEEN],
             photoKeepDays = p[PHOTO_KEEP_DAYS]?.takeIf { it > 0 },
+            tokenExpiresOn = p[TOKEN_EXPIRES],
+            tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
             lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
                 it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
             }.toMap(),
@@ -170,6 +176,14 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setHealthConnectSteps(on: Boolean) = dataStore.edit { it[HC_STEPS] = on }
 
+    /** A new expiry date starts the reminders over. */
+    suspend fun setTokenExpiry(date: String?) = dataStore.edit {
+        if (date == null) it.remove(TOKEN_EXPIRES) else it[TOKEN_EXPIRES] = date
+        it[TOKEN_REMINDER] = -1
+    }
+
+    suspend fun setTokenReminderSent(threshold: Int) = dataStore.edit { it[TOKEN_REMINDER] = threshold }
+
     suspend fun setPhotoKeepDays(days: Int?) = dataStore.edit { it[PHOTO_KEEP_DAYS] = days ?: 0 }
 
     suspend fun setWhatsNewSeen(version: String) = dataStore.edit { it[WHATS_NEW_SEEN] = version }
@@ -226,6 +240,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
         private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
+        private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")
+        private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")
         private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")
     }
 }

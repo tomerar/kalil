@@ -624,4 +624,16 @@
     <string name="photos_keep_forever">לשמור תמיד</string>
     <string name="photos_keep_days">לשמור %1$s ימים</string>
     <string name="photos_keep_note">תמונות ישנות יוצאות מהטלפון רק אחרי שגיבוי לתיקייה העתיק אותן. הארוחות והמספרים שלך נשמרים תמיד.</string>
+    <string name="channel_checks">תקינות האפליקציה</string>
+    <string name="check_token_title">טוקן הסנכרון של Claude</string>
+    <plurals name="check_token_days">
+        <item quantity="one">הטוקן של GitHub פג מחר. צור טוקן חדש (ops/kalil-data-README.md) והדבק אותו בהגדרות › סנכרון Claude.</item>
+        <item quantity="two">הטוקן של GitHub פג בעוד יומיים. צור טוקן חדש (ops/kalil-data-README.md) והדבק אותו בהגדרות › סנכרון Claude.</item>
+        <item quantity="other">הטוקן של GitHub פג בעוד %1$d ימים. צור טוקן חדש (ops/kalil-data-README.md) והדבק אותו בהגדרות › סנכרון Claude.</item>
+    </plurals>
+    <string name="check_token_expired">הטוקן של GitHub פג, ולכן Claude לא רואה נתונים חדשים. צור טוקן חדש והדבק אותו בהגדרות › סנכרון Claude — שום דבר לא אבד.</string>
+    <string name="check_reliability_title">חלק מהתזכורות לא הגיעו</string>
+    <string name="check_reliability_text">השבוע הטלפון עצר חלק מהתזכורות. פתח הגדרות › תזכורות › בדיקת אמינות כדי לתקן.</string>
+    <string name="sync_token_expiry">תוקף הטוקן: %1$s</string>
+    <string name="sync_token_expiry_unset">הוסף את תאריך התפוגה של הטוקן (תזכורת לפני שהוא נגמר)</string>
 </resources>

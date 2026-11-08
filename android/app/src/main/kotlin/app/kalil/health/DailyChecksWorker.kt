@@ -1,0 +1,123 @@
+package app.kalil.health
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import app.kalil.MainActivity
+import app.kalil.R
+import app.kalil.core.health.DailyChecks
+import app.kalil.data.repo.DayClock
+import app.kalil.data.settings.SettingsStore
+import app.kalil.notify.ReminderLog
+import app.kalil.notify.canNotify
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+
+/** T110 daily self-checks: GitHub token expiry (R02) and, on Sundays, reminder reliability (R04). */
+class SelfChecks
+    @Inject
+    constructor(
+        @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
+        private val settings: SettingsStore,
+        private val clock: DayClock,
+    ) {
+        suspend fun run() {
+            val today = LocalDate.parse(clock.stamp().logicalDay)
+            val s = settings.current()
+            val expiry = s.tokenExpiresOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            if (s.dataRepo != null && expiry != null) {
+                DailyChecks.tokenReminder(expiry, today, s.tokenReminderSent)?.let { left ->
+                    post(TOKEN_ID, R.string.check_token_title, tokenText(left))
+                    settings.setTokenReminderSent(left)
+                }
+            }
+            if (today.dayOfWeek == DayOfWeek.SUNDAY) {
+                val (fired, missed) = ReminderLog.week(context)
+                if (DailyChecks.reliabilityAlert(fired, missed)) {
+                    post(
+                        RELIABILITY_ID,
+                        R.string.check_reliability_title,
+                        context.getString(R.string.check_reliability_text),
+                    )
+                }
+                ReminderLog.resetWeek(context)
+            }
+        }
+
+        private fun tokenText(left: Int) = if (left <= 0) {
+            context.getString(R.string.check_token_expired)
+        } else {
+            context.resources.getQuantityString(R.plurals.check_token_days, left, left)
+        }
+
+        @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
+        private fun post(id: Int, title: Int, text: String) {
+            if (!canNotify(context)) return
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL,
+                    context.getString(R.string.channel_checks),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+            )
+            val open = PendingIntent.getActivity(
+                context,
+                id,
+                Intent(context, MainActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                ),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            val n = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_kalil)
+                .setContentTitle(context.getString(title)).setContentText(text)
+                .setStyle(
+                    NotificationCompat.BigTextStyle().bigText(text),
+                ).setContentIntent(open).setAutoCancel(true).build()
+            NotificationManagerCompat.from(context).notify(id, n)
+        }
+
+        companion object {
+            const val CHANNEL = "checks"
+            private const val TOKEN_ID = 7950
+            private const val RELIABILITY_ID = 7951
+        }
+    }
+
+@HiltWorker
+class DailyChecksWorker
+    @AssistedInject
+    constructor(
+        @Assisted context: Context,
+        @Assisted params: WorkerParameters,
+        private val checks: SelfChecks,
+    ) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result {
+            checks.run()
+            return Result.success()
+        }
+
+        companion object {
+            private const val UNIQUE = "daily-checks"
+
+            fun schedule(context: Context) {
+                val request = PeriodicWorkRequestBuilder<DailyChecksWorker>(1, TimeUnit.DAYS).build()
+                WorkManager.getInstance(
+                    context,
+                ).enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.KEEP, request)
+            }
+        }
+    }

@@ -628,4 +628,15 @@
     <string name="photos_keep_forever">Keep forever</string>
     <string name="photos_keep_days">Keep %1$s days</string>
     <string name="photos_keep_note">Older photos leave the phone only after a folder backup copied them. Your meals and numbers are always kept.</string>
+    <string name="channel_checks">App health</string>
+    <string name="check_token_title">Claude sync token</string>
+    <plurals name="check_token_days">
+        <item quantity="one">Your GitHub token expires tomorrow. Make a new one (ops/kalil-data-README.md) and paste it in Settings › Claude sync.</item>
+        <item quantity="other">Your GitHub token expires in %1$d days. Make a new one (ops/kalil-data-README.md) and paste it in Settings › Claude sync.</item>
+    </plurals>
+    <string name="check_token_expired">Your GitHub token has expired, so Claude can\'t see new data. Make a new one and paste it in Settings › Claude sync — nothing is lost.</string>
+    <string name="check_reliability_title">Some reminders didn\'t arrive</string>
+    <string name="check_reliability_text">This week the phone stopped some reminders. Open Settings › Reminders › reliability check to fix it.</string>
+    <string name="sync_token_expiry">Token expires: %1$s</string>
+    <string name="sync_token_expiry_unset">Add the token\'s expiry date (reminders before it ends)</string>
 </resources>

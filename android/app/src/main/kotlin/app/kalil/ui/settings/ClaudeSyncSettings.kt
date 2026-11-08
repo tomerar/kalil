@@ -66,6 +66,8 @@ data class ClaudeSyncUiState(
     val lastClaudeRun: Long? = null,
     val error: String? = null,
     val hourlyLimit: Int = 6,
+    /** R02: the token's expiry date (yyyy-MM-dd) — reminders 14 and 3 days before. */
+    val tokenExpiresOn: String? = null,
 )
 
 /** Settings › Claude sync (T050): data repo, token (encrypted), share photos, sync times. */
@@ -95,6 +97,7 @@ class ClaudeSyncViewModel
                 s.lastClaudeRunAt,
                 s.syncError,
                 hourlyLimit = s.claudeHourlyLimit,
+                tokenExpiresOn = s.tokenExpiresOn,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeSyncUiState())
 
@@ -131,6 +134,8 @@ class ClaudeSyncViewModel
 
         fun setHourlyLimit(limit: Int) = viewModelScope.launch { settings.setClaudeHourlyLimit(limit) }
 
+        fun setTokenExpiry(date: String?) = viewModelScope.launch { settings.setTokenExpiry(date) }
+
         companion object {
             private const val STOP_TIMEOUT = 5_000L
         }
@@ -148,6 +153,7 @@ fun ClaudeSyncSection(viewModel: ClaudeSyncViewModel = hiltViewModel()) {
         viewModel::setHourlyLimit,
         viewModel::restoreFromGitHub,
         viewModel::replaceGitHub,
+        viewModel::setTokenExpiry,
     )
 }
 
@@ -161,6 +167,7 @@ fun ClaudeSyncContent(
     onHourlyLimit: (Int) -> Unit = {},
     onRestoreFromGitHub: () -> Unit = {},
     onReplaceGitHub: () -> Unit = {},
+    onTokenExpiry: (String?) -> Unit = {},
 ) {
     var repo by remember(state.repo) { mutableStateOf(state.repo) }
     var token by remember { mutableStateOf("") }
@@ -196,6 +203,7 @@ fun ClaudeSyncContent(
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (state.tokenSet) TokenExpiryRow(state.tokenExpiresOn, onTokenExpiry)
         LabeledSwitch(stringResource(R.string.sync_share_photos), state.sharePhotos, onSharePhotos)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -292,4 +300,47 @@ private fun ClaudeSyncPreview() = KalilTheme {
         {},
         {},
     )
+}
+
+/** R02: fine-grained tokens expire — the owner enters the date once, Kalil reminds 14 and 3 days before. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun TokenExpiryRow(expiresOn: String?, onPick: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val label = expiresOn?.let {
+        val date = java.time.LocalDate.parse(it)
+            .format(
+                java.time.format.DateTimeFormatter.ofLocalizedDate(
+                    java.time.format.FormatStyle.MEDIUM,
+                ).withLocale(locale),
+            )
+        stringResource(R.string.sync_token_expiry, date)
+    } ?: stringResource(R.string.sync_token_expiry_unset)
+    androidx.compose.material3.TextButton(onClick = {
+        open = true
+    }, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
+    if (open) {
+        val picker = androidx.compose.material3.rememberDatePickerState()
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    picker.selectedDateMillis?.let {
+                        onPick(
+                            java.time.Instant.ofEpochMilli(
+                                it,
+                            ).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString(),
+                        )
+                    }
+                    open = false
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    open = false
+                }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        ) { androidx.compose.material3.DatePicker(picker) }
+    }
 }

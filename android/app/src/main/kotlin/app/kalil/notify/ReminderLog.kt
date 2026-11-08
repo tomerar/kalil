@@ -35,7 +35,24 @@ object ReminderLog {
             key("fired", type),
             at,
         ).remove(key("snooze_until", type)).remove(key("snooze_slot", type)).apply()
+        bump(context, WEEK_FIRED)
     }
+
+    /** R04: counts since the last weekly self-check. */
+    fun week(context: Context): Pair<Int, Int> = prefs(context).let {
+        it.getInt(WEEK_FIRED, 0) to
+            it.getInt(WEEK_MISSED, 0)
+    }
+
+    fun resetWeek(context: Context) = prefs(context).edit().putInt(WEEK_FIRED, 0).putInt(WEEK_MISSED, 0).apply()
+
+    private fun bump(context: Context, name: String) {
+        val p = prefs(context)
+        p.edit().putInt(name, p.getInt(name, 0) + 1).apply()
+    }
+
+    private const val WEEK_FIRED = "week_fired"
+    private const val WEEK_MISSED = "week_missed"
 
     fun snooze(context: Context, type: ReminderType, until: Long, slot: MealSlot?) {
         prefs(
@@ -45,6 +62,7 @@ object ReminderLog {
 
     fun missed(context: Context, type: ReminderType, scheduledAt: Long) {
         prefs(context).edit().putLong(key("missed", type), scheduledAt).apply()
+        bump(context, WEEK_MISSED)
     }
 
     /** Turned off (or never possible): nothing pending, nothing to report. */

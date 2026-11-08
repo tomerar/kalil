@@ -56,6 +56,7 @@ class KalilApplication :
         app.kalil.target.WeeklyTargetWorker.schedule(this)
         app.kalil.coach.WeeklySummaryNotice.createChannel(this)
         app.kalil.coach.WeeklySummaryWorker.schedule(this)
+        app.kalil.health.DailyChecksWorker.schedule(this) // R02 token expiry, R04 reliability
         appScope.launch { healthWeights.importIfEnabled() } // smart-scale weigh-ins since last time
         fastingAlarms.createChannel()
         movementAlarms.createChannel()
