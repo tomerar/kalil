@@ -104,6 +104,9 @@
             android:name=".notify.ReminderActionReceiver"
             android:exported="false" />
         <receiver
+            android:name=".habits.CravingReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".habits.FastingReceiver"
             android:exported="false">
             <intent-filter>

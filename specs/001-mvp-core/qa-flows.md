@@ -140,6 +140,11 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **M2** [A] Food saved inside the fast from outside Today (widget, tile, snack sheet) → fast recorded as broken early, never completed. *(added v0.5.0 QA)*
 - **R2** [A] Broken fast + app reopened during the same fast → no second fast for that night. *(added v0.5.0 QA)*
 - **B2** [A] Morning part of a fast, nothing eaten yet → still asked "Break the fast now?" (the floor lift applies only after the eating time). *(added v0.5.0 QA)*
+- **G3** [A] (003 T319) "Start fast now" on the card in the eating window → fasting at once (card + lock screen), no second fast at the usual close, completed at the next opening.
+- **M3** [A] (003 T319) "End fast" on the card → kind confirm → recorded as ended early; the card shows the eating window until its usual close.
+- **U1** [A] (003 T319) First time: the fasting card itself offers the one action that fits (Start / End) — no hunting in Settings.
+- **U2** [A] (003 T319) From 14:00, "Craving something?" sits in the Snack section and opens the snack flow (en + he).
+- **I2** [A] (003 T319) The 10-minute wait keeps running after leaving Kalil → a notification when it's over → Today asks "How do you feel now?" once.
 
 ## F10 Workouts, micro-workouts, steps (US6 · FR-050–FR-055)
 - **G1** [A] Plan 3/week → reminders → mark done → adherence/streak.

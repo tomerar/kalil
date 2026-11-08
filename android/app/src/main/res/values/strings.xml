@@ -905,4 +905,9 @@
     <string name="cd_next_day">Next day</string>
     <string name="past_day_text">This is an earlier day. Forgot a meal? You can add it to this day.</string>
     <string name="past_day_add">Add a meal to this day</string>
+    <string name="craving_chip">Craving something?</string>
+    <string name="fast_start_now">Start fast now</string>
+    <string name="channel_craving">Snack timer</string>
+    <string name="craving_done_title">10 minutes are up</string>
+    <string name="craving_done_text">Still hungry? Log it — or let it pass. Either way is fine.</string>
 </resources>

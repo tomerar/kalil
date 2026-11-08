@@ -27,6 +27,9 @@ sealed interface NextAction {
 
 /** Deterministic Today rules (Constitution II). */
 object TodayRules {
+    private const val CRAVING_FROM = 14 * 60
+    private const val CRAVING_UNTIL = 4 * 60
+
     fun energy(targetKcal: Int, eatenKcal: Int) = Energy(
         targetKcal = targetKcal,
         eatenKcal = eatenKcal,
@@ -63,6 +66,12 @@ object TodayRules {
             else -> NextAction.None
         }
     }
+
+    /**
+     * 003 T319 (U-D-09): "Craving something?" on Today from 14:00 until the logical day ends (04:00) — when
+     * snacking actually happens; mornings stay quiet.
+     */
+    fun cravingChip(minuteOfDay: Int): Boolean = minuteOfDay >= CRAVING_FROM || minuteOfDay < CRAVING_UNTIL
 
     /** 0..1 fraction for bars; the exact number is always shown next to it. */
     fun fraction(value: Double, goal: Int): Float = if (goal <= 0) 0f else (value / goal).toFloat().coerceIn(0f, 1f)

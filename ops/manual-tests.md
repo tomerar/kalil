@@ -297,3 +297,10 @@ clearing data — never uninstall the daily app.
 1. **F03 U1** — Settings › הגיבוי שלי: one card "✓ הנתונים מוגנים · גיבוי אחרון … · Documents/Kalil"; "עוד אפשרויות" shows the rest.
 2. **F02 U1** — move your data beta → alpha: in beta "גבה עכשיו"; in alpha Settings › הגיבוי שלי › עוד אפשרויות ›
    "שחזר מתיקייה" → same folder → "נמצא גיבוי" says "נשמר בקליל (בטא), גרסה …" with counts → "שלב את שניהם". Then back.
+3. **F04 G4/M3** — Today: swipe a meal left → it disappears → "בטל" brings it back. ‹ → yesterday shows
+   "הוסף ארוחה ליום הזה" → add something → it appears on yesterday, today's numbers unchanged. › returns.
+4. **F09 G3/M3** (fasting plan on) — in the eating window the card says "התחל צום עכשיו" → tap → the card and the lock
+   screen show the fast. "סיים צום" → "כן, רשום" → the card shows the eating window again.
+5. **F09 I2** — after 14:00, the Snack section shows "מתחשק לך לנשנש?" → "חכה 10 דק׳ עם מים" → leave Kalil →
+   after 10 minutes a notification "עברו 10 דקות" → tap → Kalil asks "איך אתה מרגיש עכשיו?". *(Doze timing on
+   OnePlus: suspected — exact alarm only if "Alarms & reminders" is allowed; otherwise a few minutes late.)*

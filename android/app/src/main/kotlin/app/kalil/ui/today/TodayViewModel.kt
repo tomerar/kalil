@@ -89,6 +89,8 @@ data class TodayUiState(
     val fasting: app.kalil.core.habits.FastState = app.kalil.core.habits.FastState.Off,
     /** FR-035: still under the floor after eating time → the fast is off for today. */
     val fastLiftedToday: Boolean = false,
+    /** 003 T319: "Craving something?" in the Snack section (afternoon/evening). */
+    val cravingChip: Boolean = false,
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
@@ -126,6 +128,8 @@ class TodayViewModel
         targetHistory: app.kalil.data.dao.TargetHistoryDao,
         private val habits: app.kalil.habits.HabitsRepository,
         private val library: app.kalil.food.LibraryRepository,
+        private val fastingAlarms: app.kalil.habits.FastingAlarms,
+        private val cravingTimer: app.kalil.habits.CravingTimer,
     ) : ViewModel() {
         /**
          * The layout frozen at the last resume (US-D3 #3). Kept here, not in the composable: coming back to
@@ -171,6 +175,7 @@ class TodayViewModel
         }
 
         fun logSnack(foodId: String) = viewModelScope.launch {
+            cravingTimer.clear()
             library.log(foodId, MealSlot.SNACK)?.let { undoEvents.emit(UndoEvent.Logged(it)) }
         }
 
@@ -212,6 +217,26 @@ class TodayViewModel
             dayOffset.value = 0
         }
 
+        /** 003 T319 (U-D-09): the snack sheet's 10-minute wait runs as an alarm + notification. */
+        fun cravingEndsAt(): Long? = cravingTimer.endsAt()
+
+        fun startCravingWait(): Long = cravingTimer.start()
+
+        fun cravingAnswerDue(): Boolean = cravingTimer.awaitingAnswer()
+
+        fun snackClosed() = cravingTimer.closed()
+
+        /** 003 T319 (U-D-18): start tonight's fast now, from the card. */
+        fun startFast() = viewModelScope.launch {
+            if (habits.startFastNow()) runCatching { fastingAlarms.onOngoing(null) }
+        }
+
+        /** 003 T319: end the fast early — recorded neutrally, like "End fast" on the lock screen. */
+        fun endFast() = viewModelScope.launch {
+            habits.breakFastNow()
+            runCatching { fastingAlarms.onOngoing(null) }
+        }
+
         /** Swipe-to-delete on Today (U-D-07): soft delete + the usual Undo. */
         fun deleteEntry(id: String) = viewModelScope.launch {
             if (food.softDelete(id)) undoEvents.emit(UndoEvent.Deleted(id))
@@ -239,14 +264,21 @@ class TodayViewModel
             mealWindows.observeAll(),
             combine(
                 settings.settings,
-                habits.observePlan(),
+                combine(habits.observePlan(), habits.observeFastLog()) { p, logs -> p to logs },
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
             ) { s, plan, life -> Triple(s, plan, life) },
-        ) { d, (profile, history), weight, windows, (s, plan, life) ->
+        ) { d, (profile, history), weight, windows, (s, planAndLog, life) ->
+            val (plan, fastLog) = planAndLog
             val specs = windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
             val nudges = app.kalil.core.lifemode.LifeModeRules.effects(life.mode).mealNudges
             val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges)
-            val fast = app.kalil.core.habits.FastingStateMachine.state(plan, d.minute)
+            // "Start fast" / "End fast" on the card (003 T319) change the current fast; a past day shows the plan.
+            val manual = if (d.offset == 0) {
+                app.kalil.habits.HabitsRepository.manualFrom(fastLog, clock.nowMillis())
+            } else {
+                null
+            }
+            val fast = app.kalil.core.habits.FastControls.state(plan, d.minute, manual)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
                 backupBroken = s.backupFolderUri == null ||
@@ -259,6 +291,7 @@ class TodayViewModel
                 fasting = fast,
                 lifeMode = life.mode,
                 dayOffset = d.offset,
+                cravingChip = app.kalil.core.today.TodayRules.cravingChip(d.minute),
                 // A past day asks nothing; Today shows "add a forgotten meal" instead.
                 nextAction = if (d.offset > 0) NextAction.None else base.nextAction,
                 keysPrompt = s.keysPrompt,

@@ -199,6 +199,11 @@ fun TodayRoute(
     var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
     // Reloaded whenever the sheet is shown, including after rotation (review L2).
     LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
+    // The 10-minute wait ended while he was away (the notification brought him here): ask "and now?" once.
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        if (viewModel.cravingAnswerDue()) snackSheet = true
+        onPauseOrDispose {}
+    }
     var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
     val scope = rememberCoroutineScope()
     TodayScreen(
@@ -219,6 +224,9 @@ fun TodayRoute(
         onNextDay = viewModel::nextDay,
         onAddToDay = onAddToDay,
         onDeleteEntry = { viewModel.deleteEntry(it) },
+        onCraving = { snackSheet = true },
+        onStartFast = viewModel::startFast,
+        onEndFast = viewModel::endFast,
         newStory = newStory,
         onOpenStory = onOpenStory,
         onCapture = { method, slot ->
@@ -254,9 +262,15 @@ fun TodayRoute(
             onWater = { viewModel.addWater(WATER_STEP_ML) },
             onLogOther = {
                 snackSheet = false
+                viewModel.snackClosed()
                 onCapture(CaptureMethod.CAMERA, MealSlot.SNACK)
             },
-            onDismiss = { snackSheet = false },
+            onDismiss = {
+                snackSheet = false
+                viewModel.snackClosed()
+            },
+            waitEndsAt = viewModel.cravingEndsAt(),
+            onStartWait = viewModel::startCravingWait,
         )
     }
     pendingCapture?.let { (method, slot) ->
@@ -324,6 +338,10 @@ fun TodayScreen(
     onNextDay: () -> Unit = {},
     onAddToDay: (String) -> Unit = {},
     onDeleteEntry: (String) -> Unit = {},
+    /** 003 T319: "Craving something?" (afternoon/evening, in the Snack section) and the fasting card's buttons. */
+    onCraving: () -> Unit = {},
+    onStartFast: () -> Unit = {},
+    onEndFast: () -> Unit = {},
     /** An unseen Weekly Story (Monday): a calm card under the next step. */
     newStory: String? = null,
     onOpenStory: (String) -> Unit = {},
@@ -381,7 +399,7 @@ fun TodayScreen(
                 if (state.coachMark == 0 || state.coachMark == 2) {
                     item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
-                item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress) }
+                item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress, FastActions(onStartFast, onEndFast)) }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
                 if (state.dayOffset > 0) {
                     item(key = "past") {
@@ -413,7 +431,10 @@ fun TodayScreen(
                 }
                 items(state.meals, key = {
                     it.slot.name
-                }) { section -> Meal(section, onCapture, onOpenEntry, onDeleteEntry) }
+                }) { section ->
+                    val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
+                    Meal(section, onCapture, onOpenEntry, onDeleteEntry, onCraving.takeIf { craving })
+                }
                 // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
                 newStory?.let { id ->
                     item(key = "story") {
@@ -634,15 +655,25 @@ private fun itemsBeforeMeals(state: TodayUiState, plan: app.kalil.core.layout.To
 ).count { it }
 
 @Composable
-private fun HeroSlot(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOpenProgress: () -> Unit) {
+private fun HeroSlot(
+    hero: app.kalil.core.layout.Hero,
+    state: TodayUiState,
+    onOpenProgress: () -> Unit,
+    fast: FastActions = FastActions(),
+) {
     // One hero height for every variant: the anchors below never move between states (US-D3 #2, F15 G2).
     Box(Modifier.fillMaxWidth().heightIn(min = HERO_MIN_HEIGHT), contentAlignment = Alignment.Center) {
-        HeroContent(hero, state, onOpenProgress)
+        HeroContent(hero, state, onOpenProgress, fast)
     }
 }
 
 @Composable
-private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOpenProgress: () -> Unit) {
+private fun HeroContent(
+    hero: app.kalil.core.layout.Hero,
+    state: TodayUiState,
+    onOpenProgress: () -> Unit,
+    fast: FastActions,
+) {
     // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
     var timeline by remember { mutableStateOf(false) }
     if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
@@ -664,7 +695,12 @@ private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState, o
                 if (state.fasting is app.kalil.core.habits.FastState.Eating ||
                     state.fasting is app.kalil.core.habits.FastState.Open
                 ) {
-                    FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(16.dp))
+                    FastingCard(
+                        state.fasting,
+                        state.fastLiftedToday,
+                        Modifier.padding(16.dp),
+                        fast.takeIf { state.dayOffset == 0 },
+                    )
                 }
             }
         }
@@ -673,7 +709,12 @@ private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState, o
             if (state.fasting is app.kalil.core.habits.FastState.Fasting ||
                 state.fasting is app.kalil.core.habits.FastState.KitchenClosed
             ) {
-                FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(horizontal = 16.dp))
+                FastingCard(
+                    state.fasting,
+                    state.fastLiftedToday,
+                    Modifier.padding(horizontal = 16.dp),
+                    fast.takeIf { state.dayOffset == 0 },
+                )
             } else {
                 Hero(state)
             }
@@ -840,6 +881,7 @@ private fun Meal(
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
     onOpenEntry: (EntryUi) -> Unit,
     onDeleteEntry: (String) -> Unit = {},
+    onCraving: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val range = if (section.startMin != null &&
@@ -861,6 +903,15 @@ private fun Meal(
             SlotState.UPCOMING -> MealSlotState.UPCOMING
         },
         onSnap = { onCapture(CaptureMethod.CAMERA, section.slot) },
+        footer = onCraving?.let { open ->
+            {
+                androidx.compose.material3.AssistChip(
+                    onClick = open,
+                    label = { Text(stringResource(R.string.craving_chip)) },
+                    modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
+                )
+            }
+        },
     ) {
         section.entries.forEach { e ->
             EntryRow(

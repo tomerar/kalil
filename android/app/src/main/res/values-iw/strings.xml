@@ -906,4 +906,9 @@
     <string name="cd_next_day">יום הבא</string>
     <string name="past_day_text">זה יום קודם. שכחת ארוחה? אפשר להוסיף אותה ליום הזה.</string>
     <string name="past_day_add">הוסף ארוחה ליום הזה</string>
+    <string name="craving_chip">מתחשק לך לנשנש?</string>
+    <string name="fast_start_now">התחל צום עכשיו</string>
+    <string name="channel_craving">טיימר נשנוש</string>
+    <string name="craving_done_title">עברו 10 דקות</string>
+    <string name="craving_done_text">עדיין רעב? אפשר לרשום — או לוותר. כל החלטה בסדר.</string>
 </resources>

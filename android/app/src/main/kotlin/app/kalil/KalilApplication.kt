@@ -39,6 +39,8 @@ class KalilApplication :
 
     @Inject lateinit var fastingAlarms: app.kalil.habits.FastingAlarms
 
+    @Inject lateinit var cravingTimer: app.kalil.habits.CravingTimer
+
     @Inject lateinit var habits: app.kalil.habits.HabitsRepository
 
     @Inject lateinit var settings: app.kalil.data.settings.SettingsStore
@@ -68,6 +70,7 @@ class KalilApplication :
         app.kalil.health.DailyChecksWorker.schedule(this) // R02 token expiry, R04 reliability
         appScope.launch { healthWeights.importIfEnabled() } // smart-scale weigh-ins since last time
         fastingAlarms.createChannel()
+        cravingTimer.createChannel()
         movementAlarms.createChannel()
         appScope.launch { runCatching { movementAlarms.rescheduleAll() } }
         appScope.launch {

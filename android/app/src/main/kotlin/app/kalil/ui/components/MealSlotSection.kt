@@ -37,6 +37,8 @@ fun MealSlotSection(
     state: MealSlotState,
     modifier: Modifier = Modifier,
     onSnap: () -> Unit = {},
+    /** Shown in every state, under the section (003 T319: the Snack section's "Craving something?"). */
+    footer: (@Composable () -> Unit)? = null,
     entries: @Composable () -> Unit = {},
 ) {
     val dim = state == MealSlotState.UPCOMING
@@ -96,6 +98,7 @@ fun MealSlotSection(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
+        footer?.invoke()
     }
 }
 

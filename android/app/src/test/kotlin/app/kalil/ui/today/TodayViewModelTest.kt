@@ -128,6 +128,16 @@ class TodayViewModelTest {
                 t.db.targetHistoryDao(),
                 app.kalil.habits.HabitsRepository(t.db, t.dayClock),
                 app.kalil.food.LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock),
+                app.kalil.habits.FastingAlarms(
+                    androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+                    app.kalil.habits.HabitsRepository(t.db, t.dayClock),
+                    app.kalil.notify.ReminderRepository(t.db, t.dayClock),
+                    t.dayClock,
+                ),
+                app.kalil.habits.CravingTimer(
+                    androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+                    t.dayClock,
+                ),
             )
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }
