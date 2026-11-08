@@ -7,8 +7,6 @@ import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
-import app.kalil.core.target.TargetCalculator
-import app.kalil.core.target.TargetInput
 import app.kalil.core.today.Energy
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.SlotState
@@ -22,6 +20,7 @@ import app.kalil.data.repo.ProfileRepository
 import app.kalil.data.repo.WaterRepository
 import app.kalil.data.repo.WeightRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.domain.CurrentTarget
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import app.kalil.ui.components.EntryBadge
@@ -185,23 +184,11 @@ class TodayViewModel
             )
         }
 
-        /** Initial target from the profile (adaptive weekly updates arrive with US5). */
-        private fun targetFor(p: ProfileEntity, weightKg: Double?, day: String): Int {
-            val weight = weightKg ?: return p.manualTargetKcal ?: 0
-            val input = TargetInput(
-                sex = p.sex,
-                age = TargetCalculator.ageFrom(p.birthYear, day.take(YEAR_LENGTH).toInt()),
-                heightCm = p.heightCm,
-                weightKg = weight,
-                activity = p.activityLevel,
-                goalWeightKg = p.goalWeightKg,
-                paceKgPerWeek = p.paceKgPerWeek,
-                mode = p.mode,
-                calorieFloorKcal = p.calorieFloorKcal,
-                manualTargetKcal = p.manualTargetKcal,
-            )
-            return runCatching { TargetCalculator.compute(input).targetKcal }.getOrDefault(p.calorieFloorKcal)
-        }
+        private fun targetFor(p: ProfileEntity, weightKg: Double?, day: String): Int = CurrentTarget.kcal(
+            p,
+            weightKg,
+            day,
+        )
 
         fun addWater(ml: Int) = viewModelScope.launch { water.add(ml) }
 
@@ -228,6 +215,5 @@ class TodayViewModel
         companion object {
             private const val TICK_MILLIS = 60_000L
             private const val STOP_TIMEOUT = 5_000L
-            private const val YEAR_LENGTH = 4
         }
     }

@@ -39,6 +39,17 @@ data class AppSettings(
     val lastBackupError: String? = null,
     /** The folder this install has written to (or restored from) — see FolderBackupWriter.preserveExisting. */
     val adoptedFolderUri: String? = null,
+    /** Claude sync (US8): "owner/repo" of the private data repo, null = off. Token is in SecretStore. */
+    val dataRepo: String? = null,
+    /** Send compressed meal photos with each day (FR-080, default on). */
+    val sharePhotosWithClaude: Boolean = true,
+    val lastPushAt: Long? = null,
+    val lastPullAt: Long? = null,
+    /** When Claude's hourly review last ran (review/last-run.json). */
+    val lastClaudeRunAt: Long? = null,
+    /** Last daily full snapshot pushed (snapshot/latest.json at most once a day). */
+    val lastSnapshotPushAt: Long? = null,
+    val syncError: String? = null,
 ) {
     companion object {
         /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
@@ -46,6 +57,7 @@ data class AppSettings(
     }
 }
 
+@Suppress("TooManyFunctions") // one cohesive key/value store; splitting it would only scatter keys
 class SettingsStore(private val dataStore: DataStore<Preferences>) {
     val settings: Flow<AppSettings> = dataStore.data.map { p ->
         AppSettings(
@@ -61,6 +73,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             }.toMap(),
             lastBackupError = p[LAST_BACKUP_ERROR],
             adoptedFolderUri = p[ADOPTED_FOLDER],
+            dataRepo = p[DATA_REPO],
+            sharePhotosWithClaude = p[SHARE_PHOTOS] ?: true,
+            lastPushAt = p[LAST_PUSH],
+            lastPullAt = p[LAST_PULL],
+            lastClaudeRunAt = p[LAST_CLAUDE_RUN],
+            lastSnapshotPushAt = p[LAST_SNAPSHOT_PUSH],
+            syncError = p[SYNC_ERROR],
         )
     }
 
@@ -97,6 +116,31 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun recordBackupError(code: String) = dataStore.edit { it[LAST_BACKUP_ERROR] = code }
 
+    suspend fun setDataRepo(repo: String?) = dataStore.edit {
+        if (repo.isNullOrBlank()) {
+            it.remove(DATA_REPO)
+        } else {
+            it[DATA_REPO] =
+                repo.trim()
+        }
+    }
+
+    suspend fun setSharePhotos(on: Boolean) = dataStore.edit { it[SHARE_PHOTOS] = on }
+
+    suspend fun recordPush(at: Long, snapshot: Boolean) = dataStore.edit {
+        it[LAST_PUSH] = at
+        if (snapshot) it[LAST_SNAPSHOT_PUSH] = at
+        it.remove(SYNC_ERROR)
+    }
+
+    suspend fun recordPull(at: Long, claudeRunAt: Long?) = dataStore.edit {
+        it[LAST_PULL] = at
+        if (claudeRunAt != null) it[LAST_CLAUDE_RUN] = claudeRunAt
+        it.remove(SYNC_ERROR)
+    }
+
+    suspend fun recordSyncError(code: String) = dataStore.edit { it[SYNC_ERROR] = code }
+
     suspend fun setAdoptedFolder(uri: String) = dataStore.edit { it[ADOPTED_FOLDER] = uri }
 
     /** Non-secret preferences that travel inside backups (spec US2: "settings except secrets"). */
@@ -126,5 +170,12 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val FOLDER_PHOTOS = booleanPreferencesKey("folder_backup_photos")
         private val LAST_BACKUP_ERROR = stringPreferencesKey("last_backup_error")
         private val ADOPTED_FOLDER = stringPreferencesKey("adopted_folder_uri")
+        private val DATA_REPO = stringPreferencesKey("data_repo")
+        private val SHARE_PHOTOS = booleanPreferencesKey("share_photos_with_claude")
+        private val LAST_PUSH = longPreferencesKey("last_push")
+        private val LAST_PULL = longPreferencesKey("last_pull")
+        private val LAST_CLAUDE_RUN = longPreferencesKey("last_claude_run")
+        private val LAST_SNAPSHOT_PUSH = longPreferencesKey("last_snapshot_push")
+        private val SYNC_ERROR = stringPreferencesKey("sync_error")
     }
 }
