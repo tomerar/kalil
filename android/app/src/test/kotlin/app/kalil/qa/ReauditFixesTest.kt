@@ -212,7 +212,7 @@ class ReauditFixesTest {
     }
 
     @Test
-    fun `F15_U4 steps off - the tile opens Workouts, where the steps switch is`() {
+    fun `F15_U4 steps off - the tile opens the steps part of Workouts, shown first`() {
         var opened: app.kalil.ui.navigation.SettingsSection? = null
         compose.setContent {
             KalilTheme {
@@ -225,6 +225,31 @@ class ReauditFixesTest {
             }
         }
         compose.onNodeWithText("Connect steps from your phone").performScrollTo().performClick()
-        assertThat(opened).isEqualTo(app.kalil.ui.navigation.SettingsSection.WORKOUTS)
+        assertThat(opened).isEqualTo(app.kalil.ui.navigation.SettingsSection.STEPS)
+        assertThat(app.kalil.ui.settings.placeOf(opened!!)).isEqualTo(app.kalil.ui.settings.SettingsPlace.WORKOUTS)
+    }
+
+    @Test
+    fun `F10_U1 steps permission declined - explained, Open permissions one tap away, steps shown first`() {
+        var opened = 0
+        compose.setContent {
+            KalilTheme {
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    app.kalil.ui.settings.MovementSettingsContent(
+                        app.kalil.ui.settings.MovementSettingsUi(),
+                        stepsAvailable = true,
+                        actions = app.kalil.ui.settings.MovementSettingsActions(),
+                        stepsFirst = true,
+                        stepsDenied = true,
+                        onOpenStepsPermissions = { opened++ },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Kalil didn't get access to your steps", substring = true).assertExists()
+        compose.onNodeWithText("Open permissions").performClick()
+        assertThat(opened).isEqualTo(1)
     }
 }

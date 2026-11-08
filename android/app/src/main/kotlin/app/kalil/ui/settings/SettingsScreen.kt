@@ -61,7 +61,8 @@ fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = w
     app.kalil.ui.navigation.SettingsSection.BACKUP -> SettingsPlace.BACKUP
     app.kalil.ui.navigation.SettingsSection.REMINDERS -> SettingsPlace.REMINDERS
     app.kalil.ui.navigation.SettingsSection.MY_DAY -> SettingsPlace.MY_DAY
-    app.kalil.ui.navigation.SettingsSection.WORKOUTS -> SettingsPlace.WORKOUTS
+    app.kalil.ui.navigation.SettingsSection.WORKOUTS, app.kalil.ui.navigation.SettingsSection.STEPS ->
+        SettingsPlace.WORKOUTS
     app.kalil.ui.navigation.SettingsSection.PHOTO_AI -> SettingsPlace.PHOTO_AI
     app.kalil.ui.navigation.SettingsSection.LANGUAGE, app.kalil.ui.navigation.SettingsSection.APPEARANCE ->
         SettingsPlace.APPEARANCE
@@ -329,7 +330,9 @@ private fun SettingsPlaceScreen(
                 }
                 SettingsPlace.MY_DAY -> Unit // handled above
                 SettingsPlace.GOAL -> Unit // handled above
-                SettingsPlace.WORKOUTS -> Anchor(S.WORKOUTS) { MovementSettingsSection() }
+                SettingsPlace.WORKOUTS -> Anchor(S.WORKOUTS) {
+                    MovementSettingsSection(stepsFirst = section == S.STEPS)
+                }
                 SettingsPlace.PHOTO_AI -> Anchor(S.PHOTO_AI) { AiSettingsSection() }
                 SettingsPlace.APPEARANCE -> {
                     Anchor(S.LANGUAGE) { LanguageSection() }

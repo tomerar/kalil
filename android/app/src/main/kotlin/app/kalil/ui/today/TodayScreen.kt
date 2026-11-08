@@ -506,7 +506,7 @@ fun TodayScreen(
                         onOpenWater,
                         capture,
                         onMicroDone,
-                        { onOpenSection(app.kalil.ui.navigation.SettingsSection.WORKOUTS) },
+                        { onOpenSection(app.kalil.ui.navigation.SettingsSection.STEPS) },
                         onOpenProgress,
                     )
                 }

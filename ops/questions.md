@@ -443,3 +443,7 @@ Latin Kalil and "סנכרון" in Hebrew).
   changed. Kept for later (S3): A-05 weigh-in typo check in the notification + editing past weigh-ins, A-06 steps
   permission hand-off, A-07 longer Undo + deleted-items list, A-08 (suspected) sheet at 200 %, A-09 gear icon.
 - F12_G1 language test: flaky only under full-suite load (passes alone); kept the 30 s wait, noted as a known issue.
+- 2026-11-08 T323 re-audit #4 (fresh agent): 0 S1, 2 S2 (steps deep link, steps denial dead end), 6 S3, 5 S4.
+  Fixed both S2 + A-09 (RTL path arrows ‹ in Hebrew), A-13, A-15. Kept (S3): A-03 onboarding resume after a kill
+  mid-way (the notifications banner + photo gate cover it), A-04 monthly restore drill has no "check" button,
+  A-05 Claude wizard can't create the repo itself, A-06 coach notes line before Claude, A-07 life-mode Save.

@@ -647,7 +647,7 @@
     </plurals>
     <string name="check_token_expired">Claude isn\'t getting new data — access needs renewing. Nothing is lost. Tap to renew.</string>
     <string name="check_reliability_title">Some reminders didn\'t arrive</string>
-    <string name="check_reliability_text">This week the phone stopped some reminders. Open Settings › Reminders › reliability check to fix it.</string>
+    <string name="check_reliability_text">This week the phone stopped some reminders. Tap to fix it.</string>
     <string name="sync_token_expiry">Token expires: %1$s</string>
     <string name="sync_token_expiry_unset">Add the token\'s expiry date (reminders before it ends)</string>
     <string name="manual_macro_mismatch">Calories and protein/carbs/fat don\'t quite match — worth a quick check. You can still save.</string>
@@ -961,4 +961,5 @@
     <string name="reminders_blocked_banner">Reminders can\'t reach you: notifications are off for Kalil.</string>
     <string name="hub_goal_title">My goal</string>
     <string name="hub_goal">Goal %1$s kg · %2$s kg a week</string>
+    <string name="steps_denied">Kalil didn\'t get access to your steps. You can allow it in Health Connect.</string>
 </resources>

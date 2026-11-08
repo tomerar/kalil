@@ -175,6 +175,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [A+D] Reboot / time change → movement alarms re-armed. *(added v0.6.0 QA)*
 - **R1** [A] Restore / plans deleted by the owner → defaults are not re-seeded over them. *(added v0.6.0 QA)*
 - **E2** [A] Workout "Later" into quiet hours → moved to their end, never dropped. *(added T112 charter 4)*
+- **U1** [A] (003 T323 #4 A-02) Steps permission declined → explained with "Open permissions"; re-checked on return; a "connect steps" link shows the steps part first.
 
 ## F11 Coach chat & weekly review (US7 · FR-060–FR-063)
 - **G1** [A] Question → answer consistent with remaining kcal; context ≤ 2k tokens.

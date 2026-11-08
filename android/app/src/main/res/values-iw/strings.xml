@@ -75,7 +75,7 @@
     <string name="onb_restore_now">שחזר</string>
     <string name="onb_not_found">אין גיבוי של קליל בתיקייה הזו. בחר תיקייה אחרת או התחל מחדש.</string>
     <string name="onb_folder_title">בחר תיקיית גיבוי</string>
-    <string name="onb_folder_body">בחר איפה לשמור עותק, כדי שהנתונים ישרדו התקנה מחדש. במסך הבא: Documents › תיקייה חדשה „Kalil“ › „שימוש בתיקייה הזו“.</string>
+    <string name="onb_folder_body">בחר איפה לשמור עותק, כדי שהנתונים ישרדו התקנה מחדש. במסך הבא: Documents ‹ תיקייה חדשה „Kalil“ ‹ „שימוש בתיקייה הזו“.</string>
     <string name="onb_folder_pick">בחר תיקייה</string>
     <string name="onb_folder_change">החלף תיקייה</string>
     <string name="onb_folder_chosen">תיקיית הגיבוי נבחרה</string>
@@ -326,7 +326,7 @@
     <string name="sync_remote_exists">ב-GitHub כבר יש נתוני קליל שהטלפון הזה לא שחזר. שום דבר לא יועלה עד שתבחר:</string>
     <string name="sync_restore_merge">שחזר מ-GitHub (שומר את שניהם)</string>
     <string name="sync_replace_github">החלף את GitHub בנתונים של הטלפון הזה</string>
-    <string name="sync_error_repo">לא מצאנו את התיקייה של Claude ב-GitHub. בדוק את השם שלה בהגדרות › Claude.</string>
+    <string name="sync_error_repo">לא מצאנו את התיקייה של Claude ב-GitHub. בדוק את השם שלה בהגדרות ‹ Claude.</string>
     <string name="water_sheet_title">מים היום</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>
     <string name="water_custom">כמות אחרת (%1$s)</string>
@@ -608,7 +608,7 @@
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
         <item>ההגדרות הן עכשיו רשימה קצרה של מקומות, כל אחד עם המצב שלו. הגיבוי שלי — כרטיס אחד ברור.</item>
-        <item>החלק ארוחה כדי למחוק („בטל“ מחזיר אותה). ‹ › בהיום מוסיפים ארוחה ששכחת אתמול.</item>
+        <item>החלק ארוחה כדי למחוק („בטל“ מחזיר אותה). ‹ ‹ בהיום מוסיפים ארוחה ששכחת אתמול.</item>
         <item>מתחשק לך לנשנש? מהצהריים זה באזור הנשנוש — ההמתנה של 10 דקות ממשיכה גם כשיוצאים מהאפליקציה.</item>
         <item>התחלת צום וסיומו ישר מהכרטיס. התראת השקילה אומרת עכשיו שהמשקל נשמר.</item>
         <item>קליל פשוט יותר: „היום שלך“ מסדר את הארוחות לבד, וכל בעיה מופיעה ליד הארוחה עם תיקון בלחיצה.</item>
@@ -619,7 +619,7 @@
         <item>בכל יום שני, סיפור קצר על השבוע שלך. וחגיגות קטנות כשהרווחת אותן.</item>
         <item>הצום על מסך הנעילה, ווידג׳טים חדשים וגרף משקל שאפשר לחקור.</item>
         <item>מסך היום רגוע יותר: מקום קבוע לכל דבר, וזרקור אחד למה שחשוב עכשיו.</item>
-        <item>ערכות נושא: קליל, יער, אוקיינוס, שקיעה או מונו בהגדרות › מראה.</item>
+        <item>ערכות נושא: קליל, יער, אוקיינוס, שקיעה או מונו בהגדרות ‹ מראה.</item>
         <item>היום שלך: קימה, שינה וזמני ארוחות — התזכורות ו-Claude מסתדרים לפיהם.</item>
         <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולחיבור ל-Claude, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
         <item>מאמן: „שאל את המאמן“ בתפריט במסך היום — הוא מכיר את המספרים של היום ורק מציע.</item>
@@ -644,7 +644,7 @@
     </plurals>
     <string name="check_token_expired">Claude לא מקבל נתונים חדשים — צריך לחדש גישה. שום דבר לא אבד. הקש כדי לחדש.</string>
     <string name="check_reliability_title">חלק מהתזכורות לא הגיעו</string>
-    <string name="check_reliability_text">השבוע הטלפון עצר חלק מהתזכורות. פתח הגדרות › תזכורות › בדיקת אמינות כדי לתקן.</string>
+    <string name="check_reliability_text">השבוע הטלפון עצר חלק מהתזכורות. הקש כדי לתקן.</string>
     <string name="sync_token_expiry">המפתח בתוקף עד: %1$s</string>
     <string name="sync_token_expiry_unset">הוסף את תאריך התפוגה של המפתח (נזכיר לפני שהוא נגמר)</string>
     <string name="manual_macro_mismatch">הקלוריות והחלבון/פחמימות/שומן לא ממש מתאימים — כדאי לבדוק. אפשר לשמור בכל מקרה.</string>
@@ -827,13 +827,13 @@
     <string name="handoff_notif_step2">אם נפתח מסך הגדרות במקום: הפעל את „הצג התראות“ וחזור לכאן.</string>
     <string name="handoff_battery_title">סוללה</string>
     <string name="handoff_battery_step1">בחלון שיופיע הקש „אפשר“.</string>
-    <string name="handoff_battery_step2">אם נפתח „פרטי האפליקציה“: „שימוש בסוללה“ › „ללא הגבלה“, וחזור לכאן.</string>
+    <string name="handoff_battery_step2">אם נפתח „פרטי האפליקציה“: „שימוש בסוללה“ ‹ „ללא הגבלה“, וחזור לכאן.</string>
     <string name="handoff_oneplus_title">עוד שני צעדים בטלפון OnePlus</string>
     <string name="handoff_oneplus_why">OnePlus סוגר אפליקציות ברקע גם כשהסוללה מותרת.</string>
-    <string name="handoff_oneplus_step1">„שימוש בסוללה“ › „אפשר פעילות ברקע“.</string>
-    <string name="handoff_oneplus_step2">במסך האפליקציות האחרונות — לחיצה ארוכה על קליל › נעילה.</string>
+    <string name="handoff_oneplus_step1">„שימוש בסוללה“ ‹ „אפשר פעילות ברקע“.</string>
+    <string name="handoff_oneplus_step2">במסך האפליקציות האחרונות — לחיצה ארוכה על קליל ‹ נעילה.</string>
     <string name="ai_wiz_step1">1. פתח את הדף של גוגל</string>
-    <string name="ai_wiz_step1_how">התחבר עם חשבון גוגל › „Create API key“ › העתק את המפתח.</string>
+    <string name="ai_wiz_step1_how">התחבר עם חשבון גוגל ‹ „Create API key“ ‹ העתק את המפתח.</string>
     <string name="ai_wiz_open">פתח את הדף של גוגל</string>
     <string name="ai_wiz_step2">2. חזור לכאן והדבק — נבדוק אותו לבד</string>
     <string name="ai_wiz_paste">הדבק את המפתח</string>
@@ -855,7 +855,7 @@
     <string name="action_set_up_now">הגדר עכשיו</string>
     <string name="ai_turn_on">הפעל זיהוי אוכל מתמונה</string>
     <string name="onb_day_sleep_set">שעת השינה נקבעה ל-%1$s</string>
-    <string name="sync_error_remote_exists">ב-GitHub כבר יש נתונים של קליל. בהגדרות › Claude אפשר לבחור מה לעשות.</string>
+    <string name="sync_error_remote_exists">ב-GitHub כבר יש נתונים של קליל. בהגדרות ‹ Claude אפשר לבחור מה לעשות.</string>
     <string name="error_required_field">צריך למלא את %1$s כדי לחשב יעד</string>
     <string name="error_range_year">שנה בין %1$d ל-%2$d</string>
     <string name="error_range_height">גובה בס״מ, בין %1$d ל-%2$d (למשל 178)</string>
@@ -902,7 +902,7 @@
     <string name="app_name_alpha">קליל (אלפא)</string>
     <string name="move_title">העברת הנתונים לאפליקציה אחרת או לטלפון אחר</string>
     <string name="move_step1">כאן: „גבה עכשיו“ — הנתונים נשמרים בתיקיית הגיבוי.</string>
-    <string name="move_step2">באפליקציה השנייה (או בטלפון החדש): בהתקנה בחר „שחזר מתיקיית גיבוי“, או בהגדרות › הגיבוי שלי › עוד אפשרויות › „שחזר מתיקייה“.</string>
+    <string name="move_step2">באפליקציה השנייה (או בטלפון החדש): בהתקנה בחר „שחזר מתיקיית גיבוי“, או בהגדרות ‹ הגיבוי שלי ‹ עוד אפשרויות ‹ „שחזר מתיקייה“.</string>
     <string name="move_step3">בחר את אותה תיקייה. תופיע „נמצא גיבוי“ עם שם האפליקציה, התאריך ומספר הרשומות — בדוק שזה הנכון.</string>
     <string name="move_step4">בחר „שלב את שניהם (מומלץ)“ — או „שחזר“ אם הטלפון השני עוד ריק. שום דבר לא נמחק.</string>
     <string name="cd_previous_day">יום קודם</string>
@@ -962,4 +962,5 @@
     <string name="reminders_blocked_banner">התזכורות לא יכולות להגיע אליך: ההתראות של קליל כבויות.</string>
     <string name="hub_goal_title">היעד שלי</string>
     <string name="hub_goal">יעד %1$s ק״ג · %2$s ק״ג בשבוע</string>
+    <string name="steps_denied">קליל לא קיבל גישה לצעדים שלך. אפשר לאשר את זה ב-Health Connect.</string>
 </resources>
