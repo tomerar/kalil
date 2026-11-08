@@ -148,4 +148,46 @@ class F07ConcurrentEditTest : FlowTest() {
         food.softDelete(id)
         assertThat(actions().accept(msg)).isEqualTo(AcceptResult.ENTRY_GONE)
     }
+
+    private suspend fun claudeProposesBasedOn(change: String, entryId: String, entryUpdatedAt: Long): String {
+        val text = """
+            {"id":"c-${System.nanoTime()}","type":"CORRECTION","title":"Fix","bodyMd":"x",
+             "deliverAt":"2026-11-07T13:00:00+07:00","proposedChange":$change,
+             "basedOn":{"entryId":"$entryId","entryUpdatedAt":$entryUpdatedAt}}
+        """.trimIndent()
+        val m = OutboxImporter.parse(text, t.clock.millis())!!
+        t.db.claudeMessageDao().upsert(m)
+        return m.id
+    }
+
+    @Test
+    fun `F07_M6 basedOn matches the meal - applied even right after an edit (A3)`() = runTest {
+        val id = lunch()
+        hours(0.5)
+        val e = food.get(id)!!
+        food.save(e.entry, e.items.map { it.copy(grams = 150.0) }) // edited at 13:30
+        hours(0.25) // Claude read the 13:30 version and refers to it exactly
+        val msg = claudeProposesBasedOn(
+            """{"op":"ADD_ITEM","entryId":"$id","item":{"name":"Oil","grams":14,"kcal":120,"fatG":14}}""",
+            id,
+            food.get(id)!!.entry.updatedAt,
+        )
+        assertThat(actions().accept(msg)).isEqualTo(AcceptResult.APPLIED)
+    }
+
+    @Test
+    fun `F07_M7 basedOn differs - stale even hours later (A3)`() = runTest {
+        val id = lunch()
+        val seen = food.get(id)!!.entry.updatedAt
+        hours(3)
+        val e = food.get(id)!!
+        food.save(e.entry, e.items.map { it.copy(grams = 150.0) })
+        hours(3)
+        val msg = claudeProposesBasedOn(
+            """{"op":"ADD_ITEM","entryId":"$id","item":{"name":"Oil","grams":14,"kcal":120,"fatG":14}}""",
+            id,
+            seen,
+        )
+        assertThat(actions().accept(msg)).isEqualTo(AcceptResult.STALE)
+    }
 }

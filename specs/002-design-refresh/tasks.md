@@ -29,7 +29,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   on first Today (A8) — `ui/onboarding/` (skill `kalil-screen`)
 - [ ] T256 Settings › Backups: list restore safety copies with date/size + restore/delete (A9)
   — `ui/settings/BackupsScreen.kt`
-- [ ] T257 🧪 `basedOn.entryUpdatedAt` (A3): day file exports meal `updatedAt`; outbox parser
+- [x] T257 🧪 `basedOn.entryUpdatedAt` (A3): day file exports meal `updatedAt`; outbox parser
   accepts optional `basedOn`; stale iff mismatch, time-window fallback; contract fixtures —
   `sync/`, `core/claude/`
 - [ ] T258 Re-run affected flows F02, F06, F08, F11 in six shapes; update

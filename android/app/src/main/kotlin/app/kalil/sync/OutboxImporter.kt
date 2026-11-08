@@ -1,5 +1,6 @@
 package app.kalil.sync
 
+import app.kalil.claude.ClaudeActions
 import app.kalil.core.model.MessagePriority
 import app.kalil.core.model.MessageType
 import app.kalil.data.KalilDatabase
@@ -136,7 +137,11 @@ class OutboxImporter
                         deliverAt = deliverAt,
                         expiresAt = expiresAt?.takeIf { it > deliverAt },
                         dedupeKey = o.str("dedupeKey")?.takeIf { it.isNotBlank() } ?: id,
-                        proposedChangeJson = o.obj("proposedChange")?.toString(),
+                        // basedOn (A3) travels with the proposal it qualifies.
+                        proposedChangeJson = (o.obj("proposedChange") as? JsonObject)?.let { change ->
+                            val basedOn = o.obj("basedOn")
+                            if (basedOn == null) change else JsonObject(change + (ClaudeActions.BASED_ON to basedOn))
+                        }?.toString(),
                         actionsJson = (o["actions"] as? JsonArray)?.toString() ?: "[]",
                         quickRepliesJson = (o["quickReplies"] as? JsonArray)?.toString() ?: "[]",
                     )

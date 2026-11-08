@@ -1,5 +1,6 @@
 package app.kalil.claude
 
+import app.kalil.core.claude.CorrectionStaleness
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.ValidationResult
@@ -113,7 +114,8 @@ class ClaudeActions
                 // The owner (or another correction) changed this meal after the message arrived: Claude's
                 // numbers may count something twice. Only an owner-edited Accept is taken as his choice.
                 val entryId = proposal.entryIdOrNull
-                if (edited == null && entryId != null && changedSince(entryId, current.createdAt)) {
+                val basedOn = basedOnUpdatedAt(current.proposedChangeJson, entryId)
+                if (edited == null && entryId != null && changedSince(entryId, current.createdAt, basedOn)) {
                     return@transaction AcceptResult.STALE
                 }
                 val r = applyChange(proposal, newItem)
@@ -129,17 +131,12 @@ class ClaudeActions
             }
         }
 
-        /**
-         * The message's createdAt is the import time, not when Claude read the data: Claude reviews an export
-         * up to one review cycle older. So an edit made after the meal was first logged and within
-         * [REVIEW_LAG] before the import counts as "changed" — at worst the owner reviews it in the feed once.
-         * Changes in the first [SETTLE] after logging (AI analysis, the review screen) are the meal Claude saw.
-         * A deleted meal is not "changed": applyChange reports ENTRY_GONE.
-         */
-        private suspend fun changedSince(entryId: String, importedAt: Long): Boolean {
+        /** Staleness rule lives in :core (T257, A3): exact with `basedOn`, time window without it. */
+        private suspend fun changedSince(entryId: String, importedAt: Long, basedOn: Long?): Boolean {
             val e = food.get(entryId)?.takeIf { it.entry.deletedAt == null } ?: return false
             val lastChange = (listOf(e.entry.updatedAt) + e.items.map { it.updatedAt }).max()
-            return lastChange > e.entry.createdAt + SETTLE && lastChange > importedAt - REVIEW_LAG
+            val meal = CorrectionStaleness.Meal(e.entry.createdAt, e.entry.updatedAt, lastChange)
+            return CorrectionStaleness.isStale(meal, basedOn, importedAt)
         }
 
         private suspend fun applyChange(proposal: ProposedChange, newItem: NewItem): AcceptResult {
@@ -226,9 +223,20 @@ class ClaudeActions
 
         companion object {
             private const val MAX_REPLY = 500
-            private const val REVIEW_LAG = 90 * 60_000L // hourly review + export/import delays
-            private const val SETTLE = 10 * 60_000L
+
+            /** Key under which the importer keeps the message's `basedOn` inside proposedChangeJson. */
+            const val BASED_ON = "basedOn"
             private val json = Json { ignoreUnknownKeys = true }
+
+            /** `basedOn.entryUpdatedAt` when it names the same meal as the proposal (A3). */
+            fun basedOnUpdatedAt(text: String?, entryId: String?): Long? = try {
+                val o = text?.let { json.parseToJsonElement(it).jsonObject }?.get(BASED_ON) as? JsonObject
+                o?.takeIf { it.str("entryId") == entryId }?.num("entryUpdatedAt")?.toLong()
+            } catch (_: SerializationException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
 
             fun parseProposal(text: String?): ProposedChange? = try {
                 text?.let { json.parseToJsonElement(it).jsonObject }?.let(::proposal)

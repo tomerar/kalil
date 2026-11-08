@@ -98,6 +98,7 @@ class DataRepoExporterTest {
         assertThat(day["weightKg"]!!.jsonPrimitive.content).isEqualTo("92.4")
         val meal = day["meals"]!!.jsonArray.single().jsonObject
         assertThat(meal["photo"]!!.jsonPrimitive.content).isEqualTo("photos/2026/11/e1.jpg")
+        assertThat(meal["updatedAt"]!!.jsonPrimitive.content.toLong()).isGreaterThan(0L) // T257 (A3)
         assertThat(meal["claudeReviewed"]!!.jsonPrimitive.content).isEqualTo("true") // dedupeKey correction:e1
         val profile = Json.parseToJsonElement(files.getValue("profile.json")).jsonObject
         assertThat(profile["language"]!!.jsonPrimitive.content).isEqualTo("he")

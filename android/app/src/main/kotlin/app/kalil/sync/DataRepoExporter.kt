@@ -32,6 +32,8 @@ import kotlin.math.roundToInt
 @Serializable
 data class DayMeal(
     val entryId: String,
+    /** The entry's updatedAt — Claude echoes it as `basedOn.entryUpdatedAt` (A3). */
+    val updatedAt: Long,
     val time: String,
     val slot: String,
     val kcal: Int,
@@ -333,6 +335,7 @@ class DataRepoExporter
                 meals = entries.map { e ->
                     DayMeal(
                         entryId = e.entry.id,
+                        updatedAt = e.entry.updatedAt,
                         time = hhmm(LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin)),
                         slot = e.entry.mealSlot.name,
                         kcal = e.kcal.roundToInt(),
