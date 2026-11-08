@@ -28,7 +28,7 @@
 - [x] T315 Backup status card; 2 visible actions; folder picker at Documents with steps + confirmed folder name; safety copies also in folder (FR-E11/E13) [U-S-15, U-S-16, U-S-17, U-O-14]
 - [x] T316 Single Reminders screen with times; Settings › "היום שלי" reuses Day setup (FR-E04/E11) [U-S-11, U-O-18]
 - [x] T317 Guided "העבר נתונים" (beta ↔ alpha, other phone): show source app + record counts on "נמצא גיבוי" [U-S-18]
-- [ ] T318 Swipe-to-delete + undo on Today; ‹ day › switcher; hide "יומן" tab (FR-E13) [U-D-06, U-D-07]
+- [x] T318 Swipe-to-delete + undo on Today; ‹ day › switcher; hide "יומן" tab (FR-E13) [U-D-06, U-D-07]
 - [ ] T319 Craving chip + timer notification; fasting start/end buttons on the card (FR-E13) [U-D-09, U-D-18]
 - [ ] T320 Notification actions confirm/explain (weigh-in); Health Connect denial feedback (FR-E13) [U-D-08, U-O-19]
 - [ ] T321 Onboarding progress "שלב X מתוך Y"; GitHub restore under "דרכים נוספות"; coach-marks after restore [U-O-15, U-O-17, U-O-21, U-S-19]

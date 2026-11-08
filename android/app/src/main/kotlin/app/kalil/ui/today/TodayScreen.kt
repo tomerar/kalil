@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
@@ -90,6 +92,8 @@ fun TodayRoute(
     onOpenSettings: () -> Unit,
     /** Every "fix it" opens the exact Settings section (003 FR-E06). */
     onOpenSection: (app.kalil.ui.navigation.SettingsSection) -> Unit = { onOpenSettings() },
+    /** A forgotten meal for an earlier day → manual entry for that day (T318). */
+    onAddToDay: (String) -> Unit = {},
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onOpenProgress: () -> Unit = {},
@@ -211,6 +215,10 @@ fun TodayRoute(
         onOpenSettings = onOpenSettings,
         onOpenSection = onOpenSection,
         onOpenLifeMode = { lifeSheet = true },
+        onPreviousDay = viewModel::previousDay,
+        onNextDay = viewModel::nextDay,
+        onAddToDay = onAddToDay,
+        onDeleteEntry = { viewModel.deleteEntry(it) },
         newStory = newStory,
         onOpenStory = onOpenStory,
         onCapture = { method, slot ->
@@ -311,6 +319,11 @@ fun TodayScreen(
     focusEntryId: String? = null,
     onFocused: () -> Unit = {},
     onOpenLifeMode: () -> Unit = {},
+    /** ‹ day › (T318): earlier days to fix a forgotten meal; delete by swipe (U-D-06, U-D-07). */
+    onPreviousDay: () -> Unit = {},
+    onNextDay: () -> Unit = {},
+    onAddToDay: (String) -> Unit = {},
+    onDeleteEntry: (String) -> Unit = {},
     /** An unseen Weekly Story (Monday): a calm card under the next step. */
     newStory: String? = null,
     onOpenStory: (String) -> Unit = {},
@@ -338,7 +351,7 @@ fun TodayScreen(
                 contentPadding = PaddingValues(bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item { Header(state, onOpenSettings, onOpenLifeMode) }
+                item { Header(state, onOpenSettings, onOpenLifeMode, onPreviousDay, onNextDay) }
                 if (state.backupBroken) {
                     item {
                         BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
@@ -370,7 +383,18 @@ fun TodayScreen(
                 }
                 item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress) }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
-                item(key = "next") { NextAction(state.nextAction, onCapture, onOpenLifeMode) }
+                if (state.dayOffset > 0) {
+                    item(key = "past") {
+                        NextActionCard(
+                            text = stringResource(R.string.past_day_text),
+                            actionLabel = stringResource(R.string.past_day_add),
+                            onAction = { onAddToDay(state.day) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                } else {
+                    item(key = "next") { NextAction(state.nextAction, onCapture, onOpenLifeMode) }
+                }
                 item(key = "anchors") {
                     Anchors(
                         plan.columns,
@@ -387,7 +411,9 @@ fun TodayScreen(
                 plan.spotlight?.let { spot ->
                     item(key = "spotlight") { Spotlight(spot, movement, onCapture, onMicroDone) }
                 }
-                items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
+                items(state.meals, key = {
+                    it.slot.name
+                }) { section -> Meal(section, onCapture, onOpenEntry, onDeleteEntry) }
                 // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
                 newStory?.let { id ->
                     item(key = "story") {
@@ -447,8 +473,24 @@ private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<
 )
 
 @Composable
-private fun Header(state: TodayUiState, onOpenSettings: () -> Unit, onOpenLifeMode: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Header(
+    state: TodayUiState,
+    onOpenSettings: () -> Unit,
+    onOpenLifeMode: () -> Unit,
+    onPreviousDay: () -> Unit = {},
+    onNextDay: () -> Unit = {},
+) {
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // ‹ day › (T318, U-D-06): look back up to a week to fix a forgotten meal.
+        IconButton(
+            onClick = onPreviousDay,
+            enabled = state.dayOffset < TodayViewModel.MAX_DAYS_BACK,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                contentDescription = stringResource(R.string.cd_previous_day),
+            )
+        }
         Column(Modifier.weight(1f)) {
             Text(formatDay(state.day), style = MaterialTheme.typography.headlineSmall)
             if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
@@ -459,6 +501,14 @@ private fun Header(state: TodayUiState, onOpenSettings: () -> Unit, onOpenLifeMo
                     onClick = onOpenLifeMode,
                     label = { Text(name) },
                     modifier = Modifier.semantics { contentDescription = cd },
+                )
+            }
+        }
+        if (state.dayOffset > 0) {
+            IconButton(onClick = onNextDay) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.cd_next_day),
                 )
             }
         }
@@ -789,6 +839,7 @@ private fun Meal(
     section: MealSectionUi,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
     onOpenEntry: (EntryUi) -> Unit,
+    onDeleteEntry: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val range = if (section.startMin != null &&
@@ -821,6 +872,7 @@ private fun Meal(
                 photo = e.photoPath?.let { rememberAsyncImagePainter(File(context.filesDir, it)) },
                 badge = e.badge,
                 onClick = { onOpenEntry(e) },
+                onDelete = { onDeleteEntry(e.id) }, // swipe or TalkBack action; Undo in the snackbar
                 // Meal row → entry detail (shared element; reviews use the capture transform).
                 modifier = if (e.needsReview) {
                     Modifier

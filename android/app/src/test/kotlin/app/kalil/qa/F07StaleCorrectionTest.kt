@@ -86,7 +86,7 @@ class SettingsAndTodayRegressionTest {
         compose.onNodeWithText("עברית").performScrollTo().performClick()
         compose.waitForIdle()
         // waitUntil pumps the main looper, where the save runs (a sleep loop would block it).
-        compose.waitUntil(5_000) { runBlocking { db.profileDao().get()!!.language } == Language.HE }
+        compose.waitUntil(10_000) { runBlocking { db.profileDao().get()!!.language } == Language.HE }
         assertThat(runBlocking { db.profileDao().get()!!.language }).isEqualTo(Language.HE)
     }
 

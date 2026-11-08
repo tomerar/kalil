@@ -64,7 +64,9 @@ fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = w
     app.kalil.ui.navigation.SettingsSection.PHOTO_AI -> SettingsPlace.PHOTO_AI
     app.kalil.ui.navigation.SettingsSection.LANGUAGE, app.kalil.ui.navigation.SettingsSection.APPEARANCE ->
         SettingsPlace.APPEARANCE
-    app.kalil.ui.navigation.SettingsSection.HEALTH, app.kalil.ui.navigation.SettingsSection.CLAUDE -> SettingsPlace.ADVANCED
+    app.kalil.ui.navigation.SettingsSection.HEALTH,
+    app.kalil.ui.navigation.SettingsSection.CLAUDE,
+    -> SettingsPlace.ADVANCED
 }
 
 /** Each place's one-line current state (FR-E11: "each shows its current value"). */

@@ -92,6 +92,8 @@ class FoodRepository
             slot: MealSlot? = null,
             photoPath: String? = null,
             aiStatus: AiStatus = AiStatus.NONE,
+            /** 003 T318: a forgotten meal added to an earlier day (from Today's ‹ day › view); null = now. */
+            day: String? = null,
         ): String {
             val s = clock.stamp()
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
@@ -114,15 +116,16 @@ class FoodRepository
                 updatedAt = s.epochMillis,
                 loggedAt = s.epochMillis,
                 tzOffsetMin = s.tzOffsetMin,
-                logicalDay = s.logicalDay,
-                mealSlot = slot ?: timing.slot,
+                logicalDay = day ?: s.logicalDay,
+                mealSlot = slot ?: if (day != null) MealSlot.OTHER else timing.slot,
                 source = source,
                 photoPath = photoPath,
                 aiStatus = aiStatus,
-                offSchedule = timing.offSchedule || afterCutoff,
+                // A back-filled meal isn't "off-schedule now" and never breaks today's fast.
+                offSchedule = day == null && (timing.offSchedule || afterCutoff),
             )
             save(entry, items.map { it.toEntity(entry.id, s.epochMillis) })
-            app.kalil.habits.HabitsRepository.breakFastAt(db, s.epochMillis)
+            if (day == null) app.kalil.habits.HabitsRepository.breakFastAt(db, s.epochMillis)
             return entry.id
         }
 

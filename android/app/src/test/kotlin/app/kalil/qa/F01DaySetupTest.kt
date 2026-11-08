@@ -30,10 +30,24 @@ class F01DaySetupTest : FlowTest() {
 
     private fun at(h: Int, m: Int = 0) = h * 60 + m
 
+    private fun scheduler() = app.kalil.notify.ReminderScheduler(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        t.db,
+        reminders,
+        t.dayClock,
+    )
+
+    private fun notifier(s: app.kalil.data.settings.SettingsStore) = app.kalil.notify.ClaudeNotifier(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        t.db,
+        s,
+        t.dayClock,
+    )
+
     private val reminders by lazy { ReminderRepository(t.db, t.dayClock) }
 
     private suspend fun vm(handle: SavedStateHandle = SavedStateHandle(), s: app.kalil.data.settings.SettingsStore) =
-        DaySetupViewModel(handle, t.db, reminders, t.dayClock, s).also { v ->
+        DaySetupViewModel(handle, t.db, reminders, t.dayClock, s, scheduler(), notifier(s)).also { v ->
             withContext(Dispatchers.Default) { withTimeout(10_000) { v.state.first { it.windows.isNotEmpty() } } }
         }
 
@@ -86,7 +100,7 @@ class F01DaySetupTest : FlowTest() {
         val handle = SavedStateHandle()
         val v = vm(handle, s)
         v.setWake(at(6, 15))
-        val restored = DaySetupViewModel(handle, t.db, reminders, t.dayClock, s)
+        val restored = DaySetupViewModel(handle, t.db, reminders, t.dayClock, s, scheduler(), notifier(s))
         assertThat(restored.state.value.wakeMin).isEqualTo(at(6, 15))
     }
 

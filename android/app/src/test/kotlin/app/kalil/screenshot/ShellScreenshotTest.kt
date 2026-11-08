@@ -109,7 +109,6 @@ class ShellScreenshotTest {
             app.kalil.ui.settings.ReminderSettingsContent(
                 app.kalil.notify.ReminderRepository.TYPES.map { app.kalil.notify.ReminderRepository.default(it) },
                 {},
-                {},
             )
         }
     }

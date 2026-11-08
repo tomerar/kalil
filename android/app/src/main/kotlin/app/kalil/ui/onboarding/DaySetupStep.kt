@@ -102,6 +102,8 @@ class DaySetupViewModel
         private val reminders: ReminderRepository,
         private val clock: DayClock,
         private val settings: app.kalil.data.settings.SettingsStore,
+        private val scheduler: app.kalil.notify.ReminderScheduler,
+        private val claude: app.kalil.notify.ClaudeNotifier,
     ) : ViewModel() {
         private val _state = MutableStateFlow(
             handle.get<String>(DRAFT)?.let { runCatching { json.decodeFromString<DaySetupUiState>(it) }.getOrNull() }
@@ -200,6 +202,9 @@ class DaySetupViewModel
                 }
             }
             if (!fromSettings) settings.setCoachMark(0) // a fresh setup: 3 tips on the first Today
+            // New meal times and quiet hours take effect at once: meal reminders and Claude's next alarm.
+            runCatching { scheduler.rescheduleAll() }
+            runCatching { claude.deliver() }
             edit { s.copy(done = true) }
         }
 

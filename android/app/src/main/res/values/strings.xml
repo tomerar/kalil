@@ -901,4 +901,8 @@
     <string name="move_step2">In the other app (or on the new phone): choose “Restore from backup” when setting up, or Settings › My backup › “Restore from folder”.</string>
     <string name="move_step3">Pick the same folder. “Backup found” shows the app, the date and how many records — check it\'s the right one.</string>
     <string name="move_step4">Choose “Combine both (recommended)”. Nothing is deleted.</string>
+    <string name="cd_previous_day">Previous day</string>
+    <string name="cd_next_day">Next day</string>
+    <string name="past_day_text">This is an earlier day. Forgot a meal? You can add it to this day.</string>
+    <string name="past_day_add">Add a meal to this day</string>
 </resources>

@@ -131,7 +131,10 @@ fun KalilApp(
             if (showBottomBar) {
                 NavigationBar {
                     // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
-                    val tabs = TopLevelDestination.entries.filter { it != TopLevelDestination.CLAUDE || claudeVisible }
+                    // 003: Claude once connected (FR-E10); no unfinished Diary tab — Today's ‹ day › (T318).
+                    val tabs = TopLevelDestination.entries.filter {
+                        it != TopLevelDestination.DIARY && (it != TopLevelDestination.CLAUDE || claudeVisible)
+                    }
                     tabs.forEach { top ->
                         val selected = destination?.hasRoute(top.route::class) == true
                         NavigationBarItem(
@@ -170,6 +173,7 @@ fun KalilApp(
                             TodayRoute(
                                 weightRequest = weightRequest,
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
+                                onAddToDay = { day -> navController.navigate(ManualEntryDest(day = day)) },
                                 onOpenSettings = { navController.navigate(SettingsRoute()) },
                                 onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
                                 onOpenProgress = {

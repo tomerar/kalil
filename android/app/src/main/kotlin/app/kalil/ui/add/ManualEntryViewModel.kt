@@ -67,6 +67,9 @@ class ManualEntryViewModel
         private val clock: DayClock,
     ) : ViewModel() {
         private val entryId: String? = handle.get<String>("entryId")
+
+        /** A forgotten meal for an earlier day (Today's ‹ day › view, T318). */
+        private val day: String? = handle.get<String>("day")
         private val _state = MutableStateFlow(
             ManualEntryUiState(
                 slot = handle.get<String>("slot")?.let { s ->
@@ -162,7 +165,7 @@ class ManualEntryViewModel
             }
             val items = parsed.filterNotNull()
             val id = if (entryId == null) {
-                food.log(FoodSource.MANUAL, items, s.slot).also { undo.emit(UndoEvent.Logged(it)) }
+                food.log(FoodSource.MANUAL, items, s.slot, day = day).also { undo.emit(UndoEvent.Logged(it)) }
             } else {
                 // QA C3-1 / A10: the version check and the save are one transaction. If the meal changed while
                 // the form was open (e.g. a Claude correction accepted from a notification), nothing is written,

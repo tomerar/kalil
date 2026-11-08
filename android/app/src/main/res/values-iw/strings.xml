@@ -902,4 +902,8 @@
     <string name="move_step2">באפליקציה השנייה (או בטלפון החדש): בהתקנה בחר „שחזר מגיבוי“, או בהגדרות › הגיבוי שלי › „שחזר מתיקייה“.</string>
     <string name="move_step3">בחר את אותה תיקייה. תופיע „נמצא גיבוי“ עם שם האפליקציה, התאריך ומספר הרשומות — בדוק שזה הנכון.</string>
     <string name="move_step4">בחר „שלב את שניהם (מומלץ)“. שום דבר לא נמחק.</string>
+    <string name="cd_previous_day">יום קודם</string>
+    <string name="cd_next_day">יום הבא</string>
+    <string name="past_day_text">זה יום קודם. שכחת ארוחה? אפשר להוסיף אותה ליום הזה.</string>
+    <string name="past_day_add">הוסף ארוחה ליום הזה</string>
 </resources>

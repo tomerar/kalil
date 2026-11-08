@@ -118,7 +118,7 @@ class F20FirstRunAppTest {
     }
 
     @Test
-    fun `F22_U2 Settings - Reminders shows each meal's time and quiet hours from bedtime, My day is the same Day setup`() {
+    fun `F22_U2 Settings - Reminders shows meal times and quiet hours, My day is the same Day setup`() {
         compose.setContent {
             KalilTheme {
                 app.kalil.ui.settings.SettingsScreen(onBack = {}, section = SettingsSection.REMINDERS)

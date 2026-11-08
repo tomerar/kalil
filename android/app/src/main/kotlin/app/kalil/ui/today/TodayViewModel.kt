@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -91,6 +92,8 @@ data class TodayUiState(
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
+    /** 0 = today, 1 = yesterday … (T318 day switcher). */
+    val dayOffset: Int = 0,
     /** 002 FR-D09: Sick/Break → calm hero, Travel → gentler spotlight. */
     val lifeMode: app.kalil.core.layout.LifeMode = app.kalil.core.layout.LifeMode.NORMAL,
     val meals: List<MealSectionUi> = emptyList(),
@@ -106,7 +109,8 @@ data class TodayUiState(
 /** Today (ux-flows §2, T036). All numbers come from :core rules; this class only combines flows. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-@Suppress("LongParameterList") // Today shows everything: one injected source per data kind
+// Today shows everything and is the hub for its quick actions: one source per data kind, one fun per action.
+@Suppress("LongParameterList", "TooManyFunctions")
 class TodayViewModel
     @Inject
     constructor(
@@ -197,9 +201,34 @@ class TodayViewModel
             }
         }.distinctUntilChanged()
 
-        private val dayData = now.flatMapLatest { (day, minute) ->
+        /** 0 = today; 1 = yesterday … (‹ day › switcher, T318 — up to a week back). */
+        private val dayOffset = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+        fun previousDay() = dayOffset.update { (it + 1).coerceAtMost(MAX_DAYS_BACK) }
+
+        fun nextDay() = dayOffset.update { (it - 1).coerceAtLeast(0) }
+
+        fun toToday() {
+            dayOffset.value = 0
+        }
+
+        /** Swipe-to-delete on Today (U-D-07): soft delete + the usual Undo. */
+        fun deleteEntry(id: String) = viewModelScope.launch {
+            if (food.softDelete(id)) undoEvents.emit(UndoEvent.Deleted(id))
+        }
+
+        private val viewed = combine(now, dayOffset) { (day, minute), off ->
+            if (off == 0) {
+                Triple(day, minute, 0)
+            } else {
+                Triple(java.time.LocalDate.parse(day).minusDays(off.toLong()).toString(), END_OF_DAY, off)
+            }
+        }
+
+        private val dayData = viewed.flatMapLatest { (day, minute, off) ->
             combine(food.observeDay(day), water.observeDay(day), dayStatus.observe(day)) { entries, w, status ->
-                DayData(day, minute, entries, w, status?.takeIf { it.deletedAt == null }?.markedComplete == true)
+                val complete = status?.takeIf { it.deletedAt == null }?.markedComplete == true
+                DayData(day, minute, entries, w, complete, off)
             }
         }
 
@@ -229,6 +258,9 @@ class TodayViewModel
                     ),
                 fasting = fast,
                 lifeMode = life.mode,
+                dayOffset = d.offset,
+                // A past day asks nothing; Today shows "add a forgotten meal" instead.
+                nextAction = if (d.offset > 0) NextAction.None else base.nextAction,
                 keysPrompt = s.keysPrompt,
                 coachMark = s.coachMark,
                 syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
@@ -246,6 +278,8 @@ class TodayViewModel
             val entries: List<EntryWithItems>,
             val water: List<app.kalil.data.entity.WaterEntryEntity>,
             val complete: Boolean,
+            /** Days back from today (0 = today). */
+            val offset: Int = 0,
         ) {
             val waterMl: Int get() = water.sumOf { it.ml }
         }
@@ -353,6 +387,8 @@ class TodayViewModel
 
         companion object {
             private const val TICK_MILLIS = 60_000L
+            const val MAX_DAYS_BACK = 7
+            private const val END_OF_DAY = 24 * 60 - 1
             private const val PLANNED_SNACKS = 3
             private const val MINUTES_PER_HOUR = 60
             private const val STOP_TIMEOUT = 5_000L

@@ -65,6 +65,9 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E1** [A] 03:59 log counts to previous day; 04:00 to today.
 - **E2** [A] 30 entries in a day → Today still renders < 300 ms.
 - **I1** [A] Rotation/process death mid-entry → form state kept.
+- **G4** [A] (003 T318) Swipe a meal off Today → it disappears → Undo brings it back.
+- **M3** [A] (003 T318) Forgot yesterday's dinner → ‹ to yesterday → "Add a meal to this day" → saved on yesterday, not today.
+- **U1** [A] (003 T318) First run: no empty "Diary" tab; Today has ‹ › to see earlier days (≤ 7 back, never past today) and a past day asks for nothing.
 
 ## F05 Photo → Gemini → review → confirm (US1 · FR-003–FR-006, FR-060–FR-061)
 - **G1** [A+D] Photo → items → oil "1 tbsp" → confirm → library updated.

@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.core.model.ReminderType
-import app.kalil.core.reminders.QuietHours
 import app.kalil.core.reminders.ReminderRules
 import app.kalil.core.reminders.ReminderSchedule
 import app.kalil.notify.ReminderRepository
@@ -62,7 +61,6 @@ class ReminderSettingsViewModel
     constructor(
         private val repo: ReminderRepository,
         private val scheduler: ReminderScheduler,
-        private val claude: app.kalil.notify.ClaudeNotifier,
     ) : ViewModel() {
         private val _state = MutableStateFlow<List<ReminderSetting>>(emptyList())
         val state: StateFlow<List<ReminderSetting>> = _state.asStateFlow()
@@ -83,12 +81,6 @@ class ReminderSettingsViewModel
             reload()
         }
 
-        fun setQuiet(quiet: QuietHours) = viewModelScope.launch {
-            repo.saveQuietHours(quiet)
-            reload()
-            claude.deliver() // Claude's next alarm follows the new quiet hours at once
-        }
-
         private suspend fun reload() {
             _state.value = repo.all()
             scheduler.rescheduleAll() // changes take effect at once
@@ -99,7 +91,7 @@ class ReminderSettingsViewModel
 fun ReminderSettingsSection(onOpenMyDay: () -> Unit = {}, viewModel: ReminderSettingsViewModel = hiltViewModel()) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
     val meals by viewModel.meals.collectAsStateWithLifecycle()
-    ReminderSettingsContent(settings, viewModel::update, viewModel::setQuiet, meals = meals, onOpenMyDay = onOpenMyDay)
+    ReminderSettingsContent(settings, viewModel::update, meals = meals, onOpenMyDay = onOpenMyDay)
     // Reminder reliability (T065, U-S-12): a titled card — "so reminders arrive".
     Text(
         stringResource(R.string.reminders_arrive_title),
@@ -118,7 +110,6 @@ fun ReminderSettingsSection(onOpenMyDay: () -> Unit = {}, viewModel: ReminderSet
 fun ReminderSettingsContent(
     settings: List<ReminderSetting>,
     onUpdate: (ReminderSetting) -> Unit,
-    onQuiet: (QuietHours) -> Unit,
     meals: List<app.kalil.core.reminders.MealWindow> = emptyList(),
     onOpenMyDay: () -> Unit = {},
 ) {
@@ -283,5 +274,5 @@ private const val MAX_INTERVAL = 240
 @KalilPreviews
 @Composable
 private fun ReminderSettingsPreview() = KalilTheme {
-    ReminderSettingsContent(ReminderRepository.TYPES.map { ReminderRepository.default(it) }, {}, {})
+    ReminderSettingsContent(ReminderRepository.TYPES.map { ReminderRepository.default(it) }, {})
 }
