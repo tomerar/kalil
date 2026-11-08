@@ -51,7 +51,14 @@ class F20FirstRunAppTest {
 
     @Before fun setUp() {
         hilt.inject()
-        runBlocking { BackupSeed.seed(db) }
+        runBlocking {
+            BackupSeed.seed(db)
+            // F20_G1 saves a key: it must not leak into the "no key yet" cases (the store outlives one test).
+            secrets.clear(SecretKey.GEMINI_API_KEY)
+            // These cases are about photo setup, on the real clock: the seed's fasting plan would ask
+            // "Break the fast now?" first at night (time-of-day flake) — no fast here.
+            db.fastingConfigDao().clear()
+        }
     }
 
     private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
@@ -97,6 +104,9 @@ class F20FirstRunAppTest {
         waitFor("Write what you ate")
         compose.onNodeWithText("Write what you ate").performTouchInput { click() }
         waitFor("Photo food recognition isn't on yet")
+        // Close what this test opened (a dialog over a sheet would otherwise linger into the next test).
+        compose.onNodeWithText("Log without a photo").performTouchInput { click() }
+        compose.waitForIdle()
     }
 
     @Test

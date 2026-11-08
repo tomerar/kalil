@@ -451,3 +451,6 @@ Latin Kalil and "סנכרון" in Hebrew).
   onboarding after a kill, N-02 battery warning on Today, N-03 coach notes line before Claude, N-04 coach "AI off"
   copy, N-05 photo screen re-tests on open, N-06 past-day note, N-07 scale weight under Advanced, N-08 remembered
   Health Connect "no", N-09 units in labels + Hebrew article, N-10 (suspected) folder permission failure, N-11–N-13.
+- 2026-11-08 CI red on PR #14 (F20_M1): not a regression — the test runs on the real clock and the seed's fasting
+  plan asked "Break the fast now?" before the photo-setup offer at night. Fixed the test (no fast in F20 cases);
+  local gate had reused cached test results, so fresh `--rerun` runs are now part of the pre-push check.
