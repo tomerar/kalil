@@ -44,9 +44,9 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   section; update CLAUDE.md "Required reading" — `docs/design-system.md`
 - [x] T202 Version check: if material3 1.5.0 is stable now, record decision in
   `ops/questions.md` and plan T249 earlier; otherwise continue with wrappers — `android/gradle/libs.versions.toml`
-- [ ] T203 🧪 [P] Theme generation tests: distinctness ΔE ≥ 12 and AA contrast for every
+- [x] T203 🧪 [P] Theme generation tests: distinctness ΔE ≥ 12 and AA contrast for every
   scheme (5 themes × light/dark × 3 contrast) — `android/app/src/test/kotlin/app/kalil/ui/theme/ThemeQualityTest.kt`
-- [ ] T204 Generate schemes (script P0-10 extended) + `KalilThemeSpec`, `KalilDataColors`
+- [x] T204 Generate schemes (script P0-10 extended) + `KalilThemeSpec`, `KalilDataColors`
   (v2 strong tones), `KalilShapes` (shape scale) — `android/app/src/main/kotlin/app/kalil/ui/theme/`
 - [ ] T205 [P] `KalilMotion` v2 (spatial/effects/value/tweens/stagger) + `rememberReduceMotion()`
   + animator-scale awareness — `ui/theme/KalilMotion.kt`

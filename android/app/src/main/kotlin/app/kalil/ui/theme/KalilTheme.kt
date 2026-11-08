@@ -5,33 +5,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.graphics.Color
 
 /**
- * Kalil theme (design-system §3–§7). Brand colors are fixed (no dynamic color by default) so
- * data colors stay learnable. [trueBlack] = optional OLED setting for dark mode.
+ * Kalil theme (design-system v2 §A, v1 §3–§7). Five curated themes × light/dark × contrast — no dynamic
+ * color, so data colors stay learnable. [trueBlack] = optional OLED setting for dark mode.
  */
 @Composable
 fun KalilTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     trueBlack: Boolean = false,
+    theme: KalilThemeName = KalilThemeName.KALIL,
+    contrast: KalilContrast = KalilContrast.STANDARD,
     content: @Composable () -> Unit,
 ) {
-    val colors = when {
-        darkTheme && trueBlack -> KalilDarkColors.copy(
-            background = Color.Black,
-            surface = Color.Black,
-            surfaceDim = Color.Black,
-            surfaceContainerLowest = Color.Black,
-        )
-        darkTheme -> KalilDarkColors
-        else -> KalilLightColors
-    }
-    CompositionLocalProvider(
-        LocalKalilDataColors provides if (darkTheme) KalilDataColorsDark else KalilDataColorsLight,
-    ) {
+    val spec = KalilThemeSpec(theme, darkTheme, contrast, trueBlack)
+    CompositionLocalProvider(LocalKalilDataColors provides spec.dataColors()) {
         MaterialTheme(
-            colorScheme = colors,
+            colorScheme = spec.colorScheme(),
             typography = KalilTypography,
             shapes = KalilShapes,
             content = content,

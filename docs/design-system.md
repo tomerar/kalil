@@ -18,7 +18,7 @@ differ; everything in Part B that Part A doesn't change stays binding.
 |---|---|---|---|---|
 | **Kalil** (default) | `#2F8F6B` / buttons & text `#23704F` | `#F6F9F7` | `#101513` | brand green |
 | **Forest** | `#4F6B2A` (moss) | `#F6F8F2` | `#12160E` | earthy, distinct from Kalil |
-| **Ocean** | `#0F6E73` (teal) | `#F4F9F9` | `#0E1717` | cool, distinct from water blue |
+| **Ocean** | `#0E6E68` (teal; was #0F6E73, too close to dark carbs — T204) | `#F4F9F9` | `#0E1717` | cool, distinct from water blue |
 | **Sunset** | `#8E3B6A` (plum dusk) | `#FBF6F9` | `#171015` | warm, distinct from calories/Claude |
 | **Mono** | `#4A4F55` | `#F6F7F8` | `#121417` | neutral |
 
