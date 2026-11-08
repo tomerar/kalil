@@ -54,9 +54,9 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   fake view — `ui/haptics/KalilHaptics.kt`
 - [x] T207 AppearanceSettings in DataStore + backup inclusion (optional `appearance` object)
   + restore tests — `data/`, `backup/` (skill `kalil-migration` for the backup contract)
-- [ ] T208 Settings › Appearance screen [Themes] with circular reveal and outlined switch —
+- [x] T208 Settings › Appearance screen [Themes] with circular reveal and outlined switch —
   `ui/settings/AppearanceScreen.kt`
-- [ ] T209 Apply value spring + CONFIRM-on-commit + `ConfirmMorphButton` to all existing log
+- [x] T209 Apply value spring + CONFIRM-on-commit + `ConfirmMorphButton` to all existing log
   confirmations [Motion] — `ui/components/`
 - [ ] T210 Screenshot matrix extended to themes × light/dark × en/he × 100/200% + occlusion
   assertions (FR-D13) — `src/test/.../screenshot/`

@@ -72,4 +72,22 @@ class ComponentBehaviorTest {
         compose.onNodeWithText("Accept").performSemanticsAction(SemanticsActions.OnClick)
         assertThat(accepted).isTrue()
     }
+
+    @Test
+    fun `T209 confirm morph - press commits, confirmed morphs then returns once`() {
+        var clicks = 0
+        var finished = 0
+        var confirmed by mutableStateOf(false)
+        compose.setContent {
+            KalilTheme {
+                ConfirmMorphButton("Save", confirmed, onClick = { clicks++ }, onFinished = { finished++ })
+            }
+        }
+        compose.onNodeWithText("Save").performClick()
+        assertThat(clicks).isEqualTo(1)
+        confirmed = true // the save succeeded
+        compose.waitUntil(5_000) { finished == 1 }
+        compose.waitForIdle()
+        assertThat(finished).isEqualTo(1)
+    }
 }

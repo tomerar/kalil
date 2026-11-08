@@ -407,6 +407,7 @@ private fun Tiles(
     onOpenSettings: () -> Unit,
 ) {
     val ml = stringResource(R.string.unit_ml)
+    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -418,7 +419,10 @@ private fun Tiles(
             KalilTheme.data.water,
             goal = "${formatNumber(state.waterGoalMl)} $ml",
             actionLabel = ltr(stringResource(R.string.water_add_250)),
-            onAction = { onAddWater(WATER_STEP_ML) },
+            onAction = {
+                haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_TICK) // every tap counts and ticks
+                onAddWater(WATER_STEP_ML)
+            },
             onClick = onOpenWater,
         )
         MetricTile(

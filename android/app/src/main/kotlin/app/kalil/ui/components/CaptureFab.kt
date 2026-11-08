@@ -57,7 +57,13 @@ fun CaptureFab(
     val moreLabel = stringResource(R.string.capture_open_menu)
     val closeLabel = stringResource(R.string.capture_close_menu)
     Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AnimatedVisibility(expanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        AnimatedVisibility(
+            expanded,
+            enter = fadeIn(app.kalil.ui.theme.KalilMotion.Effects.fast()) +
+                expandVertically(app.kalil.ui.theme.KalilMotion.Spatial.default()),
+            exit = fadeOut(app.kalil.ui.theme.KalilMotion.Effects.fast()) +
+                shrinkVertically(app.kalil.ui.theme.KalilMotion.Spatial.default()),
+        ) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.forEach { action ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
