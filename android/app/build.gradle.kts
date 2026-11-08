@@ -255,6 +255,12 @@ val syncRobolectricJars by tasks.registering(Sync::class) {
 
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricJars)
+    // A hung test fails the build instead of blocking CI for 45 min; on CI each test's start is logged
+    // so the culprit is visible.
+    timeout.set(java.time.Duration.ofMinutes(15))
+    if (System.getenv("CI") == "true") {
+        testLogging { events("started", "failed", "skipped") }
+    }
     // T103: `-Pkalil.writeFixtures=true` rewrites the persona fixtures on purpose.
     providers.gradleProperty("kalil.writeFixtures").orNull?.let { systemProperty("kalil.writeFixtures", it) }
     val dir = layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath
