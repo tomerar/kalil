@@ -29,6 +29,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build, lint and test
         run: ./gradlew --console=plain ktlintCheck detekt lint :core:test :app:verifyRoborazziDebug :app:assembleDebug
+      - name: Minified release build + smoke test (debug-signed, never published)
+        run: |
+          ./gradlew --console=plain :app:assembleRelease -Pkalil.allowDebugSignedRelease=true
+          python3 scripts/release_smoke.py
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7

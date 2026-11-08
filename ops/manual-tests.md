@@ -25,6 +25,16 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
    → **Fix** opens Settings › Backups.
 9. Language: switch to עברית on the welcome screen — the whole flow is RTL and in Hebrew.
 
+## Release build smoke & performance (each release, ~10 min, phone over USB)
+The minified release is checked in CI (`scripts/release_smoke.py`: size ≤ 30 MB, serializers and
+components kept). On the phone:
+1. Install the release/dev APK over the previous one → opens on Today with all data.
+2. Settings › Backups › **Back up now**, then Settings › Import → pick that file → **Merge** → nothing
+   changes, no duplicates (proves backup read/write survived R8).
+3. Log a photo meal, a favorite, water, weight, a workout → all saved; the Claude tab loads.
+4. `android/scripts/perf.sh` → cold start under 1,500 ms on 4 of 5 runs; Today shows within 300 ms
+   after the first frame (no spinner on local data).
+
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
 

@@ -94,7 +94,12 @@ android {
             isPseudoLocalesEnabled = true
         }
         release {
-            isMinifyEnabled = false
+            // T092 / R16: R8 + resource shrinking keep the APK under the 30 MB budget.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Phones are ARM (OnePlus 10T = arm64); x86 libs only serve emulators (debug keeps them).
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("kalil")
             } else {

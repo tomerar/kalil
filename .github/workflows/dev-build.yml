@@ -64,6 +64,9 @@ jobs:
           KALIL_KEY_ALIAS: ${{ secrets.KALIL_KEY_ALIAS }}
           KALIL_KEY_PASSWORD: ${{ secrets.KALIL_KEY_PASSWORD }}
         run: ./gradlew --console=plain :app:assembleRelease
+      - name: Release smoke test (size, serializers, components)
+        if: steps.signing.outputs.ok == 'true'
+        run: python3 scripts/release_smoke.py
       - name: Publish pre-release dev-${{ github.run_number }}
         if: steps.signing.outputs.ok == 'true'
         env:
