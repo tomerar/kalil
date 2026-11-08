@@ -157,3 +157,16 @@ be lost; L9 grouped/isolated numbers in notifications, widgets, tile; L10 Claude
 quiet-hours change at once.
 Deferred (logged): meal notification "Log favorite" action and per-notification deep links
 (water → water sheet, weigh-in → weight dialog) — today they open Today; nice-to-have for v1.0.
+
+## 2026-11-08 — Phase 7 (US5) builder choices
+- Outlier weigh-ins (> 2 kg from the trend): a weight typed in the dialog is confirmed there
+  ("Save anyway"); a Health Connect import that far off is ignored until the owner types that
+  day's weight. No schema change needed.
+- Weekly update runs from a daily worker and acts once per week (week starts Sunday); a missed
+  Sunday is caught up the next day. A row is written also when nothing changes, with the reason.
+- target_history.reason is a code + numbers (e.g. `UPDATED;observed=2410;trend=-0.84`), shown in
+  the owner's language; the old seed text ("Initial target") is shown as written.
+- Current target = manual target (floored) > latest weekly target in effect that day > formula.
+- CI note: dev-build #4 failed on a Robolectric jar download (runner network); consider
+  pre-fetching Robolectric's android-all jars in CI during polish.
+

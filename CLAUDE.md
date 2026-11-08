@@ -73,6 +73,9 @@ Android project lives in `android/`.
 - 2026-11-08: Builder reached v0.3.0 (73/101). Architect drafted
   `specs/002-design-refresh/` (research + spec, Status: Draft) — **do not implement until
   001 is complete and the owner approves**; open questions pending.
+- 2026-11-08: Builder merged v0.2.0 (Claude companion, 64da584) and v0.3.0 (water & reminders,
+  daf1d1f) to main — not tagged; Phase 7 (US5, v0.4.0) done and at its checkpoint. Progress and
+  owner actions: `ops/build-log.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
