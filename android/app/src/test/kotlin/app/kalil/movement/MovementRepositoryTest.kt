@@ -131,7 +131,7 @@ class MovementRepositoryTest {
     }
 
     @Test
-    fun `workout reminder and evening nudge stay quiet once the workout is done`() = runTest {
+    fun `F10_G3 workout reminder and evening nudge stay quiet once the workout is done`() = runTest {
         val alarms = MovementAlarms(
             app,
             movement,

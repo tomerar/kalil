@@ -69,7 +69,7 @@ class WeeklyTargetTest {
     }
 
     @Test
-    fun `little history - target unchanged, reason recorded, only once per week`() = runTest {
+    fun `F08_I1 little history - target unchanged, reason recorded, only once per week`() = runTest {
         BackupSeed.seed(t.db)
         t.db.targetHistoryDao().clear() // the seed already holds this week's row
         val o = weekly.runIfDue()!!
@@ -82,7 +82,7 @@ class WeeklyTargetTest {
     }
 
     @Test
-    fun `21 complete days - updated target within 150 kcal, then Today uses it`() = runTest {
+    fun `F08_G1 21 complete days - updated target within 150 kcal, then Today uses it`() = runTest {
         BackupSeed.seed(t.db)
         t.db.targetHistoryDao().clear()
         t.db.foodItemDao().clear() // children first (foreign keys)
@@ -131,7 +131,7 @@ class WeeklyTargetTest {
     }
 
     @Test
-    fun `switching to maintenance sets target = estimate from today`() = runTest {
+    fun `F08_M1 switching to maintenance sets target = estimate from today`() = runTest {
         BackupSeed.seed(t.db) // seed row: estimate 2540 for the week of Nov 1
         weekly.startMaintenance()
         val today = t.db.targetHistoryDao().all().single { it.weekStart == "2026-11-07" }

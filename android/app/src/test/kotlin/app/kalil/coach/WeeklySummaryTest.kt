@@ -82,7 +82,7 @@ class WeeklySummaryTest {
     }
 
     @Test
-    fun `not before Sunday 20 00, then once for Sun-Sat, with the narrative`() = runTest {
+    fun `F11_G2 not before Sunday 20 00, then once for Sun-Sat, with the narrative`() = runTest {
         seed()
         val s = summary(Ai(AiResult.Ok("Good week: you logged lunch.")))
         assertThat(s.runIfDue()).isNull() // Saturday — the week isn't over

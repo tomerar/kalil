@@ -32,9 +32,7 @@ tests = {}
 for f in TESTS:
     cls = f.stem
     for name in re.findall(r"fun `([^`]+)`", f.read_text(encoding="utf-8")):
-        for cid in re.findall(r"\b(F\d\d)_((?:[GBMEIR]\d+_?)+)", name.replace(" ", "_")):
-            pass
-        for fl, rest in re.findall(r"\b(F\d\d)((?:_[GBMEIR]\d+)+)", name.replace(" ", "_")):
+        for fl, rest in re.findall(r"(?<![A-Za-z0-9])(F\d\d)((?:_[GBMEIR]\d+)+)", name.replace(" ", "_")):
             for c in rest.strip("_").split("_"):
                 tests.setdefault((fl, c), []).append(f"{cls}.{name.split(' ')[0]}")
 manual = MANUAL.read_text(encoding="utf-8")

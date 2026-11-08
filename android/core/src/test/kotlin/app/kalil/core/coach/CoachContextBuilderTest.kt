@@ -54,7 +54,7 @@ class CoachContextBuilderTest {
     }
 
     @Test
-    fun `fits the 2k-token budget even with huge notes - notes are cut, numbers never`() {
+    fun `F11_E1 fits the 2k-token budget even with huge notes - notes are cut, numbers never`() {
         val huge = input.copy(coachNotes = "word ".repeat(5_000), foodKnowledge = "food ".repeat(5_000))
         val text = CoachContextBuilder.build(huge)
         assertThat(CoachContextBuilder.estimateTokens(text)).isAtMost(CoachContextBuilder.MAX_TOKENS)

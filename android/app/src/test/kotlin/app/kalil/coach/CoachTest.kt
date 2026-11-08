@@ -131,7 +131,7 @@ class CoachTest {
     }
 
     @Test
-    fun `no key, AI unavailable and the rate limit each give a kind message, the question stays`() = runTest {
+    fun `F11_I1 no key, AI unavailable and the rate limit each give a kind message, the question stays`() = runTest {
         BackupSeed.seed(t.db)
         val noKey = vm(FakeAi(AiResult.Fatal(FatalReason.NO_KEY)))
         noKey.send("Hi", "en")

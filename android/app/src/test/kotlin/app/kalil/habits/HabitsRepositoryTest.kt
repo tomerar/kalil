@@ -32,7 +32,7 @@ class HabitsRepositoryTest {
     )
 
     @Test
-    fun `off-schedule log asks once, on-time log never`() = runTest {
+    fun `F09_G1 off-schedule log asks once, on-time log never`() = runTest {
         BackupSeed.seed(t.db) // lunch window 12:30–14:00 → 13:00 is on time
         val onTime = log()
         assertThat(habits.needsCheckIn(onTime)).isFalse()
@@ -51,7 +51,7 @@ class HabitsRepositoryTest {
     }
 
     @Test
-    fun `F09_B2 F09_R2 break the fast - asked in a fast, never under the floor, recorded neutrally`() = runTest {
+    fun `F09_M1 F09_B2 F09_R2 break the fast - asked in a fast, never under the floor, recorded neutrally`() = runTest {
         BackupSeed.seed(t.db)
         t.db.fastLogDao().clear() // the seed's fast is a year old
         // 13:00 = fasting (window 14:00–22:00)
@@ -128,7 +128,7 @@ class HabitsRepositoryTest {
     }
 
     @Test
-    fun `a fast completes when the window opens`() = runTest {
+    fun `F09_G2 a fast completes when the window opens`() = runTest {
         BackupSeed.seed(t.db)
         t.db.fastLogDao().clear()
         habits.savePlan(FastingPlan(FastingMode.INTERMITTENT, windowStartMin = 14 * 60, windowEndMin = 22 * 60))

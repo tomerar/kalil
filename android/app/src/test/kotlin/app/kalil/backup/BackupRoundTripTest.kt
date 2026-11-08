@@ -124,7 +124,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun `merge keeps one weekly target per week (the week key, not only the id)`() = runTest {
+    fun `F08_R1 merge keeps one weekly target per week (the week key, not only the id)`() = runTest {
         BackupSeed.seed(source.db) // week of 2026-11-01, target 1990
         val text = serializer(source).export()
         target.db.targetHistoryDao().upsert(
