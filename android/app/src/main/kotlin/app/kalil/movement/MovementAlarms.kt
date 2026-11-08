@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.kalil.MainActivity
@@ -101,7 +100,9 @@ class MovementAlarms
         suspend fun fire(kind: MovementKind) {
             val minute = clock.stamp().let { LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin) }
             if (canNotify(context) && !reminders.quietHours().contains(minute)) {
-                runCatching { post(kind, minute) }.onFailure { Log.w(TAG, "movement notification failed", it) }
+                runCatching {
+                    post(kind, minute)
+                }.onFailure { app.kalil.util.KLog.w(TAG, "movement notification failed", it) }
             }
             if (kind != MovementKind.MICRO_LATER && kind != MovementKind.WORKOUT_LATER) rescheduleAll()
         }
@@ -348,7 +349,7 @@ class MovementReceiver : BroadcastReceiver() {
                             alarms.rescheduleAll()
                         }
                     }
-                }.onFailure { Log.w("KalilMovement", "movement alarm failed", it) }
+                }.onFailure { app.kalil.util.KLog.w("KalilMovement", "movement alarm failed", it) }
             } finally {
                 pending.finish()
             }

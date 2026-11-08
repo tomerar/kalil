@@ -3,7 +3,6 @@ package app.kalil.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import app.kalil.core.model.MealSlot
@@ -24,7 +23,7 @@ private fun BroadcastReceiver.async(block: suspend () -> Unit) {
     val pending = goAsync()
     scope.launch {
         try {
-            runCatching { block() }.onFailure { Log.w("KalilReminders", "receiver failed", it) }
+            runCatching { block() }.onFailure { app.kalil.util.KLog.w("KalilReminders", "receiver failed", it) }
         } finally {
             pending.finish()
         }

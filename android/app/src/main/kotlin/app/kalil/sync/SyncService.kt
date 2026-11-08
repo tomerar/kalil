@@ -1,6 +1,5 @@
 package app.kalil.sync
 
-import android.util.Log
 import app.kalil.core.model.CoachNoteSource
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.CoachNoteEntity
@@ -176,7 +175,7 @@ class SyncService
                 SyncOutcome.Unauthorized
             }
             else -> {
-                Log.w(TAG, "sync failed: $r")
+                app.kalil.util.KLog.w(TAG, "sync failed: $r")
                 settings.recordSyncError(ERROR_OFFLINE)
                 SyncOutcome.Retry
             }

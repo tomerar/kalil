@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.kalil.MainActivity
@@ -144,7 +143,7 @@ class FastingReceiver : BroadcastReceiver() {
                             ?.let { k -> ReminderKind.entries.firstOrNull { it.name == k } }?.let { alarms.fire(it) }
                         else -> alarms.refresh() // boot, update, time change
                     }
-                }.onFailure { Log.w("KalilFasting", "fasting alarm failed", it) }
+                }.onFailure { app.kalil.util.KLog.w("KalilFasting", "fasting alarm failed", it) }
             } finally {
                 pending.finish()
             }

@@ -148,6 +148,24 @@ class SyncServiceTest {
     }
 
     @Test
+    fun `F12_B1 secrets never appear in any pushed file, the backup snapshot included (R12)`() = runTest {
+        BackupSeed.seed(t.db)
+        val e = env()
+        val token = "github_pat_11SECRETSECRET0123456789_abcdef"
+        val key = "AIzaSySECRETSECRET1234567890abcdefghi"
+        e.secrets.set(SecretKey.GITHUB_TOKEN, token)
+        e.secrets.set(SecretKey.GEMINI_API_KEY, key)
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(fake.files.keys).contains("snapshot/latest.json")
+        fake.files.forEach { (path, bytes) ->
+            val text = String(bytes)
+            listOf(token, key, "SECRETSECRET").forEach {
+                com.google.common.truth.Truth.assertWithMessage(path).that(text).doesNotContain(it)
+            }
+        }
+    }
+
+    @Test
     fun `bad token is recorded for Settings and is not retried`() = runTest {
         BackupSeed.seed(t.db)
         fake.tokenOk = false

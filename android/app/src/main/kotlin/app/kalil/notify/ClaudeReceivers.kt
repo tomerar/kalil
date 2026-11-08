@@ -3,7 +3,6 @@ package app.kalil.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import app.kalil.claude.AcceptResult
 import app.kalil.claude.ClaudeActions
 import dagger.hilt.android.AndroidEntryPoint
@@ -19,7 +18,7 @@ private fun BroadcastReceiver.runAsync(block: suspend () -> Unit) {
     val pending = goAsync()
     receiverScope.launch {
         try {
-            runCatching { block() }.onFailure { Log.w("KalilNotify", "receiver failed", it) }
+            runCatching { block() }.onFailure { app.kalil.util.KLog.w("KalilNotify", "receiver failed", it) }
         } finally {
             pending.finish()
         }

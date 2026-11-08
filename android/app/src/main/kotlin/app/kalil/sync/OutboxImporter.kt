@@ -1,6 +1,5 @@
 package app.kalil.sync
 
-import android.util.Log
 import app.kalil.core.model.MessagePriority
 import app.kalil.core.model.MessageType
 import app.kalil.data.KalilDatabase
@@ -55,7 +54,7 @@ class OutboxImporter
                 val text = client.readOrNull("$OUTBOX/$day/$name") ?: continue
                 val message = parse(text, now)?.takeIf { it.remoteId !in known }
                 if (message == null) {
-                    Log.w(TAG, "skipped invalid outbox file $day/$name")
+                    app.kalil.util.KLog.w(TAG, "skipped invalid outbox file $day/$name")
                 } else {
                     db.claudeMessageDao().upsert(message)
                     known += message.remoteId
@@ -72,7 +71,7 @@ class OutboxImporter
             }
             if (files.isEmpty()) return
             val r = client.commit(files, "app: clean outbox older than $KEEP_DAYS days")
-            if (r !is GitHubResult.Ok) Log.w(TAG, "outbox cleanup failed: $r")
+            if (r !is GitHubResult.Ok) app.kalil.util.KLog.w(TAG, "outbox cleanup failed: $r")
         }
 
         private suspend fun GitHubClient.listOrEmpty(path: String): List<Pair<String, Boolean>> = when (

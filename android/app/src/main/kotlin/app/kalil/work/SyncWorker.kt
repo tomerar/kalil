@@ -1,7 +1,6 @@
 package app.kalil.work
 
 import android.content.Context
-import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -89,7 +88,9 @@ class SyncScheduler
             scope.launch {
                 runCatching { scheduleStatePush(ExistingWorkPolicy.KEEP) }
                 db.invalidationTracker.createFlow(*BackupScheduler.TABLES).drop(1).collect {
-                    runCatching { onDataChanged() }.onFailure { Log.w(TAG, "Could not schedule sync", it) }
+                    runCatching {
+                        onDataChanged()
+                    }.onFailure { app.kalil.util.KLog.w(TAG, "Could not schedule sync", it) }
                 }
             }
         }

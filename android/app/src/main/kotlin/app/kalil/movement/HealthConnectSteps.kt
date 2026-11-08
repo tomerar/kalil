@@ -1,7 +1,6 @@
 package app.kalil.movement
 
 import android.content.Context
-import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.StepsRecord
@@ -55,7 +54,7 @@ class HealthConnectSteps
                     result = total
                 }
                 result
-            }.onFailure { Log.w(TAG, "Health Connect steps failed", it) }.getOrNull()
+            }.onFailure { app.kalil.util.KLog.w(TAG, "Health Connect steps failed", it) }.getOrNull()
         }
 
         private companion object {

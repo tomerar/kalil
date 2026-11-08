@@ -1,7 +1,6 @@
 package app.kalil.di
 
 import android.content.Context
-import android.util.Log
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.kalil.data.secrets.SecretStore
@@ -47,7 +46,7 @@ object SecretsModule {
      * Never crash the app because of a secret.
      */
     private fun resetAndRetry(context: Context, cause: Exception): KeysetHandle {
-        Log.w(TAG, "Secret keyset unusable, resetting secrets", cause)
+        app.kalil.util.KLog.w(TAG, "Secret keyset unusable, resetting secrets", cause)
         context.deleteSharedPreferences(SecretStore.KEYSET_PREFS)
         context.preferencesDataStoreFile(SecretStore.DATASTORE_NAME).delete()
         return keysetHandle(context)
