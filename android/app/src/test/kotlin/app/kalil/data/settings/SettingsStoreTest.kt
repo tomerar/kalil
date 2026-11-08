@@ -31,7 +31,7 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun `F02_E3 Claude hourly limit and Health Connect steps travel in backups - old backups leave them alone`() = runTest {
+    fun `F02_E3 Claude limit and HC steps travel in backups - old backups leave them alone`() = runTest {
         fun store(name: String) = SettingsStore(
             PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile(name).also { it.delete() } },
         )

@@ -649,10 +649,11 @@
     <string name="sync_token_banner">GitHub didn\'t accept the sync token, so Claude can\'t see new data. Your data is safe — add a new token in Settings.</string>
     <string name="feed_stale">This meal changed after Claude looked, so nothing was applied. Check it — or tap Edit to apply your version.</string>
     <string name="manual_conflict">This meal changed while you were editing (for example, a correction you accepted). Nothing was saved yet — your changes are still here.</string>
+    <string name="manual_conflict_deleted">This meal was deleted while you were editing. "Keep mine" saves your version as a new meal; "Use latest" leaves it deleted.</string>
     <string name="manual_keep_mine">Keep mine</string>
     <string name="manual_use_latest">Use latest</string>
     <string name="safety_title">Safety copies</string>
-    <string name="safety_note">Kalil keeps a copy of your data before every "Replace" restore (the last 5). Your data is never removed without your tap.</string>
+    <string name="safety_note">Kalil keeps a copy of your data before every "Replace" restore. They stay until you delete them.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">Restore</string>
     <string name="cd_delete_safety">Delete the safety copy from %1$s</string>

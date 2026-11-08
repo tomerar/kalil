@@ -35,6 +35,12 @@ class DailySummaryTimeTest {
     }
 
     @Test
+    fun `night shift - quiet from 05 00 - the summary stays at 22 00, never right after the day starts`() {
+        assertThat(DailySummaryTime.minuteOfDay(QuietHours(at(5), at(13)))).isEqualTo(at(22))
+        assertThat(DailySummaryTime.minuteOfDay(QuietHours(at(9), at(17)))).isEqualTo(at(22))
+    }
+
+    @Test
     fun `the summary is never inside quiet hours`() {
         for (start in 0 until 24 * 60 step 15) {
             val q = QuietHours(start, Math.floorMod(start + 8 * 60, 24 * 60))

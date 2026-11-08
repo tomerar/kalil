@@ -319,3 +319,13 @@ schedulers also catches cancellation (pre-existing, harmless there).
   save (a sub-second window).
 - **[answered A2, A4, ops/architect-answers-2026-11-08.md]** Daily Claude summary moves to 22:00 (before
   quiet hours); R17 platform check = monthly maintenance session (`ops/monthly-maintenance-prompt.md`).
+
+## 2026-11-08 — Phase 12.5 checkpoint review (independent reviewer)
+Fixed with tests: safety copies are never pruned automatically and never collide in name (F02 M3);
+a meal deleted while editing → "Keep mine" saves the draft as a new meal, "Use latest" closes (F07 M5);
+corrections for a removed item close by themselves; meal windows must end before quiet hours
+(DaySetup); night-shift quiet hours keep the summary at 22:00 (DailySummaryTime); safety-copy rows wrap
+at 200 %. **Logged (LOW, deliberate):** handling one message clears the whole bundle notification (its
+other messages stay in the feed); Back from the Reminders step re-enters it (same as the other steps);
+tip 3 (the + button) is a card at the top, not anchored to the button — 002 Phase 13 replaces tips with
+the v2 components.

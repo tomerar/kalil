@@ -100,7 +100,7 @@ class DaySetupViewModel
                         } else {
                             it.copy(
                                 wakeMin = quiet.endMin,
-                                sleepMin = Math.floorMod(quiet.startMin + 30, DAY),
+                                sleepMin = Math.floorMod(quiet.startMin + WIND_DOWN, DAY),
                                 windows = windows,
                             )
                         }
@@ -163,6 +163,7 @@ class DaySetupViewModel
         private companion object {
             const val DRAFT = "day_setup_draft"
             const val DAY = 24 * 60
+            const val WIND_DOWN = 30 // quiet hours start 30 min before sleep (DaySetup)
             val json = Json { ignoreUnknownKeys = true }
         }
     }

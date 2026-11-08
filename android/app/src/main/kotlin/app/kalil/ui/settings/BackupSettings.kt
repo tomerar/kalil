@@ -309,23 +309,24 @@ private fun SafetyCopies(
     )
     copies.forEach { copy ->
         val size = formatSize(copy.bytes)
-        androidx.compose.foundation.layout.Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
+        // Date on its own line, actions below: nothing gets squeezed at 200 % font (review).
+        Column(Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.safety_row, formatTime(copy.createdAt), size),
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { onRestore(copy.name) }, enabled = !busy) {
-                Text(stringResource(R.string.safety_restore))
-            }
-            androidx.compose.material3.IconButton(onClick = { deleting = copy.name }, enabled = !busy) {
-                androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Rounded.Delete,
-                    stringResource(R.string.cd_delete_safety, formatTime(copy.createdAt)),
-                )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    onRestore(copy.name)
+                }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.safety_restore))
+                }
+                androidx.compose.material3.IconButton(onClick = { deleting = copy.name }, enabled = !busy) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Rounded.Delete,
+                        stringResource(R.string.cd_delete_safety, formatTime(copy.createdAt)),
+                    )
+                }
             }
         }
     }

@@ -190,4 +190,21 @@ class F07ConcurrentEditTest : FlowTest() {
         )
         assertThat(actions().accept(msg)).isEqualTo(AcceptResult.STALE)
     }
+
+    @Test
+    fun `F07_M5 meal deleted while editing - Keep mine saves the draft as a new meal`() = runTest {
+        val id = lunch()
+        val form = editor(id)
+        form.awaitLoaded()
+        food.softDelete(id) // deleted elsewhere (another screen, a restore)
+        form.onItem(0, form.state.value.items[0].copy(grams = "150", kcal = "195"))
+        form.save()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict && it.entryDeleted } } }
+        form.keepMine()
+        form.awaitDone()
+        val live = t.db.foodEntryDao().all().filter { it.deletedAt == null }
+        assertThat(live).hasSize(1)
+        assertThat(food.get(live.single().id)!!.items.single().kcal).isEqualTo(195.0)
+        assertThat(food.get(id)!!.entry.deletedAt).isNotNull() // the delete stands
+    }
 }

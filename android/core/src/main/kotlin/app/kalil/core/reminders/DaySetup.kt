@@ -26,7 +26,7 @@ object DaySetup {
             val end = sinceWake(w.endMin)
             when {
                 end <= start -> problems += Problem.WINDOW_ORDER
-                end > awake -> problems += Problem.WINDOW_OUTSIDE_DAY
+                end > awake - WIND_DOWN -> problems += Problem.WINDOW_OUTSIDE_DAY // quiet hours start then
             }
         }
         return problems

@@ -44,6 +44,8 @@ data class ManualEntryUiState(
     val invalid: Set<Int> = emptySet(),
     /** The meal changed while editing; the form was reloaded with the latest version. */
     val conflict: Boolean = false,
+    /** The conflict is a delete: the meal was deleted while the form was open (review). */
+    val entryDeleted: Boolean = false,
     /** F04 B2: items whose kcal and macros disagree by > 25 % — a warning, saving still allowed. */
     val mismatch: Set<Int> = emptySet(),
     val done: Boolean = false,
@@ -173,7 +175,8 @@ class ManualEntryViewModel
                         }
                 }
                 if (!saved) {
-                    _state.update { it.copy(conflict = true) }
+                    val deleted = food.get(entryId)?.entry?.deletedAt != null
+                    _state.update { it.copy(conflict = true, entryDeleted = deleted) }
                     return@launch
                 }
                 entryId
@@ -187,11 +190,22 @@ class ManualEntryViewModel
         }
 
         /** "Use latest": drop the draft, show the meal as it is now. */
-        fun useLatest() = viewModelScope.launch { entryId?.let { load(it) } }
+        fun useLatest() = viewModelScope.launch {
+            val id = entryId ?: return@launch
+            // Deleted meanwhile: "the latest" is no meal — close, the delete stands.
+            if (_state.value.entryDeleted) _state.update { it.copy(done = true) } else load(id)
+        }
 
         /** "Keep mine": the owner chose his draft over the newer meal — save it against the current version. */
         fun keepMine() = viewModelScope.launch {
             val id = entryId ?: return@launch
+            if (_state.value.entryDeleted) {
+                // The meal was deleted meanwhile: his draft is kept as a new meal, never lost.
+                val items = _state.value.items.mapNotNull { it.parse() }
+                if (items.isNotEmpty()) food.log(FoodSource.MANUAL, items, _state.value.slot)
+                _state.update { it.copy(done = true) }
+                return@launch
+            }
             food.get(id)?.let { handle[LOADED] = version(it) }
             _state.update { it.copy(conflict = false) }
             save().join()

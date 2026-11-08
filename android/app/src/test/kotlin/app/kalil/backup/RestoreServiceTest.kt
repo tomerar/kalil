@@ -88,6 +88,9 @@ class RestoreServiceTest {
         val parsed = restore.parseSafetyCopy(copies.single().name)!!
         restore.restore(parsed, RestoreMode.REPLACE)
         assertThat(newPhone.db.weightEntryDao().all().single().kg).isEqualTo(92.4)
+        // Another Replace keeps a new copy and never removes the older one, even within the same second.
+        restore.restore(empty, RestoreMode.REPLACE)
+        assertThat(restore.safetyCopies()).hasSize(2)
         assertThat(restore.parseSafetyCopy("../settings.preferences_pb")).isNull() // only its own files
         assertThat(restore.deleteSafetyCopy("../x")).isFalse()
         restore.safetyCopies().forEach { assertThat(restore.deleteSafetyCopy(it.name)).isTrue() }

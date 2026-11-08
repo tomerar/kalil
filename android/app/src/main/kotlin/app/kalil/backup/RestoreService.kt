@@ -114,12 +114,28 @@ class RestoreService
             return report
         }
 
-        /** files/restore-safety/kalil-before-restore-<stamp>.json, newest [KEEP_SAFETY] kept. */
+        /**
+         * files/restore-safety/kalil-before-restore-<stamp>[-n].json. Never removed automatically (review: trying
+         * copies one by one must not lose the oldest) — the owner deletes them in Settings › Backups.
+         */
         private suspend fun keepSafetySnapshot() = withContext(Dispatchers.IO) {
             val dir = safetyDir().apply { mkdirs() }
             val stamp = STAMP.format(clock.instant().atZone(java.time.ZoneOffset.UTC))
-            File(dir, "kalil-before-restore-$stamp.json").writeText(backup.exportJson())
-            dir.listFiles().orEmpty().sortedByDescending { it.name }.drop(KEEP_SAFETY).forEach { it.delete() }
+            val file = generateSequence(0) { it + 1 }
+                .map { n ->
+                    File(
+                        dir,
+                        if (n ==
+                            0
+                        ) {
+                            "kalil-before-restore-$stamp.json"
+                        } else {
+                            "kalil-before-restore-$stamp-$n.json"
+                        },
+                    )
+                }
+                .first { !it.exists() }
+            File(file.path + ".tmp").apply { writeText(backup.exportJson()) }.renameTo(file)
         }
 
         private fun safetyDir() = File(backup.photosRoot().parentFile, SAFETY_DIR)
@@ -127,7 +143,7 @@ class RestoreService
         /** T256 (A9): the safety copies kept before each Replace restore, newest first. */
         suspend fun safetyCopies(): List<SafetyCopy> = withContext(Dispatchers.IO) {
             safetyDir().listFiles().orEmpty().filter { SAFETY_NAME.matches(it.name) }
-                .sortedByDescending { it.name }
+                .sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
                 .map { SafetyCopy(it.name, it.lastModified(), it.length()) }
         }
 
@@ -169,8 +185,7 @@ class RestoreService
             /** Fired after every restore; KalilApplication re-arms reminders, fasting, movement and Claude alarms. */
             val restoredEvents = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
             const val SAFETY_DIR = "restore-safety"
-            const val KEEP_SAFETY = 5
-            private val SAFETY_NAME = Regex("kalil-before-restore-[0-9]{8}-[0-9]{6}\\.json")
+            private val SAFETY_NAME = Regex("kalil-before-restore-[0-9]{8}-[0-9]{6}(-[0-9]{1,4})?\\.json")
             private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
         }
     }

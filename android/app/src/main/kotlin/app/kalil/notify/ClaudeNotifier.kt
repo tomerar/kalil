@@ -267,9 +267,14 @@ class ClaudeNotifier
         }
 
         private suspend fun entryGone(m: ClaudeMessageEntity): Boolean {
-            val entryId = ClaudeActions.parseProposal(m.proposedChangeJson)?.entryIdOrNull ?: return false
+            val proposal = ClaudeActions.parseProposal(m.proposedChangeJson)
+            val entryId = proposal?.entryIdOrNull ?: return false
             // Only a tombstone counts: rows are never hard-deleted, so a missing one isn't "deleted".
-            return db.foodEntryDao().get(entryId)?.deletedAt != null
+            val entry = db.foodEntryDao().get(entryId) ?: return false
+            if (entry.deletedAt != null) return true
+            // An item the owner removed from the meal (review): nothing left to update. Live items only.
+            val itemId = (proposal as? app.kalil.claude.ProposedChange.UpdateItem)?.itemId
+            return itemId != null && db.foodItemDao().forEntry(entryId).none { it.id == itemId }
         }
 
         private fun ClaudeMessageEntity.isOpenState() =

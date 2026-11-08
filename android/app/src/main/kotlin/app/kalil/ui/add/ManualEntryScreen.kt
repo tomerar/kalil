@@ -116,7 +116,7 @@ fun ManualEntryScreen(
         ) {
             if (state.conflict) {
                 // Announced: the owner may have tapped Save scrolled far below the banner (review).
-                ConflictBanner(onKeepMine, onUseLatest)
+                ConflictBanner(state.entryDeleted, onKeepMine, onUseLatest)
             }
             SlotChips(state.slot, onSlot, allowAuto = !state.editing)
             state.items.forEachIndexed { index, item ->
@@ -252,7 +252,7 @@ private fun ManualPreview() = KalilTheme {
 
 /** A10: the meal changed while editing — nothing was saved; the owner chooses (his draft is still here). */
 @Composable
-private fun ConflictBanner(onKeepMine: () -> Unit, onUseLatest: () -> Unit) {
+private fun ConflictBanner(deleted: Boolean, onKeepMine: () -> Unit, onUseLatest: () -> Unit) {
     androidx.compose.material3.Surface(
         color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
         modifier = Modifier.fillMaxWidth().semantics {
@@ -261,7 +261,7 @@ private fun ConflictBanner(onKeepMine: () -> Unit, onUseLatest: () -> Unit) {
     ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
             Text(
-                stringResource(R.string.manual_conflict),
+                stringResource(if (deleted) R.string.manual_conflict_deleted else R.string.manual_conflict),
                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(end = 8.dp),

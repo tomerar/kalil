@@ -646,10 +646,11 @@
     <string name="sync_token_banner">GitHub לא קיבל את טוקן הסנכרון, ולכן Claude לא רואה נתונים חדשים. הנתונים שלך בטוחים — הוסף טוקן חדש בהגדרות.</string>
     <string name="feed_stale">הארוחה השתנתה אחרי ש-Claude בדק אותה, ולכן שום דבר לא הוחל. כדאי לבדוק — או ללחוץ עריכה כדי להחיל את הגרסה שלך.</string>
     <string name="manual_conflict">הארוחה השתנתה בזמן העריכה (למשל תיקון שאישרת). עוד לא נשמר כלום — השינויים שלך עדיין כאן.</string>
+    <string name="manual_conflict_deleted">הארוחה נמחקה בזמן העריכה. "שמור את שלי" שומר את הגרסה שלך כארוחה חדשה; "השתמש בעדכני" משאיר אותה מחוקה.</string>
     <string name="manual_keep_mine">שמור את שלי</string>
     <string name="manual_use_latest">השתמש בעדכני</string>
     <string name="safety_title">עותקי ביטחון</string>
-    <string name="safety_note">קליל שומר עותק של הנתונים שלך לפני כל שחזור "החלפה" (5 האחרונים). הנתונים שלך לא נמחקים בלי לחיצה שלך.</string>
+    <string name="safety_note">קליל שומר עותק של הנתונים שלך לפני כל שחזור "החלפה". הם נשמרים עד שתמחק אותם.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">שחזר</string>
     <string name="cd_delete_safety">מחק את עותק הביטחון מ-%1$s</string>

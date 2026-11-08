@@ -1,8 +1,17 @@
 # Build Log
 
-## Status: session 2 — 001 complete (Phases 1–12); v0.7.1 stable candidate in PR #6; Phase 12 stable gate green — updated 2026-11-08
+## Status: session 2 — 001 complete; 002 Phase 12.5 done (v0.7.2); next Phase 13 (T201, design system v2) — updated 2026-11-08
 
 ## Morning report
+- **Now (latest first)**: **v0.7.2 — Phase 12.5 carry-over done** (architect answers A1–A11): onboarding
+  "Your day" (wake-up/sleep → quiet hours, meal times) + 3 tips on the first Today; weekly review Sunday
+  21:00 and Claude's daily summary at 22:00 (or 30 min before your quiet hours); an edit that collides with
+  a newer change keeps your draft ("Keep mine / Use latest"); Claude corrections carry the exact meal version
+  (`basedOn`); restore safety copies listed in Settings › Backups. QA `ops/qa/report-v0.7.2.md`: 132/132
+  cases, 0 open S1/S2. Everything is in PR #6 (merged after green CI, not tagged). Next: 002 Phase 13
+  (T201 design system v2 → v0.8.0).
+- **For the Claude review task**: the review prompt now writes the daily summary at 22:00 and adds
+  `basedOn` to meal corrections (architect updated `ops/claude-review-prompt.md`; nothing to do in the app).
 - **Now (latest first)**: **001 is complete.** Phase 11 (polish) and Phase 12 (full QA) are done:
   120 flow cases in six shapes, **100 % covered** (`ops/qa/coverage.md`), 0 open S1/S2, every risk
   R01–R19 has prevention + detection (R01 needs your key-backup confirmation; R17 monthly check
@@ -156,3 +165,9 @@
   action, R17 architect). v0.7.1 stable candidate via kalil-release; not tagged.
 - 2026-11-08 CI green on the stable candidate (run 42460293647: build + release smoke). T113–T115
   ticked; PR #6 merged to main after green CI (merge commit in the PR). Not tagged.
+- 2026-11-08 Main merged (architect answers D-38…D-42, 002 approved). Phase 12.5: T250–T258 with tests
+  (core: DailySummaryTime, DaySetup, CorrectionStaleness — test-first). Independent review: 0 HIGH,
+  1 MEDIUM + 8 LOW — 6 fixed with tests, 3 LOW logged. Ponytail plugin not installed in this
+  environment — simplicity pass done by hand (no new abstractions beyond the three :core rules).
+- ✅ Checkpoint Phase 12.5 / v0.7.2: gate green (ktlint, detekt, lint, :core:test, all unit/flow tests,
+  screenshots, assembleDebug); coverage 132/132.

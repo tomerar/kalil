@@ -36,6 +36,9 @@ class DaySetupTest {
         assertThat(DaySetup.check(at(7), at(23), backwards)).contains(DaySetup.Problem.WINDOW_ORDER)
         val asleep = listOf(MealWindow(MealSlot.BREAKFAST, at(5), at(6)))
         assertThat(DaySetup.check(at(7), at(23), asleep)).contains(DaySetup.Problem.WINDOW_OUTSIDE_DAY)
+        // The last half hour before sleep is already quiet hours: no meal reminder could arrive there.
+        val tooLate = listOf(MealWindow(MealSlot.DINNER, at(21), at(22, 45)))
+        assertThat(DaySetup.check(at(7), at(23), tooLate)).contains(DaySetup.Problem.WINDOW_OUTSIDE_DAY)
         // A late dinner for a night owl (sleep 01:00) is fine.
         val late = listOf(MealWindow(MealSlot.DINNER, at(22), at(23, 30)))
         assertThat(DaySetup.check(at(9), at(1), late)).isEmpty()
