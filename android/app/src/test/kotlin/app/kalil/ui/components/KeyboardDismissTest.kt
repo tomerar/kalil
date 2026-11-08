@@ -14,10 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.bottomCenter
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,7 +49,8 @@ class KeyboardDismissTest {
         compose.onNodeWithTag("field").performClick()
         compose.onNodeWithTag("field").assertIsFocused()
 
-        compose.onNodeWithTag("root").performTouchInput { click(bottomCenter) }
+        compose.onNodeWithTag("root").performTouchInput { click(percentOffset(0.5f, 0.8f)) }
+        compose.waitForIdle()
         compose.onNodeWithTag("field").assertIsNotFocused()
 
         compose.onNodeWithTag("button").performClick()
