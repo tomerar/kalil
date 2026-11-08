@@ -125,11 +125,7 @@ class AnalysisService
                 },
             )
             val r = ai.analyzeFood(request)
-            // R03: count answers vs failures (no key / AI off aren't failures of the service).
-            val noKeyOrOff = r is AiResult.Fatal && (r.reason == FatalReason.NO_KEY || r.reason == FatalReason.AI_OFF)
-            if (!noKeyOrOff) {
-                AiStatsFile.record(context, s.logicalDay, ok = r is AiResult.Ok && r.value !is FoodAnalysis.Invalid)
-            }
+            recordStats(s.logicalDay, r)
             return when (r) {
                 is AiResult.Retryable -> AnalyzeOutcome.Retry
                 is AiResult.Fatal -> AnalyzeOutcome.Stop
@@ -138,6 +134,12 @@ class AnalysisService
                     AnalyzeOutcome.Done
                 }
             }
+        }
+
+        /** R03: count answers vs failures (no key / AI off aren't failures of the service). */
+        private fun recordStats(day: String, r: AiResult<FoodAnalysis>) {
+            val noKeyOrOff = r is AiResult.Fatal && (r.reason == FatalReason.NO_KEY || r.reason == FatalReason.AI_OFF)
+            if (!noKeyOrOff) AiStatsFile.record(context, day, ok = r is AiResult.Ok && r.value !is FoodAnalysis.Invalid)
         }
 
         /**

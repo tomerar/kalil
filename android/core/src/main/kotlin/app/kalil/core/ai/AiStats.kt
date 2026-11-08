@@ -7,6 +7,7 @@ object AiStats {
     data class Week(val ok: Int, val failed: Int)
 
     private const val DAYS = 7L
+    private const val FIELDS = 3
 
     fun record(lines: List<String>, day: String, ok: Boolean): List<String> {
         val parsed = parse(lines).toMutableMap()
@@ -26,6 +27,6 @@ object AiStats {
         val p = line.split(',')
         val ok = p.getOrNull(1)?.toIntOrNull()
         val failed = p.getOrNull(2)?.toIntOrNull()
-        if (p.size == 3 && ok != null && failed != null) p[0] to (ok to failed) else null
+        if (p.size == FIELDS && ok != null && failed != null) p[0] to (ok to failed) else null
     }.toMap()
 }
