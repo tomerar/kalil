@@ -5,6 +5,17 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-11-08 (in testing)
+Design refresh, part 3: lock screen, widgets, charts (002 Phase 15).
+### Added
+- While fasting, a quiet ongoing notification shows the countdown and progress on the lock screen, with
+  End fast and +250 ml (Android 16: as a Live Update when the system allows it).
+- New widgets: quick-log toolbar (water · camera · weight), today's checklist, and Today's kcal left with
+  the next step — in your Kalil theme.
+- Weight chart: 2W / 1M / 3M / All, a finger scrub with each day's value, the goal line and a "new low" badge.
+- Notifications: colors per topic, the meal photo on Claude's corrections, water progress.
+- עברית: צום על מסך הנעילה, ווידג׳טים חדשים וגרף משקל לחקירה.
+
 ## [0.9.0] — 2026-11-08 (in testing)
 Design refresh, part 2: bento Today, capture and continuity (002 Phase 14).
 ### Added

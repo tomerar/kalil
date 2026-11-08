@@ -613,8 +613,9 @@
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">0.9.0</string>
+    <string name="whats_new_version" translatable="false">0.10.0</string>
     <string-array name="whats_new_items">
+        <item>Your fast on the lock screen, new widgets, and a weight chart you can explore.</item>
         <item>A calmer Today: fixed places for everything, one spotlight for what matters now.</item>
         <item>Themes: pick Kalil, Forest, Ocean, Sunset or Mono in Settings › Appearance.</item>
         <item>Your day: set wake-up, sleep and meal times — reminders and Claude follow them.</item>
