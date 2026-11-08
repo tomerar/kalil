@@ -226,3 +226,11 @@ Prerequisite: install the newest `dev-*` APK over any earlier Kalil (never unins
    Then run "Always — data safety" above (install over, uninstall/reinstall + restore).
 10. Switch language to עברית on the welcome screen or in Settings — everything is RTL Hebrew,
     numbers like "85 / 140" read correctly.
+
+## v0.9.0 — performance (owner action, phone connected over USB, ~10 min)
+1. `cd android && ./gradlew :benchmark:connectedBenchmarkAndroidTest` → open
+   `benchmark/build/outputs/connected_android_test_additional_output/` — **startupToToday** median < 1.5 s
+   (SC-D2), **scrollToday** `frameOverrunMs` P99 ≤ 0 / jank < 1 % (SC-D3).
+2. Baseline Profile: `./gradlew :benchmark:connectedBenchmarkAndroidTest
+   -P android.testInstrumentationRunnerArguments.class=app.kalil.benchmark.BaselineProfileGenerator`, copy the
+   `*-baseline-prof.txt` it prints to `android/app/src/main/baseline-prof.txt`, commit (the builder can do the commit).

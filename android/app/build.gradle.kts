@@ -107,6 +107,13 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+        // T220: like release (R8), debug-signed and profileable, for :benchmark (Macrobenchmark + Baseline Profile).
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+        }
     }
 
     compileOptions {
@@ -182,6 +189,7 @@ dependencies {
     implementation(project(":core"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.profileinstaller) // T220: installs the Baseline Profile on release builds
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
