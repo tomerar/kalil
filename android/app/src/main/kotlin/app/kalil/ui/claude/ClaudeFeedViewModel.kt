@@ -1,0 +1,256 @@
+package app.kalil.ui.claude
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kalil.claude.AcceptResult
+import app.kalil.claude.ClaudeActions
+import app.kalil.claude.ProposedChange
+import app.kalil.core.food.NutritionItem
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.model.MessageFeedback
+import app.kalil.core.model.MessageState
+import app.kalil.core.model.MessageType
+import app.kalil.core.sync.SyncWindow
+import app.kalil.data.KalilDatabase
+import app.kalil.data.entity.ClaudeMessageEntity
+import app.kalil.data.repo.DayClock
+import app.kalil.data.settings.SettingsStore
+import app.kalil.ui.components.ClaudeCardBody
+import app.kalil.ui.components.DiffRow
+import app.kalil.ui.components.Feedback
+import app.kalil.ui.components.ProgressRow
+import app.kalil.work.SyncScheduler
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.time.Instant
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlin.math.roundToInt
+
+enum class FeedFilter { ALL, CORRECTIONS, SUMMARIES, INSIGHTS }
+
+@Immutable
+data class FeedProposal(val rows: List<DiffRow>, val item: NutritionItem)
+
+@Immutable
+data class FeedItem(
+    val id: String,
+    val type: MessageType,
+    val title: String,
+    val body: String,
+    /** Local delivery time, HH:mm. */
+    val time: String,
+    val card: ClaudeCardBody?,
+    val quickReplies: List<String>,
+    val feedback: Feedback?,
+    val reply: String?,
+    /** Open correction → pinned at top with Accept / Edit / Dismiss. */
+    val proposal: FeedProposal?,
+)
+
+@Immutable
+data class FeedDay(val day: LocalDate, val items: List<FeedItem>)
+
+data class ClaudeFeedUiState(
+    val filter: FeedFilter = FeedFilter.ALL,
+    val pinned: List<FeedItem> = emptyList(),
+    val days: List<FeedDay> = emptyList(),
+    /** Epoch millis of Claude's last run, null = never. */
+    val lastRunAt: Long? = null,
+    /** "HH:mm" of the next scheduled run. */
+    val nextRun: String? = null,
+    val syncConfigured: Boolean = false,
+    val syncError: String? = null,
+    /** The owner's logical today, for the "Today / Yesterday" day headers. */
+    val today: LocalDate? = null,
+)
+
+enum class FeedMessage { APPLIED, INVALID, ENTRY_GONE }
+
+/** Claude Feed (T056, ux-flows §6, FR-084). Reactions go through [ClaudeActions] (outcomes, validation). */
+@HiltViewModel
+class ClaudeFeedViewModel
+    @Inject
+    constructor(
+        db: KalilDatabase,
+        settings: SettingsStore,
+        private val actions: ClaudeActions,
+        private val clock: DayClock,
+        private val sync: SyncScheduler,
+    ) : ViewModel() {
+        private val filter = MutableStateFlow(FeedFilter.ALL)
+        private val messagesOut = Channel<FeedMessage>(Channel.BUFFERED)
+        val messages = messagesOut.receiveAsFlow()
+
+        val state: StateFlow<ClaudeFeedUiState> = combine(
+            db.claudeMessageDao().observeAll(),
+            settings.settings,
+            filter,
+        ) {
+            all,
+            s,
+            f,
+            ->
+            val now = clock.nowMillis()
+            val zone = clock.zone()
+            val visible = all.filter {
+                it.deliverAt <= now && it.state != MessageState.EXPIRED
+            }.map { toItem(it, zone) }
+            val (pinned, rest) = visible.partition { it.proposal != null }
+            val filtered = rest.filter { f.matches(it.type) }
+            val stamp = clock.stamp(now)
+            val next = SyncWindow.nextClaudeRunMinute(LogicalDay.minuteOfDay(now, stamp.tzOffsetMin)) % MINUTES_PER_DAY
+            ClaudeFeedUiState(
+                filter = f,
+                pinned = if (f == FeedFilter.ALL || f == FeedFilter.CORRECTIONS) pinned else emptyList(),
+                days = filtered.groupBy { dayOf(it, all, zone) }.map { (d, items) ->
+                    FeedDay(d, items)
+                }.sortedByDescending { it.day },
+                lastRunAt = s.lastClaudeRunAt,
+                nextRun = "%02d:%02d".format(next / MINUTES_PER_HOUR, next % MINUTES_PER_HOUR),
+                syncConfigured = s.dataRepo != null,
+                syncError = s.syncError,
+                today = LocalDate.parse(stamp.logicalDay),
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeFeedUiState())
+
+        fun setFilter(f: FeedFilter) {
+            filter.value = f
+        }
+
+        fun accept(id: String, edited: NutritionItem? = null) = viewModelScope.launch {
+            val r = actions.accept(id, edited)
+            messagesOut.send(
+                when (r) {
+                    AcceptResult.APPLIED -> FeedMessage.APPLIED
+                    AcceptResult.ENTRY_GONE -> FeedMessage.ENTRY_GONE
+                    AcceptResult.INVALID, AcceptResult.NO_PROPOSAL -> FeedMessage.INVALID
+                },
+            )
+            if (r == AcceptResult.APPLIED) sync.syncNow()
+        }
+
+        fun dismiss(id: String) = react { actions.dismiss(id) }
+
+        fun reply(id: String, text: String) {
+            if (text.isNotBlank()) react { actions.reply(id, text) }
+        }
+
+        fun feedback(id: String, f: Feedback) = react {
+            actions.feedback(id, if (f == Feedback.UP) MessageFeedback.UP else MessageFeedback.DOWN)
+        }
+
+        /** Every reaction is pushed so Claude sees it on the next run (US8 #8). */
+        private fun react(block: suspend () -> Unit) = viewModelScope.launch {
+            block()
+            sync.syncNow()
+        }
+
+        companion object {
+            private const val STOP_TIMEOUT = 5_000L
+            private const val MINUTES_PER_HOUR = 60
+            private const val MINUTES_PER_DAY = 24 * 60
+            private val json = Json { ignoreUnknownKeys = true }
+
+            private fun FeedFilter.matches(t: MessageType) = when (this) {
+                FeedFilter.ALL -> true
+                FeedFilter.CORRECTIONS -> t == MessageType.CORRECTION
+                FeedFilter.SUMMARIES -> t == MessageType.SUMMARY
+                FeedFilter.INSIGHTS -> t == MessageType.INSIGHT
+            }
+
+            private fun dayOf(item: FeedItem, all: List<ClaudeMessageEntity>, zone: java.time.ZoneId): LocalDate =
+                Instant.ofEpochMilli(all.first { it.id == item.id }.deliverAt).atZone(zone).toLocalDate()
+
+            fun toItem(m: ClaudeMessageEntity, zone: java.time.ZoneId): FeedItem {
+                val open = m.state != MessageState.ACCEPTED && m.state != MessageState.DISMISSED
+                val proposal = ClaudeActions.parseProposal(m.proposedChangeJson)?.takeIf { open }?.let { p ->
+                    val card = parseCard(m.cardJson) as? ClaudeCardBody.Diff
+                    FeedProposal(card?.rows ?: listOf(defaultRow(p)), p.item)
+                }
+                val local = Instant.ofEpochMilli(m.deliverAt).atZone(zone)
+                return FeedItem(
+                    id = m.id,
+                    type = m.type,
+                    title = m.title,
+                    body = m.bodyMd,
+                    time = "%02d:%02d".format(local.hour, local.minute),
+                    card = if (proposal != null) null else parseCard(m.cardJson),
+                    quickReplies = stringList(m.quickRepliesJson),
+                    feedback = when (m.feedback) {
+                        MessageFeedback.UP -> Feedback.UP
+                        MessageFeedback.DOWN -> Feedback.DOWN
+                        null -> null
+                    },
+                    reply = m.replyText,
+                    proposal = proposal,
+                )
+            }
+
+            private fun defaultRow(p: ProposedChange) = DiffRow(p.item.name, "—", p.item.kcal.roundToInt().toString())
+
+            private fun stringList(text: String): List<String> = runCatching {
+                json.parseToJsonElement(text).jsonArray.mapNotNull { (it as? JsonPrimitive)?.content }
+            }.getOrDefault(emptyList())
+
+            /** contract `card.kind`: diff | progress | table | checklist. Unknown/broken → no card (text shows). */
+            fun parseCard(text: String?): ClaudeCardBody? = runCatching {
+                val o = json.parseToJsonElement(text ?: return null).jsonObject
+                when (o["kind"]?.jsonPrimitive?.content) {
+                    "diff" -> ClaudeCardBody.Diff(
+                        rows(o).mapNotNull { r ->
+                            r.getOrNull(2)?.let { DiffRow(r[0], r[1], it) }
+                        },
+                    )
+                    "progress" -> ClaudeCardBody.Progress(progressRows(o))
+                    "table" -> ClaudeCardBody.Table(
+                        (o["header"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty(),
+                        rows(o),
+                    )
+                    "checklist" -> ClaudeCardBody.Checklist(
+                        (o["items"] as JsonArray).map {
+                            val i = it.jsonObject
+                            i.getValue("text").jsonPrimitive.content to
+                                (i["done"]?.jsonPrimitive?.booleanOrNull ?: false)
+                        },
+                    )
+                    else -> null
+                }
+            }.getOrNull()
+
+            private fun rows(o: JsonObject) = (o["rows"] as? JsonArray).orEmpty().map { r ->
+                r.jsonArray.map { it.jsonPrimitive.content }
+            }
+
+            private fun progressRows(o: JsonObject): List<ProgressRow> {
+                val list = (o["rows"] as? JsonArray)?.map { it.jsonObject } ?: listOf(o)
+                return list.map {
+                    val value = it["value"]?.jsonPrimitive?.floatOrNull ?: 0f
+                    val goal = it["goal"]?.jsonPrimitive?.floatOrNull ?: 0f
+                    ProgressRow(
+                        it["label"]?.jsonPrimitive?.content.orEmpty(),
+                        value,
+                        goal,
+                        "${value.roundToInt()} / ${goal.roundToInt()}",
+                    )
+                }
+            }
+        }
+    }

@@ -299,4 +299,30 @@
         <item quantity="two">%d הודעות מ-Claude</item>
         <item quantity="other">%d הודעות מ-Claude</item>
     </plurals>
+    <string name="feed_last_review">בדיקה אחרונה: %1$s · הבאה: %2$s</string>
+    <string name="feed_no_review_yet">עדיין אין בדיקה של Claude · הבאה: %1$s</string>
+    <string name="feed_filter_all">הכל</string>
+    <string name="feed_filter_corrections">תיקונים</string>
+    <string name="feed_filter_summaries">סיכומים</string>
+    <string name="feed_filter_insights">תובנות</string>
+    <string name="feed_reply">השב</string>
+    <string name="feed_send">שלח</string>
+    <string name="feed_reply_hint">תשובה קצרה</string>
+    <string name="feed_you_replied">אתה: %1$s</string>
+    <string name="feed_empty_title">עדיין אין הודעות</string>
+    <string name="feed_empty_body">Claude עובר על היום שלך כל שעה, 07:00–23:00. ההודעות יגיעו לכאן.</string>
+    <string name="feed_not_set_up">הגדר סנכרון עם Claude בהגדרות כדי לקבל ממנו הודעות.</string>
+    <string name="feed_applied">עודכן — הארוחה כוללת עכשיו את השינוי</string>
+    <string name="feed_invalid">הערכים נראים לא סבירים — הקש ערוך כדי לתקן</string>
+    <string name="feed_gone">הארוחה נמחקה, אז שום דבר לא השתנה</string>
+    <string name="feed_edit_title">ערוך את השינוי</string>
+    <string name="feed_today">היום</string>
+    <string name="feed_yesterday">אתמול</string>
+    <plurals name="sync_hourly_limit">
+        <item quantity="one">Claude: עד הודעה אחת בשעה</item>
+        <item quantity="two">Claude: עד %1$s הודעות בשעה</item>
+        <item quantity="other">Claude: עד %1$s הודעות בשעה</item>
+    </plurals>
+    <string name="sync_limit_less">פחות הודעות Claude בשעה</string>
+    <string name="sync_limit_more">יותר הודעות Claude בשעה</string>
 </resources>

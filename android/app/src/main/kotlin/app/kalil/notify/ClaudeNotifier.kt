@@ -170,7 +170,9 @@ class ClaudeNotifier
             val intent = Intent(context, MainActivity::class.java)
                 .setAction(ACTION_OPEN_FEED)
                 .putExtra(EXTRA_MESSAGE_ID, messageId)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
             return PendingIntent.getActivity(
                 context,
                 (messageId ?: "feed").hashCode(),

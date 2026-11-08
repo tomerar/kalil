@@ -7,7 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -30,12 +36,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
+import app.kalil.core.messages.DeliveryConfig
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
 import app.kalil.sync.GitHubRestore
 import app.kalil.sync.SyncService
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.work.SyncScheduler
@@ -55,6 +63,7 @@ data class ClaudeSyncUiState(
     val lastPull: Long? = null,
     val lastClaudeRun: Long? = null,
     val error: String? = null,
+    val hourlyLimit: Int = 6,
 )
 
 /** Settings › Claude sync (T050): data repo, token (encrypted), share photos, sync times. */
@@ -96,6 +105,8 @@ class ClaudeSyncViewModel
 
         fun syncNow() = scheduler.syncNow()
 
+        fun setHourlyLimit(limit: Int) = viewModelScope.launch { settings.setClaudeHourlyLimit(limit) }
+
         companion object {
             private const val STOP_TIMEOUT = 5_000L
         }
@@ -104,7 +115,14 @@ class ClaudeSyncViewModel
 @Composable
 fun ClaudeSyncSection(viewModel: ClaudeSyncViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ClaudeSyncContent(state, viewModel::save, viewModel::removeToken, viewModel::setSharePhotos, viewModel::syncNow)
+    ClaudeSyncContent(
+        state,
+        viewModel::save,
+        viewModel::removeToken,
+        viewModel::setSharePhotos,
+        viewModel::syncNow,
+        viewModel::setHourlyLimit,
+    )
 }
 
 @Composable
@@ -114,6 +132,7 @@ fun ClaudeSyncContent(
     onRemoveToken: () -> Unit,
     onSharePhotos: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
+    onHourlyLimit: (Int) -> Unit = {},
 ) {
     var repo by remember(state.repo) { mutableStateOf(state.repo) }
     var token by remember { mutableStateOf("") }
@@ -191,6 +210,22 @@ fun ClaudeSyncContent(
         SyncTime(R.string.sync_last_push, state.lastPush)
         SyncTime(R.string.sync_last_pull, state.lastPull)
         SyncTime(R.string.sync_last_claude, state.lastClaudeRun)
+        HourlyLimit(state.hourlyLimit, onHourlyLimit)
+    }
+}
+
+/** FR-083: Claude notifications per hour, 1–10 (the intensity setting scales it). */
+@Composable
+private fun HourlyLimit(limit: Int, onChange: (Int) -> Unit) {
+    val text = pluralStringResource(R.plurals.sync_hourly_limit, limit, formatNumber(limit))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        IconButton(onClick = { onChange(limit - 1) }, enabled = limit > 1) {
+            Icon(Icons.Rounded.Remove, stringResource(R.string.sync_limit_less))
+        }
+        IconButton(onClick = { onChange(limit + 1) }, enabled = limit < DeliveryConfig.MAX_LIMIT) {
+            Icon(Icons.Rounded.Add, stringResource(R.string.sync_limit_more))
+        }
     }
 }
 

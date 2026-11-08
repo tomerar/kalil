@@ -30,6 +30,24 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var syncScheduler: SyncScheduler
 
+    @Inject lateinit var claudeActions: app.kalil.claude.ClaudeActions
+
+    /** Bumped by a tap on a Claude notification (cold start or onNewIntent). */
+    private val openFeed = androidx.compose.runtime.mutableIntStateOf(0)
+
+    private fun handle(intent: android.content.Intent?) {
+        if (intent?.action != app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED) return
+        intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
+            lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
+        }
+        openFeed.intValue += 1
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
     /**
      * Android Auto Backup can restore the settings (onboarding done + folder URI) but never the
      * folder permission. Then the newer folder backup must still be offered: route to restore-first
@@ -45,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handle(intent)
         setContent {
             KalilTheme {
                 // Local DataStore read (no network) — decides restore-first onboarding vs Today.
@@ -55,7 +74,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 when (val done = onboardingDone) {
                     null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    else -> KalilApp(startInOnboarding = !done)
+                    else -> KalilApp(startInOnboarding = !done, openFeedRequest = openFeed.intValue)
                 }
             }
         }

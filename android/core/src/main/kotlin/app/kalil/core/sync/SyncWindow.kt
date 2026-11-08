@@ -29,4 +29,14 @@ object SyncWindow {
         if (next < FIRST_STATE) next = FIRST_STATE
         return next - minuteOfDay
     }
+
+    /** Claude's hourly run (07:00–23:00 at :00): minute of day of the next run; > 1440 = tomorrow. */
+    fun nextClaudeRunMinute(minuteOfDay: Int): Int {
+        val next = (minuteOfDay / HOUR + 1) * HOUR
+        return when {
+            next < DAY_START -> DAY_START
+            next > DAY_END -> DAY_START + DAY
+            else -> next
+        }
+    }
 }

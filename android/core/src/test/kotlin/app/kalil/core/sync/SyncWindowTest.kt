@@ -29,4 +29,13 @@ class SyncWindowTest {
         assertThat(SyncWindow.minutesUntilStatePush(at(1))).isEqualTo(5 * 60 + 50)
         assertThat(SyncWindow.minutesUntilStatePush(at(6, 49))).isEqualTo(1)
     }
+
+    @Test
+    fun `next Claude run - top of the next hour, 07 00 to 23 00`() {
+        assertThat(SyncWindow.nextClaudeRunMinute(at(14, 5))).isEqualTo(at(15))
+        assertThat(SyncWindow.nextClaudeRunMinute(at(14))).isEqualTo(at(15))
+        assertThat(SyncWindow.nextClaudeRunMinute(at(6, 30))).isEqualTo(at(7))
+        assertThat(SyncWindow.nextClaudeRunMinute(at(23))).isEqualTo(at(7) + 24 * 60) // tomorrow 07:00
+        assertThat(SyncWindow.nextClaudeRunMinute(at(22, 59))).isEqualTo(at(23))
+    }
 }

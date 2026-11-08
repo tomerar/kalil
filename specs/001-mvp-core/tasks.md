@@ -218,7 +218,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 - [x] T055 [US8] Notification scheduler for messages (exact alarms at deliverAt via policy;
   channels: Claude-normal, Claude-summary) + actions Accept/Dismiss —
   `android/app/src/main/kotlin/app/kalil/notify/ClaudeNotifier.kt`
-- [ ] T056 [US8] Claude Feed screen: cards (`diff`, `progress`, `table`, `checklist`),
+- [x] T056 [US8] Claude Feed screen: cards (`diff`, `progress`, `table`, `checklist`),
   quick replies, thumbs up/down, proposal Accept/Edit/Dismiss through `NutritionValidator`
   — `android/app/src/main/kotlin/app/kalil/ui/claude/`
 - [ ] T057 [US8] Create the data repo bootstrap doc + `README.md` template for
@@ -226,7 +226,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 - [ ] T058 [US8] Scheduled-task setup doc: exact prompt to paste in Claude for the hourly
   task (cron `0 7-23 * * *`, Asia/Bangkok) that loads `ops/claude-review-prompt.md` —
   `ops/claude-scheduled-task.md`
-- [ ] T059 [US8] Sample outbox fixtures for every message type + UI preview tests —
+- [x] T059 [US8] Sample outbox fixtures for every message type + UI preview tests —
   `android/app/src/test/resources/fixtures/outbox/`
 
 ✅ **Checkpoint v0.2.0** (same release procedure, no tag).

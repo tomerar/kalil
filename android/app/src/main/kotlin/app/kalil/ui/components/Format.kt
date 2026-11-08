@@ -4,6 +4,7 @@ import android.icu.text.NumberFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.withStyle
 import androidx.core.text.BidiFormatter
 
 /** Locale-aware integer formatting ("1,250"), isolated so it stays LTR inside RTL text (§11). */
@@ -32,3 +33,42 @@ fun ltr(text: String): String {
 fun androidx.compose.ui.text.TextStyle.byContent() = copy(
     textDirection = androidx.compose.ui.text.style.TextDirection.Content,
 )
+
+private const val BULLET = "- "
+
+private val MD_TOKEN = Regex("""\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|`(.+?)`|\[(.+?)]\((.+?)\)""")
+
+/**
+ * The light Markdown Claude uses in `bodyMd` (bold, italic, code, links, list dashes, headings)
+ * as styled text — never raw asterisks. Anything else stays plain.
+ */
+@Suppress("DestructuringDeclarationWithTooManyEntries") // one name per regex alternative reads best
+fun markdownLite(md: String): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+    val lines = md.trim().lines().map { line ->
+        line.trimStart().let { t ->
+            when {
+                t.startsWith("#") -> t.trimStart('#').trim()
+                t.startsWith("- ") || t.startsWith("* ") -> "• " + t.substring(BULLET.length)
+                else -> line
+            }
+        }
+    }
+    val text = lines.joinToString("\n")
+    var last = 0
+    for (m in MD_TOKEN.findAll(text)) {
+        append(text.substring(last, m.range.first))
+        val (bold1, bold2, italic1, italic2, code, link) = m.destructured
+        when {
+            bold1.isNotEmpty() || bold2.isNotEmpty() -> withStyle(
+                androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            ) { append(bold1.ifEmpty { bold2 }) }
+            italic1.isNotEmpty() || italic2.isNotEmpty() -> withStyle(
+                androidx.compose.ui.text.SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
+            ) { append(italic1.ifEmpty { italic2 }) }
+            code.isNotEmpty() -> append(code)
+            else -> append(link)
+        }
+        last = m.range.last + 1
+    }
+    append(text.substring(last))
+}

@@ -118,3 +118,8 @@ answers in spec.md › Clarifications and marks the item answered. -->
   Dismiss = outcome IGNORED (tells Claude the angle didn't land); open/reply/thumbs = ACTED.
   Exact alarms via USE_EXACT_ALARM (personal sideloaded app). Notification permission is asked
   once after onboarding. Quiet hours use the 22:30–07:00 default until US3's reminder settings.
+- T056 feed: messages show once due (future ones stay hidden until deliverAt); expired/superseded
+  ones never shown. Open corrections are pinned with Accept/Edit/Dismiss; Edit opens the values
+  (validated again on Accept). Each reaction triggers a sync so Claude sees it next run. Light
+  Markdown in `bodyMd` (bold/italic/links/lists) renders; anything else stays plain text.
+  Settings › Claude sync has "Claude: up to N messages per hour" (1–10, default 6).

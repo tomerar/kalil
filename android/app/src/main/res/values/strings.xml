@@ -308,4 +308,29 @@
         <item quantity="one">%d message from Claude</item>
         <item quantity="other">%d messages from Claude</item>
     </plurals>
+    <string name="feed_last_review">Last review: %1$s · next: %2$s</string>
+    <string name="feed_no_review_yet">No Claude review yet · next: %1$s</string>
+    <string name="feed_filter_all">All</string>
+    <string name="feed_filter_corrections">Corrections</string>
+    <string name="feed_filter_summaries">Summaries</string>
+    <string name="feed_filter_insights">Insights</string>
+    <string name="feed_reply">Reply</string>
+    <string name="feed_send">Send</string>
+    <string name="feed_reply_hint">Short reply</string>
+    <string name="feed_you_replied">You: %1$s</string>
+    <string name="feed_empty_title">No messages yet</string>
+    <string name="feed_empty_body">Claude reviews your day every hour, 07:00–23:00. Messages land here.</string>
+    <string name="feed_not_set_up">Set up Claude sync in Settings to get messages from Claude.</string>
+    <string name="feed_applied">Updated — the meal now includes the change</string>
+    <string name="feed_invalid">Those values look off — tap Edit to fix them</string>
+    <string name="feed_gone">That meal was deleted, so nothing changed</string>
+    <string name="feed_edit_title">Edit the change</string>
+    <string name="feed_today">Today</string>
+    <string name="feed_yesterday">Yesterday</string>
+    <plurals name="sync_hourly_limit">
+        <item quantity="one">Claude: up to %1$s message per hour</item>
+        <item quantity="other">Claude: up to %1$s messages per hour</item>
+    </plurals>
+    <string name="sync_limit_less">Fewer Claude messages per hour</string>
+    <string name="sync_limit_more">More Claude messages per hour</string>
 </resources>
