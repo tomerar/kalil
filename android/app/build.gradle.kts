@@ -178,7 +178,8 @@ android {
 val allowDebugSignedRelease = providers.gradleProperty("kalil.allowDebugSignedRelease").orNull == "true"
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     val missingKey = !hasReleaseKey
-    val allowed = allowDebugSignedRelease
+    // Beta (D-44) is app.kalil.beta, deliberately signed with the fixed alpha key — never app.kalil.
+    val allowed = allowDebugSignedRelease || channel == "beta"
     doFirst {
         if (missingKey && !allowed) {
             throw GradleException(
