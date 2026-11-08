@@ -87,7 +87,7 @@ class RepositoryTest {
     }
 
     @Test
-    fun `soft delete hides entry, undo restores it with only its own items`() = runTest {
+    fun `F04_M2 soft delete hides entry, undo restores it with only its own items`() = runTest {
         val (e, items) = newEntry()
         food.save(e, items)
         food.save(e, items.take(1)) // Chicken removed by an edit earlier

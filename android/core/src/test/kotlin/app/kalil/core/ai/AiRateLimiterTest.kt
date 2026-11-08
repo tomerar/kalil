@@ -7,7 +7,7 @@ class AiRateLimiterTest {
     private val minute = 60_000L
 
     @Test
-    fun `four per sliding minute, then the exact time the next is allowed`() {
+    fun `F05_E1 four per sliding minute, then the exact time the next is allowed`() {
         val l = AiRateLimiter(perMinute = 4, perDay = 60)
         repeat(4) { assertThat(l.tryAcquire(1_000L + it * 1_000, "d1")).isEqualTo(AiRateLimiter.Decision.Allowed) }
         val denied = l.tryAcquire(5_000L, "d1") as AiRateLimiter.Decision.Denied
@@ -17,7 +17,7 @@ class AiRateLimiterTest {
     }
 
     @Test
-    fun `sixty per logical day, reset on the next day`() {
+    fun `F05_E1 sixty per logical day, reset on the next day`() {
         val l = AiRateLimiter(perMinute = 100, perDay = 60)
         repeat(60) { assertThat(l.tryAcquire(it * minute, "d1")).isEqualTo(AiRateLimiter.Decision.Allowed) }
         val denied = l.tryAcquire(61 * minute, "d1") as AiRateLimiter.Decision.Denied

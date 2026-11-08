@@ -81,7 +81,7 @@ class GeminiProviderTest {
     }
 
     @Test
-    fun `quota and server errors are retryable, bad key is fatal, missing key never calls`() = runTest {
+    fun `F05_B2 F05_B6 quota and server errors are retryable, bad key is fatal, missing key never calls`() = runTest {
         val p = provider()
         server.enqueue(MockResponse.Builder().code(429).build())
         assertThat(p.analyzeFood(request)).isInstanceOf(AiResult.Retryable::class.java)

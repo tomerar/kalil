@@ -73,7 +73,7 @@ class ManualEntryViewModelTest {
     }
 
     @Test
-    fun `invalid numbers are flagged and nothing is saved`() = runTest {
+    fun `F04_B3 invalid numbers are flagged and nothing is saved`() = runTest {
         val v = vm()
         v.onItem(0, ItemForm(name = "Salad", kcal = "9000"))
         v.save()

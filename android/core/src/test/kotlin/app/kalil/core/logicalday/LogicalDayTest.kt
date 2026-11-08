@@ -21,7 +21,7 @@ class LogicalDayTest {
     }
 
     @Test
-    fun `exactly at day start belongs to the new day, one minute before to the old`() {
+    fun `F04_E1 exactly at day start belongs to the new day, one minute before to the old`() {
         assertThat(LogicalDay.of(millis(bangkok, 2026, 11, 8, 4, 0), bangkok)).isEqualTo(LocalDate.of(2026, 11, 8))
         assertThat(LogicalDay.of(millis(bangkok, 2026, 11, 8, 3, 59), bangkok)).isEqualTo(LocalDate.of(2026, 11, 7))
     }

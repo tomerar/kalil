@@ -22,13 +22,13 @@ class NutritionValidatorTest {
     }
 
     @Test
-    fun `notFood or empty list means no food detected`() {
+    fun `F05_B4 notFood or empty list means no food detected`() {
         assertThat(NutritionValidator.validate(listOf(item()), notFood = true)).isEqualTo(ValidationResult.NoFood)
         assertThat(NutritionValidator.validate(emptyList(), notFood = false)).isEqualTo(ValidationResult.NoFood)
     }
 
     @Test
-    fun `absurd kcal or grams are dropped with a reason`() {
+    fun `F05_B5 absurd kcal or grams are dropped with a reason`() {
         val r = NutritionValidator.validate(
             listOf(item(kcal = 9000.0, name = "salad"), item(grams = 2500.0, name = "rice"), item(name = "ok")),
             notFood = false,
