@@ -62,6 +62,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             LanguageSection()
             BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
             ReminderSettingsSection()
+            HealthSettingsSection()
             AiSettingsSection()
             ClaudeSyncSection()
         }

@@ -204,6 +204,8 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+    implementation(libs.vico.compose.m3)
+    implementation(libs.health.connect)
     implementation(libs.datastore.preferences)
     implementation(libs.documentfile)
     implementation(libs.kotlinx.serialization.json)

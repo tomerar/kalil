@@ -1,11 +1,15 @@
 # Build Log
 
-## Status: session 2 — v0.2.0 merged; Phase 6 (US3, v0.3.0) in progress — updated 2026-11-08
+## Status: session 2 — v0.3.0 merged; Phase 7 (US5, v0.4.0) at checkpoint — updated 2026-11-08
 
 ## Morning report
 - **Done tonight**: Phase 0 analysis; Phases 1–4 complete (T001–T047, T095–T099) = v0.1.0
   "log food fast & never lose data". 3 independent checkpoint reviews; every HIGH finding
   fixed with tests (see Timeline).
+- **v0.3.0 Water & reminders merged to main** — PR #3 (https://github.com/tomerar/kalil/pull/3),
+  merge commit `daf1d1f`; dev-build run #5 (green): https://github.com/tomerar/kalil/actions/runs/42442724603
+  (it contains v0.2.0 too — run #4 for v0.2.0 failed only because the runner couldn't download
+  Robolectric's jar; no code failure). Not tagged.
 - **v0.2.0 Claude companion merged to main** — PR #2 (https://github.com/tomerar/kalil/pull/2),
   merge commit `64da584`; dev-build run #4: https://github.com/tomerar/kalil/actions/runs/42439056873
   (debug APK artifact until the signing secrets exist). Not tagged. Independent review: 3 HIGH +
@@ -106,3 +110,11 @@
 - ✅ Checkpoint v0.2.0: gate green locally and in CI (7d0ac19). Merged to main (64da584). No tag.
 - 2026-11-08 Phase 6 (US3): T060–T064 done (reminder rules, water sheet, reminder alarms with
   direct actions, reminder settings).
+- 2026-11-08 v0.3.0 checkpoint review: no HIGH; 6 MEDIUM + most LOW fixed with tests (snooze
+  survives re-arms, DST-safe alarms, missed-reminder check, live widgets, labels, midnight window).
+- ✅ Checkpoint v0.3.0: gate green locally and in CI (49d9511). Merged to main (daf1d1f). No tag.
+- 2026-11-08 Architect pushed `specs/002-design-refresh/` draft to main (not to implement before
+  001 is complete + owner approval); merged into the builder branch (2fb07bf).
+- 2026-11-08 Phase 7 (US5) T067–T074 done: weight trend + adaptive weekly target in :core
+  (test-first), Progress screen (Vico), weekly target worker, Health Connect import, day complete.
+

@@ -100,6 +100,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **M1** [A] Goal reached → maintenance proposal → accepted → regain alert after 7 days > +1.5 kg.
 - **E1** [A] Clamp ±150/week; floor and pace cap re-applied; missing days interpolated.
 - **I1** [A] Weekly worker missed (phone off Sunday) → runs on next start, once.
+- **R1** [A] Merge-restore a backup with the same week → still one weekly target; Today uses it. *(added v0.4.0 QA)*
+- **B3** [A] No weigh-ins in the window → "not enough weigh-ins" (never blamed on logging). *(added v0.4.0 QA)*
 
 ## F09 Meal windows, snacking, fasting (US4 · FR-030–FR-035)
 - **G1** [A] Off-schedule log → check-in reason saved; Insights after 7 days.

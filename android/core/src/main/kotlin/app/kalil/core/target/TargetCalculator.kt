@@ -112,12 +112,16 @@ object TargetCalculator {
         )
     }
 
-    private fun deficit(input: TargetInput): Pair<Double, Limit> {
-        if (input.mode == Mode.MAINTENANCE || input.goalWeightKg >= input.weightKg || input.paceKgPerWeek == 0.0) {
+    private fun deficit(input: TargetInput): Pair<Double, Limit> =
+        plannedDeficit(input.mode, input.weightKg, input.goalWeightKg, input.paceKgPerWeek)
+
+    /** The safe daily deficit (also re-applied by the weekly adaptive update, plan.md §2). */
+    fun plannedDeficit(mode: Mode, weightKg: Double, goalWeightKg: Double, paceKgPerWeek: Double): Pair<Double, Limit> {
+        if (mode == Mode.MAINTENANCE || goalWeightKg >= weightKg || paceKgPerWeek == 0.0) {
             return 0.0 to Limit.NONE
         }
-        val pace = input.paceKgPerWeek * KCAL_PER_KG / DAYS_PER_WEEK
-        val onePercent = MAX_WEEKLY_LOSS_FRACTION * input.weightKg * KCAL_PER_KG / DAYS_PER_WEEK
+        val pace = paceKgPerWeek * KCAL_PER_KG / DAYS_PER_WEEK
+        val onePercent = MAX_WEEKLY_LOSS_FRACTION * weightKg * KCAL_PER_KG / DAYS_PER_WEEK
         val smallest = min(pace, min(onePercent, MAX_DEFICIT_KCAL))
         val limit = when (smallest) {
             pace -> Limit.PACE

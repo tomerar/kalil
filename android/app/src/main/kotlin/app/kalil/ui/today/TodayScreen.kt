@@ -9,12 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -24,19 +25,16 @@ import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WaterDrop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,13 +49,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.model.MealSlot
-import app.kalil.core.target.TargetCalculator
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.SlotState
 import app.kalil.food.UndoEvent
@@ -128,42 +124,21 @@ fun TodayRoute(
         onOpenEntry = onOpenEntry,
         onAddWater = viewModel::addWater,
         onOpenWater = { waterSheet = true },
+        onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
     )
     if (waterSheet) {
         WaterSheet(state, viewModel::addWater, viewModel::removeWater) { waterSheet = false }
     }
     if (weightDialog) {
-        WeightDialog(initial = state.weightKg, onDismiss = { weightDialog = false }) {
+        app.kalil.ui.components.WeightDialog(initial = state.weightKg, referenceKg = state.weightKg, onDismiss = {
+            weightDialog =
+                false
+        }) {
             viewModel.logWeight(it)
             weightDialog = false
         }
     }
-}
-
-@Composable
-private fun WeightDialog(initial: Double?, onDismiss: () -> Unit, onSave: (Double) -> Unit) {
-    var text by remember { mutableStateOf(initial?.toString().orEmpty()) }
-    val value = text.replace(',', '.').toDoubleOrNull()
-    val valid = value != null && value in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.weight_dialog_title)) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' || it == ',' }.take(WEIGHT_CHARS) },
-                suffix = { Text(stringResource(R.string.unit_kg)) },
-                singleLine = true,
-                isError = text.isNotEmpty() && !valid,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { value?.let(onSave) }, enabled = valid) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
 }
 
 /** Today (ux-flows §2): items 1–4 fit the first viewport on a 6.7" phone. */
@@ -175,6 +150,7 @@ fun TodayScreen(
     onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
     onOpenWater: () -> Unit = {},
+    onDayComplete: (Boolean) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
@@ -190,6 +166,7 @@ fun TodayScreen(
                 item { NextAction(state.nextAction, onCapture) }
                 item { Tiles(state, onAddWater, onOpenWater, onCapture) }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
+                item { DayFooter(state.dayComplete, onDayComplete) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
             CaptureFab(
@@ -416,8 +393,37 @@ private fun formatDay(day: String): String {
 private fun formatKg(kg: Double): String =
     NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 1 }.format(kg)
 
+/** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
+@Composable
+private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
+    androidx.compose.foundation.layout.Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.heightIn(min = 48.dp)
+                .toggleable(
+                    value = complete,
+                    role = androidx.compose.ui.semantics.Role.Switch,
+                    onValueChange = onChange,
+                ),
+        ) {
+            Text(
+                stringResource(R.string.day_complete),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            androidx.compose.material3.Switch(checked = complete, onCheckedChange = null)
+        }
+        Text(
+            stringResource(R.string.day_complete_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 private const val WATER_STEP_ML = 250
-private const val WEIGHT_CHARS = 6
 private const val MINUTES_PER_HOUR = 60
 
 @KalilPreviews

@@ -58,7 +58,7 @@ class WidgetData
             val weight = db.weightEntryDao().all().filter {
                 it.deletedAt == null && it.logicalDay <= day
             }.maxByOrNull { it.logicalDay }?.kg
-            val target = CurrentTarget.kcal(profile, weight, day)
+            val target = CurrentTarget.kcal(profile, weight, day, db.targetHistoryDao().all())
             val eaten = food.observeDay(day).first().filter { it.counts }.sumOf { it.kcal }.roundToInt()
             return WidgetSnapshot(
                 kcalLeft = (target - eaten).coerceAtLeast(0),
@@ -84,7 +84,7 @@ class WidgetData
         }
 
         private companion object {
-            val TABLES = arrayOf("food_entry", "food_item", "water_entry", "weight_entry", "profile")
+            val TABLES = arrayOf("food_entry", "food_item", "water_entry", "weight_entry", "profile", "target_history")
             const val DEBOUNCE_MILLIS = 1_000L
         }
     }

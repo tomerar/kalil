@@ -1,14 +1,362 @@
 package app.kalil.ui.progress
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.core.target.Mode
 import app.kalil.ui.components.EmptyState
+import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.WeightDialog
+import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.ltr
+import app.kalil.ui.theme.CardShape
+import app.kalil.ui.theme.KalilTheme
+import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.Zoom
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
+import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
-fun ProgressScreen() {
-    EmptyState(
-        title = stringResource(R.string.nav_progress),
-        body = stringResource(R.string.coming_soon),
+fun ProgressRoute(viewModel: ProgressViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var weighing by remember { mutableStateOf(false) }
+    ProgressScreen(state, onLogWeight = { weighing = true }, onMaintenance = viewModel::switchToMaintenance)
+    if (weighing) {
+        WeightDialog(initial = null, referenceKg = state.latestTrendKg, onDismiss = { weighing = false }) {
+            viewModel.logWeight(it)
+            weighing = false
+        }
+    }
+}
+
+/** Progress (ux-flows Progress tab, US5): chart first, then numbers, then weekly targets with reasons. */
+@Composable
+fun ProgressScreen(state: ProgressUiState, onLogWeight: () -> Unit, onMaintenance: () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Text(
+                    stringResource(R.string.nav_progress),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            if (!state.loading && state.trend.isEmpty()) {
+                item {
+                    EmptyState(
+                        title = stringResource(R.string.progress_empty_title),
+                        body = stringResource(R.string.progress_empty_body),
+                    )
+                }
+            } else if (state.trend.isNotEmpty()) {
+                item { WeightChart(state) }
+                item { Summary(state) }
+            }
+            item {
+                Button(onClick = onLogWeight, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.progress_log_weight))
+                }
+            }
+            if (state.unconfirmedDays.isNotEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.progress_unconfirmed, state.unconfirmedDays.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (state.proposeMaintenance) item { MaintenanceCard(onMaintenance) }
+            if (state.regainAlert) {
+                item {
+                    Surface(
+                        shape = CardShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.weekly_regain),
+                            modifier = Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+            if (state.targets.isNotEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.progress_targets),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                    )
+                }
+                items(state.targets, key = { it.id }) { TargetCard(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeightChart(state: ProgressUiState) {
+    val trendColor = KalilTheme.data.weightTrend
+    val pointColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val model = remember(state.trend, state.weighIns) {
+        CartesianChartModel(
+            LineCartesianLayerModel.build {
+                series(state.trend.indices.toList(), state.trend)
+                if (state.weighIns.isNotEmpty()) {
+                    series(
+                        state.weighIns.map {
+                            it.first
+                        },
+                        state.weighIns.map { it.second },
+                    )
+                }
+            },
+        )
+    }
+    val trendLine = LineCartesianLayer.rememberLine(
+        fill = remember(trendColor) {
+            LineCartesianLayer.LineFill.single(Fill(trendColor))
+        },
+    )
+    // Weigh-ins: dots only (transparent line), so daily noise never looks like the trend.
+    val dots = LineCartesianLayer.rememberLine(
+        fill = remember { LineCartesianLayer.LineFill.single(Fill(Color.Transparent)) },
+        pointProvider = LineCartesianLayer.PointProvider.single(
+            LineCartesianLayer.Point(rememberShapeComponent(fill = Fill(pointColor), shape = CircleShape), size = 6.dp),
+        ),
+    )
+    val lines = if (state.weighIns.isEmpty()) listOf(trendLine) else listOf(trendLine, dots)
+    // A weight chart from 0 kg hides every change: fit the y-axis to the data (± 1 kg).
+    val all = state.trend + state.weighIns.map { it.second }
+    val range = remember(all) {
+        CartesianLayerRangeProvider.fixed(
+            minY = kotlin.math.floor(all.min() - 1),
+            maxY = kotlin.math.ceil(all.max() + 1),
+        )
+    }
+    val weekly = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { DAYS_PER_LABEL }) }
+    val locale = LocalConfiguration.current.locales[0]
+    val first = state.firstDay
+    val dates = remember(first, locale) {
+        val f = DateTimeFormatter.ofPattern("d/M", locale)
+        CartesianValueFormatter { _, x, _ -> first?.plusDays(x.toLong())?.format(f) ?: "" }
+    }
+    val description = stringResource(
+        R.string.progress_chart_cd,
+        state.latestTrendKg?.let { kg(it) } ?: "—",
+        state.change7Kg?.let { signedKg(it) } ?: "—",
+    )
+    CartesianChartHost(
+        chart = rememberCartesianChart(
+            rememberLineCartesianLayer(LineCartesianLayer.LineProvider.series(lines), rangeProvider = range),
+            startAxis = VerticalAxis.rememberStart(),
+            bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = dates, itemPlacer = weekly),
+        ),
+        model = model,
+        // The whole period at a glance: no scrolling, no zoom.
+        scrollState = rememberVicoScrollState(scrollEnabled = false),
+        zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp).semantics { contentDescription = description },
+    )
+}
+
+@Composable
+private fun Summary(state: ProgressUiState) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Stat(stringResource(R.string.progress_trend), state.latestTrendKg?.let { kg(it) } ?: "—", Modifier.weight(1f))
+        Stat(
+            stringResource(R.string.progress_change_7),
+            state.change7Kg?.let {
+                signedKg(it)
+            } ?: "—",
+            Modifier.weight(1f),
+        )
+        Stat(
+            stringResource(R.string.progress_change_30),
+            state.change30Kg?.let {
+                signedKg(it)
+            } ?: "—",
+            Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun Stat(label: String, value: String, modifier: Modifier) {
+    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
+        Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun MaintenanceCard(onMaintenance: () -> Unit) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.progress_maintenance_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.progress_maintenance_body), style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = onMaintenance, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.progress_maintenance_switch))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TargetCard(row: TargetRow) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            Modifier.padding(16.dp).semantics(mergeDescendants = true) {
+            },
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row {
+                Text(
+                    weekLabel(row.weekStart),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.progress_target_kcal, formatNumber(row.targetKcal)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Text(
+                reasonText(row),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** target_history.reason → one supportive line in the owner's language. Unknown codes show as written. */
+@Composable
+private fun reasonText(row: TargetRow): String {
+    val v = row.values
+    return when (row.code) {
+        "UPDATED" -> stringResource(
+            R.string.reason_updated,
+            formatNumber(burn(v)),
+            signedKg(
+                v["trend"]?.toDoubleOrNull() ?: 0.0,
+            ),
+        )
+        "CLAMPED" -> stringResource(R.string.reason_clamped, formatNumber(burn(v)))
+        "PACE" -> stringResource(R.string.reason_pace, formatNumber(burn(v)))
+        "MAINTENANCE" -> stringResource(R.string.reason_maintenance, formatNumber(burn(v)))
+        "NO_WEIGH_INS" -> stringResource(R.string.reason_no_weigh_ins)
+        "FLOOR" -> stringResource(R.string.reason_floor)
+        "NOT_ENOUGH_DATA" -> stringResource(
+            R.string.reason_not_enough,
+            v["complete"]?.toIntOrNull() ?: 0,
+            v["required"]?.toIntOrNull() ?: 0,
+        )
+        else -> row.code
+    }
+}
+
+/** The smoothed estimate the target is based on (older rows only stored the raw observation). */
+private fun burn(v: Map<String, String>) = (v["estimate"] ?: v["observed"])?.toIntOrNull() ?: 0
+
+@Composable
+private fun weekLabel(weekStart: String): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val day = runCatching { LocalDate.parse(weekStart) }.getOrNull() ?: return weekStart
+    return stringResource(
+        R.string.progress_week_of,
+        day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
+    )
+}
+
+@Composable
+private fun kg(value: Double) = ltr(
+    String.format(LocalConfiguration.current.locales[0], "%.1f", value) + " " + stringResource(R.string.unit_kg),
+)
+
+@Composable
+private fun signedKg(value: Double) = ltr(
+    String.format(LocalConfiguration.current.locales[0], "%+.1f", value) + " " + stringResource(R.string.unit_kg),
+)
+
+private const val DAYS_PER_LABEL = 7
+
+@KalilPreviews
+@Composable
+private fun ProgressPreview() = KalilTheme { ProgressScreen(ProgressSamples.sample, {}, {}) }
+
+/** Fixed data for previews and screenshot tests. */
+object ProgressSamples {
+    private val trend = (0 until 28).map { 93.0 - it * 0.06 }
+    val sample = ProgressUiState(
+        loading = false,
+        weighIns = (0 until 28 step 2).map { it to trend[it] + if (it % 4 == 0) 0.4 else -0.3 },
+        trend = trend,
+        firstDay = LocalDate.of(2026, 10, 11),
+        latestTrendKg = trend.last(),
+        change7Kg = -0.42,
+        change30Kg = null,
+        goalKg = 80.0,
+        targets = listOf(
+            TargetRow("a", "2026-11-01", 1890, "UPDATED", mapOf("estimate" to "2410", "trend" to "-0.84")),
+            TargetRow("b", "2026-10-25", 1990, "NOT_ENOUGH_DATA", mapOf("complete" to "8", "required" to "10")),
+        ),
+        mode = Mode.LOSS,
     )
 }

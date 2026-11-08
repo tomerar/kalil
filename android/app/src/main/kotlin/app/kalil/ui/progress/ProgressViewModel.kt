@@ -1,0 +1,118 @@
+package app.kalil.ui.progress
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kalil.core.target.Mode
+import app.kalil.core.trend.WeightPoint
+import app.kalil.core.trend.WeightTrend
+import app.kalil.data.dao.TargetHistoryDao
+import app.kalil.data.entity.TargetHistoryEntity
+import app.kalil.data.entity.WeightEntryEntity
+import app.kalil.data.repo.ProfileRepository
+import app.kalil.data.repo.WeightRepository
+import app.kalil.target.Reason
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+/** One week's target with its reason (code + numbers, rendered in the owner's language). */
+@Immutable
+data class TargetRow(
+    val id: String,
+    val weekStart: String,
+    val targetKcal: Int,
+    val code: String,
+    val values: Map<String, String>,
+)
+
+@Immutable
+data class ProgressUiState(
+    val loading: Boolean = true,
+    /** x = day index from [firstDay]; logged weights only (outliers excluded). */
+    val weighIns: List<Pair<Int, Double>> = emptyList(),
+    /** Trend per day from [firstDay]. */
+    val trend: List<Double> = emptyList(),
+    val firstDay: LocalDate? = null,
+    val latestTrendKg: Double? = null,
+    val change7Kg: Double? = null,
+    val change30Kg: Double? = null,
+    val goalKg: Double? = null,
+    /** An imported weigh-in far off the trend is waiting for the owner (re-enter it to confirm). */
+    val unconfirmedDays: List<LocalDate> = emptyList(),
+    val targets: List<TargetRow> = emptyList(),
+    val proposeMaintenance: Boolean = false,
+    /** Maintenance: the trend has been > 1.5 kg above goal for a week (shown, not only notified). */
+    val regainAlert: Boolean = false,
+    val mode: Mode = Mode.LOSS,
+)
+
+/** Progress (T071, US5 #2–#5): weigh-ins + trend, 7/30-day change, weekly targets with reasons. */
+@HiltViewModel
+class ProgressViewModel
+    @Inject
+    constructor(
+        private val weights: WeightRepository,
+        private val profiles: ProfileRepository,
+        targetHistory: TargetHistoryDao,
+        private val weekly: app.kalil.target.WeeklyTarget,
+    ) : ViewModel() {
+        val state: StateFlow<ProgressUiState> =
+            combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll()) { w, p, h ->
+                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ProgressUiState())
+
+        fun logWeight(kg: Double) = viewModelScope.launch { runCatching { weights.logToday(kg) } }
+
+        /** US5 #5: the owner accepts maintenance — target = estimated expenditure from now on. */
+        fun switchToMaintenance() = viewModelScope.launch {
+            profiles.get()?.let { profiles.save(it.copy(mode = Mode.MAINTENANCE)) }
+            weekly.startMaintenance() // target = estimated expenditure from today (review M3)
+        }
+
+        companion object {
+            private const val STOP_TIMEOUT = 5_000L
+            private const val WEEK = 7
+            private const val MONTH = 30
+
+            fun build(
+                rows: List<WeightEntryEntity>,
+                goalKg: Double?,
+                mode: Mode,
+                history: List<TargetHistoryEntity>,
+            ): ProgressUiState {
+                val live = rows.filter { it.deletedAt == null }
+                val points = live.map { WeightPoint(LocalDate.parse(it.logicalDay), it.kg) }
+                val confirmed = app.kalil.domain.ConfirmedWeights.days(live)
+                val trend = WeightTrend.compute(points, confirmed)
+                val first = trend.firstOrNull()?.day
+                val targets = history.filter { it.deletedAt == null }.sortedByDescending { it.weekStart }.map {
+                    val (code, values) = Reason.parse(it.reason)
+                    TargetRow(it.id, it.weekStart, it.targetKcal, code, values)
+                }
+                return ProgressUiState(
+                    loading = false,
+                    weighIns = trend.filter { !it.interpolated && !it.outlier }
+                        .map { (it.day.toEpochDay() - first!!.toEpochDay()).toInt() to it.weightKg },
+                    trend = trend.map { it.trendKg },
+                    firstDay = first,
+                    latestTrendKg = trend.lastOrNull()?.trendKg,
+                    change7Kg = WeightTrend.change(trend, WEEK),
+                    change30Kg = WeightTrend.change(trend, MONTH),
+                    goalKg = goalKg,
+                    unconfirmedDays = trend.filter { it.outlier }.map { it.day },
+                    targets = targets,
+                    proposeMaintenance =
+                        mode == Mode.LOSS && targets.firstOrNull()?.values?.containsKey("maintenance") == true,
+                    regainAlert =
+                        mode == Mode.MAINTENANCE && targets.firstOrNull()?.values?.containsKey("regain") == true,
+                    mode = mode,
+                )
+            }
+        }
+    }

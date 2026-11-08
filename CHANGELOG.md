@@ -5,6 +5,22 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-11-08 (in testing)
+Weight trend & adaptive target (US5).
+### Added
+- Weight trend in `:core` (test-first): missing days interpolated, EWMA α = 0.1, a weigh-in more
+  than 2 kg off the trend needs confirming (T067–T068).
+- Weekly adaptive target in `:core` (test-first): 21-day window, complete-day rule, ≥ 10 of 14
+  days, 0.7/0.3 smoothing, ±150 kcal per week, floor and pace cap re-applied, maintenance proposal
+  and regain alert (T069–T070).
+- Progress: chart of weigh-ins + trend, 7/30-day change, weekly targets with their reason, switch
+  to maintenance; weigh-in dialog warns about unusual values (T071).
+- Sunday update of the target with one short notification; Today, widgets and the Claude export
+  use it (T072).
+- Optional Health Connect weight import — a weight you type always wins (T073).
+- "Mark day complete" on Today (T074).
+- עברית: מגמת משקל חכמה ויעד קלוריות שמתעדכן כל שבוע לפי מה שבאמת קורה.
+
 ## [0.3.0] — 2026-11-08 (in testing)
 Water & basic-habit reminders (US3).
 ### Added

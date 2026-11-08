@@ -83,6 +83,9 @@ Android project lives in `android/`.
 - 2026-11-08: Added QA system (qa-strategy, qa-flows F01–F13, tasks-qa Phase 12 T102–T115,
   skill kalil-qa), risk register R01–R19, roadmap, decisions D-24…D-29. 001 = done only
   when Phase 12 stable gate is green.
+- 2026-11-08: Builder merged v0.2.0 (Claude companion, 64da584) and v0.3.0 (water & reminders,
+  daf1d1f) to main — not tagged; v0.4.0 (weight trend & adaptive target) checkpoint passed.
+  Progress and owner actions: `ops/build-log.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

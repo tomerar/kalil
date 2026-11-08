@@ -139,14 +139,15 @@ class DataRepoExporter
             val s = settings.current()
             val now = clock.stamp()
             val weights = db.weightEntryDao().all().filter { it.deletedAt == null }
-            val target = CurrentTarget.kcal(profile, weights.maxByOrNull { it.logicalDay }?.kg, now.logicalDay)
+            val history = db.targetHistoryDao().all()
+            val target = CurrentTarget.kcal(profile, weights.maxByOrNull { it.logicalDay }?.kg, now.logicalDay, history)
             val messages = db.claudeMessageDao().all()
             val files = mutableListOf(file("profile.json", profileFile(profile, target), ProfileFile.serializer()))
             val days =
                 changedDays(sinceMillis) + now.logicalDay + LocalDate.parse(now.logicalDay).minusDays(1).toString()
             for (day in days.toSortedSet()) {
                 val entries = food.observeDay(day).first()
-                val dayTarget = CurrentTarget.kcal(profile, weightOn(weights, day), day)
+                val dayTarget = CurrentTarget.kcal(profile, weightOn(weights, day), day, history)
                 val dayFile = dayFile(day, entries, profile.waterGoalMl, dayTarget, messages)
                 files += file("days/${monthDir(day)}/$day.json", dayFile, DayFile.serializer())
                 if (s.sharePhotosWithClaude) files += photoFiles(entries, sinceMillis)

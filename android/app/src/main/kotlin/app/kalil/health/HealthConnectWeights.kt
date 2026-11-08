@@ -1,0 +1,79 @@
+package app.kalil.health
+
+import android.content.Context
+import android.util.Log
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import app.kalil.core.model.MeasureSource
+import app.kalil.core.target.TargetCalculator
+import app.kalil.data.KalilDatabase
+import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.WeightRepository
+import app.kalil.data.settings.SettingsStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Optional weight import from Health Connect (T073, FR-040): a smart scale's weigh-ins become
+ * Kalil weigh-ins. A weight the owner typed for a day always wins; imported values far off the
+ * trend wait for confirmation (Progress). Never required — everything works without it.
+ */
+@Singleton
+class HealthConnectWeights
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+        private val db: KalilDatabase,
+        private val weights: WeightRepository,
+        private val settings: SettingsStore,
+        private val clock: DayClock,
+    ) {
+        val permissions = setOf(HealthPermission.getReadPermission(WeightRecord::class))
+
+        fun available(): Boolean = HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
+
+        private fun client() = HealthConnectClient.getOrCreate(context)
+
+        suspend fun granted(): Boolean = available() &&
+            client().permissionController.getGrantedPermissions().containsAll(permissions)
+
+        /** Imports the last [days] days when the owner turned it on. Returns how many days changed. */
+        suspend fun importIfEnabled(days: Long = DAYS): Int {
+            if (!settings.current().healthConnectWeight || !granted()) return 0
+            return runCatching {
+                val now = Instant.ofEpochMilli(clock.nowMillis())
+                val records = client().readRecords(
+                    ReadRecordsRequest(WeightRecord::class, TimeRangeFilter.after(now.minus(days, ChronoUnit.DAYS))),
+                ).records
+                // The last weigh-in of each logical day (same day rule as manual entries).
+                val byDay = records.map { clock.stamp(it.time.toEpochMilli()).logicalDay to it }
+                    .groupBy({ it.first }, { it.second }).mapValues { (_, rs) -> rs.maxBy { it.time } }
+                val deleted = db.weightEntryDao().all().filter { it.deletedAt != null }
+                    .groupBy { it.logicalDay }.mapValues { (_, rows) -> rows.maxOf { it.deletedAt!! } }
+                byDay.count { (day, r) ->
+                    val kg = r.weight.inKilograms
+                    val existing = db.weightEntryDao().forDay(day)?.takeIf { it.deletedAt == null }
+                    // A weigh-in the owner deleted after the scale wrote it stays deleted (review M2).
+                    val deletedLater = deleted[day]?.let { it >= r.time.toEpochMilli() } == true
+                    // In range, never over a weight the owner typed, and only when it actually differs.
+                    val take = kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG &&
+                        !deletedLater &&
+                        existing?.source != MeasureSource.MANUAL &&
+                        existing?.kg != kg
+                    if (take) weights.logForDay(day, kg, MeasureSource.HEALTH_CONNECT)
+                    take
+                }
+            }.onFailure { Log.w(TAG, "Health Connect import failed", it) }.getOrDefault(0)
+        }
+
+        companion object {
+            private const val TAG = "KalilHealth"
+            private const val DAYS = 30L
+        }
+    }

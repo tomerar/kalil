@@ -12,6 +12,7 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
+@Suppress("TooManyFunctions") // one provider per DAO
 object DatabaseModule {
     @Provides
     @Singleton
@@ -34,6 +35,8 @@ object DatabaseModule {
     @Provides fun dayStatusDao(db: KalilDatabase) = db.dayStatusDao()
 
     @Provides fun mealWindowDao(db: KalilDatabase) = db.mealWindowDao()
+
+    @Provides fun targetHistoryDao(db: KalilDatabase) = db.targetHistoryDao()
 
     @Provides fun claudeMessageDao(db: KalilDatabase) = db.claudeMessageDao()
 }

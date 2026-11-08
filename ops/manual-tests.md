@@ -28,6 +28,24 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
 
+### v0.4.0 — Weight trend & adaptive target (~10 min + a week of use)
+Install the newest `dev-*` APK over v0.3.0.
+1. Progress tab → empty state → **Log weight** → 92.4 → the chart shows a dot and the trend.
+2. Log a weight 3 kg away from the trend → the dialog says it's unusual → **Save anyway** → it
+   counts. (Cancel instead → nothing saved.)
+3. After a few days: the chart shows dots (daily) and a smooth line (trend); "7 days" shows the
+   trend change.
+4. Today › bottom → **Mark day complete** on → stays on after reopening the app.
+5. Sunday morning: a "Your target this week" notification. Progress › Weekly targets shows the
+   week, the target and a one-line reason. With fewer than 10 complete days in 14 the target is
+   unchanged and the reason says how many days were complete.
+6. Today's "left" number uses the new weekly target.
+7. Optional: Settings › Health Connect › Import weight → allow → a smart-scale weigh-in appears;
+   a weight you typed for a day is never replaced.
+8. When the trend reaches your goal: Progress shows "You're at your goal 🎉" → **Switch to
+   maintenance**.
+9. עברית: Progress reads RTL; numbers like "−0.4 ק״ג" stay readable.
+
 ### v0.3.0 — Water & reminders (~15 min, spread over a day)
 Install the newest `dev-*` APK over v0.2.0.
 1. Settings › Reminders: water on, every 90 min from 08:00 until 21:00; meals on; weigh-in at
