@@ -11,7 +11,11 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
   (on the way to "92") as a real weight; 1% of 9 kg is below the minimum pace, which made an
   empty range and crashed the app. Partial values are now ignored and the pace range can never
   be empty. Regression test types every keystroke.
-- עברית: תוקנה קריסה בהזנת המשקל בהגדרה הראשונית.
+### Added
+- **Crash reports you can share.** If Kalil ever crashes, the next start saves a report
+  (versions, device, stack trace, recent app log) to `Download/Kalil/` and to `logs/` in your
+  backup folder. Send the file to the architect — no computer or developer options needed.
+- עברית: תוקנה קריסה בהזנת המשקל בהגדרה הראשונית; דוח קריסה נשמר ב-Download/Kalil ובתיקיית הגיבוי.
 
 ## [1.0.0] — 2026-11-08 (in testing) — Kalil 1.0
 Design refresh, part 4: life modes, the Weekly Story and earned celebrations (002 Phase 16). Kalil 1.0 =

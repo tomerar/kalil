@@ -49,8 +49,19 @@ class KalilApplication :
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
+    @Inject lateinit var backupFolders: app.kalil.backup.BackupFolderFactory
+
     override fun onCreate() {
         super.onCreate()
+        // Hotfix 1.0.1: crash reports → Download/Kalil and <backup folder>/logs on the next start.
+        app.kalil.diagnostics.CrashLog.install(this)
+        appScope.launch {
+            runCatching {
+                val uri = settings.current().backupFolderUri
+                val folder = uri?.let { runCatching { backupFolders.open(it) }.getOrNull() }
+                app.kalil.diagnostics.CrashLog.exportPending(this@KalilApplication, folder)
+            }
+        }
         backupScheduler.start(appScope)
         appScope.launch { runCatching { backupService.checkIntegrity() } } // R05
         syncScheduler.start(appScope)

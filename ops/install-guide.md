@@ -32,6 +32,11 @@ In the source app: Settings › Backup › Back up now. In the target app: Setti
 choose **the same folder** → Restore → pick the newest file. The app keeps a safety copy
 before restoring.
 
+## If Kalil crashes
+Open Kalil again once. A report appears in `Download/Kalil/kalil-crash-<time>.txt` (Files app)
+and in `logs/` inside your backup folder. Attach that file in the chat with the architect.
+Beta builds are minified; the release's `*-mapping.txt` decodes the report.
+
 ## Later (optional)
 - Claude companion (hourly review): needs the private `kalil-data` repo + a fine-grained token
   + the scheduled task — set up together with the architect.
