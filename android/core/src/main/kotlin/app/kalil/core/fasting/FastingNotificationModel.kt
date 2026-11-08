@@ -22,7 +22,12 @@ object FastingNotificationModel {
     private const val MAX_INTERVAL = 15 * MINUTE
 
     /** null = no ongoing notification (no plan, or a cut-off day with the kitchen still open). */
-    fun content(state: FastState, now: Long): Content? = when (state) {
+    fun content(state: FastState, nowMillis: Long): Content? {
+        val now = nowMillis - Math.floorMod(nowMillis, MINUTE) // whole minutes: the countdown ends on the minute
+        return contentAt(state, now)
+    }
+
+    private fun contentAt(state: FastState, now: Long): Content? = when (state) {
         is FastState.Fasting -> {
             val planned = state.fastedMin + state.opensInMin
             Content(
@@ -37,5 +42,19 @@ object FastingNotificationModel {
         is FastState.Open, FastState.Off -> null
     }
 
-    fun nextUpdateAt(content: Content, now: Long): Long = minOf(content.endsAt, now + MAX_INTERVAL)
+    /** Only a fast has a progress bar to move: other phases wake only at their edge (no needless wake-ups). */
+    fun nextUpdateAt(content: Content, now: Long): Long =
+        if (content.phase == Phase.FASTING) minOf(content.endsAt, now + MAX_INTERVAL) else content.endsAt
+
+    /** When the state changes next even without a notification (a cut-off kitchen closes), or null. */
+    fun nextEdgeAt(state: FastState, nowMillis: Long): Long? {
+        val now = nowMillis - Math.floorMod(nowMillis, MINUTE)
+        return when (state) {
+            is FastState.Fasting -> now + state.opensInMin * MINUTE
+            is FastState.KitchenClosed -> now + state.opensInMin * MINUTE
+            is FastState.Eating -> now + state.closesInMin * MINUTE
+            is FastState.Open -> now + state.closesInMin * MINUTE
+            FastState.Off -> null
+        }
+    }
 }

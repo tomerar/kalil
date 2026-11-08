@@ -31,6 +31,9 @@ class F19FastingLiveTest : FlowTest() {
 
     private fun posted(): Notification? = shadowOf(nm).allNotifications.singleOrNull()
 
+    private fun refreshAlarms() = shadowOf(ctx.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        .filter { it.operation?.let { op -> shadowOf(op).savedIntent.action } == FastingOngoing.ACTION_REFRESH }
+
     private suspend fun fastingUntil14() {
         BackupSeed.seed(t.db)
         // 13:00 now; eating window 14:00–22:00 → fasting, the window opens in 60 min.
@@ -57,9 +60,7 @@ class F19FastingLiveTest : FlowTest() {
     fun `F19_E1 refresh at most every 15 min - and exactly at the window edge`() = runTest {
         fastingUntil14()
         ongoing.update()
-        val alarm = shadowOf(ctx.getSystemService(AlarmManager::class.java)).scheduledAlarms
-            .filter { it.operation?.let { op -> shadowOf(op).savedIntent.action } == FastingOngoing.ACTION_REFRESH }
-        assertThat(alarm.single().triggerAtTime).isEqualTo(t.clock.millis() + 15 * 60_000L)
+        assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 15 * 60_000L)
     }
 
     @Test
@@ -67,9 +68,19 @@ class F19FastingLiveTest : FlowTest() {
         fastingUntil14()
         ongoing.update()
         plans.breakFastNow()
-        plans.savePlan(FastingPlan(FastingMode.OFF))
+        ongoing.update() // the plan still says "fasting" until 14:00 — the ended fast wins (review HIGH 1)
+        assertThat(posted()).isNull()
+        assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 60 * 60_000L)
+    }
+
+    @Test
+    fun `F19_E3 cut-off with the kitchen still open - no notification, but a wake-up when it closes`() = runTest {
+        BackupSeed.seed(t.db)
+        // 13:00 now; kitchen closes at 20:00 → nothing yet, a refresh exactly at 20:00 (review HIGH 2).
+        plans.savePlan(FastingPlan(FastingMode.CUTOFF, cutoffMin = 20 * 60))
         ongoing.update()
         assertThat(posted()).isNull()
+        assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 7 * 60 * 60_000L)
     }
 
     @Test
@@ -81,7 +92,7 @@ class F19FastingLiveTest : FlowTest() {
     }
 
     @Test
-    fun `F19_G2 Android 16 with promotion allowed - the same content as a promoted Live Update with progress`() = runTest {
+    fun `F19_G2 Android 16 with promotion allowed - the same content, promoted, with progress`() = runTest {
         fastingUntil14()
         ongoing.promotionAllowed = { true }
         ongoing.update()

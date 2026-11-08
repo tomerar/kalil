@@ -117,7 +117,14 @@ fun TodayRoute(
     var workoutDialog by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     var weightDialog by remember { mutableStateOf(false) }
-    LaunchedEffect(weightRequest) { if (weightRequest > 0) weightDialog = true }
+    // Each widget tap opens the dialog once: coming back to Today never reopens it (review).
+    var handledWeight by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(weightRequest) {
+        if (weightRequest > handledWeight) {
+            handledWeight = weightRequest
+            weightDialog = true
+        }
+    }
     val logged = stringResource(R.string.snack_logged)
     val deleted = stringResource(R.string.snack_deleted)
     val undoLabel = stringResource(R.string.action_undo)

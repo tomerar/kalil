@@ -58,4 +58,5 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **M1** [A+D] End fast from notification → Today, fast history and Claude export updated.
 - **E1** [A] Update cadence ≤ every 15 min + phase edges (no battery drain).
 - **E2** [A+D] Widgets in each theme; checklist toggles update Today.
+- **E3** [A] Cut-off day, kitchen still open → no notification, but a wake-up exactly when it closes (added by the builder, Phase 15 review).
 - **I1** [D] Reboot during fast → notification restored with correct remaining time.

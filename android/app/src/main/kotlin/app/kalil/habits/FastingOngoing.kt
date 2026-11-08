@@ -40,7 +40,8 @@ class FastingOngoing
     ) {
         /** Tests replace the system's promotion check (Robolectric can't grant it). */
         internal var promotionAllowed: () -> Boolean = {
-            runCatching { nm.canPostPromotedNotifications() }.getOrDefault(false)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+                runCatching { nm.canPostPromotedNotifications() }.getOrDefault(false)
         }
 
         private val nm get() = context.getSystemService(NotificationManager::class.java)
@@ -61,19 +62,28 @@ class FastingOngoing
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
         suspend fun update() {
             alarms.cancel(refreshIntent())
+            habits.syncFastLog()
             val stamp = clock.stamp()
             val state = FastingStateMachine.state(
                 habits.plan(),
                 LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin),
             )
-            val content = FastingNotificationModel.content(state, stamp.epochMillis)
-            if (content == null || !canNotify(context)) {
+            // A fast ended early tonight (End fast, a meal): nothing ongoing until the window opens (review).
+            val ended = state is app.kalil.core.habits.FastState.Fasting && !habits.hasActiveFast()
+            val content = if (ended) null else FastingNotificationModel.content(state, stamp.epochMillis)
+            val wakeAt = if (content != null && canNotify(context)) {
+                createChannel()
+                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(content))
+                FastingNotificationModel.nextUpdateAt(content, stamp.epochMillis)
+            } else {
                 NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
-                return
+                // Still wake at the next edge: a cut-off kitchen closing posts the notification on time (review).
+                FastingNotificationModel.nextEdgeAt(state, stamp.epochMillis)
             }
-            createChannel()
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(content))
-            val at = FastingNotificationModel.nextUpdateAt(content, stamp.epochMillis)
+            wakeAt?.let { arm(it) }
+        }
+
+        private fun arm(at: Long) {
             val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
             if (exact) {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshIntent())

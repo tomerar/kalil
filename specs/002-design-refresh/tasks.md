@@ -100,7 +100,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 - [x] T227 Charts v2: scrub indicator + bubble + `SEGMENT_FREQUENT_TICK`, range chips with
   animated rescale, trend band + goal + milestones, RTL direction, labels never overlap —
   `ui/progress/`
-- [ ] T228 QA F19 (+ F14/F15 regressions); ✅ checkpoint + release v0.10.0
+- [x] T228 QA F19 (+ F14/F15 regressions); ✅ checkpoint + release v0.10.0
 
 ## Phase 16 — Life modes, Weekly Story, celebrations, full QA (US-D8) → v1.0.0
 

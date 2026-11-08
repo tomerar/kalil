@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 
 /** T222 (US-D6 #1, F19 E1): what the ongoing fasting notification shows, and when it updates (≤ 15 min). */
 class FastingNotificationModelTest {
-    private val now = 1_000_000_000L
+    private val now = 1_000_020_000L // a whole minute (16 667 min)
     private val min = 60_000L
 
     @Test
@@ -47,5 +47,19 @@ class FastingNotificationModelTest {
     fun `progress never leaves 0 to 1`() {
         val over = FastingNotificationModel.content(FastState.Fasting(opensInMin = 0, fastedMin = 2000), now)!!
         assertThat(over.progress).isEqualTo(1f)
+    }
+
+    @Test
+    fun `F19_E1 only a fast refreshes every 15 min - other phases wake at their edge, the kitchen closing too`() {
+        val eating = FastingNotificationModel.content(FastState.Eating(closesInMin = 300), now)!!
+        assertThat(FastingNotificationModel.nextUpdateAt(eating, now)).isEqualTo(now + 300 * min)
+        assertThat(FastingNotificationModel.nextEdgeAt(FastState.Open(closesInMin = 90), now)).isEqualTo(now + 90 * min)
+        assertThat(FastingNotificationModel.nextEdgeAt(FastState.Off, now)).isNull()
+    }
+
+    @Test
+    fun `the countdown ends on the minute (seconds are dropped)`() {
+        val c = FastingNotificationModel.content(FastState.Fasting(opensInMin = 10, fastedMin = 950), now + 42_000)!!
+        assertThat(c.endsAt).isEqualTo(now + 10 * min)
     }
 }

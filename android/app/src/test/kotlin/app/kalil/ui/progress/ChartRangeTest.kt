@@ -26,4 +26,11 @@ class ChartRangeTest {
         assertThat(state.windowed(ChartRange.ALL)).isEqualTo(state)
         assertThat(state.windowed(ChartRange.THREE_MONTHS)).isEqualTo(state)
     }
+
+    @Test
+    fun `goal line - shown when near the weights, left out when it would flatten the chart`() {
+        assertThat(goalNear(90.0, listOf(95.0, 92.0))).isTrue()
+        assertThat(goalNear(75.0, listOf(95.0, 92.0))).isFalse()
+        assertThat(goalNear(75.0, emptyList())).isTrue()
+    }
 }

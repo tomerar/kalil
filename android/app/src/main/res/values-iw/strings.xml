@@ -730,5 +730,6 @@
     <string name="chart_range_3m">3 חודשים</string>
     <string name="chart_range_all">הכול</string>
     <string name="chart_goal">יעד</string>
-    <string name="chart_new_low">שפל חדש: %1$s</string>
+    <string name="chart_new_low">הכי נמוך עד עכשיו: %1$s</string>
+    <string name="live_kitchen_text">המטבח נפתח שוב כשהטיימר נגמר.</string>
 </resources>

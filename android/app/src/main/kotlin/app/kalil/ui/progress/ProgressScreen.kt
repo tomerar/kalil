@@ -251,7 +251,10 @@ private fun WeightChartContent(full: ProgressUiState) {
     )
     val lines = if (state.weighIns.isEmpty()) listOf(trendLine) else listOf(trendLine, dots)
     // A weight chart from 0 kg hides every change: fit the y-axis to the data and the goal (± 1 kg).
-    val all = state.trend + state.weighIns.map { it.second } + listOfNotNull(state.goalKg)
+    // A goal far below the data would flatten the line, so it is shown only when it is near (review).
+    val data = state.trend + state.weighIns.map { it.second }
+    val shownGoal = state.goalKg?.takeIf { goalNear(it, data) }
+    val all = data + listOfNotNull(shownGoal)
     val yRange = remember(all) {
         CartesianLayerRangeProvider.fixed(
             minY = kotlin.math.floor(all.min() - 1),
@@ -274,7 +277,7 @@ private fun WeightChartContent(full: ProgressUiState) {
     )
     // Goal line (US-D7 #2) with its label at the end, above the line (never on the data).
     val goalLabel = stringResource(R.string.chart_goal)
-    val goalLine = state.goalKg?.let { goal ->
+    val goalLine = shownGoal?.let { goal ->
         val line = com.patrykandpatrick.vico.compose.common.component.rememberLineComponent(
             fill = Fill(MaterialTheme.colorScheme.outline),
             thickness = 1.dp,
@@ -300,15 +303,32 @@ private fun WeightChartContent(full: ProgressUiState) {
     )
     val scrubTicks = remember(haptics) {
         object : com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener {
+            private var lastX: Double? = null
+
+            /** One tick per weigh-in crossed, not per touch move (review). */
+            private fun tickOnNewPoint(
+                targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
+            ) {
+                val x = targets.firstOrNull()?.x ?: return
+                if (x != lastX) {
+                    lastX = x
+                    haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_FREQUENT_TICK)
+                }
+            }
+
             override fun onShown(
                 marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker,
                 targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
-            ) = haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_FREQUENT_TICK)
+            ) = tickOnNewPoint(targets)
 
             override fun onUpdated(
                 marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker,
                 targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
-            ) = haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_FREQUENT_TICK)
+            ) = tickOnNewPoint(targets)
+
+            override fun onHidden(marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker) {
+                lastX = null
+            }
         }
     }
     CartesianChartHost(
@@ -563,3 +583,9 @@ object ProgressSamples {
         mode = Mode.LOSS,
     )
 }
+
+private const val GOAL_NEAR_KG = 5.0
+
+/** The goal line fits the chart when it is within [GOAL_NEAR_KG] of the weights shown. */
+internal fun goalNear(goal: Double, data: List<Double>): Boolean =
+    data.isEmpty() || goal >= data.min() - GOAL_NEAR_KG && goal <= data.max() + GOAL_NEAR_KG

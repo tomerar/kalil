@@ -10,6 +10,8 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,6 +41,8 @@ class KalilApplication :
 
     @Inject lateinit var habits: app.kalil.habits.HabitsRepository
 
+    @Inject lateinit var settings: app.kalil.data.settings.SettingsStore
+
     /** Process-wide scope for observers that live as long as the app (backup trigger). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -65,6 +69,18 @@ class KalilApplication :
             runCatching {
                 habits.syncFastLog()
                 fastingAlarms.rescheduleAll()
+            }
+        }
+        // Widgets follow the chosen theme and contrast at once, not at the next 30-min update (review).
+        appScope.launch {
+            settings.appearanceFlow.distinctUntilChanged().drop(1).collect {
+                runCatching { app.kalil.widget.Widgets.updateAll(this@KalilApplication) }
+            }
+        }
+        // The ongoing fast notification follows the fast log at once: End fast in Today, a meal (review).
+        appScope.launch {
+            habits.observeFastLog().distinctUntilChanged().drop(1).collect {
+                runCatching { fastingAlarms.onOngoing(null) }
             }
         }
         // Some OEMs drop alarms with the process: re-arm on every start.

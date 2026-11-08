@@ -73,6 +73,14 @@ fun KalilApp(
             navController.navigate(ClaudeRoute) { launchSingleTop = true }
         }
     }
+    androidx.compose.runtime.LaunchedEffect(weightRequest) {
+        if (weightRequest > 0 && !startInOnboarding) {
+            navController.navigate(TodayRoute) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
