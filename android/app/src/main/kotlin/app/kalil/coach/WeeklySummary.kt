@@ -105,7 +105,8 @@ class WeeklySummary
             db.weeklySummaryDao().upsert(row.copy(narrative = text, updatedAt = clock.nowMillis()))
         }
 
-        private suspend fun stats(
+        /** The week's numbers for the 7 days from [week] (Sun–Sat here; Mon–Sun for the Weekly Story). */
+        suspend fun stats(
             week: LocalDate,
             days: List<app.kalil.core.coach.CoachDay>,
             waterGoal: Int,
@@ -182,10 +183,13 @@ class WeeklySummaryWorker
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
         private val summary: WeeklySummary,
+        private val stories: WeeklyStories,
         private val reminders: app.kalil.notify.ReminderRepository,
         private val clock: DayClock,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            // 002 T234: the Weekly Story is ready from Monday 06:00 (same hourly worker, no extra wake-up).
+            runCatching { stories.runIfDue() }
             summary.runIfDue()?.let {
                 // Quiet hours: posted silently, never a sound at night (review M5).
                 val minute = clock.stamp().let { s -> LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin) }

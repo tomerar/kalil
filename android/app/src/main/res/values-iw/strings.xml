@@ -7,7 +7,6 @@
     <string name="nav_progress">התקדמות</string>
     <string name="nav_claude">Claude</string>
     <string name="settings_title">הגדרות</string>
-    <string name="cd_open_settings">פתח הגדרות</string>
     <string name="cd_back">חזרה</string>
     <string name="coming_soon">יגיע בגרסה הבאה.</string>
 
@@ -611,6 +610,8 @@
     <string name="whats_new_title">מה חדש ב-Kalil %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
+        <item>כליל 1.0. מצבי חיים: חולה, בטיול או הפסקה מתפריט הפרופיל — כליל מרפה, ושום דבר לא הולך לאיבוד.</item>
+        <item>בכל יום שני, סיפור קצר על השבוע שלך. וחגיגות קטנות כשהרווחת אותן.</item>
         <item>הצום על מסך הנעילה, ווידג׳טים חדשים וגרף משקל שאפשר לחקור.</item>
         <item>מסך היום רגוע יותר: מקום קבוע לכל דבר, וזרקור אחד למה שחשוב עכשיו.</item>
         <item>ערכות נושא: קליל, יער, אוקיינוס, שקיעה או מונו בהגדרות › מראה.</item>
@@ -732,4 +733,69 @@
     <string name="chart_goal">יעד</string>
     <string name="chart_new_low">הכי נמוך עד עכשיו: %1$s</string>
     <string name="live_kitchen_text">המטבח נפתח שוב כשהטיימר נגמר.</string>
+    <string name="life_mode_title">מצב חיים</string>
+    <string name="life_mode_intro">החיים קורים. בחר מה מתאים השבוע — כליל מתאים את עצמו ושום דבר לא הולך לאיבוד.</string>
+    <string name="life_mode_normal">רגיל</string>
+    <string name="life_mode_sick">חולה</string>
+    <string name="life_mode_travel">בטיול</string>
+    <string name="life_mode_break">הפסקה</string>
+    <string name="life_mode_normal_effects">הכול לפי התוכנית.</string>
+    <string name="life_mode_sick_effects">רק תזכורות מים. היעדים מוסתרים. רצפים, צום ואימונים בהשהיה. הימים האלה לא משנים את היעד שלך.</string>
+    <string name="life_mode_travel_effects">בלי תזכורות לחלונות ארוחה. היעדים מוצגים. רצפים בהשהיה, צום ואימונים לפי רצונך. הימים האלה לא משנים את היעד שלך.</string>
+    <string name="life_mode_break_effects">רק תזכורות מים. היעדים מוסתרים. רצפים, צום ואימונים בהשהיה. הימים האלה לא משנים את היעד שלך.</string>
+    <string name="life_mode_length">לכמה זמן?</string>
+    <string name="life_mode_length_open">עד שאחזיר</string>
+    <string name="life_mode_length_3">3 ימים</string>
+    <string name="life_mode_length_7">שבוע</string>
+    <string name="life_mode_save">שמירה</string>
+    <string name="life_mode_menu">מצב חיים</string>
+    <string name="life_mode_chip_cd">מצב חיים: %1$s. הקש פעמיים כדי לשנות.</string>
+    <string name="next_life_mode_title">כמה ימים שקטים</string>
+    <string name="next_life_mode_text">חולה, בטיול או בהפסקה? מצב חיים משהה רצפים ושומר על היעד שלך מדויק.</string>
+    <string name="next_life_mode_action">בחירת מצב</string>
+    <string name="story_title">השבוע שלך</string>
+    <string name="story_open">לצפייה בשבוע שלך</string>
+    <string name="story_new">סיפור השבוע שלך מוכן</string>
+    <string name="story_close">סגירת הסיפור</string>
+    <string name="story_position">כרטיס %1$d מתוך %2$d. החלק כדי לעבור.</string>
+    <string name="story_claude_title">מ-Claude</string>
+    <string name="story_best_logging">התיעוד היה ההרגל החזק שלך</string>
+    <string name="story_best_water">המים היו ההרגל החזק שלך</string>
+    <string name="story_best_fasting">הצום היה ההרגל החזק שלך</string>
+    <string name="story_best_none">שבוע שקט</string>
+    <string name="story_best_none_detail">יש שבועות כאלה. גם לפתוח את כליל זה משהו.</string>
+    <string name="story_calories">איך הלך האוכל</string>
+    <string name="story_calories_rough">כל ארוחה שתיעדת עוזרת</string>
+    <string name="story_calories_detail">ביעד %1$d מתוך %2$d ימים מתועדים · ממוצע %3$s קק״ל</string>
+    <string name="story_no_data">לא תועד כלום השבוע — וזה בסדר.</string>
+    <string name="story_movement">איך זזת</string>
+    <string name="story_movement_detail">%1$d מתוך %2$d אימונים · %3$s צעדים ביום</string>
+    <string name="story_weight_down">המגמה שלך ירדה</string>
+    <string name="story_weight_up">המגמה שלך עלתה מעט</string>
+    <string name="story_weight_steady">המגמה שלך יציבה</string>
+    <string name="story_weight_none">אין שקילות השבוע</string>
+    <string name="story_weight_detail">מגמה %1$s השבוע</string>
+    <string name="story_weight_none_detail">שקילה אחת בשבוע הבא מספיקה כדי לראות את המגמה.</string>
+    <string name="story_focus_title">דבר אחד לשבוע הזה</string>
+    <string name="story_focus_one_meal">תתעד ארוחה אחת ביום. זה הכול.</string>
+    <string name="story_focus_water">מים: תשאיר בקבוק במקום שרואים.</string>
+    <string name="story_focus_workouts">אימונים: תכניס את הבא ליומן.</string>
+    <string name="story_focus_calories">אוכל: תתכנן הערב את הארוחה הראשונה של מחר.</string>
+    <string name="story_focus_keep">תמשיך במה שעשית. זה עובד.</string>
+    <plurals name="story_days_of_7">
+        <item quantity="one">יום אחד מתוך 7</item>
+        <item quantity="two">יומיים מתוך 7</item>
+        <item quantity="other">%d ימים מתוך 7</item>
+    </plurals>
+    <string name="celebrate_ring">טבעת נסגרה היום. יפה.</string>
+    <string name="celebrate_fast">הצום הושלם. כל הכבוד.</string>
+    <string name="celebrate_week">האימונים של השבוע: כולם בוצעו.</string>
+    <string name="celebrate_low">המגמה שלך הגיעה לנקודה הכי נמוכה עד עכשיו.</string>
+    <string name="timeline_title">היום שלך עד עכשיו</string>
+    <string name="timeline_empty">דף חלק. היום שלך.</string>
+    <string name="timeline_water">מים</string>
+    <string name="cd_avatar_menu">הגדרות ומצב חיים</string>
+    <string name="story_rest">שבוע של מנוחה</string>
+    <string name="story_rest_detail">היעדים היו בהשהיה, אז אין מספרים להראות — ואין מה להשלים.</string>
+    <string name="story_focus_rest">תחזור בקצב שלך. ארוחה אחת או כוס מים אחת זו התחלה מצוינת.</string>
 </resources>

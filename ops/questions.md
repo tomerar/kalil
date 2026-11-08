@@ -380,3 +380,16 @@ from the shown weights no longer flattens the chart (the line is left out). The 
 progress bar only when a goal is set. "New low" copy is now "Lowest so far" / "הכי נמוך עד עכשיו".
 **Logged (LOW):** the widget "next action" refreshes on data change or the 30-min update, not on the clock
 alone; the "lowest so far" line uses the trend, not single weigh-ins (deliberate: no praise for a noisy dip).
+
+## 2026-11-08 — Phase 16 checkpoint review (independent reviewer)
+No data-loss risk found: MIGRATION_1_2 matches 2.json (CREATE only), backup arrays optional, merge keyed.
+Fixed: tapping the ring opens Progress again (combinedClickable; long-press = timeline, with a TalkBack
+action); the life-mode sheet shows the mode Today knows (never a stale "Normal"); Today, widgets and the
+Weekly Story follow life modes (no meal asks or kcal numbers in Sick/Break, Travel without meal asks; a
+week mostly in a mode gets a "rest" story, paused days don't count as planned workouts); choosing a mode
+ends every open period atomically (a merge restore can't leave two); length options are radio rows that
+wrap at 200 %; the avatar is labelled "Settings and life mode"; timeline numbers formatted/LTR and in
+logical-day order; the story card sits under the meals (anchors never move); the celebration line stays
+2.5 s and never blocks touches; water/weight logging counts as "not quiet"; Claude's story note is plain text.
+**Logged (LOW):** "already celebrated" keys are device-local (not in the backup) — after a reinstall today's
+milestones may play once more; accepted (harmless, avoids a backup format change).

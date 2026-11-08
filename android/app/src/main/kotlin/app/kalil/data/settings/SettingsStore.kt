@@ -229,6 +229,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setWhatsNewSeen(version: String) = dataStore.edit { it[WHATS_NEW_SEEN] = version }
 
+    /** Milestones already celebrated (002 US-D8 #3: each once). Device-local; the newest few are kept. */
+    suspend fun celebrated(): Set<String> = dataStore.data.first()[CELEBRATED].orEmpty()
+
+    suspend fun markCelebrated(keys: Collection<String>) = dataStore.edit {
+        it[CELEBRATED] = (it[CELEBRATED].orEmpty().toList() + keys).distinct().takeLast(CELEBRATED_KEEP).toSet()
+    }
+
     suspend fun setLastBackupCounts(counts: Map<String, Int>) =
         dataStore.edit { it[BACKUP_COUNTS] = counts.entries.joinToString(",") { (k, v) -> "$k=$v" } }
 
@@ -303,6 +310,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     companion object {
         const val DATASTORE_NAME = "settings"
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        private val CELEBRATED = androidx.datastore.preferences.core.stringSetPreferencesKey("celebrated")
+        private const val CELEBRATED_KEEP = 60
         private val DEVICE_ID = stringPreferencesKey("device_id")
         private val BACKUP_FOLDER = stringPreferencesKey("backup_folder_uri")
         private val AI_ENABLED = booleanPreferencesKey("ai_enabled")

@@ -17,11 +17,10 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v0.10.0 in testing** — lock-screen fasting, widgets and explorable charts (design refresh part 3), on v0.9.0 bento Today, capture and connected screens, v0.8.0 themes, motion and haptics and v0.7.2: fully QA-tested (132 flow cases, risk controls), with your day set up in onboarding; an in-app coach chat and a Sunday weekly review, on top of v0.6.0 workouts (plan, reminders, pace), micro-workouts from the notification and Health Connect steps, on top of v0.5.0 meal times, a kind "I want to snack" flow and fasting (cut-off or 16:8-style windows, never below your calorie floor) plus eating patterns, on top of v0.4.0 weight trend & a weekly adaptive calorie target, v0.3.0 water & reminders and v0.2.0 Claude companion: hourly review via your private `kalil-data` repo,
-corrections you approve, timely notifications and a Claude tab (on top of v0.1.0: log food fast and
-never lose data). Setup: [`ops/kalil-data-README.md`](ops/kalil-data-README.md) and
-[`ops/claude-scheduled-task.md`](ops/claude-scheduled-task.md). Next: polish (Phase 11) and the full QA pass (Phase 12) before 1.0.
-Builder progress: [`ops/build-log.md`](ops/build-log.md).
+🧪 **v1.0.0 in testing — Kalil 1.0.** Photo-first food logging with AI and an hourly Claude companion, water,
+weight trend and an adaptive target, fasting, workouts and reminders (001) — now with themes, a calm bento
+Today, your fast on the lock screen, widgets, life modes, a Monday Weekly Story and earned celebrations (002).
+QA: 176 flow cases in six shapes, all automated. Changes: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Where things are
 

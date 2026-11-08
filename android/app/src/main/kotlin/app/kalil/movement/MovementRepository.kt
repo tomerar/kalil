@@ -79,6 +79,9 @@ class MovementRepository
                 summary()
             }
 
+        /** Life mode effects for movement nudges (FR-D09). */
+        suspend fun lifeEffects() = app.kalil.lifemode.LifeModeRepository(db, clock).effects()
+
         suspend fun summary(): MovementSummary {
             val today = LocalDate.parse(clock.stamp().logicalDay)
             val plans = plans()
@@ -93,9 +96,20 @@ class MovementRepository
                 val start = weekStart.minusWeeks(n.toLong())
                 WorkoutStats.adherence(planned, doneDays(start, start.plusDays(DAYS_IN_WEEK - 1)))
             }
+            // A week with a Sick/Travel/Break day neither breaks nor adds to the streak (FR-D09).
+            val periods = app.kalil.lifemode.LifeModeRepository(db, clock).periods()
+            val paused = (WEEKS_BACK downTo 1).withIndex().filter { (_, n) ->
+                val start = weekStart.minusWeeks(n.toLong())
+                app.kalil.core.lifemode.LifeModeRules.pausesStreak(
+                    (0L until DAYS_IN_WEEK).map {
+                        start.plusDays(it)
+                    },
+                    periods,
+                )
+            }.map { it.index }.toSet()
             return MovementSummary(
                 week = current,
-                streakWeeks = WorkoutStats.weekStreak(pastWeeks, current),
+                streakWeeks = app.kalil.core.lifemode.LifeModeRules.weekStreak(pastWeeks, paused, current),
                 plannedToday = plannedToday(plans, today),
                 doneToday = logs.any { it.logicalDay == today.toString() },
                 microDone = db.microWorkoutLogDao().all().count {

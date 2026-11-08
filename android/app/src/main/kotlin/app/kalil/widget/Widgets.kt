@@ -106,6 +106,8 @@ private fun TodayContent(context: Context, s: WidgetSnapshot) {
         Text(
             if (!s.hasProfile) {
                 context.getString(R.string.app_name)
+            } else if (!s.showTargets) {
+                context.getString(R.string.calm_title)
             } else if (s.overKcal > 0) {
                 context.getString(R.string.widget_over, num(s.overKcal))
             } else {
@@ -178,5 +180,6 @@ private fun nextActionText(context: Context, s: WidgetSnapshot): String? = when 
         context.getString(R.string.next_snap_meal, context.getString(app.kalil.ui.today.slotName(a.slot)))
     is app.kalil.core.today.NextAction.LogMissed ->
         context.getString(R.string.next_log_missed, context.getString(app.kalil.ui.today.slotName(a.slot)))
+    app.kalil.core.today.NextAction.SuggestLifeMode -> context.getString(R.string.next_life_mode_title)
     app.kalil.core.today.NextAction.None -> null
 }

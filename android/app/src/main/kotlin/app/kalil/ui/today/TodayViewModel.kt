@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -52,6 +53,8 @@ data class EntryUi(
     val badge: EntryBadge,
     /** Pending/proposed/failed AI entry → opens the review screen, not the editor. */
     val needsReview: Boolean = false,
+    /** "HH:mm" logged (the ring's day timeline — 002 T237). */
+    val time: String = "",
 )
 
 data class MealSectionUi(
@@ -88,6 +91,8 @@ data class TodayUiState(
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
+    /** 002 FR-D09: Sick/Break → calm hero, Travel → gentler spotlight. */
+    val lifeMode: app.kalil.core.layout.LifeMode = app.kalil.core.layout.LifeMode.NORMAL,
     val meals: List<MealSectionUi> = emptyList(),
     val backupBroken: Boolean = false,
     /** F02 R1: restored — add the keys again (they never travel in backups). */
@@ -203,10 +208,15 @@ class TodayViewModel
             profileAndTargets,
             weights.observeLatest(),
             mealWindows.observeAll(),
-            combine(settings.settings, habits.observePlan()) { s, plan -> s to plan },
-        ) { d, (profile, history), weight, windows, (s, plan) ->
-            val base =
-                build(d, profile, history, weight?.kg, windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) })
+            combine(
+                settings.settings,
+                habits.observePlan(),
+                habits.observeLife(now.map { it.first }.distinctUntilChanged()),
+            ) { s, plan, life -> Triple(s, plan, life) },
+        ) { d, (profile, history), weight, windows, (s, plan, life) ->
+            val specs = windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
+            val nudges = app.kalil.core.lifemode.LifeModeRules.effects(life.mode).mealNudges
+            val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges)
             val fast = app.kalil.core.habits.FastingStateMachine.state(plan, d.minute)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
@@ -218,6 +228,7 @@ class TodayViewModel
                         clock.nowMillis(),
                     ),
                 fasting = fast,
+                lifeMode = life.mode,
                 keysPrompt = s.keysPrompt,
                 coachMark = s.coachMark,
                 syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
@@ -245,6 +256,8 @@ class TodayViewModel
             history: List<app.kalil.data.entity.TargetHistoryEntity>,
             weightKg: Double?,
             windows: List<WindowSpec>,
+            suggestLifeMode: Boolean = false,
+            mealNudges: Boolean = true,
         ): TodayUiState {
             val target = profile?.let { CurrentTarget.kcal(it, weightKg, d.day, history) } ?: 0
             val counted = d.entries.filter { it.counts }
@@ -286,7 +299,14 @@ class TodayViewModel
                     WaterItem(w.id, "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR), w.ml)
                 },
                 weightKg = weightKg,
-                nextAction = TodayRules.nextAction(windows, loggedSlots, d.minute, d.entries.isNotEmpty()),
+                nextAction = TodayRules.nextAction(
+                    windows,
+                    loggedSlots,
+                    d.minute,
+                    d.entries.isNotEmpty(),
+                    suggestLifeMode,
+                    mealNudges,
+                ),
                 meals = sections + otherSection,
                 dayComplete = d.complete,
                 floorKcal = profile?.calorieFloorKcal ?: 0,
@@ -320,6 +340,9 @@ class TodayViewModel
                 carbsG = e.carbsG.toInt(),
                 fatG = e.fatG.toInt(),
                 photoPath = e.entry.photoPath,
+                time = LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin).let {
+                    "%02d:%02d".format(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
+                },
                 badge = when {
                     e.entry.aiStatus != AiStatus.NONE && e.entry.aiStatus != AiStatus.CONFIRMED -> EntryBadge.PENDING
                     e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI

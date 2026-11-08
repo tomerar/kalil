@@ -70,7 +70,14 @@ class FastingOngoing
             )
             // A fast ended early tonight (End fast, a meal): nothing ongoing until the window opens (review).
             val ended = state is app.kalil.core.habits.FastState.Fasting && !habits.hasActiveFast()
-            val content = if (ended) null else FastingNotificationModel.content(state, stamp.epochMillis)
+            // Sick / Break (FR-D09): fasting is paused — nothing ongoing on the lock screen.
+            val content = if (ended ||
+                habits.fastingPaused()
+            ) {
+                null
+            } else {
+                FastingNotificationModel.content(state, stamp.epochMillis)
+            }
             val wakeAt = if (content != null && canNotify(context)) {
                 createChannel()
                 NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(content))

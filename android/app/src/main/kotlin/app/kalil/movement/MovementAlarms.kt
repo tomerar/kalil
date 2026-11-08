@@ -16,6 +16,7 @@ import app.kalil.core.habits.MicroWorkouts
 import app.kalil.core.habits.WorkoutStats
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.MicroStatus
+import app.kalil.core.model.ReminderType
 import app.kalil.core.model.WorkoutType
 import app.kalil.data.repo.DayClock
 import app.kalil.notify.ReminderRepository
@@ -109,6 +110,9 @@ class MovementAlarms
 
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
         private suspend fun post(kind: MovementKind, minute: Int) {
+            // Sick / Break: workouts, micro-workouts and walks pause (FR-D09); Travel keeps them optional.
+            val type = if (kind == MovementKind.WALK) ReminderType.WALK else ReminderType.WORKOUT
+            if (!movement.lifeEffects().allows(type)) return
             val b = when (kind) {
                 MovementKind.WORKOUT, MovementKind.WORKOUT_LATER -> workout()
                 MovementKind.NUDGE -> nudge()

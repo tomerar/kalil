@@ -106,7 +106,12 @@ data class ProfileFile(
     /** Quiet hours "HH:mm" (no Claude notification then) and when the daily SUMMARY is due (A2). */
     val quietHours: QuietDto? = null,
     val dailySummaryAt: String? = null,
+    /** 002 FR-D09: the life mode now (Claude adapts its tone); absent = Normal. */
+    val lifeMode: LifeModeDto? = null,
 )
+
+@Serializable
+data class LifeModeDto(val mode: String, val start: String, val plannedEnd: String? = null, val note: String? = null)
 
 @Serializable
 data class NowFile(
@@ -221,6 +226,9 @@ class DataRepoExporter
                 mealWindows = windows.map { WindowDto(it.mealSlot.name, hhmm(it.startMin), hhmm(it.endMin)) },
                 quietHours = QuietDto(hhmm(quiet.startMin), hhmm(quiet.endMin)),
                 dailySummaryAt = hhmm(app.kalil.core.messages.DailySummaryTime.minuteOfDay(quiet)),
+                lifeMode = app.kalil.lifemode.LifeModeRepository(db, clock).open()?.let {
+                    LifeModeDto(it.mode.name, it.startDay, it.plannedEndDay, it.note)
+                },
             )
         }
 

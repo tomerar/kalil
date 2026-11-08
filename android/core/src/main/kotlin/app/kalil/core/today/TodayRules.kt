@@ -19,6 +19,9 @@ sealed interface NextAction {
 
     data class LogMissed(val slot: MealSlot) : NextAction
 
+    /** 2 quiet days: "Sick, travelling or taking a break?" (002 US-D8 #1). */
+    data object SuggestLifeMode : NextAction
+
     data object None : NextAction
 }
 
@@ -44,12 +47,21 @@ object TodayRules {
         loggedSlots: Set<MealSlot>,
         nowMin: Int,
         anyEntryToday: Boolean,
+        suggestLifeMode: Boolean = false,
+        /** false in a life mode (FR-D09): no meal asks, the card stays calm. */
+        mealNudges: Boolean = true,
     ): NextAction {
-        if (!anyEntryToday) return NextAction.SnapFirstMeal
         val states = windows.sortedBy { it.startMin }.map { it to slotState(it, nowMin, it.slot in loggedSlots) }
-        states.firstOrNull { it.second == SlotState.NOW }?.let { return NextAction.SnapMeal(it.first.slot) }
-        states.lastOrNull { it.second == SlotState.MISSED }?.let { return NextAction.LogMissed(it.first.slot) }
-        return NextAction.None
+        val now = states.firstOrNull { it.second == SlotState.NOW }?.first?.slot
+        val missed = states.lastOrNull { it.second == SlotState.MISSED }?.first?.slot
+        return when {
+            !mealNudges -> NextAction.None
+            !anyEntryToday && suggestLifeMode -> NextAction.SuggestLifeMode
+            !anyEntryToday -> NextAction.SnapFirstMeal
+            now != null -> NextAction.SnapMeal(now)
+            missed != null -> NextAction.LogMissed(missed)
+            else -> NextAction.None
+        }
     }
 
     /** 0..1 fraction for bars; the exact number is always shown next to it. */

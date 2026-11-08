@@ -1,6 +1,6 @@
 package app.kalil.ui.today
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -91,6 +92,7 @@ fun TodayRoute(
     onOpenProgress: () -> Unit = {},
     /** Bumped by the widgets' Weight button: open the weight dialog. */
     weightRequest: Int = 0,
+    onOpenStory: (String) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
 ) {
@@ -110,6 +112,27 @@ fun TodayRoute(
     }
     // Held in the ViewModel: returning from another screen keeps the layout (no 13:00 fallback frame).
     LaunchedEffect(loaded, fontScale) { if (loaded && viewModel.frozenLayout == null) freeze() }
+    // The owner's own choice of life mode re-lays Today at once (it's not something changing under them).
+    LaunchedEffect(state.lifeMode) { if (loaded && viewModel.frozenLayout != null) freeze() }
+    // Earned celebrations (002 US-D8 #3): checked when the rings or the week change, played once each.
+    val celebrate: app.kalil.celebrate.CelebrationViewModel = hiltViewModel()
+    LaunchedEffect(loaded, state.logRing, state.waterRing, state.moveRing, movement.summary?.week) {
+        if (loaded) celebrate.check(listOf(state.logRing, state.waterRing, state.moveRing))
+    }
+    var lifeSheet by rememberSaveable { mutableStateOf(false) }
+    val storyVm: app.kalil.ui.story.StoryViewModel = hiltViewModel()
+    val stories by storyVm.all.collectAsStateWithLifecycle()
+    val newStory = stories?.firstOrNull()?.row?.takeIf { it.viewedAt == null }?.id
+    if (lifeSheet) {
+        val lifeVm: app.kalil.ui.lifemode.LifeModeViewModel = hiltViewModel()
+        app.kalil.ui.lifemode.LifeModeSheet(
+            current = state.lifeMode, // what Today shows (planned end already applied) — never a stale default
+            onChoose = { mode, length ->
+                lifeVm.choose(mode, length, java.time.LocalDate.parse(state.day)) { lifeSheet = false }
+            },
+            onDismiss = { lifeSheet = false },
+        )
+    }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         if (latest.first.day.isNotEmpty() && latest.second.summary != null) freeze()
         onPauseOrDispose {}
@@ -183,6 +206,9 @@ fun TodayRoute(
         onCoachNext = { viewModel.coachNext() },
         onCoachSkip = { viewModel.coachSkip() },
         onOpenSettings = onOpenSettings,
+        onOpenLifeMode = { lifeSheet = true },
+        newStory = newStory,
+        onOpenStory = onOpenStory,
         onCapture = { method, slot ->
             when (method) {
                 CaptureMethod.WATER -> viewModel.addWater(WATER_STEP_ML)
@@ -201,6 +227,9 @@ fun TodayRoute(
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
     )
+    celebrate.playing?.let { m ->
+        app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
+    }
     checkIn?.let { CheckInSheet(onAnswer = viewModel::answerCheckIn) }
     if (snackSheet) {
         SnackSheet(
@@ -276,6 +305,10 @@ fun TodayScreen(
     /** A just-logged entry: Today scrolls its meal into view (F16 M1; the shared element falls back to a fade). */
     focusEntryId: String? = null,
     onFocused: () -> Unit = {},
+    onOpenLifeMode: () -> Unit = {},
+    /** An unseen Weekly Story (Monday): a calm card under the next step. */
+    newStory: String? = null,
+    onOpenStory: (String) -> Unit = {},
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -300,7 +333,7 @@ fun TodayScreen(
                 contentPadding = PaddingValues(bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item { Header(state, onOpenSettings) }
+                item { Header(state, onOpenSettings, onOpenLifeMode) }
                 if (state.backupBroken) item { BackupBanner(onFix = onOpenSettings) }
                 if (state.syncTokenRejected) {
                     item {
@@ -328,7 +361,7 @@ fun TodayScreen(
                 }
                 item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress) }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
-                item(key = "next") { NextAction(state.nextAction, onCapture) }
+                item(key = "next") { NextAction(state.nextAction, onCapture, onOpenLifeMode) }
                 item(key = "anchors") {
                     Anchors(
                         plan.columns,
@@ -346,6 +379,17 @@ fun TodayScreen(
                     item(key = "spotlight") { Spotlight(spot, movement, onCapture, onMicroDone) }
                 }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
+                // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
+                newStory?.let { id ->
+                    item(key = "story") {
+                        NextActionCard(
+                            text = stringResource(R.string.story_new),
+                            actionLabel = stringResource(R.string.story_open),
+                            onAction = { onOpenStory(id) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
                 item { DayFooter(state.dayComplete, onDayComplete) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
@@ -387,12 +431,44 @@ private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<
 )
 
 @Composable
-private fun Header(state: TodayUiState, onOpenSettings: () -> Unit) {
+private fun Header(state: TodayUiState, onOpenSettings: () -> Unit, onOpenLifeMode: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(formatDay(state.day), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(formatDay(state.day), style = MaterialTheme.typography.headlineSmall)
+            if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
+                // A neutral chip (never a data colour) that says which mode is on; tap to change.
+                val name = stringResource(app.kalil.ui.lifemode.modeName(state.lifeMode))
+                val cd = stringResource(R.string.life_mode_chip_cd, name)
+                androidx.compose.material3.AssistChip(
+                    onClick = onOpenLifeMode,
+                    label = { Text(name) },
+                    modifier = Modifier.semantics { contentDescription = cd },
+                )
+            }
+        }
         TripleRings(state.logRing, state.waterRing, state.moveRing)
-        IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.cd_open_settings))
+        // Avatar → Settings & Life mode (002 US-D3 #1).
+        var menu by remember { mutableStateOf(false) }
+        Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.cd_avatar_menu))
+            }
+            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.settings_title)) },
+                    onClick = {
+                        menu = false
+                        onOpenSettings()
+                    },
+                )
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.life_mode_menu)) },
+                    onClick = {
+                        menu = false
+                        onOpenLifeMode()
+                    },
+                )
+            }
         }
     }
 }
@@ -450,7 +526,16 @@ private fun Hero(state: TodayUiState) {
 }
 
 @Composable
-private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit) {
+private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit, onOpenLifeMode: () -> Unit) {
+    if (action == NextAction.SuggestLifeMode) {
+        NextActionCard(
+            text = stringResource(R.string.next_life_mode_text),
+            actionLabel = stringResource(R.string.next_life_mode_action),
+            onAction = onOpenLifeMode,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        return
+    }
     val (text, slot) = when (action) {
         NextAction.SnapFirstMeal -> stringResource(R.string.next_snap_first) to null
         is NextAction.SnapMeal -> stringResource(R.string.next_snap_meal, stringResource(slotName(action.slot))) to
@@ -458,7 +543,7 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
         is NextAction.LogMissed -> stringResource(R.string.next_log_missed, stringResource(slotName(action.slot))) to
             action.slot
         // The card is an anchor (US-D3 #2): with nothing to do it stays, calmly.
-        NextAction.None -> stringResource(R.string.next_none) to null
+        NextAction.None, NextAction.SuggestLifeMode -> stringResource(R.string.next_none) to null
     }
     NextActionCard(
         text = text,
@@ -492,11 +577,19 @@ private fun HeroSlot(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOp
 
 @Composable
 private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOpenProgress: () -> Unit) {
+    // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
+    var timeline by remember { mutableStateOf(false) }
+    if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     when (hero) {
         // Ring → Progress › target (shared element, US-D5 #1).
         app.kalil.core.layout.Hero.RING -> Box(
             Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
-                .clickable(onClickLabel = stringResource(R.string.cd_open_progress), onClick = onOpenProgress),
+                .combinedClickable(
+                    onClickLabel = stringResource(R.string.cd_open_progress),
+                    onClick = onOpenProgress,
+                    onLongClickLabel = stringResource(R.string.timeline_title),
+                    onLongClick = { timeline = true },
+                ),
         ) {
             Column {
                 Hero(state)
@@ -828,3 +921,42 @@ private fun CoachMark(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
 }
 
 private const val COACH_MARKS = app.kalil.data.settings.SettingsStore.COACH_MARKS
+
+/** The day in time order: meals and water with their times (hidden delight, never needed for anything). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
+    val water = stringResource(R.string.timeline_water)
+    val kcal = stringResource(R.string.unit_kcal)
+    val ml = stringResource(R.string.unit_ml)
+    val meals = state.meals.flatMap { m ->
+        m.entries.map { it.time to "${it.name} · ${ltr("${formatNumber(it.kcal)} $kcal")}" }
+    }
+    val drinks = state.waterEntries.map { it.time to "$water · ${ltr("${formatNumber(it.ml)} $ml")}" }
+    // In logical-day order: 01:30 after midnight belongs after 23:00 (the day starts at 04:00).
+    val rows = (meals + drinks).sortedBy { (time, _) ->
+        val (h, m) = time.split(":").map { it.toIntOrNull() ?: 0 }
+        Math.floorMod(h * MINUTES_PER_HOUR + m - DAY_START_MIN, MINUTES_PER_DAY_UI)
+    }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.titleLarge)
+            if (rows.isEmpty()) {
+                Text(
+                    stringResource(R.string.timeline_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            rows.forEach { (time, what) ->
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text(ltr(time), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(64.dp))
+                    Text(what, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+private const val DAY_START_MIN = 4 * 60
+private const val MINUTES_PER_DAY_UI = 24 * 60

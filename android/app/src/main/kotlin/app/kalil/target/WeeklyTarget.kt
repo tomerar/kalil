@@ -155,11 +155,16 @@ class WeeklyTarget
             val marked = db.dayStatusDao().all().filter {
                 it.deletedAt == null && it.markedComplete
             }.map { it.logicalDay }.toSet()
-            return (1..AdaptiveTdee.WINDOW_DAYS).map { today.minusDays(it.toLong()) }.mapNotNull { day ->
+            val days = (1..AdaptiveTdee.WINDOW_DAYS).map { today.minusDays(it.toLong()) }.mapNotNull { day ->
                 val counted = food.observeDay(day.toString()).first().filter { it.counts }
                 if (counted.isEmpty() && day.toString() !in marked) return@mapNotNull null // nothing logged → no data
                 DayIntake(day, counted.sumOf { it.kcal }.roundToInt(), counted.size, day.toString() in marked)
             }
+            // Sick, Travel and Break days never move the target (FR-D09, D-36).
+            return app.kalil.core.lifemode.LifeModeRules.countedForTdee(
+                days,
+                app.kalil.lifemode.LifeModeRepository(db, clock).periods(),
+            )
         }
 
         companion object {

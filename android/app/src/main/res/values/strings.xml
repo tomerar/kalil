@@ -8,7 +8,6 @@
     <string name="nav_progress">Progress</string>
     <string name="nav_claude">Claude</string>
     <string name="settings_title">Settings</string>
-    <string name="cd_open_settings">Open settings</string>
     <string name="cd_back">Back</string>
     <string name="coming_soon">Coming in a next version.</string>
 
@@ -613,8 +612,10 @@
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">0.10.0</string>
+    <string name="whats_new_version" translatable="false">1.0.0</string>
     <string-array name="whats_new_items">
+        <item>Kalil 1.0. Life modes: Sick, Travel or Break from the avatar menu — Kalil eases off, nothing is lost.</item>
+        <item>Every Monday, a short story of your week. Small celebrations when you earn them.</item>
         <item>Your fast on the lock screen, new widgets, and a weight chart you can explore.</item>
         <item>A calmer Today: fixed places for everything, one spotlight for what matters now.</item>
         <item>Themes: pick Kalil, Forest, Ocean, Sunset or Mono in Settings › Appearance.</item>
@@ -735,4 +736,68 @@
     <string name="chart_goal">Goal</string>
     <string name="chart_new_low">Lowest so far: %1$s</string>
     <string name="live_kitchen_text">The kitchen opens again when the timer ends.</string>
+    <string name="life_mode_title">Life mode</string>
+    <string name="life_mode_intro">Life happens. Pick what fits this week — Kalil adjusts and nothing is lost.</string>
+    <string name="life_mode_normal">Normal</string>
+    <string name="life_mode_sick">Sick</string>
+    <string name="life_mode_travel">Travel</string>
+    <string name="life_mode_break">Break</string>
+    <string name="life_mode_normal_effects">Everything as planned.</string>
+    <string name="life_mode_sick_effects">Water reminders only. Targets hidden. Streaks, fasting and workouts paused. These days don\'t change your target.</string>
+    <string name="life_mode_travel_effects">No meal-window reminders. Targets shown. Streaks paused, fasting and workouts optional. These days don\'t change your target.</string>
+    <string name="life_mode_break_effects">Water reminders only. Targets hidden. Streaks, fasting and workouts paused. These days don\'t change your target.</string>
+    <string name="life_mode_length">For how long?</string>
+    <string name="life_mode_length_open">Until I switch back</string>
+    <string name="life_mode_length_3">3 days</string>
+    <string name="life_mode_length_7">A week</string>
+    <string name="life_mode_save">Save</string>
+    <string name="life_mode_menu">Life mode</string>
+    <string name="life_mode_chip_cd">Life mode: %1$s. Double tap to change.</string>
+    <string name="next_life_mode_title">A couple of quiet days</string>
+    <string name="next_life_mode_text">Sick, travelling or taking a break? A life mode pauses streaks and keeps your target honest.</string>
+    <string name="next_life_mode_action">Choose a mode</string>
+    <string name="story_title">Your week</string>
+    <string name="story_open">See your week</string>
+    <string name="story_new">Your week\'s story is ready</string>
+    <string name="story_close">Close the story</string>
+    <string name="story_position">Card %1$d of %2$d. Swipe to move.</string>
+    <string name="story_claude_title">From Claude</string>
+    <string name="story_best_logging">Logging was your strongest habit</string>
+    <string name="story_best_water">Water was your strongest habit</string>
+    <string name="story_best_fasting">Fasting was your strongest habit</string>
+    <string name="story_best_none">A quiet week</string>
+    <string name="story_best_none_detail">Some weeks are like that. Opening Kalil counts.</string>
+    <string name="story_calories">How eating went</string>
+    <string name="story_calories_rough">Every logged meal helps</string>
+    <string name="story_calories_detail">On target %1$d of %2$d logged days · average %3$s kcal</string>
+    <string name="story_no_data">Nothing logged this week — and that\'s okay.</string>
+    <string name="story_movement">How you moved</string>
+    <string name="story_movement_detail">%1$d of %2$d workouts · %3$s steps a day</string>
+    <string name="story_weight_down">Your trend went down</string>
+    <string name="story_weight_up">Your trend went up a little</string>
+    <string name="story_weight_steady">Your trend held steady</string>
+    <string name="story_weight_none">No weigh-ins this week</string>
+    <string name="story_weight_detail">Trend %1$s this week</string>
+    <string name="story_weight_none_detail">One weigh-in next week is enough to see the trend.</string>
+    <string name="story_focus_title">One thing for this week</string>
+    <string name="story_focus_one_meal">Log one meal a day. That\'s all.</string>
+    <string name="story_focus_water">Water: keep a bottle where you can see it.</string>
+    <string name="story_focus_workouts">Workouts: put the next one in your calendar.</string>
+    <string name="story_focus_calories">Eating: plan tomorrow\'s first meal tonight.</string>
+    <string name="story_focus_keep">Keep doing what you did. It\'s working.</string>
+    <plurals name="story_days_of_7">
+        <item quantity="one">%d day of 7</item>
+        <item quantity="other">%d days of 7</item>
+    </plurals>
+    <string name="celebrate_ring">A ring closed today. Nice.</string>
+    <string name="celebrate_fast">Fast complete. Well done.</string>
+    <string name="celebrate_week">This week\'s workouts: all done.</string>
+    <string name="celebrate_low">Your trend just hit its lowest so far.</string>
+    <string name="timeline_title">Your day so far</string>
+    <string name="timeline_empty">A blank page. The day is yours.</string>
+    <string name="timeline_water">Water</string>
+    <string name="cd_avatar_menu">Settings and life mode</string>
+    <string name="story_rest">A week to rest</string>
+    <string name="story_rest_detail">Targets were paused, so there are no numbers to show — and nothing to catch up on.</string>
+    <string name="story_focus_rest">Ease back in when you\'re ready. One meal or one glass of water is a fine start.</string>
 </resources>

@@ -42,6 +42,17 @@ class TodayRulesTest {
     }
 
     @Test
+    fun `next action - after 2 quiet days an empty day offers a life mode first, a logged day never`() {
+        val all = listOf(breakfast, lunch, dinner)
+        assertThat(TodayRules.nextAction(all, emptySet(), 420, anyEntryToday = false, suggestLifeMode = true))
+            .isEqualTo(NextAction.SuggestLifeMode)
+        assertThat(
+            TodayRules.nextAction(all, setOf(MealSlot.BREAKFAST), 420, anyEntryToday = true, suggestLifeMode = true),
+        )
+            .isNotEqualTo(NextAction.SuggestLifeMode)
+    }
+
+    @Test
     fun `next action - a current window without food comes first`() {
         val a = TodayRules.nextAction(
             listOf(breakfast, lunch, dinner),
@@ -79,5 +90,14 @@ class TodayRulesTest {
         assertThat(TodayRules.fraction(85.0, 140)).isWithin(1e-6f).of(85f / 140f)
         assertThat(TodayRules.fraction(200.0, 140)).isEqualTo(1f)
         assertThat(TodayRules.fraction(10.0, 0)).isEqualTo(0f)
+    }
+
+    @Test
+    fun `next action - in a life mode without meal nags, the card stays calm`() {
+        val all = listOf(breakfast, lunch, dinner)
+        assertThat(TodayRules.nextAction(all, emptySet(), 420, anyEntryToday = false, mealNudges = false))
+            .isEqualTo(NextAction.None)
+        assertThat(TodayRules.nextAction(all, setOf(MealSlot.BREAKFAST), 900, anyEntryToday = true, mealNudges = false))
+            .isEqualTo(NextAction.None)
     }
 }

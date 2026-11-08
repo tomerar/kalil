@@ -59,7 +59,8 @@ import app.kalil.data.entity.WorkoutPlanEntity
         MealWindowEntity::class, WorkoutPlanEntity::class, WorkoutLogEntity::class, MicroExerciseEntity::class,
         MicroWorkoutLogEntity::class, StepDayEntity::class, ReminderConfigEntity::class, CheckInEntity::class,
         DayStatusEntity::class, FastLogEntity::class, ClaudeMessageEntity::class, WeeklySummaryEntity::class,
-        CoachNoteEntity::class,
+        CoachNoteEntity::class, app.kalil.data.entity.LifeModeEntity::class,
+        app.kalil.data.entity.WeeklyStoryEntity::class,
     ],
 )
 abstract class KalilDatabase : RoomDatabase() {
@@ -105,8 +106,12 @@ abstract class KalilDatabase : RoomDatabase() {
 
     abstract fun coachNoteDao(): CoachNoteDao
 
+    abstract fun lifeModeDao(): app.kalil.data.dao.LifeModeDao
+
+    abstract fun weeklyStoryDao(): app.kalil.data.dao.WeeklyStoryDao
+
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val NAME = "kalil.db"
     }
 }

@@ -125,6 +125,14 @@ Bento hero number = displayMedium (45/52); greeting = headlineSmall (24/32); til
 Time-of-day greeting; Life-mode copy states exactly what pauses; Weekly Story headline in
 plain language first, numbers second; rough-week story is kind and forward-looking.
 
+### K. Celebrations & hidden delights (US-D8 #3–#4, T236–T237)
+- **Earned celebrations only** (`Milestones` in `:core`): the first ring closed today, a fast completed as
+  planned, the week's workout plan met, a new trend low. Each plays once (stored key), at most one at a
+  time (the rest are marked, never queued): ≤ 0.9 s particle burst in theme colors + CONFIRM haptic + a
+  short kind line (polite live region). Reduce motion → line + haptic only. Never blocks touches.
+- **Hidden delights** (≤ 5, never needed for any function). Current list:
+  1. Long-press the kcal ring → "Your day so far": meals and water in time order.
+
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
 ### 1. Design principles

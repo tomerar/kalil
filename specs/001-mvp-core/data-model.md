@@ -93,6 +93,14 @@ feedback?(UP|DOWN), replyText?, notifiedAt?, actedAt?, outcome?(ACTED|IGNORED)` 
 ### coach_note
 `source(CLAUDE_REPO|IN_APP), content (markdown), fetchedAt, repoSha?`
 
+### life_mode (v2 — 002 FR-D09)
+`mode(NORMAL|SICK|TRAVEL|BREAK), startDay, plannedEndDay?, endedDay?, note?` — logical days
+(yyyy-MM-dd). A mode started mid-day covers that whole day; `endedDay` is Normal again;
+`plannedEndDay` is the last planned day (inclusive). At most one open period (no `endedDay`).
+
+### weekly_story (v2 — 002 FR-D10)
+`weekStart (Monday), cardsJson (WeeklyStory, deterministic), narrative?, viewedAt?` — one live row per week.
+
 ## Not in the database
 - Secrets (AI key, GitHub token): encrypted DataStore, never backed up.
 - Photos: `files/photos/yyyy/MM/<uuid>.jpg` (≤ 300 KB). Included in L2 folder backups as
@@ -107,5 +115,7 @@ feedback?(UP|DOWN), replyText?, notifiedAt?, actedAt?, outcome?(ACTED|IGNORED)` 
 - `meal_window.daysMask`: bit 0 = Monday … bit 6 = Sunday (127 = every day).
 
 ## Migrations
+- **1 → 2** (002 T231/T234, `MIGRATION_1_2`): CREATE `life_mode` and `weekly_story` (+ indexes).
+  No v1 table or row is touched; `MigrationTest.v1_to_v2_everyRowSurvives…` proves it.
 - Schema exported (`room.schemaLocation`) and committed. Every version bump adds a
   `Migration` + a `MigrationTestHelper` test. Destructive fallback is disabled.

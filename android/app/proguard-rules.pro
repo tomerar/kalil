@@ -12,6 +12,9 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
+# Sealed @Serializable hierarchies (Weekly Story cards, stored as JSON): keep their names (release_smoke).
+-keepnames interface app.kalil.core.story.StoryCard
+
 # Enums: names are literals (safe under renaming); kept whole for simplicity of debugging stored values.
 -keepclassmembers enum app.kalil.** { *; }
 

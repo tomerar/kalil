@@ -47,6 +47,8 @@ data class WidgetSnapshot(
     val nextAction: app.kalil.core.today.NextAction = app.kalil.core.today.NextAction.None,
     val loggedSlots: Set<app.kalil.core.model.MealSlot> = emptySet(),
     val weighedToday: Boolean = false,
+    /** Sick/Break (FR-D09): no kcal numbers on the home screen either — a calm line instead. */
+    val showTargets: Boolean = true,
 )
 
 @Singleton
@@ -72,15 +74,23 @@ class WidgetData
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
                 .map { app.kalil.core.habits.WindowSpec(it.mealSlot, it.startMin, it.endMin) }
             val logged = entries.filter { it.counts }.map { it.entry.mealSlot }.toSet()
+            val life = app.kalil.lifemode.LifeModeRepository(db, clock).effects()
             return WidgetSnapshot(
                 kcalLeft = (target - eaten).coerceAtLeast(0),
                 overKcal = (eaten - target).coerceAtLeast(0),
                 waterMl = water.observeTotal(day).first(),
                 waterGoalMl = profile.waterGoalMl,
                 hasProfile = true,
-                nextAction = app.kalil.core.today.TodayRules.nextAction(windows, logged, minute, entries.isNotEmpty()),
+                nextAction = app.kalil.core.today.TodayRules.nextAction(
+                    windows,
+                    logged,
+                    minute,
+                    entries.isNotEmpty(),
+                    mealNudges = life.mealNudges,
+                ),
                 loggedSlots = logged,
                 weighedToday = db.weightEntryDao().all().any { it.deletedAt == null && it.logicalDay == day },
+                showTargets = life.showTargets,
             )
         }
 
@@ -107,6 +117,7 @@ class WidgetData
                 "profile",
                 "target_history",
                 "meal_window",
+                "life_mode",
             )
             const val DEBOUNCE_MILLIS = 1_000L
         }
