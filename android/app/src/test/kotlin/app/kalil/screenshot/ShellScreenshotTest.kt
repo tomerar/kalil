@@ -34,7 +34,17 @@ class ShellScreenshotTest {
     @Test
     fun backupSettings() = captureMatrix("settings_backups") {
         BackupSettingsContent(
-            BackupSettingsUiState(folderName = "Documents/Kalil", lastFolderBackup = 1_762_500_000_000L),
+            BackupSettingsUiState(
+                folderName = "Documents/Kalil",
+                lastFolderBackup = 1_762_500_000_000L,
+                safetyCopies = listOf(
+                    app.kalil.backup.SafetyCopy(
+                        "kalil-before-restore-20251107-060000.json",
+                        1_762_495_200_000L,
+                        48_000,
+                    ),
+                ),
+            ),
             {},
             {},
             {},

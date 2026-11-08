@@ -27,7 +27,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   also clears its summary — `backup/`, `sync/`, `ui/feed/`
 - [ ] T255 Onboarding day-setup step (wake/sleep, meal times, quiet hours) + 3 coach-marks
   on first Today (A8) — `ui/onboarding/` (skill `kalil-screen`)
-- [ ] T256 Settings › Backups: list restore safety copies with date/size + restore/delete (A9)
+- [x] T256 Settings › Backups: list restore safety copies with date/size + restore/delete (A9)
   — `ui/settings/BackupsScreen.kt`
 - [x] T257 🧪 `basedOn.entryUpdatedAt` (A3): day file exports meal `updatedAt`; outbox parser
   accepts optional `basedOn`; stale iff mismatch, time-window fallback; contract fixtures —

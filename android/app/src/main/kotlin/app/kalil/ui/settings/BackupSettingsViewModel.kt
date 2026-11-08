@@ -54,6 +54,8 @@ data class BackupSettingsUiState(
     /** R07: meal photos on this phone and how long they're kept (null = forever). */
     val photoBytes: Long = 0,
     val photoKeepDays: Int? = null,
+    /** T256 (A9): copies kept before each Replace restore, newest first. */
+    val safetyCopies: List<app.kalil.backup.SafetyCopy> = emptyList(),
 )
 
 data class PendingImport(val exportedAt: String, val records: Int)
@@ -84,6 +86,26 @@ class BackupSettingsViewModel
         )
 
         fun setPhotoKeepDays(days: Int?) = viewModelScope.launch { settings.setPhotoKeepDays(days) }
+
+        init {
+            refreshSafetyCopies()
+        }
+
+        private fun refreshSafetyCopies() = viewModelScope.launch {
+            transient.value = transient.value.copy(safetyCopies = restore.safetyCopies())
+        }
+
+        /** Restore a safety copy through the usual Merge / Replace dialog. */
+        fun restoreSafetyCopy(name: String) = launchBusy {
+            val parsed = restore.parseSafetyCopy(name)
+            if (parsed == null) show(BackupMessage.IMPORT_FAILED) else offer(parsed, folder = null)
+        }
+
+        /** The owner confirmed deleting this copy. */
+        fun deleteSafetyCopy(name: String) = launchBusy {
+            restore.deleteSafetyCopy(name)
+            refreshSafetyCopies().join()
+        }
 
         fun backUpNow() = launchBusy {
             show(
@@ -183,6 +205,7 @@ class BackupSettingsViewModel
                 false
             }
             show(if (ok) BackupMessage.IMPORTED else BackupMessage.IMPORT_FAILED)
+            refreshSafetyCopies() // a Replace keeps a new one
         }
 
         fun messageShown() {

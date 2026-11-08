@@ -650,4 +650,13 @@
     <string name="manual_conflict">This meal changed while you were editing (for example, a correction you accepted). Nothing was saved yet — your changes are still here.</string>
     <string name="manual_keep_mine">Keep mine</string>
     <string name="manual_use_latest">Use latest</string>
+    <string name="safety_title">Safety copies</string>
+    <string name="safety_note">Kalil keeps a copy of your data before every "Replace" restore (the last 5). Your data is never removed without your tap.</string>
+    <string name="safety_row">%1$s · %2$s</string>
+    <string name="safety_restore">Restore</string>
+    <string name="cd_delete_safety">Delete the safety copy from %1$s</string>
+    <string name="safety_delete_title">Delete this safety copy?</string>
+    <string name="safety_delete_body">Your current data stays as it is. Only this saved copy is removed.</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_kb">%1$s KB</string>
 </resources>
