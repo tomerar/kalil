@@ -97,9 +97,23 @@ fun KalilApp(
     val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
 
     val capture: PhotoCaptureViewModel = hiltViewModel()
-    val camera = rememberPhotoCapture(onEntry = { id ->
-        navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) }
-    }, viewModel = capture)
+    val appSnackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    // 003 U-D-19: a photo that couldn't be saved is said out loud, with "Try again" (the slot it was for).
+    var photoRetry by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<Pair<Int, MealSlot?>?>(null)
+    }
+    val camera = rememberPhotoCapture(
+        onEntry = { id -> navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) } },
+        viewModel = capture,
+        onFailed = { slot -> photoRetry = ((photoRetry?.first ?: 0) + 1) to slot },
+    )
+    val photoFailed = stringResource(app.kalil.R.string.photo_save_failed)
+    val tryAgain = stringResource(app.kalil.R.string.action_try_again)
+    androidx.compose.runtime.LaunchedEffect(photoRetry) {
+        val (_, slot) = photoRetry ?: return@LaunchedEffect
+        val r = appSnackbar.showSnackbar(photoFailed, tryAgain, withDismissAction = true)
+        if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) camera.launch(slot)
+    }
     // US-E4: no key yet → offer the 2-minute setup or logging without a photo, never a stuck spinner.
     val photoReady: app.kalil.ui.settings.PhotoReadyViewModel = hiltViewModel()
     val ready by photoReady.ready.collectAsStateWithLifecycle()
@@ -127,6 +141,7 @@ fun KalilApp(
         if (snapRequest.first > 0 && !startInOnboarding && ready != null) guardedCamera.launch(snapRequest.second)
     }
     Scaffold(
+        snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {

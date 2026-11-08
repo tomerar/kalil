@@ -25,6 +25,9 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **E2** [A] Occlusion check: no text under FAB/nav in en/he, 100/200% (FR-D13).
 - **I1** [A] Rotation / process death → same layout.
 - **R1** [A] Life mode switched back to Normal → hero and spotlight restored on resume.
+- **U1** [A] (003 T322) Tap the three rings → a legend in words and numbers ("Water: 50%").
+- **U2** [A] (003 T322) Steps off → the tile says "Connect steps from your phone".
+- **U3** [A] (003 T322) A number with its unit is one bidi-isolated run in Hebrew ("92.4 ק״ג").
 
 ## F16 Capture continuity & motion (US-D4, US-D5 · FR-D01–D03, FR-D06)
 - **G1** [A] FAB tap opens camera; long-press/a11y action opens menu with 6 items.

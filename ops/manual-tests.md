@@ -310,3 +310,7 @@ clearing data — never uninstall the daily app.
    Connect's screen for Kalil. *(Exact screen on OnePlus/OxygenOS 15: suspected — falls back to Health Connect's app.)*
 8. **F01 U2/U3** — fresh install (alpha): each screen says "שלב X מתוך 6"; Welcome shows "שחזר מתיקיית גיבוי" and
    "התחל מחדש"; GitHub is under "דרכים נוספות". After a folder restore: "שלב 2 מתוך 3", then Today with the 3 tips.
+9. **F04 G5** — Add › Barcode: a live scanner opens (no shutter button); point at a product → its amount screen.
+   *(Scanner module download on first use on OnePlus: suspected — without Play services the old photo way opens.)*
+10. **F15 U1/U3** — Today: tap the three small rings → "שלוש הטבעות של היום" with words and %. The weight tile reads
+   "92.4 ק״ג" (number first, as everywhere else).

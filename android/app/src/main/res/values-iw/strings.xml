@@ -526,7 +526,7 @@
     <string name="walk_text">עשר דקות בחוץ עוזרות.</string>
     <string name="tile_workouts">אימונים השבוע</string>
     <string name="tile_micro">תרגילים קצרים</string>
-    <string name="tile_steps_enable">הפעל</string>
+    <string name="tile_steps_enable">חבר צעדים מהטלפון</string>
     <string name="tile_log">רשום</string>
     <plurals name="streak_weeks">
         <item quantity="one">שבוע אחד ברצף</item>
@@ -920,4 +920,12 @@
     <string name="health_update">עדכן את Health Connect</string>
     <string name="onb_more_ways">דרכים נוספות</string>
     <string name="onb_step">שלב %1$d מתוך %2$d</string>
+    <string name="rings_legend_open">הסבר על הטבעות</string>
+    <string name="rings_legend_title">שלוש הטבעות של היום</string>
+    <string name="rings_legend_log">רישום אוכל: %1$d%%</string>
+    <string name="rings_legend_water">מים: %1$d%%</string>
+    <string name="rings_legend_move">תנועה: %1$d%%</string>
+    <string name="rings_legend_close">הבנתי</string>
+    <string name="photo_save_failed">התמונה לא נשמרה. אפשר לנסות שוב, או לרשום בלי תמונה.</string>
+    <string name="action_try_again">נסה שוב</string>
 </resources>

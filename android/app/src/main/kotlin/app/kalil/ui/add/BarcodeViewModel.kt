@@ -60,6 +60,16 @@ class BarcodeViewModel
 
         fun target() = photos.newCaptureTarget()
 
+        /** 003 U-D-16: the live scanner read a code (null = it found none) — same lookup as a photo. */
+        fun codeScanned(code: String?) = viewModelScope.launch {
+            if (code.isNullOrBlank()) {
+                _state.update { it.copy(phase = BarcodePhase.NO_BARCODE) }
+                return@launch
+            }
+            _state.update { it.copy(phase = BarcodePhase.SCANNING) }
+            lookup(code)
+        }
+
         fun photoTaken(file: File) = viewModelScope.launch {
             _state.update { it.copy(phase = BarcodePhase.SCANNING) }
             val code = scanner.read(file)

@@ -205,6 +205,10 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+        <!-- 003 U-D-16: the live barcode scanner is ready on first use (Play services fetches it at install). -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
     </application>
 
 </manifest>

@@ -1,5 +1,7 @@
 package app.kalil.ui.today
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -533,7 +537,14 @@ private fun Header(
                 )
             }
         }
-        TripleRings(state.logRing, state.waterRing, state.moveRing)
+        // U-D-11: the three rings explain themselves on tap (a legend with words and numbers).
+        var legend by remember { mutableStateOf(false) }
+        Box(
+            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .clickable(onClickLabel = stringResource(R.string.rings_legend_open)) { legend = true },
+            contentAlignment = Alignment.Center,
+        ) { TripleRings(state.logRing, state.waterRing, state.moveRing) }
+        if (legend) RingsLegend(state, onDismiss = { legend = false })
         // Avatar → Settings & Life mode (002 US-D3 #1).
         var menu by remember { mutableStateOf(false) }
         Box {
@@ -653,6 +664,36 @@ private fun itemsBeforeMeals(state: TodayUiState, plan: app.kalil.core.layout.To
     true, // anchors
     plan.spotlight != null,
 ).count { it }
+
+@Composable
+private fun RingsLegend(state: TodayUiState, onDismiss: () -> Unit) {
+    val colors = app.kalil.ui.theme.KalilTheme.data
+    val pct = { v: Float -> (v.coerceIn(0f, 1f) * PERCENT).toInt() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rings_legend_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LegendRow(colors.calories, stringResource(R.string.rings_legend_log, pct(state.logRing)))
+                LegendRow(colors.water, stringResource(R.string.rings_legend_water, pct(state.waterRing)))
+                LegendRow(colors.movement, stringResource(R.string.rings_legend_move, pct(state.moveRing)))
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.rings_legend_close))
+            }
+        },
+    )
+}
+
+@Composable
+private fun LegendRow(color: androidx.compose.ui.graphics.Color, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(12.dp).background(color, androidx.compose.foundation.shape.CircleShape))
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
 
 @Composable
 private fun HeroSlot(
@@ -990,6 +1031,7 @@ private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 private const val WATER_STEP_ML = 250
+private const val PERCENT = 100
 private const val MINUTES_PER_HOUR = 60
 private val HERO_MIN_HEIGHT = 300.dp
 private const val FALLBACK_MINUTE = 13 * MINUTES_PER_HOUR

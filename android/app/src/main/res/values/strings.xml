@@ -529,7 +529,7 @@
     <string name="walk_text">Ten minutes outside helps.</string>
     <string name="tile_workouts">Workouts this week</string>
     <string name="tile_micro">Quick exercises</string>
-    <string name="tile_steps_enable">Turn on</string>
+    <string name="tile_steps_enable">Connect steps from your phone</string>
     <string name="tile_log">Log</string>
     <plurals name="streak_weeks">
         <item quantity="one">%1$d week in a row</item>
@@ -919,4 +919,12 @@
     <string name="health_update">Update Health Connect</string>
     <string name="onb_more_ways">More ways</string>
     <string name="onb_step">Step %1$d of %2$d</string>
+    <string name="rings_legend_open">Explain the rings</string>
+    <string name="rings_legend_title">Today\'s three rings</string>
+    <string name="rings_legend_log">Food logged: %1$d%%</string>
+    <string name="rings_legend_water">Water: %1$d%%</string>
+    <string name="rings_legend_move">Movement: %1$d%%</string>
+    <string name="rings_legend_close">Got it</string>
+    <string name="photo_save_failed">The photo wasn\'t saved. Try again, or log without a photo.</string>
+    <string name="action_try_again">Try again</string>
 </resources>

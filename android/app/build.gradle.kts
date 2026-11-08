@@ -247,6 +247,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.androidx.exifinterface)
     implementation(libs.mlkit.barcode)
+    implementation(libs.gms.code.scanner) // 003 U-D-16: live scanner, no camera permission
 
     testImplementation(libs.junit4)
     testImplementation(libs.truth)

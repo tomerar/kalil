@@ -418,3 +418,7 @@ Latin Kalil and "סנכרון" in Hebrew).
 - 2026-11-08 T319 "Start fast" on the card for a cut-off plan? → Assumed: intermittent plans only (a cut-off
   kitchen has no fast to start/end; the card shows status there). "End fast" uses the existing kind confirm.
   The craving chip lives in the Snack section (never moves Today's anchors, F15) from 14:00 to the 04:00 day end.
+- 2026-11-08 T322 meal chips "in time order" → Assumed: breakfast, lunch, snack, dinner is already the day's order
+  (MealPlanSuggester always puts the snack between lunch and dinner); the fix is wrapping (FlowRow) so "Dinner" is
+  never cut off. Live barcode = Google code scanner (ML Kit, no camera permission); photo path stays as fallback.
+  Rings: kept, with a legend on tap (words + %), not removed.

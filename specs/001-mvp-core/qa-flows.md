@@ -71,6 +71,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **G4** [A] (003 T318) Swipe a meal off Today → it disappears → Undo brings it back.
 - **M3** [A] (003 T318) Forgot yesterday's dinner → ‹ to yesterday → "Add a meal to this day" → saved on yesterday, not today.
 - **U1** [A] (003 T318) First run: no empty "Diary" tab; Today has ‹ › to see earlier days (≤ 7 back, never past today) and a past day asks for nothing.
+- **G5** [A] (003 T322) Live barcode scanner: a known code goes straight to the product; no code read → "no barcode" with Scan again; no Play services → the photo way.
+- **U2** [A] (003 T322) Narrow Hebrew screen: every meal chip is visible (they wrap), in the day's order.
 
 ## F05 Photo → Gemini → review → confirm (US1 · FR-003–FR-006, FR-060–FR-061)
 - **G1** [A+D] Photo → items → oil "1 tbsp" → confirm → library updated.
@@ -85,6 +87,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E1** [A] Rate limiter: 5th call within a minute queued, 61st call of the day blocked.
 - **I1** [A] App killed while analyzing → on reopen entry is PENDING/PROPOSED, never lost.
 - **R1** [A] Retry after quota reset processes queue once (idempotent per photo id).
+- **U1** [A] (003 T322) The camera said "saved" but no photo exists → "The photo wasn't saved" with Try again (never a silent return).
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.

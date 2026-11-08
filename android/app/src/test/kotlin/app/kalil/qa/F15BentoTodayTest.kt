@@ -53,8 +53,8 @@ class F15BentoTodayTest {
                 }, movement = MovementSamples.week.copy(stepsOn = false))
             }
         }
-        compose.onAllNodesWithText("—").onFirst().assertExists()
-        compose.onNodeWithText("Turn on", substring = true).assertExists()
+        compose.onAllNodesWithText("—", substring = true).onFirst().assertExists() // inside its bidi isolate (U-D-17)
+        compose.onNodeWithText("Connect steps from your phone").assertExists() // U-D-13
     }
 
     @Test
