@@ -26,7 +26,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToInt
 
-@Serializable data class DayItem(val name: String, val grams: Double? = null, val kcal: Int)
+/** `id` lets Claude target one item with an UPDATE_ITEM proposal. */
+@Serializable data class DayItem(val id: String, val name: String, val grams: Double? = null, val kcal: Int)
 
 @Serializable
 data class DayMeal(
@@ -257,7 +258,7 @@ class DataRepoExporter
                         kcal = e.kcal.roundToInt(),
                         source = e.entry.source.name,
                         photo = e.entry.photoPath?.let { photoPath(e) },
-                        items = e.items.map { DayItem(it.name, it.grams, it.kcal.roundToInt()) },
+                        items = e.items.map { DayItem(it.id, it.name, it.grams, it.kcal.roundToInt()) },
                         offSchedule = e.entry.offSchedule,
                         claudeReviewed = "correction:${e.entry.id}" in reviewed,
                         aiStatus = e.entry.aiStatus.name,
