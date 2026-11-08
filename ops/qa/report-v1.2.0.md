@@ -22,7 +22,7 @@ time, and run in Hebrew where copy matters (F04_M3, F04_U2, F04_B5, F08_G2, F09_
 | 2 | 0 | 6 (weigh-in in quiet hours, refused key looked like "offline", steps tile, coach hidden, newer-backup dead end, past-day meal slot) | 8 | 2 | d7a6b9f |
 | 3 | 0 | 4 (deep links dead right after onboarding, no way to edit goal, OnePlus Continue, silent "reminders off") | 5 | 4 | 54d27d7 |
 | 4 | 0 | 2 (steps deep link landed far from the switch, steps denial dead end) | 6 | 5 | 3e71dc7 |
-| 5 | _pending_ | | | | |
+| 5 | **0** | **0** | 10 (2 suspected) | 3 | — (kept, listed in `ops/questions.md`) |
 
 ## Phase review (independent code reviewer, phase diff)
 2 HIGH (End fast on an early fast didn't stick; past-day actions wrote to today), 3 MEDIUM (back-filled meal broke
@@ -42,3 +42,13 @@ R03 (free AI tier): a refused key / retired model is now visible on Today (F05_B
 - Kept S3s are listed in `ops/questions.md` (T323 rounds 1–4).
 - Device-only checks marked **suspected** in `ops/manual-tests.md` › v1.2.0 (OnePlus timing, Health Connect
   screen, GitHub pre-fill, live scanner module).
+
+## Checkpoint
+Full local gate green (ktlint, detekt, lint, `:core:test`, `:app` unit + Robolectric + Roborazzi screenshots
+light/dark × en/he × 100/200 %, assembleDebug); coverage 252/252; string parity and CopyLintTest green.
+Ponytail plugin not installed — manual YAGNI pass: reused the onboarding steps for Settings › My goal and the
+Day setup screen for My day, one `SystemIntents` catalogue, one `NoticeBanner`; no new tables, one optional
+backup field (`settings.dataRepo`) and one optional envelope field (`appId`), both additive per the contract.
+
+## Recommendation
+**Ship v1.2.0** to owner testing; device script `ops/manual-tests.md` › v1.2.0 (Hebrew, OnePlus).

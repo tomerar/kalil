@@ -1,8 +1,12 @@
 # Build Log
 
-## Status: Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); 003 Phase 18 in progress (T313–T318 done) — previously: Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
+## Status: 003 Phase 18 done (T313–T323), v1.2.0 checkpoint passed, PR open — previously: Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **003 Easy Mode, part 2 (v1.2.0) — checkpoint passed.** Settings as a short list of places (incl. My goal), one-card
+  backup, swipe-delete + earlier days on Today, craving timer that keeps going, fasting buttons, notifications that
+  answer, live barcode. T323: five independent first-time re-audits until **0 S1/S2** (18 S2 found and fixed on the
+  way). QA `ops/qa/report-v1.2.0.md` (252/252). **Owner:** `ops/morning-report.md` (Hebrew, 10 minutes).
 - **Kalil 1.1.0 is out (beta).** PR #13 merged after green CI (merge `bd16078`); `beta-1.1.0.8` is the Latest release
   with kalil-beta.apk → **[Download kalil-beta.apk](https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk)**
   (install over the current beta, never uninstall). Alpha published by dev-build #31 (green).
@@ -251,3 +255,5 @@
 - 2026-11-08 17:09 v1.1.0 distribution check: beta-build #8 green → `beta-1.1.0.8` Latest on bd16078 with
   kalil-beta.apk (+ versioned APK, mapping); dev-build #31 green (alpha). Phase 18: T313–T318 done (copy, Settings
   hub, backup card, My day/Reminders, appId in backups, Today swipe-delete + ‹ day ›).
+- 2026-11-08 night: Phase 18 T319–T323 done. T323 re-audits by fresh agents: rounds 1–4 found 6/6/4/2 S2 (all fixed
+  with tests), round 5: 0 S1/S2. Phase review 2 HIGH / 3 MEDIUM fixed. Local gate green; v1.2.0 release prep done.

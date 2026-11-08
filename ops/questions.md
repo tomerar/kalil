@@ -447,3 +447,7 @@ Latin Kalil and "סנכרון" in Hebrew).
   Fixed both S2 + A-09 (RTL path arrows ‹ in Hebrew), A-13, A-15. Kept (S3): A-03 onboarding resume after a kill
   mid-way (the notifications banner + photo gate cover it), A-04 monthly restore drill has no "check" button,
   A-05 Claude wizard can't create the repo itself, A-06 coach notes line before Claude, A-07 life-mode Save.
+- 2026-11-08 T323 re-audit #5 (fresh agent): **0 S1, 0 S2** → T323 passed. Kept (S3/S4, next round): N-01 resume
+  onboarding after a kill, N-02 battery warning on Today, N-03 coach notes line before Claude, N-04 coach "AI off"
+  copy, N-05 photo screen re-tests on open, N-06 past-day note, N-07 scale weight under Advanced, N-08 remembered
+  Health Connect "no", N-09 units in labels + Hebrew article, N-10 (suspected) folder permission failure, N-11–N-13.
