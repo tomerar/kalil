@@ -236,7 +236,7 @@ class F01OnboardingFlowTest {
         compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
         tap("Start using Kalil")
         waitFor("Your day")
-        tap("Continue with the automatic fix")
+        tap("Continue")
         waitFor("Reminders that actually arrive")
         tap("Skip — reminders might not arrive")
         waitFor("Photo food recognition — 2 minutes") // optional step (003 FR-E08)
@@ -256,7 +256,7 @@ class F01OnboardingFlowTest {
         type("Goal weight", "80")
         tap("Start using Kalil")
         waitFor("Your day")
-        tap("Continue with the automatic fix")
+        tap("Continue")
         waitFor("Reminders that actually arrive")
         // Robolectric: POST_NOTIFICATIONS is not granted (= the owner denied it).
         compose.onNodeWithText("So water and meal reminders show up on your screen.").assertIsDisplayed()

@@ -147,7 +147,7 @@ fun AiSettingsSection(viewModel: AiSettingsViewModel = hiltViewModel()) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
-        PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest)
+        PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest, onEnable = { viewModel.setEnabled(true) })
         AiAdvanced(state, viewModel::removeKey, viewModel::setModel, viewModel::setEnabled)
     }
 }
@@ -162,11 +162,20 @@ fun PhotoKeyWizard(
     paste: app.kalil.core.ai.ApiKeyFormat.Result?,
     onPaste: (String) -> Unit,
     onTest: () -> Unit,
+    onEnable: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val working = state.keySet && state.test != AiTest.BAD_KEY && state.test != AiTest.NO_KEY
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Key saved but recognition switched off: say so and turn it on here — never "✓ on" (review H1).
+        if (state.keySet && !state.enabled) {
+            Text(stringResource(R.string.ai_test_off), style = MaterialTheme.typography.bodyLarge)
+            Button(onClick = onEnable, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.ai_turn_on))
+            }
+            return@Column
+        }
         if (working && state.test != AiTest.RUNNING) {
             Text(
                 stringResource(if (state.test == AiTest.OFFLINE) R.string.ai_test_offline else R.string.ai_status_on),
@@ -193,7 +202,7 @@ fun PhotoKeyWizard(
             onClick = { onPaste(clipboard.getText()?.text.orEmpty()) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.ai_wiz_paste)) }
-        var typed by remember { mutableStateOf("") }
+        var typed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
         OutlinedTextField(
             value = typed,
             onValueChange = { typed = it },
@@ -309,11 +318,11 @@ private const val FAIL_SHARE_DIVISOR = 3
 class PhotoReadyViewModel
     @javax.inject.Inject
     constructor(secrets: SecretStore, settings: SettingsStore) : androidx.lifecycle.ViewModel() {
-        val ready: StateFlow<Boolean> = combine(
+        val ready: StateFlow<Boolean?> = combine(
             secrets.observeIsSet(SecretKey.GEMINI_API_KEY),
             settings.settings,
         ) { key, s -> key && s.aiEnabled }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null as Boolean?) // null = not loaded yet (review M10)
 
         /** Claude's data repo is set up (FR-E10: the Claude tab shows only then). */
         val claudeConnected: StateFlow<Boolean> = settings.settings.map { it.dataRepo != null }
@@ -361,7 +370,9 @@ fun PhotoKeyStepRoute(onDone: () -> Unit, viewModel: AiSettingsViewModel = hiltV
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.onb_photo_body), style = MaterialTheme.typography.bodyLarge)
-            PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest)
+            PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest, onEnable = {
+                viewModel.setEnabled(true)
+            })
             val ok = state.keySet && state.test == AiTest.OK
             if (ok) {
                 Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {

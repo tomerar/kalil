@@ -93,7 +93,7 @@ class F22DaySetupTest : FlowTest() {
         assertThat(v.meal(MealSlot.BREAKFAST).let { it.startMin to it.endMin }).isEqualTo(at(9) to at(10, 30))
         assertThat(v.state.value.problems).isEmpty()
         show(v)
-        compose.onNodeWithText("Moved Breakfast to 09:00–10:30", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Breakfast: now 09:00–10:30", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -117,7 +117,7 @@ class F22DaySetupTest : FlowTest() {
         val v = vm()
         v.setSleep(at(11))
         show(v)
-        tap("Did you mean 23:00")
+        tap("Yes, I meant 23:00")
         compose.waitForIdle()
         assertThat(v.state.value.sleepMin).isEqualTo(at(23))
         assertThat(v.state.value.problems).isEmpty()
@@ -169,10 +169,20 @@ class F22DaySetupTest : FlowTest() {
         show(v)
         compose.onNodeWithText("כבר בשעות השקט", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("הקדם ל-", substring = true).performScrollTo().assertIsDisplayed()
-        tap("המשך", exact = true)
+        tap("המשך עם התיקון האוטומטי", exact = true) // one button; it says it will fix (review M6)
         compose.waitUntil(10_000) { v.state.value.done }
         assertThat(v.state.value.fixedOnSave).isEqualTo(1)
         val dinner = runBlocking { t.db.mealWindowDao().all().single { it.mealSlot == MealSlot.DINNER } }
         assertThat(dinner.endMin).isAtMost(at(22))
+    }
+
+    @Test
+    fun `F22_E2 an impossible day with no AM-PM guess - Continue sets a bedtime and says so`() {
+        val v = vm()
+        v.setWake(at(19)) // typed 19:00 instead of 07:00; sleep 23:00 → 4 h
+        assertThat(v.state.value.problems.single().suggestedSleepMin).isNull()
+        v.save()
+        compose.waitUntil(10_000) { v.state.value.done }
+        assertThat(v.state.value.sleepSetOnSave).isEqualTo(at(11)) // wake + 16 h, told in the confirmation
     }
 }

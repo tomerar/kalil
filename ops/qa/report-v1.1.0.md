@@ -11,7 +11,7 @@ one brand name + quote fix + CopyLintTest. Audit IDs closed: U-O-01…12, U-O-16
 U-S-12, U-S-14, U-D-01…04.
 
 ## Coverage (`android/scripts/qa_coverage.py --check`)
-**204 / 204 cases (100 %)** — F01–F22, now including **F20 First run**, **F21 Settings hand-offs**, **F22 Day setup**.
+**207 / 207 cases (100 %)** — F01–F22, now including **F20 First run**, **F21 Settings hand-offs**, **F22 Day setup**.
 New UI tests use real touches (`performTouchInput { click() }`) and run in Hebrew (F20_U2, F21_U1, F22_U1).
 
 ## First-time walkthrough per flow (zero-knowledge, Hebrew, touch only — P1–P7 checklist)
@@ -36,5 +36,12 @@ R04 (OnePlus kills alarms): prevention strengthened (explained steps + "did it w
 - OnePlus background-activity labels can't be verified in tests (marked suspected; owner step 5).
 - Claude setup itself (repo + GitHub access) is still a technical form under Settings — simplified in Phase 18 (T314).
 
+## Checkpoint review (independent reviewer)
+2 HIGH (recognition switched off looked "on" → a setup loop; the Add Food camera and "write it" skipped the key
+check), 8 MEDIUM, 8 LOW. All HIGH/MEDIUM and all LOW fixed with regression tests (F20_B3, F20_R2, F22_E2,
+exhaustive wake × awake suggester test, F21_E2 remembers "yes, done"); details in `ops/questions.md`.
+Ponytail plugin not installed — manual YAGNI pass: one shared `SystemHandoffCard` for every hand-off, one
+`syncErrorText`, the Day setup screen reused for Settings later (T316), no new tables.
+
 ## Recommendation
-See the checkpoint review below.
+**Ship v1.1.0** to owner testing; device script `ops/manual-tests.md` › v1.1.0 (~15 min, Hebrew, OnePlus).

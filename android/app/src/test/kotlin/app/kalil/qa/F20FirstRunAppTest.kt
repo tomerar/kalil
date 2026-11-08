@@ -71,10 +71,10 @@ class F20FirstRunAppTest {
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
         compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
-        waitFor("Photo recognition isn't on yet")
+        waitFor("Photo food recognition isn't on yet")
         compose.onNodeWithText("Log without a photo").performTouchInput { click() }
         compose.waitUntil(10_000) {
-            runCatching { compose.onNodeWithText("Photo recognition isn't on yet").assertDoesNotExist() }.isSuccess
+            runCatching { compose.onNodeWithText("Photo food recognition isn't on yet").assertDoesNotExist() }.isSuccess
         }
     }
 
@@ -86,6 +86,16 @@ class F20FirstRunAppTest {
         compose.onNodeWithText("Claude").assertDoesNotExist() // FR-E10: hidden until set up
         compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithText("Photo recognition isn't on yet").assertDoesNotExist()
+        compose.onNodeWithText("Photo food recognition isn't on yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun `F20_B3 'write what you ate' without a key - the same setup offer, not a pending entry`() {
+        compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
+        waitFor("Write what you ate")
+        compose.onNodeWithText("Write what you ate").performTouchInput { click() }
+        waitFor("Photo food recognition isn't on yet")
     }
 }

@@ -111,6 +111,8 @@ fun SystemHandoffCard(
     skipText: String? = null,
     onSkip: () -> Unit = {},
     onConfirmed: () -> Unit = {},
+    /** "Yes, done" on a setting we can't read back — the caller remembers it (review M9). */
+    onUserConfirmed: () -> Unit = {},
 ) {
     var status by rememberSaveable { mutableStateOf(check()) }
     var opened by rememberSaveable { mutableStateOf(false) }
@@ -144,7 +146,10 @@ fun SystemHandoffCard(
                 // OnePlus labels can't be read back: ask, and the missed-reminder check covers the rest.
                 Text(stringResource(R.string.handoff_did_it_work), style = MaterialTheme.typography.bodyLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { confirmed = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Button(onClick = {
+                        confirmed = true
+                        onUserConfirmed()
+                    }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.handoff_yes))
                     }
                     OutlinedButton(onClick = {

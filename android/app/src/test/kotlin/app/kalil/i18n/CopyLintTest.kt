@@ -13,14 +13,23 @@ class CopyLintTest {
     private val entry = Regex("""<(string|item)([^>]*)>([^<]*)</\1>""")
 
     /** Brand and product names the owner sees on other screens (Google's page says "Create API key"). */
-    private val allowed = listOf("Create API key", "Health Connect", "GitHub", "Google", "Claude", "OnePlus", "AIza")
+    private val allowed = listOf(
+        "Create API key",
+        "Health Connect",
+        "GitHub",
+        "Google",
+        "Claude",
+        "OnePlus",
+        "AIza",
+        "Documents/Kalil",
+    )
 
     private fun values(dir: String): List<Pair<String, String>> =
         entry.findAll(File(res, "$dir/strings.xml").readText()).map { it.groupValues[2] to it.groupValues[3] }.toList()
 
     @Test
     fun `Hebrew - one brand name, no developer paths, no jargon`() {
-        val forbidden = listOf("כליל", "ops/", ".md", "API", "token", "טוקן", "Token")
+        val forbidden = listOf("כליל", "Kalil", "ops/", ".md", "API", "token", "טוקן", "Token", "סנכרון")
         val bad = values("values-iw").filter { (_, text) ->
             val stripped = allowed.fold(text) { t, ok -> t.replace(ok, "") }
             forbidden.any { it in stripped }

@@ -264,7 +264,7 @@
     <string name="ai_test_ok">✓ Works! Snap a meal to try it.</string>
     <string name="ai_test_bad_key">Google didn\'t accept the key. Copy it again from Google\'s page and paste it here.</string>
     <string name="ai_test_offline">No internet, or today\'s free use is used up. Try again in an hour — meals are kept.</string>
-    <string name="ai_test_off">Food recognition is off (Advanced › turn on).</string>
+    <string name="ai_test_off">Photo food recognition is off right now.</string>
     <string name="ai_privacy">Meal photos and descriptions are sent to Google Gemini for analysis. The key is never backed up.</string>
 
     <!-- Barcode (T045) -->
@@ -280,7 +280,7 @@
     <string name="barcode_100g">100 g</string>
     <string name="barcode_log">Log it</string>
     <string name="action_retry">Retry</string>
-    <string name="settings_claude_sync">Claude sync</string>
+    <string name="settings_claude_sync">Claude connection</string>
     <string name="sync_intro">Kalil shares your log with a private GitHub repo that your hourly Claude review reads. Claude\'s messages come back here.</string>
     <string name="sync_repo_label">Data repo (owner/name)</string>
     <string name="sync_token_label">GitHub token (this repo only)</string>
@@ -336,7 +336,7 @@
     <string name="sync_remote_exists">GitHub already has Kalil data that this phone hasn\'t restored. Nothing is uploaded until you choose:</string>
     <string name="sync_restore_merge">Restore from GitHub (keeps both)</string>
     <string name="sync_replace_github">Replace GitHub with this phone\'s data</string>
-    <string name="sync_error_repo">We couldn\'t find Claude\'s folder on GitHub. Check with whoever set it up.</string>
+    <string name="sync_error_repo">We couldn\'t find Claude\'s folder on GitHub. Check its name in Settings › Claude.</string>
     <string name="water_sheet_title">Water today</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>
     <string name="water_custom">Other amount (%1$s)</string>
@@ -368,9 +368,9 @@
     <string name="reminder_at">At %1$s</string>
     <string name="reminder_meal_rule">45 min after each meal window, only for a meal with nothing logged.</string>
     <string name="reminder_quiet">Quiet hours</string>
-    <string name="reminder_quiet_note">No reminders and no Claude notifications in this window (except the 23:00 summary). “Later” snoozes 30 min.</string>
+    <string name="reminder_quiet_note">No reminders and no Claude notifications in this window. “Later” snoozes 30 min.</string>
     <string name="onb_reminders_title">Reminders that actually arrive</string>
-    <string name="onb_reminders_body">Water, meal and Claude reminders only help if they arrive on time. Two quick steps make sure they do.</string>
+    <string name="onb_reminders_body">Water, meal and Claude reminders only help when they arrive on time. Two quick steps make sure they do.</string>
     <string name="onb_reminders_later">Skip — reminders might not arrive</string>
     <string name="onb_notifications_ok">Notifications are on</string>
     <string name="onb_notifications_off">Notifications are off</string>
@@ -587,7 +587,7 @@
     <string name="coach_suggest_week">How is my week going?</string>
     <string name="coach_suggest_snack">I want a snack — ideas?</string>
     <string name="coach_error_key">To talk to the coach, Kalil needs a key from Google.</string>
-    <string name="coach_error_off">Food recognition is off. You can turn it on in Settings › Photo food recognition.</string>
+    <string name="coach_error_off">Food recognition is off. Turn it on in “Photo food recognition”.</string>
     <string name="coach_error_unavailable">The coach can\'t answer right now. Try again in a little while.</string>
     <string name="coach_error_limit">That\'s a lot of questions for now — try again in a minute.</string>
     <string name="coach_error_profile">Finish setup first, so the coach knows your goals.</string>
@@ -611,8 +611,12 @@
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.0.0</string>
+    <string name="whats_new_version" translatable="false">1.1.0</string>
     <string-array name="whats_new_items">
+        <item>Kalil is easier: “Your day” arranges your meals, and any problem shows next to the meal with a one-tap fix.</item>
+        <item>Every “fix” takes you to the exact place in Settings, with a short explanation and a confirmation.</item>
+        <item>Photo food recognition in 2 minutes, step by step. No key yet? You can log without a photo.</item>
+        <item>One tap on the main button shows every way to log.</item>
         <item>Kalil 1.0. Life modes: Sick, Travel or Break from the avatar menu — Kalil eases off, nothing is lost.</item>
         <item>Every Monday, a short story of your week. Small celebrations when you earn them.</item>
         <item>Your fast on the lock screen, new widgets, and a weight chart you can explore.</item>
@@ -799,11 +803,11 @@
     <string name="onb_day_before_wake">%1$s at %2$s is before you wake up (%3$s).</string>
     <string name="onb_day_after_quiet">%1$s until %2$s is already in quiet hours (from %3$s, half an hour before sleep).</string>
     <string name="onb_day_order_v2">%1$s: the end time (%2$s) is before the start time (%3$s).</string>
-    <string name="onb_day_short_v2">Between %1$s and sleeping at %2$s there are only %3$s hours awake.</string>
-    <string name="onb_day_yes_meant">Did you mean %1$s? Yes</string>
+    <string name="onb_day_short_v2">Between waking at %1$s and sleeping at %2$s there are only %3$s hours.</string>
+    <string name="onb_day_yes_meant">Yes, I meant %1$s</string>
     <string name="onb_day_fix_move">Move to %1$s</string>
     <string name="onb_day_fix_earlier">Make it earlier: %1$s</string>
-    <string name="onb_day_auto_moved">Moved %1$s to %2$s to fit your day</string>
+    <string name="onb_day_auto_moved">%1$s: now %2$s, to fit your day</string>
     <string name="cd_needs_fix">Needs a fix</string>
     <plurals name="onb_day_fixed">
         <item quantity="one">We arranged one meal around your day</item>
@@ -837,15 +841,18 @@
     <string name="ai_wiz_err_short">The key looks cut off. Copy all of it again.</string>
     <string name="ai_status_on">✓ Photo food recognition is on</string>
     <string name="ai_advanced">Advanced</string>
-    <string name="photo_setup_title">Photo recognition isn\'t on yet</string>
+    <string name="photo_setup_title">Photo food recognition isn\'t on yet</string>
     <string name="photo_setup_body">For Kalil to recognise what\'s on the plate it needs a one-time 2-minute setup. You can also log now without a photo.</string>
     <string name="photo_setup_now">Turn it on – 2 min</string>
     <string name="photo_setup_without">Log without a photo</string>
     <string name="onb_photo_title">Photo food recognition — 2 minutes</string>
     <string name="onb_photo_body">Snap a meal and Kalil fills in the calories. It needs a free key from Google — you can also skip and set it up later.</string>
     <string name="onb_photo_skip">Skip — you can log without photos too</string>
-    <string name="capture_manual">Manual (I know the calories)</string>
+    <string name="capture_manual">Enter it manually</string>
     <string name="capture_sheet_title">What to log?</string>
     <string name="feed_how_to_connect">How to connect</string>
     <string name="action_set_up_now">Set up now</string>
+    <string name="ai_turn_on">Turn on photo food recognition</string>
+    <string name="onb_day_sleep_set">Bedtime set to %1$s</string>
+    <string name="sync_error_remote_exists">GitHub already has Kalil data. Choose what to do in Settings › Claude.</string>
 </resources>

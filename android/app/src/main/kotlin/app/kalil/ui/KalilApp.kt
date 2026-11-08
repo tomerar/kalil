@@ -107,7 +107,7 @@ fun KalilApp(
         androidx.compose.runtime.mutableStateOf<String?>(null)
     }
     val guardedCamera = androidx.compose.runtime.remember(camera, ready) {
-        PhotoCaptureLauncher { slot -> if (ready) camera.launch(slot) else photoSetupFor = slot?.name ?: "" }
+        PhotoCaptureLauncher { slot -> if (ready == true) camera.launch(slot) else photoSetupFor = slot?.name ?: "" }
     }
     photoSetupFor?.let { slot ->
         app.kalil.ui.settings.PhotoSetupDialog(
@@ -122,15 +122,17 @@ fun KalilApp(
             onDismiss = { photoSetupFor = null },
         )
     }
-    androidx.compose.runtime.LaunchedEffect(snapRequest.first) {
-        if (snapRequest.first > 0 && !startInOnboarding) guardedCamera.launch(snapRequest.second)
+    // A "Snap" notification on a cold start waits until we know whether the key is there (review M10).
+    androidx.compose.runtime.LaunchedEffect(snapRequest.first, ready != null) {
+        if (snapRequest.first > 0 && !startInOnboarding && ready != null) guardedCamera.launch(snapRequest.second)
     }
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
                     // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
-                    TopLevelDestination.entries.filter { it != TopLevelDestination.CLAUDE || claudeVisible }.forEach { top ->
+                    val tabs = TopLevelDestination.entries.filter { it != TopLevelDestination.CLAUDE || claudeVisible }
+                    tabs.forEach { top ->
                         val selected = destination?.hasRoute(top.route::class) == true
                         NavigationBarItem(
                             selected = selected,
@@ -177,7 +179,11 @@ fun KalilApp(
                                         restoreState = true
                                     }
                                 },
-                                onCapture = { method, slot -> navController.capture(method, slot, guardedCamera) },
+                                onCapture = { method, slot ->
+                                    navController.capture(method, slot, guardedCamera, ready == true) {
+                                        photoSetupFor = slot?.name ?: ""
+                                    }
+                                },
                                 onOpenEntry = { e ->
                                     navController.navigate(
                                         if (e.needsReview) ReviewDest(e.id) else ManualEntryDest(entryId = e.id),
@@ -190,7 +196,16 @@ fun KalilApp(
                         AddFoodRoute(
                             onBack = { navController.popBackStack() },
                             onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
-                            onMethod = { method, slot -> navController.capture(method, slot, camera) },
+                            onMethod = { method, slot ->
+                                navController.capture(
+                                    method,
+                                    slot,
+                                    guardedCamera,
+                                    ready == true,
+                                ) {
+                                    photoSetupFor = slot?.name ?: ""
+                                }
+                            },
                         )
                     }
                     composable<ReviewDest> { entry ->
@@ -308,11 +323,18 @@ private fun NavHostController.enterMain() = navigate(TodayRoute) {
 }
 
 /** Where each logging method goes. */
-private fun NavHostController.capture(method: CaptureMethod, slot: MealSlot?, camera: PhotoCaptureLauncher) {
+private fun NavHostController.capture(
+    method: CaptureMethod,
+    slot: MealSlot?,
+    camera: PhotoCaptureLauncher,
+    aiReady: Boolean = true,
+    needsSetup: () -> Unit = {},
+) {
     when (method) {
         CaptureMethod.CAMERA -> camera.launch(slot)
+        // "Write what you ate" needs recognition too (review H2): offer the setup or manual entry first.
+        CaptureMethod.TEXT -> if (aiReady) navigate(TextEntryDest(slot = slot?.name)) else needsSetup()
         CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name))
-        CaptureMethod.TEXT -> navigate(TextEntryDest(slot = slot?.name))
         CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name))
         else -> navigate(AddFoodDest(slot = slot?.name))
     }

@@ -3,6 +3,11 @@
 ## Status: Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); 002 complete except deferred T249 — previously: session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **003 Easy Mode, part 1 (v1.1.0) — checkpoint passed.** Your day sets itself (wake-up moves the meals, each problem
+  sits on its meal with a one-tap fix), every "fix" opens the exact Settings place with steps and a confirmation,
+  photo recognition is a 2-minute guided step (or log without a photo), one tap on the main button shows every way
+  to log, no jargon or file paths, the Claude tab appears once Claude is connected. QA `ops/qa/report-v1.1.0.md`
+  (207/207, seven shapes). **Owner:** `ops/manual-tests.md` › v1.1.0 (step 5 checks the OnePlus labels).
 - **Kalil 1.0 is out (beta).** PR #10 merged after green CI (merge `6a66c65`); beta `beta-1.0.0.5` is the Latest
   release → **[Download kalil-beta.apk](https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk)**
   (install over the current beta, never uninstall). Alpha published by dev-build #25.
@@ -236,3 +241,7 @@
 - 2026-11-08 PR #10 (v1.0.0) merged after green CI (build + release-smoke; one release-smoke fix: Weekly Story
   weekStart as text, StoryCard kept under R8) → 6a66c65. Distribution check (kalil-release): beta-build →
   `beta-1.0.0.5` Latest with kalil-beta.apk, dev-build #25 green (alpha), README links point to latest. T242 ✅.
+- 2026-11-08 003 Phase 17 (T301–T312): MealPlanSuggester + DaySetup v2 (:core, test-first), Day setup v2,
+  SystemHandoff + Reminders step, SettingsRoute(section), photo key wizard + camera gate, main-button sheet,
+  jargon out + Claude tab hidden, brand/quotes + CopyLintTest, F20–F22 in seven shapes. Independent review:
+  2 HIGH + 8 MEDIUM + 8 LOW — all fixed with tests.

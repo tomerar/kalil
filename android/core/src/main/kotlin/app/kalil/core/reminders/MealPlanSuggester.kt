@@ -8,7 +8,7 @@ import app.kalil.core.model.MealSlot
  * - breakfast: wake + 30 min … + 2 h
  * - lunch: around 12:30–14:00, at least 3 h after breakfast starts
  * - dinner: around 19:00–20:30, ending at least 30 min before quiet hours start
- * - snack: midway between lunch and dinner (left out when there's no room)
+ * - snack: midway between lunch and dinner (30 min right after lunch on a short day)
  */
 object MealPlanSuggester {
     private const val DAY = 24 * 60
@@ -26,6 +26,7 @@ object MealPlanSuggester {
     private const val WIND_DOWN = 30
     private const val SNACK_HALF = 30
     private const val SNACK_MIN_ROOM = 90
+    private const val SNACK_MIN = 30
 
     fun suggest(wakeMin: Int, sleepMin: Int): List<MealWindow> {
         val awake = Math.floorMod(sleepMin - wakeMin, DAY)
@@ -43,24 +44,42 @@ object MealPlanSuggester {
 
         val bStart = up(BREAKFAST_AFTER_WAKE)
         val bEnd = bStart + BREAKFAST_LEN
-        val lStart = up(since(LUNCH_ANCHOR).coerceIn(bStart + LUNCH_MIN_GAP, bStart + LUNCH_MAX_GAP))
-        val lEnd = lStart + LUNCH_LEN
         val latest = down(awake - WIND_DOWN - BEFORE_QUIET) // dinner ends ≥ 30 min before quiet hours
+        // Short days: lunch moves earlier so a snack and a full dinner still fit before quiet hours (review M3).
+        val lunchLatest = down(latest - DINNER_LEN - SNACK_MIN - LUNCH_LEN)
+        val lStart = up(
+            since(LUNCH_ANCHOR).coerceIn(
+                bStart + LUNCH_MIN_GAP,
+                maxOf(
+                    bStart + LUNCH_MIN_GAP,
+                    minOf(
+                        bStart + LUNCH_MAX_GAP,
+                        lunchLatest,
+                    ),
+                ),
+            ),
+        )
+        val lEnd = lStart + LUNCH_LEN
         val dEnd = down(since(DINNER_END_ANCHOR).coerceIn(minOf(lEnd + DINNER_MIN_GAP, latest), latest))
-        val dStart = maxOf(dEnd - DINNER_LEN, lEnd)
-        val meals = mutableListOf(
+        val dStart = maxOf(dEnd - DINNER_LEN, lEnd + SNACK_MIN)
+        // Always a snack (review M4: a "fix" for it must exist): an hour midway when there's room, else 30 min.
+        val room = dStart - lEnd
+        val (sStart, sEnd) = if (room >= SNACK_MIN_ROOM) {
+            val mid = down((lEnd + dStart) / 2)
+            (mid - SNACK_HALF) to (mid + SNACK_HALF)
+        } else {
+            lEnd to lEnd + SNACK_MIN
+        }
+        val meals = listOf(
             MealWindow(MealSlot.BREAKFAST, clock(bStart), clock(bEnd)),
             MealWindow(MealSlot.LUNCH, clock(lStart), clock(lEnd)),
+            MealWindow(MealSlot.SNACK, clock(sStart), clock(sEnd)),
+            MealWindow(MealSlot.DINNER, clock(dStart), clock(dEnd)),
         )
-        if (dStart - lEnd >= SNACK_MIN_ROOM) {
-            val mid = down((lEnd + dStart) / 2)
-            meals += MealWindow(MealSlot.SNACK, clock(mid - SNACK_HALF), clock(mid + SNACK_HALF))
-        }
-        meals += MealWindow(MealSlot.DINNER, clock(dStart), clock(dEnd))
         return meals
     }
 
-    /** The suggested window for one meal (falls back to the dinner rules' neighbour for a missing snack). */
+    /** The suggested window for one meal. */
     fun windowFor(slot: MealSlot, wakeMin: Int, sleepMin: Int): MealWindow? =
         suggest(wakeMin, sleepMin).firstOrNull { it.slot == slot }
 }

@@ -79,6 +79,10 @@ class F21SettingsHandoffTest {
         }
         assertThat(opened).isEqualTo(1)
         assertThat(tried.last()).isEqualTo(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+    }
+
+    @Test
+    fun `F21_E1 nothing at all can open - never crashes, the steps stay on screen`() {
         assertThat(SystemIntents.launch(ctx, SystemIntents.battery(ctx)) { throw SecurityException() }).isEqualTo(-1)
         assertThat(SystemIntents.launch(ctx, listOf(Intent("x"))) { throw IllegalStateException() }).isEqualTo(-1)
     }
@@ -107,15 +111,25 @@ class F21SettingsHandoffTest {
 
     @Test
     fun `F21_E2 OnePlus extras can't be read back - after opening it asks 'did it work', yes confirms`() {
+        var remembered = 0
         compose.setContent {
             KalilTheme {
-                SystemHandoffCard("OnePlus", "why", listOf("a", "b"), "Open app info", { HandoffStatus.UNKNOWN }, {})
+                SystemHandoffCard(
+                    "OnePlus",
+                    "why",
+                    listOf("a", "b"),
+                    "Open app info",
+                    { HandoffStatus.UNKNOWN },
+                    {},
+                    onUserConfirmed = { remembered++ },
+                )
             }
         }
         tap("Open app info")
         compose.onNodeWithText("Did it work?").assertIsDisplayed()
         tap("Yes, done")
         compose.onNodeWithText("Great — it's set up").assertIsDisplayed()
+        assertThat(remembered).isEqualTo(1) // kept, so Settings shows it done next time (review M9)
     }
 
     @Test

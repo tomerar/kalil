@@ -37,7 +37,7 @@ class MealPlanSuggesterTest {
     }
 
     @Test
-    fun `the snack sits midway between lunch and dinner, in time order`() {
+    fun `the snack sits between lunch and dinner, in time order`() {
         val p = plan(at(7), at(23))
         val snack = p.getValue(MealSlot.SNACK)
         assertThat(snack.startMin).isAtLeast(p.getValue(MealSlot.LUNCH).endMin)
@@ -58,6 +58,24 @@ class MealPlanSuggesterTest {
         MealPlanSuggester.suggest(at(6, 50), at(22, 40)).forEach {
             assertThat(it.startMin % 15).isEqualTo(0)
             assertThat(it.endMin % 15).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `every possible day (8 h or more awake, any wake time) - real meals, a snack, and nothing to fix`() {
+        for (wake in 0 until 24 * 60 step 15) {
+            for (awake in 8 * 60..20 * 60 step 15) {
+                val sleep = (wake + awake) % (24 * 60)
+                val meals = MealPlanSuggester.suggest(wake, sleep)
+                assertThat(meals.map { it.slot }).containsExactly(
+                    MealSlot.BREAKFAST,
+                    MealSlot.LUNCH,
+                    MealSlot.SNACK,
+                    MealSlot.DINNER,
+                ).inOrder()
+                meals.forEach { assertThat(Math.floorMod(it.endMin - it.startMin, 24 * 60)).isAtLeast(30) }
+                assertThat(DaySetup.problems(wake, sleep, meals)).isEmpty()
+            }
         }
     }
 }

@@ -50,7 +50,16 @@ fun SettingsScreen(onBack: () -> Unit, section: app.kalil.ui.navigation.Settings
     // 003 FR-E06 / U-S-01: open at the section that fixes the problem, not at the top (Language).
     val tops = remember { androidx.compose.runtime.mutableStateMapOf<app.kalil.ui.navigation.SettingsSection, Int>() }
     val target = section?.let { tops[it] }
-    androidx.compose.runtime.LaunchedEffect(section, target) { target?.let { scroll.animateScrollTo(it) } }
+    // Once: later layout changes (a card collapsing to ✓) must not yank him back (review M8).
+    var arrived by androidx.compose.runtime.saveable.rememberSaveable(section) {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    androidx.compose.runtime.LaunchedEffect(section, target) {
+        if (!arrived && target != null) {
+            scroll.animateScrollTo(target)
+            arrived = true
+        }
+    }
 
     @Composable
     fun Anchor(s: app.kalil.ui.navigation.SettingsSection, content: @Composable () -> Unit) {

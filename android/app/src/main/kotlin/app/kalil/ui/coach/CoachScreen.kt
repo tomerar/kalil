@@ -64,7 +64,7 @@ fun CoachRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val keyReady by ready.ready.collectAsStateWithLifecycle()
     val language = LocalConfiguration.current.locales[0].language.let { if (it == "iw" || it == "he") "he" else "en" }
-    CoachScreen(state, onBack, needsSetup = !keyReady, onSetUp = onSetUp) { viewModel.send(it, language) }
+    CoachScreen(state, onBack, needsSetup = keyReady == false, onSetUp = onSetUp) { viewModel.send(it, language) }
 }
 
 /** Coach (T089, US7 #2, #4): Claude's current notes on top, then a short chat. Suggestions only. */

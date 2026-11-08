@@ -108,7 +108,8 @@ fun rememberReminderFixes(onAsked: () -> Unit = {}): ReminderFixes {
                 val askedBefore = prefs.getBoolean(KEY_NOTIF_REQUESTED, false)
                 val rationale =
                     activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
-                // Android shows its dialog twice at most; after that (no rationale) only Settings can turn it on (U-O-08).
+                // Android shows its dialog twice at most; after that (no rationale) only Settings can
+                // turn it on (U-O-08).
                 if (notificationAction(granted, askedBefore, rationale) == NotificationAction.PROMPT) {
                     prefs.edit().putBoolean(KEY_NOTIF_REQUESTED, true).apply()
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -132,6 +133,15 @@ fun notificationAction(granted: Boolean, askedBefore: Boolean, rationale: Boolea
     if (!granted && (!askedBefore || rationale)) NotificationAction.PROMPT else NotificationAction.SETTINGS
 
 private const val HANDOFF_PREFS = "kalil_handoff"
+private const val KEY_ONEPLUS_DONE = "oneplus_confirmed"
+
+/** The owner said the OnePlus steps are done (can't be read back; the missed-reminder check covers lapses). */
+fun onePlusConfirmed(context: Context) =
+    context.getSharedPreferences(HANDOFF_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ONEPLUS_DONE, false)
+
+fun setOnePlusConfirmed(context: Context) =
+    context.getSharedPreferences(HANDOFF_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ONEPLUS_DONE, true).apply()
+
 private const val KEY_NOTIF_REQUESTED = "notifications_requested"
 
 private fun Context.findActivity(): android.app.Activity? {
@@ -243,8 +253,9 @@ fun ReminderAccessCard(access: ReminderAccess, fixes: ReminderFixes) {
                     stringResource(R.string.handoff_oneplus_step2),
                 ),
                 openLabel = stringResource(R.string.onb_open_app_settings),
-                check = { HandoffStatus.UNKNOWN },
+                check = { if (onePlusConfirmed(context)) HandoffStatus.DONE else HandoffStatus.UNKNOWN },
                 onOpen = fixes.openAppSettings,
+                onUserConfirmed = { setOnePlusConfirmed(context) },
             )
         }
         if (access.missed.isNotEmpty()) {

@@ -65,7 +65,7 @@ fun CaptureFab(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 56.dp)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 onExpandedChange(false)
                                 action.onClick()
                             }

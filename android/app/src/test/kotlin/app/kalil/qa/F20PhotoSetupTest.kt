@@ -37,7 +37,7 @@ class F20PhotoSetupTest {
         var setup = 0
         var without = 0
         compose.setContent { KalilTheme { PhotoSetupDialog({ setup++ }, { without++ }, {}) } }
-        compose.onNodeWithText("Photo recognition isn't on yet").assertIsDisplayed()
+        compose.onNodeWithText("Photo food recognition isn't on yet").assertIsDisplayed()
         tap("Log without a photo")
         assertThat(without).isEqualTo(1)
         tap("Turn it on – 2 min")
@@ -78,5 +78,20 @@ class F20PhotoSetupTest {
         compose.onNodeWithText("1. פתח את הדף של גוגל").assertIsDisplayed()
         compose.onNodeWithText("Create API key", substring = true).assertIsDisplayed()
         compose.onNodeWithText("הדבק את המפתח").assertIsDisplayed()
+    }
+
+    @Test
+    fun `F20_R2 key saved but recognition switched off - says it's off and turns it on in one tap (never 'on')`() {
+        var enabled = 0
+        compose.setContent {
+            KalilTheme {
+                PhotoKeyWizard(AiSettingsUiState(enabled = false, keySet = true), null, {
+                }, {}, onEnable = { enabled++ })
+            }
+        }
+        compose.onNodeWithText("Photo food recognition is off right now.").assertIsDisplayed()
+        compose.onNodeWithText("is on", substring = true).assertDoesNotExist()
+        tap("Turn on photo food recognition")
+        assertThat(enabled).isEqualTo(1)
     }
 }

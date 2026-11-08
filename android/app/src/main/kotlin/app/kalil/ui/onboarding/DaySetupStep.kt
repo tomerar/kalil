@@ -77,6 +77,8 @@ data class DaySetupUiState(
     val autoMoved: List<AutoMove> = emptyList(),
     /** Meals fixed on Continue (for the confirmation). */
     val fixedOnSave: Int = 0,
+    /** Bedtime Continue had to set (an impossible day) — always told (review M5). */
+    val sleepSetOnSave: Int? = null,
     val done: Boolean = false,
     /** The owner changed something: the initial load must never overwrite it. */
     val touched: Boolean = false,
@@ -119,7 +121,8 @@ class DaySetupViewModel
                         .map { DayWindow(it.id, it.mealSlot, it.startMin, it.endMin) }
                     edit {
                         if (it.touched) {
-                            it
+                            // A tap before the meals loaded must not leave the list empty (review L16).
+                            if (it.windows.isEmpty()) it.copy(windows = windows) else it
                         } else {
                             it.copy(
                                 wakeMin = quiet.endMin,
@@ -163,6 +166,9 @@ class DaySetupViewModel
                 else -> s
             }
         }
+
+        /** The next step was shown: back from it lands here again, without re-confirming (review L15). */
+        fun consumeDone() = edit { it.copy(done = false, fixedOnSave = 0, sleepSetOnSave = null) }
 
         /** Undo an automatic move: the meal goes back and counts as set by hand. */
         fun undoMove(slot: MealSlot) = edit { s ->
@@ -214,8 +220,10 @@ class DaySetupViewModel
         /** Applies every remaining fix (an impossible day gets a 16-hour day) and counts the meals changed. */
         private fun settle(start: DaySetupUiState): DaySetupUiState {
             var s = start
+            var sleepSet: Int? = null
             DaySetup.problems(s.wakeMin, s.sleepMin, emptyList()).firstOrNull()?.let { short ->
-                s = s.copy(sleepMin = short.suggestedSleepMin ?: Math.floorMod(s.wakeMin + DEFAULT_DAY, DAY))
+                sleepSet = short.suggestedSleepMin ?: Math.floorMod(s.wakeMin + DEFAULT_DAY, DAY)
+                s = s.copy(sleepMin = sleepSet!!)
             }
             val before = s.windows
             val fixed = DaySetup.applyFixes(
@@ -230,7 +238,11 @@ class DaySetupViewModel
                 fixed[w.slot]?.let { w.copy(startMin = it.startMin, endMin = it.endMin) }
                     ?: w
             }
-            return s.copy(windows = windows, fixedOnSave = windows.zip(before).count { (a, b) -> a != b })
+            return s.copy(
+                windows = windows,
+                fixedOnSave = windows.zip(before).count { (a, b) -> a != b },
+                sleepSetOnSave = sleepSet,
+            )
         }
 
         private fun edit(change: (DaySetupUiState) -> DaySetupUiState) {
@@ -252,15 +264,18 @@ fun DaySetupRoute(onDone: () -> Unit, viewModel: DaySetupViewModel = hiltViewMod
     viewModel.fromSettings = fromSettings
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val fixedText = if (state.fixedOnSave > 0) {
+    val meals = if (state.fixedOnSave > 0) {
         androidx.compose.ui.res.pluralStringResource(R.plurals.onb_day_fixed, state.fixedOnSave, state.fixedOnSave)
     } else {
         null
     }
+    val sleep = state.sleepSetOnSave?.let { stringResource(R.string.onb_day_sleep_set, ltr(hhmm(it))) }
+    val fixedText = listOfNotNull(sleep, meals).joinToString(" · ").ifEmpty { null }
     LaunchedEffect(state.done) {
         if (state.done) {
             // FR-E03: "we arranged 1 meal around your day" — a toast survives the step change.
             fixedText?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
+            viewModel.consumeDone()
             onDone()
         }
     }
@@ -383,13 +398,17 @@ fun DaySetupScreen(
                     }
                 }
             }
+            // One button (review M6): with problems left it says it will fix them; Continue never blocks.
             Button(onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(stringResource(if (showSkip) R.string.action_continue else R.string.action_save))
-            }
-            if (showSkip) {
-                TextButton(onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.onb_day_skip))
-                }
+                Text(
+                    stringResource(
+                        when {
+                            problems.isNotEmpty() -> R.string.onb_day_skip
+                            showSkip -> R.string.action_continue
+                            else -> R.string.action_save
+                        },
+                    ),
+                )
             }
         }
     }
@@ -455,7 +474,11 @@ private fun dayProblemText(p: DaySetup.DayProblem, s: DaySetupUiState): String {
     return when (p.kind) {
         DaySetup.Kind.SHORT_DAY -> {
             val hours = Math.floorMod(s.sleepMin - s.wakeMin, 24 * 60) / 60.0
-            val h = String.format(java.util.Locale.getDefault(), "%.1f", hours).removeSuffix(".0").removeSuffix(",0")
+            val h = String.format(
+                androidx.compose.ui.platform.LocalConfiguration.current.locales[0],
+                "%.1f",
+                hours,
+            ).removeSuffix(".0").removeSuffix(",0")
             stringResource(R.string.onb_day_short_v2, ltr(hhmm(s.wakeMin)), ltr(hhmm(s.sleepMin)), h)
         }
         DaySetup.Kind.MEAL_BEFORE_WAKE ->

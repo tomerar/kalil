@@ -124,7 +124,7 @@ fun ClaudeFeedScreen(
     var editing by remember { mutableStateOf<FeedItem?>(null) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column {
-            Header(state, actions.onOpenCoach)
+            Header(state, actions.onOpenCoach, actions.onSetUp)
             Filters(state.filter, actions.onFilter)
             if (!state.syncConfigured) {
                 // P6 / U-D-04: a setup card with a button, never a sentence pointing at Settings.
@@ -153,7 +153,7 @@ fun ClaudeFeedScreen(
 }
 
 @Composable
-private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit) {
+private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit, onSetUp: () -> Unit = {}) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(
@@ -187,10 +187,11 @@ private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit) {
             )
         }
         state.syncError?.let {
-            Text(
+            // P3: the message and the fix as a button (Settings › Claude), not text alone (review M7).
+            app.kalil.ui.components.NoticeBanner(
                 stringResource(app.kalil.sync.syncErrorText(it)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                stringResource(R.string.action_fix),
+                onAction = onSetUp,
             )
         }
     }

@@ -55,7 +55,7 @@ class F16CaptureMotionTest {
             "Recent or search",
             "Barcode",
             "Write what you ate",
-            "Manual",
+            "manually",
             "snack",
             "Water",
             "Weight",
