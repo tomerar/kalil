@@ -431,3 +431,9 @@ Latin Kalil and "סנכרון" in Hebrew).
 - Question: Claude repo name prefilled? → Assumed: not possible (the app can't know his GitHub name); the steps show
   an example and GitHub's key page opens pre-filled (name, 90 days, contents access).
 - F12_G1 language test: passes alone, timed out twice under full-suite load → timeout 30 s (assertion unchanged).
+- 2026-11-08 T323 re-audit #2 (fresh agent): 0 S1, 6 S2 (E-01…E-06), 8 S3, 2 S4. Fixed all S2 + E-08…E-16 except
+  E-07 (weekly notifications open Today, not Progress — S3, kept). Question: weigh-in inside the new quiet hours →
+  Assumed: move it (and the water start) to 30 min after waking automatically, say so in the confirmation, and offer
+  the same move as a button in Settings › Reminders (his own in-day times are never touched).
+- Question: where does the coach live without Claude? → Assumed: "Ask the coach" in Today's avatar menu and
+  "Ideas from the coach" in the craving sheet (no new tab).

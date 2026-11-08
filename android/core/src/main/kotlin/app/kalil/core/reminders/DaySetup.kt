@@ -11,6 +11,7 @@ object DaySetup {
     const val DEFAULT_WAKE = 7 * 60
     const val DEFAULT_SLEEP = 23 * 60
     private const val WIND_DOWN = 30
+    private const val AFTER_WAKE = 30
     private const val MIN_AWAKE = 8 * 60
     private const val DAY = 24 * 60
     private const val HALF_DAY = 12 * 60
@@ -29,6 +30,38 @@ object DaySetup {
     )
 
     fun quietHours(wakeMin: Int, sleepMin: Int) = QuietHours(Math.floorMod(sleepMin - WIND_DOWN, DAY), wakeMin)
+
+    /**
+     * 003 re-audit E-01: a reminder time (weigh-in, the water window) that would fall inside the quiet hours of this
+     * day moves into it — a daily time to [AFTER_WAKE] min after waking, an interval's ends inside the awake part.
+     * A schedule that already fits is returned unchanged (his own choices stay).
+     */
+    fun fitReminder(schedule: ReminderSchedule?, wakeMin: Int, sleepMin: Int): ReminderSchedule? {
+        val quietStart = Math.floorMod(sleepMin - WIND_DOWN - wakeMin, DAY) // minutes after waking
+
+        fun rel(m: Int) = Math.floorMod(m - wakeMin, DAY)
+
+        fun abs(r: Int) = Math.floorMod(wakeMin + r, DAY)
+
+        fun awake(m: Int) = rel(m) < quietStart
+        return when (schedule) {
+            is ReminderSchedule.Daily ->
+                if (awake(
+                        schedule.atMin,
+                    )
+                ) {
+                    schedule
+                } else {
+                    ReminderSchedule.Daily(abs(AFTER_WAKE.coerceAtMost(quietStart)))
+                }
+            is ReminderSchedule.Interval -> {
+                val start = if (awake(schedule.startMin)) rel(schedule.startMin) else AFTER_WAKE
+                val end = if (rel(schedule.endMin) in 1..quietStart) rel(schedule.endMin) else quietStart
+                if (start >= end) schedule else ReminderSchedule.Interval(schedule.everyMin, abs(start), abs(end))
+            }
+            else -> schedule
+        }
+    }
 
     fun problems(wakeMin: Int, sleepMin: Int, windows: List<MealWindow>): List<DayProblem> {
         val awake = Math.floorMod(sleepMin - wakeMin, DAY)

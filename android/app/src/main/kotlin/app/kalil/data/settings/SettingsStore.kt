@@ -96,6 +96,8 @@ data class AppSettings(
     val tokenReminderSent: Int? = null,
     /** F02 R1: after a restore, Today asks to add the Gemini key / GitHub token again (never in backups). */
     val keysPrompt: Boolean = false,
+    /** Photo recognition refused the last request: "BAD_KEY" / "BAD_REQUEST"; null = fine (re-audit E-02). */
+    val aiProblem: String? = null,
     /** First-Today coach-marks (A8): 0..2 = the tip to show; null = none (done, or not a fresh setup). */
     val coachMark: Int? = null,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
@@ -142,6 +144,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             photoKeepDays = p[PHOTO_KEEP_DAYS]?.takeIf { it > 0 },
             tokenExpiresOn = p[TOKEN_EXPIRES],
             keysPrompt = p[KEYS_PROMPT] ?: false,
+            aiProblem = p[AI_PROBLEM],
             coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
             tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
             lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
@@ -219,6 +222,17 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setKeysPrompt(on: Boolean) = dataStore.edit { it[KEYS_PROMPT] = on }
+
+    /** Device-only, never in a backup: what photo recognition last said about the key (re-audit E-02). */
+    suspend fun setAiProblem(code: String?) = dataStore.edit {
+        if (code ==
+            null
+        ) {
+            it.remove(AI_PROBLEM)
+        } else {
+            it[AI_PROBLEM] = code
+        }
+    }
 
     /** null ends the tips for good. */
     suspend fun setCoachMark(step: Int?) = dataStore.edit {
@@ -343,6 +357,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
         private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")
         private val KEYS_PROMPT = booleanPreferencesKey("keys_prompt")
+        private val AI_PROBLEM = stringPreferencesKey("ai_problem")
         private val COACH_MARK = intPreferencesKey("coach_mark")
         const val COACH_MARKS = 3
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")

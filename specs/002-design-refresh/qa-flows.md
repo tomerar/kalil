@@ -28,6 +28,7 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **U1** [A] (003 T322) Tap the three rings → a legend in words and numbers ("Water: 50%").
 - **U2** [A] (003 T322) Steps off → the tile says "Connect steps from your phone".
 - **U3** [A] (003 T322) A number with its unit is one bidi-isolated run in Hebrew ("92.4 ק״ג").
+- **U4** [A] (003 T323 E-03) Steps off → the tile opens Settings › Workouts, where the steps switch is.
 
 ## F16 Capture continuity & motion (US-D4, US-D5 · FR-D01–D03, FR-D06)
 - **G1** [A] FAB tap opens camera; long-press/a11y action opens menu with 6 items.

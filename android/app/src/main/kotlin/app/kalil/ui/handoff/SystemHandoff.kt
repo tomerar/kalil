@@ -44,6 +44,7 @@ import app.kalil.R
  * 003 FR-E05 (audit §4): every hand-off to a system screen goes through here — explain in-app, open the most
  * specific screen with a fallback chain (never a crash), detect the result on return, and confirm.
  */
+@Suppress("TooManyFunctions") // one catalogue of every system screen Kalil opens
 object SystemIntents {
     private fun pkg(context: Context) = Uri.parse("package:${context.packageName}")
 
@@ -102,6 +103,11 @@ object SystemIntents {
             ),
         ),
         Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")),
+    )
+
+    /** Where the newest Kalil is downloaded (a backup from a newer Kalil needs it first — re-audit E-05, E-13). */
+    fun updateKalil(): List<Intent> = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/tomerar/kalil/releases/latest")),
     )
 
     /** Google's free key page for photo recognition (FR-E08). */

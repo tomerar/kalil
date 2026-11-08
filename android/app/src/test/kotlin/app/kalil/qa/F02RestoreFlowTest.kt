@@ -209,7 +209,8 @@ class F02RestoreFlowTest : FlowTest() {
             state = vm.state.value
         }
         show(state)
-        shown("This backup was made by a newer Kalil. Update the app first")
+        shown("This backup was made by a newer Kalil. Update Kalil first")
+        shown("Update Kalil", substring = false) // re-audit E-13: the fix is a button
     }
 
     @Test

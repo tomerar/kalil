@@ -75,7 +75,7 @@ fun RestoreRoute(
     LaunchedEffect(exit) {
         when (exit) {
             RestoreExit.DONE -> onDone()
-            RestoreExit.CONTINUE_SETUP -> onStartFresh()
+            RestoreExit.CONTINUE_SETUP, RestoreExit.NEEDS_FOLDER -> onStartFresh()
             null -> Unit
         }
     }
@@ -133,12 +133,20 @@ private fun RestoreScreenContent(
                 onEvent,
                 onStartFresh,
             )
-            RestorePhase.NewerFormat -> Message(
-                stringResource(R.string.onb_newer_format),
-                onPickFolder,
-                onEvent,
-                onStartFresh,
-            )
+            RestorePhase.NewerFormat -> {
+                // Re-audit E-13: "update first" comes with the button that does it.
+                val context = androidx.compose.ui.platform.LocalContext.current
+                Button(
+                    onClick = {
+                        app.kalil.ui.handoff.SystemIntents.launch(
+                            context,
+                            app.kalil.ui.handoff.SystemIntents.updateKalil(),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) { Text(stringResource(R.string.action_update_kalil)) }
+                Message(stringResource(R.string.onb_newer_format), onPickFolder, onEvent, onStartFresh)
+            }
             is RestorePhase.Failed -> Message(
                 stringResource(failText(phase.reason)),
                 onPickFolder,

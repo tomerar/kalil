@@ -162,13 +162,13 @@
     <string name="setup_manual_value">יעד יומי</string>
     <string name="setup_finish">מתחילים עם קליל</string>
 
-    <string name="onb_newer_format">הגיבוי נוצר בגרסה חדשה יותר של קליל. עדכן קודם את האפליקציה — הגיבוי לא ישתנה.</string>
+    <string name="onb_newer_format">הגיבוי נוצר בקליל חדש יותר. עדכן קודם את קליל — הגיבוי לא ישתנה.</string>
     <string name="onb_fail_unreadable">קליל לא מצליח לקרוא את התיקייה. בחר אותה שוב או תיקייה אחרת.</string>
     <string name="onb_fail_damaged">הגיבוי פגום. הקבצים שלך לא השתנו — נסה תיקייה אחרת.</string>
     <string name="onb_fail_database">השחזור לא הצליח — שום דבר לא השתנה. נסה שוב או גיבוי אחר.</string>
     <string name="onb_folder_has_backup">בתיקייה הזו כבר יש גיבוי של קליל (%1$s). אפשר לשחזר אותו עכשיו — או להמשיך: הוא יישמר כעותק נפרד.</string>
     <string name="backup_error_folder_unavailable">אין גישה לתיקיית הגיבוי. בחר אותה שוב — זה מחזיר את הגישה.</string>
-    <string name="backup_error_newer_format">הגיבוי האחרון דולג: בתיקייה יש גיבוי מגרסה חדשה יותר</string>
+    <string name="backup_error_newer_format">הגיבוי נעצר: בתיקייה יש גיבוי מקליל חדש יותר. עדכן את קליל, או בחר תיקייה אחרת.</string>
     <string name="backup_error_verify_failed">הגיבוי האחרון נכשל: לא ניתן לאמת את הקובץ</string>
     <string name="backup_choose_folder">בחר תיקייה</string>
     <string name="backup_change_folder">החלף תיקייה</string>
@@ -622,7 +622,7 @@
         <item>ערכות נושא: קליל, יער, אוקיינוס, שקיעה או מונו בהגדרות › מראה.</item>
         <item>היום שלך: קימה, שינה וזמני ארוחות — התזכורות ו-Claude מסתדרים לפיהם.</item>
         <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולחיבור ל-Claude, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
-        <item>מאמן: שאל כל דבר מהלשונית Claude — הוא מכיר את המספרים של היום ורק מציע.</item>
+        <item>מאמן: „שאל את המאמן“ בתפריט במסך היום — הוא מכיר את המספרים של היום ורק מציע.</item>
         <item>סיכום שבועי בכל יום ראשון ב-21:00 במסך התקדמות.</item>
         <item>אימונים, תרגילים קצרים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
         <item>זמני ארוחות, „בא לי לנשנש“ עדין, וצום שאף פעם לא יורד מתחת לרצפה שלך.</item>
@@ -631,7 +631,7 @@
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
     <string name="feed_review_late">Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים.</string>
     <string name="ai_week_stats">ב-7 הימים האחרונים: %1$s ניתוחים, %2$s לא הצליחו.</string>
-    <string name="photos_storage">תמונות ארוחות בטלפון: %1$s MB</string>
+    <string name="photos_storage">תמונות ארוחות בטלפון: %1$s מ״ב</string>
     <string name="photos_keep_forever">לשמור תמיד</string>
     <string name="photos_keep_days">לשמור %1$s ימים</string>
     <string name="photos_keep_note">תמונות ישנות יוצאות מהטלפון רק אחרי שגיבוי לתיקייה העתיק אותן. הארוחות והמספרים שלך נשמרים תמיד.</string>
@@ -659,14 +659,14 @@
     <string name="manual_keep_mine">שמור את שלי</string>
     <string name="manual_use_latest">השתמש בעדכני</string>
     <string name="safety_title">עותקי ביטחון</string>
-    <string name="safety_note">קליל שומר עותק של הנתונים שלך לפני כל שחזור „החלפה“ — בטלפון ובתיקיית הגיבוי (safety), כך שגם הסרה של האפליקציה לא מוחקת אותו.</string>
+    <string name="safety_note">קליל שומר עותק של הנתונים שלך לפני כל שחזור „החלפה“ — בטלפון ובתיקיית הגיבוי (בתיקיית עותקי הביטחון), כך שגם הסרה של האפליקציה לא מוחקת אותו.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">שחזר</string>
     <string name="cd_delete_safety">מחק את עותק הביטחון מ-%1$s</string>
     <string name="safety_delete_title">למחוק את עותק הביטחון?</string>
     <string name="safety_delete_body">הנתונים הנוכחיים שלך נשארים כמו שהם. רק העותק השמור הזה יימחק.</string>
-    <string name="size_mb">%1$s MB</string>
-    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s מ״ב</string>
+    <string name="size_kb">%1$s ק״ב</string>
     <string name="onb_day_title">היום שלך</string>
     <string name="onb_day_body">מתי אתה קם, מתי הולך לישון ומתי אתה בדרך כלל אוכל? התזכורות מסתדרות לפי היום שלך. אפשר לשנות בכל רגע בהגדרות.</string>
     <string name="onb_day_wake">קימה %1$s</string>
@@ -876,7 +876,7 @@
     <string name="hub_photo_off">לא מוגדר — 2 דקות</string>
     <string name="hub_appearance">מראה ושפה</string>
     <string name="hub_advanced">מתקדם</string>
-    <string name="hub_advanced_sub">Claude, צעדים מאפליקציות אחרות, גרסה</string>
+    <string name="hub_advanced_sub">Claude, משקל מ-Health Connect, גרסה</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">תזכורת אחת פעילה</item>
         <item quantity="two">שתי תזכורות פעילות</item>
@@ -902,9 +902,9 @@
     <string name="app_name_alpha">קליל (אלפא)</string>
     <string name="move_title">העברת הנתונים לאפליקציה אחרת או לטלפון אחר</string>
     <string name="move_step1">כאן: „גבה עכשיו“ — הנתונים נשמרים בתיקיית הגיבוי.</string>
-    <string name="move_step2">באפליקציה השנייה (או בטלפון החדש): בהתקנה בחר „שחזר מגיבוי“, או בהגדרות › הגיבוי שלי › „שחזר מתיקייה“.</string>
+    <string name="move_step2">באפליקציה השנייה (או בטלפון החדש): בהתקנה בחר „שחזר מתיקיית גיבוי“, או בהגדרות › הגיבוי שלי › עוד אפשרויות › „שחזר מתיקייה“.</string>
     <string name="move_step3">בחר את אותה תיקייה. תופיע „נמצא גיבוי“ עם שם האפליקציה, התאריך ומספר הרשומות — בדוק שזה הנכון.</string>
-    <string name="move_step4">בחר „שלב את שניהם (מומלץ)“. שום דבר לא נמחק.</string>
+    <string name="move_step4">בחר „שלב את שניהם (מומלץ)“ — או „שחזר“ אם הטלפון השני עוד ריק. שום דבר לא נמחק.</string>
     <string name="cd_previous_day">יום קודם</string>
     <string name="cd_next_day">יום הבא</string>
     <string name="past_day_text">זה יום קודם. שכחת ארוחה? אפשר להוסיף אותה ליום הזה.</string>
@@ -947,4 +947,15 @@
     <string name="day_saved">נשמר ✓</string>
     <string name="onb_photo_continue_later">המשך — המפתח נשמר, קליל יבדוק אותו שוב אחר כך</string>
     <string name="ai_test_unavailable">המפתח בסדר, אבל זיהוי מתמונה לא עונה כרגע. אפשר לרשום בלי תמונה — קליל ינסה שוב אחר כך.</string>
+    <string name="past_day_add_short">הוסף ליום הזה</string>
+    <string name="reminder_move_into_day">הזז לזמן קצר אחרי שאתה קם</string>
+    <string name="day_reminders_moved">תזכורות השקילה והמים מתחילות עכשיו אחרי שאתה קם</string>
+    <string name="coach_menu">שאל את המאמן</string>
+    <string name="snack_ask_coach">רעיונות מהמאמן</string>
+    <string name="action_update_kalil">עדכן את קליל</string>
+    <string name="backup_other_folder">בחר תיקייה אחרת</string>
+    <string name="ai_problem_key">גוגל לא מקבלת את מפתח התמונות, אז התמונות מחכות בלי זיהוי. הארוחות שמורות.</string>
+    <string name="ai_problem_service">זיהוי מתמונה לא עונה כרגע, אז התמונות מחכות. הארוחות שמורות.</string>
+    <string name="story_next">הבא</string>
+    <string name="story_done">סיום</string>
 </resources>

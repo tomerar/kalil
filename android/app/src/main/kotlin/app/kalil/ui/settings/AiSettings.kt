@@ -132,6 +132,7 @@ class AiSettingsViewModel
                     FatalReason.BAD_REQUEST -> AiTest.UNAVAILABLE
                 }
             }
+            if (r is AiResult.Ok) settings.setAiProblem(null) // the Today banner (re-audit E-02) goes away
         }
 
         companion object {
@@ -194,7 +195,8 @@ fun PhotoKeyWizard(
             }
             return@Column
         }
-        Text(stringResource(R.string.ai_key_missing), style = MaterialTheme.typography.bodyMedium)
+        // Re-audit E-14: after a refused key, lead with what happened — not the "you need a key" intro.
+        if (!state.keySet) Text(stringResource(R.string.ai_key_missing), style = MaterialTheme.typography.bodyMedium)
         // 1. Google's page
         Text(stringResource(R.string.ai_wiz_step1), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.ai_wiz_step1_how), style = MaterialTheme.typography.bodyMedium)

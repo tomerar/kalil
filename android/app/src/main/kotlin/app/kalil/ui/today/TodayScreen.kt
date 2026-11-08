@@ -97,7 +97,7 @@ fun TodayRoute(
     /** Every "fix it" opens the exact Settings section (003 FR-E06). */
     onOpenSection: (app.kalil.ui.navigation.SettingsSection) -> Unit = { onOpenSettings() },
     /** A forgotten meal for an earlier day → manual entry for that day (T318). */
-    onAddToDay: (String) -> Unit = {},
+    onAddToDay: (String, MealSlot?) -> Unit = { _, _ -> },
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onOpenProgress: () -> Unit = {},
@@ -106,6 +106,8 @@ fun TodayRoute(
     onOpenStory: (String) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
+    /** Re-audit E-04: the coach, from the avatar menu and the snack sheet. */
+    onOpenCoach: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
@@ -239,6 +241,7 @@ fun TodayRoute(
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCraving = { snackSheet = true },
         onToday = viewModel::toToday,
+        onOpenCoach = onOpenCoach,
         onStartFast = viewModel::startFast,
         onEndFast = viewModel::endFast,
         newStory = newStory,
@@ -282,6 +285,11 @@ fun TodayRoute(
             onDismiss = {
                 snackSheet = false
                 viewModel.snackClosed()
+            },
+            onAskCoach = {
+                snackSheet = false
+                viewModel.snackClosed()
+                onOpenCoach()
             },
             waitEndsAt = viewModel.cravingEndsAt(),
             onStartWait = viewModel::startCravingWait,
@@ -350,7 +358,7 @@ fun TodayScreen(
     /** ‹ day › (T318): earlier days to fix a forgotten meal; delete by swipe (U-D-06, U-D-07). */
     onPreviousDay: () -> Unit = {},
     onNextDay: () -> Unit = {},
-    onAddToDay: (String) -> Unit = {},
+    onAddToDay: (String, MealSlot?) -> Unit = { _, _ -> },
     onDeleteEntry: (String) -> Unit = {},
     /** 003 T319: "Craving something?" (afternoon/evening, in the Snack section) and the fasting card's buttons. */
     onCraving: () -> Unit = {},
@@ -360,6 +368,7 @@ fun TodayScreen(
     newStory: String? = null,
     onOpenStory: (String) -> Unit = {},
     onToday: () -> Unit = {},
+    onOpenCoach: () -> Unit = {},
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -369,7 +378,7 @@ fun TodayScreen(
     } else {
         { method, slot ->
             if (method in PAST_DAY_FOOD) {
-                onAddToDay(state.day)
+                onAddToDay(state.day, slot) // the meal he tapped stays that meal (re-audit E-06)
             } else {
                 onToday()
                 onCapture(method, slot)
@@ -407,7 +416,7 @@ fun TodayScreen(
                 contentPadding = PaddingValues(bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item { Header(state, onOpenSettings, onOpenLifeMode, onPreviousDay, onNextDay) }
+                item { Header(state, onOpenSettings, onOpenLifeMode, onPreviousDay, onNextDay, onOpenCoach) }
                 if (state.backupBroken) {
                     item {
                         BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
@@ -419,6 +428,17 @@ fun TodayScreen(
                             stringResource(R.string.sync_token_banner),
                             stringResource(R.string.action_fix),
                             onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.CLAUDE) },
+                        )
+                    }
+                }
+                state.aiProblem?.let { problem ->
+                    item {
+                        app.kalil.ui.components.NoticeBanner(
+                            stringResource(
+                                if (problem == "BAD_KEY") R.string.ai_problem_key else R.string.ai_problem_service,
+                            ),
+                            stringResource(R.string.action_fix),
+                            onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.PHOTO_AI) },
                         )
                     }
                 }
@@ -451,7 +471,7 @@ fun TodayScreen(
                         NextActionCard(
                             text = stringResource(R.string.past_day_text),
                             actionLabel = stringResource(R.string.past_day_add),
-                            onAction = { onAddToDay(state.day) },
+                            onAction = { onAddToDay(state.day, null) },
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
@@ -467,7 +487,7 @@ fun TodayScreen(
                         onOpenWater,
                         capture,
                         onMicroDone,
-                        { onOpenSection(app.kalil.ui.navigation.SettingsSection.HEALTH) },
+                        { onOpenSection(app.kalil.ui.navigation.SettingsSection.WORKOUTS) },
                         onOpenProgress,
                     )
                 }
@@ -478,7 +498,7 @@ fun TodayScreen(
                     it.slot.name
                 }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
-                    Meal(section, capture, onOpenEntry, onDeleteEntry, onCraving.takeIf { craving })
+                    Meal(section, capture, onOpenEntry, onDeleteEntry, onCraving.takeIf { craving }, pastDay = past)
                 }
                 // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
                 newStory?.let { id ->
@@ -545,6 +565,7 @@ private fun Header(
     onOpenLifeMode: () -> Unit,
     onPreviousDay: () -> Unit = {},
     onNextDay: () -> Unit = {},
+    onOpenCoach: () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // ‹ day › (T318, U-D-06): look back up to a week to fix a forgotten meal.
@@ -605,6 +626,14 @@ private fun Header(
                     onClick = {
                         menu = false
                         onOpenLifeMode()
+                    },
+                )
+                // Re-audit E-04: the coach needs only the Google key — never hidden behind the Claude tab.
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.coach_menu)) },
+                    onClick = {
+                        menu = false
+                        onOpenCoach()
                     },
                 )
             }
@@ -964,6 +993,7 @@ private fun Meal(
     onOpenEntry: (EntryUi) -> Unit,
     onDeleteEntry: (String) -> Unit = {},
     onCraving: (() -> Unit)? = null,
+    pastDay: Boolean = false,
 ) {
     val context = LocalContext.current
     val range = if (section.startMin != null &&
@@ -985,6 +1015,8 @@ private fun Meal(
             SlotState.UPCOMING -> MealSlotState.UPCOMING
         },
         onSnap = { onCapture(CaptureMethod.CAMERA, section.slot) },
+        // Re-audit E-10: on an earlier day the button adds a meal to that day — it says so.
+        snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
         footer = onCraving?.let { open ->
             {
                 androidx.compose.material3.AssistChip(

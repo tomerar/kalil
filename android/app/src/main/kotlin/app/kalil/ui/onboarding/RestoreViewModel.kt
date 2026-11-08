@@ -70,7 +70,7 @@ sealed interface RestoreEvent {
 }
 
 /** Where onboarding continues after this screen. */
-enum class RestoreExit { DONE, CONTINUE_SETUP }
+enum class RestoreExit { DONE, CONTINUE_SETUP, NEEDS_FOLDER }
 
 @HiltViewModel
 class RestoreViewModel
@@ -162,7 +162,12 @@ class RestoreViewModel
                 val done = settings.current().onboardingDone
                 // U-O-21: a restored phone skips Day setup — the three first-Today tips still come.
                 if (done) settings.setCoachMark(0)
-                _exit.value = if (done) RestoreExit.DONE else RestoreExit.CONTINUE_SETUP
+                // Re-audit E-11: restored from GitHub with no backup folder yet → that step comes first.
+                _exit.value = when {
+                    !done -> RestoreExit.CONTINUE_SETUP
+                    settings.current().backupFolderUri == null -> RestoreExit.NEEDS_FOLDER
+                    else -> RestoreExit.DONE
+                }
             } catch (_: BackupException) {
                 _state.update { it.copy(phase = RestorePhase.Failed(FailReason.DAMAGED)) }
             } catch (

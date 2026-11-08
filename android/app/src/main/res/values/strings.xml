@@ -167,13 +167,13 @@
     <string name="setup_finish">Start using Kalil</string>
 
     <!-- Backup safety (US2 review) -->
-    <string name="onb_newer_format">This backup was made by a newer Kalil. Update the app first — the backup stays untouched.</string>
+    <string name="onb_newer_format">This backup was made by a newer Kalil. Update Kalil first — the backup stays as it is.</string>
     <string name="onb_fail_unreadable">Kalil can\'t read that folder. Choose it again, or another folder.</string>
     <string name="onb_fail_damaged">That backup is damaged. Your files are unchanged — try another folder.</string>
     <string name="onb_fail_database">Couldn\'t restore — nothing was changed. Try again or use another backup.</string>
     <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Restore it now — or continue: it will be kept as a separate copy.</string>
     <string name="backup_error_folder_unavailable">No access to the backup folder. Choose it again — that restores access.</string>
-    <string name="backup_error_newer_format">Last backup skipped: the folder has a backup from a newer Kalil</string>
+    <string name="backup_error_newer_format">Backups paused: this folder has a backup from a newer Kalil. Update Kalil, or choose another folder.</string>
     <string name="backup_error_verify_failed">Last backup failed: the file couldn\'t be verified</string>
     <string name="backup_choose_folder">Choose folder</string>
     <string name="backup_change_folder">Change folder</string>
@@ -626,7 +626,7 @@
         <item>Themes: pick Kalil, Forest, Ocean, Sunset or Mono in Settings › Appearance.</item>
         <item>Your day: set wake-up, sleep and meal times — reminders and Claude follow them.</item>
         <item>Safer and steadier: backup and sync health checks, quiet-hours fixes, and many small fixes from a full test pass.</item>
-        <item>Coach: ask anything from the Claude tab — it knows today\'s numbers and only suggests.</item>
+        <item>Coach: “Ask the coach” in the menu on Today — it knows today\'s numbers and only suggests.</item>
         <item>Weekly review every Sunday at 21:00 in Progress.</item>
         <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
         <item>Meal times, a kind “I want to snack” flow and fasting that never goes below your floor.</item>
@@ -877,7 +877,7 @@
     <string name="hub_photo_off">Not set up — 2 minutes</string>
     <string name="hub_appearance">Look and language</string>
     <string name="hub_advanced">Advanced</string>
-    <string name="hub_advanced_sub">Claude, steps from other apps, version</string>
+    <string name="hub_advanced_sub">Claude, weight from Health Connect, version</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">1 reminder on</item>
         <item quantity="other">%d reminders on</item>
@@ -901,9 +901,9 @@
     <string name="app_name_alpha">Kalil (alpha)</string>
     <string name="move_title">Move your data to another app or phone</string>
     <string name="move_step1">Here: “Back up now” — your data is saved to the backup folder.</string>
-    <string name="move_step2">In the other app (or on the new phone): choose “Restore from backup” when setting up, or Settings › My backup › “Restore from folder”.</string>
+    <string name="move_step2">In the other app (or on the new phone): choose “Restore from backup folder” when setting up, or Settings › My backup › More options › “Restore from folder”.</string>
     <string name="move_step3">Pick the same folder. “Backup found” shows the app, the date and how many records — check it\'s the right one.</string>
-    <string name="move_step4">Choose “Combine both (recommended)”. Nothing is deleted.</string>
+    <string name="move_step4">Choose “Combine both (recommended)” — or “Restore” if that phone is still empty. Nothing is deleted.</string>
     <string name="cd_previous_day">Previous day</string>
     <string name="cd_next_day">Next day</string>
     <string name="past_day_text">This is an earlier day. Forgot a meal? You can add it to this day.</string>
@@ -946,4 +946,15 @@
     <string name="day_saved">Saved ✓</string>
     <string name="onb_photo_continue_later">Continue — the key is saved, Kalil checks it again later</string>
     <string name="ai_test_unavailable">Your key is fine, but photo recognition isn\'t answering right now. You can log without a photo; Kalil tries again later.</string>
+    <string name="past_day_add_short">Add to this day</string>
+    <string name="reminder_move_into_day">Move it to just after you wake up</string>
+    <string name="day_reminders_moved">the weigh-in and water reminders now start after you wake up</string>
+    <string name="coach_menu">Ask the coach</string>
+    <string name="snack_ask_coach">Ideas from the coach</string>
+    <string name="action_update_kalil">Update Kalil</string>
+    <string name="backup_other_folder">Choose another folder</string>
+    <string name="ai_problem_key">Google isn\'t accepting your photo key, so photos wait unrecognised. Your meals are saved.</string>
+    <string name="ai_problem_service">Photo recognition isn\'t answering right now, so photos wait. Your meals are saved.</string>
+    <string name="story_next">Next</string>
+    <string name="story_done">Done</string>
 </resources>

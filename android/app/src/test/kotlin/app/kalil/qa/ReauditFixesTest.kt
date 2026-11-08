@@ -4,6 +4,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,7 +49,7 @@ class ReauditFixesTest {
                 TodayScreen(
                     TodaySamples.lunchtime.copy(dayOffset = 1, day = "2026-11-06"),
                     {},
-                    onAddToDay = { addedTo += it },
+                    onAddToDay = { day, slot -> addedTo += "$day/$slot" },
                     onToday = { toToday++ },
                     onAddWater = { water += it },
                 )
@@ -57,9 +59,10 @@ class ReauditFixesTest {
         compose.onNodeWithText("+250", substring = true).performClick()
         assertThat(toToday).isEqualTo(1) // never quietly onto a day he isn't looking at
         assertThat(water).isEqualTo(250)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Snap", substring = true))
-        compose.onNodeWithText("Snap", substring = true).performClick()
-        assertThat(addedTo).containsExactly("2026-11-06")
+        // Re-audit E-10: on an earlier day the meal button says what it does.
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Add to this day"))
+        compose.onAllNodesWithText("Add to this day").onFirst().performClick()
+        assertThat(addedTo.single()).startsWith("2026-11-06/") // the tapped meal travels along (E-06)
     }
 
     @Test
@@ -173,5 +176,55 @@ class ReauditFixesTest {
         compose.onNodeWithText("Update now").performScrollTo().assertExists()
         val url = app.kalil.ui.handoff.SystemIntents.githubKeyPage().first().data.toString()
         assertThat(url).contains("personal-access-tokens/new?name=Kalil")
+    }
+
+    @Test
+    fun `F05_B7 Google refused the key - Today says so with a Fix that opens photo recognition`() {
+        var opened: app.kalil.ui.navigation.SettingsSection? = null
+        compose.setContent {
+            KalilTheme {
+                TodayScreen(TodaySamples.lunchtime.copy(aiProblem = "BAD_KEY"), {}, onOpenSection = { opened = it })
+            }
+        }
+        compose.onNodeWithText("Google isn't accepting your photo key", substring = true).assertExists()
+        compose.onNodeWithText("Fix").performClick()
+        assertThat(opened).isEqualTo(app.kalil.ui.navigation.SettingsSection.PHOTO_AI)
+    }
+
+    @Test
+    fun `F07_U2 the coach is in Today's menu - no Claude connection needed`() {
+        var coach = 0
+        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, onOpenCoach = { coach++ }) } }
+        compose.onNodeWithContentDescription("Settings and life mode", substring = true, useUnmergedTree = true)
+            .performClick()
+        compose.onNodeWithText("Ask the coach").performClick()
+        assertThat(coach).isEqualTo(1)
+    }
+
+    @Test
+    fun `F07_U2 the craving sheet offers ideas from the coach`() {
+        var coach = 0
+        compose.setContent {
+            KalilTheme { app.kalil.ui.today.SnackContent(500, emptyList(), {}, {}, {}, {}, onAskCoach = { coach++ }) }
+        }
+        compose.onNodeWithText("Ideas from the coach").performClick()
+        assertThat(coach).isEqualTo(1)
+    }
+
+    @Test
+    fun `F15_U4 steps off - the tile opens Workouts, where the steps switch is`() {
+        var opened: app.kalil.ui.navigation.SettingsSection? = null
+        compose.setContent {
+            KalilTheme {
+                TodayScreen(
+                    TodaySamples.lunchtime,
+                    {},
+                    movement = app.kalil.screenshot.MovementSamples.week.copy(stepsOn = false),
+                    onOpenSection = { opened = it },
+                )
+            }
+        }
+        compose.onNodeWithText("Connect steps from your phone").performScrollTo().performClick()
+        assertThat(opened).isEqualTo(app.kalil.ui.navigation.SettingsSection.WORKOUTS)
     }
 }

@@ -165,6 +165,20 @@ fun ReminderSettingsContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
+                // Re-audit E-01: the fix is a button — move it to just after he wakes (quiet ends at wake-up).
+                val fitted = app.kalil.core.reminders.DaySetup.fitReminder(
+                    s.schedule,
+                    wakeMin = s.quiet.endMin,
+                    sleepMin = s.quiet.startMin + QUIET_WIND_DOWN,
+                )
+                if (fitted != null && fitted != s.schedule) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { onUpdate(s.copy(schedule = fitted)) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.reminder_move_into_day))
+                    }
+                }
             }
         }
         val quiet = settings.firstOrNull()?.quiet ?: ReminderRepository.DEFAULT_QUIET
@@ -276,3 +290,5 @@ private const val MAX_INTERVAL = 240
 private fun ReminderSettingsPreview() = KalilTheme {
     ReminderSettingsContent(ReminderRepository.TYPES.map { ReminderRepository.default(it) }, {})
 }
+
+private const val QUIET_WIND_DOWN = 30 // DaySetup: quiet hours start 30 min before sleep

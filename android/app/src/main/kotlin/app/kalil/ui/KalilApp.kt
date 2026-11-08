@@ -191,8 +191,14 @@ fun KalilApp(
                         ProvideNavScope {
                             TodayRoute(
                                 weightRequest = weightRequest,
+                                onOpenCoach = { navController.navigate(CoachDest) },
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
-                                onAddToDay = { day -> navController.navigate(ManualEntryDest(day = day)) },
+                                onAddToDay = {
+                                    day,
+                                    slot,
+                                    ->
+                                    navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
+                                },
                                 onOpenSettings = { navController.navigate(SettingsRoute()) },
                                 onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
                                 onOpenProgress = {

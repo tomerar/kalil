@@ -253,6 +253,24 @@ private fun BackupStatusCard(
                         Text(stringResource(R.string.backup_restore_folder))
                     }
                 }
+                // Re-audit E-05: a newer Kalil (e.g. beta and alpha sharing Documents/Kalil) wrote this folder.
+                BackupErrorCode.NEWER_FORMAT_IN_FOLDER -> {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                app.kalil.ui.handoff.SystemIntents.launch(
+                                    context,
+                                    app.kalil.ui.handoff.SystemIntents.updateKalil(),
+                                )
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.action_update_kalil)) }
+                        OutlinedButton(onClick = onChooseFolder, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.backup_other_folder))
+                        }
+                    }
+                }
                 else -> Unit
             }
         }

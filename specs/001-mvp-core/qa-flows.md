@@ -93,6 +93,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [A] App killed while analyzing → on reopen entry is PENDING/PROPOSED, never lost.
 - **R1** [A] Retry after quota reset processes queue once (idempotent per photo id).
 - **U1** [A] (003 T322) The camera said "saved" but no photo exists → "The photo wasn't saved" with Try again (never a silent return).
+- **B7** [A] (003 T323 E-02) Google refuses the key (or the request) → a Today banner says so with Fix → photo recognition; never "waiting for a connection" forever.
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.
@@ -129,6 +130,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **M5** [A] Edit conflict: "Keep mine" saves the draft; check + save are one transaction. *(added v0.7.2, A10)*
 - **M6** [A] `basedOn.entryUpdatedAt` equals the meal → applied, even right after an edit. *(added v0.7.2, A3)*
 - **M7** [A] `basedOn.entryUpdatedAt` differs → stale, however old the change. *(added v0.7.2, A3)*
+- **U2** [A] (003 T323 E-04) The coach is reachable without Claude: "Ask the coach" in Today's menu and "Ideas from the coach" in the craving sheet.
 
 ## F08 Weight & adaptive target (US5 · FR-040–FR-045)
 - **G1** [A] 21-day fixture → expected TDEE/target within tolerance; reason text shown.
@@ -236,6 +238,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U2** [A] Settings › Reminders shows each meal's time and quiet hours "from bedtime"; "change" opens My day = the same Day setup, with fasting below (FR-E04, U-S-11).
 
 ---
+- **U3** [A] (003 T323 E-01) Wake 08:30 → the 07:30 weigh-in and the 08:00 water start move to 09:00, and the confirmation says so; Settings › Reminders offers the same move as a button.
 
 ## Coverage rule
 A flow is **covered** when every listed case is implemented (test name contains the ID)

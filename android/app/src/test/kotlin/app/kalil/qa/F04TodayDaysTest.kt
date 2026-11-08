@@ -50,7 +50,7 @@ class F04TodayDaysTest {
                     TodaySamples.lunchtime.copy(dayOffset = 1, day = "2026-11-06"),
                     {},
                     onPreviousDay = { back++ },
-                    onAddToDay = { addedTo = it },
+                    onAddToDay = { day, _ -> addedTo = day },
                 )
             }
         }

@@ -62,6 +62,8 @@ class AnalysisService
         private val limiter: AiRateLimiter,
         private val profiles: ProfileDao,
         private val clock: DayClock,
+        /** Re-audit E-02: a refused key is said on Today, not hidden behind "waiting for a connection". */
+        private val settings: app.kalil.data.settings.SettingsStore? = null,
     ) {
         private companion object {
             const val MINUTES_PER_HOUR = 60
@@ -131,6 +133,7 @@ class AnalysisService
             )
             val r = ai.analyzeFood(request)
             recordStats(s.logicalDay, r)
+            noteProblem(r)
             return when (r) {
                 is AiResult.Retryable -> AnalyzeOutcome.Retry
                 is AiResult.Fatal -> AnalyzeOutcome.Stop
@@ -138,6 +141,15 @@ class AnalysisService
                     applyResult(entryId, r.value)
                     AnalyzeOutcome.Done
                 }
+            }
+        }
+
+        private suspend fun noteProblem(r: AiResult<FoodAnalysis>) {
+            val store = settings ?: return
+            when {
+                r is AiResult.Ok -> if (store.current().aiProblem != null) store.setAiProblem(null)
+                r is AiResult.Fatal && (r.reason == FatalReason.BAD_KEY || r.reason == FatalReason.BAD_REQUEST) ->
+                    store.setAiProblem(r.reason.name)
             }
         }
 

@@ -178,9 +178,10 @@ fun SnackSheet(
     onDismiss: () -> Unit,
     waitEndsAt: Long? = null,
     onStartWait: () -> Long? = { null },
+    onAskCoach: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        SnackContent(remainingKcal, snacks, onLog, onWater, onLogOther, onDismiss, waitEndsAt, onStartWait)
+        SnackContent(remainingKcal, snacks, onLog, onWater, onLogOther, onDismiss, waitEndsAt, onStartWait, onAskCoach)
     }
 }
 
@@ -196,6 +197,8 @@ fun SnackContent(
     waitEndsAt: Long? = null,
     /** Starts the wait outside the screen (alarm + notification); returns when it ends, or null (previews). */
     onStartWait: () -> Long? = { null },
+    /** Re-audit E-04: "Ideas from the coach" — the craving moment is when the coach helps most. */
+    onAskCoach: (() -> Unit)? = null,
 ) {
     // Saved so the wait survives rotation (review L2).
     var endsAt by rememberSaveable { mutableStateOf(waitEndsAt) }
@@ -235,6 +238,11 @@ fun SnackContent(
                         onLog(food.id)
                     }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_add)) }
                 }
+            }
+        }
+        if (onAskCoach != null) {
+            TextButton(onClick = onAskCoach, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.snack_ask_coach))
             }
         }
         when {

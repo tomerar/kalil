@@ -54,6 +54,16 @@ class HealthSettingsViewModel
 
         fun disable() = viewModelScope.launch { settings.setHealthConnectWeight(false) }
 
+        /** Re-audit E-08: back from Health Connect's screen — if he allowed it there, switch on and say so. */
+        fun recheck() = viewModelScope.launch {
+            if (!denied.value) return@launch
+            if (runCatching { health.granted() }.getOrDefault(false)) {
+                denied.value = false
+                settings.setHealthConnectWeight(true)
+                health.importIfEnabled()
+            }
+        }
+
         companion object {
             private const val STOP_TIMEOUT = 5_000L
         }
@@ -67,6 +77,10 @@ fun HealthSettingsSection(viewModel: HealthSettingsViewModel = hiltViewModel()) 
     val context = androidx.compose.ui.platform.LocalContext.current
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
         viewModel.onPermissionResult(it)
+    }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.recheck()
+        onPauseOrDispose {}
     }
     HealthSettingsContent(
         available,

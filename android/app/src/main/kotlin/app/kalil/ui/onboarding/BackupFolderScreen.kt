@@ -40,7 +40,6 @@ import app.kalil.backup.RestoreService
 import app.kalil.backup.ScanResult
 import app.kalil.data.settings.SettingsStore
 import app.kalil.ui.components.KalilPreviews
-import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -163,7 +162,7 @@ private fun BackupFolderScreenContent(
         }
         if (existingBackupAt != null) {
             Text(
-                stringResource(R.string.onb_folder_has_backup, ltr(existingBackupAt.take(EXPORTED_DATE_LENGTH))),
+                stringResource(R.string.onb_folder_has_backup, localDate(existingBackupAt)), // re-audit E-16
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -182,6 +181,20 @@ private fun BackupFolderScreenContent(
 }
 
 private const val EXPORTED_DATE_LENGTH = 10 // yyyy-MM-dd
+
+/** "7 Nov 2026" / "7 בנוב׳ 2026" instead of a raw 2026-11-07. */
+@Composable
+private fun localDate(iso: String): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return runCatching {
+        java.time.LocalDate.parse(iso.take(EXPORTED_DATE_LENGTH))
+            .format(
+                java.time.format.DateTimeFormatter.ofLocalizedDate(
+                    java.time.format.FormatStyle.MEDIUM,
+                ).withLocale(locale),
+            )
+    }.getOrDefault(iso.take(EXPORTED_DATE_LENGTH))
+}
 
 @KalilPreviews
 @Composable
