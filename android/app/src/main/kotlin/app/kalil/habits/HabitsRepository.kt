@@ -1,0 +1,173 @@
+package app.kalil.habits
+
+import app.kalil.core.habits.FastState
+import app.kalil.core.habits.FastingPlan
+import app.kalil.core.habits.FastingStateMachine
+import app.kalil.core.habits.FloorSafety
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.model.CheckInReason
+import app.kalil.core.model.FastStatus
+import app.kalil.core.model.FastingMode
+import app.kalil.data.KalilDatabase
+import app.kalil.data.entity.CheckInEntity
+import app.kalil.data.entity.FastLogEntity
+import app.kalil.data.entity.FastingConfigEntity
+import app.kalil.data.entity.MealWindowEntity
+import app.kalil.data.repo.DayClock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Organized eating (US4): meal windows, off-schedule check-ins, fasting plan and fast log. */
+@Singleton
+class HabitsRepository
+    @Inject
+    constructor(
+        private val db: KalilDatabase,
+        private val clock: DayClock,
+    ) {
+        fun observeWindows(): Flow<List<MealWindowEntity>> = db.mealWindowDao().observeAll()
+
+        suspend fun saveWindow(window: MealWindowEntity) = db.mealWindowDao().upsert(
+            window.copy(updatedAt = clock.nowMillis()),
+        )
+
+        /** An off-schedule entry without a check-in yet → ask once (FR-030, skippable). */
+        suspend fun needsCheckIn(entryId: String): Boolean {
+            val entry = db.foodEntryDao().get(entryId) ?: return false
+            return entry.deletedAt == null && entry.offSchedule && db.checkInDao().all().none { it.entryId == entryId }
+        }
+
+        suspend fun checkIn(entryId: String, reason: CheckInReason) {
+            val s = clock.stamp()
+            db.checkInDao().upsert(
+                CheckInEntity(DayClock.newId(), s.epochMillis, s.epochMillis, null, s.epochMillis, reason, entryId),
+            )
+        }
+
+        fun observePlan(): Flow<FastingPlan> = db.fastingConfigDao().observe().map { it.toPlan() }
+
+        suspend fun plan(): FastingPlan = db.fastingConfigDao().all().firstOrNull { it.deletedAt == null }.toPlan()
+
+        suspend fun savePlan(plan: FastingPlan, preset: String? = null) {
+            val now = clock.nowMillis()
+            val existing = db.fastingConfigDao().all().firstOrNull()
+            db.fastingConfigDao().upsert(
+                (existing ?: FastingConfigEntity(createdAt = now, updatedAt = now)).copy(
+                    updatedAt = now,
+                    deletedAt = null,
+                    mode = plan.mode,
+                    cutoffMin = plan.cutoffMin,
+                    windowStartMin = plan.windowStartMin,
+                    windowEndMin = plan.windowEndMin,
+                    preset = preset,
+                ),
+            )
+        }
+
+        /**
+         * "Break the fast now?" is asked only when logging now is inside the fast — and never when
+         * the day would stay under the calorie floor (FR-035: the fast lifts for today instead).
+         */
+        suspend fun shouldAskToBreakFast(eatenKcal: Int, floorKcal: Int): Boolean {
+            val plan = plan()
+            val minute = minuteNow()
+            if (!FastingStateMachine.insideFast(plan, minute)) return false
+            return !FloorSafety.liftToday(eatenKcal, floorKcal, FloorSafety.eatingTimeOver(plan, minute))
+        }
+
+        /** The owner chose to eat inside the fast: recorded neutrally as broken early (US4 #6). */
+        suspend fun breakFastNow() = breakFastAt(db, clock.nowMillis())
+
+        /**
+         * Keeps the fast log in step with the plan (app start, fasting alarms): a fast starts when the
+         * eating window closes and completes when it opens again.
+         */
+        suspend fun syncFastLog() {
+            val plan = plan()
+            val now = clock.stamp()
+            val minute = LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin)
+            val active = activeFast()
+            when (val state = FastingStateMachine.state(plan, minute)) {
+                is FastState.Fasting -> {
+                    val start = now.epochMillis - state.fastedMin * MINUTE
+                    // One fast per night: a fast already broken (or logged) for this start isn't recreated (review H1).
+                    val known = db.fastLogDao().all().any {
+                        it.deletedAt == null &&
+                            kotlin.math.abs(it.startAt - start) < SAME_START
+                    }
+                    if (active == null && !known) {
+                        val planned = (FastingStateMachine.plannedFast(plan).plannedHours * MINUTES_PER_HOUR).toLong()
+                        db.fastLogDao().upsert(
+                            FastLogEntity(
+                                DayClock.newId(),
+                                now.epochMillis,
+                                now.epochMillis,
+                                null,
+                                start,
+                                start + planned * MINUTE,
+                                null,
+                                FastStatus.ACTIVE,
+                            ),
+                        )
+                    }
+                }
+                is FastState.Eating -> if (active != null) {
+                    // The fast ended when the eating window opened (not when the app noticed). Food logged
+                    // inside it — from any screen, widget or tile — means it was broken then (review H4, M5).
+                    val sinceOpen = Math.floorMod(minute - (plan.windowStartMin ?: minute), MINUTES_PER_DAY)
+                    val end = now.epochMillis - sinceOpen * MINUTE
+                    val ate = firstFoodBetween(active.startAt, end)
+                    db.fastLogDao().upsert(
+                        active.copy(
+                            actualEndAt = ate ?: end,
+                            status = if (ate == null) FastStatus.COMPLETED else FastStatus.BROKEN_EARLY,
+                            updatedAt = now.epochMillis,
+                        ),
+                    )
+                }
+                else -> if (active != null && plan.mode != FastingMode.INTERMITTENT) {
+                    // The plan was turned off or changed to a cut-off: an unfinished fast is just removed (review M4).
+                    db.fastLogDao().upsert(active.copy(deletedAt = now.epochMillis, updatedAt = now.epochMillis))
+                }
+            }
+        }
+
+        private suspend fun firstFoodBetween(from: Long, to: Long): Long? =
+            db.foodEntryDao().all().filter {
+                it.deletedAt == null && it.loggedAt in from until to
+            }.minOfOrNull { it.loggedAt }
+
+        private suspend fun activeFast() = db.fastLogDao().all().firstOrNull {
+            it.deletedAt == null &&
+                it.status == FastStatus.ACTIVE
+        }
+
+        private suspend fun minuteNow() = clock.stamp().let { LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin) }
+
+        private fun FastingConfigEntity?.toPlan(): FastingPlan = if (this == null || deletedAt != null) {
+            FastingPlan(FastingMode.OFF)
+        } else {
+            FastingPlan(mode, windowStartMin, windowEndMin, cutoffMin)
+        }
+
+        companion object {
+            /**
+             * Food logged at [at] inside the active fast ends it there as broken early (called when an
+             * entry is saved, whatever screen it came from — review H4).
+             */
+            suspend fun breakFastAt(db: KalilDatabase, at: Long) {
+                val active =
+                    db.fastLogDao().all().firstOrNull { it.deletedAt == null && it.status == FastStatus.ACTIVE }
+                        ?: return
+                if (at < active.startAt || at >= active.plannedEndAt) return
+                db.fastLogDao().upsert(active.copy(actualEndAt = at, status = FastStatus.BROKEN_EARLY, updatedAt = at))
+            }
+
+            private const val MINUTE = 60_000L
+            private const val SAME_START = 2 * MINUTE
+            private const val MINUTES_PER_HOUR = 60
+            private const val MINUTES_PER_DAY = 24 * 60
+        }
+    }

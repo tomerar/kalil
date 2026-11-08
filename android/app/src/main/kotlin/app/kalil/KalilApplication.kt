@@ -31,6 +31,10 @@ class KalilApplication :
 
     @Inject lateinit var healthWeights: app.kalil.health.HealthConnectWeights
 
+    @Inject lateinit var fastingAlarms: app.kalil.habits.FastingAlarms
+
+    @Inject lateinit var habits: app.kalil.habits.HabitsRepository
+
     /** Process-wide scope for observers that live as long as the app (backup trigger). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -46,6 +50,13 @@ class KalilApplication :
         widgetData.start(this, appScope)
         app.kalil.target.WeeklyTargetWorker.schedule(this)
         appScope.launch { healthWeights.importIfEnabled() } // smart-scale weigh-ins since last time
+        fastingAlarms.createChannel()
+        appScope.launch {
+            runCatching {
+                habits.syncFastLog()
+                fastingAlarms.rescheduleAll()
+            }
+        }
         // Some OEMs drop alarms with the process: re-arm on every start.
         appScope.launch { runCatching { reminderScheduler.rescheduleAll() } }
         appScope.launch { runCatching { claudeNotifier.deliver() } } // re-arm the alarm after process start

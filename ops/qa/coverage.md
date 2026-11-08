@@ -12,7 +12,7 @@ Maintained by skill `kalil-qa`. Columns: G B M E I R · i18n · a11y. Cell = tes
 | F06 | | | | | | | | |
 | F07 | | | | | | | | |
 | F08 | AdaptiveTdeeTest.steady weight…; WeeklyTargetTest.21 complete days… ✅ | AdaptiveTdeeTest.fewer than 10…; F08WeightFlowTest.F08_B2_* ; AdaptiveTdeeTest.no weigh-ins… ✅ | AdaptiveTdeeTest.goal reached…, regain…; WeeklyTargetTest.switching to maintenance…; ProgressViewModelTest ✅ | AdaptiveTdeeTest.change limited…, weekly limit never…; WeightTrendTest.missing days… ✅ | WeeklyTargetTest.little history… (late run, once per week) ✅ | BackupRoundTripTest.merge keeps one weekly target per week ✅ | progress_* screenshots en/he ✅ | chart content description; F08_B2 field name (BUG-001) ✅ |
-| F09 | | | | | | | | |
+| F09 | HabitsRepositoryTest.off-schedule log asks once…; FastingAndInsightsTest.insights…; HabitsRepositoryTest.a fast completes… + manual v0.5.0 step 4 [D] ✅ | FastingAndInsightsTest.FR-035…, eating time is over only after…; HabitsRepositoryTest.F09_B2 F09_R2 break the fast… (morning), after the window closed under the floor… ✅ | HabitsRepositoryTest.F09_B2 F09_R2 break the fast… (BROKEN_EARLY, neutral copy), F09_M2 food saved inside the fast…, food logged before the fast row existed… ✅ | FastingAndInsightsTest.an eating window across midnight…, F09_E1 cut-off at midnight…; HabitsRepositoryTest.F09_E1 a midnight cut-off leaves daytime food on schedule ✅ | HabitsRepositoryTest.F09_I1… ✅ | HabitsRepositoryTest.F09_R1…, switching to a cut-off mid-fast… (M4); F09_B2 F09_R2 break the fast… (no recreate) ✅ | habits_* / settings_habits_* screenshots en/he ✅ | chips/buttons ≥48dp, countdown not announced every second ✅ |
 | F10 | | | | | | | | |
 | F11 | | | | | | | | |
 | F12 | | | | | | | | |

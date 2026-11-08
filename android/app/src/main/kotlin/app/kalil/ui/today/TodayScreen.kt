@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
@@ -40,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,6 +75,7 @@ import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
 import coil3.compose.rememberAsyncImagePainter
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -98,6 +101,7 @@ fun TodayRoute(
     LaunchedEffect(Unit) {
         viewModel.undo.collect { event ->
             viewModel.undoShown()
+            if (event is UndoEvent.Logged) viewModel.onLogged(event.entryId) // off-schedule → check-in
             val text = when (event) {
                 is UndoEvent.Logged -> logged
                 is UndoEvent.Deleted -> deleted
@@ -111,6 +115,13 @@ fun TodayRoute(
             }
         }
     }
+    val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
+    var snackSheet by rememberSaveable { mutableStateOf(false) }
+    var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
+    // Reloaded whenever the sheet is shown, including after rotation (review L2).
+    LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
+    var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
+    val scope = rememberCoroutineScope()
     TodayScreen(
         state = state,
         onOpenSettings = onOpenSettings,
@@ -118,7 +129,12 @@ fun TodayRoute(
             when (method) {
                 CaptureMethod.WATER -> viewModel.addWater(WATER_STEP_ML)
                 CaptureMethod.WEIGHT -> weightDialog = true
-                else -> onCapture(method, slot)
+                CaptureMethod.SNACK -> snackSheet = true
+                CaptureMethod.WORKOUT -> onCapture(method, slot)
+                // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
+                else -> scope.launch {
+                    if (viewModel.shouldConfirmBreakFast()) pendingCapture = method to slot else onCapture(method, slot)
+                }
             }
         },
         onOpenEntry = onOpenEntry,
@@ -127,6 +143,33 @@ fun TodayRoute(
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
     )
+    checkIn?.let { CheckInSheet(onAnswer = viewModel::answerCheckIn) }
+    if (snackSheet) {
+        SnackSheet(
+            remainingKcal = state.energy.remainingKcal,
+            snacks = snacks,
+            onLog = {
+                viewModel.logSnack(it)
+                snackSheet = false
+            },
+            onWater = { viewModel.addWater(WATER_STEP_ML) },
+            onLogOther = {
+                snackSheet = false
+                onCapture(CaptureMethod.CAMERA, MealSlot.SNACK)
+            },
+            onDismiss = { snackSheet = false },
+        )
+    }
+    pendingCapture?.let { (method, slot) ->
+        BreakFastDialog(
+            onConfirm = {
+                // The fast is recorded as broken when the food is saved, not here (cancel = no change).
+                pendingCapture = null
+                onCapture(method, slot)
+            },
+            onDismiss = { pendingCapture = null },
+        )
+    }
     if (waterSheet) {
         WaterSheet(state, viewModel::addWater, viewModel::removeWater) { waterSheet = false }
     }
@@ -163,6 +206,9 @@ fun TodayScreen(
                 item { Header(state, onOpenSettings) }
                 if (state.backupBroken) item { BackupBanner(onFix = onOpenSettings) }
                 item { Hero(state) }
+                if (state.fasting != app.kalil.core.habits.FastState.Off) {
+                    item { FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(horizontal = 16.dp)) }
+                }
                 item { NextAction(state.nextAction, onCapture) }
                 item { Tiles(state, onAddWater, onOpenWater, onCapture) }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
@@ -190,6 +236,9 @@ private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<
     },
     CaptureAction(Icons.Rounded.EditNote, stringResource(R.string.capture_text)) {
         onCapture(CaptureMethod.TEXT, null)
+    },
+    CaptureAction(Icons.Rounded.Cookie, stringResource(R.string.capture_snack)) {
+        onCapture(CaptureMethod.SNACK, null)
     },
     CaptureAction(Icons.Rounded.WaterDrop, stringResource(R.string.capture_water)) {
         onCapture(CaptureMethod.WATER, null)

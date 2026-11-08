@@ -103,6 +103,82 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun habits() = captureMatrix("habits", MATRIX.filter { it.fontScale == 1f }) {
+        androidx.compose.material3.Surface {
+            androidx.compose.foundation.layout.Column {
+                app.kalil.ui.today.FastingCard(
+                    app.kalil.core.habits.FastState.Fasting(opensInMin = 190, fastedMin = 790),
+                    liftedToday = false,
+                )
+                app.kalil.ui.today.SnackContent(
+                    remainingKcal = 420,
+                    snacks = listOf(
+                        app.kalil.data.entity.LibraryFoodEntity(
+                            "s1",
+                            0,
+                            0,
+                            null,
+                            "Greek yogurt",
+                            kcalPerServing = 120.0,
+                            proteinG = 15.0,
+                            carbsG = 6.0,
+                            fatG = 3.0,
+                        ),
+                        app.kalil.data.entity.LibraryFoodEntity(
+                            "s2",
+                            0,
+                            0,
+                            null,
+                            "Apple",
+                            kcalPerServing = 80.0,
+                            proteinG = 0.0,
+                            carbsG = 21.0,
+                            fatG = 0.0,
+                        ),
+                    ),
+                    onLog = {},
+                    onWater = {},
+                    onLogOther = {},
+                    onDismiss = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun habitSettings() = captureMatrix("settings_habits", MATRIX.filter { it.fontScale == 1f }) {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.settings.HabitSettingsContent(
+                listOf(
+                    app.kalil.data.entity.MealWindowEntity(
+                        "b",
+                        0,
+                        0,
+                        null,
+                        "Breakfast",
+                        app.kalil.core.model.MealSlot.BREAKFAST,
+                        480,
+                        570,
+                    ),
+                    app.kalil.data.entity.MealWindowEntity(
+                        "l",
+                        0,
+                        0,
+                        null,
+                        "Lunch",
+                        app.kalil.core.model.MealSlot.LUNCH,
+                        750,
+                        840,
+                    ),
+                ),
+                app.kalil.core.habits.FastingPlan(app.kalil.core.model.FastingMode.INTERMITTENT, 12 * 60, 20 * 60),
+                {},
+                { _, _ -> },
+            )
+        }
+    }
+
+    @Test
     fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
     }

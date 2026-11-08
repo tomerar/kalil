@@ -5,6 +5,20 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-11-08 (in testing)
+Organized eating, mindful snacking & fasting (US4).
+### Added
+- Fasting state machine, floor safety and eating-pattern stats in `:core` (test-first): cut-off and
+  intermittent plans (14:10 / 16:8 / 18:6 / custom, windows across midnight), break-early recorded
+  neutrally, a fast never pushes the day under the calorie floor (FR-035) (T075–T076).
+- Settings › Meal times & fasting; food outside meal times or after the cut-off asks one skippable
+  "what brought this on?" question (T077).
+- "I want to snack": what's left today, planned snacks that fit, a 10-minute wait-with-water timer (T078).
+- Live fasting card on Today, window-open / closing-soon / kitchen-closing notifications, fast log,
+  "Break the fast now?" before logging inside a fast (T079).
+- Progress › Eating patterns from 7 days of data, plus fasts reached vs planned (T080).
+- עברית: זמני ארוחות, "בא לי לנשנש", צום עם טיימר ודפוסי אכילה — בלי אשמה.
+
 ## [0.4.0] — 2026-11-08 (in testing)
 Weight trend & adaptive target (US5).
 ### Added

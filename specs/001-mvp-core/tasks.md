@@ -278,15 +278,15 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 8 — US4: Organized eating, snacking, fasting (P2) → v0.5.0
 
-- [ ] T075 🧪 [P] [US4] Tests: meal-window classification, fasting state machine
+- [x] T075 🧪 [P] [US4] Tests: meal-window classification, fasting state machine
   (CUTOFF/INTERMITTENT, presets, break-early), floor-safety auto-disable (FR-035),
   insight stats — `android/core/src/test/kotlin/app/kalil/core/habits/`
-- [ ] T076 [P] [US4] Implement meal windows, `FastingStateMachine`, `InsightStats`
-- [ ] T077 [US4] Meal windows settings + off-schedule check-in sheet
-- [ ] T078 [US4] "I want to snack" flow (remaining kcal, planned snacks, 10-min timer)
-- [ ] T079 [US4] Fasting settings + live timer card on Today + window notifications +
+- [x] T076 [P] [US4] Implement meal windows, `FastingStateMachine`, `InsightStats`
+- [x] T077 [US4] Meal windows settings + off-schedule check-in sheet
+- [x] T078 [US4] "I want to snack" flow (remaining kcal, planned snacks, 10-min timer)
+- [x] T079 [US4] Fasting settings + live timer card on Today + window notifications +
   "Break the fast now?" confirm
-- [ ] T080 [US4] Insights screen (deterministic stats, ≥ 7 days)
+- [x] T080 [US4] Insights screen (deterministic stats, ≥ 7 days)
 
 ✅ **Checkpoint v0.5.0**
 

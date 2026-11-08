@@ -28,6 +28,24 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
 
+### v0.5.0 — Meals, snacking & fasting (~15 min + a day of use)
+Install the newest `dev-*` APK over v0.4.0.
+1. Settings › Meal times: change lunch to 12:30–14:00. Log a snack at 16:00 → "What brought this
+   on?" → tap Bored. Log at 13:00 → no question. Skip works and asks nothing more for that entry.
+2. Today › capture menu › **I want to snack** → "N kcal left today", favorites that fit, **Wait 10 min
+   with water** → countdown; +250 ml adds water → after 10 min "How do you feel now?".
+3. Settings › Fasting: **16:8** (12:00–20:00). Today shows "Fasting · …, opens in …" in the morning and
+   "Eating window, closes in …" after 12:00.
+4. (F09 G2 [D]) At 12:00 a "Your eating window is open" notification; at 19:30 "closes in 30 min".
+5. Log food at 21:00 → "Break the fast now?" → **Not now** = nothing logged; **Yes** = logged, and the
+   fast is recorded as ended early (no blame anywhere).
+6. Under your floor at 21:00 (e.g. only 900 kcal eaten) → no question; the card says the fast is off
+   for today.
+7. Kitchen cut-off 21:00 → at 20:30 "Kitchen closes in 30 min"; food after 21:00 asks the check-in.
+8. Restart the phone during a fast → the card still counts from the original start.
+9. After 7 days: Progress › Eating patterns shows times, reasons, weekdays vs weekend, fasts reached.
+10. עברית: the card, sheet and settings read RTL; durations read "13 ש׳ 10 דק׳".
+
 ### v0.4.0 — Weight trend & adaptive target (~10 min + a week of use)
 Install the newest `dev-*` APK over v0.3.0.
 1. Progress tab → empty state → **Log weight** → 92.4 → the chart shows a dot and the trend.

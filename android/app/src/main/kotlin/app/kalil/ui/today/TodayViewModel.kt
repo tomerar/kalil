@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -78,6 +79,11 @@ data class TodayUiState(
     val waterEntries: List<WaterItem> = emptyList(),
     /** Owner marked the day complete (T074). */
     val dayComplete: Boolean = false,
+    /** Fasting / cut-off state for the live card (T079); Off when no plan. */
+    val fasting: app.kalil.core.habits.FastState = app.kalil.core.habits.FastState.Off,
+    /** FR-035: still under the floor after eating time → the fast is off for today. */
+    val fastLiftedToday: Boolean = false,
+    val floorKcal: Int = 0,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
     val meals: List<MealSectionUi> = emptyList(),
@@ -101,7 +107,41 @@ class TodayViewModel
         private val undoEvents: UndoEvents,
         private val dayStatus: app.kalil.data.repo.DayStatusRepository,
         targetHistory: app.kalil.data.dao.TargetHistoryDao,
+        private val habits: app.kalil.habits.HabitsRepository,
+        private val library: app.kalil.food.LibraryRepository,
     ) : ViewModel() {
+        /** An off-schedule entry waiting for its one-tap check-in (FR-030). */
+        private val _checkIn = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+        val checkIn: StateFlow<String?> = _checkIn
+
+        /** After any log: ask "what brought this on?" when it was off-schedule (skippable). */
+        fun onLogged(entryId: String) = viewModelScope.launch {
+            if (habits.needsCheckIn(entryId)) _checkIn.value = entryId
+        }
+
+        fun answerCheckIn(reason: app.kalil.core.model.CheckInReason?) = viewModelScope.launch {
+            val id = _checkIn.value ?: return@launch
+            _checkIn.value = null
+            if (reason != null) habits.checkIn(id, reason)
+        }
+
+        /** "Break the fast now?" before a food capture inside the fast — never under the floor (FR-035). */
+        suspend fun shouldConfirmBreakFast(): Boolean {
+            val s = state.value
+            return habits.shouldAskToBreakFast(s.energy.eatenKcal, s.floorKcal)
+        }
+
+        /** "I want to snack" (FR-031): planned snacks = favorites that fit what's left today. */
+        suspend fun plannedSnacks(): List<app.kalil.data.entity.LibraryFoodEntity> {
+            val left = state.value.energy.remainingKcal
+            return library.observeFavorites().first().filter { it.deletedAt == null && it.kcalPerServing <= left }
+                .sortedBy { it.kcalPerServing }.take(PLANNED_SNACKS)
+        }
+
+        fun logSnack(foodId: String) = viewModelScope.launch {
+            library.log(foodId, MealSlot.SNACK)?.let { undoEvents.emit(UndoEvent.Logged(it)) }
+        }
+
         private val profileAndTargets = combine(profiles.observe(), targetHistory.observeAll()) { p, h -> p to h }
 
         /** Logged/deleted entries to show as "Undo" snackbars. */
@@ -140,10 +180,21 @@ class TodayViewModel
             profileAndTargets,
             weights.observeLatest(),
             mealWindows.observeAll(),
-            settings.settings,
-        ) { d, (profile, history), weight, windows, s ->
-            build(d, profile, history, weight?.kg, windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) })
-                .copy(backupBroken = s.backupFolderUri == null || s.lastBackupError != null)
+            combine(settings.settings, habits.observePlan()) { s, plan -> s to plan },
+        ) { d, (profile, history), weight, windows, (s, plan) ->
+            val base =
+                build(d, profile, history, weight?.kg, windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) })
+            val fast = app.kalil.core.habits.FastingStateMachine.state(plan, d.minute)
+            val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
+            base.copy(
+                backupBroken = s.backupFolderUri == null || s.lastBackupError != null,
+                fasting = fast,
+                fastLiftedToday = app.kalil.core.habits.FloorSafety.liftToday(
+                    base.energy.eatenKcal,
+                    base.floorKcal,
+                    over,
+                ),
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), TodayUiState())
 
         private data class DayData(
@@ -206,6 +257,7 @@ class TodayViewModel
                 nextAction = TodayRules.nextAction(windows, loggedSlots, d.minute, d.entries.isNotEmpty()),
                 meals = sections + otherSection,
                 dayComplete = d.complete,
+                floorKcal = profile?.calorieFloorKcal ?: 0,
             )
         }
 
@@ -246,6 +298,7 @@ class TodayViewModel
 
         companion object {
             private const val TICK_MILLIS = 60_000L
+            private const val PLANNED_SNACKS = 3
             private const val MINUTES_PER_HOUR = 60
             private const val STOP_TIMEOUT = 5_000L
         }
