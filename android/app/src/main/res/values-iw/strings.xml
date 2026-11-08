@@ -377,4 +377,14 @@
     <string name="onb_open_app_settings">פתח פרטי אפליקציה</string>
     <string name="reminder_reliability_ok">התזכורות מגיעות בזמן</string>
     <string name="reminder_reliability_missed">תזכורת הייתה אמורה להגיע ולא הגיעה — בדוק את הגדרות הסוללה למעלה</string>
+    <string name="widget_today_name">כליל — היום</string>
+    <string name="widget_water_name">כליל — מים</string>
+    <string name="widget_today_description">קלוריות שנשארו, מים וצילום מהיר</string>
+    <string name="widget_water_description">מים היום עם +250</string>
+    <string name="widget_left">נשארו %1$d קק״ל</string>
+    <string name="widget_over">+%1$d קק״ל היום</string>
+    <string name="widget_water">מים %1$d / %2$d מ״ל</string>
+    <string name="widget_add_water">+%1$d מ״ל</string>
+    <string name="widget_snap">📷 צלם</string>
+    <string name="tile_water">+250 מ״ל מים</string>
 </resources>
