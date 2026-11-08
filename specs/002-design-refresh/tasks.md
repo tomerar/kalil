@@ -72,7 +72,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   TodayHe] — `ui/components/`
 - [x] T215 Rebuild Today with header avatar → Settings & Life mode, re-layout on resume only,
   bottom padding rule, depth-2 sheets per tile — `ui/today/`
-- [ ] T216 `KalilFabMenu` (camera icon; long-press + a11y custom action "More ways to log") —
+- [x] T216 `KalilFabMenu` (camera icon; long-press + a11y custom action "More ways to log") —
   `ui/components/KalilFabMenu.kt`
 - [ ] T217 Review v2 [Review]: `KalilLoadingIndicator`, staggered items, `ConfidenceBadge`
   (shape + text), `KalilFloatingToolbar` above keyboard, Confirm disabled until done —

@@ -90,4 +90,24 @@ class ComponentBehaviorTest {
         compose.waitForIdle()
         assertThat(finished).isEqualTo(1)
     }
+
+    @Test
+    fun `F16_G1 FAB - tap is the camera, TalkBack action More ways to log opens the menu`() {
+        var camera = 0
+        var expanded by mutableStateOf(false)
+        compose.setContent {
+            KalilTheme {
+                KalilFabMenu(expanded, {
+                    expanded = it
+                }, { camera++ }, listOf(CaptureAction(Icons.Rounded.Star, "Favorite") {}))
+            }
+        }
+        compose.onNodeWithContentDescription("Snap a meal", substring = true).performClick()
+        assertThat(camera).isEqualTo(1)
+        val node = compose.onNodeWithContentDescription("Snap a meal", substring = true).fetchSemanticsNode()
+        val action = node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].single()
+        assertThat(action.label).isEqualTo("More ways to log")
+        compose.runOnIdle { action.action() }
+        compose.onNodeWithText("Favorite", useUnmergedTree = true).assertExists()
+    }
 }

@@ -62,7 +62,6 @@ import app.kalil.food.UndoEvent
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction
-import app.kalil.ui.components.CaptureFab
 import app.kalil.ui.components.EntryRow
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.KalilRing
@@ -312,11 +311,11 @@ fun TodayScreen(
                 item { DayFooter(state.dayComplete, onDayComplete) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
-            CaptureFab(
+            app.kalil.ui.components.KalilFabMenu(
                 expanded = fabExpanded,
                 onExpandedChange = { fabExpanded = it },
-                onCamera = { onCapture(CaptureMethod.CAMERA, null) },
-                actions = captureActions(onCapture),
+                onPrimary = { onCapture(CaptureMethod.CAMERA, null) },
+                items = captureActions(onCapture),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }

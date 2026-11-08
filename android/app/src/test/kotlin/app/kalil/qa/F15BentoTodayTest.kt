@@ -16,7 +16,6 @@ import app.kalil.screenshot.MovementSamples
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
-import app.kalil.ui.today.TodayUiState
 import app.kalil.ui.today.todayLayoutOf
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -34,6 +33,7 @@ class F15BentoTodayTest {
     fun `F15_G2 the water anchor has the same bounds with a ring, a fast, a spotlight or nothing to do`() {
         var s by mutableStateOf(TodaySamples.lunchtime)
         compose.setContent { KalilTheme { TodayScreen(s, {}, movement = MovementSamples.week) } }
+
         fun water(): Rect {
             compose.waitForIdle()
             return compose.onAllNodesWithText("Water").onFirst().fetchSemanticsNode().boundsInRoot
