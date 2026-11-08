@@ -15,7 +15,7 @@ class KalilMotionTest {
     }
 
     @Test
-    fun `spatial tokens and their reduce-motion replacement`() {
+    fun `F14_E2 spatial tokens and their reduce-motion replacement - 150 ms fade`() {
         assertThat((KalilMotion.Spatial.fast<Float>() as SpringSpec<Float>).stiffness).isEqualTo(800f)
         assertThat((KalilMotion.Spatial.default<Float>() as SpringSpec<Float>).dampingRatio).isEqualTo(0.8f)
         assertThat((KalilMotion.Spatial.slow<Float>() as SpringSpec<Float>).stiffness).isEqualTo(200f)

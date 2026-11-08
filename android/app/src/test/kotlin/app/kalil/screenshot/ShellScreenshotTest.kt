@@ -22,7 +22,7 @@ class ShellScreenshotTest {
     }
 
     @Test
-    fun todayLunchtimeThemes() = captureMatrix("today_lunch", THEME_MATRIX) {
+    fun `F14_G1 Today in every theme`() = captureMatrix("today_lunch", THEME_MATRIX) {
         TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
     }
 

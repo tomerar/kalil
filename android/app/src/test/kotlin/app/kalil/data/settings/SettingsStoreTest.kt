@@ -53,7 +53,7 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun `F02_E4 appearance - defaults, saved, travels in backups, older backups leave it alone`() = runTest {
+    fun `F02_E4 F14_B1 appearance - defaults, saved, travels in backups, older backups leave it alone`() = runTest {
         fun store(name: String) = SettingsStore(
             PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile(name).also { it.delete() } },
         )

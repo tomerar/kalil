@@ -96,8 +96,10 @@ fun AppearanceSection(viewModel: AppearanceViewModel = hiltViewModel()) {
         onTheme = { name, from ->
             haptics.perform(KalilHaptic.CONFIRM)
             scope.launch {
+                // Saved first: a process death during the reveal never loses the choice (F14 I1).
+                viewModel.set { it.copy(theme = name.name) }
                 val bg = KalilThemeSpec(name, dark).colorScheme().background
-                reveal.play(from, bg, reduced) { viewModel.set { it.copy(theme = name.name) } }
+                reveal.play(from, bg, reduced) {}
             }
         },
         onMode = { m -> scope.launch { viewModel.set { it.copy(mode = m) } } },

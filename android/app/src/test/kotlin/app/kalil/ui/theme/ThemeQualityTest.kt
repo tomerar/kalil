@@ -22,7 +22,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `30 schemes - text pairs reach AA 4,5 to 1`() {
+    fun `F14_G3 30 schemes - text pairs reach AA 4,5 to 1`() {
         assertWithMessage("schemes").that(specs).hasSize(30)
         specs.forEach { spec ->
             val s = spec.colorScheme()
@@ -43,7 +43,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `data colors stay distinct from the theme primary in every scheme`() {
+    fun `F14_G2 data colors stay distinct from the theme primary in every scheme`() {
         specs.forEach { spec ->
             val primary = spec.colorScheme().primary
             // weightTrend is the brand green on purpose (v1 §3.2); caloriesOver is a shade of calories.
