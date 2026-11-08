@@ -11,9 +11,9 @@
 - [x] T301 🧪 `:core` `MealPlanSuggester` (FR-E01) [U-O-03]
 - [x] T302 🧪 `DaySetup.check` v2: per-meal problems with suggested fixes; correct wrap-around (FR-E02) [U-O-01, U-O-05, U-O-07]
 - [x] T303 Day setup UI v2: wake/sleep first, meals summary, inline per-meal errors, "תקן לי", live validation, auto-follow for untouched meals, Continue never blocks, Skip keeps answers (FR-E02/E03) [U-O-02, U-O-04, U-O-06]
-- [ ] T304 `SystemHandoff` component + guarded launcher + intent table; unit tests for fallback chain (FR-E05)
-- [ ] T305 Reminders onboarding step on `SystemHandoff`: notifications (incl. permanent denial), battery dialog, OnePlus steps + "הצלחת?", primary = fix (FR-E05/E07) [U-O-08, U-O-10, U-O-11, U-O-12]
-- [ ] T306 Ask notification permission only on the Reminders step / after finish (FR-E07) [U-O-09]
+- [x] T304 `SystemHandoff` component + guarded launcher + intent table; unit tests for fallback chain (FR-E05)
+- [x] T305 Reminders onboarding step on `SystemHandoff`: notifications (incl. permanent denial), battery dialog, OnePlus steps + "הצלחת?", primary = fix (FR-E05/E07) [U-O-08, U-O-10, U-O-11, U-O-12]
+- [x] T306 Ask notification permission only on the Reminders step / after finish (FR-E07) [U-O-09]
 - [ ] T307 `SettingsRoute(section)` + deep links from every banner, notification and CTA (FR-E06) [U-S-01, U-S-12]
 - [ ] T308 Photo key wizard (Settings) + optional onboarding step "זיהוי אוכל מתמונה — 2 דקות" + camera entry points check the key first (FR-E08) [U-D-01, U-S-04, U-O-20]
 - [ ] T309 Main button one-tap sheet with labelled options; long-press = camera; fix coach-mark 3 (FR-E09) [U-D-02, U-D-03]

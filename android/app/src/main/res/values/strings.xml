@@ -370,15 +370,14 @@
     <string name="reminder_quiet">Quiet hours</string>
     <string name="reminder_quiet_note">No reminders and no Claude notifications in this window (except the 23:00 summary). "Later" snoozes 30 min.</string>
     <string name="onb_reminders_title">Reminders that actually arrive</string>
-    <string name="onb_reminders_body">Water, meals and Claude\'s messages only help if they show up on time. Two quick switches make sure they do.</string>
-    <string name="onb_reminders_later">Not now — I\'ll do it later in Settings</string>
+    <string name="onb_reminders_body">Water, meal and Claude reminders only help if they arrive on time. Two quick steps make sure they do.</string>
+    <string name="onb_reminders_later">Skip — reminders might not arrive</string>
     <string name="onb_notifications_ok">Notifications are on</string>
     <string name="onb_notifications_off">Notifications are off</string>
     <string name="onb_notifications_allow">Allow notifications</string>
     <string name="onb_battery_ok">Battery optimization won\'t stop reminders</string>
     <string name="onb_battery_off">Battery optimization may delay or drop reminders</string>
     <string name="onb_battery_allow">Let Kalil run in the background</string>
-    <string name="onb_oneplus_steps">On OnePlus (OxygenOS) also: App info › Battery › Allow background activity, and keep Kalil unlocked in Recent apps.</string>
     <string name="onb_open_app_settings">Open app info</string>
     <string name="reminder_reliability_ok">Reminders arrive on time</string>
     <string name="reminder_reliability_missed">A reminder was due but didn\'t arrive — check the battery settings above</string>
@@ -810,4 +809,22 @@
         <item quantity="one">We arranged one meal around your day</item>
         <item quantity="other">We arranged %d meals around your day</item>
     </plurals>
+    <string name="handoff_done">Great — it\'s set up</string>
+    <string name="handoff_not_yet">Not on yet</string>
+    <string name="handoff_try_again">Try again</string>
+    <string name="handoff_show_how">Show me how</string>
+    <string name="handoff_did_it_work">Did it work?</string>
+    <string name="handoff_yes">Yes, done</string>
+    <string name="handoff_show_again">No, open it again</string>
+    <string name="handoff_notif_title">Notifications</string>
+    <string name="handoff_notif_why">So water and meal reminders show up on your screen.</string>
+    <string name="handoff_notif_step1">In the window that appears, tap “Allow”.</string>
+    <string name="handoff_notif_step2">If a settings screen opens instead: turn on “Show notifications” and come back.</string>
+    <string name="handoff_battery_title">Battery</string>
+    <string name="handoff_battery_step1">In the window that appears, tap “Allow”.</string>
+    <string name="handoff_battery_step2">If “App info” opens: “Battery usage” › “Unrestricted”, then come back.</string>
+    <string name="handoff_oneplus_title">Two more steps on OnePlus</string>
+    <string name="handoff_oneplus_why">OnePlus closes background apps even when battery is allowed.</string>
+    <string name="handoff_oneplus_step1">“Battery usage” › “Allow background activity”.</string>
+    <string name="handoff_oneplus_step2">In the recent apps screen — long-press Kalil › Lock.</string>
 </resources>

@@ -75,7 +75,7 @@ class F06RemindersFlowTest : FlowTest() {
         notificationsOff()
         val access = reminderAccess(ctx)
         compose.setContent { KalilTheme { ReminderAccessCard(access, ReminderFixes({}, {}, {})) } }
-        compose.onNodeWithText("Notifications are off").assertIsDisplayed()
+        compose.onNodeWithText("So water and meal reminders show up on your screen.").assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").assertIsDisplayed()
     }
 

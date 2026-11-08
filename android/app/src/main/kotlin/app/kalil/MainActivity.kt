@@ -123,25 +123,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val notificationPermission =
-        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
-
     override fun onStart() {
         super.onStart()
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
-        lifecycleScope.launch { askForNotificationsOnce() }
-    }
-
-    /** Notifications are the core motivation tool: ask once, after onboarding (Android 13+). */
-    private suspend fun askForNotificationsOnce() {
-        val s = settings.current()
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ||
-            !s.onboardingDone ||
-            s.notificationsAsked
-        ) {
-            return
-        }
-        settings.setNotificationsAsked()
-        notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 }

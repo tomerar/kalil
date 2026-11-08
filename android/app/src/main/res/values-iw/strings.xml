@@ -362,16 +362,15 @@
     <string name="reminder_quiet">שעות שקט</string>
     <string name="reminder_quiet_note">אין תזכורות ואין הודעות Claude בחלון הזה (חוץ מהסיכום של 23:00). "אחר כך" דוחה ב-30 דק׳.</string>
     <string name="onb_reminders_title">תזכורות שבאמת מגיעות</string>
-    <string name="onb_reminders_body">מים, ארוחות והודעות של Claude עוזרים רק אם הם מגיעים בזמן. שני מתגים קצרים ידאגו לזה.</string>
-    <string name="onb_reminders_later">לא עכשיו — אעשה את זה אחר כך בהגדרות</string>
+    <string name="onb_reminders_body">מים, ארוחות והודעות של Claude עוזרים רק אם הם מגיעים בזמן. שתי פעולות קצרות, כדי שהתזכורות יגיעו בזמן.</string>
+    <string name="onb_reminders_later">דלג — ייתכן שתזכורות לא יגיעו</string>
     <string name="onb_notifications_ok">ההתראות פעילות</string>
     <string name="onb_notifications_off">ההתראות כבויות</string>
     <string name="onb_notifications_allow">אפשר התראות</string>
     <string name="onb_battery_ok">חיסכון בסוללה לא יעצור תזכורות</string>
     <string name="onb_battery_off">חיסכון בסוללה עלול לעכב או לבטל תזכורות</string>
-    <string name="onb_battery_allow">אפשר לכליל לפעול ברקע</string>
-    <string name="onb_oneplus_steps">ב-OnePlus ‏(OxygenOS) גם: פרטי האפליקציה › סוללה › אפשר פעילות ברקע, ונעל את כליל באפליקציות האחרונות.</string>
-    <string name="onb_open_app_settings">פתח פרטי אפליקציה</string>
+    <string name="onb_battery_allow">אפשר לקליל לפעול ברקע</string>
+    <string name="onb_open_app_settings">פתח את פרטי האפליקציה</string>
     <string name="reminder_reliability_ok">התזכורות מגיעות בזמן</string>
     <string name="reminder_reliability_missed">תזכורת הייתה אמורה להגיע ולא הגיעה — בדוק את הגדרות הסוללה למעלה</string>
     <string name="widget_today_name">כליל — היום</string>
@@ -809,4 +808,22 @@
         <item quantity="two">סידרנו שתי ארוחות לפי היום שלך</item>
         <item quantity="other">סידרנו %d ארוחות לפי היום שלך</item>
     </plurals>
+    <string name="handoff_done">מעולה — זה מוגדר</string>
+    <string name="handoff_not_yet">עוד לא הופעל</string>
+    <string name="handoff_try_again">נסה שוב</string>
+    <string name="handoff_show_how">הראה לי איך</string>
+    <string name="handoff_did_it_work">הצלחת?</string>
+    <string name="handoff_yes">כן, סיימתי</string>
+    <string name="handoff_show_again">לא, פתח שוב</string>
+    <string name="handoff_notif_title">התראות</string>
+    <string name="handoff_notif_why">כדי שתזכורות המים והארוחות יופיעו על המסך.</string>
+    <string name="handoff_notif_step1">בחלון שיופיע הקש „אפשר“.</string>
+    <string name="handoff_notif_step2">אם נפתח מסך הגדרות במקום: הפעל את „הצג התראות“ וחזור לכאן.</string>
+    <string name="handoff_battery_title">סוללה</string>
+    <string name="handoff_battery_step1">בחלון שיופיע הקש „אפשר“.</string>
+    <string name="handoff_battery_step2">אם נפתח „פרטי האפליקציה“: „שימוש בסוללה“ › „ללא הגבלה“, וחזור לכאן.</string>
+    <string name="handoff_oneplus_title">עוד שני צעדים בטלפון OnePlus</string>
+    <string name="handoff_oneplus_why">OnePlus סוגר אפליקציות ברקע גם כשהסוללה מותרת.</string>
+    <string name="handoff_oneplus_step1">„שימוש בסוללה“ › „אפשר פעילות ברקע“.</string>
+    <string name="handoff_oneplus_step2">במסך האפליקציות האחרונות — לחיצה ארוכה על קליל › נעילה.</string>
 </resources>
