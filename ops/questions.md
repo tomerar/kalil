@@ -329,3 +329,8 @@ at 200 %. **Logged (LOW, deliberate):** handling one message clears the whole bu
 other messages stay in the feed); Back from the Reminders step re-enters it (same as the other steps);
 tip 3 (the + button) is a card at the top, not anchored to the button — 002 Phase 13 replaces tips with
 the v2 components.
+
+## 2026-11-08 — 002 Phase 13 builder choices
+- **T202 material3 1.5.0**: Google Maven lists 1.5.0-rc01 as the newest (no stable); the Compose BOM
+  2026.09.00 resolves material3 1.4.0. → Assumed: stay on 1.4.0 with the v2 wrappers (KalilMotion,
+  KalilShapes, KalilHaptics); T249 stays conditional (re-check at the monthly maintenance session).
