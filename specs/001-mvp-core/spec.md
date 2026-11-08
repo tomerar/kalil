@@ -56,6 +56,28 @@ Supporting research: [`docs/market-research.md`](../../docs/market-research.md)
 
 ---
 
+### Session 2026-11-08 (architect review of builder assumptions, `ops/questions.md`)
+
+All builder assumptions from Phase 0–4 are **approved** as written:
+- Cloud sessions work on the harness branch; its PR to `main` plays `001-mvp-core` (P0-01).
+- versionCode: `base*1000 + n`, dev `n = min(run, 998)`, release `n = 999`; dev builds after
+  a tag count as next patch (P0-02) — fixes a downgrade/data-loss risk in the original plan.
+- Keystore created in session and delivered to the owner; secrets set by the owner (T010).
+- Optional arrays added to backup formatVersion 1 (P0-04); `claude_message` outcome
+  columns in schema v1 (P0-05); AI locale = app language (P0-06); onboarding weight =
+  first `weight_entry` (P0-07); weight-per-day uniqueness in repository (P0-08).
+- Migration and UI-flow tests under Robolectric in `src/test` (P0-09); CI runs JDK 21,
+  bytecode targets 17 (T098).
+- Color schemes via `material-color-utilities` script (P0-10); detekt 1.23.x (P0-12);
+  device time zone, never hard-coded (P0-13).
+- Language switch also writes `profile.language` (Review P1+P2); restored language
+  auto-apply and immediate backup re-arm deferred (low).
+- Deferred to later tasks: AI flag persistence, "proposal ready" notification (US3),
+  "same as last time" chip, R8/resource shrinking with a release smoke test (T092 — keep
+  priority: APK 81 MB vs 30 MB budget).
+
+---
+
 ## User Scenarios & Testing *(mandatory)*
 
 Stories are ordered by priority. Each is independently testable and shippable as its own

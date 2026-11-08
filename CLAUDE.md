@@ -65,6 +65,11 @@ Android project lives in `android/`.
   `docs/product-brief.md`, ops stubs, kickoff prompt `ops/kickoff-prompt.md`. Next:
   builder session — Phase 0 analysis, then Phases 1–4 (v0.1.0), progress in
   `ops/build-log.md`.
+- 2026-11-08: Builder session 1 finished v0.1.0 (51/101 tasks) and merged to main.
+  Architect approved all builder assumptions (spec › Clarifications › 2026-11-08). Owner
+  actions pending: back up keystore, add 4 signing secrets, run dev-build, Gemini key,
+  manual test, tag v0.1.0. Next builder session: `ops/session-2-prompt.md` (Phase 5,
+  v0.2.0 Claude companion).
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
