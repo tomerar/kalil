@@ -49,11 +49,11 @@
     <string name="fasting_started">התחיל %1$s</string>
     <string name="fasting_ends">מסתיים %1$s</string>
     <string name="capture_camera">צלם ארוחה</string>
-    <string name="capture_open_menu">עוד דרכים לרשום</string>
+    <string name="capture_open_menu">רשום משהו</string>
     <string name="capture_close_menu">סגור</string>
-    <string name="capture_favorite">מועדף</string>
+    <string name="capture_favorite">מהאחרונים / חיפוש</string>
     <string name="capture_barcode">ברקוד</string>
-    <string name="capture_text">תאר במילים</string>
+    <string name="capture_text">כתוב מה אכלת</string>
     <string name="capture_water">מים</string>
     <string name="capture_weight">משקל</string>
     <string name="capture_workout">אימון</string>
@@ -105,7 +105,7 @@
     <string name="backup_last_success">%1$s · גיבוי אחרון %2$s</string>
     <string name="backup_never">%1$s · עוד אין גיבוי</string>
     <string name="backup_auto_status">מנוהל על ידי אנדרואיד, בערך פעם ביום ב-Wi-Fi בזמן טעינה</string>
-    <string name="backup_github_soon">מוגדר בסנכרון עם Claude למטה</string>
+    <string name="backup_github_soon">מוגדר בחיבור ל-Claude למטה</string>
     <string name="backup_now">גבה עכשיו</string>
     <string name="backup_export">ייצא הכול</string>
     <string name="backup_import">ייבא</string>
@@ -243,19 +243,19 @@
     <string name="text_hint">מה אכלת? למשל 2 ביצים ופרוסת לחם</string>
     <string name="text_analyze">נתח</string>
 
-    <string name="settings_ai">AI (ניתוח תמונות וטקסט)</string>
-    <string name="ai_enabled">השתמש ב-AI לניתוח ארוחות</string>
+    <string name="settings_ai">זיהוי אוכל מתמונה</string>
+    <string name="ai_enabled">זיהוי אוכל מתמונה ומטקסט</string>
     <string name="ai_key_set">מפתח Gemini נשמר (מוצפן בטלפון)</string>
-    <string name="ai_key_missing">עוד אין מפתח Gemini — קבל מפתח חינמי ב-Google AI Studio</string>
-    <string name="ai_key_label">מפתח API של Gemini</string>
+    <string name="ai_key_missing">כדי שקליל יזהה אוכל מתמונה צריך מפתח חינמי מגוגל. לוקח 2 דקות.</string>
+    <string name="ai_key_label">מפתח מגוגל (מתחיל ב-AIza)</string>
     <string name="ai_model_label">מודל</string>
-    <string name="ai_test">בדוק חיבור</string>
+    <string name="ai_test">בדוק שזה עובד</string>
     <string name="ai_remove_key">הסר מפתח</string>
     <string name="ai_test_running">בודק…</string>
-    <string name="ai_test_ok">עובד — התמונות ינותחו</string>
-    <string name="ai_test_bad_key">המפתח או המודל נדחו — כדאי לבדוק</string>
-    <string name="ai_test_offline">אין חיבור או שהמכסה נגמרה — נסה שוב מאוחר יותר</string>
-    <string name="ai_test_off">ה-AI כבוי</string>
+    <string name="ai_test_ok">✓ עובד! צלם ארוחה כדי לנסות.</string>
+    <string name="ai_test_bad_key">גוגל לא קיבלה את המפתח. העתק אותו שוב מהדף של גוגל והדבק כאן.</string>
+    <string name="ai_test_offline">אין אינטרנט, או שהשימוש החינמי להיום נגמר. נסה שוב בעוד שעה — הארוחות נשמרות.</string>
+    <string name="ai_test_off">זיהוי האוכל מתמונה כבוי כרגע.</string>
     <string name="ai_privacy">תמונות ותיאורי ארוחות נשלחים ל-Google Gemini לניתוח. המפתח לעולם לא מגובה.</string>
 
     <string name="barcode_scanning">קורא את הברקוד…</string>
@@ -270,23 +270,23 @@
     <string name="barcode_100g">100 גרם</string>
     <string name="barcode_log">רשום</string>
     <string name="action_retry">נסה שוב</string>
-    <string name="settings_claude_sync">סנכרון עם Claude</string>
-    <string name="sync_intro">כליל משתף את היומן שלך עם מאגר GitHub פרטי, ש-Claude קורא בסקירה השעתית. ההודעות של Claude חוזרות לכאן.</string>
+    <string name="settings_claude_sync">חיבור ל-Claude</string>
+    <string name="sync_intro">קליל משתף את היומן שלך עם מאגר GitHub פרטי, ש-Claude קורא בסקירה השעתית. ההודעות של Claude חוזרות לכאן.</string>
     <string name="sync_repo_label">מאגר נתונים (owner/name)</string>
-    <string name="sync_token_label">טוקן GitHub (למאגר הזה בלבד)</string>
-    <string name="sync_token_set">הטוקן שמור (מוצפן, לעולם לא מגובה)</string>
-    <string name="sync_token_missing">עדיין אין טוקן</string>
-    <string name="sync_remove_token">הסר טוקן</string>
+    <string name="sync_token_label">מפתח גישה מ-GitHub (למאגר הזה בלבד)</string>
+    <string name="sync_token_set">מפתח הגישה שמור (מוצפן, לעולם לא מגובה)</string>
+    <string name="sync_token_missing">עדיין אין מפתח גישה</string>
+    <string name="sync_remove_token">הסר מפתח גישה</string>
     <string name="sync_share_photos">שתף תמונות ארוחות עם Claude</string>
     <string name="sync_now">סנכרן עכשיו</string>
     <string name="sync_last_push">העלאה אחרונה: %1$s</string>
     <string name="sync_last_pull">בדיקת הודעות אחרונה: %1$s</string>
     <string name="sync_last_claude">סקירת Claude אחרונה: %1$s</string>
     <string name="sync_never">עדיין לא</string>
-    <string name="sync_error_token">GitHub לא קיבל את הטוקן — בדוק שיש לו גישה למאגר הזה</string>
-    <string name="sync_error_offline">אין חיבור ל-GitHub — ננסה שוב</string>
+    <string name="sync_error_token">GitHub לא קיבל את מפתח הגישה. צריך לחדש גישה.</string>
+    <string name="sync_error_offline">אין אינטרנט כרגע. ננסה שוב לבד.</string>
     <string name="onb_restore_github">שחזר מ-GitHub ‏(kalil-data)</string>
-    <string name="onb_github_body">הזן את מאגר הנתונים והטוקן שלו. כליל ישחזר את התמונה האחרונה שסנכרון Claude שמר שם.</string>
+    <string name="onb_github_body">הזן את שם התיקייה ב-GitHub ואת מפתח הגישה שלה. קליל ישחזר את העותק האחרון ש-Claude שמר שם.</string>
     <string name="onb_github_find">מצא את הנתונים שלי</string>
     <string name="channel_claude">הודעות Claude</string>
     <string name="channel_claude_summary">סיכום יומי של Claude</string>
@@ -310,7 +310,7 @@
     <string name="feed_you_replied">אתה: %1$s</string>
     <string name="feed_empty_title">עדיין אין הודעות</string>
     <string name="feed_empty_body">Claude עובר על היום שלך כל שעה, 07:00–23:00. ההודעות יגיעו לכאן.</string>
-    <string name="feed_not_set_up">הגדר סנכרון עם Claude בהגדרות כדי לקבל ממנו הודעות.</string>
+    <string name="feed_not_set_up">Claude עוד לא מחובר.</string>
     <string name="feed_applied">עודכן — הארוחה כוללת עכשיו את השינוי</string>
     <string name="feed_invalid">הערכים נראים לא סבירים — הקש ערוך כדי לתקן</string>
     <string name="feed_gone">הארוחה נמחקה, אז שום דבר לא השתנה</string>
@@ -325,10 +325,10 @@
     <string name="sync_limit_less">פחות הודעות Claude בשעה</string>
     <string name="sync_limit_more">יותר הודעות Claude בשעה</string>
     <string name="feed_closed">ההצעה הזו כבר טופלה או שפג תוקפה — שום דבר לא השתנה</string>
-    <string name="sync_remote_exists">ב-GitHub כבר יש נתוני כליל שהטלפון הזה לא שחזר. שום דבר לא יועלה עד שתבחר:</string>
+    <string name="sync_remote_exists">ב-GitHub כבר יש נתוני קליל שהטלפון הזה לא שחזר. שום דבר לא יועלה עד שתבחר:</string>
     <string name="sync_restore_merge">שחזר מ-GitHub (שומר את שניהם)</string>
     <string name="sync_replace_github">החלף את GitHub בנתונים של הטלפון הזה</string>
-    <string name="sync_error_repo">המאגר לא נמצא — בדוק את השם ושיש לטוקן גישה אליו</string>
+    <string name="sync_error_repo">לא מצאנו את התיקייה של Claude ב-GitHub. בדוק את השם שלה בהגדרות › Claude.</string>
     <string name="water_sheet_title">מים היום</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>
     <string name="water_custom">כמות אחרת (%1$s)</string>
@@ -360,22 +360,21 @@
     <string name="reminder_at">ב-%1$s</string>
     <string name="reminder_meal_rule">45 דק׳ אחרי כל חלון ארוחה, רק לארוחה שלא נרשמה.</string>
     <string name="reminder_quiet">שעות שקט</string>
-    <string name="reminder_quiet_note">אין תזכורות ואין הודעות Claude בחלון הזה (חוץ מהסיכום של 23:00). "אחר כך" דוחה ב-30 דק׳.</string>
+    <string name="reminder_quiet_note">בחלון הזה אין תזכורות ואין הודעות של Claude. „אחר כך“ דוחה ב-30 דק׳.</string>
     <string name="onb_reminders_title">תזכורות שבאמת מגיעות</string>
-    <string name="onb_reminders_body">מים, ארוחות והודעות של Claude עוזרים רק אם הם מגיעים בזמן. שני מתגים קצרים ידאגו לזה.</string>
-    <string name="onb_reminders_later">לא עכשיו — אעשה את זה אחר כך בהגדרות</string>
+    <string name="onb_reminders_body">מים, ארוחות והודעות של Claude עוזרים רק כשהם מגיעים בזמן. שתי פעולות קצרות ידאגו לזה.</string>
+    <string name="onb_reminders_later">דלג — ייתכן שתזכורות לא יגיעו</string>
     <string name="onb_notifications_ok">ההתראות פעילות</string>
     <string name="onb_notifications_off">ההתראות כבויות</string>
     <string name="onb_notifications_allow">אפשר התראות</string>
     <string name="onb_battery_ok">חיסכון בסוללה לא יעצור תזכורות</string>
     <string name="onb_battery_off">חיסכון בסוללה עלול לעכב או לבטל תזכורות</string>
-    <string name="onb_battery_allow">אפשר לכליל לפעול ברקע</string>
-    <string name="onb_oneplus_steps">ב-OnePlus ‏(OxygenOS) גם: פרטי האפליקציה › סוללה › אפשר פעילות ברקע, ונעל את כליל באפליקציות האחרונות.</string>
-    <string name="onb_open_app_settings">פתח פרטי אפליקציה</string>
+    <string name="onb_battery_allow">אפשר לקליל לפעול ברקע</string>
+    <string name="onb_open_app_settings">פתח את פרטי האפליקציה</string>
     <string name="reminder_reliability_ok">התזכורות מגיעות בזמן</string>
     <string name="reminder_reliability_missed">תזכורת הייתה אמורה להגיע ולא הגיעה — בדוק את הגדרות הסוללה למעלה</string>
-    <string name="widget_today_name">כליל — היום</string>
-    <string name="widget_water_name">כליל — מים</string>
+    <string name="widget_today_name">קליל — היום</string>
+    <string name="widget_water_name">קליל — מים</string>
     <string name="widget_today_description">קלוריות שנשארו, מים וצילום מהיר</string>
     <string name="widget_water_description">מים היום עם +250</string>
     <string name="widget_left">נשארו %1$s קק״ל</string>
@@ -411,7 +410,7 @@
     <string name="progress_target_kcal">%1$s קק״ל</string>
     <string name="progress_week_of">שבוע %1$s</string>
     <string name="progress_maintenance_title">הגעת ליעד 🎉</string>
-    <string name="progress_maintenance_body">עבור לשמירה: היעד שלך יהיה מה שאתה באמת שורף, וכליל ישים לב לעלייה איטית.</string>
+    <string name="progress_maintenance_body">עבור לשמירה: היעד שלך יהיה מה שאתה באמת שורף, וקליל ישים לב לעלייה איטית.</string>
     <string name="progress_maintenance_switch">עבור לשמירה</string>
     <string name="reason_updated">אתה שורף בערך %1$s קק״ל ביום (מגמה %2$s).</string>
     <string name="reason_clamped">אתה שורף בערך %1$s קק״ל ביום — שינוי של עד 150 קק״ל השבוע.</string>
@@ -419,7 +418,7 @@
     <string name="reason_not_enough">ללא שינוי: %1$d ימים מלאים מתוך 14 האחרונים (צריך %2$d).</string>
     <string name="settings_health">Health Connect</string>
     <string name="health_import_weight">ייבא משקל מ-Health Connect</string>
-    <string name="health_weight_note">שקילות ממשקל חכם יופיעו בכליל. משקל שהקלדת ליום תמיד גובר.</string>
+    <string name="health_weight_note">שקילות ממשקל חכם יופיעו בקליל. משקל שהקלדת ליום תמיד גובר.</string>
     <string name="health_unavailable">Health Connect לא זמין בטלפון הזה — רישום משקל ידני עובד מצוין.</string>
     <string name="reason_pace">אתה שורף בערך %1$s קק״ל ביום — נשאר בקצב הבטוח שלך.</string>
     <string name="reason_maintenance">שמירה: היעד שלך הוא מה שאתה שורף, בערך %1$s קק״ל ביום.</string>
@@ -433,7 +432,7 @@
     <string name="fasting_cutoff">סגירת מטבח</string>
     <string name="fasting_kitchen_closes">המטבח נסגר ב-%1$s</string>
     <string name="fasting_window_short">חלון של פחות מ-4 שעות מקשה לאכול מספיק — כדאי לשקול חלון ארוך יותר.</string>
-    <string name="fasting_note">אופציונלי. ביום שבו אתה עדיין מתחת לרצפת הקלוריות, כליל לעולם לא יבקש ממך להפסיק לאכול.</string>
+    <string name="fasting_note">אופציונלי. ביום שבו אתה עדיין מתחת לרצפת הקלוריות, קליל לעולם לא יבקש ממך להפסיק לאכול.</string>
     <string name="channel_fasting">צום</string>
     <string name="fasting_opens_title">חלון האכילה נפתח</string>
     <string name="fasting_opens_text">בתיאבון — צלם כשאתה אוכל.</string>
@@ -472,7 +471,7 @@
     <string name="snack_still_hungry">עדיין רעב — רשום</string>
     <string name="snack_passed">עבר 👍</string>
     <string name="break_fast_title">לשבור את הצום עכשיו?</string>
-    <string name="break_fast_body">כל החלטה בסדר — כליל רק רושם את זה.</string>
+    <string name="break_fast_body">כל החלטה בסדר — קליל רק רושם את זה.</string>
     <string name="break_fast_yes">כן, רשום</string>
     <string name="break_fast_no">לא עכשיו</string>
     <string name="patterns_title">דפוסי אכילה (30 יום)</string>
@@ -585,8 +584,8 @@
     <string name="coach_suggest_dinner">מה כדאי לי לאכול לארוחת ערב?</string>
     <string name="coach_suggest_week">איך השבוע שלי הולך?</string>
     <string name="coach_suggest_snack">בא לי נשנוש — רעיונות?</string>
-    <string name="coach_error_key">הוסף מפתח Gemini בהגדרות › AI כדי לדבר עם המאמן.</string>
-    <string name="coach_error_off">ה-AI כבוי בהגדרות › AI.</string>
+    <string name="coach_error_key">כדי לדבר עם המאמן צריך מפתח מגוגל.</string>
+    <string name="coach_error_off">זיהוי האוכל כבוי. אפשר להפעיל אותו במסך „זיהוי אוכל מתמונה“.</string>
     <string name="coach_error_unavailable">המאמן לא יכול לענות כרגע. נסה שוב עוד מעט.</string>
     <string name="coach_error_limit">הרבה שאלות בבת אחת — נסה שוב בעוד דקה.</string>
     <string name="coach_error_profile">סיים קודם את ההגדרה, כדי שהמאמן יכיר את היעדים שלך.</string>
@@ -607,54 +606,58 @@
     <string name="settings_about">אודות</string>
     <string name="about_version">גרסה %1$s</string>
     <string name="whats_new_open">מה חדש</string>
-    <string name="whats_new_title">מה חדש ב-Kalil %1$s</string>
+    <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>כליל 1.0. מצבי חיים: חולה, בטיול או הפסקה מתפריט הפרופיל — כליל מרפה, ושום דבר לא הולך לאיבוד.</item>
+        <item>קליל פשוט יותר: „היום שלך“ מסדר את הארוחות לבד, וכל בעיה מופיעה ליד הארוחה עם תיקון בלחיצה.</item>
+        <item>כל „תקן“ לוקח אותך בדיוק למקום הנכון בהגדרות, עם הסבר קצר ואישור בסוף.</item>
+        <item>זיהוי אוכל מתמונה ב-2 דקות, צעד אחר צעד. בלי מפתח — אפשר לרשום גם בלי תמונה.</item>
+        <item>לחיצה אחת על הכפתור למטה מראה את כל דרכי הרישום.</item>
+        <item>קליל 1.0. מצבי חיים: חולה, בטיול או הפסקה מתפריט הפרופיל — קליל מרפה, ושום דבר לא הולך לאיבוד.</item>
         <item>בכל יום שני, סיפור קצר על השבוע שלך. וחגיגות קטנות כשהרווחת אותן.</item>
         <item>הצום על מסך הנעילה, ווידג׳טים חדשים וגרף משקל שאפשר לחקור.</item>
         <item>מסך היום רגוע יותר: מקום קבוע לכל דבר, וזרקור אחד למה שחשוב עכשיו.</item>
         <item>ערכות נושא: קליל, יער, אוקיינוס, שקיעה או מונו בהגדרות › מראה.</item>
         <item>היום שלך: קימה, שינה וזמני ארוחות — התזכורות ו-Claude מסתדרים לפיהם.</item>
-        <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולסנכרון, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
+        <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולחיבור ל-Claude, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
         <item>מאמן: שאל כל דבר מהלשונית Claude — הוא מכיר את המספרים של היום ורק מציע.</item>
         <item>סיכום שבועי בכל יום ראשון ב-21:00 במסך התקדמות.</item>
         <item>אימונים, מיקרו-אימונים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
-        <item>זמני ארוחות, "בא לי לנשנש" עדין, וצום שאף פעם לא יורד מתחת לרצפה שלך.</item>
+        <item>זמני ארוחות, „בא לי לנשנש“ עדין, וצום שאף פעם לא יורד מתחת לרצפה שלך.</item>
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">בנתונים שלך יש הרבה פחות רשומות מאשר בגיבוי האחרון, ולכן הגיבויים האוטומטיים מושהים כדי לשמור על העותק הזה. מחקת בכוונה? לחץ \"גבה עכשיו\". אחרת, שחזר מתיקיית הגיבוי.</string>
-    <string name="feed_review_late">Claude לא בדק כבר יותר מ-3 שעות. כדאי לבדוק את המשימה המתוזמנת (ops/claude-scheduled-task.md) — הנתונים שלך בטוחים וממשיכים להסתנכרן.</string>
+    <string name="feed_review_late">Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים.</string>
     <string name="ai_week_stats">ב-7 הימים האחרונים: %1$s ניתוחים, %2$s לא הצליחו.</string>
     <string name="photos_storage">תמונות ארוחות בטלפון: %1$s MB</string>
     <string name="photos_keep_forever">לשמור תמיד</string>
     <string name="photos_keep_days">לשמור %1$s ימים</string>
     <string name="photos_keep_note">תמונות ישנות יוצאות מהטלפון רק אחרי שגיבוי לתיקייה העתיק אותן. הארוחות והמספרים שלך נשמרים תמיד.</string>
     <string name="channel_checks">תקינות האפליקציה</string>
-    <string name="check_token_title">טוקן הסנכרון של Claude</string>
+    <string name="check_token_title">הגישה של Claude לנתונים</string>
     <plurals name="check_token_days">
-        <item quantity="one">הטוקן של GitHub פג מחר. צור טוקן חדש (ops/kalil-data-README.md) והדבק אותו בהגדרות › סנכרון Claude.</item>
-        <item quantity="two">הטוקן של GitHub פג בעוד יומיים. צור טוקן חדש (ops/kalil-data-README.md) והדבק אותו בהגדרות › סנכרון Claude.</item>
-        <item quantity="other">הטוקן של GitHub פג בעוד %1$d ימים. צור טוקן חדש (ops/kalil-data-README.md) והדבק אותו בהגדרות › סנכרון Claude.</item>
+        <item quantity="one">הגישה של Claude לנתונים נגמרת מחר. הקש כדי לחדש — 2 דקות.</item>
+        <item quantity="two">הגישה של Claude לנתונים נגמרת בעוד יומיים. הקש כדי לחדש — 2 דקות.</item>
+        <item quantity="other">הגישה של Claude לנתונים נגמרת בעוד %1$d ימים. הקש כדי לחדש — 2 דקות.</item>
     </plurals>
-    <string name="check_token_expired">הטוקן של GitHub פג, ולכן Claude לא רואה נתונים חדשים. צור טוקן חדש והדבק אותו בהגדרות › סנכרון Claude — שום דבר לא אבד.</string>
+    <string name="check_token_expired">Claude לא מקבל נתונים חדשים — צריך לחדש גישה. שום דבר לא אבד. הקש כדי לחדש.</string>
     <string name="check_reliability_title">חלק מהתזכורות לא הגיעו</string>
     <string name="check_reliability_text">השבוע הטלפון עצר חלק מהתזכורות. פתח הגדרות › תזכורות › בדיקת אמינות כדי לתקן.</string>
-    <string name="sync_token_expiry">תוקף הטוקן: %1$s</string>
-    <string name="sync_token_expiry_unset">הוסף את תאריך התפוגה של הטוקן (תזכורת לפני שהוא נגמר)</string>
+    <string name="sync_token_expiry">מפתח הגישה בתוקף עד: %1$s</string>
+    <string name="sync_token_expiry_unset">הוסף את תאריך התפוגה של מפתח הגישה (נזכיר לפני שהוא נגמר)</string>
     <string name="manual_macro_mismatch">הקלוריות והחלבון/פחמימות/שומן לא ממש מתאימים — כדאי לבדוק. אפשר לשמור בכל מקרה.</string>
-    <string name="keys_prompt">השחזור הושלם. מפתח Gemini והטוקן של GitHub אף פעם לא נשמרים בגיבוי — הוסף אותם שוב בהגדרות.</string>
-    <string name="keys_prompt_action">הוסף מפתחות</string>
+    <string name="keys_prompt">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח גוגל לזיהוי אוכל מתמונה.</string>
+    <string name="keys_prompt_action">הדבק עכשיו</string>
     <string name="check_drill_title">תרגיל שחזור חודשי</string>
-    <string name="check_drill_text">10 דקות החודש: שחזר את הגיבוי בפרופיל או בטלפון נוסף (ops/manual-tests.md › Always — data safety). כך יודעים שהנתונים באמת בטוחים.</string>
-    <string name="sync_token_banner">GitHub לא קיבל את טוקן הסנכרון, ולכן Claude לא רואה נתונים חדשים. הנתונים שלך בטוחים — הוסף טוקן חדש בהגדרות.</string>
+    <string name="check_drill_text">בדיקה חודשית: הקש כדי לוודא שהגיבוי נפתח. לוקח דקה.</string>
+    <string name="sync_token_banner">Claude לא מקבל נתונים חדשים. הנתונים שלך בטוחים.</string>
     <string name="feed_stale">הארוחה השתנתה אחרי ש-Claude בדק אותה, ולכן שום דבר לא הוחל. כדאי לבדוק — או ללחוץ עריכה כדי להחיל את הגרסה שלך.</string>
     <string name="manual_conflict">הארוחה השתנתה בזמן העריכה (למשל תיקון שאישרת). עוד לא נשמר כלום — השינויים שלך עדיין כאן.</string>
-    <string name="manual_conflict_deleted">הארוחה נמחקה בזמן העריכה. "שמור את שלי" שומר את הגרסה שלך כארוחה חדשה; "השתמש בעדכני" משאיר אותה מחוקה.</string>
+    <string name="manual_conflict_deleted">הארוחה נמחקה בזמן העריכה. „שמור את שלי“ שומר את הגרסה שלך כארוחה חדשה; „השתמש בעדכני“ משאיר אותה מחוקה.</string>
     <string name="manual_keep_mine">שמור את שלי</string>
     <string name="manual_use_latest">השתמש בעדכני</string>
     <string name="safety_title">עותקי ביטחון</string>
-    <string name="safety_note">קליל שומר עותק של הנתונים שלך לפני כל שחזור "החלפה". הם נשמרים עד שתמחק אותם.</string>
+    <string name="safety_note">קליל שומר עותק של הנתונים שלך לפני כל שחזור „החלפה“. הם נשמרים עד שתמחק אותם.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">שחזר</string>
     <string name="cd_delete_safety">מחק את עותק הביטחון מ-%1$s</string>
@@ -670,14 +673,11 @@
     <string name="onb_day_meals">זמני ארוחות</string>
     <string name="onb_day_from">מ-%1$s</string>
     <string name="onb_day_to">עד %1$s</string>
-    <string name="onb_day_skip">השתמש בזמנים הרגילים</string>
-    <string name="onb_day_short">השאר לפחות 8 שעות ערות בין הקימה לשינה.</string>
-    <string name="onb_day_order">זמן ארוחה צריך להסתיים אחרי שהוא מתחיל.</string>
-    <string name="onb_day_outside">זמני הארוחות צריכים להיות בין הקימה לשינה.</string>
+    <string name="onb_day_skip">המשך עם התיקון האוטומטי</string>
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
     <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
-    <string name="coach_capture">כפתור ה-+ למטה רושם הכול בלחיצה: תמונה, מועדף, מים או משקל.</string>
+    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: צילום, מהאחרונים, ברקוד, כתיבה וידני. לחיצה ארוכה — ישר למצלמה.</string>
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
@@ -734,7 +734,7 @@
     <string name="chart_new_low">הכי נמוך עד עכשיו: %1$s</string>
     <string name="live_kitchen_text">המטבח נפתח שוב כשהטיימר נגמר.</string>
     <string name="life_mode_title">מצב חיים</string>
-    <string name="life_mode_intro">החיים קורים. בחר מה מתאים השבוע — כליל מתאים את עצמו ושום דבר לא הולך לאיבוד.</string>
+    <string name="life_mode_intro">החיים קורים. בחר מה מתאים השבוע — קליל מתאים את עצמו ושום דבר לא הולך לאיבוד.</string>
     <string name="life_mode_normal">רגיל</string>
     <string name="life_mode_sick">חולה</string>
     <string name="life_mode_travel">בטיול</string>
@@ -763,7 +763,7 @@
     <string name="story_best_water">המים היו ההרגל החזק שלך</string>
     <string name="story_best_fasting">הצום היה ההרגל החזק שלך</string>
     <string name="story_best_none">שבוע שקט</string>
-    <string name="story_best_none_detail">יש שבועות כאלה. גם לפתוח את כליל זה משהו.</string>
+    <string name="story_best_none_detail">יש שבועות כאלה. גם לפתוח את קליל זה משהו.</string>
     <string name="story_calories">איך הלך האוכל</string>
     <string name="story_calories_rough">כל ארוחה שתיעדת עוזרת</string>
     <string name="story_calories_detail">ביעד %1$d מתוך %2$d ימים מתועדים · ממוצע %3$s קק״ל</string>
@@ -798,4 +798,60 @@
     <string name="story_rest">שבוע של מנוחה</string>
     <string name="story_rest_detail">היעדים היו בהשהיה, אז אין מספרים להראות — ואין מה להשלים.</string>
     <string name="story_focus_rest">תחזור בקצב שלך. ארוחה אחת או כוס מים אחת זו התחלה מצוינת.</string>
+    <string name="onb_day_before_wake">%1$s ב-%2$s זה לפני שאתה קם (%3$s).</string>
+    <string name="onb_day_after_quiet">%1$s עד %2$s — זה כבר בשעות השקט (מ-%3$s, חצי שעה לפני השינה).</string>
+    <string name="onb_day_order_v2">%1$s: שעת הסיום (%2$s) לפני שעת ההתחלה (%3$s).</string>
+    <string name="onb_day_short_v2">בין הקימה ב-%1$s לשינה ב-%2$s יש רק %3$s שעות.</string>
+    <string name="onb_day_yes_meant">כן, התכוונתי ל-%1$s</string>
+    <string name="onb_day_fix_move">הזז ל-%1$s</string>
+    <string name="onb_day_fix_earlier">הקדם ל-%1$s</string>
+    <string name="onb_day_auto_moved">%1$s: עכשיו %2$s, לפי השעות שלך</string>
+    <string name="cd_needs_fix">צריך תיקון</string>
+    <plurals name="onb_day_fixed">
+        <item quantity="one">סידרנו ארוחה אחת לפי היום שלך</item>
+        <item quantity="two">סידרנו שתי ארוחות לפי היום שלך</item>
+        <item quantity="other">סידרנו %d ארוחות לפי היום שלך</item>
+    </plurals>
+    <string name="handoff_done">מעולה — זה מוגדר</string>
+    <string name="handoff_not_yet">עוד לא הופעל</string>
+    <string name="handoff_try_again">נסה שוב</string>
+    <string name="handoff_show_how">הראה לי איך</string>
+    <string name="handoff_did_it_work">הצלחת?</string>
+    <string name="handoff_yes">כן, סיימתי</string>
+    <string name="handoff_show_again">לא, פתח שוב</string>
+    <string name="handoff_notif_title">התראות</string>
+    <string name="handoff_notif_why">כדי שתזכורות המים והארוחות יופיעו על המסך.</string>
+    <string name="handoff_notif_step1">בחלון שיופיע הקש „אפשר“.</string>
+    <string name="handoff_notif_step2">אם נפתח מסך הגדרות במקום: הפעל את „הצג התראות“ וחזור לכאן.</string>
+    <string name="handoff_battery_title">סוללה</string>
+    <string name="handoff_battery_step1">בחלון שיופיע הקש „אפשר“.</string>
+    <string name="handoff_battery_step2">אם נפתח „פרטי האפליקציה“: „שימוש בסוללה“ › „ללא הגבלה“, וחזור לכאן.</string>
+    <string name="handoff_oneplus_title">עוד שני צעדים בטלפון OnePlus</string>
+    <string name="handoff_oneplus_why">OnePlus סוגר אפליקציות ברקע גם כשהסוללה מותרת.</string>
+    <string name="handoff_oneplus_step1">„שימוש בסוללה“ › „אפשר פעילות ברקע“.</string>
+    <string name="handoff_oneplus_step2">במסך האפליקציות האחרונות — לחיצה ארוכה על קליל › נעילה.</string>
+    <string name="ai_wiz_step1">1. פתח את הדף של גוגל</string>
+    <string name="ai_wiz_step1_how">התחבר עם חשבון גוגל › „Create API key“ › העתק את המפתח.</string>
+    <string name="ai_wiz_open">פתח את הדף של גוגל</string>
+    <string name="ai_wiz_step2">2. חזור לכאן והדבק — נבדוק אותו לבד</string>
+    <string name="ai_wiz_paste">הדבק את המפתח</string>
+    <string name="ai_wiz_err_empty">אין כלום בהעתקה. העתק את המפתח בדף של גוגל ונסה שוב.</string>
+    <string name="ai_wiz_err_not_google">זה לא נראה כמו מפתח של גוגל (הוא מתחיל ב-AIza). העתק שוב מהדף.</string>
+    <string name="ai_wiz_err_short">המפתח נראה חתוך. העתק אותו שוב, כולו.</string>
+    <string name="ai_status_on">✓ זיהוי אוכל מתמונה פעיל</string>
+    <string name="ai_advanced">מתקדם</string>
+    <string name="photo_setup_title">זיהוי אוכל מתמונה עוד לא מופעל</string>
+    <string name="photo_setup_body">כדי שקליל יזהה מה יש בצלחת צריך הגדרה חד-פעמית של 2 דקות. אפשר גם לרשום עכשיו בלי תמונה.</string>
+    <string name="photo_setup_now">הפעל עכשיו – 2 דקות</string>
+    <string name="photo_setup_without">רשום בלי תמונה</string>
+    <string name="onb_photo_title">זיהוי אוכל מתמונה — 2 דקות</string>
+    <string name="onb_photo_body">מצלמים ארוחה, וקליל ממלא את הקלוריות לבד. צריך בשביל זה מפתח חינמי מגוגל — אפשר גם לדלג ולהגדיר אחר כך.</string>
+    <string name="onb_photo_skip">דלג — אפשר לרשום גם בלי תמונה</string>
+    <string name="capture_manual">הזנה ידנית</string>
+    <string name="capture_sheet_title">מה לרשום?</string>
+    <string name="feed_how_to_connect">איך מחברים</string>
+    <string name="action_set_up_now">הגדר עכשיו</string>
+    <string name="ai_turn_on">הפעל זיהוי אוכל מתמונה</string>
+    <string name="onb_day_sleep_set">שעת השינה נקבעה ל-%1$s</string>
+    <string name="sync_error_remote_exists">ב-GitHub כבר יש נתונים של קליל. בהגדרות › Claude אפשר לבחור מה לעשות.</string>
 </resources>

@@ -2,12 +2,9 @@ package app.kalil.ui.onboarding
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +23,6 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +53,9 @@ import app.kalil.notify.ReminderLog
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.handoff.HandoffStatus
+import app.kalil.ui.handoff.SystemHandoffCard
+import app.kalil.ui.handoff.SystemIntents
 import app.kalil.ui.theme.KalilTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
@@ -91,54 +90,71 @@ fun rememberReminderAccess(): ReminderAccess {
     return access
 }
 
-/** System screens for the two fixes; OnePlus/OxygenOS needs both. */
+/** System screens for the fixes (003 FR-E05/E07); every launch goes through [SystemIntents] (never a crash). */
 class ReminderFixes(val askNotifications: () -> Unit, val exemptBattery: () -> Unit, val openAppSettings: () -> Unit)
 
 @Composable
 fun rememberReminderFixes(onAsked: () -> Unit = {}): ReminderFixes {
     val context = LocalContext.current
+    val activity = context.findActivity()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onAsked() }
     return remember(context) {
+        val prefs = context.getSharedPreferences(HANDOFF_PREFS, Context.MODE_PRIVATE)
         ReminderFixes(
             askNotifications = {
-                val needsPrompt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                     PackageManager.PERMISSION_GRANTED
-                if (needsPrompt) {
+                val askedBefore = prefs.getBoolean(KEY_NOTIF_REQUESTED, false)
+                val rationale =
+                    activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+                // Android shows its dialog twice at most; after that (no rationale) only Settings can
+                // turn it on (U-O-08).
+                if (notificationAction(granted, askedBefore, rationale) == NotificationAction.PROMPT) {
+                    prefs.edit().putBoolean(KEY_NOTIF_REQUESTED, true).apply()
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    // Blocked in system settings → the app's notification settings page.
-                    context.startActivity(
-                        Intent(
-                            Settings.ACTION_APP_NOTIFICATION_SETTINGS,
-                        ).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
+                    SystemIntents.launch(context, SystemIntents.notifications(context))
                 }
             },
-            exemptBattery = {
-                val direct = Intent(
-                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:${context.packageName}"),
-                )
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(direct) }.onFailure {
-                    context.startActivity(
-                        Intent(
-                            Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            },
-            openAppSettings = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            },
+            exemptBattery = { SystemIntents.launch(context, SystemIntents.battery(context)) },
+            openAppSettings = { SystemIntents.launch(context, SystemIntents.onePlus(context)) },
         )
     }
 }
+
+enum class NotificationAction { PROMPT, SETTINGS }
+
+/**
+ * Android shows the notification dialog at most twice; after the second "no" (no rationale) only the app's
+ * notification settings can turn it on (U-O-08). Already granted → settings (channel tweaks), never a dialog.
+ */
+fun notificationAction(granted: Boolean, askedBefore: Boolean, rationale: Boolean): NotificationAction =
+    if (!granted && (!askedBefore || rationale)) NotificationAction.PROMPT else NotificationAction.SETTINGS
+
+private const val HANDOFF_PREFS = "kalil_handoff"
+private const val KEY_ONEPLUS_DONE = "oneplus_confirmed"
+
+/** The owner said the OnePlus steps are done (can't be read back; the missed-reminder check covers lapses). */
+fun onePlusConfirmed(context: Context) =
+    context.getSharedPreferences(HANDOFF_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ONEPLUS_DONE, false)
+
+fun setOnePlusConfirmed(context: Context) =
+    context.getSharedPreferences(HANDOFF_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ONEPLUS_DONE, true).apply()
+
+private const val KEY_NOTIF_REQUESTED = "notifications_requested"
+
+private fun Context.findActivity(): android.app.Activity? {
+    var c: Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is android.app.Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
+/** OnePlus/OPPO/realme (OxygenOS/ColorOS) close background apps even with battery allowed (dontkillmyapp). */
+fun isOnePlusFamily(): Boolean = Build.MANUFACTURER.lowercase() in setOf("oneplus", "oppo", "realme")
 
 @Composable
 fun RemindersStepRoute(
@@ -173,7 +189,7 @@ class RemindersStepViewModel
         }
     }
 
-/** Onboarding step (ux-flows §9, FR-024): notifications + battery, so reminders arrive. Skippable. */
+/** Onboarding step (ux-flows §9, FR-024; v2: 003 FR-E05/E07): notifications, battery, OnePlus — the fix is primary. */
 @Composable
 fun RemindersStepScreen(access: ReminderAccess, fixes: ReminderFixes, onContinue: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -189,49 +205,61 @@ fun RemindersStepScreen(access: ReminderAccess, fixes: ReminderFixes, onContinue
             )
             Text(stringResource(R.string.onb_reminders_body), style = MaterialTheme.typography.bodyLarge)
             ReminderAccessCard(access, fixes)
-            Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(
-                    stringResource(
-                        if (access.notificationsAllowed &&
-                            access.batteryUnrestricted
-                        ) {
-                            R.string.action_continue
-                        } else {
-                            R.string.onb_reminders_later
-                        },
-                    ),
-                )
+            val ready = access.notificationsAllowed && access.batteryUnrestricted
+            if (ready) {
+                Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.action_continue))
+                }
+            } else {
+                // Skipping is possible but secondary, and says what it costs (U-O-12).
+                TextButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.onb_reminders_later))
+                }
             }
         }
     }
 }
 
-/** The two checks + OnePlus guidance; also shown in Settings › Reminders ("reminder reliability"). */
+/** Notifications, battery and (on OnePlus) background activity, each as a SystemHandoff card; also in Settings. */
 @Composable
 fun ReminderAccessCard(access: ReminderAccess, fixes: ReminderFixes) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CheckRow(access.notificationsAllowed, R.string.onb_notifications_ok, R.string.onb_notifications_off)
-        if (!access.notificationsAllowed) {
-            OutlinedButton(onClick = fixes.askNotifications, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.onb_notifications_allow))
-            }
-        }
-        CheckRow(access.batteryUnrestricted, R.string.onb_battery_ok, R.string.onb_battery_off)
-        if (!access.batteryUnrestricted) {
-            OutlinedButton(onClick = fixes.exemptBattery, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.onb_battery_allow))
-            }
+        SystemHandoffCard(
+            title = stringResource(R.string.handoff_notif_title),
+            why = stringResource(R.string.handoff_notif_why),
+            steps = listOf(stringResource(R.string.handoff_notif_step1), stringResource(R.string.handoff_notif_step2)),
+            openLabel = stringResource(R.string.onb_notifications_allow),
+            check = { if (reminderAccess(context).notificationsAllowed) HandoffStatus.DONE else HandoffStatus.NOT_YET },
+            onOpen = fixes.askNotifications,
+        )
+        SystemHandoffCard(
+            title = stringResource(R.string.handoff_battery_title),
+            why = stringResource(R.string.onb_battery_off),
+            steps = listOf(
+                stringResource(R.string.handoff_battery_step1),
+                stringResource(R.string.handoff_battery_step2),
+            ),
+            openLabel = stringResource(R.string.onb_battery_allow),
+            check = { if (reminderAccess(context).batteryUnrestricted) HandoffStatus.DONE else HandoffStatus.NOT_YET },
+            onOpen = fixes.exemptBattery,
+        )
+        if (isOnePlusFamily()) {
+            SystemHandoffCard(
+                title = stringResource(R.string.handoff_oneplus_title),
+                why = stringResource(R.string.handoff_oneplus_why),
+                steps = listOf(
+                    stringResource(R.string.handoff_oneplus_step1),
+                    stringResource(R.string.handoff_oneplus_step2),
+                ),
+                openLabel = stringResource(R.string.onb_open_app_settings),
+                check = { if (onePlusConfirmed(context)) HandoffStatus.DONE else HandoffStatus.UNKNOWN },
+                onOpen = fixes.openAppSettings,
+                onUserConfirmed = { setOnePlusConfirmed(context) },
+            )
         }
         if (access.missed.isNotEmpty()) {
             CheckRow(false, R.string.reminder_reliability_ok, R.string.reminder_reliability_missed)
-        }
-        Text(
-            stringResource(R.string.onb_oneplus_steps),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = fixes.openAppSettings, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.onb_open_app_settings))
         }
     }
 }

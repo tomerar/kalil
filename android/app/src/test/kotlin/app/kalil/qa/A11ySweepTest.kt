@@ -90,7 +90,9 @@ class A11ySweepTest {
         app.kalil.ui.claude.ClaudeFeedScreen(app.kalil.ui.claude.FeedSamples.full, app.kalil.ui.claude.FeedActions())
     }
 
-    @Test fun coach() = both("coach") { app.kalil.ui.coach.CoachScreen(app.kalil.ui.coach.CoachSamples.chat, {}, {}) }
+    @Test fun coach() = both("coach") {
+        app.kalil.ui.coach.CoachScreen(app.kalil.ui.coach.CoachSamples.chat, {}, onSend = {})
+    }
 
     @Test fun movementSettings() = both("settings_movement") {
         app.kalil.ui.settings.MovementSettingsContent(

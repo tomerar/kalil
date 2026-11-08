@@ -1,0 +1,56 @@
+package app.kalil.i18n
+
+import com.google.common.truth.Truth.assertWithMessage
+import org.junit.Test
+import java.io.File
+
+/**
+ * 003 FR-E12 (P3, P7): user-facing copy stays plain. Fails the build on the old brand spelling, developer
+ * paths and jargon in Hebrew, and on bare quotes that aapt silently strips (U-S-14).
+ */
+class CopyLintTest {
+    private val res = File("src/main/res")
+    private val entry = Regex("""<(string|item)([^>]*)>([^<]*)</\1>""")
+
+    /** Brand and product names the owner sees on other screens (Google's page says "Create API key"). */
+    private val allowed = listOf(
+        "Create API key",
+        "Health Connect",
+        "GitHub",
+        "Google",
+        "Claude",
+        "OnePlus",
+        "AIza",
+        "Documents/Kalil",
+    )
+
+    private fun values(dir: String): List<Pair<String, String>> =
+        entry.findAll(File(res, "$dir/strings.xml").readText()).map { it.groupValues[2] to it.groupValues[3] }.toList()
+
+    @Test
+    fun `Hebrew - one brand name, no developer paths, no jargon`() {
+        val forbidden = listOf("כליל", "Kalil", "ops/", ".md", "API", "token", "טוקן", "Token", "סנכרון")
+        val bad = values("values-iw").filter { (_, text) ->
+            val stripped = allowed.fold(text) { t, ok -> t.replace(ok, "") }
+            forbidden.any { it in stripped }
+        }
+        assertWithMessage("Hebrew strings with jargon, paths or the old brand spelling").that(bad).isEmpty()
+    }
+
+    @Test
+    fun `English - no developer paths`() {
+        val bad = values("values").filter { (_, text) -> "ops/" in text || Regex("""\w\.md\b""").containsMatchIn(text) }
+        assertWithMessage("English strings with developer paths").that(bad).isEmpty()
+    }
+
+    @Test
+    fun `no bare quotes - aapt would strip them (use „…“ in Hebrew, “…” in English, or a backslash)`() {
+        val bare = Regex("""(?<!\\)"""")
+        val bad = (values("values") + values("values-iw")).filter { (_, text) ->
+            val wholeQuoted =
+                text.length >= 2 && text.startsWith("\"") && text.endsWith("\"") && text.count { it == '"' } == 2
+            !wholeQuoted && bare.containsMatchIn(text)
+        }
+        assertWithMessage("strings with quotes aapt strips").that(bad).isEmpty()
+    }
+}

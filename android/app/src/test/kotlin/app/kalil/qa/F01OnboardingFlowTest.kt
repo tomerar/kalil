@@ -130,7 +130,9 @@ class F01OnboardingFlowTest {
         waitFor("Your day") // A8: wake-up, sleep (→ quiet hours) and meal times
         tap("Continue")
         waitFor("Reminders that actually arrive")
-        tap("Not now — I'll do it later in Settings")
+        tap("Skip — reminders might not arrive")
+        waitFor("Photo food recognition — 2 minutes") // optional step (003 FR-E08)
+        tap("Skip — you can log without photos too")
         compose.waitUntilAtLeastOneExists(
             hasContentDescription("$target kilocalories left of $target"),
             timeoutMillis = WAIT_MS,
@@ -234,9 +236,11 @@ class F01OnboardingFlowTest {
         compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
         tap("Start using Kalil")
         waitFor("Your day")
-        tap("Use the usual times")
+        tap("Continue")
         waitFor("Reminders that actually arrive")
-        tap("Not now — I'll do it later in Settings")
+        tap("Skip — reminders might not arrive")
+        waitFor("Photo food recognition — 2 minutes") // optional step (003 FR-E08)
+        tap("Skip — you can log without photos too")
         compose.waitUntilAtLeastOneExists(
             hasContentDescription("1,500 kilocalories left of 1,500"),
             timeoutMillis = WAIT_MS,
@@ -252,17 +256,21 @@ class F01OnboardingFlowTest {
         type("Goal weight", "80")
         tap("Start using Kalil")
         waitFor("Your day")
-        tap("Use the usual times")
+        tap("Continue")
         waitFor("Reminders that actually arrive")
         // Robolectric: POST_NOTIFICATIONS is not granted (= the owner denied it).
-        compose.onNodeWithText("Notifications are off").assertIsDisplayed()
+        compose.onNodeWithText("So water and meal reminders show up on your screen.").assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").assertIsDisplayed()
-        tap("Not now — I'll do it later in Settings")
+        tap("Skip — reminders might not arrive")
+        waitFor("Photo food recognition — 2 minutes") // optional step (003 FR-E08)
+        tap("Skip — you can log without photos too")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Settings and life mode"), timeoutMillis = WAIT_MS)
         compose.onNodeWithContentDescription("Settings and life mode").performClick() // avatar → menu
         compose.onNodeWithText("Settings").performClick()
         waitFor("Settings")
-        compose.onNodeWithText("Notifications are off").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(
+            "So water and meal reminders show up on your screen.",
+        ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed().assertIsEnabled()
     }
 

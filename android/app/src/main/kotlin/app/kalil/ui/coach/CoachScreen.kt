@@ -55,16 +55,28 @@ import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 
 @Composable
-fun CoachRoute(onBack: () -> Unit, viewModel: CoachViewModel = hiltViewModel()) {
+fun CoachRoute(
+    onBack: () -> Unit,
+    onSetUp: () -> Unit = {},
+    viewModel: CoachViewModel = hiltViewModel(),
+    ready: app.kalil.ui.settings.PhotoReadyViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val keyReady by ready.ready.collectAsStateWithLifecycle()
     val language = LocalConfiguration.current.locales[0].language.let { if (it == "iw" || it == "he") "he" else "en" }
-    CoachScreen(state, onBack) { viewModel.send(it, language) }
+    CoachScreen(state, onBack, needsSetup = keyReady == false, onSetUp = onSetUp) { viewModel.send(it, language) }
 }
 
 /** Coach (T089, US7 #2, #4): Claude's current notes on top, then a short chat. Suggestions only. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CoachScreen(state: CoachUiState, onBack: () -> Unit, onSend: (String) -> Unit) {
+fun CoachScreen(
+    state: CoachUiState,
+    onBack: () -> Unit,
+    needsSetup: Boolean = false,
+    onSetUp: () -> Unit = {},
+    onSend: (String) -> Unit,
+) {
     var draft by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
     // Follow new answers and errors (review L7).
@@ -94,6 +106,16 @@ fun CoachScreen(state: CoachUiState, onBack: () -> Unit, onSend: (String) -> Uni
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // U-S-08: no key → say so before he types, with the button that fixes it.
+                if (needsSetup) {
+                    item {
+                        app.kalil.ui.components.NoticeBanner(
+                            stringResource(R.string.coach_error_key),
+                            stringResource(R.string.action_set_up_now),
+                            onAction = onSetUp,
+                        )
+                    }
+                }
                 item { NotesCard(state.notes) }
                 items(state.turns) { Bubble(it) }
                 if (state.sending) {
@@ -131,7 +153,7 @@ fun CoachScreen(state: CoachUiState, onBack: () -> Unit, onSend: (String) -> Uni
                         onSend(draft)
                         draft = ""
                     },
-                    enabled = draft.isNotBlank() && !state.sending,
+                    enabled = draft.isNotBlank() && !state.sending && !needsSetup,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Icon(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.coach_send)) }
             }
@@ -211,7 +233,7 @@ private const val MAX_DRAFT = 1000
 @KalilPreviews
 @Composable
 private fun CoachPreview() = KalilTheme {
-    CoachScreen(CoachSamples.chat, {}, {})
+    CoachScreen(CoachSamples.chat, {}, onSend = {})
 }
 
 object CoachSamples {

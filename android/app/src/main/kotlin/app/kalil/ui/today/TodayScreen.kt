@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Cookie
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
@@ -87,6 +88,8 @@ import java.time.format.FormatStyle
 @Composable
 fun TodayRoute(
     onOpenSettings: () -> Unit,
+    /** Every "fix it" opens the exact Settings section (003 FR-E06). */
+    onOpenSection: (app.kalil.ui.navigation.SettingsSection) -> Unit = { onOpenSettings() },
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onOpenProgress: () -> Unit = {},
@@ -206,6 +209,7 @@ fun TodayRoute(
         onCoachNext = { viewModel.coachNext() },
         onCoachSkip = { viewModel.coachSkip() },
         onOpenSettings = onOpenSettings,
+        onOpenSection = onOpenSection,
         onOpenLifeMode = { lifeSheet = true },
         newStory = newStory,
         onOpenStory = onOpenStory,
@@ -288,6 +292,7 @@ fun TodayRoute(
 fun TodayScreen(
     state: TodayUiState,
     onOpenSettings: () -> Unit,
+    onOpenSection: (app.kalil.ui.navigation.SettingsSection) -> Unit = { onOpenSettings() },
     movement: app.kalil.ui.movement.MovementUi = app.kalil.ui.movement.MovementUi(),
     onMicroDone: () -> Unit = {},
     onKeysPrompt: () -> Unit = {},
@@ -334,13 +339,17 @@ fun TodayScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item { Header(state, onOpenSettings, onOpenLifeMode) }
-                if (state.backupBroken) item { BackupBanner(onFix = onOpenSettings) }
+                if (state.backupBroken) {
+                    item {
+                        BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
+                    }
+                }
                 if (state.syncTokenRejected) {
                     item {
                         app.kalil.ui.components.NoticeBanner(
                             stringResource(R.string.sync_token_banner),
                             stringResource(R.string.action_fix),
-                            onAction = onOpenSettings,
+                            onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.CLAUDE) },
                         )
                     }
                 }
@@ -351,7 +360,7 @@ fun TodayScreen(
                             stringResource(R.string.keys_prompt_action),
                         ) {
                             onKeysPrompt()
-                            onOpenSettings()
+                            onOpenSection(app.kalil.ui.navigation.SettingsSection.PHOTO_AI)
                         }
                     }
                 }
@@ -371,7 +380,7 @@ fun TodayScreen(
                         onOpenWater,
                         onCapture,
                         onMicroDone,
-                        onOpenSettings,
+                        { onOpenSection(app.kalil.ui.navigation.SettingsSection.HEALTH) },
                         onOpenProgress,
                     )
                 }
@@ -407,6 +416,10 @@ fun TodayScreen(
 
 @Composable
 private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<CaptureAction> = listOf(
+    // FR-E09 order: photo · recents · barcode · write it · manual · craving, then water, weight, workout.
+    CaptureAction(Icons.Rounded.PhotoCamera, stringResource(R.string.capture_camera)) {
+        onCapture(CaptureMethod.CAMERA, null)
+    },
     CaptureAction(Icons.Rounded.Star, stringResource(R.string.capture_favorite)) {
         onCapture(CaptureMethod.FAVORITE, null)
     },
@@ -415,6 +428,9 @@ private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<
     },
     CaptureAction(Icons.Rounded.EditNote, stringResource(R.string.capture_text)) {
         onCapture(CaptureMethod.TEXT, null)
+    },
+    CaptureAction(Icons.Rounded.Edit, stringResource(R.string.capture_manual)) {
+        onCapture(CaptureMethod.MANUAL, null)
     },
     CaptureAction(Icons.Rounded.Cookie, stringResource(R.string.capture_snack)) {
         onCapture(CaptureMethod.SNACK, null)

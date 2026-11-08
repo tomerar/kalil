@@ -393,3 +393,25 @@ logical-day order; the story card sits under the meals (anchors never move); the
 2.5 s and never blocks touches; water/weight logging counts as "not quiet"; Claude's story note is plain text.
 **Logged (LOW):** "already celebrated" keys are device-local (not in the backup) — after a reinstall today's
 milestones may play once more; accepted (harmless, avoids a backup format change).
+
+## 2026-11-08 — 003 Easy Mode (builder)
+- Q: `ops/easy-mode-prompt.md` says branch `003-easy-mode`; this builder session may only push to its
+  designated branch. → **Assumed**: work on `ccr-a6cc6426-ttqle1` (same flow: PRs into main after green CI).
+- Q: "Skip" on Day setup (copy-fixes #5 renames it "Continue with the automatic fix") — what's left for it to do?
+  → **Assumed**: it is the same as Continue (keeps wake/sleep, applies fixes), shown as a text link so the
+  primary path stays obvious; nothing is ever discarded (U-O-04).
+- Q: Where does the "we arranged N meals" confirmation appear when Continue moves to the next step? →
+  **Assumed**: a long toast (survives the step change), plural-aware in both languages.
+
+## 2026-11-08 — 003 Phase 17 checkpoint review (independent reviewer)
+Fixed (with tests): recognition switched off no longer shows "✓ on" — the wizard says it's off and turns it on
+(the camera/coach loop is gone); the Add Food camera and "write what you ate" check for the key too; short days
+(8:00–8:14 awake) get a real dinner and every day gets a snack, so every "fix" changes something (exhaustive
+wake × awake test); Continue tells when it had to set a bedtime; Skip and Continue are one button whose label says
+it will fix; "GitHub already has data" has its own message and the feed's sync errors carry a Fix button;
+Settings scrolls to the linked section once (no snapping back); the OnePlus "yes, done" is remembered;
+a Snap notification on a cold start waits for the key check; back from Reminders returns to "Your day" without
+re-confirming; a tap before meals load keeps them; typed key survives rotation; sheet rows announce as buttons;
+copy: gender-neutral "auto-moved" line, quiet-hours note without the old 23:00 exception, "קליל" (no Latin
+Kalil), "חיבור ל-Claude" instead of "סנכרון", one feature name, plainer wording (CopyLintTest now also catches
+Latin Kalil and "סנכרון" in Hebrew).

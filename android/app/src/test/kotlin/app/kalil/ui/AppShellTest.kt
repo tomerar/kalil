@@ -56,9 +56,11 @@ class MainShellTest {
     fun bottomBarShowsFourDestinations_andAvatarOpensSettings() {
         compose.setContent { app.kalil.ui.theme.KalilTheme { KalilApp(startInOnboarding = false) } }
         // Bottom-bar items are selectable tabs; the Today title is plain text.
-        listOf("Today", "Diary", "Progress", "Claude").forEach {
+        listOf("Today", "Diary", "Progress").forEach {
             compose.onNode(hasText(it) and isSelectable()).assertExists()
         }
+        // 003 FR-E10: the Claude tab appears only once Claude is connected.
+        compose.onNode(hasText("Claude") and isSelectable()).assertDoesNotExist()
         // No backup folder yet → the Today banner offers a fix that opens Settings › Backups.
         compose.waitUntilAtLeastOneExists(hasText("Backups aren't working right now"), timeoutMillis = 10_000)
         compose.onNodeWithText("Fix").performClick()

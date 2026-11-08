@@ -17,7 +17,9 @@ PLANNED: set[str] = set()
 MANUAL = ROOT / "ops/manual-tests.md"
 OUT = ROOT / "ops/qa/coverage.md"
 TESTS = list((ROOT / "android").glob("*/src/test/**/*.kt"))
-SHAPES = {"G": "Good", "B": "Bad", "M": "Mixed", "E": "Edge", "I": "Interruption", "R": "Recovery"}
+SHAPES = {
+    "G": "Good", "B": "Bad", "M": "Mixed", "E": "Edge", "I": "Interruption", "R": "Recovery", "U": "First-time",
+}
 
 cases = []  # (flow, case, kind, text)
 flow = None
@@ -26,7 +28,7 @@ for line in (l for fl in FLOWS for l in fl.read_text(encoding="utf-8").splitline
     if m:
         flow = (m.group(1), m.group(2))
         continue
-    m = re.match(r"- \*\*([GBMEIR]\d+)\*\* \[(A\+D|A|D)\] (.*)", line)
+    m = re.match(r"- \*\*([GBMEIRU]\d+)\*\* \[(A\+D|A|D)\] (.*)", line)
     if m and flow:
         cases.append((flow, m.group(1), m.group(2), m.group(3)))
 
@@ -34,7 +36,7 @@ tests = {}
 for f in TESTS:
     cls = f.stem
     for name in re.findall(r"fun `([^`]+)`", f.read_text(encoding="utf-8")):
-        for fl, rest in re.findall(r"(?<![A-Za-z0-9])(F\d\d)((?:_[GBMEIR]\d+)+)", name.replace(" ", "_")):
+        for fl, rest in re.findall(r"(?<![A-Za-z0-9])(F\d\d)((?:_[GBMEIRU]\d+)+)", name.replace(" ", "_")):
             for c in rest.strip("_").split("_"):
                 tests.setdefault((fl, c), []).append(f"{cls}.{name.split(' ')[0]}")
 manual = MANUAL.read_text(encoding="utf-8")

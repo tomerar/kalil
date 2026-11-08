@@ -127,7 +127,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   review (add design-related risks); QA report `ops/qa/report-v1.0.0.md`
 - [x] T241 Owner manual script for 1.0 in `ops/manual-tests.md` (themes, bento states, lock
   screen on the OnePlus 10T, widgets, life modes, story)
-- [ ] T242 ✅ Kalil 1.0 checkpoint + release v1.0.0 via `kalil-release` (owner tags)
+- [x] T242 ✅ Kalil 1.0 checkpoint + release v1.0.0 via `kalil-release` (owner tags)
 
 ## Deferred / conditional
 - [ ] T249 (conditional) material3 1.5.0 stable → swap wrappers for `MaterialExpressiveTheme`,

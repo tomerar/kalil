@@ -236,7 +236,7 @@ class F02RestoreFlowTest : FlowTest() {
             assertThat(snapshotOf(t.db)).isEqualTo(oldSerializer().snapshot())
         }
         show(state)
-        shown("GitHub didn't accept the token")
+        shown("GitHub didn't accept the access key")
         shown("Restore from backup folder", substring = false)
     }
 

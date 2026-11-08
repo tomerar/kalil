@@ -17,10 +17,9 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.0.0 in testing — Kalil 1.0.** Photo-first food logging with AI and an hourly Claude companion, water,
-weight trend and an adaptive target, fasting, workouts and reminders (001) — now with themes, a calm bento
-Today, your fast on the lock screen, widgets, life modes, a Monday Weekly Story and earned celebrations (002).
-QA: 176 flow cases in six shapes, all automated. Changes: [`CHANGELOG.md`](CHANGELOG.md).
+🧪 **v1.1.0 in testing — Easy Mode, part 1.** Kalil 1.0 (photo logging, Claude companion, adaptive target, fasting,
+workouts, themes, life modes, Weekly Story) now works from day one without guessing: your day sets itself, every
+fix opens the exact place, and photo recognition is a 2-minute guided step. QA: 204 flow cases in seven shapes.
 
 ## Where things are
 

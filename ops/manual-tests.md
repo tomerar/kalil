@@ -272,3 +272,23 @@ Install the 1.0 **beta** over the current one from README › Download (never un
 13. Long-press the kcal ring → "Your day so far" lists meals and water by time.
 14. TalkBack on: Today header, mode chip, story ("Card 1 of 5. Swipe to move."), life-mode radios read fully.
 15. Font size 200 %: life-mode sheet and story cards readable, nothing cut.
+
+## v1.1.0 — Easy Mode, part 1 (owner, OnePlus 10T, Hebrew, ~15 min)
+Install the 1.1 beta **over** the current one. For the first-run steps use a second profile or ask before
+clearing data — never uninstall the daily app.
+1. **F20 U1 / F20 G1** — fresh install (second profile), Hebrew, no help: Welcome → “Start fresh” → folder →
+   profile → goal → “היום שלך” → reminders → “זיהוי אוכל מתמונה — 2 דקות” → Today. → Done in ≤ 5 min with no
+   moment of guessing; at the end a photo is recognised, a water reminder arrives, and Settings › Backup shows a
+   backup. Any moment of “what now?” = S2 bug — write it down.
+2. **F22** — on “היום שלך” set wake-up 08:30 → breakfast moves to 09:00–10:30 with a note and “ביטול”.
+3. **F20 I1** — in the photo step tap “פתח את הדף של גוגל”, create/copy a key, switch back (also try after the
+   phone killed Kalil) → still on the same step; “הדבק את המפתח” → ✓ עובד.
+4. **F21 I1 / F21 R1** — in the reminders step tap “אפשר התראות”, deny twice; tap again → the app's notification
+   settings open; turn notifications on and come back → the card shows “מעולה — זה מוגדר”. Repeat once with
+   Kalil killed while you're in system settings → the card shows the real state on return.
+5. **F21 E2 (suspected — OnePlus labels can't be verified in tests)** — in the OnePlus card tap
+   “פתח את פרטי האפליקציה” → check the labels on screen match the steps: “שימוש בסוללה” › “אפשר פעילות ברקע”,
+   and in recent apps long-press → נעילה. If a label differs, note the exact wording (S3 copy bug).
+6. **F20 R1** — restore path (second profile): Welcome → “שחזר מגיבוי” → … → reminders and photo steps are
+   offered, then Today with your data.
+7. A health-check notification (or Today's backup banner) → opens Settings **at that section**.

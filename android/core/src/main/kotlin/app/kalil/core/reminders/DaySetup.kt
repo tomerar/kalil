@@ -1,8 +1,11 @@
 package app.kalil.core.reminders
 
+import app.kalil.core.model.MealSlot
+
 /**
- * Onboarding "day setup" (ux-flows §9 step 5, A8): wake-up and bedtime set the quiet hours
- * (30 min before sleep → wake-up, matching the 22:30–07:00 default), and meal windows must fit the awake day.
+ * Onboarding "day setup" (ux-flows §9 step 5, A8; v2: 003 FR-E02): wake-up and bedtime set the quiet hours
+ * (30 min before sleep → wake-up, matching the 22:30–07:00 default), and each meal must fit the awake day.
+ * Problems name the meal and carry a fix the app can apply in one tap.
  */
 object DaySetup {
     const val DEFAULT_WAKE = 7 * 60
@@ -10,25 +13,63 @@ object DaySetup {
     private const val WIND_DOWN = 30
     private const val MIN_AWAKE = 8 * 60
     private const val DAY = 24 * 60
+    private const val HALF_DAY = 12 * 60
+    private const val BEDTIME_FROM = 20 * 60 // a plausible bedtime for the AM/PM guess: 20:00 …
+    private const val BEDTIME_UNTIL = 3 * 60 // … 03:00
 
-    enum class Problem { SHORT_DAY, WINDOW_ORDER, WINDOW_OUTSIDE_DAY }
+    enum class Kind { SHORT_DAY, MEAL_BEFORE_WAKE, MEAL_AFTER_QUIET, WINDOW_ORDER }
+
+    /** One problem: [slot] = the meal (null for SHORT_DAY); [fix] = the meal's suggested window. */
+    data class DayProblem(
+        val kind: Kind,
+        val slot: MealSlot?,
+        val fix: MealWindow? = null,
+        /** SHORT_DAY: an AM/PM slip guess ("11:00 → 23:00"), or null. */
+        val suggestedSleepMin: Int? = null,
+    )
 
     fun quietHours(wakeMin: Int, sleepMin: Int) = QuietHours(Math.floorMod(sleepMin - WIND_DOWN, DAY), wakeMin)
 
-    fun check(wakeMin: Int, sleepMin: Int, windows: List<MealWindow>): Set<Problem> {
+    fun problems(wakeMin: Int, sleepMin: Int, windows: List<MealWindow>): List<DayProblem> {
         val awake = Math.floorMod(sleepMin - wakeMin, DAY)
-        val problems = mutableSetOf<Problem>()
-        if (awake < MIN_AWAKE) problems += Problem.SHORT_DAY
-
-        fun sinceWake(m: Int) = Math.floorMod(m - wakeMin, DAY)
-        windows.forEach { w ->
-            val start = sinceWake(w.startMin)
-            val end = sinceWake(w.endMin)
-            when {
-                end <= start -> problems += Problem.WINDOW_ORDER
-                end > awake - WIND_DOWN -> problems += Problem.WINDOW_OUTSIDE_DAY // quiet hours start then
-            }
+        if (awake <
+            MIN_AWAKE
+        ) {
+            return listOf(DayProblem(Kind.SHORT_DAY, null, suggestedSleepMin = amPmGuess(wakeMin, sleepMin)))
         }
-        return problems
+        val quietStart = awake - WIND_DOWN
+
+        fun since(m: Int) = Math.floorMod(m - wakeMin, DAY)
+        return windows.mapNotNull { w ->
+            val start = since(w.startMin)
+            val end = since(w.endMin)
+            val kind = when {
+                // Starts while he's asleep: closer to wake-up → "before you wake", else "after quiet hours".
+                start >= quietStart -> if (start >
+                    (quietStart + DAY) / 2
+                ) {
+                    Kind.MEAL_BEFORE_WAKE
+                } else {
+                    Kind.MEAL_AFTER_QUIET
+                }
+                end <= start -> Kind.WINDOW_ORDER
+                end > quietStart -> Kind.MEAL_AFTER_QUIET
+                else -> null
+            }
+            kind?.let { DayProblem(it, w.slot, fix = MealPlanSuggester.windowFor(w.slot, wakeMin, sleepMin) ?: w) }
+        }
+    }
+
+    /** Every meal with a problem gets its fix; the rest stay exactly as they are (FR-E03: Continue never blocks). */
+    fun applyFixes(wakeMin: Int, sleepMin: Int, windows: List<MealWindow>): List<MealWindow> {
+        val fixes = problems(wakeMin, sleepMin, windows).filter { it.slot != null && it.fix != null }
+            .associate { it.slot to it.fix!! }
+        return windows.map { fixes[it.slot] ?: it }
+    }
+
+    private fun amPmGuess(wakeMin: Int, sleepMin: Int): Int? {
+        val other = Math.floorMod(sleepMin + HALF_DAY, DAY)
+        val plausible = other >= BEDTIME_FROM || other <= BEDTIME_UNTIL
+        return other.takeIf { plausible && Math.floorMod(it - wakeMin, DAY) >= MIN_AWAKE }
     }
 }

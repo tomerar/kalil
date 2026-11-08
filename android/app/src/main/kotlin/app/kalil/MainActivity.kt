@@ -41,7 +41,18 @@ class MainActivity : AppCompatActivity() {
     /** Bumped by "📷 Snap" on a meal reminder. */
     private val snap = androidx.compose.runtime.mutableStateOf(0 to (null as app.kalil.core.model.MealSlot?))
 
+    /** Bumped by a notification that opens a Settings section (FR-E06). */
+    private val settingsSection = androidx.compose.runtime.mutableStateOf(
+        0 to (null as app.kalil.ui.navigation.SettingsSection?),
+    )
+
     private fun handle(intent: android.content.Intent?) {
+        if (intent?.action == app.kalil.ui.navigation.SettingsLinks.ACTION_OPEN_SETTINGS) {
+            val name = intent.getStringExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_SECTION)
+            val section = app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == name }
+            settingsSection.value = (settingsSection.value.first + 1) to section
+            return
+        }
         if (intent?.action == app.kalil.widget.ACTION_LOG_WEIGHT) {
             weight.intValue += 1 // Today opens the weight dialog (widgets)
             return
@@ -114,6 +125,7 @@ class MainActivity : AppCompatActivity() {
                                 openFeedRequest = openFeed.intValue,
                                 snapRequest = snap.value,
                                 weightRequest = weight.intValue,
+                                settingsRequest = settingsSection.value,
                             )
                         }
                         app.kalil.ui.theme.ThemeRevealOverlay(reveal)
@@ -123,25 +135,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val notificationPermission =
-        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
-
     override fun onStart() {
         super.onStart()
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
-        lifecycleScope.launch { askForNotificationsOnce() }
-    }
-
-    /** Notifications are the core motivation tool: ask once, after onboarding (Android 13+). */
-    private suspend fun askForNotificationsOnce() {
-        val s = settings.current()
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ||
-            !s.onboardingDone ||
-            s.notificationsAsked
-        ) {
-            return
-        }
-        settings.setNotificationsAsked()
-        notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 }

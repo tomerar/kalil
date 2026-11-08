@@ -165,6 +165,43 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B1** [A] versionCode ordering test across dev/release scheme.
 - **E1** [D] Old v0.1.0 data → current version: migrations run, all screens OK.
 
+## F20 First run end-to-end (003 US-E1, US-E3, US-E4 · FR-E05–E08, FR-E10)
+- **G1** [A+D] Photo key saved → the camera opens directly; the Claude tab stays hidden until Claude is connected. Device: fresh install → photo, reminders and backup all verified working.
+- **G2** [A] Key wizard: Google's page, then "paste" takes the copied key from the clipboard.
+- **G3** [A] After the automatic test: a plain "works — snap a meal", no more steps.
+- **B1** [A] Camera without a key → "set up (2 min)" or "log without a photo", never a stuck spinner.
+- **B2** [A] Pasted text isn't a Google key → plain message, field marked.
+- **B3** [A] "Write what you ate" without a key → the same setup offer (added by the builder, Phase 17 review).
+- **M1** [A] Photo step skipped in onboarding → the camera asks later and "log without a photo" works.
+- **E1** [A] A notification's fix opens the exact Settings section (not the top of Settings).
+- **I1** [D] Leave to Google's key page mid-wizard and come back (incl. the app being killed) → still on the wizard, nothing lost.
+- **R1** [D] Restore path (folder backup) → Reminders + photo steps still offered, then Today.
+- **R2** [A] Key saved but recognition switched off → says "off" and turns on in one tap, never "✓ on" (review).
+- **U1** [D] First-time, Hebrew, fresh install, no help: onboarding in ≤ 5 min, zero dead ends (owner acceptance).
+- **U2** [A] Hebrew wizard says what to do on Google's page, step by step.
+- **U3** [A] Claude not connected → a setup card with a button; no "next review" time; no developer paths.
+- **U4** [A] Coach without a key → says so before typing, offers the fix, send stays off.
+
+## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
+- **G1** [A] Already allowed → the card just confirms ("great — it's set up").
+- **B1** [A] Notifications denied twice → the next tap opens the app's notification settings (never a dead button).
+- **M1** [A] Opened but not on yet → "not on yet" with "try again" and "show me how".
+- **E1** [A] A phone without the specific screen → falls back to App info; nothing at all never crashes.
+- **E2** [A+D] OnePlus extras can't be read back → "did it work?"; yes confirms. Device: the OnePlus labels match the steps (suspected — `ops/manual-tests.md`).
+- **I1** [D] Process killed while in system settings → back in Kalil the card re-checks and shows the real state.
+- **R1** [D] Permission granted later from system settings → the card turns ✓ on return.
+- **U1** [A] First-time, Hebrew: each fix explained step by step, the fix is primary, skip says the cost.
+
+## F22 Day setup (003 US-E2 · FR-E01–E04)
+- **G1** [A] The 08:30 case → breakfast moves to 09:00–10:30 by itself, with an undo note, no error.
+- **B1** [A] A meal set by hand stays; its problem is named on that meal and fixed with one real tap.
+- **M1** [A] Touched vs untouched → his meal stays, untouched meals follow the new wake-up.
+- **E1** [A] AM/PM slip (sleep 11:00) → "did you mean 23:00?" and one tap fixes it.
+- **E2** [A] Impossible day with no AM/PM guess → Continue sets a bedtime and says so (review).
+- **I1** [A] Process death mid-edit keeps wake-up, automatic moves and touched meals.
+- **R1** [A] Undo puts a moved meal back (and it then counts as his).
+- **U1** [A] First-time, Hebrew: only "Continue" with a broken meal → saved, fixed and told.
+
 ---
 
 ## Coverage rule

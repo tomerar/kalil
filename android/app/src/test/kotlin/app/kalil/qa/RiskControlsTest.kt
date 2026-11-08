@@ -33,7 +33,11 @@ class RiskControlsTest : FlowTest() {
             app.kalil.notify.ReminderRepository(t.db, t.dayClock),
         )
         checks.run()
-        assertThat(notifications().map { it.extras.getString("android.title") }).containsExactly("Claude sync token")
+        assertThat(
+            notifications().map {
+                it.extras.getString("android.title")
+            },
+        ).containsExactly("Claude's access to your data")
         checks.run() // same day again: not repeated
         assertThat(notifications()).hasSize(1)
 

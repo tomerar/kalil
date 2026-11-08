@@ -55,11 +55,11 @@
     <string name="fasting_started">Started %1$s</string>
     <string name="fasting_ends">Ends %1$s</string>
     <string name="capture_camera">Snap a meal</string>
-    <string name="capture_open_menu">More ways to log</string>
+    <string name="capture_open_menu">Log something</string>
     <string name="capture_close_menu">Close</string>
-    <string name="capture_favorite">Favorite</string>
+    <string name="capture_favorite">Recent or search</string>
     <string name="capture_barcode">Barcode</string>
-    <string name="capture_text">Describe it</string>
+    <string name="capture_text">Write what you ate</string>
     <string name="capture_water">Water</string>
     <string name="capture_weight">Weight</string>
     <string name="capture_workout">Workout</string>
@@ -252,19 +252,19 @@
     <string name="text_analyze">Analyze</string>
 
     <!-- Settings › AI (T046) -->
-    <string name="settings_ai">AI (photo and text analysis)</string>
-    <string name="ai_enabled">Use AI to analyze meals</string>
+    <string name="settings_ai">Photo food recognition</string>
+    <string name="ai_enabled">Recognise food from photos and text</string>
     <string name="ai_key_set">Gemini key saved (encrypted on this phone)</string>
-    <string name="ai_key_missing">No Gemini key yet — get a free one in Google AI Studio</string>
-    <string name="ai_key_label">Gemini API key</string>
+    <string name="ai_key_missing">To recognise food from a photo, Kalil needs a free key from Google. Takes 2 minutes.</string>
+    <string name="ai_key_label">Key from Google (starts with AIza)</string>
     <string name="ai_model_label">Model</string>
-    <string name="ai_test">Test connection</string>
+    <string name="ai_test">Check it works</string>
     <string name="ai_remove_key">Remove key</string>
     <string name="ai_test_running">Testing…</string>
-    <string name="ai_test_ok">Works — photos will be analyzed</string>
-    <string name="ai_test_bad_key">The key or model was rejected — check them</string>
-    <string name="ai_test_offline">No connection or quota reached — try again later</string>
-    <string name="ai_test_off">AI is turned off</string>
+    <string name="ai_test_ok">✓ Works! Snap a meal to try it.</string>
+    <string name="ai_test_bad_key">Google didn\'t accept the key. Copy it again from Google\'s page and paste it here.</string>
+    <string name="ai_test_offline">No internet, or today\'s free use is used up. Try again in an hour — meals are kept.</string>
+    <string name="ai_test_off">Photo food recognition is off right now.</string>
     <string name="ai_privacy">Meal photos and descriptions are sent to Google Gemini for analysis. The key is never backed up.</string>
 
     <!-- Barcode (T045) -->
@@ -280,7 +280,7 @@
     <string name="barcode_100g">100 g</string>
     <string name="barcode_log">Log it</string>
     <string name="action_retry">Retry</string>
-    <string name="settings_claude_sync">Claude sync</string>
+    <string name="settings_claude_sync">Claude connection</string>
     <string name="sync_intro">Kalil shares your log with a private GitHub repo that your hourly Claude review reads. Claude\'s messages come back here.</string>
     <string name="sync_repo_label">Data repo (owner/name)</string>
     <string name="sync_token_label">GitHub token (this repo only)</string>
@@ -293,8 +293,8 @@
     <string name="sync_last_pull">Last check for messages: %1$s</string>
     <string name="sync_last_claude">Last Claude review: %1$s</string>
     <string name="sync_never">not yet</string>
-    <string name="sync_error_token">GitHub didn\'t accept the token — check it has access to this repo</string>
-    <string name="sync_error_offline">Couldn\'t reach GitHub — will try again</string>
+    <string name="sync_error_token">GitHub didn\'t accept the access key. Access needs renewing.</string>
+    <string name="sync_error_offline">No internet right now. We\'ll try again on our own.</string>
     <string name="onb_restore_github">Restore from GitHub (kalil-data)</string>
     <string name="onb_github_body">Enter your data repo and its token. Kalil restores the latest snapshot Claude sync saved there.</string>
     <string name="onb_github_find">Find my data</string>
@@ -319,7 +319,7 @@
     <string name="feed_you_replied">You: %1$s</string>
     <string name="feed_empty_title">No messages yet</string>
     <string name="feed_empty_body">Claude reviews your day every hour, 07:00–23:00. Messages land here.</string>
-    <string name="feed_not_set_up">Set up Claude sync in Settings to get messages from Claude.</string>
+    <string name="feed_not_set_up">Claude isn\'t connected yet.</string>
     <string name="feed_applied">Updated — the meal now includes the change</string>
     <string name="feed_invalid">Those values look off — tap Edit to fix them</string>
     <string name="feed_gone">That meal was deleted, so nothing changed</string>
@@ -336,7 +336,7 @@
     <string name="sync_remote_exists">GitHub already has Kalil data that this phone hasn\'t restored. Nothing is uploaded until you choose:</string>
     <string name="sync_restore_merge">Restore from GitHub (keeps both)</string>
     <string name="sync_replace_github">Replace GitHub with this phone\'s data</string>
-    <string name="sync_error_repo">Repo not found — check the name and that the token can access it</string>
+    <string name="sync_error_repo">We couldn\'t find Claude\'s folder on GitHub. Check its name in Settings › Claude.</string>
     <string name="water_sheet_title">Water today</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>
     <string name="water_custom">Other amount (%1$s)</string>
@@ -368,17 +368,16 @@
     <string name="reminder_at">At %1$s</string>
     <string name="reminder_meal_rule">45 min after each meal window, only for a meal with nothing logged.</string>
     <string name="reminder_quiet">Quiet hours</string>
-    <string name="reminder_quiet_note">No reminders and no Claude notifications in this window (except the 23:00 summary). "Later" snoozes 30 min.</string>
+    <string name="reminder_quiet_note">No reminders and no Claude notifications in this window. “Later” snoozes 30 min.</string>
     <string name="onb_reminders_title">Reminders that actually arrive</string>
-    <string name="onb_reminders_body">Water, meals and Claude\'s messages only help if they show up on time. Two quick switches make sure they do.</string>
-    <string name="onb_reminders_later">Not now — I\'ll do it later in Settings</string>
+    <string name="onb_reminders_body">Water, meal and Claude reminders only help when they arrive on time. Two quick steps make sure they do.</string>
+    <string name="onb_reminders_later">Skip — reminders might not arrive</string>
     <string name="onb_notifications_ok">Notifications are on</string>
     <string name="onb_notifications_off">Notifications are off</string>
     <string name="onb_notifications_allow">Allow notifications</string>
     <string name="onb_battery_ok">Battery optimization won\'t stop reminders</string>
     <string name="onb_battery_off">Battery optimization may delay or drop reminders</string>
     <string name="onb_battery_allow">Let Kalil run in the background</string>
-    <string name="onb_oneplus_steps">On OnePlus (OxygenOS) also: App info › Battery › Allow background activity, and keep Kalil unlocked in Recent apps.</string>
     <string name="onb_open_app_settings">Open app info</string>
     <string name="reminder_reliability_ok">Reminders arrive on time</string>
     <string name="reminder_reliability_missed">A reminder was due but didn\'t arrive — check the battery settings above</string>
@@ -587,8 +586,8 @@
     <string name="coach_suggest_dinner">What should I eat for dinner?</string>
     <string name="coach_suggest_week">How is my week going?</string>
     <string name="coach_suggest_snack">I want a snack — ideas?</string>
-    <string name="coach_error_key">Add a Gemini key in Settings › AI to chat with the coach.</string>
-    <string name="coach_error_off">AI is turned off in Settings › AI.</string>
+    <string name="coach_error_key">To talk to the coach, Kalil needs a key from Google.</string>
+    <string name="coach_error_off">Food recognition is off. Turn it on in “Photo food recognition”.</string>
     <string name="coach_error_unavailable">The coach can\'t answer right now. Try again in a little while.</string>
     <string name="coach_error_limit">That\'s a lot of questions for now — try again in a minute.</string>
     <string name="coach_error_profile">Finish setup first, so the coach knows your goals.</string>
@@ -612,8 +611,12 @@
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.0.0</string>
+    <string name="whats_new_version" translatable="false">1.1.0</string>
     <string-array name="whats_new_items">
+        <item>Kalil is easier: “Your day” arranges your meals, and any problem shows next to the meal with a one-tap fix.</item>
+        <item>Every “fix” takes you to the exact place in Settings, with a short explanation and a confirmation.</item>
+        <item>Photo food recognition in 2 minutes, step by step. No key yet? You can log without a photo.</item>
+        <item>One tap on the main button shows every way to log.</item>
         <item>Kalil 1.0. Life modes: Sick, Travel or Break from the avatar menu — Kalil eases off, nothing is lost.</item>
         <item>Every Monday, a short story of your week. Small celebrations when you earn them.</item>
         <item>Your fast on the lock screen, new widgets, and a weight chart you can explore.</item>
@@ -624,40 +627,40 @@
         <item>Coach: ask anything from the Claude tab — it knows today\'s numbers and only suggests.</item>
         <item>Weekly review every Sunday at 21:00 in Progress.</item>
         <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
-        <item>Meal times, a kind "I want to snack" flow and fasting that never goes below your floor.</item>
+        <item>Meal times, a kind “I want to snack” flow and fasting that never goes below your floor.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">Your data has far fewer entries than your last backup, so automatic backups are paused to keep that copy safe. Deleted things on purpose? Tap Back up now. Otherwise restore from your backup folder.</string>
-    <string name="feed_review_late">Claude hasn\'t reviewed for over 3 hours. Check the scheduled task (ops/claude-scheduled-task.md) — your data is safe and still syncing.</string>
+    <string name="feed_review_late">Claude hasn\'t sent an update for 3 hours. Your data is safe.</string>
     <string name="ai_week_stats">Last 7 days: %1$s analyses, %2$s didn\'t work.</string>
     <string name="photos_storage">Meal photos on this phone: %1$s MB</string>
     <string name="photos_keep_forever">Keep forever</string>
     <string name="photos_keep_days">Keep %1$s days</string>
     <string name="photos_keep_note">Older photos leave the phone only after a folder backup copied them. Your meals and numbers are always kept.</string>
     <string name="channel_checks">App health</string>
-    <string name="check_token_title">Claude sync token</string>
+    <string name="check_token_title">Claude\'s access to your data</string>
     <plurals name="check_token_days">
-        <item quantity="one">Your GitHub token expires tomorrow. Make a new one (ops/kalil-data-README.md) and paste it in Settings › Claude sync.</item>
-        <item quantity="other">Your GitHub token expires in %1$d days. Make a new one (ops/kalil-data-README.md) and paste it in Settings › Claude sync.</item>
+        <item quantity="one">Claude\'s access to your data ends tomorrow. Tap to renew — 2 minutes.</item>
+        <item quantity="other">Claude\'s access to your data ends in %1$d days. Tap to renew — 2 minutes.</item>
     </plurals>
-    <string name="check_token_expired">Your GitHub token has expired, so Claude can\'t see new data. Make a new one and paste it in Settings › Claude sync — nothing is lost.</string>
+    <string name="check_token_expired">Claude isn\'t getting new data — access needs renewing. Nothing is lost. Tap to renew.</string>
     <string name="check_reliability_title">Some reminders didn\'t arrive</string>
     <string name="check_reliability_text">This week the phone stopped some reminders. Open Settings › Reminders › reliability check to fix it.</string>
     <string name="sync_token_expiry">Token expires: %1$s</string>
     <string name="sync_token_expiry_unset">Add the token\'s expiry date (reminders before it ends)</string>
     <string name="manual_macro_mismatch">Calories and protein/carbs/fat don\'t quite match — worth a quick check. You can still save.</string>
-    <string name="keys_prompt">Restored. Your Gemini key and GitHub token are never in backups — add them again in Settings.</string>
-    <string name="keys_prompt_action">Add keys</string>
+    <string name="keys_prompt">Restore done ✓. For security, paste your Google key for photo recognition again.</string>
+    <string name="keys_prompt_action">Paste now</string>
     <string name="check_drill_title">Monthly restore drill</string>
-    <string name="check_drill_text">10 minutes this month: restore your backup on a spare profile or phone (ops/manual-tests.md › Always — data safety). It proves your data is really safe.</string>
-    <string name="sync_token_banner">GitHub didn\'t accept the sync token, so Claude can\'t see new data. Your data is safe — add a new token in Settings.</string>
+    <string name="check_drill_text">Monthly check: tap to make sure your backup opens. Takes a minute.</string>
+    <string name="sync_token_banner">Claude isn\'t getting new data. Your data is safe.</string>
     <string name="feed_stale">This meal changed after Claude looked, so nothing was applied. Check it — or tap Edit to apply your version.</string>
     <string name="manual_conflict">This meal changed while you were editing (for example, a correction you accepted). Nothing was saved yet — your changes are still here.</string>
-    <string name="manual_conflict_deleted">This meal was deleted while you were editing. "Keep mine" saves your version as a new meal; "Use latest" leaves it deleted.</string>
+    <string name="manual_conflict_deleted">This meal was deleted while you were editing. “Keep mine” saves your version as a new meal; “Use latest” leaves it deleted.</string>
     <string name="manual_keep_mine">Keep mine</string>
     <string name="manual_use_latest">Use latest</string>
     <string name="safety_title">Safety copies</string>
-    <string name="safety_note">Kalil keeps a copy of your data before every "Replace" restore. They stay until you delete them.</string>
+    <string name="safety_note">Kalil keeps a copy of your data before every “Replace” restore. They stay until you delete them.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">Restore</string>
     <string name="cd_delete_safety">Delete the safety copy from %1$s</string>
@@ -673,14 +676,11 @@
     <string name="onb_day_meals">Meal times</string>
     <string name="onb_day_from">From %1$s</string>
     <string name="onb_day_to">To %1$s</string>
-    <string name="onb_day_skip">Use the usual times</string>
-    <string name="onb_day_short">Please leave at least 8 awake hours between waking up and sleep.</string>
-    <string name="onb_day_order">A meal time should end after it starts.</string>
-    <string name="onb_day_outside">Meal times should be between waking up and sleep.</string>
+    <string name="onb_day_skip">Continue with the automatic fix</string>
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
     <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
-    <string name="coach_capture">The + button at the bottom logs anything in a tap: a photo, a favorite, water or weight.</string>
+    <string name="coach_capture">The button below opens every way to log: photo, recent, barcode, writing and manual. Long-press goes straight to the camera.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>
@@ -800,4 +800,59 @@
     <string name="story_rest">A week to rest</string>
     <string name="story_rest_detail">Targets were paused, so there are no numbers to show — and nothing to catch up on.</string>
     <string name="story_focus_rest">Ease back in when you\'re ready. One meal or one glass of water is a fine start.</string>
+    <string name="onb_day_before_wake">%1$s at %2$s is before you wake up (%3$s).</string>
+    <string name="onb_day_after_quiet">%1$s until %2$s is already in quiet hours (from %3$s, half an hour before sleep).</string>
+    <string name="onb_day_order_v2">%1$s: the end time (%2$s) is before the start time (%3$s).</string>
+    <string name="onb_day_short_v2">Between waking at %1$s and sleeping at %2$s there are only %3$s hours.</string>
+    <string name="onb_day_yes_meant">Yes, I meant %1$s</string>
+    <string name="onb_day_fix_move">Move to %1$s</string>
+    <string name="onb_day_fix_earlier">Make it earlier: %1$s</string>
+    <string name="onb_day_auto_moved">%1$s: now %2$s, to fit your day</string>
+    <string name="cd_needs_fix">Needs a fix</string>
+    <plurals name="onb_day_fixed">
+        <item quantity="one">We arranged one meal around your day</item>
+        <item quantity="other">We arranged %d meals around your day</item>
+    </plurals>
+    <string name="handoff_done">Great — it\'s set up</string>
+    <string name="handoff_not_yet">Not on yet</string>
+    <string name="handoff_try_again">Try again</string>
+    <string name="handoff_show_how">Show me how</string>
+    <string name="handoff_did_it_work">Did it work?</string>
+    <string name="handoff_yes">Yes, done</string>
+    <string name="handoff_show_again">No, open it again</string>
+    <string name="handoff_notif_title">Notifications</string>
+    <string name="handoff_notif_why">So water and meal reminders show up on your screen.</string>
+    <string name="handoff_notif_step1">In the window that appears, tap “Allow”.</string>
+    <string name="handoff_notif_step2">If a settings screen opens instead: turn on “Show notifications” and come back.</string>
+    <string name="handoff_battery_title">Battery</string>
+    <string name="handoff_battery_step1">In the window that appears, tap “Allow”.</string>
+    <string name="handoff_battery_step2">If “App info” opens: “Battery usage” › “Unrestricted”, then come back.</string>
+    <string name="handoff_oneplus_title">Two more steps on OnePlus</string>
+    <string name="handoff_oneplus_why">OnePlus closes background apps even when battery is allowed.</string>
+    <string name="handoff_oneplus_step1">“Battery usage” › “Allow background activity”.</string>
+    <string name="handoff_oneplus_step2">In the recent apps screen — long-press Kalil › Lock.</string>
+    <string name="ai_wiz_step1">1. Open Google\'s page</string>
+    <string name="ai_wiz_step1_how">Sign in with your Google account › “Create API key” › copy the key.</string>
+    <string name="ai_wiz_open">Open Google\'s page</string>
+    <string name="ai_wiz_step2">2. Come back and paste — we check it for you</string>
+    <string name="ai_wiz_paste">Paste the key</string>
+    <string name="ai_wiz_err_empty">Nothing is copied. Copy the key on Google\'s page and try again.</string>
+    <string name="ai_wiz_err_not_google">That doesn\'t look like a Google key (it starts with AIza). Copy it again from the page.</string>
+    <string name="ai_wiz_err_short">The key looks cut off. Copy all of it again.</string>
+    <string name="ai_status_on">✓ Photo food recognition is on</string>
+    <string name="ai_advanced">Advanced</string>
+    <string name="photo_setup_title">Photo food recognition isn\'t on yet</string>
+    <string name="photo_setup_body">For Kalil to recognise what\'s on the plate it needs a one-time 2-minute setup. You can also log now without a photo.</string>
+    <string name="photo_setup_now">Turn it on – 2 min</string>
+    <string name="photo_setup_without">Log without a photo</string>
+    <string name="onb_photo_title">Photo food recognition — 2 minutes</string>
+    <string name="onb_photo_body">Snap a meal and Kalil fills in the calories. It needs a free key from Google — you can also skip and set it up later.</string>
+    <string name="onb_photo_skip">Skip — you can log without photos too</string>
+    <string name="capture_manual">Enter it manually</string>
+    <string name="capture_sheet_title">What to log?</string>
+    <string name="feed_how_to_connect">How to connect</string>
+    <string name="action_set_up_now">Set up now</string>
+    <string name="ai_turn_on">Turn on photo food recognition</string>
+    <string name="onb_day_sleep_set">Bedtime set to %1$s</string>
+    <string name="sync_error_remote_exists">GitHub already has Kalil data. Choose what to do in Settings › Claude.</string>
 </resources>

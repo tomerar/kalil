@@ -6,15 +6,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.screenshot.MovementSamples
 import app.kalil.ui.add.ReviewPhase
@@ -46,11 +47,20 @@ class F16CaptureMotionTest {
     }
 
     @Test
-    fun `F16_G1 the capture menu offers six ways to log`() {
+    fun `F16_G1 one tap on the main button lists every way to log, labelled (003 FR-E09)`() {
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week) } }
-        val fab = compose.onNodeWithContentDescription("Snap a meal").fetchSemanticsNode()
-        compose.runOnIdle { fab.config[SemanticsActions.CustomActions].single().action() }
-        listOf("Favorite", "Barcode", "Describe it", "Water", "Weight", "Workout").forEach {
+        compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
+        listOf(
+            "Snap a meal",
+            "Recent or search",
+            "Barcode",
+            "Write what you ate",
+            "manually",
+            "snack",
+            "Water",
+            "Weight",
+            "Workout",
+        ).forEach {
             compose.onAllNodesWithText(it, substring = true, useUnmergedTree = true).onFirst().assertExists()
         }
     }
