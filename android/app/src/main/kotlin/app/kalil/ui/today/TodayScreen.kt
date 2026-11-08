@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -143,6 +144,8 @@ fun TodayRoute(
         movement = movement,
         onMicroDone = movementViewModel::microDone,
         onKeysPrompt = viewModel::keysPromptSeen,
+        onCoachNext = { viewModel.coachNext() },
+        onCoachSkip = { viewModel.coachSkip() },
         onOpenSettings = onOpenSettings,
         onCapture = { method, slot ->
             when (method) {
@@ -223,6 +226,8 @@ fun TodayScreen(
     movement: app.kalil.ui.movement.MovementUi = app.kalil.ui.movement.MovementUi(),
     onMicroDone: () -> Unit = {},
     onKeysPrompt: () -> Unit = {},
+    onCoachNext: () -> Unit = {},
+    onCoachSkip: () -> Unit = {},
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
@@ -259,10 +264,15 @@ fun TodayScreen(
                         }
                     }
                 }
+                // A8: three tips on the first Today, each next to what it explains.
+                if (state.coachMark == 0 || state.coachMark == 2) {
+                    item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
+                }
                 item { Hero(state) }
                 if (state.fasting != app.kalil.core.habits.FastState.Off) {
                     item { FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(horizontal = 16.dp)) }
                 }
+                if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
                 item { NextAction(state.nextAction, onCapture) }
                 item { Tiles(state, movement, onAddWater, onOpenWater, onCapture, onMicroDone, onOpenSettings) }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
@@ -554,3 +564,46 @@ private const val MINUTES_PER_HOUR = 60
 @KalilPreviews
 @Composable
 private fun TodayPreview() = KalilTheme { TodayScreen(TodaySamples.lunchtime, {}) }
+
+@Composable
+private fun CoachMark(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
+    val text = when (step) {
+        0 -> R.string.coach_ring
+        1 -> R.string.coach_next
+        else -> R.string.coach_capture
+    }
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().semantics {
+            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+        },
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
+            Text(
+                stringResource(R.string.coach_step, formatNumber(step + 1), formatNumber(COACH_MARKS)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Text(
+                stringResource(text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(top = 4.dp, end = 8.dp),
+            )
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                androidx.compose.material3.TextButton(onClick = onSkip) {
+                    Text(stringResource(R.string.coach_skip))
+                }
+                androidx.compose.material3.TextButton(onClick = onNext) {
+                    Text(stringResource(if (step < COACH_MARKS - 1) R.string.coach_next_tip else R.string.coach_done))
+                }
+            }
+        }
+    }
+}
+
+private const val COACH_MARKS = app.kalil.data.settings.SettingsStore.COACH_MARKS

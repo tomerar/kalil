@@ -659,4 +659,23 @@
     <string name="safety_delete_body">Your current data stays as it is. Only this saved copy is removed.</string>
     <string name="size_mb">%1$s MB</string>
     <string name="size_kb">%1$s KB</string>
+    <string name="onb_day_title">Your day</string>
+    <string name="onb_day_body">When do you wake up and go to sleep, and when do you usually eat? Reminders and Claude follow your day. You can change this any time in Settings.</string>
+    <string name="onb_day_wake">Wake up %1$s</string>
+    <string name="onb_day_sleep">Sleep %1$s</string>
+    <string name="onb_day_quiet_note">Quiet hours start 30 minutes before you sleep: no reminders and no Claude messages until you wake up.</string>
+    <string name="onb_day_meals">Meal times</string>
+    <string name="onb_day_from">From %1$s</string>
+    <string name="onb_day_to">To %1$s</string>
+    <string name="onb_day_skip">Use the usual times</string>
+    <string name="onb_day_short">Please leave at least 8 awake hours between waking up and sleep.</string>
+    <string name="onb_day_order">A meal time should end after it starts.</string>
+    <string name="onb_day_outside">Meal times should be between waking up and sleep.</string>
+    <string name="coach_step">Tip %1$s of %2$s</string>
+    <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
+    <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
+    <string name="coach_capture">The + button at the bottom logs anything in a tap: a photo, a favorite, water or weight.</string>
+    <string name="coach_next_tip">Next</string>
+    <string name="coach_done">Got it</string>
+    <string name="coach_skip">Skip tips</string>
 </resources>

@@ -656,4 +656,23 @@
     <string name="safety_delete_body">הנתונים הנוכחיים שלך נשארים כמו שהם. רק העותק השמור הזה יימחק.</string>
     <string name="size_mb">%1$s MB</string>
     <string name="size_kb">%1$s KB</string>
+    <string name="onb_day_title">היום שלך</string>
+    <string name="onb_day_body">מתי אתה קם, מתי הולך לישון ומתי אתה בדרך כלל אוכל? התזכורות ו-Claude מסתדרים לפי היום שלך. אפשר לשנות בכל רגע בהגדרות.</string>
+    <string name="onb_day_wake">קימה %1$s</string>
+    <string name="onb_day_sleep">שינה %1$s</string>
+    <string name="onb_day_quiet_note">שעות השקט מתחילות חצי שעה לפני השינה: בלי תזכורות ובלי הודעות מ-Claude עד שאתה קם.</string>
+    <string name="onb_day_meals">זמני ארוחות</string>
+    <string name="onb_day_from">מ-%1$s</string>
+    <string name="onb_day_to">עד %1$s</string>
+    <string name="onb_day_skip">השתמש בזמנים הרגילים</string>
+    <string name="onb_day_short">השאר לפחות 8 שעות ערות בין הקימה לשינה.</string>
+    <string name="onb_day_order">זמן ארוחה צריך להסתיים אחרי שהוא מתחיל.</string>
+    <string name="onb_day_outside">זמני הארוחות צריכים להיות בין הקימה לשינה.</string>
+    <string name="coach_step">טיפ %1$s מתוך %2$s</string>
+    <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
+    <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
+    <string name="coach_capture">כפתור ה-+ למטה רושם הכול בלחיצה: תמונה, מועדף, מים או משקל.</string>
+    <string name="coach_next_tip">הבא</string>
+    <string name="coach_done">הבנתי</string>
+    <string name="coach_skip">דלג על הטיפים</string>
 </resources>

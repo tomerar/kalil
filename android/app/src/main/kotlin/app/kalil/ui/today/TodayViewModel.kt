@@ -90,6 +90,8 @@ data class TodayUiState(
     val backupBroken: Boolean = false,
     /** F02 R1: restored — add the keys again (they never travel in backups). */
     val keysPrompt: Boolean = false,
+    /** A8: the first-Today tip to show (0 ring, 1 next action, 2 capture button), null = none. */
+    val coachMark: Int? = null,
     /** F07 B3 / R02: GitHub rejected the sync token — Claude sees no new data until it's replaced. */
     val syncTokenRejected: Boolean = false,
 )
@@ -115,6 +117,13 @@ class TodayViewModel
         private val library: app.kalil.food.LibraryRepository,
     ) : ViewModel() {
         fun keysPromptSeen() = viewModelScope.launch { settings.setKeysPrompt(false) }
+
+        fun coachNext() = viewModelScope.launch {
+            val step = settings.current().coachMark ?: return@launch
+            settings.setCoachMark(step + 1) // past the last tip → done
+        }
+
+        fun coachSkip() = viewModelScope.launch { settings.setCoachMark(null) }
 
         /** An off-schedule entry waiting for its one-tap check-in (FR-030). */
         private val _checkIn = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
@@ -202,6 +211,7 @@ class TodayViewModel
                     ),
                 fasting = fast,
                 keysPrompt = s.keysPrompt,
+                coachMark = s.coachMark,
                 syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
                 fastLiftedToday = app.kalil.core.habits.FloorSafety.liftToday(
                     base.energy.eatenKcal,

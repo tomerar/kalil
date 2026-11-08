@@ -38,6 +38,7 @@ import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.CoachDest
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
+import app.kalil.ui.navigation.OnboardingDayRoute
 import app.kalil.ui.navigation.OnboardingFolderRoute
 import app.kalil.ui.navigation.OnboardingRemindersRoute
 import app.kalil.ui.navigation.OnboardingRestoreRoute
@@ -170,7 +171,10 @@ fun KalilApp(
                 )
             }
             composable<OnboardingSetupRoute> {
-                SetupRoute(onDone = { navController.navigate(OnboardingRemindersRoute) })
+                SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
+            }
+            composable<OnboardingDayRoute> {
+                app.kalil.ui.onboarding.DaySetupRoute(onDone = { navController.navigate(OnboardingRemindersRoute) })
             }
             composable<OnboardingRemindersRoute> { RemindersStepRoute(onDone = { navController.enterMain() }) }
         }

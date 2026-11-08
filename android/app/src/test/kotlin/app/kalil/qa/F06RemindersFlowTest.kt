@@ -180,11 +180,12 @@ class F06ReminderReceiversTest {
         assertThat(FakeAlarms.armed(ReminderReceiver::class.java)).isEmpty() // fresh process: nothing armed
         ctx.sendBroadcast(Intent(action).setClass(ctx, ReminderReceiver::class.java))
         val all = ReminderRepository.TYPES.map { it.name }.toSet()
+        // The receiver arms each alarm, then records it in the log — wait for both (the log write can lag).
         awaitTrue {
             FakeAlarms.armed(ReminderReceiver::class.java)
-                .mapNotNull { it.getStringExtra(ReminderScheduler.EXTRA_TYPE) }.toSet() == all
+                .mapNotNull { it.getStringExtra(ReminderScheduler.EXTRA_TYPE) }.toSet() == all &&
+                ReminderRepository.TYPES.all { ReminderLog.read(ctx, it).scheduledAt != null }
         }
-        ReminderRepository.TYPES.forEach { assertThat(ReminderLog.read(ctx, it).scheduledAt).isNotNull() }
     }
 
     /** Receivers finish on a background coroutine (goAsync): poll in real time, draining the main looper. */

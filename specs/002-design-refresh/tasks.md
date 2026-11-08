@@ -25,7 +25,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 - [x] T254 🧪 S4 fixes (A11): PortableSettings include Claude hourly limit + HC steps switch
   (backup contract, skill `kalil-migration`); ENTRY_GONE messages auto-close; bundle dismiss
   also clears its summary — `backup/`, `sync/`, `ui/feed/`
-- [ ] T255 Onboarding day-setup step (wake/sleep, meal times, quiet hours) + 3 coach-marks
+- [x] T255 Onboarding day-setup step (wake/sleep, meal times, quiet hours) + 3 coach-marks
   on first Today (A8) — `ui/onboarding/` (skill `kalil-screen`)
 - [x] T256 Settings › Backups: list restore safety copies with date/size + restore/delete (A9)
   — `ui/settings/BackupsScreen.kt`

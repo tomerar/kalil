@@ -127,12 +127,15 @@ class F01OnboardingFlowTest {
         val target = fmt(expectedTarget())
         compose.onNodeWithText(target).performScrollTo().assertIsDisplayed() // live preview
         tap("Start using Kalil")
+        waitFor("Your day") // A8: wake-up, sleep (→ quiet hours) and meal times
+        tap("Continue")
         waitFor("Reminders that actually arrive")
         tap("Not now — I'll do it later in Settings")
         compose.waitUntilAtLeastOneExists(
             hasContentDescription("$target kilocalories left of $target"),
             timeoutMillis = WAIT_MS,
         )
+        waitFor("Tip 1 of 3") // first Today: three tips, next to what they explain
         compose.onNodeWithContentDescription("Open settings").assertIsDisplayed()
     }
 
@@ -230,6 +233,8 @@ class F01OnboardingFlowTest {
         compose.onNodeWithText("1,500").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
         tap("Start using Kalil")
+        waitFor("Your day")
+        tap("Use the usual times")
         waitFor("Reminders that actually arrive")
         tap("Not now — I'll do it later in Settings")
         compose.waitUntilAtLeastOneExists(
@@ -246,6 +251,8 @@ class F01OnboardingFlowTest {
         waitFor("Your goal")
         type("Goal weight", "80")
         tap("Start using Kalil")
+        waitFor("Your day")
+        tap("Use the usual times")
         waitFor("Reminders that actually arrive")
         // Robolectric: POST_NOTIFICATIONS is not granted (= the owner denied it).
         compose.onNodeWithText("Notifications are off").assertIsDisplayed()

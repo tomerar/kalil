@@ -69,6 +69,8 @@ data class AppSettings(
     val tokenReminderSent: Int? = null,
     /** F02 R1: after a restore, Today asks to add the Gemini key / GitHub token again (never in backups). */
     val keysPrompt: Boolean = false,
+    /** First-Today coach-marks (A8): 0..2 = the tip to show; null = none (done, or not a fresh setup). */
+    val coachMark: Int? = null,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
     val photoKeepDays: Int? = null,
     /** Live row counts at the last good folder backup (R05 integrity check), "table=n,…". */
@@ -113,6 +115,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             photoKeepDays = p[PHOTO_KEEP_DAYS]?.takeIf { it > 0 },
             tokenExpiresOn = p[TOKEN_EXPIRES],
             keysPrompt = p[KEYS_PROMPT] ?: false,
+            coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
             tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
             lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
                 it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
@@ -190,6 +193,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setKeysPrompt(on: Boolean) = dataStore.edit { it[KEYS_PROMPT] = on }
 
+    /** null ends the tips for good. */
+    suspend fun setCoachMark(step: Int?) = dataStore.edit {
+        if (step == null || step !in 0 until COACH_MARKS) it[COACH_MARK] = COACH_MARKS else it[COACH_MARK] = step
+    }
+
     suspend fun setTokenReminderSent(threshold: Int) = dataStore.edit { it[TOKEN_REMINDER] = threshold }
 
     suspend fun setPhotoKeepDays(days: Int?) = dataStore.edit { it[PHOTO_KEEP_DAYS] = days ?: 0 }
@@ -262,6 +270,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
         private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")
         private val KEYS_PROMPT = booleanPreferencesKey("keys_prompt")
+        private val COACH_MARK = intPreferencesKey("coach_mark")
+        const val COACH_MARKS = 3
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")
         private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")
     }
