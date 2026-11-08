@@ -104,7 +104,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 ## Phase 16 — Life modes, Weekly Story, celebrations, full QA (US-D8) → v1.0.0
 
-- [ ] T229 🧪 `LifeModeRules` tests (FR-D09 table, adaptive TDEE exclusion, streak pause,
+- [x] T229 🧪 `LifeModeRules` tests (FR-D09 table, adaptive TDEE exclusion, streak pause,
   planned end) — `core/lifemode/`
 - [ ] T230 Implement `LifeModeRules`; integrate with ReminderRules, streaks, AdaptiveTdee,
   Today hero, exporter (`profile.json`) — `core/`, `app/`

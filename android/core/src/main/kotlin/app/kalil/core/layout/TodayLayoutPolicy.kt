@@ -47,7 +47,7 @@ object TodayLayoutPolicy {
     private const val ONE_COLUMN_FROM = 1.5f
 
     fun layout(s: TodayState): TodayLayout {
-        val calm = s.lifeMode == LifeMode.SICK || s.lifeMode == LifeMode.BREAK
+        val calm = !app.kalil.core.lifemode.LifeModeRules.effects(s.lifeMode).showTargets // Sick, Break (FR-D09)
         val hero = when {
             calm -> Hero.CALM
             s.fastActive -> Hero.FASTING
