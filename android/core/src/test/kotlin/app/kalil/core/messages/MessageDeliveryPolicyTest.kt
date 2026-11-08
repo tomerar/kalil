@@ -134,15 +134,26 @@ class MessageDeliveryPolicyTest {
 
     @Test
     fun `outcome - acted when the owner reacted, ignored after 3 h or at expiry without a reaction`() {
-        assertThat(MessageDeliveryPolicy.outcome(notifiedAt = at(13), actedAt = at(13, 5), expiresAt = null, now = at(13, 6)))
+        assertThat(
+            MessageDeliveryPolicy.outcome(notifiedAt = at(13), actedAt = at(13, 5), expiresAt = null, now = at(13, 6)),
+        )
             .isEqualTo(MessageOutcome.ACTED)
         assertThat(MessageDeliveryPolicy.outcome(notifiedAt = at(13), actedAt = null, expiresAt = null, now = at(15)))
             .isNull()
         assertThat(MessageDeliveryPolicy.outcome(notifiedAt = at(13), actedAt = null, expiresAt = null, now = at(16)))
             .isEqualTo(MessageOutcome.IGNORED)
-        assertThat(MessageDeliveryPolicy.outcome(notifiedAt = at(13), actedAt = null, expiresAt = at(13, 30), now = at(13, 30)))
+        assertThat(
+            MessageDeliveryPolicy.outcome(
+                notifiedAt = at(13),
+                actedAt = null,
+                expiresAt = at(13, 30),
+                now = at(13, 30),
+            ),
+        )
             .isEqualTo(MessageOutcome.IGNORED)
-        assertThat(MessageDeliveryPolicy.outcome(notifiedAt = null, actedAt = null, expiresAt = null, now = at(16))).isNull()
+        assertThat(
+            MessageDeliveryPolicy.outcome(notifiedAt = null, actedAt = null, expiresAt = null, now = at(16)),
+        ).isNull()
         assertThat(hour).isEqualTo(3_600_000L)
     }
 }

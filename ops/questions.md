@@ -106,3 +106,9 @@ answers in spec.md › Clarifications and marks the item answered. -->
   (same rule as the folder), so "Back → Start fresh" can't push an empty install over the data.
   The snapshot is read raw (works above GitHub's 1 MB JSON limit); shared photos come back
   best-effort from `photos/`.
+- T052/T053 delivery policy choices: SUMMARY is exempt from quiet hours and the hourly limit
+  (contract: "always pushed"); the limit is a rolling 60 min and a bundle counts once; overflow
+  is held until the window frees, then shown as one bundle; bundling waits ≤ 5 min after the
+  first due message; intensity scales the limit (Intense ×1, Normal ×⅔, Calm ×⅓, min 1);
+  "ignored" = no reaction 3 h after the notification (or by expiry). Quiet hours default
+  22:30–07:00 (same as reminders).

@@ -212,7 +212,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
   hourly limit default 6 with overflow bundled and SUMMARY exempt, intensity setting,
   dedupeKey 24 h, bundling within 5 min, acted/ignored outcome tracking) —
   `android/core/src/test/kotlin/app/kalil/core/messages/MessageDeliveryPolicyTest.kt`
-- [ ] T053 [P] [US8] Implement `MessageDeliveryPolicy` — `android/core/src/main/kotlin/app/kalil/core/messages/`
+- [x] T053 [P] [US8] Implement `MessageDeliveryPolicy` — `android/core/src/main/kotlin/app/kalil/core/messages/`
 - [ ] T054 [US8] Outbox importer (parse/validate message JSON, store `claude_message`,
   delete imported dated folders > 14 days) — `android/app/src/main/kotlin/app/kalil/sync/OutboxImporter.kt`
 - [ ] T055 [US8] Notification scheduler for messages (exact alarms at deliverAt via policy;
