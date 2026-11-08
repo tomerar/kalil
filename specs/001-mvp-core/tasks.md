@@ -294,15 +294,15 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 9 — US6: Workouts, micro-workouts, steps (P2) → v0.6.0
 
-- [ ] T081 🧪 [P] [US6] Tests: weekly adherence, week streaks, micro-workout prompt
+- [x] T081 🧪 [P] [US6] Tests: weekly adherence, week streaks, micro-workout prompt
   scheduling within window — `android/core/src/test/kotlin/app/kalil/core/habits/WorkoutStatsTest.kt`
-- [ ] T082 [P] [US6] Implement workout stats + micro-workout scheduler rules
-- [ ] T083 [US6] Workout plan settings (default 3/week, types Run/Gym/Home/Walk/Other)
-- [ ] T084 [US6] Workout logging (run: distance + duration → pace) + workout reminders +
+- [x] T082 [P] [US6] Implement workout stats + micro-workout scheduler rules
+- [x] T083 [US6] Workout plan settings (default 3/week, types Run/Gym/Home/Walk/Other)
+- [x] T084 [US6] Workout logging (run: distance + duration → pace) + workout reminders +
   evening nudge
-- [ ] T085 [US6] Micro-workouts: exercise list (seeded), prompts with Done/Later/Skip
+- [x] T085 [US6] Micro-workouts: exercise list (seeded), prompts with Done/Later/Skip
   notification actions, daily tally on Today
-- [ ] T086 [US6] Health Connect steps (permission flow, daily cache, step goal, walk reminder)
+- [x] T086 [US6] Health Connect steps (permission flow, daily cache, step goal, walk reminder)
 
 ✅ **Checkpoint v0.6.0**
 

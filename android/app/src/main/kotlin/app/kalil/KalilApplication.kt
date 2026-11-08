@@ -31,6 +31,8 @@ class KalilApplication :
 
     @Inject lateinit var healthWeights: app.kalil.health.HealthConnectWeights
 
+    @Inject lateinit var movementAlarms: app.kalil.movement.MovementAlarms
+
     @Inject lateinit var fastingAlarms: app.kalil.habits.FastingAlarms
 
     @Inject lateinit var habits: app.kalil.habits.HabitsRepository
@@ -51,6 +53,8 @@ class KalilApplication :
         app.kalil.target.WeeklyTargetWorker.schedule(this)
         appScope.launch { healthWeights.importIfEnabled() } // smart-scale weigh-ins since last time
         fastingAlarms.createChannel()
+        movementAlarms.createChannel()
+        appScope.launch { runCatching { movementAlarms.rescheduleAll() } }
         appScope.launch {
             runCatching {
                 habits.syncFastLog()

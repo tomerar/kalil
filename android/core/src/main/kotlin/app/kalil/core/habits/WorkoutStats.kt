@@ -33,6 +33,17 @@ object WorkoutStats {
 
     fun eveningNudgeDue(plannedToday: Boolean, doneToday: Boolean): Boolean = plannedToday && !doneToday
 
+    /**
+     * Today's Move ring (design-system §TripleRings): a logged workout closes it; otherwise progress
+     * is the better of micro-workouts done vs prompts and steps vs the goal.
+     */
+    fun moveRing(workoutDone: Boolean, microDone: Int, microTarget: Int, steps: Int?, stepGoal: Int): Float {
+        if (workoutDone) return 1f
+        val micro = if (microTarget > 0) microDone.toFloat() / microTarget else 0f
+        val walk = if (steps != null && stepGoal > 0) steps.toFloat() / stepGoal else 0f
+        return maxOf(micro, walk).coerceIn(0f, 1f)
+    }
+
     /** Seconds per km, or null without a distance. */
     fun paceSecPerKm(durationMin: Int, distanceM: Int?): Int? {
         if (distanceM == null || distanceM <= 0 || durationMin <= 0) return null

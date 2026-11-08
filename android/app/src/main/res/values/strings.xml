@@ -491,4 +491,92 @@
     <string name="patterns_week">Off-schedule per day — weekdays %1$s, weekend %2$s.</string>
     <string name="patterns_busiest">Busiest time: %1$s.</string>
     <string name="patterns_fasts">Fasts: %1$d of %2$d reached the plan.</string>
+    <!-- US6 workouts, micro-workouts, steps (T083–T086) -->
+    <string name="channel_movement">Movement</string>
+    <string name="workout_run">Run</string>
+    <string name="workout_gym">Gym</string>
+    <string name="workout_home">Home workout</string>
+    <string name="workout_walk">Walk</string>
+    <string name="workout_other">Other</string>
+    <string name="workout_time_title">%1$s today</string>
+    <string name="workout_time_text">Planned: %1$d min. Tap Done when you finish.</string>
+    <string name="workout_done">Done</string>
+    <string name="workout_nudge_title">Still possible today</string>
+    <string name="workout_nudge_text">Even 15 minutes counts.</string>
+    <string name="micro_title">Micro-workout</string>
+    <string name="micro_done">Done</string>
+    <string name="micro_skip">Skip</string>
+    <plurals name="micro_pushups">
+        <item quantity="one">%1$d push-up</item>
+        <item quantity="other">%1$d push-ups</item>
+    </plurals>
+    <plurals name="micro_squats">
+        <item quantity="one">%1$d squat</item>
+        <item quantity="other">%1$d squats</item>
+    </plurals>
+    <plurals name="micro_plank">
+        <item quantity="one">%1$d s plank</item>
+        <item quantity="other">%1$d s plank</item>
+    </plurals>
+    <plurals name="micro_lunges">
+        <item quantity="one">%1$d lunge per leg</item>
+        <item quantity="other">%1$d lunges per leg</item>
+    </plurals>
+    <plurals name="micro_stairs">
+        <item quantity="one">%1$d floor of stairs</item>
+        <item quantity="other">%1$d floors of stairs</item>
+    </plurals>
+    <string name="micro_custom_reps">%1$d × %2$s</string>
+    <string name="micro_custom_seconds">%1$d s %2$s</string>
+    <string name="walk_title">A short walk?</string>
+    <string name="walk_text_steps">%1$s of %2$s steps so far today. Ten minutes outside helps.</string>
+    <string name="walk_text">Ten minutes outside helps.</string>
+    <string name="tile_workouts">Workouts this week</string>
+    <string name="tile_this_week">this week</string>
+    <string name="tile_micro">Micro-workouts</string>
+    <string name="tile_micro_today">today</string>
+    <string name="tile_steps_goal">of %1$s</string>
+    <string name="tile_steps_enable">Turn on</string>
+    <string name="tile_log">Log</string>
+    <string name="cd_workout_tile">Workouts this week: %1$d of %2$d.</string>
+    <string name="cd_steps_tile">Steps today: %1$s of %2$s.</string>
+    <string name="cd_micro_tile">Micro-workouts today: %1$d.</string>
+    <plurals name="streak_weeks">
+        <item quantity="one">%1$d week in a row</item>
+        <item quantity="other">%1$d weeks in a row</item>
+    </plurals>
+    <string name="workout_log_title">Log workout</string>
+    <string name="workout_duration">Duration (min)</string>
+    <string name="workout_distance">Distance (km)</string>
+    <string name="workout_pace">Pace %1$s /km</string>
+    <string name="workout_note">Note (optional)</string>
+    <string name="workout_duration_error">Enter 1–600 minutes</string>
+    <string name="settings_movement">Workouts &amp; micro-workouts</string>
+    <string name="movement_plan">Weekly plan</string>
+    <string name="movement_add_plan">Add workout</string>
+    <string name="movement_remove_plan">Remove this workout</string>
+    <string name="movement_minutes">%1$d min</string>
+    <string name="movement_reminders">Remind me at workout time</string>
+    <string name="movement_nudge">Evening nudge at 19:00 if not done</string>
+    <string name="movement_micro">Micro-workout prompts</string>
+    <string name="movement_micro_per_day">Prompts per day: %1$d</string>
+    <string name="movement_exercises">Exercises</string>
+    <string name="movement_add_exercise">Add exercise</string>
+    <string name="exercise_name">Name</string>
+    <string name="exercise_amount">Amount</string>
+    <string name="exercise_reps">Reps</string>
+    <string name="exercise_seconds">Seconds</string>
+    <string name="movement_steps">Steps</string>
+    <string name="health_import_steps">Steps from Health Connect</string>
+    <string name="movement_step_goal">Daily step goal: %1$s</string>
+    <string name="movement_walk">Walk reminder if under the goal</string>
+    <string name="movement_note">Workout calories are not added to your eating budget — your weekly target already learns from your activity.</string>
+    <string name="cd_less">Less</string>
+    <string name="cd_more">More</string>
+    <string name="progress_workouts">Workouts</string>
+    <string name="progress_workouts_week">This week: %1$s of %2$s</string>
+    <string name="progress_workouts_none">No workouts logged yet. Log one from Today.</string>
+    <string name="progress_run_line">%1$s km · %2$s /km · %3$s min</string>
+    <string name="progress_workout_line">%1$s min</string>
+    <string name="progress_micro_week">Micro-workouts this week: %1$s</string>
 </resources>

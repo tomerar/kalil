@@ -61,14 +61,18 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun ProgressRoute(viewModel: ProgressViewModel = hiltViewModel()) {
+fun ProgressRoute(
+    viewModel: ProgressViewModel = hiltViewModel(),
+    movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val movement by movementViewModel.state.collectAsStateWithLifecycle()
     val patterns by viewModel.patterns.collectAsStateWithLifecycle()
     var weighing by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPatterns() }
     ProgressScreen(state, onLogWeight = {
         weighing = true
-    }, onMaintenance = viewModel::switchToMaintenance, patterns = patterns)
+    }, onMaintenance = viewModel::switchToMaintenance, patterns = patterns, movement = movement)
     if (weighing) {
         WeightDialog(initial = null, referenceKg = state.latestTrendKg, onDismiss = { weighing = false }) {
             viewModel.logWeight(it)
@@ -84,6 +88,7 @@ fun ProgressScreen(
     onLogWeight: () -> Unit,
     onMaintenance: () -> Unit,
     patterns: app.kalil.habits.PatternsUi? = null,
+    movement: app.kalil.ui.movement.MovementUi? = null,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -135,6 +140,7 @@ fun ProgressScreen(
                     }
                 }
             }
+            movement?.takeIf { it.summary != null }?.let { item { app.kalil.ui.movement.WorkoutsCard(it) } }
             patterns?.let { item { PatternsCard(it) } }
             if (state.targets.isNotEmpty()) {
                 item {

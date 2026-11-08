@@ -17,7 +17,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w411dp-h891dp-xxhdpi") // ~ OnePlus 10T (6.7", 1080×2412)
 class ShellScreenshotTest {
     @Test
-    fun todayLunchtime() = captureMatrix("today_lunch") { TodayScreen(TodaySamples.lunchtime, {}) }
+    fun todayLunchtime() = captureMatrix("today_lunch") {
+        TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
+    }
 
     @Test
     fun todayOverTarget() = captureMatrix("today_over", MATRIX.filter { it.fontScale == 1f }) {
@@ -100,6 +102,22 @@ class ShellScreenshotTest {
     @Test
     fun progress() = captureMatrix("progress") {
         app.kalil.ui.progress.ProgressScreen(app.kalil.ui.progress.ProgressSamples.sample, {}, {})
+    }
+
+    @Test
+    fun workoutsCard() = captureMatrix("progress_workouts", MATRIX.filter { it.fontScale == 1f }) {
+        androidx.compose.material3.Surface { app.kalil.ui.movement.WorkoutsCard(MovementSamples.week) }
+    }
+
+    @Test
+    fun movementSettings() = captureMatrix("settings_movement", MATRIX.filter { it.fontScale == 1f }) {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.settings.MovementSettingsContent(
+                MovementSamples.settings,
+                stepsAvailable = true,
+                actions = app.kalil.ui.settings.MovementSettingsActions(),
+            )
+        }
     }
 
     @Test
@@ -231,4 +249,78 @@ class ShellScreenshotTest {
             {},
         )
     }
+}
+
+/** Movement samples for screenshots (Sat, 2 of 3 workouts, a 2-week streak). */
+object MovementSamples {
+    private val plan = app.kalil.data.entity.WorkoutPlanEntity(
+        "p1",
+        0,
+        0,
+        null,
+        app.kalil.movement.MovementRepository.maskOf(java.time.DayOfWeek.SUNDAY),
+        7 * 60,
+        app.kalil.core.model.WorkoutType.RUN,
+        30,
+    )
+    val week = app.kalil.ui.movement.MovementUi(
+        summary = app.kalil.movement.MovementSummary(
+            week = app.kalil.core.habits.Adherence(2, 3),
+            streakWeeks = 2,
+            plannedToday = null,
+            doneToday = false,
+            microDone = 1,
+            steps = 6240,
+        ),
+        stepGoal = 8000,
+        stepsOn = true,
+        microTarget = 3,
+        ring = 0.78f,
+        recent = listOf(
+            app.kalil.data.entity.WorkoutLogEntity(
+                "w1",
+                2,
+                2,
+                null,
+                "2026-11-03",
+                app.kalil.core.model.WorkoutType.GYM,
+                45,
+            ),
+            app.kalil.data.entity.WorkoutLogEntity(
+                "w2",
+                1,
+                1,
+                null,
+                "2026-11-01",
+                app.kalil.core.model.WorkoutType.RUN,
+                28,
+                distanceM = 5000,
+            ),
+        ),
+        microThisWeek = 6,
+    )
+    val settings = app.kalil.ui.settings.MovementSettingsUi(
+        plans = listOf(plan),
+        exercises = listOf(
+            app.kalil.data.entity.MicroExerciseEntity(
+                "e1",
+                0,
+                0,
+                null,
+                "@pushups",
+                10,
+                app.kalil.core.model.ExerciseUnit.REPS,
+            ),
+            app.kalil.data.entity.MicroExerciseEntity(
+                "e2",
+                0,
+                0,
+                null,
+                "@plank",
+                30,
+                app.kalil.core.model.ExerciseUnit.SECONDS,
+            ),
+        ),
+        stepsOn = true,
+    )
 }

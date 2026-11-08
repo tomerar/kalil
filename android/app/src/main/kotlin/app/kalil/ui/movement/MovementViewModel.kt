@@ -1,0 +1,104 @@
+package app.kalil.ui.movement
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kalil.core.habits.MicroWorkouts
+import app.kalil.core.habits.WorkoutStats
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.model.MicroStatus
+import app.kalil.core.model.WorkoutType
+import app.kalil.data.KalilDatabase
+import app.kalil.data.entity.WorkoutLogEntity
+import app.kalil.data.repo.DayClock
+import app.kalil.data.settings.SettingsStore
+import app.kalil.movement.HealthConnectSteps
+import app.kalil.movement.MovementRepository
+import app.kalil.movement.MovementSummary
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+/** Movement on Today and Progress (FR-051, FR-052, FR-055). */
+@Immutable
+data class MovementUi(
+    val summary: MovementSummary? = null,
+    val stepGoal: Int = MovementRepository.DEFAULT_STEP_GOAL,
+    val stepsOn: Boolean = false,
+    val microTarget: Int = 0,
+    val ring: Float = 0f,
+    /** Newest first, last 30 days. */
+    val recent: List<WorkoutLogEntity> = emptyList(),
+    val microThisWeek: Int = 0,
+)
+
+@HiltViewModel
+class MovementViewModel
+    @Inject
+    constructor(
+        private val movement: MovementRepository,
+        private val steps: HealthConnectSteps,
+        private val db: KalilDatabase,
+        private val clock: DayClock,
+        settings: SettingsStore,
+    ) : ViewModel() {
+        val state: StateFlow<MovementUi> = combine(
+            movement.observeSummary(),
+            movement.observeSettings(),
+            settings.settings.map { it.healthConnectSteps },
+            db.profileDao().observe(),
+        ) { sum, s, stepsOn, profile ->
+            val goal = profile?.stepGoal ?: MovementRepository.DEFAULT_STEP_GOAL
+            val target = if (s.microEnabled) {
+                MicroWorkouts.promptTimes(
+                    s.microPerDay,
+                    s.microStartMin,
+                    s.microEndMin,
+                ).size
+            } else {
+                0
+            }
+            val today = LocalDate.parse(clock.stamp().logicalDay)
+            val weekStart = WorkoutStats.weekStart(today).toString()
+            val from = today.minusDays(RECENT_DAYS).toString()
+            MovementUi(
+                summary = sum,
+                stepGoal = goal,
+                stepsOn = stepsOn,
+                microTarget = target,
+                ring = WorkoutStats.moveRing(sum.doneToday, sum.microDone, target, sum.steps, goal),
+                recent = db.workoutLogDao().all().filter { it.deletedAt == null && it.logicalDay >= from }
+                    .sortedByDescending { it.createdAt },
+                microThisWeek = db.microWorkoutLogDao().all().count {
+                    it.deletedAt == null && it.status == MicroStatus.DONE && it.logicalDay >= weekStart
+                },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MovementUi())
+
+        init {
+            viewModelScope.launch { steps.refresh() }
+        }
+
+        fun logWorkout(type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?) = viewModelScope.launch {
+            runCatching { movement.logWorkout(type, durationMin, distanceM, note) }
+        }
+
+        /** Today's "+1": the current suggestion, done. */
+        fun microDone() = viewModelScope.launch {
+            val s = movement.settings()
+            val minute = clock.stamp().let { LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin) }
+            val index = MicroWorkouts.promptTimes(s.microPerDay, s.microStartMin, s.microEndMin).count { it <= minute }
+            movement.suggestion(index)?.let { movement.logMicro(it.id, MicroStatus.DONE) }
+        }
+
+        companion object {
+            private const val STOP_TIMEOUT = 5_000L
+            private const val RECENT_DAYS = 30L
+        }
+    }

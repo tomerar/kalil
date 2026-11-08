@@ -56,4 +56,15 @@ class WorkoutStatsTest {
         assertThat(WorkoutStats.paceSecPerKm(durationMin = 30, distanceM = 0)).isNull()
         assertThat(WorkoutStats.paceSecPerKm(durationMin = 30, distanceM = null)).isNull()
     }
+
+    @Test
+    fun `move ring - a workout closes it, otherwise the better of micro-workouts and steps`() {
+        assertThat(
+            WorkoutStats.moveRing(workoutDone = true, microDone = 0, microTarget = 3, steps = null, stepGoal = 8000),
+        ).isEqualTo(1f)
+        assertThat(WorkoutStats.moveRing(false, 1, 3, 2000, 8000)).isWithin(1e-6f).of(1f / 3)
+        assertThat(WorkoutStats.moveRing(false, 0, 3, 6000, 8000)).isWithin(1e-6f).of(0.75f)
+        assertThat(WorkoutStats.moveRing(false, 5, 3, 20000, 8000)).isEqualTo(1f)
+        assertThat(WorkoutStats.moveRing(false, 0, 0, null, 0)).isEqualTo(0f)
+    }
 }

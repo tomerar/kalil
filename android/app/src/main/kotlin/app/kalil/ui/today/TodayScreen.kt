@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
@@ -88,8 +89,11 @@ fun TodayRoute(
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
+    movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val movement by movementViewModel.state.collectAsStateWithLifecycle()
+    var workoutDialog by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     var weightDialog by remember { mutableStateOf(false) }
     val logged = stringResource(R.string.snack_logged)
@@ -123,14 +127,16 @@ fun TodayRoute(
     var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
     val scope = rememberCoroutineScope()
     TodayScreen(
-        state = state,
+        state = state.copy(moveRing = movement.ring),
+        movement = movement,
+        onMicroDone = movementViewModel::microDone,
         onOpenSettings = onOpenSettings,
         onCapture = { method, slot ->
             when (method) {
                 CaptureMethod.WATER -> viewModel.addWater(WATER_STEP_ML)
                 CaptureMethod.WEIGHT -> weightDialog = true
                 CaptureMethod.SNACK -> snackSheet = true
-                CaptureMethod.WORKOUT -> onCapture(method, slot)
+                CaptureMethod.WORKOUT -> workoutDialog = true
                 // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
                 else -> scope.launch {
                     if (viewModel.shouldConfirmBreakFast()) pendingCapture = method to slot else onCapture(method, slot)
@@ -170,6 +176,17 @@ fun TodayRoute(
             onDismiss = { pendingCapture = null },
         )
     }
+    if (workoutDialog) {
+        val planned = movement.summary?.plannedToday
+        app.kalil.ui.movement.WorkoutDialog(
+            initialType = planned?.type ?: app.kalil.core.model.WorkoutType.RUN,
+            initialMinutes = planned?.minDurationMin,
+            onDismiss = { workoutDialog = false },
+        ) { type, min, distance, note ->
+            movementViewModel.logWorkout(type, min, distance, note)
+            workoutDialog = false
+        }
+    }
     if (waterSheet) {
         WaterSheet(state, viewModel::addWater, viewModel::removeWater) { waterSheet = false }
     }
@@ -189,6 +206,8 @@ fun TodayRoute(
 fun TodayScreen(
     state: TodayUiState,
     onOpenSettings: () -> Unit,
+    movement: app.kalil.ui.movement.MovementUi = app.kalil.ui.movement.MovementUi(),
+    onMicroDone: () -> Unit = {},
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
@@ -210,7 +229,7 @@ fun TodayScreen(
                     item { FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(horizontal = 16.dp)) }
                 }
                 item { NextAction(state.nextAction, onCapture) }
-                item { Tiles(state, onAddWater, onOpenWater, onCapture) }
+                item { Tiles(state, movement, onAddWater, onOpenWater, onCapture, onMicroDone, onOpenSettings) }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
                 item { DayFooter(state.dayComplete, onDayComplete) }
             }
@@ -335,9 +354,12 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
 @Composable
 private fun Tiles(
     state: TodayUiState,
+    movement: app.kalil.ui.movement.MovementUi,
     onAddWater: (Int) -> Unit,
     onOpenWater: () -> Unit,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    onMicroDone: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val ml = stringResource(R.string.unit_ml)
     Row(
@@ -361,18 +383,37 @@ private fun Tiles(
             KalilTheme.data.weightTrend,
             onClick = { onCapture(CaptureMethod.WEIGHT, null) },
         )
+        val sum = movement.summary
+        // FR-055: planned-workout adherence this week + micro-workouts today; steps when Health Connect is on.
+        MetricTile(
+            Icons.Rounded.FitnessCenter,
+            stringResource(R.string.tile_workouts),
+            sum?.let { formatNumber(it.week.done) } ?: "—",
+            KalilTheme.data.movement,
+            goal = sum?.let { formatNumber(it.week.planned) },
+            actionLabel = stringResource(R.string.tile_log),
+            onAction = { onCapture(CaptureMethod.WORKOUT, null) },
+            onClick = { onCapture(CaptureMethod.WORKOUT, null) },
+        )
+        if (movement.microTarget > 0) {
+            MetricTile(
+                Icons.Rounded.SelfImprovement,
+                stringResource(R.string.tile_micro),
+                formatNumber(sum?.microDone ?: 0),
+                KalilTheme.data.movement,
+                goal = formatNumber(movement.microTarget),
+                actionLabel = ltr("+1"),
+                onAction = onMicroDone,
+            )
+        }
         MetricTile(
             Icons.AutoMirrored.Rounded.DirectionsRun,
             stringResource(R.string.tile_steps),
-            "—",
+            sum?.steps?.takeIf { movement.stepsOn }?.let { formatNumber(it) } ?: "—",
             KalilTheme.data.movement,
-            goal = null,
-        )
-        MetricTile(
-            Icons.Rounded.FitnessCenter,
-            stringResource(R.string.capture_workout),
-            "—",
-            KalilTheme.data.movement,
+            goal = if (movement.stepsOn) formatNumber(movement.stepGoal) else null,
+            actionLabel = if (movement.stepsOn) null else stringResource(R.string.tile_steps_enable),
+            onAction = if (movement.stepsOn) null else onOpenSettings,
         )
         Spacer(Modifier.width(8.dp))
     }

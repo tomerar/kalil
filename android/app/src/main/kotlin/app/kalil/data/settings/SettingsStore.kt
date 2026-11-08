@@ -58,6 +58,8 @@ data class AppSettings(
     val notificationsAsked: Boolean = false,
     /** Import weigh-ins from Health Connect (T073, optional). */
     val healthConnectWeight: Boolean = false,
+    /** Steps from Health Connect (T086, device-local like the weight import). */
+    val healthConnectSteps: Boolean = false,
 ) {
     companion object {
         /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
@@ -91,6 +93,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             claudeHourlyLimit = p[CLAUDE_LIMIT] ?: DeliveryConfig.DEFAULT_LIMIT,
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
             healthConnectWeight = p[HC_WEIGHT] ?: false,
+            healthConnectSteps = p[HC_STEPS] ?: false,
         )
     }
 
@@ -154,6 +157,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setHealthConnectWeight(on: Boolean) = dataStore.edit { it[HC_WEIGHT] = on }
 
+    suspend fun setHealthConnectSteps(on: Boolean) = dataStore.edit { it[HC_STEPS] = on }
+
     suspend fun setNotificationsAsked() = dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
 
     suspend fun setClaudeHourlyLimit(limit: Int) = dataStore.edit {
@@ -200,5 +205,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val CLAUDE_LIMIT = intPreferencesKey("claude_hourly_limit")
         private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
         private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")
+        private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
     }
 }
