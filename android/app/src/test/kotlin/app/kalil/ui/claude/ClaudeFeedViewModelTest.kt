@@ -94,7 +94,7 @@ class ClaudeFeedViewModelTest {
             ClaudeFeedViewModel(t.db, settings, actions, t.dayClock, SyncScheduler(context, t.db, t.dayClock), notifier)
         backgroundScope.launch { vm.state.collect {} }
 
-        var s = vm.state.first { it.pinned.isNotEmpty() }
+        var s = await(vm.state) { it.pinned.isNotEmpty() }
         assertThat(s.pinned.single().proposal!!.rows.single().new).isEqualTo("760")
         val correctionId = s.pinned.single().id
         assertThat(s.days.map { it.day.toString() }).containsExactly("2026-11-07", "2026-11-06").inOrder()
@@ -105,7 +105,7 @@ class ClaudeFeedViewModelTest {
         assertThat(s.nextRun).isEqualTo("14:00")
 
         vm.setFilter(FeedFilter.SUMMARIES)
-        s = vm.state.first { it.filter == FeedFilter.SUMMARIES }
+        s = await(vm.state) { it.filter == FeedFilter.SUMMARIES }
         assertThat(s.pinned).isEmpty()
         assertThat(s.days.flatMap { it.items }.map { it.type }).containsExactly(MessageType.SUMMARY)
         assertThat(s.days.single().items.single().card).isInstanceOf(ClaudeCardBody.Table::class.java)
@@ -113,7 +113,7 @@ class ClaudeFeedViewModelTest {
         vm.setFilter(FeedFilter.ALL)
         vm.reply(nudge.id, "Done")
         vm.feedback(nudge.id, Feedback.UP)
-        val stored = t.db.claudeMessageDao().observeAll().first { all ->
+        val stored = await(t.db.claudeMessageDao().observeAll()) { all ->
             all.any { it.id == nudge.id && it.replyText != null && it.feedback != null }
         }.single { it.id == nudge.id }
         assertThat(stored.replyText).isEqualTo("Done")
@@ -121,7 +121,17 @@ class ClaudeFeedViewModelTest {
         assertThat(stored.feedback).isEqualTo(app.kalil.core.model.MessageFeedback.UP)
 
         vm.dismiss(correctionId)
-        s = vm.state.first { it.pinned.isEmpty() && it.filter == FeedFilter.ALL }
+        s = await(vm.state) { it.pinned.isEmpty() && it.filter == FeedFilter.ALL }
         assertThat(s.days.first().items.map { it.type }).contains(MessageType.CORRECTION) // still in history, unpinned
+    }
+
+    /** Room emits on its own threads: wait in real time, never on runTest's virtual clock (CI flake). */
+    private suspend fun <T> await(flow: kotlinx.coroutines.flow.Flow<T>, predicate: (T) -> Boolean): T =
+        kotlinx.coroutines.withContext(Dispatchers.Default) {
+            kotlinx.coroutines.withTimeout(WAIT_MILLIS) { flow.first(predicate) }
+        }
+
+    private companion object {
+        const val WAIT_MILLIS = 20_000L
     }
 }
