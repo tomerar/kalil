@@ -1,6 +1,5 @@
 package app.kalil.ui.today
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
@@ -23,6 +20,7 @@ import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Star
@@ -94,6 +92,22 @@ fun TodayRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
+    // US-D3 #3: the layout is decided when the data first arrives and then only on resume — never while
+    // the owner is looking (a fast ending, a window opening don't move anything until the next visit).
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    var frozen by remember { mutableStateOf<app.kalil.core.layout.TodayLayout?>(null) }
+    val latest by androidx.compose.runtime.rememberUpdatedState(state to movement)
+    val loaded = state.day.isNotEmpty()
+
+    fun freeze() {
+        val now = java.time.LocalTime.now()
+        frozen = todayLayoutOf(latest.first, latest.second, now.hour * MINUTES_PER_HOUR + now.minute, fontScale)
+    }
+    LaunchedEffect(loaded, fontScale) { if (loaded) freeze() }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        if (latest.first.day.isNotEmpty()) freeze()
+        onPauseOrDispose {}
+    }
     var workoutDialog by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     var weightDialog by remember { mutableStateOf(false) }
@@ -142,6 +156,7 @@ fun TodayRoute(
     TodayScreen(
         state = state.copy(moveRing = movement.ring),
         movement = movement,
+        layout = frozen,
         onMicroDone = movementViewModel::microDone,
         onKeysPrompt = viewModel::keysPromptSeen,
         onCoachNext = { viewModel.coachNext() },
@@ -234,11 +249,18 @@ fun TodayScreen(
     onOpenWater: () -> Unit = {},
     onDayComplete: (Boolean) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    /** Frozen at resume by [TodayRoute] (US-D3 #3); computed now when absent (previews, tests). */
+    layout: app.kalil.core.layout.TodayLayout? = null,
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val plan =
+        // FALLBACK_MINUTE: only before the first freeze (empty state) and in previews/tests — deterministic.
+        layout ?: todayLayoutOf(state, movement, FALLBACK_MINUTE, fontScale)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             LazyColumn(
+                // Bottom padding = FAB (64) + its margin (16) + 16 dp: the last text never sits under it (US-D3 #5).
                 contentPadding = PaddingValues(bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -268,13 +290,24 @@ fun TodayScreen(
                 if (state.coachMark == 0 || state.coachMark == 2) {
                     item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
-                item { Hero(state) }
-                if (state.fasting != app.kalil.core.habits.FastState.Off) {
-                    item { FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(horizontal = 16.dp)) }
-                }
+                item(key = "hero") { HeroSlot(plan.hero, state) }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
-                item { NextAction(state.nextAction, onCapture) }
-                item { Tiles(state, movement, onAddWater, onOpenWater, onCapture, onMicroDone, onOpenSettings) }
+                item(key = "next") { NextAction(state.nextAction, onCapture) }
+                item(key = "anchors") {
+                    Anchors(
+                        plan.columns,
+                        state,
+                        movement,
+                        onAddWater,
+                        onOpenWater,
+                        onCapture,
+                        onMicroDone,
+                        onOpenSettings,
+                    )
+                }
+                plan.spotlight?.let { spot ->
+                    item(key = "spotlight") { Spotlight(spot, movement, onCapture, onMicroDone) }
+                }
                 items(state.meals, key = { it.slot.name }) { section -> Meal(section, onCapture, onOpenEntry) }
                 item { DayFooter(state.dayComplete, onDayComplete) }
             }
@@ -386,7 +419,8 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
             action.slot
         is NextAction.LogMissed -> stringResource(R.string.next_log_missed, stringResource(slotName(action.slot))) to
             action.slot
-        NextAction.None -> return
+        // The card is an anchor (US-D3 #2): with nothing to do it stays, calmly.
+        NextAction.None -> stringResource(R.string.next_none) to null
     }
     NextActionCard(
         text = text,
@@ -397,7 +431,39 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
 }
 
 @Composable
-private fun Tiles(
+private fun HeroSlot(hero: app.kalil.core.layout.Hero, state: TodayUiState) {
+    // One hero height for every variant: the anchors below never move between states (US-D3 #2, F15 G2).
+    Box(Modifier.fillMaxWidth().heightIn(min = HERO_MIN_HEIGHT), contentAlignment = Alignment.Center) {
+        HeroContent(hero, state)
+    }
+}
+
+@Composable
+private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState) {
+    when (hero) {
+        app.kalil.core.layout.Hero.RING -> Hero(state)
+        // The fasting hero: the fast is the main thing now, the ring waits below the window.
+        app.kalil.core.layout.Hero.FASTING -> FastingCard(
+            state.fasting,
+            state.fastLiftedToday,
+            Modifier.padding(horizontal = 16.dp),
+        )
+        app.kalil.core.layout.Hero.CALM -> app.kalil.ui.components.SpotlightTile(
+            icon = Icons.Rounded.SelfImprovement,
+            title = stringResource(R.string.calm_title),
+            body = stringResource(R.string.calm_body),
+            accent = MaterialTheme.colorScheme.onSecondaryContainer, // neutral, never a data color (FR-D09)
+            actionLabel = null,
+            onAction = {},
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
+}
+
+/** Fixed anchors (US-D3 #2): water at the start, weight + steps stacked at the end; then workouts/micro. */
+@Composable
+private fun Anchors(
+    columns: Int,
     state: TodayUiState,
     movement: app.kalil.ui.movement.MovementUi,
     onAddWater: (Int) -> Unit,
@@ -408,63 +474,130 @@ private fun Tiles(
 ) {
     val ml = stringResource(R.string.unit_ml)
     val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        MetricTile(
-            Icons.Rounded.WaterDrop,
-            stringResource(R.string.ring_water),
-            "${formatNumber(state.waterMl)} $ml",
-            KalilTheme.data.water,
-            goal = "${formatNumber(state.waterGoalMl)} $ml",
-            actionLabel = ltr(stringResource(R.string.water_add_250)),
-            onAction = {
-                haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_TICK) // every tap counts and ticks
-                onAddWater(WATER_STEP_ML)
+    val sum = movement.summary
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        app.kalil.ui.components.BentoGrid(
+            columns,
+            start = { m ->
+                app.kalil.ui.components.WaterAnchorTile(
+                    icon = Icons.Rounded.WaterDrop,
+                    label = stringResource(R.string.ring_water),
+                    value = "${formatNumber(state.waterMl)} $ml",
+                    goal = "${formatNumber(state.waterGoalMl)} $ml",
+                    progress = if (state.waterGoalMl > 0) state.waterMl.toFloat() / state.waterGoalMl else 0f,
+                    color = KalilTheme.data.water,
+                    actionLabel = ltr(stringResource(R.string.water_add_250)),
+                    onAction = {
+                        haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_TICK) // every tap counts and ticks
+                        onAddWater(WATER_STEP_ML)
+                    },
+                    onClick = onOpenWater,
+                    modifier = m,
+                )
             },
-            onClick = onOpenWater,
+            end = { m ->
+                Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MetricTile(
+                        Icons.Rounded.MonitorWeight,
+                        stringResource(R.string.capture_weight),
+                        state.weightKg?.let { "${formatKg(it)} ${stringResource(R.string.unit_kg)}" } ?: "—",
+                        KalilTheme.data.weightTrend,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onCapture(CaptureMethod.WEIGHT, null) },
+                    )
+                    MetricTile(
+                        Icons.AutoMirrored.Rounded.DirectionsRun,
+                        stringResource(R.string.tile_steps),
+                        sum?.steps?.takeIf { movement.stepsOn }?.let { formatNumber(it) } ?: "—",
+                        KalilTheme.data.movement,
+                        modifier = Modifier.fillMaxWidth(),
+                        goal = if (movement.stepsOn) formatNumber(movement.stepGoal) else null,
+                        actionLabel = if (movement.stepsOn) null else stringResource(R.string.tile_steps_enable),
+                        onAction = if (movement.stepsOn) null else onOpenSettings,
+                    )
+                }
+            },
         )
-        MetricTile(
-            Icons.Rounded.MonitorWeight,
-            stringResource(R.string.capture_weight),
-            state.weightKg?.let { "${formatKg(it)} ${stringResource(R.string.unit_kg)}" } ?: "—",
-            KalilTheme.data.weightTrend,
-            onClick = { onCapture(CaptureMethod.WEIGHT, null) },
+        // FR-055: planned-workout adherence this week + micro-workouts today.
+        app.kalil.ui.components.BentoGrid(
+            columns,
+            start = { m ->
+                MetricTile(
+                    Icons.Rounded.FitnessCenter,
+                    stringResource(R.string.tile_workouts),
+                    sum?.let { formatNumber(it.week.done) } ?: "—",
+                    KalilTheme.data.movement,
+                    modifier = m,
+                    goal = sum?.let { formatNumber(it.week.planned) },
+                    actionLabel = stringResource(R.string.tile_log),
+                    onAction = { onCapture(CaptureMethod.WORKOUT, null) },
+                    onClick = { onCapture(CaptureMethod.WORKOUT, null) },
+                )
+            },
+            end = { m ->
+                if (movement.microTarget > 0) {
+                    MetricTile(
+                        Icons.Rounded.SelfImprovement,
+                        stringResource(R.string.tile_micro),
+                        formatNumber(sum?.microDone ?: 0),
+                        KalilTheme.data.movement,
+                        modifier = m,
+                        goal = formatNumber(movement.microTarget),
+                        actionLabel = ltr("+1"),
+                        onAction = onMicroDone,
+                    )
+                } else {
+                    Spacer(m)
+                }
+            },
         )
-        val sum = movement.summary
-        // FR-055: planned-workout adherence this week + micro-workouts today; steps when Health Connect is on.
-        MetricTile(
-            Icons.Rounded.FitnessCenter,
-            stringResource(R.string.tile_workouts),
-            sum?.let { formatNumber(it.week.done) } ?: "—",
-            KalilTheme.data.movement,
-            goal = sum?.let { formatNumber(it.week.planned) },
-            actionLabel = stringResource(R.string.tile_log),
-            onAction = { onCapture(CaptureMethod.WORKOUT, null) },
-            onClick = { onCapture(CaptureMethod.WORKOUT, null) },
+    }
+}
+
+/** The one spotlight (US-D3 #1): only this slot changes between states. */
+@Composable
+private fun Spotlight(
+    spot: app.kalil.core.layout.Spotlight,
+    movement: app.kalil.ui.movement.MovementUi,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    onMicroDone: () -> Unit,
+) {
+    val m = Modifier.padding(horizontal = 16.dp)
+    when (spot) {
+        is app.kalil.core.layout.Spotlight.MealWindow -> app.kalil.ui.components.SpotlightTile(
+            Icons.Rounded.PhotoCamera,
+            stringResource(R.string.spot_meal_title, stringResource(slotName(spot.slot))),
+            stringResource(R.string.spot_meal_body),
+            KalilTheme.data.calories,
+            stringResource(R.string.action_snap),
+            { onCapture(CaptureMethod.CAMERA, spot.slot) },
+            m,
         )
-        if (movement.microTarget > 0) {
-            MetricTile(
-                Icons.Rounded.SelfImprovement,
-                stringResource(R.string.tile_micro),
-                formatNumber(sum?.microDone ?: 0),
-                KalilTheme.data.movement,
-                goal = formatNumber(movement.microTarget),
-                actionLabel = ltr("+1"),
-                onAction = onMicroDone,
+        app.kalil.core.layout.Spotlight.WORKOUT -> {
+            val type = movement.summary?.plannedToday?.type
+            app.kalil.ui.components.SpotlightTile(
+                Icons.Rounded.FitnessCenter,
+                stringResource(
+                    R.string.spot_workout_title,
+                    type?.let { stringResource(app.kalil.movement.workoutTypeName(it)) } ?: "",
+                ),
+                stringResource(R.string.spot_workout_body),
+                KalilTheme.data.movementStrong,
+                stringResource(R.string.tile_log),
+                { onCapture(CaptureMethod.WORKOUT, null) },
+                m,
             )
         }
-        MetricTile(
-            Icons.AutoMirrored.Rounded.DirectionsRun,
-            stringResource(R.string.tile_steps),
-            sum?.steps?.takeIf { movement.stepsOn }?.let { formatNumber(it) } ?: "—",
-            KalilTheme.data.movement,
-            goal = if (movement.stepsOn) formatNumber(movement.stepGoal) else null,
-            actionLabel = if (movement.stepsOn) null else stringResource(R.string.tile_steps_enable),
-            onAction = if (movement.stepsOn) null else onOpenSettings,
+        app.kalil.core.layout.Spotlight.MICRO_WORKOUT -> app.kalil.ui.components.SpotlightTile(
+            Icons.Rounded.SelfImprovement,
+            stringResource(R.string.spot_micro_title),
+            stringResource(R.string.spot_micro_body),
+            KalilTheme.data.movementStrong,
+            ltr("+1"),
+            onMicroDone,
+            m,
         )
-        Spacer(Modifier.width(8.dp))
+        app.kalil.core.layout.Spotlight.CLAUDE_NOTE -> Unit // Claude notes live in the feed until Phase 16
     }
 }
 
@@ -564,6 +697,8 @@ private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
 
 private const val WATER_STEP_ML = 250
 private const val MINUTES_PER_HOUR = 60
+private val HERO_MIN_HEIGHT = 300.dp
+private const val FALLBACK_MINUTE = 13 * MINUTES_PER_HOUR
 
 @KalilPreviews
 @Composable

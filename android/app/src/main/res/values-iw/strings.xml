@@ -696,4 +696,13 @@
     <string name="theme_sunset">שקיעה</string>
     <string name="theme_mono">מונו</string>
     <string name="cd_saved">נשמר</string>
+    <string name="spot_meal_title">זמן %1$s</string>
+    <string name="spot_meal_body">החלון פתוח — מספיקה תמונה.</string>
+    <string name="spot_workout_title">האימון של היום: %1$s</string>
+    <string name="spot_workout_body">גם 15 דקות נחשבות.</string>
+    <string name="spot_micro_title">מיקרו-אימון קצר?</string>
+    <string name="spot_micro_body">סט אחד עכשיו, ואז חוזרים ליום.</string>
+    <string name="calm_title">היום לוקחים בקלות</string>
+    <string name="calm_body">היעדים והרצפים בהשהיה. רשום מה שבא לך — מים עדיין נחשבים.</string>
+    <string name="next_none">אתה בכיוון — צלם כל מה שאתה אוכל עם כפתור המצלמה.</string>
 </resources>

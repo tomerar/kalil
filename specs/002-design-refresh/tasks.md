@@ -68,9 +68,9 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   workout evening, all done, life modes, font scale) — `android/core/src/test/kotlin/app/kalil/core/layout/`
 - [x] T213 [P] Implement `TodayLayoutPolicy` (hero variant, single spotlight, fixed anchors,
   columns) — `android/core/src/main/kotlin/app/kalil/core/layout/`
-- [ ] T214 `BentoGrid`, `WaterAnchorTile`, `SpotlightTile`, `FastingHero` [Main, TodayFasting,
+- [x] T214 `BentoGrid`, `WaterAnchorTile`, `SpotlightTile`, `FastingHero` [Main, TodayFasting,
   TodayHe] — `ui/components/`
-- [ ] T215 Rebuild Today with header avatar → Settings & Life mode, re-layout on resume only,
+- [x] T215 Rebuild Today with header avatar → Settings & Life mode, re-layout on resume only,
   bottom padding rule, depth-2 sheets per tile — `ui/today/`
 - [ ] T216 `KalilFabMenu` (camera icon; long-press + a11y custom action "More ways to log") —
   `ui/components/KalilFabMenu.kt`

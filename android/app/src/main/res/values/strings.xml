@@ -699,4 +699,13 @@
     <string name="theme_sunset">Sunset</string>
     <string name="theme_mono">Mono</string>
     <string name="cd_saved">Saved</string>
+    <string name="spot_meal_title">%1$s time</string>
+    <string name="spot_meal_body">The window is open — a photo is enough.</string>
+    <string name="spot_workout_title">Today\'s workout: %1$s</string>
+    <string name="spot_workout_body">Even 15 minutes counts.</string>
+    <string name="spot_micro_title">A quick micro-workout?</string>
+    <string name="spot_micro_body">One set now, then back to your day.</string>
+    <string name="calm_title">Taking it easy today</string>
+    <string name="calm_body">Targets and streaks are paused. Log what you like — water still counts.</string>
+    <string name="next_none">You\'re on track — snap anything you eat with the camera button.</string>
 </resources>
