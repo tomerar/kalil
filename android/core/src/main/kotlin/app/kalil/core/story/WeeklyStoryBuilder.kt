@@ -42,7 +42,8 @@ data class StoryInput(
 
 @Serializable
 data class WeeklyStory(
-    @Serializable(with = LocalDateText::class) val weekStart: LocalDate,
+    /** The week's Monday, ISO yyyy-MM-dd (plain text keeps the stored JSON simple and stable). */
+    val weekStart: String,
     val rough: Boolean,
     val cards: List<StoryCard>,
     /** Most of the week in a life mode: a rest story — no targets, never "rough" (pause, never shame). */
@@ -84,7 +85,7 @@ object WeeklyStoryBuilder {
             else -> Focus.KEEP_GOING
         }
         return WeeklyStory(
-            weekStart = i.weekEnd.minusDays(DAYS_IN_WEEK - 1),
+            weekStart = i.weekEnd.minusDays(DAYS_IN_WEEK - 1).toString(),
             rough = rough,
             rest = rest,
             cards = listOf(
@@ -96,18 +97,4 @@ object WeeklyStoryBuilder {
             ),
         )
     }
-}
-
-/** ISO date text (yyyy-MM-dd) for kotlinx.serialization. */
-object LocalDateText : kotlinx.serialization.KSerializer<LocalDate> {
-    override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor(
-        "LocalDate",
-        kotlinx.serialization.descriptors.PrimitiveKind.STRING,
-    )
-
-    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: LocalDate) =
-        encoder.encodeString(value.toString())
-
-    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): LocalDate =
-        LocalDate.parse(decoder.decodeString())
 }

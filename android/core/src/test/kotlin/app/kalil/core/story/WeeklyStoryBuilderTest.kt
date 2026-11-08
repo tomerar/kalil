@@ -35,7 +35,7 @@ class WeeklyStoryBuilderTest {
     @Test
     fun `F18_G1 five cards in a fixed order - best habit, calories, movement, weight, one focus`() {
         val story = build(good)
-        assertThat(story.weekStart).isEqualTo(LocalDate.of(2026, 11, 2))
+        assertThat(story.weekStart).isEqualTo("2026-11-02")
         assertThat(story.rough).isFalse()
         assertThat(story.cards).containsExactly(
             StoryCard.BestHabit(Habit.LOGGING, days = 6),
