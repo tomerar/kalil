@@ -247,7 +247,7 @@ Prerequisite: install the newest `dev-*` APK over any earlier Kalil (never unins
    labels never overlap the line.
 
 ## v1.0.0 — Kalil 1.0 (owner, OnePlus 10T, ~25 min)
-Install the 1.0 alpha **over** the current one (never uninstall). Expected results after each arrow.
+Install the 1.0 **beta** over the current one from README › Download (never uninstall). Expected results after each arrow.
 1. Open Kalil → Today shows yesterday's data; nothing lost (counts as before the update). *(DB 1 → 2 migration)*
 2. Settings › Backup → Back up now → success; the file includes `lifeModes` (no error).
 3. Settings › Appearance → try Forest, Ocean, Sunset, Mono, then back to Kalil → each applies with the

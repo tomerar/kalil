@@ -12,7 +12,7 @@
   - **Quality:** 176/176 QA cases in six shapes (`ops/qa/coverage.md`), report `ops/qa/report-v1.0.0.md`,
     0 open S1/S2, risks R01–R25 reviewed. Every phase had an independent review; all HIGH/MEDIUM fixed.
   - **Your data:** 1.0 is the first database upgrade (1 → 2). It only adds two tables — tested with real-shaped
-    rows. Install the 1.0 alpha **over** the current one, never uninstall.
+    rows. Install the 1.0 beta (README › Download) **over** the current one, never uninstall.
   - **Owner actions:** (1) the 1.0 device script `ops/manual-tests.md` › v1.0.0 (~25 min);
     (2) the v0.9.0 performance script once (phone over USB); (3) when happy, tag v1.0.0 (I never tag);
     (4) the Claude review task picks up the new prompt (life-mode tone, Monday story note) automatically.

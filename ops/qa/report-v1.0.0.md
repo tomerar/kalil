@@ -43,5 +43,5 @@ Details in `ops/questions.md`.
 - The Weekly Story narrative from Claude appears only after Claude's Monday run (07:00) — the cards come first.
 
 ## Recommendation
-**Ship v1.0.0** to owner testing; device script in `ops/manual-tests.md` › v1.0.0 (~25 min, install over the
-current alpha — never uninstall).
+**Ship v1.0.0** to owner testing; device script in `ops/manual-tests.md` › v1.0.0 (~25 min, install the beta over the
+current app — never uninstall).
