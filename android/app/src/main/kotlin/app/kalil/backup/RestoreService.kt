@@ -93,8 +93,19 @@ class RestoreService
                 settings.setAdoptedFolder(fromFolderUri)
                 restorePhotos(fromFolderUri)
             }
-            if (db.profileDao().get() != null) settings.setOnboardingDone(true)
-            // Secrets are never in backups (research D8): the owner re-enters keys in Settings.
+            val profile = db.profileDao().get()
+            if (profile != null) {
+                settings.setOnboardingDone(true)
+                // F02 R1: the restored language applies at once.
+                val lang = if (profile.language == app.kalil.core.model.Language.HE) {
+                    app.kalil.i18n.AppLanguage.HEBREW
+                } else {
+                    app.kalil.i18n.AppLanguage.ENGLISH
+                }
+                withContext(Dispatchers.Main) { app.kalil.i18n.AppLanguage.apply(lang) }
+            }
+            // Secrets are never in backups (research D8): Today asks the owner to add the keys again.
+            settings.setKeysPrompt(true)
             return report
         }
 

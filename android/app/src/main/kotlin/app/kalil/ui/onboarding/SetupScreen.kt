@@ -57,7 +57,13 @@ import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 @Composable
-fun SetupRoute(onDone: () -> Unit, viewModel: SetupViewModel = hiltViewModel()) {
+fun SetupRoute(
+    onDone: () -> Unit,
+    // Activity-scoped: going back to the folder/welcome step and forward again keeps the values (F01 R1).
+    viewModel: SetupViewModel = hiltViewModel(
+        viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.lifecycle.ViewModelStoreOwner,
+    ),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val done by viewModel.done.collectAsStateWithLifecycle()
     LaunchedEffect(done) { if (done) onDone() }
@@ -65,6 +71,8 @@ fun SetupRoute(onDone: () -> Unit, viewModel: SetupViewModel = hiltViewModel()) 
         AppLanguage.HEBREW -> Language.HE
         AppLanguage.ENGLISH -> Language.EN
     }
+    // F01 R1: system Back on the goal step goes back to the profile step (values kept).
+    androidx.activity.compose.BackHandler(enabled = state.step == 1) { viewModel.onEvent(SetupEvent.Back) }
     SetupScreen(state) { event ->
         viewModel.onEvent(if (event is SetupEvent.Finish) SetupEvent.Finish(language) else event)
     }

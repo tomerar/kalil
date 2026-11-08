@@ -142,6 +142,7 @@ fun TodayRoute(
         state = state.copy(moveRing = movement.ring),
         movement = movement,
         onMicroDone = movementViewModel::microDone,
+        onKeysPrompt = viewModel::keysPromptSeen,
         onOpenSettings = onOpenSettings,
         onCapture = { method, slot ->
             when (method) {
@@ -221,6 +222,7 @@ fun TodayScreen(
     onOpenSettings: () -> Unit,
     movement: app.kalil.ui.movement.MovementUi = app.kalil.ui.movement.MovementUi(),
     onMicroDone: () -> Unit = {},
+    onKeysPrompt: () -> Unit = {},
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
@@ -237,6 +239,17 @@ fun TodayScreen(
             ) {
                 item { Header(state, onOpenSettings) }
                 if (state.backupBroken) item { BackupBanner(onFix = onOpenSettings) }
+                if (state.keysPrompt) {
+                    item {
+                        app.kalil.ui.components.NoticeBanner(
+                            stringResource(R.string.keys_prompt),
+                            stringResource(R.string.keys_prompt_action),
+                        ) {
+                            onKeysPrompt()
+                            onOpenSettings()
+                        }
+                    }
+                }
                 item { Hero(state) }
                 if (state.fasting != app.kalil.core.habits.FastState.Off) {
                     item { FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(horizontal = 16.dp)) }

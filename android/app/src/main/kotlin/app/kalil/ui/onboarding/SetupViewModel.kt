@@ -74,11 +74,27 @@ sealed interface SetupEvent {
     data class Finish(val language: Language) : SetupEvent
 }
 
+/** What survives process death (F01 I1): the owner's typed values and the step. */
+@kotlinx.serialization.Serializable
+private data class SetupDraft(
+    val step: Int,
+    val sex: Sex,
+    val birthYear: String,
+    val heightCm: String,
+    val weightKg: String,
+    val activity: ActivityLevel,
+    val goalWeightKg: String,
+    val paceKgPerWeek: Double,
+    val manualTargetOn: Boolean,
+    val manualTarget: String,
+)
+
 /** Onboarding steps 3–4 (ux-flows §9, T035): profile + goal → TargetCalculator (:core). */
 @HiltViewModel
 class SetupViewModel
     @Inject
     constructor(
+        private val handle: androidx.lifecycle.SavedStateHandle,
         private val db: KalilDatabase,
         private val profiles: ProfileRepository,
         private val weights: WeightRepository,
@@ -90,6 +106,47 @@ class SetupViewModel
 
         private val _done = MutableStateFlow(false)
         val done: StateFlow<Boolean> = _done.asStateFlow()
+
+        init {
+            handle.get<String>(DRAFT)?.let {
+                runCatching { draftJson.decodeFromString<SetupDraft>(it) }.getOrNull()
+            }?.let { d ->
+                _state.update {
+                    it.copy(
+                        step = d.step,
+                        sex = d.sex,
+                        birthYear = d.birthYear,
+                        heightCm = d.heightCm,
+                        weightKg = d.weightKg,
+                        activity = d.activity,
+                        goalWeightKg = d.goalWeightKg,
+                        paceKgPerWeek = d.paceKgPerWeek,
+                        manualTargetOn = d.manualTargetOn,
+                        manualTarget = d.manualTarget,
+                    )
+                }
+                recompute()
+            }
+            // Every change is mirrored into the saved state.
+            viewModelScope.launch {
+                _state.collect { s ->
+                    handle[DRAFT] = draftJson.encodeToString(
+                        SetupDraft(
+                            s.step,
+                            s.sex,
+                            s.birthYear,
+                            s.heightCm,
+                            s.weightKg,
+                            s.activity,
+                            s.goalWeightKg,
+                            s.paceKgPerWeek,
+                            s.manualTargetOn,
+                            s.manualTarget,
+                        ),
+                    )
+                }
+            }
+        }
 
         fun onEvent(e: SetupEvent) {
             when (e) {
@@ -183,6 +240,9 @@ class SetupViewModel
             val goal = s.goalWeightKg.toKg()
             val errs = buildMap {
                 check(GOAL, goal, TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
+                // F01 B2: a weight-loss goal must be below today's weight.
+                val current = s.weightKg.toKg()
+                if (goal != null && current != null && goal >= current) put(GOAL, FieldError.OUT_OF_RANGE)
                 if (s.manualTargetOn) check(MANUAL, s.manualTarget.toIntOrNull()?.toDouble(), MIN_MANUAL..MAX_MANUAL)
             }
             val height = s.heightCm.toKg()
@@ -234,6 +294,8 @@ class SetupViewModel
             const val WEIGHT = "weight"
             const val GOAL = "goal"
             const val MANUAL = "manual"
+            private const val DRAFT = "setup_draft"
+            private val draftJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
             private const val MIN_AGE = 16
             private const val MAX_AGE = 100
             private const val MIN_HEIGHT = 120.0

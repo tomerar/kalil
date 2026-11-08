@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.MainActivity
 import app.kalil.core.target.ActivityLevel
@@ -263,5 +264,66 @@ class F01OnboardingFlowTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
+    }
+
+    @Test
+    fun `F01_R1 back navigation through every step keeps the entered values`() {
+        startFreshAndPickFolder()
+        fillProfile()
+        tap("Continue")
+        waitFor("Your goal")
+        type("Goal weight", "80")
+        // In-app Back from the goal step → profile with values.
+        tap("Back")
+        waitFor("About you")
+        field("Birth year").assertTextContains("1988")
+        field("Weight today").assertTextContains("92")
+        // System back to the folder step and the Welcome screen, then forward again.
+        Espresso.pressBack()
+        waitFor("Choose a backup folder")
+        compose.onNodeWithText("Backup folder set").assertIsDisplayed()
+        Espresso.pressBack()
+        waitFor("Start fresh")
+        tap("Start fresh")
+        waitFor("Backup folder set")
+        tap("Continue")
+        waitFor("About you")
+        field("Birth year").assertTextContains("1988")
+        field("Height").assertTextContains("178")
+        field("Weight today").assertTextContains("92")
+        tap("Continue")
+        waitFor("Your goal")
+        field("Goal weight").assertTextContains("80")
+    }
+
+    @Test
+    fun `F01_I1 process death on the goal step - resumes on the goal step with the entered values`() {
+        startFreshAndPickFolder()
+        fillProfile()
+        tap("Continue")
+        waitFor("Your goal")
+        type("Goal weight", "80")
+        // Process death: saved state survives, every ViewModel does not.
+        compose.activityRule.scenario.onActivity { it.viewModelStore.clear() }
+        compose.activityRule.scenario.recreate()
+        waitFor("Your goal")
+        field("Goal weight").assertTextContains("80")
+        tap("Back")
+        waitFor("About you")
+        field("Birth year").assertTextContains("1988")
+        field("Weight today").assertTextContains("92")
+    }
+
+    @Test
+    fun `F01_B2 goal above the current weight for a loss goal - inline validation, nothing saved`() {
+        startFreshAndPickFolder()
+        fillProfile() // 92 kg today
+        tap("Continue")
+        waitFor("Your goal")
+        type("Goal weight", "95")
+        tap("Start using Kalil")
+        compose.waitForIdle()
+        field("Goal weight").assertTextContains("Please check this number")
+        compose.onNodeWithText("Reminders that actually arrive").assertDoesNotExist()
     }
 }

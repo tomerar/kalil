@@ -88,6 +88,8 @@ data class TodayUiState(
     val nextAction: NextAction = NextAction.None,
     val meals: List<MealSectionUi> = emptyList(),
     val backupBroken: Boolean = false,
+    /** F02 R1: restored — add the keys again (they never travel in backups). */
+    val keysPrompt: Boolean = false,
 )
 
 /** Today (ux-flows §2, T036). All numbers come from :core rules; this class only combines flows. */
@@ -103,13 +105,15 @@ class TodayViewModel
         private val water: WaterRepository,
         private val weights: WeightRepository,
         mealWindows: MealWindowDao,
-        settings: SettingsStore,
+        private val settings: SettingsStore,
         private val undoEvents: UndoEvents,
         private val dayStatus: app.kalil.data.repo.DayStatusRepository,
         targetHistory: app.kalil.data.dao.TargetHistoryDao,
         private val habits: app.kalil.habits.HabitsRepository,
         private val library: app.kalil.food.LibraryRepository,
     ) : ViewModel() {
+        fun keysPromptSeen() = viewModelScope.launch { settings.setKeysPrompt(false) }
+
         /** An off-schedule entry waiting for its one-tap check-in (FR-030). */
         private val _checkIn = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
         val checkIn: StateFlow<String?> = _checkIn
@@ -195,6 +199,7 @@ class TodayViewModel
                         clock.nowMillis(),
                     ),
                 fasting = fast,
+                keysPrompt = s.keysPrompt,
                 fastLiftedToday = app.kalil.core.habits.FloorSafety.liftToday(
                     base.energy.eatenKcal,
                     base.floorKcal,

@@ -18,7 +18,13 @@ enum class AppLanguage(val tag: String) {
 
         /** Applies the language app-wide; AppCompat recreates activities and persists the choice. */
         fun apply(language: AppLanguage) {
+            lastApplied = language
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(language.tag))
         }
+
+        /** The last language applied in this process (tests: Robolectric doesn't keep app locales). */
+        @Volatile
+        var lastApplied: AppLanguage? = null
+            private set
     }
 }

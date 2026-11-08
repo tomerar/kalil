@@ -2,6 +2,27 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-009 After a restore the language isn't applied and keys aren't asked for — S2 — status: verified
+Flow: F02 (shape: recovery)  ·  Build: 0.7.0
+Steps: Restore a backup whose profile is Hebrew.        Expected: Hebrew at once; asked to re-enter keys.
+Actual: stays English; only a passive "No Gemini key yet" in Settings.
+Fix: RestoreService applies the profile language and sets a "add your keys again" notice on Today
++ regression test F02RestoreFlowTest.F02_R1 ….
+
+### BUG-008 Onboarding accepts a weight-loss goal above today's weight — S3 — status: verified
+Flow: F01 (shape: bad)  ·  Steps: weight 92, goal 95 → Start.  Expected: inline "Please check this number".
+Actual: saved with no deficit. Fix: goal must be below today's weight + regression test F01_B2 ….
+
+### BUG-007 System Back during onboarding loses the profile values — S3 — status: verified
+Flow: F01 (shape: recovery)  ·  Steps: profile → system Back to the folder step / Welcome → forward.
+Expected: values kept.  Actual: empty; Back on the goal step skipped the profile step.
+Fix: Setup screen state scoped to the activity + BackHandler on the goal step + regression test F01_R1 ….
+
+### BUG-006 Onboarding entries lost on process death — S2 — status: verified
+Flow: F01 (shape: interruption)  ·  Steps: profile + goal → process killed → back.
+Expected: goal step with the values.  Actual: profile step, all fields empty.
+Fix: SetupViewModel mirrors the form into the SavedStateHandle + regression test F01_I1 ….
+
 ### BUG-005 Deleted rows are never purged after 30 days — S4 — status: open (deliberate)
 Flow: F04 (shape: mixed)  ·  Build: 0.7.0
 Steps: 1. Delete an entry. 2. Wait 30+ days.

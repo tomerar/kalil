@@ -61,6 +61,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.time.Instant
 
@@ -401,5 +402,32 @@ class F02RestoreFlowTest : FlowTest() {
         const val BIG = 10_000
         const val PER_DAY = 8
         const val MAX_RESTORE_SECONDS = 10.0
+    }
+
+    @Test
+    fun `F02_R1 after restore - reminders rescheduled, language applied, keys asked for again`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        BackupSeed.seed(oldPhone.db) // profile language HE, water reminder on
+        oldPhoneBacksUp(root)
+        val phone = Phone(backgroundScope, mapOf("content://k" to root))
+        val vm = phone.screen()
+        vm.onEvent(RestoreEvent.FolderPicked(Uri.parse("content://k")))
+        vm.await { it is RestorePhase.Found }
+        vm.onEvent(RestoreEvent.Restore(RestoreMode.REPLACE))
+        assertThat(vm.awaitExit()).isEqualTo(app.kalil.ui.onboarding.RestoreExit.DONE)
+        // DONE → onboarding's reminders step, whose Continue re-arms every reminder.
+        val reminders = app.kalil.notify.ReminderScheduler(
+            ctx,
+            t.db,
+            app.kalil.notify.ReminderRepository(t.db, t.dayClock),
+            t.dayClock,
+        )
+        app.kalil.ui.onboarding.RemindersStepViewModel(phone.settings, reminders).finish()
+        assertThat(FakeAlarms.armed(app.kalil.notify.ReminderReceiver::class.java)).isNotEmpty()
+        // The restored profile is Hebrew → the app switches to Hebrew.
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertThat(app.kalil.i18n.AppLanguage.lastApplied).isEqualTo(app.kalil.i18n.AppLanguage.HEBREW)
+        // Keys never travel in backups → Today asks to add them again.
+        assertThat(phone.settings.current().keysPrompt).isTrue()
     }
 }

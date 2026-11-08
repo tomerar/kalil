@@ -291,3 +291,9 @@ schedulers also catches cancellation (pre-existing, harmless there).
 - BUG-005 / data-model.md "tombstones purged after 30 days": Question → Assumed keep tombstones (no
   purge). A purged tombstone lets an older backup (merge) resurrect a deleted meal; storage cost is tiny.
   Architect: confirm or amend data-model.md.
+- QA F01 G1 lists "day setup" and "coach-marks" (ux-flows §9 steps 5 and 7); neither exists in the
+  app and no task in tasks.md covers them (meal times are set in Settings, defaults are seeded).
+  Question → Assumed out of scope for 001 (the test covers the existing path); propose for 002's
+  onboarding redesign. Architect/owner: confirm.
+- QA F02 M1 "safety copy listed": no screen lists the restore safety copies (they're files in
+  `restore-safety/`). Assumed acceptable for 001 (the copy exists and restores); listed for 002.

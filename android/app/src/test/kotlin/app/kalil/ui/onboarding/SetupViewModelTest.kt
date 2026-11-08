@@ -47,6 +47,7 @@ class SetupViewModelTest {
             )
         val vm =
             SetupViewModel(
+                androidx.lifecycle.SavedStateHandle(),
                 t.db,
                 ProfileRepository(t.db.profileDao(), t.dayClock),
                 WeightRepository(t.db.weightEntryDao(), t.dayClock),
