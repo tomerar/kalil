@@ -21,6 +21,8 @@ class KalilApplication :
 
     @Inject lateinit var backupScheduler: BackupScheduler
 
+    @Inject lateinit var backupService: app.kalil.backup.BackupService
+
     @Inject lateinit var syncScheduler: SyncScheduler
 
     @Inject lateinit var claudeNotifier: ClaudeNotifier
@@ -46,6 +48,7 @@ class KalilApplication :
     override fun onCreate() {
         super.onCreate()
         backupScheduler.start(appScope)
+        appScope.launch { runCatching { backupService.checkIntegrity() } } // R05
         syncScheduler.start(appScope)
         claudeNotifier.createChannels()
         reminderScheduler.createChannels()

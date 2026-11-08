@@ -20,7 +20,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Why a folder backup failed — shown to the owner as a translated message, never raw text. */
-enum class BackupErrorCode { FOLDER_UNAVAILABLE, NEWER_FORMAT_IN_FOLDER, VERIFY_FAILED }
+enum class BackupErrorCode { FOLDER_UNAVAILABLE, NEWER_FORMAT_IN_FOLDER, VERIFY_FAILED, INTEGRITY_PAUSED }
 
 sealed interface BackupOutcome {
     data class Written(val at: Long) : BackupOutcome
@@ -61,9 +61,27 @@ class BackupService
         /** Full backup JSON (also used by manual Export, T033). */
         suspend fun exportJson(): String = serializer().export()
 
-        suspend fun backUpToFolder(): BackupOutcome = lock.withLock {
+        /** Live rows of the tables that hold the owner's history (R05). */
+        suspend fun liveCounts(): Map<String, Int> = mapOf(
+            "food_entry" to db.foodEntryDao().all().count { it.deletedAt == null },
+            "weight_entry" to db.weightEntryDao().all().count { it.deletedAt == null },
+            "water_entry" to db.waterEntryDao().all().count { it.deletedAt == null },
+            "library_food" to db.libraryFoodDao().all().count { it.deletedAt == null },
+            "workout_log" to db.workoutLogDao().all().count { it.deletedAt == null },
+        )
+
+        /**
+         * [ownerConfirmed] = "Back up now" in Settings: the owner sees the warning and chooses. Automatic
+         * backups pause when the data suddenly shrank (R05) so a broken DB never replaces the good copy.
+         */
+        suspend fun backUpToFolder(ownerConfirmed: Boolean = false): BackupOutcome = lock.withLock {
             val current = settings.current()
             val uri = current.backupFolderUri ?: return@withLock BackupOutcome.NoFolder
+            val counts = liveCounts()
+            if (!ownerConfirmed && app.kalil.core.backup.DataIntegrity.suspicious(current.lastBackupCounts, counts)) {
+                settings.recordBackupError(BackupErrorCode.INTEGRITY_PAUSED.name)
+                return@withLock BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED)
+            }
             val code = try {
                 val serializer = serializer()
                 val json = serializer.export()
@@ -94,7 +112,18 @@ class BackupService
             if (current.adoptedFolderUri != uri) settings.setAdoptedFolder(uri)
             val now = clock.millis()
             settings.recordBackupSuccess(BackupLayer.FOLDER, now)
+            settings.setLastBackupCounts(counts)
             BackupOutcome.Written(now)
+        }
+
+        /** App start (R05): an integrity problem shows on Today at once, not at the next backup. */
+        suspend fun checkIntegrity() {
+            val s = settings.current()
+            if (s.backupFolderUri != null &&
+                app.kalil.core.backup.DataIntegrity.suspicious(s.lastBackupCounts, liveCounts())
+            ) {
+                settings.recordBackupError(BackupErrorCode.INTEGRITY_PAUSED.name)
+            }
         }
 
         /** Photos of the app (files/photos/yyyy/MM/<id>.jpg) with their folder-relative paths. */

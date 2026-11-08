@@ -32,6 +32,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E2** [A] Backup with 10,000 entries restores < 10 s, no ANR.
 - **I1** [A] Process killed mid-restore → transaction rolled back, DB unchanged, retry works.
 - **R1** [A] After restore: reminders rescheduled, secrets prompt shown, language applied.
+- **I2** [A] Database suddenly lost its history (bad migration) → automatic backups pause, Today banner, good backup untouched; owner's "Back up now" confirms. *(added Phase 12, R05)*
 
 ## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
 - **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.

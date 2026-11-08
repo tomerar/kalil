@@ -110,4 +110,25 @@ class BackupServiceTest {
         assertThat(parsed.data.settings!!.geminiModel).isEqualTo("gemini-x")
         assertThat(parsed.data.settings!!.theme).isEqualTo("DARK")
     }
+
+    @Test
+    fun `F02_I2 R05 a database that suddenly lost its history never overwrites the good backup`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://fake")
+        app.kalil.qa.Personas.seed(t.db, app.kalil.qa.Personas.Persona.STEADY_30)
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        val good = File(root, "kalil-latest.json").readText()
+
+        t.db.foodItemDao().clear() // e.g. a broken migration
+        t.db.foodEntryDao().clear()
+        svc.checkIntegrity()
+        assertThat(settings.current().lastBackupError).isEqualTo("INTEGRITY_PAUSED") // Today banner at once
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED))
+        assertThat(File(root, "kalil-latest.json").readText()).isEqualTo(good)
+
+        // The owner deleted on purpose and taps "Back up now": written, and the new size is the baseline.
+        assertThat(svc.backUpToFolder(ownerConfirmed = true)).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+    }
 }

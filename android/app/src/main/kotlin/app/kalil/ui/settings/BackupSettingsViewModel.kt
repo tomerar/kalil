@@ -78,7 +78,7 @@ class BackupSettingsViewModel
 
         fun backUpNow() = launchBusy {
             show(
-                when (backup.backUpToFolder()) {
+                when (backup.backUpToFolder(ownerConfirmed = true)) { // the owner chose: never paused
                     is BackupOutcome.Written -> BackupMessage.BACKED_UP
                     BackupOutcome.NoFolder -> BackupMessage.NO_FOLDER
                     is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED

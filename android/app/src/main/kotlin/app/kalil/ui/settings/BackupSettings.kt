@@ -177,6 +177,7 @@ private fun errorText(code: BackupErrorCode) = when (code) {
     BackupErrorCode.FOLDER_UNAVAILABLE -> R.string.backup_error_folder_unavailable
     BackupErrorCode.NEWER_FORMAT_IN_FOLDER -> R.string.backup_error_newer_format
     BackupErrorCode.VERIFY_FAILED -> R.string.backup_error_verify_failed
+    BackupErrorCode.INTEGRITY_PAUSED -> R.string.backup_error_integrity
 }
 
 @Composable

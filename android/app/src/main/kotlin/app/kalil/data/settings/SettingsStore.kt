@@ -60,6 +60,8 @@ data class AppSettings(
     val healthConnectWeight: Boolean = false,
     /** Steps from Health Connect (T086, device-local like the weight import). */
     val healthConnectSteps: Boolean = false,
+    /** Live row counts at the last good folder backup (R05 integrity check), "table=n,…". */
+    val lastBackupCounts: Map<String, Int> = emptyMap(),
     /** Base version whose "What's new" the owner has seen (T093); null before the first run. */
     val whatsNewSeen: String? = null,
 ) {
@@ -97,6 +99,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             healthConnectWeight = p[HC_WEIGHT] ?: false,
             healthConnectSteps = p[HC_STEPS] ?: false,
             whatsNewSeen = p[WHATS_NEW_SEEN],
+            lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
+                it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
+            }.toMap(),
         )
     }
 
@@ -164,6 +169,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setWhatsNewSeen(version: String) = dataStore.edit { it[WHATS_NEW_SEEN] = version }
 
+    suspend fun setLastBackupCounts(counts: Map<String, Int>) =
+        dataStore.edit { it[BACKUP_COUNTS] = counts.entries.joinToString(",") { (k, v) -> "$k=$v" } }
+
     suspend fun setNotificationsAsked() = dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
 
     suspend fun setClaudeHourlyLimit(limit: Int) = dataStore.edit {
@@ -212,5 +220,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")
         private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
         private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
+        private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
     }
 }

@@ -187,7 +187,13 @@ class TodayViewModel
             val fast = app.kalil.core.habits.FastingStateMachine.state(plan, d.minute)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
-                backupBroken = s.backupFolderUri == null || s.lastBackupError != null,
+                backupBroken = s.backupFolderUri == null ||
+                    s.lastBackupError != null ||
+                    // R06: silently stopped (no error, just old)
+                    app.kalil.core.backup.BackupAge.stale(
+                        s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER],
+                        clock.nowMillis(),
+                    ),
                 fasting = fast,
                 fastLiftedToday = app.kalil.core.habits.FloorSafety.liftToday(
                     base.energy.eatenKcal,
