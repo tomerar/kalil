@@ -21,7 +21,10 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **G3** [A] Day setup: wake-up/sleep set quiet hours (30 min before sleep → wake), meal times saved. *(added v0.7.2, A8)*
 - **B5** [A] Day setup: < 8 h awake or a meal time that ends before it starts → refused, nothing saved. *(added v0.7.2)*
 - **I3** [A] Day setup survives process death. *(added v0.7.2)*
-- **E3** [A] Three tips on the first Today only after a fresh setup (never after a restore); Next/Skip end them. *(added v0.7.2)*
+- **E3** [A] Three tips on the first Today after a fresh setup — and, since 003 U-O-21, after a restore too (F02 U2); Next/Skip end them. *(added v0.7.2; changed 003)*
+- **U2** [A] (003 T321) Every onboarding screen says "Step X of Y" for the way he took: 6 steps fresh, 3 restored, 4 with a profile already on the phone; never "4 of 3".
+- **U3** [A] (003 T321) Welcome shows folder restore and Start fresh; the GitHub restore is under "More ways".
+- **U4** [A] (003 T323 R-06) The chosen folder already holds a backup → "Restore this backup" is a button that scans it at once.
 
 ## F02 Restore after reinstall (US2 · FR-010–FR-014, FR-065)
 - **G1** [A+D] Uninstall → reinstall → Restore from folder → all entities identical (round-trip equality).
@@ -40,6 +43,11 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **R3** [A] Restore with a fasting plan → its alarms are armed at once, not at the next app start. *(added T112 charter 2)*
 - **E3** [A] Backups carry the Claude hourly limit and Health Connect steps switch; older backups leave the phone's values. *(added v0.7.2, A11)*
 - **M3** [A] Replace keeps a safety copy; Settings › Backups lists it with date/size, restores or deletes it (confirmed). *(added v0.7.2, A9)*
+- **M4** [A] A Replace restore's safety copy is also written into the backup folder (an uninstall can't take it, U-S-17).
+- **U1** [A+D] "Backup found" says which Kalil wrote it (beta / alpha) and its version, with record counts; Settings › My backup › More options has the step-by-step "move your data" (U-S-18). Device: move beta → alpha and back.
+- **U2** [A] (003 T321) After a restore (no Day setup on that path) the three first-Today tips still come.
+- **U3** [A] (003 T323 M3) An older backup (no appId) never claims which Kalil wrote it.
+- **R4** [A] (003 T323 R-05) The Claude repo name travels in backups (never the key); after the restore the banner names both keys.
 
 ## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
 - **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.
@@ -48,6 +56,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E1** [A] Day rollover at 04:00 → new daily file; pruning keeps exactly 14.
 - **I1** [A] App killed during write → tmp file ignored, previous latest intact.
 - **R1** [A] Atomicity: checksum verified before replacing `kalil-latest.json`.
+- **U1** [A] First-time: one card says "✓ your data is protected" with time and folder; two visible actions; the rest under "More options" (003 FR-E11).
+- **U2** [A] Backups paused after a big deletion → "keep backing up" or "restore", as buttons (copy-fixes #33).
 
 ## F04 Log food — favorites, text, manual, barcode (US1 · FR-001–FR-008)
 - **G1** [A] Favorite in ≤ 2 taps → Today updates, scroll to entry, ring animates.
@@ -61,6 +71,13 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E1** [A] 03:59 log counts to previous day; 04:00 to today.
 - **E2** [A] 30 entries in a day → Today still renders < 300 ms.
 - **I1** [A] Rotation/process death mid-entry → form state kept.
+- **G4** [A] (003 T318) Swipe a meal off Today → it disappears → Undo brings it back.
+- **M3** [A] (003 T318) Forgot yesterday's dinner → ‹ to yesterday → "Add a meal to this day" → saved on yesterday, not today.
+- **U1** [A] (003 T318) First run: no empty "Diary" tab; Today has ‹ › to see earlier days (≤ 7 back, never past today) and a past day asks for nothing.
+- **G5** [A] (003 T322) Live barcode scanner: a known code goes straight to the product; no code read → "no barcode" with Scan again; no Play services → the photo way.
+- **U2** [A] (003 T322) Narrow Hebrew screen: every meal chip is visible (they wrap), in the day's order.
+- **M4** [A] (003 T323 H2/R-01) On an earlier day, a meal's camera goes to that day; water/weight first return to today — nothing lands on a day he isn't looking at.
+- **B5** [A] (003 T323 R-03) Manual entry: the message and red mark name the wrong field (name, calories, grams, macros), en + he.
 
 ## F05 Photo → Gemini → review → confirm (US1 · FR-003–FR-006, FR-060–FR-061)
 - **G1** [A+D] Photo → items → oil "1 tbsp" → confirm → library updated.
@@ -75,6 +92,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E1** [A] Rate limiter: 5th call within a minute queued, 61st call of the day blocked.
 - **I1** [A] App killed while analyzing → on reopen entry is PENDING/PROPOSED, never lost.
 - **R1** [A] Retry after quota reset processes queue once (idempotent per photo id).
+- **U1** [A] (003 T322) The camera said "saved" but no photo exists → "The photo wasn't saved" with Try again (never a silent return).
+- **B7** [A] (003 T323 E-02) Google refuses the key (or the request) → a Today banner says so with Fix → photo recognition; never "waiting for a connection" forever.
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.
@@ -87,6 +106,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **R1** [D] Reliability check shows missed reminders after OEM kill; fix guidance works.
 - **E2** [A] Daily self-checks never notify inside quiet hours; nothing is marked sent, it comes the next day. *(added T112 charter 4)*
 - **M3** [A] Lunch snapped offline (AI pending) counts as logged → no "did you eat?" reminder. *(added T112 charter 1)*
+- **U1** [A] (003 T323 A-04) Notifications off (skipped or later revoked) → Today says reminders can't reach him with Fix → Reminders; the Settings list says "off".
 
 ## F07 Claude companion sync & messages (US8 · FR-064, FR-080–FR-086)
 - **G1** [A] Push day files/photos → FakeGitHub contains contract-valid files.
@@ -111,6 +131,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **M5** [A] Edit conflict: "Keep mine" saves the draft; check + save are one transaction. *(added v0.7.2, A10)*
 - **M6** [A] `basedOn.entryUpdatedAt` equals the meal → applied, even right after an edit. *(added v0.7.2, A3)*
 - **M7** [A] `basedOn.entryUpdatedAt` differs → stale, however old the change. *(added v0.7.2, A3)*
+- **U2** [A] (003 T323 E-04) The coach is reachable without Claude: "Ask the coach" in Today's menu and "Ideas from the coach" in the craving sheet.
 
 ## F08 Weight & adaptive target (US5 · FR-040–FR-045)
 - **G1** [A] 21-day fixture → expected TDEE/target within tolerance; reason text shown.
@@ -121,6 +142,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [A] Weekly worker missed (phone off Sunday) → runs on next start, once.
 - **R1** [A] Merge-restore a backup with the same week → still one weekly target; Today uses it. *(added v0.4.0 QA)*
 - **B3** [A] No weigh-ins in the window → "not enough weigh-ins" (never blamed on logging). *(added v0.4.0 QA)*
+- **G2** [A] (003 T320) Weigh-in notification reply "92,4 kg" → saved → the notification says "Saved: 92.4 kg" (en + he) and leaves by itself.
+- **B4** [A] (003 T320) Reply with words or 924 → not saved; the notification says why (just a number / the range) with the reply box again.
 
 ## F09 Meal windows, snacking, fasting (US4 · FR-030–FR-035)
 - **G1** [A] Off-schedule log → check-in reason saved; Insights after 7 days.
@@ -133,6 +156,14 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **M2** [A] Food saved inside the fast from outside Today (widget, tile, snack sheet) → fast recorded as broken early, never completed. *(added v0.5.0 QA)*
 - **R2** [A] Broken fast + app reopened during the same fast → no second fast for that night. *(added v0.5.0 QA)*
 - **B2** [A] Morning part of a fast, nothing eaten yet → still asked "Break the fast now?" (the floor lift applies only after the eating time). *(added v0.5.0 QA)*
+- **G3** [A] (003 T319) "Start fast now" on the card in the eating window → fasting at once (card + lock screen), no second fast at the usual close, completed at the next opening.
+- **M3** [A] (003 T319) "End fast" on the card → kind confirm → recorded as ended early; the card shows the eating window until its usual close.
+- **U1** [A] (003 T319) First time: the fasting card itself offers the one action that fits (Start / End) — no hunting in Settings.
+- **U2** [A] (003 T319) From 14:00, "Craving something?" sits in the Snack section and opens the snack flow (en + he).
+- **I2** [A] (003 T319) The 10-minute wait keeps running after leaving Kalil → a notification when it's over → Today asks "How do you feel now?" once.
+- **R3** [A] (003 T323 H1) End fast on an early-started fast after the window closed → it stays ended; no second fast that night.
+- **R4** [A] (003 T323 M2) Fast ended by breakfast, then Start fast → it really starts (never a dead button).
+- **M4** [A] (003 T323 M1) A meal added to yesterday never breaks tonight's fast.
 
 ## F10 Workouts, micro-workouts, steps (US6 · FR-050–FR-055)
 - **G1** [A] Plan 3/week → reminders → mark done → adherence/streak.
@@ -144,6 +175,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [A+D] Reboot / time change → movement alarms re-armed. *(added v0.6.0 QA)*
 - **R1** [A] Restore / plans deleted by the owner → defaults are not re-seeded over them. *(added v0.6.0 QA)*
 - **E2** [A] Workout "Later" into quiet hours → moved to their end, never dropped. *(added T112 charter 4)*
+- **U1** [A] (003 T323 #4 A-02) Steps permission declined → explained with "Open permissions"; re-checked on return; a "connect steps" link shows the steps part first.
 
 ## F11 Coach chat & weekly review (US7 · FR-060–FR-063)
 - **G1** [A] Question → answer consistent with remaining kcal; context ≤ 2k tokens.
@@ -159,6 +191,9 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **G1** [A] Switch en ↔ he → whole app re-renders, `profile.language` saved and exported.
 - **E1** [A] 200% font on every main screen → no clipped critical numbers.
 - **B1** [A] Secrets never appear in logs, backups, exports or data repo (grep test over outputs).
+- **U2** [A] (003 T320) Health Connect weight declined → a plain explanation and "Open permissions" (never a switch silently back off).
+- **U3** [A] (003 T320) Health Connect needs an update → "Update Health Connect", not a dead switch.
+- **U4** [A] (003 T323 A-02) Settings › My goal opens the profile and goal steps filled in; Save changes only what he changed, never adds a weigh-in for the same weight.
 
 ## F13 Updates & signing (D-04, P0-02)
 - **G1** [A+D] Install dev build over previous release and release over dev builds of the same version → succeeds, data intact.
@@ -181,6 +216,9 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U2** [A] Hebrew wizard says what to do on Google's page, step by step.
 - **U3** [A] Claude not connected → a setup card with a button; no "next review" time; no developer paths.
 - **U4** [A] Coach without a key → says so before typing, offers the fix, send stays off.
+- **U5** [A] Settings: six places + Advanced, each with its state in words (FR-E11).
+- **U6** [A] (003 T323 R-04) Connecting Claude: GitHub's key page opens pre-filled, Paste takes the copied key, Save checks at once; plain words ("Update now").
+- **U7** [A] (003 T323 A-01) Right after onboarding, in the same app session, a notification's Fix / Snap / weight still opens its place.
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").
@@ -191,6 +229,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [D] Process killed while in system settings → back in Kalil the card re-checks and shows the real state.
 - **R1** [D] Permission granted later from system settings → the card turns ✓ on return.
 - **U1** [A] First-time, Hebrew: each fix explained step by step, the fix is primary, skip says the cost.
+- **U2** [A] (003 T323 A-03) OnePlus: once all three cards are done ("Yes, done"), the big Continue shows at once.
 
 ## F22 Day setup (003 US-E2 · FR-E01–E04)
 - **G1** [A] The 08:30 case → breakfast moves to 09:00–10:30 by itself, with an undo note, no error.
@@ -201,8 +240,10 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [A] Process death mid-edit keeps wake-up, automatic moves and touched meals.
 - **R1** [A] Undo puts a moved meal back (and it then counts as his).
 - **U1** [A] First-time, Hebrew: only "Continue" with a broken meal → saved, fixed and told.
+- **U2** [A] Settings › Reminders shows each meal's time and quiet hours "from bedtime"; "change" opens My day = the same Day setup, with fasting below (FR-E04, U-S-11).
 
 ---
+- **U3** [A] (003 T323 E-01) Wake 08:30 → the 07:30 weigh-in and the 08:00 water start move to 09:00, and the confirmation says so; Settings › Reminders offers the same move as a button.
 
 ## Coverage rule
 A flow is **covered** when every listed case is implemented (test name contains the ID)

@@ -27,16 +27,21 @@ class AppShellTest {
 
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     @Test
-    fun freshInstall_offersRestoreBeforeAnythingElse() {
+    fun `F01_U3 fresh install offers restore before anything else, GitHub under More ways`() {
         // FR-012 / D-05: restore choices first, no bottom bar, GitHub restore offered (T051).
         // The start gate reads DataStore off the main thread; wait for the first screen.
         compose.waitUntilAtLeastOneExists(hasText("Restore from backup folder"), timeoutMillis = 10_000)
         compose.onNodeWithText("Restore from backup folder").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Restore from GitHub (kalil-data)").assertIsEnabled()
+        compose.onNodeWithText("Step 1 of 6").assertIsDisplayed() // 003 U-O-17
+        // 003 U-O-15: the GitHub way is under "More ways", not on screen one.
+        compose.onNodeWithText("Restore from GitHub (kalil-data)").assertDoesNotExist()
+        compose.onNodeWithText("More ways").performScrollTo().performClick()
+        compose.onNodeWithText("Restore from GitHub (kalil-data)").performScrollTo().assertIsEnabled()
         compose.onNode(hasText("Today") and isSelectable()).assertDoesNotExist()
         // Start fresh → backup folder step; Continue disabled until a folder is chosen.
         compose.onNodeWithText("Start fresh").performScrollTo().performClick()
         compose.onNodeWithText("Choose a backup folder").assertIsDisplayed()
+        compose.onNodeWithText("Step 2 of 6").assertIsDisplayed()
         compose.onNodeWithText("Continue").assertIsNotEnabled()
     }
 }
@@ -56,19 +61,24 @@ class MainShellTest {
     fun bottomBarShowsFourDestinations_andAvatarOpensSettings() {
         compose.setContent { app.kalil.ui.theme.KalilTheme { KalilApp(startInOnboarding = false) } }
         // Bottom-bar items are selectable tabs; the Today title is plain text.
-        listOf("Today", "Diary", "Progress").forEach {
+        listOf("Today", "Progress").forEach {
             compose.onNode(hasText(it) and isSelectable()).assertExists()
         }
+        // 003 FR-E13 (U-D-07): no empty "Diary" tab — past days live behind ‹ › on Today.
+        compose.onNode(hasText("Diary") and isSelectable()).assertDoesNotExist()
         // 003 FR-E10: the Claude tab appears only once Claude is connected.
         compose.onNode(hasText("Claude") and isSelectable()).assertDoesNotExist()
         // No backup folder yet → the Today banner offers a fix that opens Settings › Backups.
-        compose.waitUntilAtLeastOneExists(hasText("Backups aren't working right now"), timeoutMillis = 10_000)
-        compose.onNodeWithText("Fix").performClick()
-        compose.onNodeWithText("Settings").assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(
+            hasText("Backup paused — the data on your phone is safe."),
+            timeoutMillis = 10_000,
+        )
+        compose.onNodeWithText("Fix the backup").performClick()
+        compose.onNodeWithText("My backup").assertIsDisplayed() // straight to the backup place (003 FR-E06/E11)
         compose.onNodeWithText("No backup folder chosen").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Export everything").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("More options").performScrollTo().performClick() // the rest, one tap away (U-S-15)
+        compose.onNodeWithText("Save a backup file").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNode(hasText("Diary") and isSelectable()).performClick()
-        compose.onNodeWithText("Coming in a next version.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Previous day").assertIsDisplayed()
     }
 }

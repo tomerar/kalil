@@ -17,9 +17,9 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.1.0 in testing — Easy Mode, part 1.** Kalil 1.0 (photo logging, Claude companion, adaptive target, fasting,
-workouts, themes, life modes, Weekly Story) now works from day one without guessing: your day sets itself, every
-fix opens the exact place, and photo recognition is a 2-minute guided step. QA: 204 flow cases in seven shapes.
+🧪 **v1.2.0 in testing — Easy Mode, part 2.** Kalil 1.0's features now work from day one without guessing (1.1.0)
+and day to day without friction: Settings as a short list of places, a one-card backup status, swipe-to-delete
+and earlier days on Today, a craving timer that keeps going, fasting buttons, live barcode. QA: 234 flow cases.
 
 ## Where things are
 

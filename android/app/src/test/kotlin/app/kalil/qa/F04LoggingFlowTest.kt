@@ -136,6 +136,30 @@ class F04LoggingFlowTest : FlowTest() {
     }
 
     @Test
+    fun `F04_G5 live scanner - a known code goes straight to the product, an empty read says so`() = runTest {
+        // Saved once via the manual form (as in B1) → the live scanner's code finds it in the library.
+        val vm = barcode(OpenFoodFacts(OkHttpClient(), "http://127.0.0.1:9/"))
+        vm.edit {
+            copy(
+                phase = BarcodePhase.OFFLINE,
+                barcode = "7290000000001",
+                name = "Tahini",
+                kcal100 = "600",
+                grams = "20",
+            )
+        }
+        vm.log()
+        vm.awaitDone()
+
+        val live = barcode(OpenFoodFacts(OkHttpClient(), "http://127.0.0.1:9/"))
+        live.codeScanned("7290000000001")
+        val found = await { live.state.first { it.phase == BarcodePhase.FOUND } }
+        assertThat(found.name).isEqualTo("Tahini")
+        live.codeScanned(null)
+        await { live.state.first { it.phase == BarcodePhase.NO_BARCODE } }
+    }
+
+    @Test
     fun `F04_B3 negative and empty values are rejected inline, nothing is saved, fixed values save`() = runTest {
         val vm = manual()
         vm.onItem(0, ItemForm(name = "Toast", kcal = "", protein = "3")) // no calories

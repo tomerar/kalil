@@ -27,6 +27,9 @@ data class BackupSummary(
     val days: Int,
     val weighIns: Int,
     val usedFallback: Boolean,
+    /** Which Kalil wrote it, and its version (U-S-18: beta and alpha can share a folder). */
+    val appId: String = "",
+    val appVersion: String = "",
 )
 
 sealed interface RestorePhase {
@@ -67,7 +70,7 @@ sealed interface RestoreEvent {
 }
 
 /** Where onboarding continues after this screen. */
-enum class RestoreExit { DONE, CONTINUE_SETUP }
+enum class RestoreExit { DONE, CONTINUE_SETUP, NEEDS_FOLDER }
 
 @HiltViewModel
 class RestoreViewModel
@@ -133,6 +136,8 @@ class RestoreViewModel
                             result.days,
                             result.weighIns,
                             result.usedFallback,
+                            appId = result.backup.meta.appId,
+                            appVersion = result.backup.meta.appVersion,
                         ),
                     )
                 }
@@ -154,7 +159,15 @@ class RestoreViewModel
                 } else {
                     restore.restore(found.backup, mode, fromFolderUri = scannedUri)
                 }
-                _exit.value = if (settings.current().onboardingDone) RestoreExit.DONE else RestoreExit.CONTINUE_SETUP
+                val done = settings.current().onboardingDone
+                // U-O-21: a restored phone skips Day setup — the three first-Today tips still come.
+                if (done) settings.setCoachMark(0)
+                // Re-audit E-11: restored from GitHub with no backup folder yet → that step comes first.
+                _exit.value = when {
+                    !done -> RestoreExit.CONTINUE_SETUP
+                    settings.current().backupFolderUri == null -> RestoreExit.NEEDS_FOLDER
+                    else -> RestoreExit.DONE
+                }
             } catch (_: BackupException) {
                 _state.update { it.copy(phase = RestorePhase.Failed(FailReason.DAMAGED)) }
             } catch (

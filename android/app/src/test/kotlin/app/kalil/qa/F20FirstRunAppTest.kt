@@ -51,7 +51,14 @@ class F20FirstRunAppTest {
 
     @Before fun setUp() {
         hilt.inject()
-        runBlocking { BackupSeed.seed(db) }
+        runBlocking {
+            BackupSeed.seed(db)
+            // F20_G1 saves a key: it must not leak into the "no key yet" cases (the store outlives one test).
+            secrets.clear(SecretKey.GEMINI_API_KEY)
+            // These cases are about photo setup, on the real clock: the seed's fasting plan would ask
+            // "Break the fast now?" first at night (time-of-day flake) — no fast here.
+            db.fastingConfigDao().clear()
+        }
     }
 
     private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
@@ -97,5 +104,40 @@ class F20FirstRunAppTest {
         waitFor("Write what you ate")
         compose.onNodeWithText("Write what you ate").performTouchInput { click() }
         waitFor("Photo food recognition isn't on yet")
+        // Close what this test opened (a dialog over a sheet would otherwise linger into the next test).
+        compose.onNodeWithText("Log without a photo").performTouchInput { click() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `F20_U5 Settings - six places plus Advanced, each with its state in words`() {
+        compose.setContent { KalilTheme { app.kalil.ui.settings.SettingsScreen(onBack = {}) } }
+        waitFor("No folder chosen yet") // backup
+        listOf(
+            "My backup",
+            "Reminders",
+            "My day",
+            "Workouts",
+            "Photo food recognition",
+            "Look and language",
+            "Advanced",
+        )
+            .forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Not set up — 2 minutes").assertIsDisplayed() // photo key
+        compose.onNodeWithText("Wake 07:00", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `F22_U2 Settings - Reminders shows meal times and quiet hours, My day is the same Day setup`() {
+        compose.setContent {
+            KalilTheme {
+                app.kalil.ui.settings.SettingsScreen(onBack = {}, section = SettingsSection.REMINDERS)
+            }
+        }
+        waitFor("Lunch 12:30") // the seed's lunch window, not a rule to decode
+        compose.onNodeWithText("Quiet hours", substring = true).assertExists()
+        compose.onNodeWithText("Change wake-up and bedtime").performTouchInput { click() }
+        waitFor("Wake up 07:00")
+        compose.onNodeWithText("Off", substring = false).assertExists() // fasting choices under the meals
     }
 }

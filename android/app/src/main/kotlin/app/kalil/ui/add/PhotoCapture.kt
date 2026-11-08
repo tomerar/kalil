@@ -30,11 +30,15 @@ class PhotoCaptureViewModel
         private var busy = false
 
         /** A broken/unsupported image must never crash the app (review P4 #8). */
-        fun captured(file: File, slot: MealSlot?, onEntry: (String) -> Unit) = viewModelScope.launch {
-            runCatching { analysis.startPhoto(file, slot) }
-                .onSuccess(onEntry)
-                .onFailure { app.kalil.util.KLog.w("KalilPhoto", "Could not keep photo", it) }
-        }
+        fun captured(file: File, slot: MealSlot?, onEntry: (String) -> Unit, onFailed: () -> Unit = {}) =
+            viewModelScope.launch {
+                runCatching { analysis.startPhoto(file, slot) }
+                    .onSuccess(onEntry)
+                    .onFailure {
+                        app.kalil.util.KLog.w("KalilPhoto", "Could not keep photo", it)
+                        onFailed() // U-D-19: never a silent return
+                    }
+            }
 
         /** Ignores double taps on Analyze (one entry per description). */
         fun text(text: String, slot: MealSlot?, onEntry: (String) -> Unit) = viewModelScope.launch {
@@ -55,16 +59,20 @@ class PhotoCaptureLauncher(val launch: (MealSlot?) -> Unit)
 fun rememberPhotoCapture(
     onEntry: (String) -> Unit,
     viewModel: PhotoCaptureViewModel = hiltViewModel(),
+    /** 003 U-D-19: the camera said "saved" but there is no photo, or it couldn't be kept → tell him, offer a retry. */
+    onFailed: (MealSlot?) -> Unit = {},
 ): PhotoCaptureLauncher {
     // Survive process death while the camera app is in front.
     var pendingPath by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingSlot by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val file = pendingPath?.let(::File)
+        val slot = pendingSlot?.let { s -> MealSlot.entries.firstOrNull { it.name == s } }
         if (ok && file != null && file.length() > 0) {
-            viewModel.captured(file, pendingSlot?.let { s -> MealSlot.entries.firstOrNull { it.name == s } }, onEntry)
+            viewModel.captured(file, slot, onEntry, onFailed = { onFailed(slot) })
         } else {
             file?.delete()
+            if (ok) onFailed(slot) // a cancelled camera (ok = false) is his choice: nothing to say
         }
         pendingPath = null
     }

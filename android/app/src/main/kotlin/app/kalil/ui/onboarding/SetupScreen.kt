@@ -217,7 +217,7 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         onClick = { onEvent(SetupEvent.Finish(Language.EN)) },
         enabled = !state.saving,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    ) { Text(stringResource(R.string.setup_finish)) }
+    ) { Text(stringResource(if (state.editing) R.string.action_save else R.string.setup_finish)) }
 }
 
 @Composable
@@ -269,21 +269,7 @@ private fun NumberField(
         label = { Text(stringResource(label)) },
         suffix = unit?.let { { Text(stringResource(it)) } },
         isError = error != null,
-        supportingText = error?.let {
-            {
-                Text(
-                    stringResource(
-                        if (it ==
-                            FieldError.REQUIRED
-                        ) {
-                            R.string.error_required
-                        } else {
-                            R.string.error_out_of_range
-                        },
-                    ),
-                )
-            }
-        },
+        supportingText = error?.let { { Text(fieldErrorText(key, it, label, state)) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
@@ -345,4 +331,36 @@ private fun SetupGoalPreview() = KalilTheme {
             weeksToGoal = 24,
         ),
     ) {}
+}
+
+/** What's wrong with this field, in its own words: which field, the unit and range, or why (P3). */
+@Composable
+private fun fieldErrorText(key: String, error: FieldError, label: Int, state: SetupUiState): String {
+    val year = java.time.LocalDate.now().year
+    return when (error) {
+        FieldError.REQUIRED -> stringResource(R.string.error_required_field, stringResource(label))
+        FieldError.GOAL_NOT_BELOW -> stringResource(R.string.error_goal_below, state.weightKg.ifBlank { "—" })
+        FieldError.OUT_OF_RANGE -> when (key) {
+            SetupViewModel.BIRTH_YEAR -> stringResource(
+                R.string.error_range_year,
+                year - SetupViewModel.MAX_AGE,
+                year - SetupViewModel.MIN_AGE,
+            )
+            SetupViewModel.HEIGHT -> stringResource(
+                R.string.error_range_height,
+                SetupViewModel.MIN_HEIGHT.toInt(),
+                SetupViewModel.MAX_HEIGHT.toInt(),
+            )
+            SetupViewModel.MANUAL -> stringResource(
+                R.string.error_range_kcal,
+                SetupViewModel.MIN_MANUAL.toInt(),
+                SetupViewModel.MAX_MANUAL.toInt(),
+            )
+            else -> stringResource(
+                R.string.error_range_weight,
+                app.kalil.core.target.TargetCalculator.MIN_WEIGHT_KG.toInt(),
+                app.kalil.core.target.TargetCalculator.MAX_WEIGHT_KG.toInt(),
+            )
+        }
+    }
 }

@@ -78,7 +78,7 @@ class BackupSettingsViewModel
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), BackupSettingsUiState())
 
         private fun BackupSettingsUiState.from(s: AppSettings) = copy(
-            folderName = s.backupFolderUri?.let { Uri.parse(it).lastPathSegment?.substringAfterLast(':') ?: it },
+            folderName = s.backupFolderUri?.let { folderLabel(it) },
             lastFolderBackup = s.lastBackupAt[BackupLayer.FOLDER],
             lastError = s.lastBackupError?.let { code -> BackupErrorCode.entries.firstOrNull { it.name == code } },
             photoBytes = backup.photoBytes(),
@@ -229,3 +229,9 @@ class BackupSettingsViewModel
             private const val STOP_TIMEOUT = 5_000L
         }
     }
+
+/** "Documents/Kalil" from a folder's tree URI — the name he sees in the Files app (U-O-14). */
+fun folderLabel(uri: String): String = Uri.parse(uri).lastPathSegment?.substringAfterLast(':') ?: uri
+
+/** The system folder picker opens in Documents, where the steps point (U-O-14). */
+val DOCUMENTS_URI: Uri = Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADocuments")

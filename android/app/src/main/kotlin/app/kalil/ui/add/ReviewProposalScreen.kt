@@ -222,8 +222,9 @@ fun ReviewProposalScreen(
                             }, { Text(stringResource(fatLabel(amount))) })
                         }
                     }
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    // Re-audit #4 A-15: meal chips wrap (never "Dinner" cut off), as in manual entry.
+                    androidx.compose.foundation.layout.FlowRow(
+                        Modifier.padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER).forEach { slot ->

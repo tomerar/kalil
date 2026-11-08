@@ -27,7 +27,18 @@ import kotlinx.serialization.Serializable
 @Serializable data class SettingsRoute(val section: String? = null)
 
 /** The Settings sections a banner, notification or button can open directly. */
-enum class SettingsSection { LANGUAGE, APPEARANCE, BACKUP, MY_DAY, WORKOUTS, REMINDERS, HEALTH, PHOTO_AI, CLAUDE }
+enum class SettingsSection {
+    LANGUAGE,
+    APPEARANCE,
+    BACKUP,
+    MY_DAY,
+    WORKOUTS,
+    REMINDERS,
+    HEALTH,
+    PHOTO_AI,
+    CLAUDE,
+    STEPS,
+}
 
 /** Deep links from notifications into Settings sections (FR-E06). */
 object SettingsLinks {
@@ -75,7 +86,7 @@ object SettingsLinks {
 @Serializable data class TextEntryDest(val slot: String? = null)
 
 /** Manual entry (new) or edit ([entryId] set). */
-@Serializable data class ManualEntryDest(val entryId: String? = null, val slot: String? = null)
+@Serializable data class ManualEntryDest(val entryId: String? = null, val slot: String? = null, val day: String? = null)
 
 /** The 4 bottom-navigation destinations, in ux-flows §1 order. */
 enum class TopLevelDestination(

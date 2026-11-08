@@ -182,6 +182,8 @@ fun ClaudeSyncContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Re-audit R-04: the same 3 steps as the photo key — open GitHub (pre-filled), paste, automatic check.
+        if (!state.tokenSet) ClaudeKeySteps(onPaste = { pasted -> token = pasted })
         OutlinedTextField(
             value = repo,
             onValueChange = { repo = it.trim() },
@@ -208,7 +210,7 @@ fun ClaudeSyncContent(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
-                    onSave(repo, token)
+                    onSave(repo, token) // step 3: saving checks the connection at once; the result shows below
                     token = ""
                 },
                 enabled = token.isNotBlank() || repo != state.repo,
@@ -336,5 +338,28 @@ private fun TokenExpiryRow(expiresOn: String?, onPick: (String?) -> Unit) {
                 }) { Text(stringResource(R.string.action_cancel)) }
             },
         ) { androidx.compose.material3.DatePicker(picker) }
+    }
+}
+
+/** Steps 1–2 of connecting Claude (re-audit R-04): GitHub's key page opens pre-filled; paste takes the copied key. */
+@Composable
+private fun ClaudeKeySteps(onPaste: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.claude_wiz_step1), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.claude_wiz_step1_how), style = MaterialTheme.typography.bodyMedium)
+        Button(
+            onClick = {
+                app.kalil.ui.handoff.SystemIntents.launch(context, app.kalil.ui.handoff.SystemIntents.githubKeyPage())
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.claude_wiz_open)) }
+        Text(stringResource(R.string.claude_wiz_step2), style = MaterialTheme.typography.titleSmall)
+        OutlinedButton(
+            onClick = { onPaste(clipboard.getText()?.text?.trim().orEmpty()) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.claude_wiz_paste)) }
+        Text(stringResource(R.string.claude_wiz_step3), style = MaterialTheme.typography.titleSmall)
     }
 }

@@ -56,13 +56,26 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun RestoreRoute(onDone: () -> Unit, onStartFresh: () -> Unit, viewModel: RestoreViewModel = hiltViewModel()) {
+fun RestoreRoute(
+    onDone: () -> Unit,
+    onStartFresh: () -> Unit,
+    viewModel: RestoreViewModel = hiltViewModel(),
+    /** A folder chosen on the backup-folder step that already holds a backup (re-audit R-06): scan it at once. */
+    folderToRestore: String? = null,
+    onFolderTaken: () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(folderToRestore) {
+        folderToRestore?.let {
+            viewModel.onEvent(RestoreEvent.FolderPicked(android.net.Uri.parse(it)))
+            onFolderTaken()
+        }
+    }
     val exit by viewModel.exit.collectAsStateWithLifecycle()
     LaunchedEffect(exit) {
         when (exit) {
             RestoreExit.DONE -> onDone()
-            RestoreExit.CONTINUE_SETUP -> onStartFresh()
+            RestoreExit.CONTINUE_SETUP, RestoreExit.NEEDS_FOLDER -> onStartFresh()
             null -> Unit
         }
     }
@@ -70,7 +83,7 @@ fun RestoreRoute(onDone: () -> Unit, onStartFresh: () -> Unit, viewModel: Restor
         if (uri != null) viewModel.onEvent(RestoreEvent.FolderPicked(uri))
     }
     RestoreScreen(state, onEvent = viewModel::onEvent, onPickFolder = {
-        picker.launch(null)
+        picker.launch(app.kalil.ui.settings.DOCUMENTS_URI) // re-audit R-13: start where backups live
     }, onStartFresh = onStartFresh)
 }
 
@@ -120,12 +133,20 @@ private fun RestoreScreenContent(
                 onEvent,
                 onStartFresh,
             )
-            RestorePhase.NewerFormat -> Message(
-                stringResource(R.string.onb_newer_format),
-                onPickFolder,
-                onEvent,
-                onStartFresh,
-            )
+            RestorePhase.NewerFormat -> {
+                // Re-audit E-13: "update first" comes with the button that does it.
+                val context = androidx.compose.ui.platform.LocalContext.current
+                Button(
+                    onClick = {
+                        app.kalil.ui.handoff.SystemIntents.launch(
+                            context,
+                            app.kalil.ui.handoff.SystemIntents.updateKalil(),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) { Text(stringResource(R.string.action_update_kalil)) }
+                Message(stringResource(R.string.onb_newer_format), onPickFolder, onEvent, onStartFresh)
+            }
             is RestorePhase.Failed -> Message(
                 stringResource(failText(phase.reason)),
                 onPickFolder,
@@ -160,12 +181,19 @@ private fun Choices(onPickFolder: () -> Unit, onGitHub: () -> Unit, onStartFresh
             Icon(Icons.Rounded.Folder, null)
             Text(stringResource(R.string.onb_restore_folder), modifier = Modifier.padding(start = 8.dp))
         }
-        OutlinedButton(onClick = onGitHub, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Icon(Icons.Rounded.Cloud, null)
-            Text(stringResource(R.string.onb_restore_github), modifier = Modifier.padding(start = 8.dp))
-        }
         TextButton(onClick = onStartFresh, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.onb_start_fresh))
+        }
+        // U-O-15, U-S-19: the technical way is one tap away, not on screen one.
+        var more by rememberSaveable { mutableStateOf(false) }
+        TextButton(onClick = { more = !more }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.onb_more_ways))
+        }
+        if (more) {
+            OutlinedButton(onClick = onGitHub, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons.Rounded.Cloud, null)
+                Text(stringResource(R.string.onb_restore_github), modifier = Modifier.padding(start = 8.dp))
+            }
         }
     }
 }
@@ -215,6 +243,16 @@ private fun FoundCard(summary: BackupSummary, hasLocalData: Boolean, onEvent: (R
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.onb_found_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.onb_found_from, formatExportedAt(summary.exportedAt)))
+            if (summary.appId.isNotEmpty() && summary.appVersion.isNotEmpty()) { // older files: not shown (contract)
+                // U-S-18: which app wrote it — beta, alpha or the release app.
+                Text(
+                    stringResource(
+                        R.string.onb_found_app,
+                        stringResource(appName(summary.appId)),
+                        ltr(summary.appVersion),
+                    ),
+                )
+            }
             Text(
                 listOf(
                     pluralStringResource(R.plurals.count_meals, summary.meals, formatNumber(summary.meals)),
@@ -282,4 +320,12 @@ private fun RestoreScreenPreview() = KalilTheme {
         {},
         {},
     )
+}
+
+/** "קליל (בטא)" etc. from the writing app's id. */
+fun appName(appId: String): Int = when {
+    appId.endsWith(".beta") -> R.string.app_name_beta
+    appId.endsWith(".dev") -> R.string.app_name_alpha
+    appId.endsWith(".benchmark") -> R.string.app_name_alpha
+    else -> R.string.app_name
 }

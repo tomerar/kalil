@@ -76,10 +76,15 @@ class HabitSettingsViewModel
     }
 
 @Composable
-fun HabitSettingsSection(viewModel: HabitSettingsViewModel = hiltViewModel()) {
+fun HabitSettingsSection(showMeals: Boolean = true, viewModel: HabitSettingsViewModel = hiltViewModel()) {
     val windows by viewModel.windows.collectAsStateWithLifecycle()
     val plan by viewModel.plan.collectAsStateWithLifecycle()
-    HabitSettingsContent(windows, plan, viewModel::saveWindow) { p, preset -> viewModel.savePlan(p, preset) }
+    HabitSettingsContent(if (showMeals) windows else emptyList(), plan, viewModel::saveWindow, showMeals = showMeals) {
+        p,
+        preset,
+        ->
+        viewModel.savePlan(p, preset)
+    }
 }
 
 @Composable
@@ -87,15 +92,18 @@ fun HabitSettingsContent(
     windows: List<MealWindowEntity>,
     plan: FastingPlan,
     onWindow: (MealWindowEntity) -> Unit,
+    showMeals: Boolean = true,
     onPlan: (FastingPlan, String?) -> Unit,
 ) {
     var picking by remember { mutableStateOf<Pair<Int, (Int) -> Unit>?>(null) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.settings_meal_times),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 16.dp).semantics { heading() },
-        )
+        if (showMeals) {
+            Text(
+                stringResource(R.string.settings_meal_times),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+            )
+        }
         windows.forEach { w ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -113,11 +121,13 @@ fun HabitSettingsContent(
                 }
             }
         }
-        Text(
-            stringResource(R.string.meal_times_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (showMeals) {
+            Text(
+                stringResource(R.string.meal_times_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Text(
             stringResource(R.string.settings_fasting),
@@ -191,5 +201,5 @@ private const val DEFAULT_CUTOFF = 21 * 60
 @KalilPreviews
 @Composable
 private fun HabitSettingsPreview() = KalilTheme {
-    HabitSettingsContent(emptyList(), FastingPlan(FastingMode.INTERMITTENT, 12 * 60, 20 * 60), {}, { _, _ -> })
+    HabitSettingsContent(emptyList(), FastingPlan(FastingMode.INTERMITTENT, 12 * 60, 20 * 60), {}, onPlan = { _, _ -> })
 }

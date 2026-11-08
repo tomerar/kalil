@@ -7,7 +7,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import app.kalil.core.model.MealSlot
 import app.kalil.core.model.ReminderType
-import app.kalil.core.target.TargetCalculator
 import app.kalil.data.repo.WaterRepository
 import app.kalil.data.repo.WeightRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -75,8 +74,12 @@ class ReminderActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             ReminderScheduler.ACTION_WATER -> async {
                 val ml = intent.getIntExtra(ReminderScheduler.EXTRA_ML, 0)
-                if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) water.add(ml)
-                nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
+                if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) {
+                    water.add(ml)
+                    scheduler.answerWater(ml) // re-audit R-08: "✓ 250 ml saved · today 1,250 / 2,500 ml"
+                } else {
+                    nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
+                }
             }
             ReminderScheduler.ACTION_SNOOZE -> intent.type()?.let { type ->
                 async { scheduler.snooze(type, intent.slot()) }
@@ -85,14 +88,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 val text = RemoteInput.getResultsFromIntent(
                     intent,
                 )?.getCharSequence(ReminderScheduler.EXTRA_WEIGHT)?.toString()
-                val kg = text?.replace(',', '.')?.trim()?.toDoubleOrNull()
-                // Same bounds as the app's weight dialog; anything else is ignored (never saved).
-                if (kg != null &&
-                    kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG
-                ) {
-                    weights.logToday(kg)
-                }
-                nm.cancel(ReminderScheduler.notificationId(ReminderType.WEIGH_IN))
+                // Same bounds as the app's weight dialog; the notification says what happened (003 T320, U-D-08).
+                val reply = app.kalil.core.reminders.WeighInReply.parse(text)
+                if (reply is app.kalil.core.reminders.WeighInReply.Result.Saved) weights.logToday(reply.kg)
+                scheduler.answerWeighIn(reply)
             }
         }
     }

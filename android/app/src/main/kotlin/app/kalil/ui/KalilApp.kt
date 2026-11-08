@@ -72,18 +72,22 @@ fun KalilApp(
     /** A notification asked for a Settings section (counter, section). */
     settingsRequest: Pair<Int, app.kalil.ui.navigation.SettingsSection?> = 0 to null,
 ) {
-    androidx.compose.runtime.LaunchedEffect(settingsRequest.first) {
-        if (settingsRequest.first > 0 && !startInOnboarding) {
+    // Re-audit A-01: "in onboarding" is where he is now, not how this activity started — after the last step,
+    // notification taps (camera, fix-it, weight) must work without restarting the app.
+    val entryNow by navController.currentBackStackEntryAsState()
+    val inOnboarding = entryNow?.destination?.let { d -> ONBOARDING_ROUTES.any { d.hasRoute(it) } } ?: startInOnboarding
+    androidx.compose.runtime.LaunchedEffect(settingsRequest.first, inOnboarding) {
+        if (settingsRequest.first > 0 && !inOnboarding) {
             navController.navigate(SettingsRoute(settingsRequest.second?.name)) { launchSingleTop = true }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(openFeedRequest) {
-        if (openFeedRequest > 0 && !startInOnboarding) {
+    androidx.compose.runtime.LaunchedEffect(openFeedRequest, inOnboarding) {
+        if (openFeedRequest > 0 && !inOnboarding) {
             navController.navigate(ClaudeRoute) { launchSingleTop = true }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(weightRequest) {
-        if (weightRequest > 0 && !startInOnboarding) {
+    androidx.compose.runtime.LaunchedEffect(weightRequest, inOnboarding) {
+        if (weightRequest > 0 && !inOnboarding) {
             navController.navigate(TodayRoute) {
                 popUpTo(navController.graph.findStartDestination().id)
                 launchSingleTop = true
@@ -97,9 +101,23 @@ fun KalilApp(
     val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
 
     val capture: PhotoCaptureViewModel = hiltViewModel()
-    val camera = rememberPhotoCapture(onEntry = { id ->
-        navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) }
-    }, viewModel = capture)
+    val appSnackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    // 003 U-D-19: a photo that couldn't be saved is said out loud, with "Try again" (the slot it was for).
+    var photoRetry by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<Pair<Int, MealSlot?>?>(null)
+    }
+    val camera = rememberPhotoCapture(
+        onEntry = { id -> navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) } },
+        viewModel = capture,
+        onFailed = { slot -> photoRetry = ((photoRetry?.first ?: 0) + 1) to slot },
+    )
+    val photoFailed = stringResource(app.kalil.R.string.photo_save_failed)
+    val tryAgain = stringResource(app.kalil.R.string.action_try_again)
+    androidx.compose.runtime.LaunchedEffect(photoRetry) {
+        val (_, slot) = photoRetry ?: return@LaunchedEffect
+        val r = appSnackbar.showSnackbar(photoFailed, tryAgain, withDismissAction = true)
+        if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) camera.launch(slot)
+    }
     // US-E4: no key yet → offer the 2-minute setup or logging without a photo, never a stuck spinner.
     val photoReady: app.kalil.ui.settings.PhotoReadyViewModel = hiltViewModel()
     val ready by photoReady.ready.collectAsStateWithLifecycle()
@@ -123,15 +141,19 @@ fun KalilApp(
         )
     }
     // A "Snap" notification on a cold start waits until we know whether the key is there (review M10).
-    androidx.compose.runtime.LaunchedEffect(snapRequest.first, ready != null) {
-        if (snapRequest.first > 0 && !startInOnboarding && ready != null) guardedCamera.launch(snapRequest.second)
+    androidx.compose.runtime.LaunchedEffect(snapRequest.first, ready != null, inOnboarding) {
+        if (snapRequest.first > 0 && !inOnboarding && ready != null) guardedCamera.launch(snapRequest.second)
     }
     Scaffold(
+        snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
                     // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
-                    val tabs = TopLevelDestination.entries.filter { it != TopLevelDestination.CLAUDE || claudeVisible }
+                    // 003: Claude once connected (FR-E10); no unfinished Diary tab — Today's ‹ day › (T318).
+                    val tabs = TopLevelDestination.entries.filter {
+                        it != TopLevelDestination.DIARY && (it != TopLevelDestination.CLAUDE || claudeVisible)
+                    }
                     tabs.forEach { top ->
                         val selected = destination?.hasRoute(top.route::class) == true
                         NavigationBarItem(
@@ -152,6 +174,10 @@ fun KalilApp(
         },
     ) { padding ->
         val reduced = app.kalil.ui.theme.rememberReduceMotion()
+        // 003 U-O-17: "Step X of Y" follows the way he took through onboarding (fresh, restored, existing).
+        var path by androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf(app.kalil.ui.onboarding.OnboardingPath.FRESH)
+        }
         androidx.compose.animation.SharedTransitionLayout {
             androidx.compose.runtime.CompositionLocalProvider(
                 app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
@@ -169,7 +195,14 @@ fun KalilApp(
                         ProvideNavScope {
                             TodayRoute(
                                 weightRequest = weightRequest,
+                                onOpenCoach = { navController.navigate(CoachDest) },
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
+                                onAddToDay = {
+                                    day,
+                                    slot,
+                                    ->
+                                    navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
+                                },
                                 onOpenSettings = { navController.navigate(SettingsRoute()) },
                                 onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
                                 onOpenProgress = {
@@ -283,33 +316,68 @@ fun KalilApp(
                             ?.let { s -> app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == s } }
                         SettingsScreen(onBack = { navController.popBackStack() }, section = section)
                     }
-                    composable<OnboardingRestoreRoute> {
-                        RestoreRoute(
-                            onDone = { navController.navigate(OnboardingRemindersRoute) },
-                            onStartFresh = { navController.navigate(OnboardingFolderRoute) },
-                        )
+                    composable<OnboardingRestoreRoute> { entry ->
+                        val folderToRestore by entry.savedStateHandle.getStateFlow<String?>(RESTORE_FOLDER, null)
+                            .collectAsStateWithLifecycle()
+                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.WELCOME, path) {
+                            RestoreRoute(
+                                folderToRestore = folderToRestore,
+                                onFolderTaken = { entry.savedStateHandle[RESTORE_FOLDER] = null },
+                                onDone = {
+                                    path = app.kalil.ui.onboarding.OnboardingPath.RESTORED
+                                    navController.navigate(OnboardingRemindersRoute)
+                                },
+                                onStartFresh = {
+                                    path = app.kalil.ui.onboarding.OnboardingPath.FRESH
+                                    navController.navigate(OnboardingFolderRoute)
+                                },
+                            )
+                        }
                     }
                     composable<OnboardingFolderRoute> {
-                        BackupFolderRoute(
-                            onContinue = { navController.navigate(OnboardingSetupRoute) },
-                            onAlreadySetUp = { navController.navigate(OnboardingRemindersRoute) },
-                        )
+                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.FOLDER, path) {
+                            BackupFolderRoute(
+                                onContinue = { navController.navigate(OnboardingSetupRoute) },
+                                onAlreadySetUp = {
+                                    path = app.kalil.ui.onboarding.OnboardingPath.EXISTING
+                                    navController.navigate(OnboardingRemindersRoute)
+                                },
+                                onRestoreFolder = { uri ->
+                                    runCatching {
+                                        navController.getBackStackEntry<OnboardingRestoreRoute>()
+                                            .savedStateHandle[RESTORE_FOLDER] = uri
+                                    }
+                                    navController.popBackStack<OnboardingRestoreRoute>(inclusive = false)
+                                },
+                            )
+                        }
                     }
                     composable<OnboardingSetupRoute> {
-                        SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
+                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.PROFILE, path) {
+                            SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
+                        }
                     }
                     composable<OnboardingDayRoute> {
-                        app.kalil.ui.onboarding.DaySetupRoute(onDone = {
-                            navController.navigate(OnboardingRemindersRoute)
-                        })
+                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.DAY, path) {
+                            app.kalil.ui.onboarding.DaySetupRoute(onDone = {
+                                navController.navigate(OnboardingRemindersRoute)
+                            })
+                        }
                     }
                     composable<OnboardingRemindersRoute> {
-                        RemindersStepRoute(onDone = {
-                            navController.navigate(app.kalil.ui.navigation.OnboardingPhotoRoute)
-                        })
+                        app.kalil.ui.onboarding.OnboardingFrame(
+                            app.kalil.ui.onboarding.OnboardingStep.REMINDERS,
+                            path,
+                        ) {
+                            RemindersStepRoute(onDone = {
+                                navController.navigate(app.kalil.ui.navigation.OnboardingPhotoRoute)
+                            })
+                        }
                     }
                     composable<app.kalil.ui.navigation.OnboardingPhotoRoute> {
-                        app.kalil.ui.settings.PhotoKeyStepRoute(onDone = { navController.enterMain() })
+                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.PHOTO, path) {
+                            app.kalil.ui.settings.PhotoKeyStepRoute(onDone = { navController.enterMain() })
+                        }
                     }
                 }
             }
@@ -339,3 +407,15 @@ private fun NavHostController.capture(
         else -> navigate(AddFoodDest(slot = slot?.name))
     }
 }
+
+/** The backup-folder step hands a folder with a backup back to the restore step (re-audit R-06). */
+private const val RESTORE_FOLDER = "restore_folder"
+
+private val ONBOARDING_ROUTES = listOf(
+    OnboardingRestoreRoute::class,
+    OnboardingFolderRoute::class,
+    OnboardingSetupRoute::class,
+    OnboardingDayRoute::class,
+    OnboardingRemindersRoute::class,
+    app.kalil.ui.navigation.OnboardingPhotoRoute::class,
+)

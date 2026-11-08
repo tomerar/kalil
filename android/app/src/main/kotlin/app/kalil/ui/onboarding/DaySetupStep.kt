@@ -77,6 +77,8 @@ data class DaySetupUiState(
     val autoMoved: List<AutoMove> = emptyList(),
     /** Meals fixed on Continue (for the confirmation). */
     val fixedOnSave: Int = 0,
+    /** Weigh-in / water times moved into the awake day on save (re-audit E-01). */
+    val remindersMovedOnSave: Int = 0,
     /** Bedtime Continue had to set (an impossible day) — always told (review M5). */
     val sleepSetOnSave: Int? = null,
     val done: Boolean = false,
@@ -102,6 +104,8 @@ class DaySetupViewModel
         private val reminders: ReminderRepository,
         private val clock: DayClock,
         private val settings: app.kalil.data.settings.SettingsStore,
+        private val scheduler: app.kalil.notify.ReminderScheduler,
+        private val claude: app.kalil.notify.ClaudeNotifier,
     ) : ViewModel() {
         private val _state = MutableStateFlow(
             handle.get<String>(DRAFT)?.let { runCatching { json.decodeFromString<DaySetupUiState>(it) }.getOrNull() }
@@ -168,7 +172,9 @@ class DaySetupViewModel
         }
 
         /** The next step was shown: back from it lands here again, without re-confirming (review L15). */
-        fun consumeDone() = edit { it.copy(done = false, fixedOnSave = 0, sleepSetOnSave = null) }
+        fun consumeDone() = edit {
+            it.copy(done = false, fixedOnSave = 0, sleepSetOnSave = null, remindersMovedOnSave = 0)
+        }
 
         /** Undo an automatic move: the meal goes back and counts as set by hand. */
         fun undoMove(slot: MealSlot) = edit { s ->
@@ -192,6 +198,15 @@ class DaySetupViewModel
         fun save() = viewModelScope.launch {
             val s = settle(_state.value)
             reminders.saveQuietHours(DaySetup.quietHours(s.wakeMin, s.sleepMin))
+            // Re-audit E-01: a weigh-in at 07:30 with a wake-up at 08:30 would never ring — move it into the day.
+            var movedReminders = 0
+            reminders.all().filter { it.schedule != null }.forEach { r ->
+                val fitted = DaySetup.fitReminder(r.schedule, s.wakeMin, s.sleepMin)
+                if (fitted != r.schedule) {
+                    reminders.save(r.copy(schedule = fitted))
+                    movedReminders++
+                }
+            }
             val now = clock.nowMillis()
             val rows = db.mealWindowDao().all().associateBy { it.id }
             s.windows.forEach { w ->
@@ -200,7 +215,10 @@ class DaySetupViewModel
                 }
             }
             if (!fromSettings) settings.setCoachMark(0) // a fresh setup: 3 tips on the first Today
-            edit { s.copy(done = true) }
+            // New meal times and quiet hours take effect at once: meal reminders and Claude's next alarm.
+            runCatching { scheduler.rescheduleAll() }
+            runCatching { claude.deliver() }
+            edit { s.copy(done = true, remindersMovedOnSave = movedReminders) }
         }
 
         /** Untouched meals follow wake/sleep (FR-E03); a moved meal is listed so the owner can undo it. */
@@ -260,7 +278,12 @@ class DaySetupViewModel
     }
 
 @Composable
-fun DaySetupRoute(onDone: () -> Unit, viewModel: DaySetupViewModel = hiltViewModel(), fromSettings: Boolean = false) {
+fun DaySetupRoute(
+    onDone: () -> Unit,
+    viewModel: DaySetupViewModel = hiltViewModel(),
+    fromSettings: Boolean = false,
+    footer: @Composable () -> Unit = {},
+) {
     viewModel.fromSettings = fromSettings
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -270,7 +293,10 @@ fun DaySetupRoute(onDone: () -> Unit, viewModel: DaySetupViewModel = hiltViewMod
         null
     }
     val sleep = state.sleepSetOnSave?.let { stringResource(R.string.onb_day_sleep_set, ltr(hhmm(it))) }
-    val fixedText = listOfNotNull(sleep, meals).joinToString(" · ").ifEmpty { null }
+    // Re-audit R-11: from Settings, Save always answers ("Saved ✓"), with the fixes when there were any.
+    val saved = if (fromSettings) stringResource(R.string.day_saved) else null
+    val moved = if (state.remindersMovedOnSave > 0) stringResource(R.string.day_reminders_moved) else null
+    val fixedText = listOfNotNull(saved, sleep, meals, moved).joinToString(" · ").ifEmpty { null }
     LaunchedEffect(state.done) {
         if (state.done) {
             // FR-E03: "we arranged 1 meal around your day" — a toast survives the step change.
@@ -288,6 +314,7 @@ fun DaySetupRoute(onDone: () -> Unit, viewModel: DaySetupViewModel = hiltViewMod
         onUndoMove = viewModel::undoMove,
         onSave = { viewModel.save() },
         showSkip = !fromSettings,
+        footer = footer,
     )
 }
 
@@ -311,6 +338,7 @@ fun DaySetupScreen(
     onUndoMove: (MealSlot) -> Unit,
     onSave: () -> Unit,
     showSkip: Boolean = true,
+    footer: @Composable () -> Unit = {},
 ) {
     var picking by rememberSaveable(stateSaver = PickingSaver) { mutableStateOf<Picking?>(null) }
     val problems = state.problems
@@ -345,6 +373,11 @@ fun DaySetupScreen(
                     onFix(p)
                 }
             }
+            val quiet = DaySetup.quietHours(state.wakeMin, state.sleepMin)
+            Text(
+                stringResource(R.string.reminder_quiet_computed, ltr("${hhmm(quiet.startMin)}–${hhmm(quiet.endMin)}")),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Text(
                 stringResource(R.string.onb_day_quiet_note),
                 style = MaterialTheme.typography.bodyMedium,
@@ -398,6 +431,7 @@ fun DaySetupScreen(
                     }
                 }
             }
+            footer()
             // One button (review M6): with problems left it says it will fix them; Continue never blocks.
             Button(onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text(

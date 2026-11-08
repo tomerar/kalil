@@ -45,6 +45,20 @@ fun WeightDialog(initial: Double?, referenceKg: Double?, onDismiss: () -> Unit, 
                     suffix = { Text(stringResource(R.string.unit_kg)) },
                     singleLine = true,
                     isError = text.isNotEmpty() && !valid,
+                    // U-D-15: a red field always says why.
+                    supportingText = if (text.isNotEmpty() && !valid) {
+                        {
+                            Text(
+                                stringResource(
+                                    R.string.error_range_weight_dialog,
+                                    app.kalil.core.target.TargetCalculator.MIN_WEIGHT_KG.toInt(),
+                                    app.kalil.core.target.TargetCalculator.MAX_WEIGHT_KG.toInt(),
+                                ),
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 if (unusual) {

@@ -54,10 +54,21 @@ fun BarcodeRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: BarcodeViewM
         if (ok && file != null) viewModel.photoTaken(file) else file?.delete()
         pending = null
     }
-    val scan = {
+    val photoScan = {
         val (uri, file) = viewModel.target()
         pending = file.path
         camera.launch(uri)
+    }
+    // 003 U-D-16: a live scanner — point at the code, done. No Play services module → the photo way, as before.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scan: () -> Unit = {
+        runCatching {
+            LiveBarcode.client(context).startScan()
+                .addOnSuccessListener { viewModel.codeScanned(it.rawValue) }
+                // His choice: the first scan's cancel leaves the flow; a re-scan's cancel keeps the screen he was on.
+                .addOnCanceledListener { if (state.phase == BarcodePhase.READY) onBack() }
+                .addOnFailureListener { photoScan() }
+        }.onFailure { photoScan() }
     }
     LaunchedEffect(Unit) { if (state.phase == BarcodePhase.READY) scan() }
     BarcodeScreen(
@@ -175,7 +186,15 @@ private fun ProductForm(
         }, { Text(stringResource(R.string.barcode_100g)) })
     }
     Field(state.grams, R.string.manual_grams, R.string.unit_g) { v -> onEdit { copy(grams = v) } }
-    if (state.invalid) Text(stringResource(R.string.error_out_of_range), color = MaterialTheme.colorScheme.error)
+    if (state.invalid) {
+        Text(
+            stringResource(
+                R.string.error_range_grams,
+                app.kalil.ui.components.formatNumber(app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM.toInt()),
+            ),
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
     app.kalil.ui.components.RejectOnInvalid(state.invalid)
     app.kalil.ui.components.ConfirmMorphButton(
         text = stringResource(R.string.barcode_log),
@@ -238,5 +257,21 @@ private fun BarcodePreview() = KalilTheme {
         {},
         {},
         {},
+    )
+}
+
+/** Google's code scanner (ML Kit underneath): food barcodes only, its own full-screen camera UI. */
+private object LiveBarcode {
+    fun client(context: android.content.Context) = com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(
+        context,
+        com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(
+                com.google.mlkit.vision.barcode.common.Barcode.FORMAT_EAN_13,
+                com.google.mlkit.vision.barcode.common.Barcode.FORMAT_EAN_8,
+                com.google.mlkit.vision.barcode.common.Barcode.FORMAT_UPC_A,
+                com.google.mlkit.vision.barcode.common.Barcode.FORMAT_UPC_E,
+            )
+            .enableAutoZoom()
+            .build(),
     )
 }

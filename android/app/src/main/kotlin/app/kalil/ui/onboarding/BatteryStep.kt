@@ -204,8 +204,13 @@ fun RemindersStepScreen(access: ReminderAccess, fixes: ReminderFixes, onContinue
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.onb_reminders_body), style = MaterialTheme.typography.bodyLarge)
-            ReminderAccessCard(access, fixes)
-            val ready = access.notificationsAllowed && access.batteryUnrestricted
+            // Re-audit R-09/A-03: on his OnePlus the background step counts too — and "Yes, done" shows at once.
+            val context = androidx.compose.ui.platform.LocalContext.current
+            var onePlusOk by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf(!isOnePlusFamily() || onePlusConfirmed(context))
+            }
+            ReminderAccessCard(access, fixes, onOnePlusConfirmed = { onePlusOk = true })
+            val ready = access.notificationsAllowed && access.batteryUnrestricted && onePlusOk
             if (ready) {
                 Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.action_continue))
@@ -222,7 +227,7 @@ fun RemindersStepScreen(access: ReminderAccess, fixes: ReminderFixes, onContinue
 
 /** Notifications, battery and (on OnePlus) background activity, each as a SystemHandoff card; also in Settings. */
 @Composable
-fun ReminderAccessCard(access: ReminderAccess, fixes: ReminderFixes) {
+fun ReminderAccessCard(access: ReminderAccess, fixes: ReminderFixes, onOnePlusConfirmed: () -> Unit = {}) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SystemHandoffCard(
@@ -255,7 +260,10 @@ fun ReminderAccessCard(access: ReminderAccess, fixes: ReminderFixes) {
                 openLabel = stringResource(R.string.onb_open_app_settings),
                 check = { if (onePlusConfirmed(context)) HandoffStatus.DONE else HandoffStatus.UNKNOWN },
                 onOpen = fixes.openAppSettings,
-                onUserConfirmed = { setOnePlusConfirmed(context) },
+                onUserConfirmed = {
+                    setOnePlusConfirmed(context)
+                    onOnePlusConfirmed()
+                },
             )
         }
         if (access.missed.isNotEmpty()) {

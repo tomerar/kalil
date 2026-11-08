@@ -25,6 +25,8 @@ data class PortableSettings(
     /** Added T254 (optional): absent in older backups → the phone keeps its own value. */
     val claudeHourlyLimit: Int? = null,
     val healthConnectSteps: Boolean? = null,
+    /** 003 re-audit R-05 (optional): the Claude data repo name ("owner/kalil-data") — not a secret; the token isn't. */
+    val dataRepo: String? = null,
 )
 
 /**
@@ -94,6 +96,8 @@ data class AppSettings(
     val tokenReminderSent: Int? = null,
     /** F02 R1: after a restore, Today asks to add the Gemini key / GitHub token again (never in backups). */
     val keysPrompt: Boolean = false,
+    /** Photo recognition refused the last request: "BAD_KEY" / "BAD_REQUEST"; null = fine (re-audit E-02). */
+    val aiProblem: String? = null,
     /** First-Today coach-marks (A8): 0..2 = the tip to show; null = none (done, or not a fresh setup). */
     val coachMark: Int? = null,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
@@ -140,6 +144,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             photoKeepDays = p[PHOTO_KEEP_DAYS]?.takeIf { it > 0 },
             tokenExpiresOn = p[TOKEN_EXPIRES],
             keysPrompt = p[KEYS_PROMPT] ?: false,
+            aiProblem = p[AI_PROBLEM],
             coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
             tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
             lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
@@ -218,6 +223,17 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setKeysPrompt(on: Boolean) = dataStore.edit { it[KEYS_PROMPT] = on }
 
+    /** Device-only, never in a backup: what photo recognition last said about the key (re-audit E-02). */
+    suspend fun setAiProblem(code: String?) = dataStore.edit {
+        if (code ==
+            null
+        ) {
+            it.remove(AI_PROBLEM)
+        } else {
+            it[AI_PROBLEM] = code
+        }
+    }
+
     /** null ends the tips for good. */
     suspend fun setCoachMark(step: Int?) = dataStore.edit {
         if (step == null || step !in 0 until COACH_MARKS) it[COACH_MARK] = COACH_MARKS else it[COACH_MARK] = step
@@ -290,6 +306,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             it.includePhotosInFolderBackup,
             claudeHourlyLimit = it.claudeHourlyLimit,
             healthConnectSteps = it.healthConnectSteps,
+            dataRepo = it.dataRepo,
         )
     }
 
@@ -303,6 +320,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             it[CLAUDE_LIMIT] = limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
         }
         p.healthConnectSteps?.let { on -> it[HC_STEPS] = on }
+        p.dataRepo?.takeIf { r -> r.contains('/') }?.let { repo -> it[DATA_REPO] = repo }
     }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")
@@ -339,6 +357,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
         private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")
         private val KEYS_PROMPT = booleanPreferencesKey("keys_prompt")
+        private val AI_PROBLEM = stringPreferencesKey("ai_problem")
         private val COACH_MARK = intPreferencesKey("coach_mark")
         const val COACH_MARKS = 3
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")

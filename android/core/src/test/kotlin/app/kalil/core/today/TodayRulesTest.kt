@@ -100,4 +100,14 @@ class TodayRulesTest {
         assertThat(TodayRules.nextAction(all, setOf(MealSlot.BREAKFAST), 900, anyEntryToday = true, mealNudges = false))
             .isEqualTo(NextAction.None)
     }
+
+    @Test
+    fun `003 T319 the craving chip shows in the afternoon and evening, through the night until 04-00`() {
+        assertThat(TodayRules.cravingChip(13 * 60 + 59)).isFalse()
+        assertThat(TodayRules.cravingChip(14 * 60)).isTrue()
+        assertThat(TodayRules.cravingChip(23 * 60 + 30)).isTrue()
+        assertThat(TodayRules.cravingChip(1 * 60)).isTrue() // a late night is still "evening"
+        assertThat(TodayRules.cravingChip(4 * 60)).isFalse() // the new logical day starts
+        assertThat(TodayRules.cravingChip(9 * 60)).isFalse()
+    }
 }

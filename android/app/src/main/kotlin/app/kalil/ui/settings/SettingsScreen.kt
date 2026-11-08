@@ -1,5 +1,6 @@
 package app.kalil.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,14 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,24 +45,225 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.i18n.AppLanguage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import app.kalil.ui.navigation.SettingsSection as S
+
+/** 003 FR-E11 (audit §5): six places, each with its current state, + Advanced. Deep links open a place directly. */
+enum class SettingsPlace { BACKUP, GOAL, REMINDERS, MY_DAY, WORKOUTS, PHOTO_AI, APPEARANCE, ADVANCED }
+
+/** A deep-linked section lives in one place (Claude and steps are under Advanced). */
+fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = when (section) {
+    app.kalil.ui.navigation.SettingsSection.BACKUP -> SettingsPlace.BACKUP
+    app.kalil.ui.navigation.SettingsSection.REMINDERS -> SettingsPlace.REMINDERS
+    app.kalil.ui.navigation.SettingsSection.MY_DAY -> SettingsPlace.MY_DAY
+    app.kalil.ui.navigation.SettingsSection.WORKOUTS, app.kalil.ui.navigation.SettingsSection.STEPS ->
+        SettingsPlace.WORKOUTS
+    app.kalil.ui.navigation.SettingsSection.PHOTO_AI -> SettingsPlace.PHOTO_AI
+    app.kalil.ui.navigation.SettingsSection.LANGUAGE, app.kalil.ui.navigation.SettingsSection.APPEARANCE ->
+        SettingsPlace.APPEARANCE
+    app.kalil.ui.navigation.SettingsSection.HEALTH,
+    app.kalil.ui.navigation.SettingsSection.CLAUDE,
+    -> SettingsPlace.ADVANCED
+}
+
+/** Each place's one-line current state (FR-E11: "each shows its current value"). */
+data class SettingsHubState(
+    val backup: String = "",
+    /** Re-audit A-02: "Goal 80 kg · 0.5 kg a week". */
+    val goal: String = "",
+    val reminders: String = "",
+    val myDay: String = "",
+    val workouts: String = "",
+    val photo: String = "",
+    val appearance: String = "",
+)
+
+@dagger.hilt.android.lifecycle.HiltViewModel
+class SettingsHubViewModel
+    @javax.inject.Inject
+    constructor(
+        @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+        private val settings: app.kalil.data.settings.SettingsStore,
+        private val reminders: app.kalil.notify.ReminderRepository,
+        private val movement: app.kalil.movement.MovementRepository,
+        private val secrets: app.kalil.data.secrets.SecretStore,
+        private val profiles: app.kalil.data.repo.ProfileRepository,
+    ) : androidx.lifecycle.ViewModel() {
+        private val _state = kotlinx.coroutines.flow.MutableStateFlow(SettingsHubState())
+        val state: kotlinx.coroutines.flow.StateFlow<SettingsHubState> = _state
+
+        /** Re-read every time the hub shows (values change inside the places). */
+        fun refresh() = viewModelScope.launch {
+            val r = context.resources
+            val s = settings.current()
+            val last = s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER]
+            val backup = when {
+                s.backupFolderUri == null -> r.getString(R.string.hub_backup_off)
+                last == null -> r.getString(R.string.hub_backup_none_yet)
+                else -> r.getString(
+                    R.string.hub_backup_last,
+                    java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.SHORT,
+                        java.text.DateFormat.SHORT,
+                        r.configuration.locales[0],
+                    )
+                        .format(java.util.Date(last)),
+                )
+            }
+            val all = reminders.all()
+            val on = all.count { it.enabled }
+            val quiet = all.firstOrNull()?.quiet
+            val day = quiet?.let {
+                r.getString(R.string.hub_my_day, hhmm(it.endMin), hhmm(Math.floorMod(it.startMin + HALF_HOUR, DAY)))
+            }.orEmpty()
+            val plans = movement.plans().count { it.deletedAt == null }
+            val key = secrets.observeIsSet(app.kalil.data.secrets.SecretKey.GEMINI_API_KEY).first()
+            val theme = app.kalil.ui.theme.KalilThemeName.entries.firstOrNull { it.name == settings.appearance().theme }
+            val goal = profiles.get()?.let { p ->
+                r.getString(R.string.hub_goal, fmtKg(p.goalWeightKg), fmtKg(p.paceKgPerWeek))
+            }.orEmpty()
+            _state.value = SettingsHubState(
+                backup = backup,
+                goal = goal,
+                // Re-audit A-04: "N on" only when they can actually arrive.
+                reminders = if (app.kalil.notify.canNotify(context)) {
+                    r.getQuantityString(R.plurals.hub_reminders_on, on, on)
+                } else {
+                    r.getString(R.string.hub_reminders_blocked)
+                },
+                myDay = day,
+                workouts = r.getQuantityString(R.plurals.hub_workouts, plans, plans),
+                photo = r.getString(
+                    when {
+                        !key -> R.string.hub_photo_off
+                        !s.aiEnabled -> R.string.ai_test_off
+                        else -> R.string.ai_status_on
+                    },
+                ),
+                appearance = theme?.let { r.getString(themeLabel(it)) }.orEmpty(),
+            )
+        }
+
+        private companion object {
+            const val HALF_HOUR = 30
+            const val DAY = 24 * 60
+        }
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, section: app.kalil.ui.navigation.SettingsSection? = null) {
+    // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
+    var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
+    val fromLink = section != null
+    androidx.activity.compose.BackHandler(enabled = place != null && !fromLink) { place = null }
+    val current = place
+    if (current == null) {
+        SettingsHub(onBack = onBack, onOpen = { place = it })
+    } else {
+        SettingsPlaceScreen(
+            current,
+            section,
+            onBack = { if (fromLink) onBack() else place = null },
+            onOpenPlace = { place = it },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsHub(
+    onBack: () -> Unit,
+    onOpen: (SettingsPlace) -> Unit,
+    viewModel: SettingsHubViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
+) {
+    val hub by viewModel.state.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
+    Scaffold(topBar = { SettingsTopBar(stringResource(R.string.settings_title), onBack) }) { padding ->
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            HubRow(Icons.Rounded.CloudDone, R.string.hub_backup, hub.backup) { onOpen(SettingsPlace.BACKUP) }
+            HubRow(Icons.Rounded.Flag, R.string.hub_goal_title, hub.goal) { onOpen(SettingsPlace.GOAL) }
+            HubRow(Icons.Rounded.Notifications, R.string.hub_reminders, hub.reminders) {
+                onOpen(SettingsPlace.REMINDERS)
+            }
+            HubRow(Icons.Rounded.WbTwilight, R.string.hub_my_day_title, hub.myDay) { onOpen(SettingsPlace.MY_DAY) }
+            HubRow(Icons.Rounded.FitnessCenter, R.string.hub_workouts_title, hub.workouts) {
+                onOpen(SettingsPlace.WORKOUTS)
+            }
+            HubRow(Icons.Rounded.PhotoCamera, R.string.settings_ai, hub.photo) { onOpen(SettingsPlace.PHOTO_AI) }
+            HubRow(Icons.Rounded.Palette, R.string.hub_appearance, hub.appearance) { onOpen(SettingsPlace.APPEARANCE) }
+            HubRow(Icons.Rounded.Tune, R.string.hub_advanced, stringResource(R.string.hub_advanced_sub)) {
+                onOpen(SettingsPlace.ADVANCED)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HubRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: Int,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.padding(start = 16.dp).weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsTopBar(title: String, onBack: () -> Unit) {
+    TopAppBar(
+        title = { Text(title) },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsPlaceScreen(
+    place: SettingsPlace,
+    section: app.kalil.ui.navigation.SettingsSection?,
+    onBack: () -> Unit,
+    onOpenPlace: (SettingsPlace) -> Unit = {},
+) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
-    // 003 FR-E06 / U-S-01: open at the section that fixes the problem, not at the top (Language).
+    // Inside Advanced, a deep link still lands on its card (Claude, steps), once (review M8).
     val tops = remember { androidx.compose.runtime.mutableStateMapOf<app.kalil.ui.navigation.SettingsSection, Int>() }
     val target = section?.let { tops[it] }
-    // Once: later layout changes (a card collapsing to ✓) must not yank him back (review M8).
-    var arrived by androidx.compose.runtime.saveable.rememberSaveable(section) {
-        androidx.compose.runtime.mutableStateOf(false)
-    }
+    var arrived by androidx.compose.runtime.saveable.rememberSaveable(section) { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(section, target) {
         if (!arrived && target != null) {
             scroll.animateScrollTo(target)
@@ -69,35 +279,71 @@ fun SettingsScreen(onBack: () -> Unit, section: app.kalil.ui.navigation.Settings
                 .testTag("settings_${s.name}"),
         ) { content() }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
-                        )
-                    }
-                },
-            )
+    val title = stringResource(
+        when (place) {
+            SettingsPlace.BACKUP -> R.string.hub_backup
+            SettingsPlace.GOAL -> R.string.hub_goal_title
+            SettingsPlace.REMINDERS -> R.string.hub_reminders
+            SettingsPlace.MY_DAY -> R.string.hub_my_day_title
+            SettingsPlace.WORKOUTS -> R.string.hub_workouts_title
+            SettingsPlace.PHOTO_AI -> R.string.settings_ai
+            SettingsPlace.APPEARANCE -> R.string.hub_appearance
+            SettingsPlace.ADVANCED -> R.string.hub_advanced
         },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(scroll)) {
-            Anchor(app.kalil.ui.navigation.SettingsSection.LANGUAGE) { LanguageSection() }
-            Anchor(app.kalil.ui.navigation.SettingsSection.APPEARANCE) { AppearanceSection() }
-            Anchor(app.kalil.ui.navigation.SettingsSection.BACKUP) {
-                BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+    )
+    Scaffold(topBar = { SettingsTopBar(title, onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        if (place == SettingsPlace.GOAL) {
+            // Re-audit A-02: the same two onboarding steps, filled in; Save returns to the list and says so.
+            val vm: app.kalil.ui.onboarding.SetupViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+            androidx.compose.runtime.LaunchedEffect(Unit) { vm.editExisting() }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val saved = stringResource(R.string.day_saved)
+            androidx.compose.foundation.layout.Box(Modifier.padding(padding).testTag("settings_GOAL")) {
+                app.kalil.ui.onboarding.SetupRoute(
+                    onDone = {
+                        android.widget.Toast.makeText(context, saved, android.widget.Toast.LENGTH_SHORT).show()
+                        onBack()
+                    },
+                    viewModel = vm,
+                )
             }
-            Anchor(app.kalil.ui.navigation.SettingsSection.MY_DAY) { HabitSettingsSection() }
-            Anchor(app.kalil.ui.navigation.SettingsSection.WORKOUTS) { MovementSettingsSection() }
-            Anchor(app.kalil.ui.navigation.SettingsSection.REMINDERS) { ReminderSettingsSection() }
-            Anchor(app.kalil.ui.navigation.SettingsSection.HEALTH) { HealthSettingsSection() }
-            Anchor(app.kalil.ui.navigation.SettingsSection.PHOTO_AI) { AiSettingsSection() }
-            Anchor(app.kalil.ui.navigation.SettingsSection.CLAUDE) { ClaudeSyncSection() }
-            AboutSection()
+            return@Scaffold
+        }
+        if (place == SettingsPlace.MY_DAY) {
+            // FR-E04 / U-O-18: the same "Your day" screen (it scrolls itself), fasting below the meals.
+            androidx.compose.foundation.layout.Box(Modifier.padding(padding).testTag("settings_MY_DAY")) {
+                app.kalil.ui.onboarding.DaySetupRoute(
+                    onDone = {},
+                    fromSettings = true,
+                    footer = { HabitSettingsSection(showMeals = false) },
+                )
+            }
+            return@Scaffold
+        }
+        Column(Modifier.padding(padding).verticalScroll(scroll).padding(bottom = 24.dp)) {
+            when (place) {
+                SettingsPlace.BACKUP -> Anchor(S.BACKUP) {
+                    BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+                }
+                SettingsPlace.REMINDERS -> Anchor(S.REMINDERS) {
+                    ReminderSettingsSection(onOpenMyDay = { onOpenPlace(SettingsPlace.MY_DAY) })
+                }
+                SettingsPlace.MY_DAY -> Unit // handled above
+                SettingsPlace.GOAL -> Unit // handled above
+                SettingsPlace.WORKOUTS -> Anchor(S.WORKOUTS) {
+                    MovementSettingsSection(stepsFirst = section == S.STEPS)
+                }
+                SettingsPlace.PHOTO_AI -> Anchor(S.PHOTO_AI) { AiSettingsSection() }
+                SettingsPlace.APPEARANCE -> {
+                    Anchor(S.LANGUAGE) { LanguageSection() }
+                    Anchor(S.APPEARANCE) { AppearanceSection() }
+                }
+                SettingsPlace.ADVANCED -> {
+                    Anchor(S.CLAUDE) { ClaudeSyncSection() }
+                    Anchor(S.HEALTH) { HealthSettingsSection() }
+                    AboutSection()
+                }
+            }
         }
     }
 }
@@ -163,3 +409,5 @@ class LanguageViewModel
             }
         }
     }
+
+private fun fmtKg(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()

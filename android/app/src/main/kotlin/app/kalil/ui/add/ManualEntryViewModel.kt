@@ -67,6 +67,9 @@ class ManualEntryViewModel
         private val clock: DayClock,
     ) : ViewModel() {
         private val entryId: String? = handle.get<String>("entryId")
+
+        /** A forgotten meal for an earlier day (Today's ‹ day › view, T318). */
+        private val day: String? = handle.get<String>("day")
         private val _state = MutableStateFlow(
             ManualEntryUiState(
                 slot = handle.get<String>("slot")?.let { s ->
@@ -162,7 +165,7 @@ class ManualEntryViewModel
             }
             val items = parsed.filterNotNull()
             val id = if (entryId == null) {
-                food.log(FoodSource.MANUAL, items, s.slot).also { undo.emit(UndoEvent.Logged(it)) }
+                food.log(FoodSource.MANUAL, items, s.slot, day = day).also { undo.emit(UndoEvent.Logged(it)) }
             } else {
                 // QA C3-1 / A10: the version check and the save are one transaction. If the meal changed while
                 // the form was open (e.g. a Claude correction accepted from a notification), nothing is written,
@@ -244,3 +247,23 @@ class ManualEntryViewModel
 
         private fun Double.fmt(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
     }
+
+/** Which field of a meal item is wrong, first problem first (003 re-audit R-03); null = the item is fine. */
+enum class ItemProblem { NAME, KCAL, GRAMS, MACROS }
+
+fun itemProblem(item: ItemForm): ItemProblem? {
+    fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+    val kcal = item.kcal.num()
+    val grams = item.grams.num()
+    val macros = listOf(item.protein, item.carbs, item.fat).map { it.num() ?: 0.0 }
+    val badNumber = listOf(item.protein, item.carbs, item.fat).any { it.isNotBlank() && it.num() == null }
+    return when {
+        item.name.isBlank() -> ItemProblem.NAME
+        kcal == null || kcal !in 0.0..app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM -> ItemProblem.KCAL
+        item.grams.isNotBlank() &&
+            (grams == null || grams !in 0.0..app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM) ->
+            ItemProblem.GRAMS
+        badNumber || macros.any { it < 0 } -> ItemProblem.MACROS
+        else -> null
+    }
+}

@@ -415,3 +415,42 @@ re-confirming; a tap before meals load keeps them; typed key survives rotation; 
 copy: gender-neutral "auto-moved" line, quiet-hours note without the old 23:00 exception, "קליל" (no Latin
 Kalil), "חיבור ל-Claude" instead of "סנכרון", one feature name, plainer wording (CopyLintTest now also catches
 Latin Kalil and "סנכרון" in Hebrew).
+- 2026-11-08 T319 "Start fast" on the card for a cut-off plan? → Assumed: intermittent plans only (a cut-off
+  kitchen has no fast to start/end; the card shows status there). "End fast" uses the existing kind confirm.
+  The craving chip lives in the Snack section (never moves Today's anchors, F15) from 14:00 to the 04:00 day end.
+- 2026-11-08 T322 meal chips "in time order" → Assumed: breakfast, lunch, snack, dinner is already the day's order
+  (MealPlanSuggester always puts the snack between lunch and dinner); the fix is wrapping (FlowRow) so "Dinner" is
+  never cut off. Live barcode = Google code scanner (ML Kit, no camera permission); photo path stays as fallback.
+  Rings: kept, with a legend on tap (words + %), not removed.
+- 2026-11-08 T323 re-audit #1 (fresh agent): 0 S1, 6 S2, 11 S3, 3 S4; phase review: 2 HIGH, 3 MEDIUM, 7 LOW.
+  Fixed: all 6 S2 (R-01 past-day actions, R-02 chart LTR, R-03 per-field errors, R-04 Claude connect steps,
+  R-05 repo name in backups + two-key banner, R-06 "Restore this backup"), H1/H2, M1–M3, L1/L3/L5/L7, and S3
+  R-07–R-16 (except R-17). Left as S3/S4 polish: R-17 (avatar → Settings label), R-20 (30-day "—"), L2 (Back
+  inside Settings), L4 (viewed day shifts at 04:00), L6 (hub subtitles on Android ≤ 12 — owner is on 15).
+- Question: past-day water/weight → Assumed: they are "now" things — Today returns to today first, then logs.
+- Question: Claude repo name prefilled? → Assumed: not possible (the app can't know his GitHub name); the steps show
+  an example and GitHub's key page opens pre-filled (name, 90 days, contents access).
+- F12_G1 language test: passes alone, timed out twice under full-suite load → timeout 30 s (assertion unchanged).
+- 2026-11-08 T323 re-audit #2 (fresh agent): 0 S1, 6 S2 (E-01…E-06), 8 S3, 2 S4. Fixed all S2 + E-08…E-16 except
+  E-07 (weekly notifications open Today, not Progress — S3, kept). Question: weigh-in inside the new quiet hours →
+  Assumed: move it (and the water start) to 30 min after waking automatically, say so in the confirmation, and offer
+  the same move as a button in Settings › Reminders (his own in-day times are never touched).
+- Question: where does the coach live without Claude? → Assumed: "Ask the coach" in Today's avatar menu and
+  "Ideas from the coach" in the craving sheet (no new tab).
+- 2026-11-08 T323 re-audit #3 (fresh agent): 0 S1, 4 S2 (A-01…A-04), 5 S3, 4 S4. Fixed all S2 + A-10, A-12.
+  Question: where to edit goal/profile after onboarding? → Assumed: a "My goal" place in Settings reusing the
+  onboarding profile + goal steps, pre-filled; Save keeps everything else and adds a weigh-in only if the weight
+  changed. Kept for later (S3): A-05 weigh-in typo check in the notification + editing past weigh-ins, A-06 steps
+  permission hand-off, A-07 longer Undo + deleted-items list, A-08 (suspected) sheet at 200 %, A-09 gear icon.
+- F12_G1 language test: flaky only under full-suite load (passes alone); kept the 30 s wait, noted as a known issue.
+- 2026-11-08 T323 re-audit #4 (fresh agent): 0 S1, 2 S2 (steps deep link, steps denial dead end), 6 S3, 5 S4.
+  Fixed both S2 + A-09 (RTL path arrows ‹ in Hebrew), A-13, A-15. Kept (S3): A-03 onboarding resume after a kill
+  mid-way (the notifications banner + photo gate cover it), A-04 monthly restore drill has no "check" button,
+  A-05 Claude wizard can't create the repo itself, A-06 coach notes line before Claude, A-07 life-mode Save.
+- 2026-11-08 T323 re-audit #5 (fresh agent): **0 S1, 0 S2** → T323 passed. Kept (S3/S4, next round): N-01 resume
+  onboarding after a kill, N-02 battery warning on Today, N-03 coach notes line before Claude, N-04 coach "AI off"
+  copy, N-05 photo screen re-tests on open, N-06 past-day note, N-07 scale weight under Advanced, N-08 remembered
+  Health Connect "no", N-09 units in labels + Hebrew article, N-10 (suspected) folder permission failure, N-11–N-13.
+- 2026-11-08 CI red on PR #14 (F20_M1): not a regression — the test runs on the real clock and the seed's fasting
+  plan asked "Break the fast now?" before the photo-setup offer at night. Fixed the test (no fast in F20 cases);
+  local gate had reused cached test results, so fresh `--rerun` runs are now part of the pre-push check.

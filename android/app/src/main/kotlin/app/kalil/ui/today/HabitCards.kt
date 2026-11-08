@@ -42,9 +42,12 @@ import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.delay
 
+/** "Start fast" / "End fast" from the card (003 T319, U-D-18); null = no buttons (previews, a past day). */
+data class FastActions(val onStart: () -> Unit = {}, val onEnd: () -> Unit = {})
+
 /** Live fasting / cut-off card on Today (T079, ux-flows §2 hero split). Neutral wording only. */
 @Composable
-fun FastingCard(state: FastState, liftedToday: Boolean, modifier: Modifier = Modifier) {
+fun FastingCard(state: FastState, liftedToday: Boolean, modifier: Modifier = Modifier, actions: FastActions? = null) {
     if (state == FastState.Off) return
     val (title, detail) = when (state) {
         is FastState.Eating -> stringResource(R.string.fast_eating) to
@@ -76,7 +79,35 @@ fun FastingCard(state: FastState, liftedToday: Boolean, modifier: Modifier = Mod
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+            if (actions != null) FastButton(state, actions)
         }
+    }
+}
+
+@Composable
+private fun FastButton(state: FastState, actions: FastActions) {
+    var confirmEnd by rememberSaveable { mutableStateOf(false) }
+    when (app.kalil.core.habits.FastControls.button(state)) {
+        app.kalil.core.habits.FastControls.Button.START ->
+            OutlinedButton(onClick = actions.onStart, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.fast_start_now))
+            }
+        app.kalil.core.habits.FastControls.Button.END ->
+            OutlinedButton(onClick = {
+                confirmEnd = true
+            }, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.live_end_fast))
+            }
+        null -> Unit
+    }
+    if (confirmEnd) {
+        BreakFastDialog(
+            onConfirm = {
+                confirmEnd = false
+                actions.onEnd()
+            },
+            onDismiss = { confirmEnd = false },
+        )
     }
 }
 
@@ -145,9 +176,12 @@ fun SnackSheet(
     onWater: () -> Unit,
     onLogOther: () -> Unit,
     onDismiss: () -> Unit,
+    waitEndsAt: Long? = null,
+    onStartWait: () -> Long? = { null },
+    onAskCoach: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        SnackContent(remainingKcal, snacks, onLog, onWater, onLogOther, onDismiss)
+        SnackContent(remainingKcal, snacks, onLog, onWater, onLogOther, onDismiss, waitEndsAt, onStartWait, onAskCoach)
     }
 }
 
@@ -159,14 +193,23 @@ fun SnackContent(
     onWater: () -> Unit,
     onLogOther: () -> Unit,
     onDismiss: () -> Unit,
+    /** A wait already running (003 T319): it went on while he was away; the notification told him when it ended. */
+    waitEndsAt: Long? = null,
+    /** Starts the wait outside the screen (alarm + notification); returns when it ends, or null (previews). */
+    onStartWait: () -> Long? = { null },
+    /** Re-audit E-04: "Ideas from the coach" — the craving moment is when the coach helps most. */
+    onAskCoach: (() -> Unit)? = null,
 ) {
     // Saved so the wait survives rotation (review L2).
-    var secondsLeft by rememberSaveable { mutableIntStateOf(0) }
-    var waited by rememberSaveable { mutableStateOf(false) }
+    var endsAt by rememberSaveable { mutableStateOf(waitEndsAt) }
+    var secondsLeft by rememberSaveable {
+        mutableIntStateOf(endsAt?.let { remainingSeconds(it) } ?: 0)
+    }
+    var waited by rememberSaveable { mutableStateOf(endsAt != null && secondsLeft == 0) }
     LaunchedEffect(secondsLeft > 0) {
         while (secondsLeft > 0) {
             delay(SECOND)
-            secondsLeft -= 1
+            secondsLeft = endsAt?.let { remainingSeconds(it) } ?: (secondsLeft - 1)
             if (secondsLeft == 0) waited = true
         }
     }
@@ -197,6 +240,11 @@ fun SnackContent(
                 }
             }
         }
+        if (onAskCoach != null) {
+            TextButton(onClick = onAskCoach, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.snack_ask_coach))
+            }
+        }
         when {
             secondsLeft > 0 -> {
                 Text(
@@ -221,6 +269,7 @@ fun SnackContent(
             }
             else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
+                    endsAt = onStartWait()
                     secondsLeft = WAIT_SECONDS
                 }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.snack_wait)) }
                 OutlinedButton(onClick = onLogOther, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -242,6 +291,9 @@ fun BreakFastDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.break_fast_no)) } },
     )
 }
+
+private fun remainingSeconds(endsAt: Long): Int =
+    ((endsAt - System.currentTimeMillis()) / SECOND).toInt().coerceIn(0, WAIT_SECONDS)
 
 private const val HOUR = 60
 private const val MINUTE_SECONDS = 60

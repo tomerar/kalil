@@ -104,4 +104,24 @@ class DaySetupTest {
         assertThat(fixed.filter { it.slot != MealSlot.BREAKFAST }).isEqualTo(defaults.drop(1))
         assertThat(DaySetup.problems(at(8, 30), at(23), fixed)).isEmpty()
     }
+
+    @Test
+    fun `003 re-audit E-01 - a weigh-in or water start inside the new quiet hours moves to 30 min after waking`() {
+        // Wake 08:30, sleep 23:30 → quiet 23:00–08:30.
+        val wake = 8 * 60 + 30
+        val sleep = 23 * 60 + 30
+        assertThat(DaySetup.fitReminder(ReminderSchedule.Daily(7 * 60 + 30), wake, sleep))
+            .isEqualTo(ReminderSchedule.Daily(9 * 60))
+        assertThat(DaySetup.fitReminder(ReminderSchedule.Daily(10 * 60), wake, sleep))
+            .isEqualTo(ReminderSchedule.Daily(10 * 60)) // already fine: untouched
+        assertThat(DaySetup.fitReminder(ReminderSchedule.Interval(90, 8 * 60, 21 * 60), wake, sleep))
+            .isEqualTo(ReminderSchedule.Interval(90, 9 * 60, 21 * 60))
+        // A late sleeper: water until 21:00 but quiet from 20:30 → the end moves in.
+        assertThat(DaySetup.fitReminder(ReminderSchedule.Interval(90, 8 * 60, 21 * 60), 6 * 60, 21 * 60))
+            .isEqualTo(ReminderSchedule.Interval(90, 8 * 60, 20 * 60 + 30))
+        // Across midnight: wake 14:00, sleep 06:00 → quiet 05:30–14:00; a 07:30 weigh-in → 14:30.
+        assertThat(DaySetup.fitReminder(ReminderSchedule.Daily(7 * 60 + 30), 14 * 60, 6 * 60))
+            .isEqualTo(ReminderSchedule.Daily(14 * 60 + 30))
+        assertThat(DaySetup.fitReminder(null, wake, sleep)).isNull()
+    }
 }

@@ -29,6 +29,8 @@ data class BackupMeta(
     val appVersion: String,
     val exportedAt: String,
     val deviceId: String,
+    /** Which Kalil wrote it (app.kalil, .beta, .dev) — optional, older files have none (U-S-18). */
+    val appId: String = "",
 )
 
 data class ParsedBackup(val meta: BackupMeta, val data: BackupData)
@@ -53,6 +55,8 @@ class BackupSerializer(
     /** Adds non-secret app settings to exports (BackupService passes SettingsStore.portable). */
     private val portableSettings: (suspend () -> PortableSettings)? = null,
     private val appearance: (suspend () -> app.kalil.data.settings.AppearanceSettings)? = null,
+    /** The writing app's id (beta and alpha can share a folder — the restore screen says which one wrote it). */
+    private val appId: String = "",
 ) {
     /** Reads every table in ONE transaction, so the snapshot is consistent (no orphan items). */
     suspend fun snapshot(): BackupData = db.withTransaction { readAll() }
@@ -96,6 +100,7 @@ class BackupSerializer(
             put("appVersion", appVersion)
             put("exportedAt", OffsetDateTime.now(clock).withNano(0).toString())
             put("deviceId", deviceId)
+            if (appId.isNotEmpty()) put("appId", appId)
             put("checksum", checksum(data))
             put("data", data)
         }
@@ -118,6 +123,7 @@ class BackupSerializer(
             appVersion = root.string("appVersion").orEmpty(),
             exportedAt = root.string("exportedAt").orEmpty(),
             deviceId = root.string("deviceId").orEmpty(),
+            appId = root.string("appId").orEmpty(),
         )
         return ParsedBackup(meta, data)
     }

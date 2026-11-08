@@ -61,7 +61,7 @@ fun MetricTile(
                 Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
                 Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
             }
-            Text(value, style = MaterialTheme.typography.titleMedium)
+            Text(isolate(value), style = MaterialTheme.typography.titleMedium) // number + unit, one run
             if (goal != null) {
                 Text(
                     stringResource(R.string.metric_of_goal, goal),

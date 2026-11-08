@@ -37,6 +37,10 @@ fun MealSlotSection(
     state: MealSlotState,
     modifier: Modifier = Modifier,
     onSnap: () -> Unit = {},
+    /** Replaces "Snap" (and its camera icon) when the action isn't a photo — an earlier day (re-audit E-10). */
+    snapLabel: String? = null,
+    /** Shown in every state, under the section (003 T319: the Snack section's "Craving something?"). */
+    footer: (@Composable () -> Unit)? = null,
     entries: @Composable () -> Unit = {},
 ) {
     val dim = state == MealSlotState.UPCOMING
@@ -84,9 +88,9 @@ fun MealSlotSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onSnap) {
-                    Icon(Icons.Rounded.PhotoCamera, null)
-                    Text(stringResource(R.string.action_snap), modifier = Modifier.padding(start = 6.dp))
+                TextButton(onClick = onSnap, modifier = Modifier.heightIn(min = 48.dp)) {
+                    if (snapLabel == null) Icon(Icons.Rounded.PhotoCamera, null)
+                    Text(snapLabel ?: stringResource(R.string.action_snap), modifier = Modifier.padding(start = 6.dp))
                 }
             }
             MealSlotState.UPCOMING -> Text(
@@ -96,6 +100,7 @@ fun MealSlotSection(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
+        footer?.invoke()
     }
 }
 

@@ -21,13 +21,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
-enum class FieldError { REQUIRED, OUT_OF_RANGE }
+/** 003 FR-E12 (U-O-13): each error names the field and says the range or the reason. */
+enum class FieldError { REQUIRED, OUT_OF_RANGE, GOAL_NOT_BELOW }
 
 /** Raw form text (numbers accept "," or "."), plus the derived preview from :core. */
 data class SetupUiState(
@@ -48,6 +50,8 @@ data class SetupUiState(
     /** Projected date to reach the goal (from the injected clock, not the composable). */
     val goalDate: LocalDate? = null,
     val saving: Boolean = false,
+    /** Opened from Settings › My goal (re-audit A-02): the last button says "Save". */
+    val editing: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_PACE = 0.5
@@ -148,6 +152,40 @@ class SetupViewModel
             }
         }
 
+        /**
+         * Re-audit A-02: Settings › My goal opens the same two steps, filled in from his profile and last weigh-in;
+         * saving keeps everything else in the profile (language, floor, goals for water and steps).
+         */
+        fun editExisting() = viewModelScope.launch {
+            if (editing) return@launch
+            val p = profiles.get() ?: return@launch
+            editing = true
+            if (handle.get<String>(DRAFT) != null && _state.value.heightCm.isNotEmpty()) return@launch
+            val kg = weights.observeLatest().first()?.kg
+            loadedWeight = kg
+            _state.update {
+                it.copy(
+                    editing = true,
+                    step = 0,
+                    sex = p.sex,
+                    birthYear = p.birthYear.toString(),
+                    heightCm = p.heightCm.fmtKg(),
+                    weightKg = kg?.fmtKg().orEmpty(),
+                    activity = p.activityLevel,
+                    goalWeightKg = p.goalWeightKg.fmtKg(),
+                    paceKgPerWeek = p.paceKgPerWeek,
+                    manualTargetOn = p.manualTargetKcal != null,
+                    manualTarget = p.manualTargetKcal?.toString().orEmpty(),
+                )
+            }
+            recompute()
+        }
+
+        private var editing = false
+
+        /** The last weigh-in shown when editing: saving the same number again is not a new weigh-in. */
+        private var loadedWeight: Double? = null
+
         fun onEvent(e: SetupEvent) {
             when (e) {
                 is SetupEvent.SexChanged -> update { copy(sex = e.sex) }
@@ -247,7 +285,7 @@ class SetupViewModel
                 check(GOAL, goal, TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
                 // F01 B2: a weight-loss goal must be below today's weight.
                 val current = s.weightKg.toKg()
-                if (goal != null && current != null && goal >= current) put(GOAL, FieldError.OUT_OF_RANGE)
+                if (goal != null && current != null && goal >= current) put(GOAL, FieldError.GOAL_NOT_BELOW)
                 if (s.manualTargetOn) check(MANUAL, s.manualTarget.toIntOrNull()?.toDouble(), MIN_MANUAL..MAX_MANUAL)
             }
             val height = s.heightCm.toKg()
@@ -259,9 +297,19 @@ class SetupViewModel
             }
             _state.update { it.copy(saving = true) }
             val now = clock.nowMillis()
+            val existing = profiles.get()
             db.withTransaction {
                 profiles.save(
-                    ProfileEntity(
+                    existing?.copy(
+                        updatedAt = now,
+                        sex = s.sex,
+                        birthYear = s.birthYear.toInt(),
+                        heightCm = height,
+                        activityLevel = s.activity,
+                        goalWeightKg = goal,
+                        paceKgPerWeek = s.paceKgPerWeek,
+                        manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
+                    ) ?: ProfileEntity(
                         createdAt = now,
                         updatedAt = now,
                         sex = s.sex,
@@ -275,7 +323,7 @@ class SetupViewModel
                         language = language,
                     ),
                 )
-                weights.logToday(weight)
+                if (!editing || weight != loadedWeight) weights.logToday(weight)
                 seedMealWindows(now)
             }
             settings.setOnboardingDone(true)
@@ -301,17 +349,19 @@ class SetupViewModel
             const val MANUAL = "manual"
             private const val DRAFT = "setup_draft"
             private val draftJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-            private const val MIN_AGE = 16
-            private const val MAX_AGE = 100
-            private const val MIN_HEIGHT = 120.0
-            private const val MAX_HEIGHT = 230.0
-            private const val MIN_MANUAL = 1000.0
-            private const val MAX_MANUAL = 5000.0
+            const val MIN_AGE = 16
+            const val MAX_AGE = 100
+            const val MIN_HEIGHT = 120.0
+            const val MAX_HEIGHT = 230.0
+            const val MIN_MANUAL = 1000.0
+            const val MAX_MANUAL = 5000.0
             private const val YEAR_DIGITS = 4
             private const val KCAL_DIGITS = 4
             private const val DECIMAL_CHARS = 6
 
             fun String.toKg(): Double? = replace(',', '.').toDoubleOrNull()
+
+            private fun Double.fmtKg(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
 
             private fun String.decimal(): String = filter { it.isDigit() || it == '.' || it == ',' }.take(DECIMAL_CHARS)
 

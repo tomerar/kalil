@@ -203,7 +203,7 @@ private fun Swatch(name: KalilThemeName, dark: Boolean, selected: Boolean, onPic
     }
 }
 
-private fun themeLabel(name: KalilThemeName) = when (name) {
+internal fun themeLabel(name: KalilThemeName) = when (name) {
     KalilThemeName.KALIL -> R.string.theme_kalil
     KalilThemeName.FOREST -> R.string.theme_forest
     KalilThemeName.OCEAN -> R.string.theme_ocean

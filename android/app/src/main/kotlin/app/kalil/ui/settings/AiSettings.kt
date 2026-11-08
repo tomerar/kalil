@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class AiTest { RUNNING, OK, BAD_KEY, NO_KEY, OFFLINE, AI_OFF }
+enum class AiTest { RUNNING, OK, BAD_KEY, NO_KEY, OFFLINE, AI_OFF, UNAVAILABLE }
 
 data class AiSettingsUiState(
     val enabled: Boolean = true,
@@ -127,9 +127,12 @@ class AiSettingsViewModel
                 is AiResult.Fatal -> when (r.reason) {
                     FatalReason.NO_KEY -> AiTest.NO_KEY
                     FatalReason.AI_OFF -> AiTest.AI_OFF
-                    FatalReason.BAD_KEY, FatalReason.BAD_REQUEST -> AiTest.BAD_KEY
+                    FatalReason.BAD_KEY -> AiTest.BAD_KEY
+                    // Re-audit R-15: Google rejected the request, not the key (e.g. a retired model name).
+                    FatalReason.BAD_REQUEST -> AiTest.UNAVAILABLE
                 }
             }
+            if (r is AiResult.Ok) settings.setAiProblem(null) // the Today banner (re-audit E-02) goes away
         }
 
         companion object {
@@ -178,7 +181,13 @@ fun PhotoKeyWizard(
         }
         if (working && state.test != AiTest.RUNNING) {
             Text(
-                stringResource(if (state.test == AiTest.OFFLINE) R.string.ai_test_offline else R.string.ai_status_on),
+                stringResource(
+                    when (state.test) {
+                        AiTest.OFFLINE -> R.string.ai_test_offline
+                        AiTest.UNAVAILABLE -> R.string.ai_test_unavailable
+                        else -> R.string.ai_status_on
+                    },
+                ),
                 style = MaterialTheme.typography.bodyLarge,
             )
             OutlinedButton(onClick = onTest, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -186,7 +195,8 @@ fun PhotoKeyWizard(
             }
             return@Column
         }
-        Text(stringResource(R.string.ai_key_missing), style = MaterialTheme.typography.bodyMedium)
+        // Re-audit E-14: after a refused key, lead with what happened — not the "you need a key" intro.
+        if (!state.keySet) Text(stringResource(R.string.ai_key_missing), style = MaterialTheme.typography.bodyMedium)
         // 1. Google's page
         Text(stringResource(R.string.ai_wiz_step1), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.ai_wiz_step1_how), style = MaterialTheme.typography.bodyMedium)
@@ -308,6 +318,7 @@ private fun testText(t: AiTest) = when (t) {
     AiTest.NO_KEY -> R.string.ai_key_missing
     AiTest.OFFLINE -> R.string.ai_test_offline
     AiTest.AI_OFF -> R.string.ai_test_off
+    AiTest.UNAVAILABLE -> R.string.ai_test_unavailable
 }
 
 /** More than a third failing → shown in the error color. */
@@ -374,9 +385,15 @@ fun PhotoKeyStepRoute(onDone: () -> Unit, viewModel: AiSettingsViewModel = hiltV
                 viewModel.setEnabled(true)
             })
             val ok = state.keySet && state.test == AiTest.OK
+            // Re-audit R-12: the key is kept even when the check couldn't run (offline, busy) — say so and go on.
+            val savedUnchecked = state.keySet && !ok && state.test != AiTest.BAD_KEY && state.test != AiTest.RUNNING
             if (ok) {
                 Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.action_continue))
+                }
+            } else if (savedUnchecked) {
+                Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.onb_photo_continue_later))
                 }
             } else {
                 androidx.compose.material3.TextButton(

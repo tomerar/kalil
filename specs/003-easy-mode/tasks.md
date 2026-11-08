@@ -23,14 +23,14 @@
 
 ## Phase 18 — Plain & simple → v1.2.0
 
-- [ ] T313 Copy pass: every entry in `copy-fixes.md`, en + he; error strings all have a next step (FR-E12) [U-D-05, U-D-10, U-O-13, U-D-15]
-- [ ] T314 Settings IA: six sections + Advanced, current value subtitles (FR-E11) [U-S-09, U-S-20]
-- [ ] T315 Backup status card; 2 visible actions; folder picker at Documents with steps + confirmed folder name; safety copies also in folder (FR-E11/E13) [U-S-15, U-S-16, U-S-17, U-O-14]
-- [ ] T316 Single Reminders screen with times; Settings › "היום שלי" reuses Day setup (FR-E04/E11) [U-S-11, U-O-18]
-- [ ] T317 Guided "העבר נתונים" (beta ↔ alpha, other phone): show source app + record counts on "נמצא גיבוי" [U-S-18]
-- [ ] T318 Swipe-to-delete + undo on Today; ‹ day › switcher; hide "יומן" tab (FR-E13) [U-D-06, U-D-07]
-- [ ] T319 Craving chip + timer notification; fasting start/end buttons on the card (FR-E13) [U-D-09, U-D-18]
-- [ ] T320 Notification actions confirm/explain (weigh-in); Health Connect denial feedback (FR-E13) [U-D-08, U-O-19]
-- [ ] T321 Onboarding progress "שלב X מתוך Y"; GitHub restore under "דרכים נוספות"; coach-marks after restore [U-O-15, U-O-17, U-O-21, U-S-19]
-- [ ] T322 S3 polish: rings legend or removal, steps tile copy, meal chips FlowRow in time order, RTL number+unit isolation, photo-save failure snackbar, live barcode scanner [U-D-11, U-D-13, U-D-14, U-D-16, U-D-17, U-D-19]
-- [ ] T323 Independent re-audit (first-time shape, all flows) → 0 S1/S2; owner fresh-install acceptance; ✅ checkpoint + release v1.2.0
+- [x] T313 Copy pass: every entry in `copy-fixes.md`, en + he; error strings all have a next step (FR-E12) [U-D-05, U-D-10, U-O-13, U-D-15]
+- [x] T314 Settings IA: six sections + Advanced, current value subtitles (FR-E11) [U-S-09, U-S-20]
+- [x] T315 Backup status card; 2 visible actions; folder picker at Documents with steps + confirmed folder name; safety copies also in folder (FR-E11/E13) [U-S-15, U-S-16, U-S-17, U-O-14]
+- [x] T316 Single Reminders screen with times; Settings › "היום שלי" reuses Day setup (FR-E04/E11) [U-S-11, U-O-18]
+- [x] T317 Guided "העבר נתונים" (beta ↔ alpha, other phone): show source app + record counts on "נמצא גיבוי" [U-S-18]
+- [x] T318 Swipe-to-delete + undo on Today; ‹ day › switcher; hide "יומן" tab (FR-E13) [U-D-06, U-D-07]
+- [x] T319 Craving chip + timer notification; fasting start/end buttons on the card (FR-E13) [U-D-09, U-D-18]
+- [x] T320 Notification actions confirm/explain (weigh-in); Health Connect denial feedback (FR-E13) [U-D-08, U-O-19]
+- [x] T321 Onboarding progress "שלב X מתוך Y"; GitHub restore under "דרכים נוספות"; coach-marks after restore [U-O-15, U-O-17, U-O-21, U-S-19]
+- [x] T322 S3 polish: rings legend or removal, steps tile copy, meal chips FlowRow in time order, RTL number+unit isolation, photo-save failure snackbar, live barcode scanner [U-D-11, U-D-13, U-D-14, U-D-16, U-D-17, U-D-19]
+- [x] T323 Independent re-audit (first-time shape, all flows) → 0 S1/S2; owner fresh-install acceptance; ✅ checkpoint + release v1.2.0

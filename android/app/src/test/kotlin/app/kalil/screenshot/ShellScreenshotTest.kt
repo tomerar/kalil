@@ -109,7 +109,6 @@ class ShellScreenshotTest {
             app.kalil.ui.settings.ReminderSettingsContent(
                 app.kalil.notify.ReminderRepository.TYPES.map { app.kalil.notify.ReminderRepository.default(it) },
                 {},
-                {},
             )
         }
     }
@@ -235,7 +234,7 @@ class ShellScreenshotTest {
                 ),
                 app.kalil.core.habits.FastingPlan(app.kalil.core.model.FastingMode.INTERMITTENT, 12 * 60, 20 * 60),
                 {},
-                { _, _ -> },
+                onPlan = { _, _ -> },
             )
         }
     }

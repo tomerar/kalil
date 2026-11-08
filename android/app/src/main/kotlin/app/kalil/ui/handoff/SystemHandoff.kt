@@ -44,6 +44,7 @@ import app.kalil.R
  * 003 FR-E05 (audit §4): every hand-off to a system screen goes through here — explain in-app, open the most
  * specific screen with a fallback chain (never a crash), detect the result on return, and confirm.
  */
+@Suppress("TooManyFunctions") // one catalogue of every system screen Kalil opens
 object SystemIntents {
     private fun pkg(context: Context) = Uri.parse("package:${context.packageName}")
 
@@ -71,6 +72,42 @@ object SystemIntents {
     fun exactAlarms(context: Context): List<Intent> = listOf(
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg(context)),
         appDetails(context),
+    )
+
+    /** Health Connect's permissions for Kalil (Android 14+), then its app, then Kalil's app info (003 U-O-19). */
+    fun healthPermissions(context: Context): List<Intent> = listOf(
+        Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS")
+            .putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
+        Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS"),
+        appDetails(context),
+    )
+
+    /** The Play Store page that updates Health Connect (or the web page when there is no store). */
+    fun healthUpdate(): List<Intent> = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$HEALTH_CONNECT_PACKAGE")),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$HEALTH_CONNECT_PACKAGE")),
+    )
+
+    private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
+
+    /**
+     * GitHub's fine-grained key page, pre-filled with a name, 90-day expiry and contents access (re-audit R-04);
+     * GitHub ignores parameters it doesn't know, so the plain page is the worst case.
+     */
+    fun githubKeyPage(): List<Intent> = listOf(
+        Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse(
+                "https://github.com/settings/personal-access-tokens/new" +
+                    "?name=Kalil&description=Kalil%20%E2%86%94%20Claude&expires_in=90&contents=write",
+            ),
+        ),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")),
+    )
+
+    /** Where the newest Kalil is downloaded (a backup from a newer Kalil needs it first — re-audit E-05, E-13). */
+    fun updateKalil(): List<Intent> = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/tomerar/kalil/releases/latest")),
     )
 
     /** Google's free key page for photo recognition (FR-E08). */

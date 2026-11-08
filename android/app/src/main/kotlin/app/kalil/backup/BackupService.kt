@@ -57,6 +57,7 @@ class BackupService
             settings.deviceId(),
             portableSettings = { settings.portable() },
             appearance = { settings.appearance() },
+            appId = BuildConfig.APPLICATION_ID,
         )
 
         /** Full backup JSON (also used by manual Export, T033). */

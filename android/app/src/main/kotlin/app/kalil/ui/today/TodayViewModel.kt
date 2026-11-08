@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -88,9 +89,17 @@ data class TodayUiState(
     val fasting: app.kalil.core.habits.FastState = app.kalil.core.habits.FastState.Off,
     /** FR-035: still under the floor after eating time → the fast is off for today. */
     val fastLiftedToday: Boolean = false,
+    /** 003 T319: "Craving something?" in the Snack section (afternoon/evening). */
+    val cravingChip: Boolean = false,
+    /** After a restore that brought the Claude repo back: the keys banner names both keys (re-audit R-05). */
+    val claudeRepoRestored: Boolean = false,
+    /** Photo recognition refused the key / the request (re-audit E-02): "BAD_KEY", "BAD_REQUEST" or null. */
+    val aiProblem: String? = null,
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
+    /** 0 = today, 1 = yesterday … (T318 day switcher). */
+    val dayOffset: Int = 0,
     /** 002 FR-D09: Sick/Break → calm hero, Travel → gentler spotlight. */
     val lifeMode: app.kalil.core.layout.LifeMode = app.kalil.core.layout.LifeMode.NORMAL,
     val meals: List<MealSectionUi> = emptyList(),
@@ -106,7 +115,8 @@ data class TodayUiState(
 /** Today (ux-flows §2, T036). All numbers come from :core rules; this class only combines flows. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-@Suppress("LongParameterList") // Today shows everything: one injected source per data kind
+// Today shows everything and is the hub for its quick actions: one source per data kind, one fun per action.
+@Suppress("LongParameterList", "TooManyFunctions")
 class TodayViewModel
     @Inject
     constructor(
@@ -122,6 +132,8 @@ class TodayViewModel
         targetHistory: app.kalil.data.dao.TargetHistoryDao,
         private val habits: app.kalil.habits.HabitsRepository,
         private val library: app.kalil.food.LibraryRepository,
+        private val fastingAlarms: app.kalil.habits.FastingAlarms,
+        private val cravingTimer: app.kalil.habits.CravingTimer,
     ) : ViewModel() {
         /**
          * The layout frozen at the last resume (US-D3 #3). Kept here, not in the composable: coming back to
@@ -167,6 +179,7 @@ class TodayViewModel
         }
 
         fun logSnack(foodId: String) = viewModelScope.launch {
+            cravingTimer.clear()
             library.log(foodId, MealSlot.SNACK)?.let { undoEvents.emit(UndoEvent.Logged(it)) }
         }
 
@@ -197,9 +210,54 @@ class TodayViewModel
             }
         }.distinctUntilChanged()
 
-        private val dayData = now.flatMapLatest { (day, minute) ->
+        /** 0 = today; 1 = yesterday … (‹ day › switcher, T318 — up to a week back). */
+        private val dayOffset = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+        fun previousDay() = dayOffset.update { (it + 1).coerceAtMost(MAX_DAYS_BACK) }
+
+        fun nextDay() = dayOffset.update { (it - 1).coerceAtLeast(0) }
+
+        fun toToday() {
+            dayOffset.value = 0
+        }
+
+        /** 003 T319 (U-D-09): the snack sheet's 10-minute wait runs as an alarm + notification. */
+        fun cravingEndsAt(): Long? = cravingTimer.endsAt()
+
+        fun startCravingWait(): Long = cravingTimer.start()
+
+        fun cravingAnswerDue(): Boolean = cravingTimer.awaitingAnswer()
+
+        fun snackClosed() = cravingTimer.closed()
+
+        /** 003 T319 (U-D-18): start tonight's fast now, from the card. */
+        fun startFast() = viewModelScope.launch {
+            if (habits.startFastNow()) runCatching { fastingAlarms.onOngoing(null) }
+        }
+
+        /** 003 T319: end the fast early — recorded neutrally, like "End fast" on the lock screen. */
+        fun endFast() = viewModelScope.launch {
+            habits.breakFastNow()
+            runCatching { fastingAlarms.onOngoing(null) }
+        }
+
+        /** Swipe-to-delete on Today (U-D-07): soft delete + the usual Undo. */
+        fun deleteEntry(id: String) = viewModelScope.launch {
+            if (food.softDelete(id)) undoEvents.emit(UndoEvent.Deleted(id))
+        }
+
+        private val viewed = combine(now, dayOffset) { (day, minute), off ->
+            if (off == 0) {
+                Triple(day, minute, 0)
+            } else {
+                Triple(java.time.LocalDate.parse(day).minusDays(off.toLong()).toString(), END_OF_DAY, off)
+            }
+        }
+
+        private val dayData = viewed.flatMapLatest { (day, minute, off) ->
             combine(food.observeDay(day), water.observeDay(day), dayStatus.observe(day)) { entries, w, status ->
-                DayData(day, minute, entries, w, status?.takeIf { it.deletedAt == null }?.markedComplete == true)
+                val complete = status?.takeIf { it.deletedAt == null }?.markedComplete == true
+                DayData(day, minute, entries, w, complete, off)
             }
         }
 
@@ -210,14 +268,21 @@ class TodayViewModel
             mealWindows.observeAll(),
             combine(
                 settings.settings,
-                habits.observePlan(),
+                combine(habits.observePlan(), habits.observeFastLog()) { p, logs -> p to logs },
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
             ) { s, plan, life -> Triple(s, plan, life) },
-        ) { d, (profile, history), weight, windows, (s, plan, life) ->
+        ) { d, (profile, history), weight, windows, (s, planAndLog, life) ->
+            val (plan, fastLog) = planAndLog
             val specs = windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
             val nudges = app.kalil.core.lifemode.LifeModeRules.effects(life.mode).mealNudges
             val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges)
-            val fast = app.kalil.core.habits.FastingStateMachine.state(plan, d.minute)
+            // "Start fast" / "End fast" on the card (003 T319) change the current fast; a past day shows the plan.
+            val manual = if (d.offset == 0) {
+                app.kalil.habits.HabitsRepository.manualFrom(fastLog, clock.nowMillis())
+            } else {
+                null
+            }
+            val fast = app.kalil.core.habits.FastControls.state(plan, d.minute, manual)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
                 backupBroken = s.backupFolderUri == null ||
@@ -227,16 +292,24 @@ class TodayViewModel
                         s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER],
                         clock.nowMillis(),
                     ),
-                fasting = fast,
+                // A past day shows no live fast (its "now" would be a made-up 23:59, review L3).
+                fasting = if (d.offset > 0) app.kalil.core.habits.FastState.Off else fast,
                 lifeMode = life.mode,
+                dayOffset = d.offset,
+                cravingChip = app.kalil.core.today.TodayRules.cravingChip(d.minute),
+                // A past day asks nothing; Today shows "add a forgotten meal" instead.
+                nextAction = if (d.offset > 0) NextAction.None else base.nextAction,
                 keysPrompt = s.keysPrompt,
+                claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
+                aiProblem = s.aiProblem,
                 coachMark = s.coachMark,
                 syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
-                fastLiftedToday = app.kalil.core.habits.FloorSafety.liftToday(
-                    base.energy.eatenKcal,
-                    base.floorKcal,
-                    over,
-                ),
+                fastLiftedToday = d.offset == 0 &&
+                    app.kalil.core.habits.FloorSafety.liftToday(
+                        base.energy.eatenKcal,
+                        base.floorKcal,
+                        over,
+                    ),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), TodayUiState())
 
@@ -246,6 +319,8 @@ class TodayViewModel
             val entries: List<EntryWithItems>,
             val water: List<app.kalil.data.entity.WaterEntryEntity>,
             val complete: Boolean,
+            /** Days back from today (0 = today). */
+            val offset: Int = 0,
         ) {
             val waterMl: Int get() = water.sumOf { it.ml }
         }
@@ -353,6 +428,8 @@ class TodayViewModel
 
         companion object {
             private const val TICK_MILLIS = 60_000L
+            const val MAX_DAYS_BACK = 7
+            private const val END_OF_DAY = 24 * 60 - 1
             private const val PLANNED_SNACKS = 3
             private const val MINUTES_PER_HOUR = 60
             private const val STOP_TIMEOUT = 5_000L

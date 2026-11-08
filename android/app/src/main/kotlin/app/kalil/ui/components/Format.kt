@@ -16,6 +16,12 @@ fun formatNumber(value: Int): String {
 }
 
 /**
+ * 003 U-D-17: a number with its unit ("92.4 kg", "1,250 ml") as one bidi-isolated run (FSI…PDI) — in Hebrew it
+ * always reads "92.4 ק״ג" and never trades places with the words around it.
+ */
+fun isolate(text: String): String = if (text.isEmpty()) text else "\u2068$text\u2069"
+
+/**
  * Forces left-to-right rendering of times, ranges and numeric expressions ("12:30–14:00")
  * inside RTL text, so Hebrew layout does not reverse them (design-system §11).
  */

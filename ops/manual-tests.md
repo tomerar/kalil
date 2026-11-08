@@ -292,3 +292,29 @@ clearing data — never uninstall the daily app.
 6. **F20 R1** — restore path (second profile): Welcome → “שחזר מגיבוי” → … → reminders and photo steps are
    offered, then Today with your data.
 7. A health-check notification (or Today's backup banner) → opens Settings **at that section**.
+
+## v1.2.0 — Easy Mode, part 2 (owner, ~15 min)
+1. **F03 U1** — Settings › הגיבוי שלי: one card "✓ הנתונים מוגנים · גיבוי אחרון … · Documents/Kalil"; "עוד אפשרויות" shows the rest.
+2. **F02 U1** — move your data beta → alpha: in beta "גבה עכשיו"; in alpha Settings › הגיבוי שלי › עוד אפשרויות ›
+   "שחזר מתיקייה" → same folder → "נמצא גיבוי" says "נשמר בקליל (בטא), גרסה …" with counts → "שלב את שניהם". Then back.
+3. **F04 G4/M3** — Today: swipe a meal left → it disappears → "בטל" brings it back. ‹ → yesterday shows
+   "הוסף ארוחה ליום הזה" → add something → it appears on yesterday, today's numbers unchanged. › returns.
+4. **F09 G3/M3** (fasting plan on) — in the eating window the card says "התחל צום עכשיו" → tap → the card and the lock
+   screen show the fast. "סיים צום" → "כן, רשום" → the card shows the eating window again.
+5. **F09 I2** — after 14:00, the Snack section shows "מתחשק לך לנשנש?" → "חכה 10 דק׳ עם מים" → leave Kalil →
+   after 10 minutes a notification "עברו 10 דקות" → tap → Kalil asks "איך אתה מרגיש עכשיו?". *(Doze timing on
+   OnePlus: suspected — exact alarm only if "Alarms & reminders" is allowed; otherwise a few minutes late.)*
+6. **F08 G2/B4** — when the weigh-in notification comes, reply "92,4" → it changes to "נשמר: 92.4 ק״ג" and leaves.
+   Next time reply "בערך 90" → "לא נשמר — רק מספר, למשל 92.4" with the reply box again.
+7. **F12 U2** — Settings › Health Connect: turn on weight, then tap "Don't allow" → a note + "פתח הרשאות" opens Health
+   Connect's screen for Kalil. *(Exact screen on OnePlus/OxygenOS 15: suspected — falls back to Health Connect's app.)*
+8. **F01 U2/U3** — fresh install (alpha): each screen says "שלב X מתוך 6"; Welcome shows "שחזר מתיקיית גיבוי" and
+   "התחל מחדש"; GitHub is under "דרכים נוספות". After a folder restore: "שלב 2 מתוך 3", then Today with the 3 tips.
+9. **F04 G5** — Add › Barcode: a live scanner opens (no shutter button); point at a product → its amount screen.
+   *(Scanner module download on first use on OnePlus: suspected — without Play services the old photo way opens.)*
+10. **F15 U1/U3** — Today: tap the three small rings → "שלוש הטבעות של היום" with words and %. The weight tile reads
+   "92.4 ק״ג" (number first, as everywhere else).
+11. **F20 U6** — Settings › More › Claude: "פתח את GitHub" opens the key page filled in; copy the key → "הדבק את המפתח
+    שהעתקת" → write the repository name → שמור → the result shows right there. *(GitHub honouring the pre-fill
+    parameters: suspected — otherwise the plain new-key page opens.)*
+12. **F08 (chart)** — Progress in Hebrew: the newest day is on the right; a falling weight draws a falling line.

@@ -47,6 +47,20 @@ class F22DaySetupTest : FlowTest() {
 
     private fun at(h: Int, m: Int = 0) = h * 60 + m
 
+    private fun scheduler() = app.kalil.notify.ReminderScheduler(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        t.db,
+        reminders,
+        t.dayClock,
+    )
+
+    private fun notifier(s: app.kalil.data.settings.SettingsStore) = app.kalil.notify.ClaudeNotifier(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        t.db,
+        s,
+        t.dayClock,
+    )
+
     private val reminders by lazy { ReminderRepository(t.db, t.dayClock) }
 
     private fun vm(handle: SavedStateHandle = SavedStateHandle()): DaySetupViewModel = runBlocking {
@@ -67,7 +81,7 @@ class F22DaySetupTest : FlowTest() {
             )
         }
         val s = settings(kotlinx.coroutines.CoroutineScope(Dispatchers.Default))
-        DaySetupViewModel(handle, t.db, reminders, t.dayClock, s).also { v ->
+        DaySetupViewModel(handle, t.db, reminders, t.dayClock, s, scheduler(), notifier(s)).also { v ->
             withContext(Dispatchers.Default) { withTimeout(10_000) { v.state.first { it.windows.isNotEmpty() } } }
         }
     }
@@ -149,13 +163,16 @@ class F22DaySetupTest : FlowTest() {
         val handle = SavedStateHandle()
         val v = vm(handle)
         v.setWake(at(8, 30))
+        lateinit var st: app.kalil.data.settings.SettingsStore
         val restored =
             DaySetupViewModel(
                 handle,
                 t.db,
                 reminders,
                 t.dayClock,
-                settings(kotlinx.coroutines.CoroutineScope(Dispatchers.Default)),
+                settings(kotlinx.coroutines.CoroutineScope(Dispatchers.Default)).also { st = it },
+                scheduler(),
+                notifier(st),
             )
         assertThat(restored.state.value.wakeMin).isEqualTo(at(8, 30))
         assertThat(restored.state.value.autoMoved.map { it.slot }).contains(MealSlot.BREAKFAST)
@@ -184,5 +201,20 @@ class F22DaySetupTest : FlowTest() {
         v.save()
         compose.waitUntil(10_000) { v.state.value.done }
         assertThat(v.state.value.sleepSetOnSave).isEqualTo(at(11)) // wake + 16 h, told in the confirmation
+    }
+
+    @Test
+    fun `F22_U3 wake 08-30 - the 07-30 weigh-in and the 08-00 water start move into his day, and he is told`() {
+        val v = vm()
+        v.setWake(at(8, 30))
+        v.save()
+        compose.waitUntil(10_000) { v.state.value.done }
+        assertThat(v.state.value.remindersMovedOnSave).isEqualTo(2)
+        val all = runBlocking { reminders.all() }
+        assertThat(all.single { it.type == app.kalil.core.model.ReminderType.WEIGH_IN }.schedule)
+            .isEqualTo(app.kalil.core.reminders.ReminderSchedule.Daily(at(9)))
+        val water = all.single { it.type == app.kalil.core.model.ReminderType.WATER }.schedule
+            as app.kalil.core.reminders.ReminderSchedule.Interval
+        assertThat(water.startMin).isEqualTo(at(9))
     }
 }

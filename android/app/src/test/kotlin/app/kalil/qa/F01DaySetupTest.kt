@@ -30,10 +30,24 @@ class F01DaySetupTest : FlowTest() {
 
     private fun at(h: Int, m: Int = 0) = h * 60 + m
 
+    private fun scheduler() = app.kalil.notify.ReminderScheduler(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        t.db,
+        reminders,
+        t.dayClock,
+    )
+
+    private fun notifier(s: app.kalil.data.settings.SettingsStore) = app.kalil.notify.ClaudeNotifier(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        t.db,
+        s,
+        t.dayClock,
+    )
+
     private val reminders by lazy { ReminderRepository(t.db, t.dayClock) }
 
     private suspend fun vm(handle: SavedStateHandle = SavedStateHandle(), s: app.kalil.data.settings.SettingsStore) =
-        DaySetupViewModel(handle, t.db, reminders, t.dayClock, s).also { v ->
+        DaySetupViewModel(handle, t.db, reminders, t.dayClock, s, scheduler(), notifier(s)).also { v ->
             withContext(Dispatchers.Default) { withTimeout(10_000) { v.state.first { it.windows.isNotEmpty() } } }
         }
 
@@ -86,14 +100,14 @@ class F01DaySetupTest : FlowTest() {
         val handle = SavedStateHandle()
         val v = vm(handle, s)
         v.setWake(at(6, 15))
-        val restored = DaySetupViewModel(handle, t.db, reminders, t.dayClock, s)
+        val restored = DaySetupViewModel(handle, t.db, reminders, t.dayClock, s, scheduler(), notifier(s))
         assertThat(restored.state.value.wakeMin).isEqualTo(at(6, 15))
     }
 
     @Test
-    fun `F01_E3 tips - next walks 1 to 3 then stop, skip stops at once, never for restored phones`() = runTest {
+    fun `F01_E3 tips - next walks 1 to 3 then stop, skip stops at once, off until a setup or restore`() = runTest {
         val s = settings(backgroundScope)
-        assertThat(s.current().coachMark).isNull() // a restore never starts them
+        assertThat(s.current().coachMark).isNull() // off until Day setup or a finished restore starts them (F02_U2)
         s.setCoachMark(0)
         s.setCoachMark(1)
         s.setCoachMark(2)

@@ -92,6 +92,8 @@ class FoodRepository
             slot: MealSlot? = null,
             photoPath: String? = null,
             aiStatus: AiStatus = AiStatus.NONE,
+            /** 003 T318: a forgotten meal added to an earlier day (from Today's ‹ day › view); null = now. */
+            day: String? = null,
         ): String {
             val s = clock.stamp()
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
@@ -112,19 +114,25 @@ class FoodRepository
                 id = DayClock.newId(),
                 createdAt = s.epochMillis,
                 updatedAt = s.epochMillis,
-                loggedAt = s.epochMillis,
+                // A back-filled meal sits at noon of its own day: never inside tonight's fast (review M1).
+                loggedAt = day?.let { backfillAt(it, s.tzOffsetMin) } ?: s.epochMillis,
                 tzOffsetMin = s.tzOffsetMin,
-                logicalDay = s.logicalDay,
-                mealSlot = slot ?: timing.slot,
+                logicalDay = day ?: s.logicalDay,
+                mealSlot = slot ?: if (day != null) MealSlot.OTHER else timing.slot,
                 source = source,
                 photoPath = photoPath,
                 aiStatus = aiStatus,
-                offSchedule = timing.offSchedule || afterCutoff,
+                // A back-filled meal isn't "off-schedule now" and never breaks today's fast.
+                offSchedule = day == null && (timing.offSchedule || afterCutoff),
             )
             save(entry, items.map { it.toEntity(entry.id, s.epochMillis) })
-            app.kalil.habits.HabitsRepository.breakFastAt(db, s.epochMillis)
+            if (day == null) app.kalil.habits.HabitsRepository.breakFastAt(db, s.epochMillis)
             return entry.id
         }
+
+        private fun backfillAt(day: String, tzOffsetMin: Int): Long =
+            java.time.LocalDate.parse(day).atTime(BACKFILL_HOUR, 0)
+                .toInstant(java.time.ZoneOffset.ofTotalSeconds(tzOffsetMin * SECONDS_PER_MINUTE)).toEpochMilli()
 
         fun observe(entryId: String): Flow<EntryWithItems?> =
             combine(entries.observe(entryId), items.observeForEntry(entryId)) { e, i ->
@@ -203,3 +211,6 @@ class FoodRepository
             }
         }
     }
+
+private const val BACKFILL_HOUR = 12
+private const val SECONDS_PER_MINUTE = 60

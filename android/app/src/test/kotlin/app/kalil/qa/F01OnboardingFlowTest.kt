@@ -88,7 +88,7 @@ class F01OnboardingFlowTest {
         waitFor("Choose a backup folder")
         tap("Choose folder")
         answerFolderPicker(treeUri)
-        waitFor("Backup folder set")
+        waitFor("Chosen: Documents/Kalil ✓")
         tap("Continue")
         waitFor("About you")
     }
@@ -157,7 +157,7 @@ class F01OnboardingFlowTest {
         waitFor("בחר תיקיית גיבוי")
         tap("בחר תיקייה")
         answerFolderPicker(treeUri)
-        waitFor("תיקיית הגיבוי נבחרה")
+        waitFor("נבחרה: Documents/Kalil ✓")
         tap("המשך")
         waitFor("קצת עליך")
         type("שנת לידה", "1988")
@@ -179,11 +179,11 @@ class F01OnboardingFlowTest {
         tap("Choose folder")
         answerFolderPicker(null)
         compose.onNodeWithText("Continue").assertIsNotEnabled()
-        compose.onNodeWithText("Kalil saves a copy of everything here", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Backup folder set").assertDoesNotExist()
+        compose.onNodeWithText("so your data survives reinstalls", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Chosen: Documents/Kalil ✓").assertDoesNotExist()
         tap("Choose folder") // retry
         answerFolderPicker(treeUri)
-        waitFor("Backup folder set")
+        waitFor("Chosen: Documents/Kalil ✓")
         compose.onNodeWithText("Continue").assertIsEnabled().performClick()
         waitFor("About you")
     }
@@ -194,8 +194,8 @@ class F01OnboardingFlowTest {
         fillProfile(height = "50", weight = "600")
         tap("Continue")
         compose.onNodeWithText("About you").assertIsDisplayed()
-        field("Height").assertTextContains("Please check this number")
-        field("Weight today").assertTextContains("Please check this number")
+        field("Height").assertTextContains("Height in cm, between 120 and 230", substring = true)
+        field("Weight today").assertTextContains("Weight in kg, between 25 and 350", substring = true)
         compose.onNodeWithText("Your goal").assertDoesNotExist()
         // Fixing the typos lets the owner continue.
         type("Height", "178")
@@ -268,6 +268,9 @@ class F01OnboardingFlowTest {
         compose.onNodeWithContentDescription("Settings and life mode").performClick() // avatar → menu
         compose.onNodeWithText("Settings").performClick()
         waitFor("Settings")
+        // 003 FR-E11: six places with their state; Reminders shows how many are on.
+        waitFor("Reminders")
+        tap("Reminders")
         compose.onNodeWithText(
             "So water and meal reminders show up on your screen.",
         ).performScrollTo().assertIsDisplayed()
@@ -297,11 +300,11 @@ class F01OnboardingFlowTest {
         // System back to the folder step and the Welcome screen, then forward again.
         Espresso.pressBack()
         waitFor("Choose a backup folder")
-        compose.onNodeWithText("Backup folder set").assertIsDisplayed()
+        compose.onNodeWithText("Chosen: Documents/Kalil ✓").assertIsDisplayed()
         Espresso.pressBack()
         waitFor("Start fresh")
         tap("Start fresh")
-        waitFor("Backup folder set")
+        waitFor("Chosen: Documents/Kalil ✓")
         tap("Continue")
         waitFor("About you")
         field("Birth year").assertTextContains("1988")
@@ -339,7 +342,7 @@ class F01OnboardingFlowTest {
         type("Goal weight", "95")
         tap("Start using Kalil")
         compose.waitForIdle()
-        field("Goal weight").assertTextContains("Please check this number")
+        field("Goal weight").assertTextContains("Your goal should be below today's weight", substring = true)
         compose.onNodeWithText("Reminders that actually arrive").assertDoesNotExist()
     }
 }

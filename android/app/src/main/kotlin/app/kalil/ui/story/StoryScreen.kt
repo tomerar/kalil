@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -104,6 +105,12 @@ fun StoryScreen(story: WeeklyStory, narrative: String?, onClose: () -> Unit) {
                 )
             }
         }
+        // Re-audit E-09: a visible way on — "Next", and "Done" on the last card (taps and swipes still work).
+        val last = pager.currentPage >= pages - 1
+        androidx.compose.material3.Button(
+            onClick = { if (last) onClose() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) { Text(stringResource(if (last) R.string.story_done else R.string.story_next)) }
     }
 }
 

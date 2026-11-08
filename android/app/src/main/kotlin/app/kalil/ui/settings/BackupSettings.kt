@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -72,8 +73,8 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
         onExport = { exporter.launch("kalil-export-$today.json") },
         onImport = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
         onConfirmImport = viewModel::confirmImport,
-        onChooseFolder = { folderPicker.launch(null) },
-        onRestoreFolder = { restorePicker.launch(null) },
+        onChooseFolder = { folderPicker.launch(DOCUMENTS_URI) },
+        onRestoreFolder = { restorePicker.launch(DOCUMENTS_URI) },
         onPhotoKeep = viewModel::setPhotoKeepDays,
         onRestoreSafety = { viewModel.restoreSafetyCopy(it) },
         onDeleteSafety = { viewModel.deleteSafetyCopy(it) },
@@ -100,25 +101,13 @@ fun BackupSettingsContent(
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        LayerRow(
-            stringResource(R.string.backup_layer_folder),
-            when {
-                state.folderName == null -> stringResource(R.string.backup_folder_missing)
-                state.lastError != null -> stringResource(errorText(state.lastError))
-                state.lastFolderBackup != null ->
-                    stringResource(
-                        R.string.backup_last_success,
-                        state.folderName,
-                        formatTime(state.lastFolderBackup), // localized date: already reads right in RTL
-                    )
-                else -> stringResource(R.string.backup_never, state.folderName)
-            },
-        )
-        LayerRow(stringResource(R.string.backup_layer_auto), stringResource(R.string.backup_auto_status))
-        LayerRow(stringResource(R.string.backup_layer_github), stringResource(R.string.backup_github_soon))
+        BackupStatusCard(state, onBackUpNow, onChooseFolder, onRestoreFolder)
+        // Two things he needs; everything else one tap away (FR-E11, U-S-15).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onBackUpNow, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.backup_now))
+            if (state.folderName != null) {
+                Button(onClick = onBackUpNow, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.backup_now))
+                }
             }
             OutlinedButton(onClick = onChooseFolder, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(
@@ -133,6 +122,21 @@ fun BackupSettingsContent(
                     ),
                 )
             }
+        }
+        if (state.folderName == null) {
+            Text(stringResource(R.string.onb_folder_body), style = MaterialTheme.typography.bodyMedium)
+        }
+        var more by androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf(false)
+        }
+        TextButton(onClick = { more = !more }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(if (more) R.string.backup_less else R.string.backup_more))
+        }
+        if (!more) return@Column
+        MoveDataCard()
+        LayerRow(stringResource(R.string.backup_layer_auto), stringResource(R.string.backup_auto_status))
+        LayerRow(stringResource(R.string.backup_layer_github), stringResource(R.string.backup_github_soon))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = onRestoreFolder,
                 enabled = !state.busy,
@@ -188,6 +192,89 @@ private fun errorText(code: BackupErrorCode) = when (code) {
     BackupErrorCode.NEWER_FORMAT_IN_FOLDER -> R.string.backup_error_newer_format
     BackupErrorCode.VERIFY_FAILED -> R.string.backup_error_verify_failed
     BackupErrorCode.INTEGRITY_PAUSED -> R.string.backup_error_integrity
+}
+
+/** "✓ Your data is protected · last backup 07:20 · Documents/Kalil" — or what stopped it and the fix. */
+@Composable
+private fun BackupStatusCard(
+    state: BackupSettingsUiState,
+    onBackUpNow: () -> Unit,
+    onChooseFolder: () -> Unit,
+    onRestore: () -> Unit,
+) {
+    val ok = state.folderName != null && state.lastError == null && state.lastFolderBackup != null
+    androidx.compose.material3.Card(
+        Modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = if (ok) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+        ),
+    ) {
+        Column(
+            Modifier.padding(16.dp).semantics(mergeDescendants = false) {
+                liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+            },
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val error = state.lastError
+            Text(
+                when {
+                    state.folderName == null -> stringResource(R.string.backup_folder_missing)
+                    error != null -> stringResource(errorText(error))
+                    state.lastFolderBackup != null -> stringResource(R.string.backup_protected)
+                    else -> stringResource(R.string.backup_never, state.folderName)
+                },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (state.folderName != null && state.lastFolderBackup != null && error == null) {
+                Text(
+                    stringResource(
+                        R.string.backup_protected_detail,
+                        formatTime(state.lastFolderBackup),
+                        state.folderName,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            // The fix for each problem, as a button (P3).
+            when (error) {
+                BackupErrorCode.FOLDER_UNAVAILABLE, BackupErrorCode.VERIFY_FAILED ->
+                    Button(onClick = onChooseFolder, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.backup_choose_again))
+                    }
+                BackupErrorCode.INTEGRITY_PAUSED -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onBackUpNow, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.backup_keep_going))
+                    }
+                    OutlinedButton(onClick = onRestore, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.backup_restore_folder))
+                    }
+                }
+                // Re-audit E-05: a newer Kalil (e.g. beta and alpha sharing Documents/Kalil) wrote this folder.
+                BackupErrorCode.NEWER_FORMAT_IN_FOLDER -> {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                app.kalil.ui.handoff.SystemIntents.launch(
+                                    context,
+                                    app.kalil.ui.handoff.SystemIntents.updateKalil(),
+                                )
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.action_update_kalil)) }
+                        OutlinedButton(onClick = onChooseFolder, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.backup_other_folder))
+                        }
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
 }
 
 @Composable
@@ -356,3 +443,30 @@ private fun formatSize(bytes: Long): String = if (bytes >= BYTES_PER_MB) {
 }
 
 private const val BYTES_PER_KB = 1024L
+
+/** Guided "move my data" (U-S-18): beta ↔ alpha or a new phone — the backup folder carries it, step by step. */
+@Composable
+private fun MoveDataCard() {
+    androidx.compose.material3.Card(
+        Modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(R.string.move_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics {
+                    heading()
+                },
+            )
+            listOf(R.string.move_step1, R.string.move_step2, R.string.move_step3, R.string.move_step4).forEachIndexed {
+                i,
+                step,
+                ->
+                Text("${i + 1}. ${stringResource(step)}", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}

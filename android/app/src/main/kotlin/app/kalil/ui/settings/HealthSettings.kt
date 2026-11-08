@@ -3,6 +3,7 @@ package app.kalil.ui.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,13 +42,27 @@ class HealthSettingsViewModel
         val enabled: StateFlow<Boolean> = settings.settings.map { it.healthConnectWeight }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
 
+        /** The last ask was declined (003 U-O-19): say so and offer the permissions screen — never a silent "off". */
+        val denied = kotlinx.coroutines.flow.MutableStateFlow(false)
+
         fun onPermissionResult(granted: Set<String>) = viewModelScope.launch {
             val ok = granted.containsAll(health.permissions)
+            denied.value = !ok
             settings.setHealthConnectWeight(ok)
             if (ok) health.importIfEnabled()
         }
 
         fun disable() = viewModelScope.launch { settings.setHealthConnectWeight(false) }
+
+        /** Re-audit E-08: back from Health Connect's screen — if he allowed it there, switch on and say so. */
+        fun recheck() = viewModelScope.launch {
+            if (!denied.value) return@launch
+            if (runCatching { health.granted() }.getOrDefault(false)) {
+                denied.value = false
+                settings.setHealthConnectWeight(true)
+                health.importIfEnabled()
+            }
+        }
 
         companion object {
             private const val STOP_TIMEOUT = 5_000L
@@ -57,17 +72,44 @@ class HealthSettingsViewModel
 @Composable
 fun HealthSettingsSection(viewModel: HealthSettingsViewModel = hiltViewModel()) {
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
+    val denied by viewModel.denied.collectAsStateWithLifecycle()
     val available = viewModel.health.available()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
         viewModel.onPermissionResult(it)
     }
-    HealthSettingsContent(available, enabled) { on ->
-        if (on) launcher.launch(viewModel.health.permissions) else viewModel.disable()
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.recheck()
+        onPauseOrDispose {}
     }
+    HealthSettingsContent(
+        available,
+        enabled,
+        onToggle = { on -> if (on) launcher.launch(viewModel.health.permissions) else viewModel.disable() },
+        denied = denied && !enabled,
+        needsUpdate = viewModel.health.needsUpdate(),
+        onOpenPermissions = {
+            app.kalil.ui.handoff.SystemIntents.launch(
+                context,
+                app.kalil.ui.handoff.SystemIntents.healthPermissions(context),
+            )
+        },
+        onUpdate = {
+            app.kalil.ui.handoff.SystemIntents.launch(context, app.kalil.ui.handoff.SystemIntents.healthUpdate())
+        },
+    )
 }
 
 @Composable
-fun HealthSettingsContent(available: Boolean, enabled: Boolean, onToggle: (Boolean) -> Unit) {
+fun HealthSettingsContent(
+    available: Boolean,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    denied: Boolean = false,
+    needsUpdate: Boolean = false,
+    onOpenPermissions: () -> Unit = {},
+    onUpdate: () -> Unit = {},
+) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.settings_health),
@@ -81,9 +123,28 @@ fun HealthSettingsContent(available: Boolean, enabled: Boolean, onToggle: (Boole
             enabled = available,
         )
         Text(
-            stringResource(if (available) R.string.health_weight_note else R.string.health_unavailable),
+            stringResource(
+                when {
+                    available -> R.string.health_weight_note
+                    needsUpdate -> R.string.health_needs_update
+                    else -> R.string.health_unavailable
+                },
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (needsUpdate && !available) {
+            androidx.compose.material3.Button(onClick = onUpdate, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.health_update))
+            }
+        }
+        // 003 U-O-19: he said no (or tapped past it) — explain, and offer the exact screen to change it.
+        if (denied && available) {
+            app.kalil.ui.components.NoticeBanner(
+                stringResource(R.string.health_denied),
+                stringResource(R.string.health_open_permissions),
+                onAction = onOpenPermissions,
+            )
+        }
     }
 }

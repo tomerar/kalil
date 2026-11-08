@@ -232,7 +232,7 @@ class F05PhotoAiFlowTest : FlowTest() {
         val vm = review(id)
         vm.awaitPhase(ReviewPhase.WAITING)
         showReview(vm.state.value)
-        compose.onNodeWithText("It stays saved and is analyzed later", substring = true).assertExists()
+        compose.onNodeWithText("We'll recognise the food once there's a connection", substring = true).assertExists()
         compose.onNodeWithText("Enter manually").assertExists()
     }
 

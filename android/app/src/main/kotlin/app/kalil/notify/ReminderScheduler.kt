@@ -256,6 +256,67 @@ class ReminderScheduler
             .setContentIntent(open())
             .addAction(0, context.getString(R.string.reminder_snap), snap(slot))
 
+        /**
+         * 003 T320 (U-D-08): the reply is answered in the same notification — "Saved: 92.4 kg" (it leaves by itself),
+         * or why it wasn't saved, with the reply box again.
+         */
+        @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
+        fun answerWeighIn(reply: app.kalil.core.reminders.WeighInReply.Result) {
+            val nm = NotificationManagerCompat.from(context)
+            val id = notificationId(ReminderType.WEIGH_IN)
+            if (!canNotify(context)) return nm.cancel(id)
+            val b = when (reply) {
+                is app.kalil.core.reminders.WeighInReply.Result.Saved ->
+                    NotificationCompat.Builder(context, CHANNEL_WEIGH)
+                        .setContentTitle(context.getString(R.string.weigh_saved, "\u2068${kg(reply.kg)}\u2069"))
+                        .setContentIntent(open())
+                        .setTimeoutAfter(ANSWER_TIMEOUT_MS)
+                app.kalil.core.reminders.WeighInReply.Result.NotANumber ->
+                    weighIn().setContentText(context.getString(R.string.weigh_not_number))
+                app.kalil.core.reminders.WeighInReply.Result.OutOfRange ->
+                    weighIn().setContentText(
+                        context.getString(
+                            R.string.weigh_out_of_range,
+                            app.kalil.core.reminders.WeighInReply.MIN_KG,
+                            app.kalil.core.reminders.WeighInReply.MAX_KG,
+                        ),
+                    )
+            }
+            b.setSmallIcon(R.drawable.ic_stat_kalil).setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
+            nm.notify(id, b.build())
+        }
+
+        /** The +250/+500 action says what it saved and where today stands, then leaves by itself (re-audit R-08). */
+        @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
+        suspend fun answerWater(ml: Int) {
+            val nm = NotificationManagerCompat.from(context)
+            val id = notificationId(ReminderType.WATER)
+            if (!canNotify(context)) return nm.cancel(id)
+            val f = facts()
+            val n = NotificationCompat.Builder(context, CHANNEL_WATER)
+                .setSmallIcon(R.drawable.ic_stat_kalil)
+                .setColor(context.getColor(R.color.data_water))
+                .setContentTitle(
+                    context.getString(
+                        R.string.water_saved,
+                        app.kalil.widget.num(ml),
+                        app.kalil.widget.num(f.waterMl),
+                        app.kalil.widget.num(f.waterGoalMl),
+                    ),
+                )
+                .setContentIntent(open())
+                .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
+                .setTimeoutAfter(ANSWER_TIMEOUT_MS)
+                .build()
+            nm.notify(id, n)
+        }
+
+        private fun kg(value: Double): String =
+            java.text.NumberFormat.getNumberInstance(java.util.Locale.ROOT).apply {
+                maximumFractionDigits = 1
+                minimumFractionDigits = 1
+            }.format(value)
+
         private fun weighIn(): NotificationCompat.Builder {
             val input = RemoteInput.Builder(
                 EXTRA_WEIGHT,
@@ -321,6 +382,7 @@ class ReminderScheduler
             const val ACTION_WATER = "app.kalil.REMINDER_WATER"
             const val ACTION_SNOOZE = "app.kalil.REMINDER_SNOOZE"
             const val ACTION_WEIGHT = "app.kalil.REMINDER_WEIGHT"
+            private const val ANSWER_TIMEOUT_MS = 8_000L
             const val ACTION_SNAP = "app.kalil.SNAP_MEAL"
             const val EXTRA_TYPE = "type"
             const val EXTRA_SLOT = "slot"

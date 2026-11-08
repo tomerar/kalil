@@ -109,6 +109,9 @@ Android project lives in `android/`.
   `specs/003-easy-mode/` approved (D-47); seventh QA shape "first-time" (D-48). Next: builder runs
   `ops/easy-mode-prompt.md` (Phase 17 → v1.1.0, Phase 18 → v1.2.0).
 
+- 2026-11-08: 003 Phase 17 → v1.1.0 (PR #13, beta-1.1.0.8). Phase 18 T313–T323 → v1.2.0: five independent
+  first-time re-audits until 0 S1/S2; kept S3s in `ops/questions.md`. D-49: photo AI stays Gemini-only.
+
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
 - Main struggles: consistency of tracking, snacking/cravings, motivation, basic habits,

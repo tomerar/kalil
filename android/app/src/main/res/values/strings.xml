@@ -43,7 +43,7 @@
     <string name="badge_ai">AI</string>
     <string name="badge_claude">Claude</string>
     <string name="badge_pending">Waiting for analysis</string>
-    <string name="macros_short">P %1$s · C %2$s · F %3$s</string>
+    <string name="macros_short">Protein %1$s · Carbs %2$s · Fat %3$s</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_accept">Accept</string>
@@ -77,12 +77,12 @@
     <string name="onb_found_from">Saved %1$s</string>
     <string name="onb_used_fallback">The newest file was damaged, so this is the latest good daily copy.</string>
     <string name="onb_local_data_choice">This phone already has Kalil data. How should we combine them?</string>
-    <string name="onb_merge">Merge (keep the newest of each)</string>
-    <string name="onb_replace">Replace with the backup</string>
+    <string name="onb_merge">Combine both (recommended)</string>
+    <string name="onb_replace">Only the backup (the current data is kept aside)</string>
     <string name="onb_restore_now">Restore</string>
     <string name="onb_not_found">No Kalil backup in that folder. Pick another folder or start fresh.</string>
     <string name="onb_folder_title">Choose a backup folder</string>
-    <string name="onb_folder_body">Kalil saves a copy of everything here, so your data survives reinstalls. Documents/Kalil works well.</string>
+    <string name="onb_folder_body">Choose where to keep a copy, so your data survives reinstalls. On the next screen: Documents › New folder “Kalil” › “Use this folder”.</string>
     <string name="onb_folder_pick">Choose folder</string>
     <string name="onb_folder_change">Change folder</string>
     <string name="onb_folder_chosen">Backup folder set</string>
@@ -112,20 +112,20 @@
     <string name="backup_auto_status">Managed by Android, about once a day on Wi-Fi while charging</string>
     <string name="backup_github_soon">Set up under Claude sync below</string>
     <string name="backup_now">Back up now</string>
-    <string name="backup_export">Export everything</string>
-    <string name="backup_import">Import</string>
+    <string name="backup_export">Save a backup file</string>
+    <string name="backup_import">Open a backup file</string>
     <string name="backup_import_title">Import this backup?</string>
     <plurals name="backup_import_body">
         <item quantity="one">Saved %1$s with %2$s record.</item>
         <item quantity="other">Saved %1$s with %2$s records.</item>
     </plurals>
     <string name="backup_msg_done">Backed up</string>
-    <string name="backup_msg_failed">Backup failed — check the folder</string>
+    <string name="backup_msg_failed">The backup wasn\'t saved. Choose the backup folder again.</string>
     <string name="backup_msg_exported">Export saved</string>
     <string name="backup_msg_export_failed">Couldn\'t save the export</string>
     <string name="backup_msg_imported">Import complete</string>
     <string name="backup_msg_import_failed">That file isn\'t a valid Kalil backup — nothing was changed</string>
-    <string name="backup_banner">Backups aren\'t working right now</string>
+    <string name="backup_banner">Backup paused — the data on your phone is safe.</string>
     <string name="action_fix">Fix</string>
 
     <!-- Onboarding setup (T035) -->
@@ -165,17 +165,15 @@
     <string name="setup_manual_target">Use my own target (e.g. from a dietitian)</string>
     <string name="setup_manual_value">Daily target</string>
     <string name="setup_finish">Start using Kalil</string>
-    <string name="error_required">Required</string>
-    <string name="error_out_of_range">Please check this number</string>
 
     <!-- Backup safety (US2 review) -->
-    <string name="onb_newer_format">This backup was made by a newer Kalil. Update the app first — the backup stays untouched.</string>
+    <string name="onb_newer_format">This backup was made by a newer Kalil. Update Kalil first — the backup stays as it is.</string>
     <string name="onb_fail_unreadable">Kalil can\'t read that folder. Choose it again, or another folder.</string>
     <string name="onb_fail_damaged">That backup is damaged. Your files are unchanged — try another folder.</string>
     <string name="onb_fail_database">Couldn\'t restore — nothing was changed. Try again or use another backup.</string>
-    <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Go back to restore it — or continue: it will be kept as a separate copy.</string>
-    <string name="backup_error_folder_unavailable">Last backup failed: the folder is not available</string>
-    <string name="backup_error_newer_format">Last backup skipped: the folder has a backup from a newer Kalil</string>
+    <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Restore it now — or continue: it will be kept as a separate copy.</string>
+    <string name="backup_error_folder_unavailable">No access to the backup folder. Choose it again — that restores access.</string>
+    <string name="backup_error_newer_format">Backups paused: this folder has a backup from a newer Kalil. Update Kalil, or choose another folder.</string>
     <string name="backup_error_verify_failed">Last backup failed: the file couldn\'t be verified</string>
     <string name="backup_choose_folder">Choose folder</string>
     <string name="backup_change_folder">Change folder</string>
@@ -213,7 +211,7 @@
     <string name="add_food_no_results">Nothing yet — add it manually and it will appear next time.</string>
     <string name="method_photo">Photo</string>
     <string name="method_manual">Manual</string>
-    <string name="slot_auto">Auto</string>
+    <string name="slot_auto">By the time</string>
     <string name="manual_title">Add manually</string>
     <string name="edit_entry_title">Edit entry</string>
     <string name="manual_name">Food</string>
@@ -237,7 +235,7 @@
     <string name="review_manual">Enter manually</string>
     <string name="review_photo_cd">Meal photo</string>
     <string name="review_waiting">Analyzing…</string>
-    <string name="review_waiting_hint">No connection or AI key? It stays saved and is analyzed later — or enter it manually now.</string>
+    <string name="review_waiting_hint">Saved. We\'ll recognise the food once there\'s a connection — or enter it manually now.</string>
     <string name="review_failed">Couldn\'t identify food here. Enter it manually — the photo stays with the entry.</string>
     <string name="review_hidden_fat">Cooked with oil or butter, or has sauce?</string>
     <string name="fat_none">None</string>
@@ -254,7 +252,7 @@
     <!-- Settings › AI (T046) -->
     <string name="settings_ai">Photo food recognition</string>
     <string name="ai_enabled">Recognise food from photos and text</string>
-    <string name="ai_key_set">Gemini key saved (encrypted on this phone)</string>
+    <string name="ai_key_set">Google key saved (encrypted on this phone)</string>
     <string name="ai_key_missing">To recognise food from a photo, Kalil needs a free key from Google. Takes 2 minutes.</string>
     <string name="ai_key_label">Key from Google (starts with AIza)</string>
     <string name="ai_model_label">Model</string>
@@ -282,13 +280,13 @@
     <string name="action_retry">Retry</string>
     <string name="settings_claude_sync">Claude connection</string>
     <string name="sync_intro">Kalil shares your log with a private GitHub repo that your hourly Claude review reads. Claude\'s messages come back here.</string>
-    <string name="sync_repo_label">Data repo (owner/name)</string>
-    <string name="sync_token_label">GitHub token (this repo only)</string>
+    <string name="sync_repo_label">Repository name on GitHub (owner/name)</string>
+    <string name="sync_token_label">Key from GitHub (for this repository only)</string>
     <string name="sync_token_set">Token saved (encrypted, never backed up)</string>
     <string name="sync_token_missing">No token yet</string>
-    <string name="sync_remove_token">Remove token</string>
+    <string name="sync_remove_token">Remove the key</string>
     <string name="sync_share_photos">Share meal photos with Claude</string>
-    <string name="sync_now">Sync now</string>
+    <string name="sync_now">Update now</string>
     <string name="sync_last_push">Last upload: %1$s</string>
     <string name="sync_last_pull">Last check for messages: %1$s</string>
     <string name="sync_last_claude">Last Claude review: %1$s</string>
@@ -370,7 +368,7 @@
     <string name="reminder_quiet">Quiet hours</string>
     <string name="reminder_quiet_note">No reminders and no Claude notifications in this window. “Later” snoozes 30 min.</string>
     <string name="onb_reminders_title">Reminders that actually arrive</string>
-    <string name="onb_reminders_body">Water, meal and Claude reminders only help when they arrive on time. Two quick steps make sure they do.</string>
+    <string name="onb_reminders_body">Water and meal reminders only help when they arrive on time. Two quick steps make sure they do.</string>
     <string name="onb_reminders_later">Skip — reminders might not arrive</string>
     <string name="onb_notifications_ok">Notifications are on</string>
     <string name="onb_notifications_off">Notifications are off</string>
@@ -394,7 +392,7 @@
     <string name="reminder_shorter_interval">Remind more often (shorter interval)</string>
     <string name="reminder_longer_interval">Remind less often (longer interval)</string>
     <string name="reminder_in_quiet">This time is inside quiet hours, so it won\'t show — pick a time outside them.</string>
-    <string name="day_complete">Mark day complete</string>
+    <string name="day_complete">I logged everything I ate today</string>
     <string name="day_complete_hint">Everything you ate today is logged. Complete days make the weekly target more accurate.</string>
     <string name="channel_target">Weekly target</string>
     <string name="weekly_title">Your target this week: %1$s kcal</string>
@@ -411,7 +409,7 @@
     <string name="progress_log_weight">Log weight</string>
     <string name="progress_unconfirmed">%1$d imported weigh-ins are far from your trend and aren\'t counted. If they\'re right, type today\'s weight.</string>
     <string name="progress_targets">Weekly targets</string>
-    <string name="progress_trend">Trend</string>
+    <string name="progress_trend">Average weight (without daily swings)</string>
     <string name="progress_change_7">7 days</string>
     <string name="progress_change_30">30 days</string>
     <string name="progress_chart_cd">Weight chart. Trend %1$s, change over 7 days %2$s.</string>
@@ -423,8 +421,8 @@
     <string name="reason_updated">You burn about %1$s kcal a day (trend %2$s).</string>
     <string name="reason_clamped">You burn about %1$s kcal a day — changed by at most 150 kcal this week.</string>
     <string name="reason_floor">Kept at your calorie floor for safety.</string>
-    <string name="reason_not_enough">Unchanged: %1$d complete days of the last 14 (%2$d needed).</string>
-    <string name="settings_health">Health Connect</string>
+    <string name="reason_not_enough">Your target updates once %2$d of the last 14 days are complete (now %1$d).</string>
+    <string name="settings_health">Steps and weight from other apps</string>
     <string name="health_import_weight">Import weight from Health Connect</string>
     <string name="health_weight_note">Weigh-ins from a smart scale appear in Kalil. A weight you type for a day always wins.</string>
     <string name="health_unavailable">Health Connect isn\'t available on this phone — weight works fine by hand.</string>
@@ -501,7 +499,7 @@
     <string name="workout_done">Done</string>
     <string name="workout_nudge_title">Still possible today</string>
     <string name="workout_nudge_text">Even 15 minutes counts.</string>
-    <string name="micro_title">Micro-workout</string>
+    <string name="micro_title">Quick exercise</string>
     <string name="micro_done">Done</string>
     <string name="micro_skip">Skip</string>
     <plurals name="micro_pushups">
@@ -530,8 +528,8 @@
     <string name="walk_text_steps">%1$s of %2$s steps so far today. Ten minutes outside helps.</string>
     <string name="walk_text">Ten minutes outside helps.</string>
     <string name="tile_workouts">Workouts this week</string>
-    <string name="tile_micro">Micro-workouts</string>
-    <string name="tile_steps_enable">Turn on</string>
+    <string name="tile_micro">Quick exercises</string>
+    <string name="tile_steps_enable">Connect steps from your phone</string>
     <string name="tile_log">Log</string>
     <plurals name="streak_weeks">
         <item quantity="one">%1$d week in a row</item>
@@ -543,7 +541,7 @@
     <string name="workout_pace">Pace %1$s /km</string>
     <string name="workout_note">Note (optional)</string>
     <string name="workout_duration_error">Enter %1$s minutes</string>
-    <string name="settings_movement">Workouts &amp; micro-workouts</string>
+    <string name="settings_movement">Workouts and quick exercises</string>
     <string name="movement_plan">Weekly plan</string>
     <string name="movement_add_plan">Add workout</string>
     <string name="movement_remove_plan">Remove this workout</string>
@@ -570,7 +568,7 @@
     <string name="progress_workouts_none">No workouts logged yet. Log one from Today.</string>
     <string name="progress_run_line">%1$s km · %2$s /km · %3$s min</string>
     <string name="progress_workout_line">%1$s min</string>
-    <string name="progress_micro_week">Micro-workouts this week: %1$s</string>
+    <string name="progress_micro_week">Quick exercises this week: %1$s</string>
     <string name="snack_workout_logged">Workout logged</string>
     <string name="snack_micro_logged">Micro-workout logged</string>
     <string name="workout_delete_title">Delete this workout?</string>
@@ -611,8 +609,12 @@
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.1.0</string>
+    <string name="whats_new_version" translatable="false">1.2.0</string>
     <string-array name="whats_new_items">
+        <item>Settings is now a short list of places, each with its status. My backup is one clear card.</item>
+        <item>Swipe a meal away (Undo brings it back). Use ‹ › on Today to add a meal you forgot yesterday.</item>
+        <item>Craving something? From the afternoon it\'s in the Snack section — the 10-minute wait keeps going even if you leave.</item>
+        <item>Start or end a fast from its card. The weigh-in notification now tells you it saved.</item>
         <item>Kalil is easier: “Your day” arranges your meals, and any problem shows next to the meal with a one-tap fix.</item>
         <item>Every “fix” takes you to the exact place in Settings, with a short explanation and a confirmation.</item>
         <item>Photo food recognition in 2 minutes, step by step. No key yet? You can log without a photo.</item>
@@ -624,13 +626,13 @@
         <item>Themes: pick Kalil, Forest, Ocean, Sunset or Mono in Settings › Appearance.</item>
         <item>Your day: set wake-up, sleep and meal times — reminders and Claude follow them.</item>
         <item>Safer and steadier: backup and sync health checks, quiet-hours fixes, and many small fixes from a full test pass.</item>
-        <item>Coach: ask anything from the Claude tab — it knows today\'s numbers and only suggests.</item>
+        <item>Coach: “Ask the coach” in the menu on Today — it knows today\'s numbers and only suggests.</item>
         <item>Weekly review every Sunday at 21:00 in Progress.</item>
         <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
         <item>Meal times, a kind “I want to snack” flow and fasting that never goes below your floor.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
-    <string name="backup_error_integrity">Your data has far fewer entries than your last backup, so automatic backups are paused to keep that copy safe. Deleted things on purpose? Tap Back up now. Otherwise restore from your backup folder.</string>
+    <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
     <string name="feed_review_late">Claude hasn\'t sent an update for 3 hours. Your data is safe.</string>
     <string name="ai_week_stats">Last 7 days: %1$s analyses, %2$s didn\'t work.</string>
     <string name="photos_storage">Meal photos on this phone: %1$s MB</string>
@@ -645,7 +647,7 @@
     </plurals>
     <string name="check_token_expired">Claude isn\'t getting new data — access needs renewing. Nothing is lost. Tap to renew.</string>
     <string name="check_reliability_title">Some reminders didn\'t arrive</string>
-    <string name="check_reliability_text">This week the phone stopped some reminders. Open Settings › Reminders › reliability check to fix it.</string>
+    <string name="check_reliability_text">This week the phone stopped some reminders. Tap to fix it.</string>
     <string name="sync_token_expiry">Token expires: %1$s</string>
     <string name="sync_token_expiry_unset">Add the token\'s expiry date (reminders before it ends)</string>
     <string name="manual_macro_mismatch">Calories and protein/carbs/fat don\'t quite match — worth a quick check. You can still save.</string>
@@ -660,7 +662,7 @@
     <string name="manual_keep_mine">Keep mine</string>
     <string name="manual_use_latest">Use latest</string>
     <string name="safety_title">Safety copies</string>
-    <string name="safety_note">Kalil keeps a copy of your data before every “Replace” restore. They stay until you delete them.</string>
+    <string name="safety_note">Kalil keeps a copy of your data before every “Replace” restore — on the phone and in the backup folder (safety), so even uninstalling doesn\'t delete it.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">Restore</string>
     <string name="cd_delete_safety">Delete the safety copy from %1$s</string>
@@ -669,10 +671,10 @@
     <string name="size_mb">%1$s MB</string>
     <string name="size_kb">%1$s KB</string>
     <string name="onb_day_title">Your day</string>
-    <string name="onb_day_body">When do you wake up and go to sleep, and when do you usually eat? Reminders and Claude follow your day. You can change this any time in Settings.</string>
+    <string name="onb_day_body">When do you wake up and go to sleep, and when do you usually eat? Reminders follow your day. You can change this any time in Settings.</string>
     <string name="onb_day_wake">Wake up %1$s</string>
     <string name="onb_day_sleep">Sleep %1$s</string>
-    <string name="onb_day_quiet_note">Quiet hours start 30 minutes before you sleep: no reminders and no Claude messages until you wake up.</string>
+    <string name="onb_day_quiet_note">Quiet hours start 30 minutes before you sleep: no reminders until you wake up.</string>
     <string name="onb_day_meals">Meal times</string>
     <string name="onb_day_from">From %1$s</string>
     <string name="onb_day_to">To %1$s</string>
@@ -706,7 +708,7 @@
     <string name="spot_meal_body">The window is open — a photo is enough.</string>
     <string name="spot_workout_title">Today\'s workout: %1$s</string>
     <string name="spot_workout_body">Even 15 minutes counts.</string>
-    <string name="spot_micro_title">A quick micro-workout?</string>
+    <string name="spot_micro_title">A quick exercise?</string>
     <string name="spot_micro_body">One set now, then back to your day.</string>
     <string name="calm_title">Taking it easy today</string>
     <string name="calm_body">Targets and streaks are paused. Log what you like — water still counts.</string>
@@ -855,4 +857,109 @@
     <string name="ai_turn_on">Turn on photo food recognition</string>
     <string name="onb_day_sleep_set">Bedtime set to %1$s</string>
     <string name="sync_error_remote_exists">GitHub already has Kalil data. Choose what to do in Settings › Claude.</string>
+    <string name="error_required_field">Fill in %1$s so we can work out your target</string>
+    <string name="error_range_year">A year between %1$d and %2$d</string>
+    <string name="error_range_height">Height in cm, between %1$d and %2$d (for example 178)</string>
+    <string name="error_range_weight">Weight in kg, between %1$d and %2$d (for example 85.5)</string>
+    <string name="error_range_kcal">Daily calories, between %1$d and %2$d</string>
+    <string name="error_goal_below">Your goal should be below today\'s weight (%1$s kg)</string>
+    <string name="error_range_grams">Amount in grams, between 1 and %1$s</string>
+    <string name="error_range_weight_dialog">Weight in kg, between %1$d and %2$d (for example 85.5)</string>
+    <string name="backup_fix">Fix the backup</string>
+    <string name="hub_backup">My backup</string>
+    <string name="hub_backup_off">No folder chosen yet</string>
+    <string name="hub_backup_none_yet">Set up — no backup yet</string>
+    <string name="hub_backup_last">✓ Last backup %1$s</string>
+    <string name="hub_reminders">Reminders</string>
+    <string name="hub_my_day_title">My day</string>
+    <string name="hub_my_day">Wake %1$s · Sleep %2$s</string>
+    <string name="hub_workouts_title">Workouts</string>
+    <string name="hub_photo_off">Not set up — 2 minutes</string>
+    <string name="hub_appearance">Look and language</string>
+    <string name="hub_advanced">Advanced</string>
+    <string name="hub_advanced_sub">Claude, weight from Health Connect, version</string>
+    <plurals name="hub_reminders_on">
+        <item quantity="one">1 reminder on</item>
+        <item quantity="other">%d reminders on</item>
+    </plurals>
+    <plurals name="hub_workouts">
+        <item quantity="one">1 workout planned</item>
+        <item quantity="other">%d workouts planned</item>
+    </plurals>
+    <string name="backup_protected">✓ Your data is protected</string>
+    <string name="backup_protected_detail">Last backup %1$s · %2$s</string>
+    <string name="backup_choose_again">Choose the backup folder again</string>
+    <string name="backup_keep_going">Keep backing up</string>
+    <string name="backup_more">More options</string>
+    <string name="backup_less">Fewer options</string>
+    <string name="onb_folder_chosen_named">Chosen: %1$s ✓</string>
+    <string name="reminders_arrive_title">So reminders arrive</string>
+    <string name="reminder_quiet_computed">Quiet hours: %1$s (worked out from your bedtime)</string>
+    <string name="reminder_change_sleep">Change wake-up and bedtime</string>
+    <string name="onb_found_app">Saved by %1$s, version %2$s</string>
+    <string name="app_name_beta">Kalil (beta)</string>
+    <string name="app_name_alpha">Kalil (alpha)</string>
+    <string name="move_title">Move your data to another app or phone</string>
+    <string name="move_step1">Here: “Back up now” — your data is saved to the backup folder.</string>
+    <string name="move_step2">In the other app (or on the new phone): choose “Restore from backup folder” when setting up, or Settings › My backup › More options › “Restore from folder”.</string>
+    <string name="move_step3">Pick the same folder. “Backup found” shows the app, the date and how many records — check it\'s the right one.</string>
+    <string name="move_step4">Choose “Combine both (recommended)” — or “Restore” if that phone is still empty. Nothing is deleted.</string>
+    <string name="cd_previous_day">Previous day</string>
+    <string name="cd_next_day">Next day</string>
+    <string name="past_day_text">This is an earlier day. Forgot a meal? You can add it to this day.</string>
+    <string name="past_day_add">Add a meal to this day</string>
+    <string name="craving_chip">Craving something?</string>
+    <string name="fast_start_now">Start fast now</string>
+    <string name="channel_craving">Snack timer</string>
+    <string name="craving_done_title">10 minutes are up</string>
+    <string name="craving_done_text">Still hungry? Log it — or let it pass. Either way is fine.</string>
+    <string name="weigh_saved">Saved: %1$s kg</string>
+    <string name="weigh_not_number">Not saved — type just the number, for example 92.4</string>
+    <string name="weigh_out_of_range">Not saved — a weight between %1$d and %2$d kg</string>
+    <string name="health_denied">Kalil didn\'t get access to your weight. You can allow it in Health Connect.</string>
+    <string name="health_open_permissions">Open permissions</string>
+    <string name="health_needs_update">Health Connect needs an update before Kalil can read your weight.</string>
+    <string name="health_update">Update Health Connect</string>
+    <string name="onb_more_ways">More ways</string>
+    <string name="onb_step">Step %1$d of %2$d</string>
+    <string name="rings_legend_open">Explain the rings</string>
+    <string name="rings_legend_title">Today\'s three rings</string>
+    <string name="rings_legend_log">Food logged: %1$d%%</string>
+    <string name="rings_legend_water">Water: %1$d%%</string>
+    <string name="rings_legend_move">Movement: %1$d%%</string>
+    <string name="rings_legend_close">Got it</string>
+    <string name="photo_save_failed">The photo wasn\'t saved. Try again, or log without a photo.</string>
+    <string name="action_try_again">Try again</string>
+    <string name="error_item_name">Write what you ate — for example “omelette”</string>
+    <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
+    <string name="error_item_macros">Protein, carbs and fat: a number of grams, or leave empty</string>
+    <string name="keys_prompt_both">Restore done ✓. For security, paste your two keys again: Google (photo recognition) and GitHub (Claude).</string>
+    <string name="claude_wiz_step1">1. Create a key on GitHub</string>
+    <string name="claude_wiz_step1_how">The page opens filled in. Under “Repository access” choose only your kalil-data repository, then tap “Generate token” and copy it.</string>
+    <string name="claude_wiz_open">Open GitHub</string>
+    <string name="claude_wiz_step2">2. Paste it here</string>
+    <string name="claude_wiz_paste">Paste the copied key</string>
+    <string name="claude_wiz_step3">3. Write the repository name (for example tomer/kalil-data) and tap Save — Kalil checks the connection at once.</string>
+    <string name="sync_error_other">GitHub didn\'t answer as expected. Your data is safe — Kalil tries again by itself.</string>
+    <string name="onb_folder_restore_this">Restore this backup</string>
+    <string name="water_saved">✓ %1$s ml saved · today %2$s / %3$s ml</string>
+    <string name="day_saved">Saved ✓</string>
+    <string name="onb_photo_continue_later">Continue — the key is saved, Kalil checks it again later</string>
+    <string name="ai_test_unavailable">Your key is fine, but photo recognition isn\'t answering right now. You can log without a photo; Kalil tries again later.</string>
+    <string name="past_day_add_short">Add to this day</string>
+    <string name="reminder_move_into_day">Move it to just after you wake up</string>
+    <string name="day_reminders_moved">the weigh-in and water reminders now start after you wake up</string>
+    <string name="coach_menu">Ask the coach</string>
+    <string name="snack_ask_coach">Ideas from the coach</string>
+    <string name="action_update_kalil">Update Kalil</string>
+    <string name="backup_other_folder">Choose another folder</string>
+    <string name="ai_problem_key">Google isn\'t accepting your photo key, so photos wait unrecognised. Your meals are saved.</string>
+    <string name="ai_problem_service">Photo recognition isn\'t answering right now, so photos wait. Your meals are saved.</string>
+    <string name="story_next">Next</string>
+    <string name="story_done">Done</string>
+    <string name="hub_reminders_blocked">Off — notifications aren\'t allowed</string>
+    <string name="reminders_blocked_banner">Reminders can\'t reach you: notifications are off for Kalil.</string>
+    <string name="hub_goal_title">My goal</string>
+    <string name="hub_goal">Goal %1$s kg · %2$s kg a week</string>
+    <string name="steps_denied">Kalil didn\'t get access to your steps. You can allow it in Health Connect.</string>
 </resources>

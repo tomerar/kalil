@@ -128,6 +128,16 @@ class TodayViewModelTest {
                 t.db.targetHistoryDao(),
                 app.kalil.habits.HabitsRepository(t.db, t.dayClock),
                 app.kalil.food.LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock),
+                app.kalil.habits.FastingAlarms(
+                    androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+                    app.kalil.habits.HabitsRepository(t.db, t.dayClock),
+                    app.kalil.notify.ReminderRepository(t.db, t.dayClock),
+                    t.dayClock,
+                ),
+                app.kalil.habits.CravingTimer(
+                    androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+                    t.dayClock,
+                ),
             )
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }
@@ -167,5 +177,38 @@ class TodayViewModelTest {
         vm.setDayComplete(true)
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.dayComplete } } }
         assertThat(t.db.dayStatusDao().all().single { it.logicalDay == "2026-11-07" }.markedComplete).isTrue()
+
+        // 003 T318 F04_G4: swipe-delete a meal on Today → Undo brings it back.
+        vm.deleteEntry("e1")
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.energy.eatenKcal == 0 } } }
+        val deleted = withContext(Dispatchers.Default) {
+            withTimeout(10_000) { undo.flow.first { it is app.kalil.food.UndoEvent.Deleted } }
+        }
+        vm.undo(deleted)
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.energy.eatenKcal == 520 } } }
+
+        // 003 T318 F04_U1: ‹ shows yesterday (no "next step" nagging), › comes back; never beyond today.
+        vm.previousDay()
+        val past = withContext(Dispatchers.Default) {
+            withTimeout(10_000) { vm.state.first { it.day == "2026-11-06" } }
+        }
+        assertThat(past.dayOffset).isEqualTo(1) // days back
+        assertThat(past.energy.eatenKcal).isEqualTo(0)
+        assertThat(past.nextAction).isEqualTo(NextAction.None)
+        vm.nextDay()
+        vm.nextDay() // already today → stays
+        val back = withContext(Dispatchers.Default) {
+            withTimeout(10_000) { vm.state.first { it.day == "2026-11-07" } }
+        }
+        assertThat(back.dayOffset).isEqualTo(0)
+
+        // 003 T318 F04_M3: a forgotten meal added to yesterday lands on yesterday, not today.
+        food.log(
+            FoodSource.MANUAL,
+            listOf(app.kalil.data.repo.NewItem("Toast", 60.0, 160.0, 5.0, 25.0, 3.0, ItemOrigin.MANUAL)),
+            day = "2026-11-06",
+        )
+        val all = t.db.foodEntryDao().all()
+        assertThat(all.filter { it.logicalDay == "2026-11-06" }.map { it.mealSlot }).containsExactly(MealSlot.OTHER)
     }
 }

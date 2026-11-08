@@ -147,10 +147,23 @@ class MovementSettingsViewModel
 
         fun setStepGoal(goal: Int) = viewModelScope.launch { movement.saveStepGoal(goal) }
 
+        /** Re-audit #4 A-02: a "no" is explained with the permissions screen, and re-checked on return. */
+        val stepsDenied = kotlinx.coroutines.flow.MutableStateFlow(false)
+
         fun onStepsPermission(granted: Set<String>) = viewModelScope.launch {
             val ok = granted.containsAll(steps.permissions)
+            stepsDenied.value = !ok
             store.setHealthConnectSteps(ok)
             if (ok) steps.refresh()
+        }
+
+        fun recheckSteps() = viewModelScope.launch {
+            if (!stepsDenied.value) return@launch
+            if (runCatching { steps.granted() }.getOrDefault(false)) {
+                stepsDenied.value = false
+                store.setHealthConnectSteps(true)
+                steps.refresh()
+            }
         }
 
         fun disableSteps() = viewModelScope.launch { store.setHealthConnectSteps(false) }
@@ -163,8 +176,14 @@ class MovementSettingsViewModel
     }
 
 @Composable
-fun MovementSettingsSection(viewModel: MovementSettingsViewModel = hiltViewModel()) {
+fun MovementSettingsSection(viewModel: MovementSettingsViewModel = hiltViewModel(), stepsFirst: Boolean = false) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val denied by viewModel.stepsDenied.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.recheckSteps()
+        onPauseOrDispose {}
+    }
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
         viewModel.onStepsPermission(it)
     }
@@ -183,6 +202,14 @@ fun MovementSettingsSection(viewModel: MovementSettingsViewModel = hiltViewModel
             onStepGoal = viewModel::setStepGoal,
             onSteps = { on -> if (on) launcher.launch(viewModel.steps.permissions) else viewModel.disableSteps() },
         ),
+        stepsFirst = stepsFirst,
+        stepsDenied = denied,
+        onOpenStepsPermissions = {
+            app.kalil.ui.handoff.SystemIntents.launch(
+                context,
+                app.kalil.ui.handoff.SystemIntents.healthPermissions(context),
+            )
+        },
     )
 }
 
@@ -201,12 +228,21 @@ class MovementSettingsActions(
 )
 
 @Composable
-fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, actions: MovementSettingsActions) {
+fun MovementSettingsContent(
+    state: MovementSettingsUi,
+    stepsAvailable: Boolean,
+    actions: MovementSettingsActions,
+    /** Re-audit #4 A-01: a "connect steps" link lands on the steps part, shown first. */
+    stepsFirst: Boolean = false,
+    stepsDenied: Boolean = false,
+    onOpenStepsPermissions: () -> Unit = {},
+) {
     var picking by remember { mutableStateOf<Pair<Int, (Int) -> Unit>?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<MicroExerciseEntity?>(null) }
     val s = state.settings
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (stepsFirst) StepsPart(state, stepsAvailable, actions, stepsDenied, onOpenStepsPermissions)
         Heading(R.string.settings_movement)
         SubHeading(R.string.movement_plan)
         state.plans.forEach { plan ->
@@ -286,25 +322,7 @@ fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, 
             }
         }
 
-        Heading(R.string.movement_steps)
-        LabeledSwitch(
-            stringResource(R.string.health_import_steps),
-            state.stepsOn && stepsAvailable,
-            actions.onSteps,
-            enabled = stepsAvailable,
-        )
-        if (!stepsAvailable) {
-            Text(
-                stringResource(R.string.health_unavailable),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Stepper(
-            stringResource(R.string.movement_step_goal, formatNumber(state.stepGoal)),
-            onLess = { actions.onStepGoal(state.stepGoal - STEP_GOAL_STEP) },
-            onMore = { actions.onStepGoal(state.stepGoal + STEP_GOAL_STEP) },
-        )
+        if (!stepsFirst) StepsPart(state, stepsAvailable, actions, stepsDenied, onOpenStepsPermissions)
         SwitchRow(R.string.movement_walk, s.walkReminder) { actions.onSettings { st -> st.copy(walkReminder = it) } }
         if (s.walkReminder) {
             TimeButton(R.string.reminder_at, s.walkAtMin) {
@@ -522,4 +540,43 @@ private fun MovementSettingsPreview() = KalilTheme {
         stepsAvailable = true,
         actions = MovementSettingsActions(),
     )
+}
+
+/** Steps from the phone (Health Connect): the switch, why it's off, the fix (re-audit #4 A-02), the daily goal. */
+@Composable
+private fun StepsPart(
+    state: MovementSettingsUi,
+    stepsAvailable: Boolean,
+    actions: MovementSettingsActions,
+    denied: Boolean,
+    onOpenPermissions: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Heading(R.string.movement_steps)
+        LabeledSwitch(
+            stringResource(R.string.health_import_steps),
+            state.stepsOn && stepsAvailable,
+            actions.onSteps,
+            enabled = stepsAvailable,
+        )
+        if (!stepsAvailable) {
+            Text(
+                stringResource(R.string.health_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Stepper(
+            stringResource(R.string.movement_step_goal, formatNumber(state.stepGoal)),
+            onLess = { actions.onStepGoal(state.stepGoal - STEP_GOAL_STEP) },
+            onMore = { actions.onStepGoal(state.stepGoal + STEP_GOAL_STEP) },
+        )
+        if (denied && stepsAvailable && !state.stepsOn) {
+            app.kalil.ui.components.NoticeBanner(
+                stringResource(R.string.steps_denied),
+                stringResource(R.string.health_open_permissions),
+                onAction = onOpenPermissions,
+            )
+        }
+    }
 }

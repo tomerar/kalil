@@ -64,12 +64,14 @@ class FastingOngoing
             alarms.cancel(refreshIntent())
             habits.syncFastLog()
             val stamp = clock.stamp()
-            val state = FastingStateMachine.state(
+            val planned = FastingStateMachine.state(
                 habits.plan(),
                 LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin),
             )
+            // "Start fast" from Today (T319) shows as fasting at once; the plan decides everything else.
+            val state = habits.currentState()
             // A fast ended early tonight (End fast, a meal): nothing ongoing until the window opens (review).
-            val ended = state is app.kalil.core.habits.FastState.Fasting && !habits.hasActiveFast()
+            val ended = planned is app.kalil.core.habits.FastState.Fasting && !habits.hasActiveFast()
             // Sick / Break (FR-D09): fasting is paused — nothing ongoing on the lock screen.
             val content = if (ended ||
                 habits.fastingPaused()
@@ -85,7 +87,7 @@ class FastingOngoing
             } else {
                 NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
                 // Still wake at the next edge: a cut-off kitchen closing posts the notification on time (review).
-                FastingNotificationModel.nextEdgeAt(state, stamp.epochMillis)
+                FastingNotificationModel.nextEdgeAt(planned, stamp.epochMillis)
             }
             wakeAt?.let { arm(it) }
         }
