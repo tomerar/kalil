@@ -1,6 +1,6 @@
 # Build Log
 
-## Status: session 2 — v0.9.0 merged (PR #8, 4344fd3); v0.10.0 (002 Phase 15: fasting Live Update, widgets, notifications, charts) checkpoint in progress — updated 2026-11-08
+## Status: session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
 - **Now (latest first)**: **v0.8.0 merged** (PR #7, merge `9919abf`). **v0.9.0 checkpoint passed** (002 Phase 14):
@@ -206,3 +206,4 @@
 - ✅ Checkpoint Phase 15 / v0.10.0: gate green (344 app tests, :core, lint, detekt, screenshots, assembleDebug);
   coverage 164/164 (F17–F18 planned). Ponytail plugin not installed — manual YAGNI pass (no new abstractions;
   the fast-log observer reuses the Room flow; widget refresh reuses `Widgets.updateAll`).
+- 2026-11-08 PR #9 (v0.10.0) merged after green CI (push + pull_request) → d2c4a4d. Phase 16 started: T229–T235 (life modes, DB v2 migration, Weekly Story).
