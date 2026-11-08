@@ -5,8 +5,8 @@ previous gate is green and the owner signs off.
 
 | Stage | Scope | Gate to pass | Status |
 |---|---|---|---|
-| **001 · v0.1–v0.7** | MVP: logging, data safety, Claude companion, water & reminders, weight & adaptive target, fasting, workouts, coach | All tasks in `specs/001-mvp-core/tasks.md` | **Done** (v0.7.0) |
-| **001 · Phase 12 QA → v0.7.x stable** | Full QA by flow (six shapes), risk controls, hardening — `tasks-qa.md` | Stable gate in `tasks-qa.md` (100% case coverage, 0 S1/S2, risks covered) + owner QA pass + owner tags | **Builder gate green** (v0.7.1, 120/120 cases, report `ops/qa/report-v0.7.1.md`); owner QA pass + tag pending |
+| **001 · v0.1–v0.7** | MVP: logging, data safety, Claude companion, water & reminders, weight & adaptive target, fasting, workouts, coach | All tasks in `specs/001-mvp-core/tasks.md` | DONE (builder) |
+| **001 · Phase 12 QA → v0.7.x stable** | Full QA by flow (six shapes), risk controls, hardening — `tasks-qa.md` | Stable gate in `tasks-qa.md` (100% case coverage, 0 S1/S2, risks covered) + owner QA pass + owner tags | DONE (builder gate green, v0.7.1) — owner QA pass + tag pending |
 | **002 · Phase 12.5 carry-over → v0.7.2** | T250–T259: schedule fixes, conflict drafts, S4s, onboarding day-setup, safety-copy list, `basedOn` | Checkpoint green | Next |
 | **002 · Design refresh → v0.8–v1.0** | `specs/002-design-refresh/`: themes, motion/haptics, bento Today, capture & continuity, fasting Live Update, widgets, charts, Life modes, Weekly Story | **Starts immediately after the Phase 12 stable gate** (owner decision 2026-11-08 — no waiting period). Prep runs in parallel now: design-system v2 + mockups approved → `plan.md` + `tasks.md` for 002 → same QA method per release | **Approved & ready**: spec, design-system-v2, plan, qa-flows F14–F19, tasks T201–T242, mockups (reviewed) |
 | **Kalil 1.0** | 002 complete + full QA pass | Release gate + owner sign-off; owner's live use starts on 1.0 (friction notes → `ops/feedback.md` → 1.x) | — |
