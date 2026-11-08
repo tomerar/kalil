@@ -242,7 +242,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 - [x] T062 [US3] Water tracking UI on Today (+250/+500/custom, undo) — `android/app/src/main/kotlin/app/kalil/ui/today/WaterCard.kt`
 - [x] T063 [US3] Alarm scheduler (exact with inexact fallback), boot + package-replaced
   receivers, notification actions writing water directly — `android/app/src/main/kotlin/app/kalil/notify/`
-- [ ] T064 [US3] Reminder settings screen (per type, schedule, quiet hours, snooze) —
+- [x] T064 [US3] Reminder settings screen (per type, schedule, quiet hours, snooze) —
   `android/app/src/main/kotlin/app/kalil/ui/settings/ReminderSettings.kt`
 - [ ] T065 [US3] Battery-optimization onboarding step (OnePlus/OxygenOS guidance) +
   "reminder reliability" check (scheduled vs fired log) — `android/app/src/main/kotlin/app/kalil/ui/onboarding/BatteryStep.kt`

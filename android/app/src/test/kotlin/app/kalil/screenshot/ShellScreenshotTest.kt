@@ -57,6 +57,34 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun waterSheet() = captureMatrix("water_sheet", MATRIX.filter { it.fontScale == 1f || !it.dark }) {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.today.WaterCard(
+                1250,
+                2500,
+                listOf(
+                    app.kalil.ui.today.WaterItem("a", "08:10", 250),
+                    app.kalil.ui.today.WaterItem("b", "10:30", 500),
+                    app.kalil.ui.today.WaterItem("c", "13:05", 500),
+                ),
+                {},
+                {},
+            )
+        }
+    }
+
+    @Test
+    fun reminderSettings() = captureMatrix("settings_reminders", MATRIX.filter { it.fontScale == 1f }) {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.settings.ReminderSettingsContent(
+                app.kalil.notify.ReminderRepository.TYPES.map { app.kalil.notify.ReminderRepository.default(it) },
+                {},
+                {},
+            )
+        }
+    }
+
+    @Test
     fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
     }
