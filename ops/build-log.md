@@ -1,8 +1,11 @@
 # Build Log
 
-## Status: Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); 002 complete except deferred T249 — previously: session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
+## Status: Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); 003 Phase 18 in progress (T313–T318 done) — previously: Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **Kalil 1.1.0 is out (beta).** PR #13 merged after green CI (merge `bd16078`); `beta-1.1.0.8` is the Latest release
+  with kalil-beta.apk → **[Download kalil-beta.apk](https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk)**
+  (install over the current beta, never uninstall). Alpha published by dev-build #31 (green).
 - **003 Easy Mode, part 1 (v1.1.0) — checkpoint passed.** Your day sets itself (wake-up moves the meals, each problem
   sits on its meal with a one-tap fix), every "fix" opens the exact Settings place with steps and a confirmation,
   photo recognition is a 2-minute guided step (or log without a photo), one tap on the main button shows every way
@@ -245,3 +248,6 @@
   SystemHandoff + Reminders step, SettingsRoute(section), photo key wizard + camera gate, main-button sheet,
   jargon out + Claude tab hidden, brand/quotes + CopyLintTest, F20–F22 in seven shapes. Independent review:
   2 HIGH + 8 MEDIUM + 8 LOW — all fixed with tests.
+- 2026-11-08 17:09 v1.1.0 distribution check: beta-build #8 green → `beta-1.1.0.8` Latest on bd16078 with
+  kalil-beta.apk (+ versioned APK, mapping); dev-build #31 green (alpha). Phase 18: T313–T318 done (copy, Settings
+  hub, backup card, My day/Reminders, appId in backups, Today swipe-delete + ‹ day ›).
