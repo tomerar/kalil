@@ -252,3 +252,15 @@ Found while testing: right after midnight on the logical Sunday the summary was 
 yet — fixed (minutes counted from the 04:00 day start).
 Deferred (logged): L4 the shared AI rate limit is checked before AI-off/no-key (one token per tap);
 L9 "2/3" in the notification isn't bidi-isolated (renders correctly; no Hebrew mixing).
+
+## 2026-11-08 — Phase 11 builder choices
+- T092: release builds ship ARM only (arm64-v8a + armeabi-v7a); x86 libraries served emulators
+  only (debug keeps all ABIs). Release APK 16.5 MB (budget 30 MB). No emulator here (no KVM), so the
+  release smoke test checks the R8 output in CI (size, every @Serializable keeps its serializer,
+  every manifest component kept) and the device part is in `ops/manual-tests.md`. Performance
+  (cold start < 1.5 s, Today < 300 ms) is measured on the phone with `android/scripts/perf.sh`.
+- CI: a minified release (debug-signed, never published) is built on every PR so R8 problems are
+  caught before main.
+- Found: BackupScheduler/SyncScheduler blocked on WorkManager futures inside coroutines; that hung a
+  test (and a CI run). Fixed (Flow API, time-boxed); unit tests now run on a plain Application.
+- T093: "What's new" items are a string array per release (en/he), shown once after an update.

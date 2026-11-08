@@ -324,11 +324,11 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 11 — Polish (cross-cutting)
 
-- [ ] T091 [P] Accessibility & RTL pass (TalkBack labels, number formatting, mirrored icons)
-- [ ] T092 [P] Performance: cold start < 1.5 s, Today < 300 ms (Macrobenchmark optional)
-- [ ] T093 [P] In-app "What's new" from release notes; Settings shows version
-- [ ] T094 Full manual test pass per `ops/manual-tests.md`, incl. 20× uninstall/reinstall
-  (SC-002) — owner-run
+- [x] T091 [P] Accessibility & RTL pass (TalkBack labels, number formatting, mirrored icons)
+- [x] T092 [P] Performance: cold start < 1.5 s, Today < 300 ms (Macrobenchmark optional)
+- [x] T093 [P] In-app "What's new" from release notes; Settings shows version
+- [~] T094 Full manual test pass per `ops/manual-tests.md`, incl. 20× uninstall/reinstall
+  (SC-002) — owner-run · **owner action** (scripts ready: `ops/manual-tests.md`, `android/scripts/perf.sh`)
 
 ## Dependencies
 
