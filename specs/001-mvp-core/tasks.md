@@ -197,7 +197,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 5 — US8: Claude companion (P1) → v0.2.0
 
-- [ ] T048 [US8] GitHub sync client (Git Data API: blobs → tree → commit → ref, one commit
+- [x] T048 [US8] GitHub sync client (Git Data API: blobs → tree → commit → ref, one commit
   per batch; retries; ETag-aware pulls) — `android/app/src/main/kotlin/app/kalil/sync/GitHubClient.kt`
 - [ ] T049 [US8] Exporters for app-owned paths: `profile.json`, `state/now.json`, `days/`,
   `photos/` (opt-in), `summaries/latest.md`, `snapshot/latest.json`, `replies/` (incl.
