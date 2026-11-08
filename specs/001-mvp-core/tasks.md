@@ -257,7 +257,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 7 — US5: Weight trend & adaptive target (P2) → v0.4.0
 
-- [ ] T067 🧪 [P] [US5] `WeightTrend` tests (interpolation, EWMA α=0.1, outlier confirm >2 kg) —
+- [x] T067 🧪 [P] [US5] `WeightTrend` tests (interpolation, EWMA α=0.1, outlier confirm >2 kg) —
   `android/core/src/test/kotlin/app/kalil/core/trend/WeightTrendTest.kt`
 - [ ] T068 [P] [US5] Implement `WeightTrend`
 - [ ] T069 🧪 [P] [US5] `AdaptiveTdee` tests with 21-day fixtures (complete-day rule,
