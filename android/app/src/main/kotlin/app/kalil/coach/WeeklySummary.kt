@@ -171,7 +171,10 @@ class WeeklySummary
         }
     }
 
-/** Checks hourly (21:00 due → delivered by 22:00, before default quiet hours); acts once per week (a missed Sunday is caught up on the next run). */
+/**
+ * Checks hourly (21:00 due → delivered by 22:00, before default quiet hours); acts once per week
+ * (a missed Sunday is caught up on the next run).
+ */
 @HiltWorker
 class WeeklySummaryWorker
     @AssistedInject

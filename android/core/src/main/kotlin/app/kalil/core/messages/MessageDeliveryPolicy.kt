@@ -69,7 +69,8 @@ data class DeliveryPlan(
 /**
  * Deterministic Claude delivery rules (contracts/data-repo-layout.md › Delivery rules, FR-083):
  * not before deliverAt, dropped after expiresAt; quiet hours hold everything except the daily
- * SUMMARY (due 22:00 or 30 min before quiet hours — [DailySummaryTime]); at most N notifications per rolling hour (a bundle counts once, SUMMARY exempt),
+ * SUMMARY (due 22:00 or 30 min before quiet hours — [DailySummaryTime]); at most N notifications
+ * per rolling hour (a bundle counts once, SUMMARY exempt),
  * overflow waits and then goes out as one bundle; same dedupeKey within 24 h → newest only;
  * messages becoming due within 5 min of each other are shown as one bundle.
  */
