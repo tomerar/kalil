@@ -724,4 +724,10 @@
     <string name="widget_open_mark">○</string>
     <string name="widget_toolbar_label">קליל — רישום מהיר</string>
     <string name="widget_checklist_label">קליל — הרשימה של היום</string>
+    <string name="chart_range_2w">שבועיים</string>
+    <string name="chart_range_1m">חודש</string>
+    <string name="chart_range_3m">3 חודשים</string>
+    <string name="chart_range_all">הכול</string>
+    <string name="chart_goal">יעד</string>
+    <string name="chart_new_low">שפל חדש: %1$s</string>
 </resources>

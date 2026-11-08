@@ -727,4 +727,10 @@
     <string name="widget_open_mark">○</string>
     <string name="widget_toolbar_label">Kalil — quick log</string>
     <string name="widget_checklist_label">Kalil — today\'s checklist</string>
+    <string name="chart_range_2w">2W</string>
+    <string name="chart_range_1m">1M</string>
+    <string name="chart_range_3m">3M</string>
+    <string name="chart_range_all">All</string>
+    <string name="chart_goal">Goal</string>
+    <string name="chart_new_low">New low: %1$s</string>
 </resources>
