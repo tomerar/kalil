@@ -30,7 +30,7 @@ import app.kalil.ui.add.PhotoCaptureViewModel
 import app.kalil.ui.add.ReviewProposalRoute
 import app.kalil.ui.add.TextEntryScreen
 import app.kalil.ui.add.rememberPhotoCapture
-import app.kalil.ui.claude.ClaudeFeedScreen
+import app.kalil.ui.claude.ClaudeFeedRoute
 import app.kalil.ui.diary.DiaryScreen
 import app.kalil.ui.navigation.AddFoodDest
 import app.kalil.ui.navigation.BarcodeDest
@@ -57,7 +57,14 @@ import app.kalil.ui.today.TodayRoute
 fun KalilApp(
     startInOnboarding: Boolean = false,
     navController: NavHostController = rememberNavController(),
+    /** Incremented when a Claude notification was tapped → show the feed. */
+    openFeedRequest: Int = 0,
 ) {
+    androidx.compose.runtime.LaunchedEffect(openFeedRequest) {
+        if (openFeedRequest > 0 && !startInOnboarding) {
+            navController.navigate(ClaudeRoute) { launchSingleTop = true }
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
@@ -139,7 +146,7 @@ fun KalilApp(
             }
             composable<DiaryRoute> { DiaryScreen() }
             composable<ProgressRoute> { ProgressScreen() }
-            composable<ClaudeRoute> { ClaudeFeedScreen() }
+            composable<ClaudeRoute> { ClaudeFeedRoute() }
             composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
             composable<OnboardingRestoreRoute> {
                 RestoreRoute(

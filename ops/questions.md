@@ -95,3 +95,46 @@ answers in spec.md › Clarifications and marks the item answered. -->
   tests can't catch. → Assumed: ship v0.1.0 unshrunk; enable `isMinifyEnabled` +
   `isShrinkResources` with a release smoke test in T092. Verified: the owner's key signs the
   release APK (SHA-256 49:72:32:EE…D4:32). — status: answered (approved 2026-11-08, see spec.md › Clarifications)
+
+## 2026-11-08 — T050 sync (builder assumptions)
+- `review/last-run.json` had no defined schema; the app reads `time` (ISO-8601 with offset,
+  `runAt` also accepted) and the prompt now says so. Conservative: an unreadable file only
+  hides "last Claude review", it never blocks sync.
+- Push debounce is 5 min (contract: "≤ 10 min"); changes between 23:00–07:00 are held until 07:00.
+- Localized dates in Settings are no longer wrapped in LTR isolation (it scrambled Hebrew dates).
+- T051: restoring from GitHub saves the repo + token for sync only after a successful restore
+  (same rule as the folder), so "Back → Start fresh" can't push an empty install over the data.
+  The snapshot is read raw (works above GitHub's 1 MB JSON limit); shared photos come back
+  best-effort from `photos/`.
+- T052/T053 delivery policy choices: SUMMARY is exempt from quiet hours and the hourly limit
+  (contract: "always pushed"); the limit is a rolling 60 min and a bundle counts once; overflow
+  is held until the window frees, then shown as one bundle; bundling waits ≤ 5 min after the
+  first due message; intensity scales the limit (Intense ×1, Normal ×⅔, Calm ×⅓, min 1);
+  "ignored" = no reaction 3 h after the notification (or by expiry). Quiet hours default
+  22:30–07:00 (same as reminders).
+- T055: Accept from a notification applies the proposal directly (it is the owner's tap; the
+  same NutritionValidator runs). If it can't apply (entry deleted, values out of range) a "tap to
+  review" notification opens the feed — Android 12+ forbids opening the app from an action.
+  Dismiss = outcome IGNORED (tells Claude the angle didn't land); open/reply/thumbs = ACTED.
+  Exact alarms via USE_EXACT_ALARM (personal sideloaded app). Notification permission is asked
+  once after onboarding. Quiet hours use the 22:30–07:00 default until US3's reminder settings.
+- T056 feed: messages show once due (future ones stay hidden until deliverAt); expired/superseded
+  ones never shown. Open corrections are pinned with Accept/Edit/Dismiss; Edit opens the values
+  (validated again on Accept). Each reaction triggers a sync so Claude sees it next run. Light
+  Markdown in `bodyMd` (bold/italic/links/lists) renders; anything else stays plain text.
+  Settings › Claude sync has "Claude: up to N messages per hour" (1–10, default 6).
+
+## 2026-11-08 — v0.2.0 checkpoint review (independent reviewer)
+Fixed with tests: H1 an install that never restored can't push over GitHub data (per-install
+adoption marker in noBackupFilesDir; Settings offers "Restore from GitHub (keeps both)" or
+"Replace GitHub with this phone's data"); H2 a proposal applies at most once (state re-checked in
+the transaction; feed actions cancel the notification); H3 notified-then-expired/superseded
+messages are closed; M1 dedupe by deliverAt; M2 one delivery evaluation at a time + alert once;
+M3 hourly-limit control shows the stored value; M4 messages seen in the open feed aren't notified
+later; M5 a late SUMMARY waits for morning after a 60-min grace; M6 all remaining outbox folders
+are imported before cleanup; M7 one sync at a time; M8 message ids restricted to a safe charset;
+L1 rate-limit 403/429 retries; L2 "repo not found" error; L3 pushes in ≤ 10 MB / 200-file commits;
+L6 feed shows messages as they become due; L7 notification Accept needs an unlocked phone.
+Deferred (logged): L4 photos of deleted meals stay in the private repo (deleting a path that may
+not exist risks a failing tree commit — revisit with a tree listing); L5 target falls back to the
+calorie floor when no weight exists (onboarding always records a weight, so only theoretical).

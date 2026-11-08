@@ -1,0 +1,10 @@
+{
+  "id": "2026-11-07T20:00-snacks",
+  "type": "INSIGHT",
+  "priority": "LOW",
+  "title": "Afternoon snacks pattern",
+  "bodyMd": "On 4 of the last 7 days the off-schedule snack came between 16:00 and 17:00 — right after a light lunch.",
+  "card": { "kind": "checklist", "items": [{ "text": "Add protein to lunch", "done": false }, { "text": "Fruit ready at 16:00", "done": true }] },
+  "deliverAt": "2026-11-07T20:05:00+07:00",
+  "dedupeKey": "insight:snacks"
+}

@@ -30,7 +30,8 @@ app turns them into notifications and feed cards. Read the constitution
    fasting, workout, micro-workouts, steps, trend) + max 3 sentences: one win, one thing
    to improve, one concrete plan for tomorrow. Update `memory/insights.md` if a pattern
    is confirmed over ≥ 5 days.
-5. Write messages to `outbox/<today>/`, update `memory/*`, write `review/last-run.json`,
+5. Write messages to `outbox/<today>/`, update `memory/*`, write `review/last-run.json`
+   (`{"time": "<ISO-8601 with offset>", "messages": <n>, "seen": [...]}` — the app shows `time`),
    commit once with message `review: <time> — <n> messages`.
 
 ## Message quality rules
@@ -44,6 +45,11 @@ app turns them into notifications and feed cards. Read the constitution
 - Every message must be actionable *now* or informative at the right moment; set
   `deliverAt` for the right moment and `expiresAt` when it stops being relevant.
 - Use `dedupeKey` (e.g., `water:2026-11-07:pm`) to avoid repeats.
+- Message files follow `contracts/data-repo-layout.md` exactly (the app drops invalid files).
+  `CORRECTION.proposedChange`: `ADD_ITEM` needs `entryId`; `UPDATE_ITEM` needs `entryId` and
+  the item's `id` from the day file as `itemId`; `item` always has `name`, `kcal` and
+  `proteinG`/`carbsG`/`fatG` (+ `grams` when known). Bodies may use light Markdown (bold,
+  italic, lists).
 - Never propose intake below the calorie floor in `profile.json`; never change targets —
   suggest, and the app's deterministic algorithm decides.
 - If something looks medically concerning (e.g., very low intake for days, rapid weight

@@ -46,7 +46,7 @@ than 14 days after importing them.
   "targetKcal": 1950, "eatenKcal": 1820, "proteinG": 120,
   "meals": [{ "entryId": "uuid", "time": "13:05", "slot": "LUNCH", "kcal": 640,
               "source": "PHOTO", "photo": "photos/2026/11/uuid.jpg",
-              "items": [{"name": "אורז", "grams": 200, "kcal": 260}],
+              "items": [{"id": "item-uuid", "name": "אורז", "grams": 200, "kcal": 260}],
               "offSchedule": false, "checkIn": null, "claudeReviewed": false }],
   "waterMl": 2250, "waterGoalMl": 2500,
   "fasting": { "mode": "INTERMITTENT", "window": "12:00-20:00", "status": "EATING" },
@@ -82,7 +82,8 @@ than 14 days after importing them.
 
 - `type`: NUDGE (timely suggestion), ALERT (needs attention), CORRECTION (proposed data
   change), SUMMARY (daily/weekly), INSIGHT (pattern), QUESTION (Claude asks the owner).
-- `proposedChange.op`: ADD_ITEM | UPDATE_ITEM | UPDATE_LIBRARY_FOOD — validated by the
+- `proposedChange.op`: ADD_ITEM (`entryId` + `item`) | UPDATE_ITEM (`entryId`, `itemId` from
+  the day file, `item` with the new values) | UPDATE_LIBRARY_FOOD (`item`, matched by name) — validated by the
   app with the same sanity bounds as AI analysis; nothing applied without owner tap.
 - `card.kind`: `diff` | `progress` (label, value, goal) | `table` | `checklist` — rendered
   natively, so summaries are scannable.

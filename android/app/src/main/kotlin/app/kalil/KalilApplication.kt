@@ -3,11 +3,14 @@ package app.kalil
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import app.kalil.notify.ClaudeNotifier
 import app.kalil.work.BackupScheduler
+import app.kalil.work.SyncScheduler
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -18,6 +21,10 @@ class KalilApplication :
 
     @Inject lateinit var backupScheduler: BackupScheduler
 
+    @Inject lateinit var syncScheduler: SyncScheduler
+
+    @Inject lateinit var claudeNotifier: ClaudeNotifier
+
     /** Process-wide scope for observers that live as long as the app (backup trigger). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -27,5 +34,8 @@ class KalilApplication :
     override fun onCreate() {
         super.onCreate()
         backupScheduler.start(appScope)
+        syncScheduler.start(appScope)
+        claudeNotifier.createChannels()
+        appScope.launch { runCatching { claudeNotifier.deliver() } } // re-arm the alarm after process start
     }
 }

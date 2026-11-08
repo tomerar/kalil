@@ -1,0 +1,139 @@
+package app.kalil.notify
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Application
+import android.app.NotificationManager
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.backup.BackupSeed
+import app.kalil.claude.AcceptResult
+import app.kalil.claude.ClaudeActions
+import app.kalil.core.model.MessageOutcome
+import app.kalil.core.model.MessageState
+import app.kalil.data.TestDb
+import app.kalil.data.entity.ClaudeMessageEntity
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.settings.SettingsStore
+import app.kalil.food.LibraryRepository
+import app.kalil.sync.OutboxImporter
+import app.kalil.sync.OutboxImporterTest
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import java.io.File
+
+/** T055: due messages become notifications per the policy; alarm at the next deliverAt; outcomes; actions. */
+@RunWith(AndroidJUnit4::class)
+class ClaudeNotifierTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val t = TestDb() // 2026-11-07 13:00 Bangkok
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val nm get() = app.getSystemService(NotificationManager::class.java)
+    private val minute = 60_000L
+
+    @Before fun grant() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    @After fun close() = t.close()
+
+    private fun TestScope.notifier(): ClaudeNotifier {
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.newFolder(), "s.preferences_pb") },
+        )
+        return ClaudeNotifier(app, t.db, settings, t.dayClock).apply { createChannels() }
+    }
+
+    private suspend fun store(fixture: String, deliverIn: Long, expiresIn: Long? = null): ClaudeMessageEntity {
+        val now = t.clock.millis()
+        val m = OutboxImporter.parse(OutboxImporterTest.fixture(fixture), now)!!
+            .copy(deliverAt = now + deliverIn, expiresAt = expiresIn?.let { now + it })
+        t.db.claudeMessageDao().upsert(m)
+        return m
+    }
+
+    @Test
+    fun `two due messages - one bundled notification, future one - exact alarm at its deliverAt`() = runTest {
+        val n = notifier()
+        store("nudge.json", deliverIn = -minute)
+        store("question.json", deliverIn = 0)
+        val later = store("insight.json", deliverIn = 90 * minute)
+
+        n.deliver()
+
+        val posted = shadowOf(nm).allNotifications
+        assertThat(posted).hasSize(1)
+        assertThat(shadowOf(posted.single()).contentTitle.toString()).isEqualTo("2 messages from Claude")
+        val states = t.db.claudeMessageDao().all().associate { it.remoteId to it.state }
+        assertThat(states.values.count { it == MessageState.NOTIFIED }).isEqualTo(2)
+        assertThat(states[later.remoteId]).isEqualTo(MessageState.NEW)
+        val alarm = shadowOf(app.getSystemService(AlarmManager::class.java)).nextScheduledAlarm
+        assertThat(alarm!!.triggerAtTime).isEqualTo(later.deliverAt)
+
+        n.deliver() // nothing new is due → nothing posted again
+        assertThat(shadowOf(nm).allNotifications).hasSize(1)
+    }
+
+    @Test
+    fun `single correction has Accept and Dismiss, expired is never shown, ignored after 3 h`() = runTest {
+        val n = notifier()
+        store("correction.json", deliverIn = 0)
+        store("alert.json", deliverIn = -2 * 60 * minute, expiresIn = -minute)
+        n.deliver()
+        val posted = shadowOf(nm).allNotifications.single()
+        assertThat(posted.actions.map { it.title.toString() }).containsExactly("Accept", "Dismiss").inOrder()
+        val alert = t.db.claudeMessageDao().all().single { it.remoteId == "2026-11-07T19:00-cutoff" }
+        assertThat(alert.state).isEqualTo(MessageState.EXPIRED)
+
+        t.advance(3 * 60 * minute)
+        n.deliver()
+        val correction = t.db.claudeMessageDao().all().single { it.remoteId == "2026-11-07T14:02-lunch-oil" }
+        assertThat(correction.outcome).isEqualTo(MessageOutcome.IGNORED)
+
+        // Notified, then expired → closed, so its Accept can't apply any more (review H3).
+        t.db.claudeMessageDao().upsert(correction.copy(expiresAt = t.clock.millis() - 1))
+        n.deliver()
+        assertThat(t.db.claudeMessageDao().byId(correction.id)!!.state).isEqualTo(MessageState.EXPIRED)
+    }
+
+    @Test
+    fun `accept applies and teaches the library, invalid is refused, dismiss is ignored`() = runTest {
+        BackupSeed.seed(t.db)
+        val food = FoodRepository(t.db, t.dayClock)
+        val actions = ClaudeActions(t.db, food, LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock), t.clock)
+        // The seed already holds this remoteId (unique) — store the fixture under its own id.
+        val parsed = OutboxImporter.parse(OutboxImporterTest.fixture("correction.json"), t.clock.millis())
+        val m = parsed!!.copy(remoteId = "fresh")
+        t.db.claudeMessageDao().upsert(m)
+
+        assertThat(actions.accept(m.id)).isEqualTo(AcceptResult.APPLIED)
+        assertThat(food.get("e1")!!.items.map { it.name }).contains("Oil (estimate)")
+        assertThat(t.db.libraryFoodDao().all().map { it.name }).contains("Oil (estimate)")
+        val accepted = t.db.claudeMessageDao().byId(m.id)!!
+        assertThat(accepted.state).isEqualTo(MessageState.ACCEPTED)
+        assertThat(accepted.outcome).isEqualTo(MessageOutcome.ACTED)
+
+        val bad = m.copy(
+            id = "bad",
+            remoteId = "bad",
+            proposedChangeJson = m.proposedChangeJson!!.replace("\"kcal\":120", "\"kcal\":99999"),
+        )
+        t.db.claudeMessageDao().upsert(bad)
+        assertThat(actions.accept("bad")).isEqualTo(AcceptResult.INVALID)
+        assertThat(food.get("e1")!!.items.count { it.name == "Oil (estimate)" }).isEqualTo(1)
+
+        // Second Accept (notification after feed, or a double tap) never applies twice (review H2).
+        assertThat(actions.accept(m.id)).isEqualTo(AcceptResult.CLOSED)
+        assertThat(food.get("e1")!!.items.count { it.name == "Oil (estimate)" }).isEqualTo(1)
+
+        actions.dismiss("bad")
+        assertThat(t.db.claudeMessageDao().byId("bad")!!.outcome).isEqualTo(MessageOutcome.IGNORED)
+    }
+}

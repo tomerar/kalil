@@ -73,7 +73,7 @@ fun ClaudeCard(
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium.byContent(),
-                    modifier = Modifier.padding(start = 8.dp).weight(1f),
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp).weight(1f),
                 )
                 Text(
                     time,
@@ -81,7 +81,7 @@ fun ClaudeCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(body, style = MaterialTheme.typography.bodyLarge.byContent())
+            Text(markdownLite(body), style = MaterialTheme.typography.bodyLarge.byContent())
             when (card) {
                 is ClaudeCardBody.Diff -> DiffTable(card.rows)
                 is ClaudeCardBody.Progress -> ProgressRows(card.rows)
@@ -131,14 +131,13 @@ private fun ProgressRows(rows: List<ProgressRow>) {
 @Composable
 private fun TableBody(table: ClaudeCardBody.Table) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        (listOf(table.header) + table.rows).forEachIndexed { i, cells ->
+        val hasHeader = table.header.isNotEmpty()
+        (if (hasHeader) listOf(table.header) + table.rows else table.rows).forEachIndexed { i, cells ->
             Row(Modifier.fillMaxWidth()) {
                 cells.forEach { cell ->
                     Text(
                         cell,
-                        style = if (i ==
-                            0
-                        ) {
+                        style = if (hasHeader && i == 0) {
                             MaterialTheme.typography.labelLarge
                         } else {
                             MaterialTheme.typography.bodyMedium

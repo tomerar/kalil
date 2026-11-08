@@ -3,6 +3,8 @@ package app.kalil.screenshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.settings.BackupSettingsContent
 import app.kalil.ui.settings.BackupSettingsUiState
+import app.kalil.ui.settings.ClaudeSyncContent
+import app.kalil.ui.settings.ClaudeSyncUiState
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
 import org.junit.Test
@@ -32,6 +34,22 @@ class ShellScreenshotTest {
         BackupSettingsContent(
             BackupSettingsUiState(folderName = "Documents/Kalil", lastFolderBackup = 1_762_500_000_000L),
             {},
+            {},
+            {},
+            {},
+        )
+    }
+
+    @Test
+    fun claudeSyncSettings() = captureMatrix("settings_claude_sync", MATRIX.filter { it.fontScale == 1f }) {
+        ClaudeSyncContent(
+            ClaudeSyncUiState(
+                repo = "tomerar/kalil-data",
+                tokenSet = true,
+                lastPush = 1_762_500_000_000L,
+                error = "offline",
+            ),
+            { _, _ -> },
             {},
             {},
             {},

@@ -1,0 +1,96 @@
+package app.kalil.sync
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.backup.BackupSeed
+import app.kalil.backup.BackupService
+import app.kalil.data.TestDb
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.settings.SettingsStore
+import app.kalil.food.PhotoStore
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+
+/** T049: app-owned kalil-data files follow contracts/data-repo-layout.md. Clock: 2026-11-07 13:00 Bangkok. */
+@RunWith(AndroidJUnit4::class)
+class DataRepoExporterTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val t = TestDb()
+
+    @After fun close() = t.close()
+
+    @Test
+    fun `exports profile, today's day file (contract keys), now, summary, replies and the daily snapshot`() = runTest {
+        BackupSeed.seed(t.db)
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val settings =
+            SettingsStore(
+                PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                    tmp.newFile("s.preferences_pb").also { it.delete() }
+                },
+            )
+        val exporter =
+            DataRepoExporter(
+                t.db,
+                FoodRepository(t.db, t.dayClock),
+                BackupService(ctx, t.db, t.clock, t.dayClock, settings) {
+                    error("no folder")
+                },
+                PhotoStore(ctx, t.dayClock),
+                settings,
+                t.dayClock,
+            )
+
+        val files = exporter.export(sinceMillis = null).associate { it.path to String(it.bytes!!) }
+        assertThat(files.keys).containsAtLeast(
+            "profile.json",
+            "state/now.json",
+            "days/2026/11/2026-11-07.json",
+            "days/2026/11/2026-11-06.json",
+            "summaries/latest.md",
+            "snapshot/latest.json",
+            "replies/2026-11-07T14:02-lunch-oil.json",
+        )
+        val day = Json.parseToJsonElement(files.getValue("days/2026/11/2026-11-07.json")).jsonObject
+        assertThat(
+            day.keys,
+        ).containsAtLeast(
+            "day",
+            "targetKcal",
+            "eatenKcal",
+            "proteinG",
+            "meals",
+            "waterMl",
+            "waterGoalMl",
+            "weightKg",
+            "complete",
+        )
+        assertThat(day["eatenKcal"]!!.jsonPrimitive.content).isEqualTo("330") // tombstoned snack excluded
+        assertThat(day["waterMl"]!!.jsonPrimitive.content).isEqualTo("250")
+        assertThat(day["weightKg"]!!.jsonPrimitive.content).isEqualTo("92.4")
+        val meal = day["meals"]!!.jsonArray.single().jsonObject
+        assertThat(meal["photo"]!!.jsonPrimitive.content).isEqualTo("photos/2026/11/e1.jpg")
+        assertThat(meal["claudeReviewed"]!!.jsonPrimitive.content).isEqualTo("true") // dedupeKey correction:e1
+        val profile = Json.parseToJsonElement(files.getValue("profile.json")).jsonObject
+        assertThat(profile["language"]!!.jsonPrimitive.content).isEqualTo("he")
+        assertThat(profile["calorieFloorKcal"]!!.jsonPrimitive.content).isEqualTo("1500")
+        val reply = Json.parseToJsonElement(files.getValue("replies/2026-11-07T14:02-lunch-oil.json")).jsonObject
+        assertThat(reply["outcome"]!!.jsonPrimitive.content).isEqualTo("IGNORED")
+
+        // Nothing changed since now → only the always-files (+ today/yesterday); no snapshot after it was pushed.
+        settings.recordPush(t.clock.millis(), snapshot = true)
+        val again = exporter.export(sinceMillis = t.clock.millis()).map { it.path }
+        assertThat(again).doesNotContain("snapshot/latest.json")
+        assertThat(again).doesNotContain("replies/2026-11-07T14:02-lunch-oil.json")
+    }
+}

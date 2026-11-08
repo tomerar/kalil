@@ -1,0 +1,270 @@
+package app.kalil.notify
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import app.kalil.MainActivity
+import app.kalil.R
+import app.kalil.claude.ClaudeActions
+import app.kalil.core.messages.DeliveryConfig
+import app.kalil.core.messages.MessageDeliveryPolicy
+import app.kalil.core.messages.Notify
+import app.kalil.core.messages.PendingMessage
+import app.kalil.core.model.MessageState
+import app.kalil.core.model.MessageType
+import app.kalil.data.KalilDatabase
+import app.kalil.data.entity.ClaudeMessageEntity
+import app.kalil.data.repo.DayClock
+import app.kalil.data.settings.SettingsStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Shows Claude messages as notifications at the right moment (T055): every evaluation applies
+ * [MessageDeliveryPolicy], posts what is due, records outcomes (FR-086) and sets one exact alarm
+ * for the next moment something becomes due. Runs after each pull, on the alarm and after boot.
+ */
+@Singleton
+class ClaudeNotifier
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+        private val db: KalilDatabase,
+        private val settings: SettingsStore,
+        private val clock: DayClock,
+    ) {
+        private val dao get() = db.claudeMessageDao()
+
+        fun createChannels() {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_NORMAL,
+                    context.getString(R.string.channel_claude),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_SUMMARY,
+                    context.getString(R.string.channel_claude_summary),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+            )
+        }
+
+        /** One evaluation at a time: alarm, boot, app start and sync can all call this at once (review M2). */
+        private val lock = Mutex()
+
+        suspend fun deliver() = lock.withLock { deliverLocked() }
+
+        private suspend fun deliverLocked() {
+            val now = clock.nowMillis()
+            val all = dao.all().filter { it.deletedAt == null }
+            recordOutcomes(all, now)
+            val byId = all.associateBy { it.id }
+            val config = DeliveryConfig(
+                zone = clock.zone(),
+                hourlyLimit = settings.current().claudeHourlyLimit,
+                intensity = db.profileDao().get()?.notificationIntensity ?: DeliveryConfig(clock.zone()).intensity,
+            )
+            val sent = all.filter { it.type != MessageType.SUMMARY }.mapNotNull { it.notifiedAt }.distinct()
+            val plan = MessageDeliveryPolicy.plan(all.map(::pending), sent, now, config)
+
+            // Expired or superseded → closed even when already notified/read: no stale Accept (review H3).
+            val stale = plan.superseded.toSet()
+            all.filter { m ->
+                m.isOpenState() && (m.id in stale || (m.expiresAt != null && m.expiresAt <= now))
+            }.forEach {
+                dao.upsert(it.copy(state = MessageState.EXPIRED, updatedAt = now))
+                cancel(it.id)
+            }
+            if (canNotify()) {
+                for (n in plan.notify) {
+                    val messages = when (n) {
+                        is Notify.Single -> listOfNotNull(byId[n.id])
+                        is Notify.Bundle -> n.ids.mapNotNull { byId[it] }
+                    }
+                    if (messages.isEmpty()) continue
+                    post(messages)
+                    messages.forEach {
+                        dao.upsert(it.copy(state = MessageState.NOTIFIED, notifiedAt = now, updatedAt = now))
+                    }
+                }
+            }
+            schedule(plan.nextWakeAt)
+        }
+
+        /** Already handled (read in the feed, accepted, dismissed…) counts as notified: never shown again. */
+        private fun pending(m: ClaudeMessageEntity) = PendingMessage(
+            m.id,
+            m.type,
+            m.priority,
+            m.deliverAt,
+            m.expiresAt,
+            m.dedupeKey,
+            m.createdAt,
+            notifiedAt = if (m.state == MessageState.NEW) null else m.notifiedAt ?: m.updatedAt,
+        )
+
+        private suspend fun recordOutcomes(all: List<ClaudeMessageEntity>, now: Long) {
+            all.filter { it.outcome == null && it.notifiedAt != null }.forEach { m ->
+                MessageDeliveryPolicy.outcome(m.notifiedAt, m.actedAt, m.expiresAt, now)?.let {
+                    dao.upsert(m.copy(outcome = it, updatedAt = now))
+                }
+            }
+        }
+
+        private fun canNotify(): Boolean =
+            NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+                (
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                        PackageManager.PERMISSION_GRANTED
+                )
+
+        @android.annotation.SuppressLint("MissingPermission") // checked in canNotify()
+        private fun post(messages: List<ClaudeMessageEntity>) {
+            val single = messages.singleOrNull()
+            val summary = single?.type == MessageType.SUMMARY
+            val builder = NotificationCompat.Builder(context, if (summary) CHANNEL_SUMMARY else CHANNEL_NORMAL)
+                .setSmallIcon(R.drawable.ic_stat_kalil)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setContentIntent(openIntent(single?.id))
+            if (single != null) {
+                builder.setContentTitle(single.title).setContentText(plain(single.bodyMd))
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(plain(single.bodyMd)))
+                if (single.proposedChangeJson != null &&
+                    ClaudeActions.parseProposal(single.proposedChangeJson) != null
+                ) {
+                    // Changes data → only from an unlocked phone (review L7).
+                    val accept = NotificationCompat.Action.Builder(
+                        0,
+                        context.getString(R.string.claude_accept),
+                        actionIntent(single.id, ACTION_ACCEPT),
+                    ).setAuthenticationRequired(true).build()
+                    builder.addAction(accept)
+                }
+                builder.addAction(
+                    0,
+                    context.getString(R.string.claude_dismiss),
+                    actionIntent(single.id, ACTION_DISMISS),
+                )
+                if (single.priority ==
+                    app.kalil.core.model.MessagePriority.HIGH
+                ) {
+                    builder.priority = NotificationCompat.PRIORITY_HIGH
+                }
+            } else {
+                val title = context.resources.getQuantityString(
+                    R.plurals.claude_bundle_title,
+                    messages.size,
+                    messages.size,
+                )
+                val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
+                messages.forEach { style.addLine(it.title) }
+                builder.setContentTitle(title).setContentText(messages.joinToString(" · ") { it.title }).setStyle(style)
+            }
+            NotificationManagerCompat.from(context).notify(notificationId(messages), builder.build())
+        }
+
+        private fun openIntent(messageId: String?): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java)
+                .setAction(ACTION_OPEN_FEED)
+                .putExtra(EXTRA_MESSAGE_ID, messageId)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
+            return PendingIntent.getActivity(
+                context,
+                (messageId ?: "feed").hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+
+        private fun actionIntent(messageId: String, action: String): PendingIntent {
+            val intent = Intent(
+                context,
+                ClaudeActionReceiver::class.java,
+            ).setAction(action).putExtra(EXTRA_MESSAGE_ID, messageId)
+            return PendingIntent.getBroadcast(
+                context,
+                (action + messageId).hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+
+        private fun schedule(at: Long?) {
+            val am = context.getSystemService(AlarmManager::class.java)
+            val pi = PendingIntent.getBroadcast(
+                context,
+                ALARM_REQUEST,
+                Intent(context, ClaudeAlarmReceiver::class.java).setAction(ACTION_DELIVER),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            am.cancel(pi)
+            if (at == null) return
+            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+            if (exact) {
+                am.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    at,
+                    pi,
+                )
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        }
+
+        /** A proposal that can't be applied as-is (entry deleted, values out of range) → review in the feed. */
+        @android.annotation.SuppressLint("MissingPermission") // checked in canNotify()
+        fun postReviewNeeded(messageId: String) {
+            if (!canNotify()) return
+            val n = NotificationCompat.Builder(context, CHANNEL_NORMAL)
+                .setSmallIcon(R.drawable.ic_stat_kalil)
+                .setAutoCancel(true)
+                .setContentTitle(context.getString(R.string.claude_review_needed))
+                .setContentIntent(openIntent(messageId))
+                .build()
+            NotificationManagerCompat.from(context).notify(messageId.hashCode(), n)
+        }
+
+        private fun ClaudeMessageEntity.isOpenState() =
+            state == MessageState.NEW || state == MessageState.NOTIFIED || state == MessageState.READ
+
+        fun cancel(messageId: String) = NotificationManagerCompat.from(context).cancel(messageId.hashCode())
+
+        companion object {
+            const val CHANNEL_NORMAL = "claude"
+            const val CHANNEL_SUMMARY = "summary" // ids per design-system §10 (fixed once created on a device)
+            const val ACTION_OPEN_FEED = "app.kalil.OPEN_CLAUDE_FEED"
+            const val ACTION_DELIVER = "app.kalil.CLAUDE_DELIVER"
+            const val ACTION_ACCEPT = "app.kalil.CLAUDE_ACCEPT"
+            const val ACTION_DISMISS = "app.kalil.CLAUDE_DISMISS"
+            const val EXTRA_MESSAGE_ID = "messageId"
+            private const val ALARM_REQUEST = 4201
+
+            /** One id per single message (so actions can cancel it); bundles share one slot. */
+            fun notificationId(messages: List<ClaudeMessageEntity>) =
+                messages.singleOrNull()?.id?.hashCode() ?: "claude-bundle".hashCode()
+
+            /** Notifications show plain text: strip the light Markdown Claude uses. */
+            fun plain(md: String) = md.replace(Regex("[*_`#>]"), "").replace(Regex("\\[(.+?)]\\(.+?\\)"), "$1").trim()
+        }
+    }

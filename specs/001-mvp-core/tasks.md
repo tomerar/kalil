@@ -169,7 +169,7 @@ migration test under Robolectric).
   `android/app/src/main/kotlin/app/kalil/food/LibraryRepository.kt`
 - [x] T040 [P] [US1] Photo capture (system camera `TakePicture`) + compression to ≤ 300 KB,
   1024 px long side, stored under `files/photos/yyyy/MM/` — `android/app/src/main/kotlin/app/kalil/food/PhotoStore.kt`
-- [ ] T041 🧪 [US1] Tests for Gemini response parsing + validation using recorded JSON
+- [x] T041 🧪 [US1] Tests for Gemini response parsing + validation using recorded JSON
   fixtures (valid, malformed, notFood, absurd kcal) —
   `android/app/src/test/kotlin/app/kalil/ai/GeminiParsingTest.kt`
 - [x] T042 [US1] `AiProvider` interface + `GeminiProvider` (REST via OkHttp, structured
@@ -197,36 +197,36 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 5 — US8: Claude companion (P1) → v0.2.0
 
-- [ ] T048 [US8] GitHub sync client (Git Data API: blobs → tree → commit → ref, one commit
+- [x] T048 [US8] GitHub sync client (Git Data API: blobs → tree → commit → ref, one commit
   per batch; retries; ETag-aware pulls) — `android/app/src/main/kotlin/app/kalil/sync/GitHubClient.kt`
-- [ ] T049 [US8] Exporters for app-owned paths: `profile.json`, `state/now.json`, `days/`,
+- [x] T049 [US8] Exporters for app-owned paths: `profile.json`, `state/now.json`, `days/`,
   `photos/` (opt-in), `summaries/latest.md`, `snapshot/latest.json`, `replies/` (incl.
   per-message outcome acted/ignored + timestamps, FR-086) —
   `android/app/src/main/kotlin/app/kalil/sync/DataRepoExporter.kt`
-- [ ] T050 [US8] `SyncWorker`: push debounced ≤ 10 min 07:00–23:00, `state/now.json` at :50,
+- [x] T050 [US8] `SyncWorker`: push debounced ≤ 10 min 07:00–23:00, `state/now.json` at :50,
   pull every 15 min + on app open; Settings: repo name, token, "share photos with
   Claude", last push/pull/Claude-run times — `android/app/src/main/kotlin/app/kalil/work/SyncWorker.kt`
-- [ ] T051 [US8] Restore from GitHub (`snapshot/latest.json`) enabled in onboarding —
+- [x] T051 [US8] Restore from GitHub (`snapshot/latest.json`) enabled in onboarding —
   `android/app/src/main/kotlin/app/kalil/ui/onboarding/RestoreScreen.kt`
-- [ ] T052 🧪 [P] [US8] `MessageDeliveryPolicy` tests (deliverAt, expiresAt, quiet hours,
+- [x] T052 🧪 [P] [US8] `MessageDeliveryPolicy` tests (deliverAt, expiresAt, quiet hours,
   hourly limit default 6 with overflow bundled and SUMMARY exempt, intensity setting,
   dedupeKey 24 h, bundling within 5 min, acted/ignored outcome tracking) —
   `android/core/src/test/kotlin/app/kalil/core/messages/MessageDeliveryPolicyTest.kt`
-- [ ] T053 [P] [US8] Implement `MessageDeliveryPolicy` — `android/core/src/main/kotlin/app/kalil/core/messages/`
-- [ ] T054 [US8] Outbox importer (parse/validate message JSON, store `claude_message`,
+- [x] T053 [P] [US8] Implement `MessageDeliveryPolicy` — `android/core/src/main/kotlin/app/kalil/core/messages/`
+- [x] T054 [US8] Outbox importer (parse/validate message JSON, store `claude_message`,
   delete imported dated folders > 14 days) — `android/app/src/main/kotlin/app/kalil/sync/OutboxImporter.kt`
-- [ ] T055 [US8] Notification scheduler for messages (exact alarms at deliverAt via policy;
+- [x] T055 [US8] Notification scheduler for messages (exact alarms at deliverAt via policy;
   channels: Claude-normal, Claude-summary) + actions Accept/Dismiss —
   `android/app/src/main/kotlin/app/kalil/notify/ClaudeNotifier.kt`
-- [ ] T056 [US8] Claude Feed screen: cards (`diff`, `progress`, `table`, `checklist`),
+- [x] T056 [US8] Claude Feed screen: cards (`diff`, `progress`, `table`, `checklist`),
   quick replies, thumbs up/down, proposal Accept/Edit/Dismiss through `NutritionValidator`
   — `android/app/src/main/kotlin/app/kalil/ui/claude/`
-- [ ] T057 [US8] Create the data repo bootstrap doc + `README.md` template for
+- [x] T057 [US8] Create the data repo bootstrap doc + `README.md` template for
   `kalil-data` (layout explanation for any reader) — `ops/kalil-data-README.md`
-- [ ] T058 [US8] Scheduled-task setup doc: exact prompt to paste in Claude for the hourly
+- [x] T058 [US8] Scheduled-task setup doc: exact prompt to paste in Claude for the hourly
   task (cron `0 7-23 * * *`, Asia/Bangkok) that loads `ops/claude-review-prompt.md` —
   `ops/claude-scheduled-task.md`
-- [ ] T059 [US8] Sample outbox fixtures for every message type + UI preview tests —
+- [x] T059 [US8] Sample outbox fixtures for every message type + UI preview tests —
   `android/app/src/test/resources/fixtures/outbox/`
 
 ✅ **Checkpoint v0.2.0** (same release procedure, no tag).

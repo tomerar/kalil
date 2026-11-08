@@ -11,10 +11,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import app.kalil.data.settings.SettingsStore
 import app.kalil.ui.KalilApp
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.work.SyncScheduler
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -24,6 +27,26 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject lateinit var settings: SettingsStore
+
+    @Inject lateinit var syncScheduler: SyncScheduler
+
+    @Inject lateinit var claudeActions: app.kalil.claude.ClaudeActions
+
+    /** Bumped by a tap on a Claude notification (cold start or onNewIntent). */
+    private val openFeed = androidx.compose.runtime.mutableIntStateOf(0)
+
+    private fun handle(intent: android.content.Intent?) {
+        if (intent?.action != app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED) return
+        intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
+            lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
+        }
+        openFeed.intValue += 1
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
 
     /**
      * Android Auto Backup can restore the settings (onboarding done + folder URI) but never the
@@ -40,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handle(intent)
         setContent {
             KalilTheme {
                 // Local DataStore read (no network) — decides restore-first onboarding vs Today.
@@ -50,9 +74,31 @@ class MainActivity : AppCompatActivity() {
                 }
                 when (val done = onboardingDone) {
                     null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    else -> KalilApp(startInOnboarding = !done)
+                    else -> KalilApp(startInOnboarding = !done, openFeedRequest = openFeed.intValue)
                 }
             }
         }
+    }
+
+    private val notificationPermission =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
+
+    override fun onStart() {
+        super.onStart()
+        syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
+        lifecycleScope.launch { askForNotificationsOnce() }
+    }
+
+    /** Notifications are the core motivation tool: ask once, after onboarding (Android 13+). */
+    private suspend fun askForNotificationsOnce() {
+        val s = settings.current()
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ||
+            !s.onboardingDone ||
+            s.notificationsAsked
+        ) {
+            return
+        }
+        settings.setNotificationsAsked()
+        notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 }

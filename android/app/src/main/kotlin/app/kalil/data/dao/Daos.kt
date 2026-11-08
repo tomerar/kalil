@@ -290,6 +290,9 @@ interface ClaudeMessageDao : BaseDao<ClaudeMessageEntity> {
     @Query("SELECT * FROM claude_message")
     suspend fun all(): List<ClaudeMessageEntity>
 
+    @Query("SELECT * FROM claude_message WHERE id = :id")
+    suspend fun byId(id: String): ClaudeMessageEntity?
+
     @Query("DELETE FROM claude_message")
     suspend fun clear()
 }

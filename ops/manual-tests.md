@@ -28,6 +28,35 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
 
+### v0.2.0 — Claude companion (~20 min)
+Prerequisite: `ops/kalil-data-README.md` steps 1–3 (repo + token) and
+`ops/claude-scheduled-task.md` (scheduled task). Install the newest `dev-*` APK over v0.1.0.
+1. Open Kalil → allow notifications when asked (asked once).
+2. Settings › Claude sync: repo `tomerar/kalil-data`, paste the token → **Save** → within a
+   minute "Last upload" shows a time. On GitHub: `profile.json`, `state/now.json`,
+   `days/2026/…`, `snapshot/latest.json`, and your meal photos under `photos/`.
+3. Wrong token test: paste `abc` → Save → a red "GitHub didn't accept the token" line. Paste the
+   real token again → the line disappears after the next sync.
+4. Log a lunch photo. In the scheduled task, **Run now**. After it finishes, open Kalil →
+   Settings shows "Last Claude review"; the Claude tab shows any messages. A correction is
+   pinned on top: **Edit** → change kcal → **Accept** → Today's meal includes the change.
+5. Notifications: ask Claude (one-off, in a Claude session on `kalil-data`) to write a NUDGE with
+   `deliverAt` 5 minutes from now → the notification arrives at that minute, not at sync time.
+   Two messages due together → one "2 messages from Claude" notification.
+6. A CORRECTION notification → **Accept** from the notification → the meal changes without
+   opening the app. **Dismiss** on another → it leaves the pinned list.
+7. Quiet hours: a message due at 23:30 waits until 07:00 (the 23:00 summary still arrives).
+8. Reply to a card ("Done" chip or Reply → text → Send) and tap 👍 → on GitHub
+   `replies/<id>.json` shows your reply, feedback and `"outcome": "ACTED"`.
+9. Uninstall → install → onboarding → **Restore from GitHub (kalil-data)** → same repo +
+   token → **Find my data** → restore → everything is back, including photos, and Settings ›
+   Claude sync is already filled in.
+10. Safety check: uninstall → install → **Start fresh** (no restore) → Settings › Claude sync →
+    same repo + token → a notice "GitHub already has Kalil data…" appears and nothing is
+    uploaded (GitHub's `snapshot/latest.json` unchanged). Tap **Restore from GitHub (keeps
+    both)** → your history is back and syncing resumes.
+11. Switch to עברית → the Claude tab, chips, header ("בדיקה אחרונה … הבאה …") read RTL.
+
 ### v0.1.0 — Log food fast & never lose data (~20 min)
 Prerequisite: install the newest `dev-*` APK over any earlier Kalil (never uninstall first).
 1. Fresh install → "Welcome to Kalil" → **Start fresh** → choose `Documents/Kalil` → About you →

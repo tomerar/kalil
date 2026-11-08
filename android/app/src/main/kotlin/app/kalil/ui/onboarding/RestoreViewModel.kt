@@ -10,6 +10,7 @@ import app.kalil.backup.RestoreMode
 import app.kalil.backup.RestoreService
 import app.kalil.backup.ScanResult
 import app.kalil.data.settings.SettingsStore
+import app.kalil.sync.GitHubRestore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,9 @@ data class BackupSummary(
 sealed interface RestorePhase {
     data object Choose : RestorePhase
 
+    /** Repo + token form for restoring from kalil-data (T051). */
+    data object GitHubForm : RestorePhase
+
     data object Scanning : RestorePhase
 
     data class Found(val summary: BackupSummary) : RestorePhase
@@ -46,7 +50,7 @@ sealed interface RestorePhase {
 }
 
 /** Translated in the UI — never raw exception text. */
-enum class FailReason { UNREADABLE, DAMAGED, DATABASE }
+enum class FailReason { UNREADABLE, DAMAGED, DATABASE, GITHUB_TOKEN }
 
 data class RestoreUiState(val phase: RestorePhase = RestorePhase.Choose, val hasLocalData: Boolean = false)
 
@@ -56,6 +60,10 @@ sealed interface RestoreEvent {
     data class Restore(val mode: RestoreMode) : RestoreEvent
 
     data object Back : RestoreEvent
+
+    data object ChooseGitHub : RestoreEvent
+
+    data class GitHubEntered(val repo: String, val token: String) : RestoreEvent
 }
 
 /** Where onboarding continues after this screen. */
@@ -68,6 +76,7 @@ class RestoreViewModel
         @param:ApplicationContext private val context: Context,
         private val restore: RestoreService,
         private val settings: SettingsStore,
+        private val gitHub: GitHubRestore,
     ) : ViewModel() {
         private val _state = MutableStateFlow(RestoreUiState())
         val state: StateFlow<RestoreUiState> = _state.asStateFlow()
@@ -77,6 +86,7 @@ class RestoreViewModel
 
         private var scan: ScanResult.Found? = null
         private var scannedUri: String? = null
+        private var scannedGitHub: RestoreEvent.GitHubEntered? = null
 
         init {
             viewModelScope.launch { _state.update { it.copy(hasLocalData = restore.hasLocalData()) } }
@@ -87,6 +97,8 @@ class RestoreViewModel
                 is RestoreEvent.FolderPicked -> scanFolder(event.uri)
                 is RestoreEvent.Restore -> restoreFound(event.mode)
                 RestoreEvent.Back -> _state.update { it.copy(phase = RestorePhase.Choose) }
+                RestoreEvent.ChooseGitHub -> _state.update { it.copy(phase = RestorePhase.GitHubForm) }
+                is RestoreEvent.GitHubEntered -> scanGitHub(event)
             }
         }
 
@@ -98,7 +110,20 @@ class RestoreViewModel
             _state.update { it.copy(phase = RestorePhase.Scanning) }
             persist(uri)
             scannedUri = uri.toString()
-            val phase = when (val result = restore.scanFolder(uri.toString())) {
+            scannedGitHub = null
+            show(restore.scanFolder(uri.toString()))
+        }
+
+        private fun scanGitHub(entered: RestoreEvent.GitHubEntered) = viewModelScope.launch {
+            if (entered.repo.isBlank() || entered.token.isBlank()) return@launch
+            _state.update { it.copy(phase = RestorePhase.Scanning) }
+            scannedUri = null
+            scannedGitHub = entered
+            show(gitHub.scan(entered.repo, entered.token))
+        }
+
+        private fun show(result: ScanResult) {
+            val phase = when (result) {
                 is ScanResult.Found -> {
                     scan = result
                     RestorePhase.Found(
@@ -114,6 +139,7 @@ class RestoreViewModel
                 ScanResult.NotFound -> RestorePhase.NotFound
                 ScanResult.NewerFormat -> RestorePhase.NewerFormat
                 ScanResult.Unreadable -> RestorePhase.Failed(FailReason.UNREADABLE)
+                ScanResult.Unauthorized -> RestorePhase.Failed(FailReason.GITHUB_TOKEN)
             }
             _state.update { it.copy(phase = phase) }
         }
@@ -122,7 +148,12 @@ class RestoreViewModel
             val found = scan ?: return@launch
             _state.update { it.copy(phase = RestorePhase.Restoring) }
             try {
-                restore.restore(found.backup, mode, fromFolderUri = scannedUri)
+                val gh = scannedGitHub
+                if (gh != null) {
+                    gitHub.restore(found.backup, mode, gh.repo, gh.token)
+                } else {
+                    restore.restore(found.backup, mode, fromFolderUri = scannedUri)
+                }
                 _exit.value = if (settings.current().onboardingDone) RestoreExit.DONE else RestoreExit.CONTINUE_SETUP
             } catch (_: BackupException) {
                 _state.update { it.copy(phase = RestorePhase.Failed(FailReason.DAMAGED)) }
