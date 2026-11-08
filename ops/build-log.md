@@ -3,6 +3,20 @@
 ## Status: session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **Now (latest first) — Kalil 1.0 is ready for you.** 002 is complete (Phases 12.5–16, T201–T259):
+  - **New in 1.0:** life modes (Sick · Travel · Break from the avatar menu — Kalil eases off and your target
+    isn't affected), a **Weekly Story** every Monday from 06:00, small **earned celebrations**, and
+    long-press the kcal ring for your day's timeline.
+  - **Before that (v0.8–v0.10):** 5 themes + haptics, the bento Today, connected screens, your fast on the
+    lock screen, new widgets and an explorable weight chart.
+  - **Quality:** 176/176 QA cases in six shapes (`ops/qa/coverage.md`), report `ops/qa/report-v1.0.0.md`,
+    0 open S1/S2, risks R01–R25 reviewed. Every phase had an independent review; all HIGH/MEDIUM fixed.
+  - **Your data:** 1.0 is the first database upgrade (1 → 2). It only adds two tables — tested with real-shaped
+    rows. Install the 1.0 alpha **over** the current one, never uninstall.
+  - **Owner actions:** (1) the 1.0 device script `ops/manual-tests.md` › v1.0.0 (~25 min);
+    (2) the v0.9.0 performance script once (phone over USB); (3) when happy, tag v1.0.0 (I never tag);
+    (4) the Claude review task picks up the new prompt (life-mode tone, Monday story note) automatically.
+  - **Deferred:** T249 (swap to material3 1.5 when stable, separate PR).
 - **Now (latest first)**: **v0.8.0 merged** (PR #7, merge `9919abf`). **v0.9.0 checkpoint passed** (002 Phase 14):
   Today in a fixed bento layout (ring/fast on top, next step, water + weight/steps anchors, one spotlight),
   camera button with "More ways to log", Review with status, confidence badges and a toolbar above the

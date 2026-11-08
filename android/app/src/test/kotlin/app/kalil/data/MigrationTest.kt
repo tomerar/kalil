@@ -77,7 +77,8 @@ class MigrationTest {
         helper.createDatabase(dbName, 1).use { db ->
             db.execSQL(
                 "INSERT INTO weight_entry (id, createdAt, updatedAt, deletedAt, logicalDay, kg, source) " +
-                    "VALUES ('w1', 1, 2, NULL, '2026-11-07', 92.4, 'MANUAL'), ('w2', 1, 3, 5, '2026-11-06', 92.9, 'MANUAL')",
+                    "VALUES ('w1', 1, 2, NULL, '2026-11-07', 92.4, 'MANUAL'), " +
+                    "('w2', 1, 3, 5, '2026-11-06', 92.9, 'MANUAL')",
             )
             db.execSQL(
                 "INSERT INTO fast_log (id, createdAt, updatedAt, deletedAt, startAt, plannedEndAt, " +
@@ -99,7 +100,8 @@ class MigrationTest {
                 assertThat(c.getString(0)).isEqualTo("ACTIVE")
             }
             db.execSQL(
-                "INSERT INTO life_mode (id, createdAt, updatedAt, mode, startDay) VALUES ('m1', 1, 1, 'SICK', '2026-11-08')",
+                "INSERT INTO life_mode (id, createdAt, updatedAt, mode, startDay) " +
+                    "VALUES ('m1', 1, 1, 'SICK', '2026-11-08')",
             )
             db.query("SELECT mode FROM life_mode").use { c ->
                 c.moveToFirst()

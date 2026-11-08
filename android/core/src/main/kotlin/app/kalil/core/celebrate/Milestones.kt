@@ -20,7 +20,10 @@ data class MilestoneFacts(
     val newLowKg: Double? = null,
 )
 
-/** 002 US-D8 #3: earned celebrations only — the first ring closed today, a fast completed, the week's plan, a new low. */
+/**
+ * 002 US-D8 #3: earned celebrations only — the first ring closed today, a fast completed, the week's plan,
+ * a new low.
+ */
 object Milestones {
     private const val CLOSED = 1f
 

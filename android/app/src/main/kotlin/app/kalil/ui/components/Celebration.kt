@@ -39,13 +39,9 @@ fun Celebration(milestone: Milestone, reduceMotion: Boolean, onDone: () -> Unit)
     val progress = remember(milestone) { Animatable(0f) }
     LaunchedEffect(milestone) {
         haptics.perform(KalilHaptic.CONFIRM)
-        if (reduceMotion) {
-            delay(
-                DURATION_MS.toLong(),
-            )
-        } else {
-            progress.animateTo(1f, tween(DURATION_MS, easing = LinearEasing))
-        }
+        // Particles ≤ 0.9 s; the line stays long enough to read (also at 200 % font and with TalkBack).
+        if (!reduceMotion) progress.animateTo(1f, tween(DURATION_MS, easing = LinearEasing))
+        delay(LINE_MS - if (reduceMotion) 0L else DURATION_MS.toLong())
         onDone()
     }
     val colors = listOf(

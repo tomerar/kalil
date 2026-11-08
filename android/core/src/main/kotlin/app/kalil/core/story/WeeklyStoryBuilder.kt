@@ -55,6 +55,7 @@ object WeeklyStoryBuilder {
     const val ROUGH_BELOW_DAYS = 3
     private const val WATER_GOOD_DAYS = 4
     private const val REST_FROM_DAYS = 4
+    private const val DAYS_IN_WEEK = 7L
 
     /** The Monday of the week whose story is the latest one on [today], or null before Monday 06:00. */
     fun weekToShow(today: LocalDate, minuteOfDay: Int): LocalDate? {
@@ -83,7 +84,7 @@ object WeeklyStoryBuilder {
             else -> Focus.KEEP_GOING
         }
         return WeeklyStory(
-            weekStart = i.weekEnd.minusDays(6),
+            weekStart = i.weekEnd.minusDays(DAYS_IN_WEEK - 1),
             rough = rough,
             rest = rest,
             cards = listOf(
