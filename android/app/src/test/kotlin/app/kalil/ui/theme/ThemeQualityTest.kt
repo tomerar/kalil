@@ -1,0 +1,181 @@
+package app.kalil.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.google.common.truth.Truth.assertWithMessage
+import org.junit.Test
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * T203 (FR-D04): every scheme (5 themes × light/dark × 3 contrast) keeps text readable (WCAG AA) and
+ * every data color distinct from the theme primary (CIEDE2000 ΔE ≥ 12).
+ */
+class ThemeQualityTest {
+    private val specs = KalilThemeName.entries.flatMap { t ->
+        KalilContrast.entries.flatMap { c -> listOf(false, true).map { d -> KalilThemeSpec(t, d, c) } }
+    }
+
+    @Test
+    fun `F14_G3 30 schemes - text pairs reach AA 4,5 to 1`() {
+        assertWithMessage("schemes").that(specs).hasSize(30)
+        specs.forEach { spec ->
+            val s = spec.colorScheme()
+            listOf(
+                "onSurface/surface" to (s.onSurface to s.surface),
+                "onSurfaceVariant/surface" to (s.onSurfaceVariant to s.surface),
+                "onBackground/background" to (s.onBackground to s.background),
+                "onPrimary/primary" to (s.onPrimary to s.primary),
+                "onPrimaryContainer/primaryContainer" to (s.onPrimaryContainer to s.primaryContainer),
+                "onSecondaryContainer/secondaryContainer" to (s.onSecondaryContainer to s.secondaryContainer),
+                "onTertiaryContainer/tertiaryContainer" to (s.onTertiaryContainer to s.tertiaryContainer),
+                "primary/surface (green text, links)" to (s.primary to s.surface),
+                "onError/error" to (s.onError to s.error),
+            ).forEach { (name, pair) ->
+                assertWithMessage("$spec $name").that(contrast(pair.first, pair.second)).isAtLeast(AA)
+            }
+        }
+    }
+
+    @Test
+    fun `F14_G2 data colors stay distinct from the theme primary in every scheme`() {
+        specs.forEach { spec ->
+            val primary = spec.colorScheme().primary
+            // weightTrend is the brand green on purpose (v1 §3.2); caloriesOver is a shade of calories.
+            spec.dataColors().all().filterNot { it.first in SHADES }.forEach { (name, color) ->
+                assertWithMessage("$spec primary vs $name").that(deltaE2000(primary, color)).isAtLeast(MIN_DELTA_E)
+            }
+        }
+    }
+
+    @Test
+    fun `data graphics reach 3 to 1 on the card surface, AA-safe text tones reach 4,5 to 1`() {
+        listOf(false, true).forEach { dark ->
+            val spec = KalilThemeSpec(dark = dark)
+            val surface = spec.colorScheme().surfaceContainerLow
+            val data = spec.dataColors()
+            if (!dark) {
+                listOf("calories" to data.calories, "protein" to data.protein, "carbs" to data.carbs, "fat" to data.fat)
+                    .forEach { (n, c) ->
+                        assertWithMessage("$n on card").that(contrast(c, surface)).isAtLeast(GRAPHICS)
+                    }
+                assertWithMessage("white on waterStrong").that(contrast(Color.White, data.waterStrong)).isAtLeast(AA)
+                assertWithMessage("movementStrong text").that(contrast(data.movementStrong, surface)).isAtLeast(AA)
+            }
+        }
+    }
+
+    @Test
+    fun `data colors are distinct from each other - spec pairs below 12 are tracked, never get worse`() {
+        listOf(KalilDataColorsLight, KalilDataColorsDark).forEach { data ->
+            val all = data.all().filterNot { it.first in SHADES }
+            all.forEachIndexed { i, (a, ca) ->
+                all.drop(i + 1).forEach { (b, cb) ->
+                    val pair = setOf(a, b)
+                    val floor = if (pair in KNOWN_CLOSE) KNOWN_CLOSE_FLOOR else MIN_DELTA_E
+                    assertWithMessage("$a vs $b").that(deltaE2000(ca, cb)).isAtLeast(floor)
+                }
+            }
+        }
+    }
+
+    private fun KalilDataColors.all() = listOf(
+        "calories" to calories,
+        "protein" to protein,
+        "carbs" to carbs,
+        "fat" to fat,
+        "water" to water,
+        "fasting" to fasting,
+        "movement" to movement,
+        "claude" to claude,
+        "weightTrend" to weightTrend,
+        "caloriesOver" to caloriesOver,
+    )
+
+    private fun contrast(a: Color, b: Color): Double {
+        val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (hi + 0.05) / (lo + 0.05)
+    }
+
+    private fun lab(c: Color): DoubleArray {
+        fun lin(v: Float) = if (v <= 0.04045f) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
+        val r = lin(c.red)
+        val g = lin(c.green)
+        val b = lin(c.blue)
+        val x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047
+        val y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b
+        val z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883
+
+        fun f(t: Double) = if (t > 216.0 / 24389) t.pow(1.0 / 3) else (24389.0 / 27 * t + 16) / 116
+        return doubleArrayOf(116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)))
+    }
+
+    /** CIEDE2000 (Sharma et al. 2005). */
+    @Suppress("LongMethod")
+    private fun deltaE2000(c1: Color, c2: Color): Double {
+        val (l1, a1, b1) = lab(c1).toList()
+        val (l2, a2, b2) = lab(c2).toList()
+        val cBar = (hypot(a1, b1) + hypot(a2, b2)) / 2
+        val g = 0.5 * (1 - sqrt(cBar.pow(7) / (cBar.pow(7) + 25.0.pow(7))))
+        val a1p = a1 * (1 + g)
+        val a2p = a2 * (1 + g)
+        val c1p = hypot(a1p, b1)
+        val c2p = hypot(a2p, b2)
+
+        fun hue(b: Double, a: Double) = (Math.toDegrees(atan2(b, a)) + 360) % 360
+        val h1 = hue(b1, a1p)
+        val h2 = hue(b2, a2p)
+        val dL = l2 - l1
+        val dC = c2p - c1p
+        val dh = when {
+            c1p * c2p == 0.0 -> 0.0
+            kotlin.math.abs(h2 - h1) <= 180 -> h2 - h1
+            h2 > h1 -> h2 - h1 - 360
+            else -> h2 - h1 + 360
+        }
+        val dH = 2 * sqrt(c1p * c2p) * sin(Math.toRadians(dh / 2))
+        val lBar = (l1 + l2) / 2
+        val cBarP = (c1p + c2p) / 2
+        val hBar = when {
+            c1p * c2p == 0.0 -> h1 + h2
+            kotlin.math.abs(h1 - h2) <= 180 -> (h1 + h2) / 2
+            h1 + h2 < 360 -> (h1 + h2 + 360) / 2
+            else -> (h1 + h2 - 360) / 2
+        }
+        val t = 1 - 0.17 * cos(Math.toRadians(hBar - 30)) + 0.24 * cos(Math.toRadians(2 * hBar)) +
+            0.32 * cos(Math.toRadians(3 * hBar + 6)) - 0.20 * cos(Math.toRadians(4 * hBar - 63))
+        val dTheta = 30 * exp(-((hBar - 275) / 25).pow(2))
+        val rc = 2 * sqrt(cBarP.pow(7) / (cBarP.pow(7) + 25.0.pow(7)))
+        val sl = 1 + 0.015 * (lBar - 50).pow(2) / sqrt(20 + (lBar - 50).pow(2))
+        val sc = 1 + 0.045 * cBarP
+        val sh = 1 + 0.015 * cBarP * t
+        val rt = -sin(Math.toRadians(2 * dTheta)) * rc
+        return sqrt((dL / sl).pow(2) + (dC / sc).pow(2) + (dH / sh).pow(2) + rt * (dC / sc) * (dH / sh))
+    }
+
+    private companion object {
+        const val AA = 4.5
+        const val GRAPHICS = 3.0
+        const val MIN_DELTA_E = 12.0
+
+        /** Shades of the same metric (over target, trend) are meant to be close. */
+        val SHADES = setOf("caloriesOver", "weightTrend")
+
+        /**
+         * design-system v2 §B tones that measure below 12 against each other (ops/questions.md, architect):
+         * they never share one chart; tracked here so they can't drift closer.
+         */
+        val KNOWN_CLOSE = setOf(
+            setOf("calories", "claude"),
+            setOf("protein", "fasting"),
+            setOf("carbs", "water"),
+            setOf("water", "fasting"),
+        )
+        const val KNOWN_CLOSE_FLOOR = 7.5
+    }
+}

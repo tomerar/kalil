@@ -1,8 +1,15 @@
 # Build Log
 
-## Status: session 2 — 001 complete; 002 Phase 12.5 done (v0.7.2); next Phase 13 (T201, design system v2) — updated 2026-11-08
+## Status: session 2 — v0.7.2 merged (PR #6); v0.8.0 (002 Phase 13: themes, motion, haptics) checkpoint passed; next Phase 14 (T212, bento Today) — updated 2026-11-08
 
 ## Morning report
+- **Now (latest first)**: **v0.7.2 merged to main** (PR #6, merge `3f036c6`). **v0.8.0 checkpoint passed**
+  (002 Phase 13): Settings › Appearance with 5 themes, light/dark, contrast, reduce motion, true black
+  (all in backups); saving a meal morphs the button into a check with a confirm vibration; invalid
+  numbers shake with a "no" vibration. 30 generated color schemes pass AA contrast and data-color
+  distinctness tests; QA `ops/qa/report-v0.8.0.md` (141/141 built cases). PR for v0.8.0 opened, merged
+  after green CI. **New owner check (optional):** Settings › Appearance — try each theme, the haptics on
+  save. **Architect question:** a few v2 data-color pairs are closer than ΔE 12 (ops/questions.md).
 - **Now (latest first)**: **v0.7.2 — Phase 12.5 carry-over done** (architect answers A1–A11): onboarding
   "Your day" (wake-up/sleep → quiet hours, meal times) + 3 tips on the first Today; weekly review Sunday
   21:00 and Claude's daily summary at 22:00 (or 30 min before your quiet hours); an edit that collides with
@@ -171,3 +178,10 @@
   environment — simplicity pass done by hand (no new abstractions beyond the three :core rules).
 - ✅ Checkpoint Phase 12.5 / v0.7.2: gate green (ktlint, detekt, lint, :core:test, all unit/flow tests,
   screenshots, assembleDebug); coverage 132/132.
+- 2026-11-08 **PR #6 merged** (v0.6.0 → v0.7.2) after green CI: merge commit `3f036c6`. CI hardened
+  again: ktlint/detekt tool jars pre-fetched with retries (GitHub 504 broke three runs). Not tagged.
+- 2026-11-08 002 Phase 13 (T201–T211): design system v2 merged, 30 schemes + quality tests, motion/haptic
+  tokens, appearance settings + backup, Appearance screen, confirm morph, theme screenshots, occlusion
+  test, F14 six shapes. Independent review: 1 HIGH + 2 MEDIUM + 5 LOW — HIGH/MEDIUM and 4 LOW fixed,
+  2 LOW logged. Two test hangs/flakes (paused compose clock; sleep loops blocking the main looper) fixed.
+- ✅ Checkpoint Phase 13 / v0.8.0: gate green; coverage 141/141 (F15–F19 planned).

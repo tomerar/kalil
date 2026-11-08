@@ -52,6 +52,7 @@ class BackupSerializer(
     private val deviceId: String,
     /** Adds non-secret app settings to exports (BackupService passes SettingsStore.portable). */
     private val portableSettings: (suspend () -> PortableSettings)? = null,
+    private val appearance: (suspend () -> app.kalil.data.settings.AppearanceSettings)? = null,
 ) {
     /** Reads every table in ONE transaction, so the snapshot is consistent (no orphan items). */
     suspend fun snapshot(): BackupData = db.withTransaction { readAll() }
@@ -84,7 +85,7 @@ class BackupSerializer(
     suspend fun export(): String {
         val data = json.encodeToJsonElement(
             BackupData.serializer(),
-            snapshot().copy(settings = portableSettings?.invoke()),
+            snapshot().copy(settings = portableSettings?.invoke(), appearance = appearance?.invoke()),
         )
         val envelope = buildJsonObject {
             put("app", APP)

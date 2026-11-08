@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -14,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,13 +39,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
+import app.kalil.ui.components.RejectOnInvalid
+import app.kalil.ui.components.shakeOn
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 
 @Composable
 fun ManualEntryRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: ManualEntryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.done) { if (state.done) onDone() }
     ManualEntryScreen(
         state = state,
         onBack = onBack,
@@ -60,6 +59,7 @@ fun ManualEntryRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: ManualEn
         onDelete = viewModel::delete,
         onKeepMine = { viewModel.keepMine() },
         onUseLatest = { viewModel.useLatest() },
+        onFinished = onDone,
     )
 }
 
@@ -78,7 +78,11 @@ fun ManualEntryScreen(
     onDelete: () -> Unit,
     onKeepMine: () -> Unit = {},
     onUseLatest: () -> Unit = {},
+    onFinished: () -> Unit = {},
 ) {
+    RejectOnInvalid(state.rejects)
+    // Left without saving (delete, or a meal deleted meanwhile + "Use latest"): no "Saved" morph.
+    androidx.compose.runtime.LaunchedEffect(state.done, state.saved) { if (state.done && !state.saved) onFinished() }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -101,9 +105,13 @@ fun ManualEntryScreen(
         },
         bottomBar = {
             Surface(tonalElevation = 2.dp) {
-                Button(onClick = onSave, modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp)) {
-                    Text(stringResource(R.string.action_save))
-                }
+                app.kalil.ui.components.ConfirmMorphButton(
+                    text = stringResource(R.string.action_save),
+                    confirmed = state.saved,
+                    onClick = onSave,
+                    onFinished = onFinished,
+                    modifier = Modifier.padding(16.dp).shakeOn(state.rejects),
+                )
             }
         },
     ) { padding ->

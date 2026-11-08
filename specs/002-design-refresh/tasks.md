@@ -40,27 +40,27 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 ## Phase 13 — Foundation: tokens, haptics, themes (US-D1, US-D2) → v0.8.0
 
-- [ ] T201 Merge `design-system-v2.md` into `docs/design-system.md` (v2), keep v1 history
+- [x] T201 Merge `design-system-v2.md` into `docs/design-system.md` (v2), keep v1 history
   section; update CLAUDE.md "Required reading" — `docs/design-system.md`
-- [ ] T202 Version check: if material3 1.5.0 is stable now, record decision in
+- [x] T202 Version check: if material3 1.5.0 is stable now, record decision in
   `ops/questions.md` and plan T249 earlier; otherwise continue with wrappers — `android/gradle/libs.versions.toml`
-- [ ] T203 🧪 [P] Theme generation tests: distinctness ΔE ≥ 12 and AA contrast for every
+- [x] T203 🧪 [P] Theme generation tests: distinctness ΔE ≥ 12 and AA contrast for every
   scheme (5 themes × light/dark × 3 contrast) — `android/app/src/test/kotlin/app/kalil/ui/theme/ThemeQualityTest.kt`
-- [ ] T204 Generate schemes (script P0-10 extended) + `KalilThemeSpec`, `KalilDataColors`
+- [x] T204 Generate schemes (script P0-10 extended) + `KalilThemeSpec`, `KalilDataColors`
   (v2 strong tones), `KalilShapes` (shape scale) — `android/app/src/main/kotlin/app/kalil/ui/theme/`
-- [ ] T205 [P] `KalilMotion` v2 (spatial/effects/value/tweens/stagger) + `rememberReduceMotion()`
+- [x] T205 [P] `KalilMotion` v2 (spatial/effects/value/tweens/stagger) + `rememberReduceMotion()`
   + animator-scale awareness — `ui/theme/KalilMotion.kt`
-- [ ] T206 🧪 [P] `KalilHaptics` with API fallback table + per-type rate limit; tests with
+- [x] T206 🧪 [P] `KalilHaptics` with API fallback table + per-type rate limit; tests with
   fake view — `ui/haptics/KalilHaptics.kt`
-- [ ] T207 AppearanceSettings in DataStore + backup inclusion (optional `appearance` object)
+- [x] T207 AppearanceSettings in DataStore + backup inclusion (optional `appearance` object)
   + restore tests — `data/`, `backup/` (skill `kalil-migration` for the backup contract)
-- [ ] T208 Settings › Appearance screen [Themes] with circular reveal and outlined switch —
+- [x] T208 Settings › Appearance screen [Themes] with circular reveal and outlined switch —
   `ui/settings/AppearanceScreen.kt`
-- [ ] T209 Apply value spring + CONFIRM-on-commit + `ConfirmMorphButton` to all existing log
+- [x] T209 Apply value spring + CONFIRM-on-commit + `ConfirmMorphButton` to all existing log
   confirmations [Motion] — `ui/components/`
-- [ ] T210 Screenshot matrix extended to themes × light/dark × en/he × 100/200% + occlusion
+- [x] T210 Screenshot matrix extended to themes × light/dark × en/he × 100/200% + occlusion
   assertions (FR-D13) — `src/test/.../screenshot/`
-- [ ] T211 QA F14 six shapes; ✅ checkpoint + release v0.8.0
+- [x] T211 QA F14 six shapes; ✅ checkpoint + release v0.8.0
 
 ## Phase 14 — Bento Today, capture, continuity (US-D3, US-D4, US-D5) → v0.9.0
 

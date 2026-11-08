@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -34,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +68,6 @@ fun ReviewProposalRoute(
     viewModel: ReviewProposalViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.done) { if (state.done) onDone() }
     val oil = stringResource(R.string.review_oil_item)
     ReviewProposalScreen(
         state = state,
@@ -83,6 +80,7 @@ fun ReviewProposalRoute(
         onSlot = viewModel::slot,
         onManual = onManual,
         onConfirm = { viewModel.confirm(oil) },
+        onFinished = onDone,
     )
 }
 
@@ -98,6 +96,7 @@ fun ReviewProposalScreen(
     onSlot: (MealSlot) -> Unit,
     onManual: () -> Unit,
     onConfirm: () -> Unit,
+    onFinished: () -> Unit = {},
     onUpdate: (Int, NutritionItem) -> Unit = { _, _ -> },
     onAdd: (NutritionItem) -> Unit = {},
 ) {
@@ -118,13 +117,15 @@ fun ReviewProposalScreen(
                     OutlinedButton(onClick = onManual, modifier = Modifier.heightIn(min = 56.dp)) {
                         Text(stringResource(R.string.review_manual))
                     }
-                    Button(
+                    app.kalil.ui.components.ConfirmMorphButton(
+                        text = stringResource(R.string.review_confirm, formatNumber(state.totalKcal)),
+                        confirmed = state.done,
                         onClick = onConfirm,
-                        enabled = state.phase == ReviewPhase.PROPOSED && state.items.isNotEmpty() && !state.saving,
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                    ) {
-                        Text(stringResource(R.string.review_confirm, formatNumber(state.totalKcal)))
-                    }
+                        onFinished = onFinished,
+                        enabled = state.done ||
+                            (state.phase == ReviewPhase.PROPOSED && state.items.isNotEmpty() && !state.saving),
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         },

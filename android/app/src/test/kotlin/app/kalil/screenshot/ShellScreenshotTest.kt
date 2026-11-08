@@ -22,6 +22,11 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun `F14_G1 Today in every theme`() = captureMatrix("today_lunch", THEME_MATRIX) {
+        TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
+    }
+
+    @Test
     fun todayOverTarget() = captureMatrix("today_over", MATRIX.filter { it.fontScale == 1f }) {
         TodayScreen(TodaySamples.overTarget, {})
     }
@@ -29,6 +34,19 @@ class ShellScreenshotTest {
     @Test
     fun todayEmptyWithBackupBanner() = captureMatrix("today_empty_banner", MATRIX.filter { it.fontScale == 1f }) {
         TodayScreen(TodaySamples.emptyDay.copy(backupBroken = true), {})
+    }
+
+    @Test
+    fun appearanceSettings() = captureMatrix("settings_appearance") {
+        app.kalil.ui.settings.AppearanceContent(
+            app.kalil.ui.settings.AppearanceUiState(app.kalil.data.settings.AppearanceSettings(theme = "OCEAN")),
+            dark = false,
+            onTheme = { _, _ -> },
+            onMode = {},
+            onContrast = {},
+            onReduceMotion = {},
+            onTrueBlack = {},
+        )
     }
 
     @Test

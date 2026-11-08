@@ -41,6 +41,16 @@ class BackupRoundTripTest {
     }
 
     @Test
+    fun `F02_E4 the appearance object travels in the backup and is absent in older ones`() = runTest {
+        BackupSeed.seed(source.db)
+        val chosen = app.kalil.data.settings.AppearanceSettings(theme = "SUNSET", mode = "LIGHT", contrast = "MEDIUM")
+        val text = BackupSerializer(source.db, source.clock, "0.8.0", "d", appearance = { chosen }).export()
+        assertThat(serializer(target).parse(text).data.appearance).isEqualTo(chosen)
+        val old = serializer(source).export() // an export without it (older app)
+        assertThat(serializer(target).parse(old).data.appearance).isNull()
+    }
+
+    @Test
     fun `replace wipes local-only rows`() = runTest {
         BackupSeed.seed(source.db)
         val text = serializer(source).export()

@@ -1,0 +1,72 @@
+package app.kalil.screenshot
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.today.TodaySamples
+import app.kalil.ui.today.TodayScreen
+import com.google.common.truth.Truth.assertWithMessage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * T210 (FR-D13): no text is hidden under a floating element (the capture FAB) on Today at rest —
+ * en/he × 100/200 % font, on the owner's screen size.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class OcclusionTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun SemanticsNode.all(): List<SemanticsNode> = listOf(this) + children.flatMap { it.all() }
+
+    private fun check(hebrew: Boolean, scale: Float) {
+        RuntimeEnvironment.setQualifiers("+" + if (hebrew) "iw" else "en")
+        RuntimeEnvironment.setFontScale(scale)
+        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week) } }
+        compose.waitForIdle()
+        val nodes = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().all()
+        val root = nodes.first().boundsInRoot
+        val label = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getString(app.kalil.R.string.capture_camera)
+        val fab = nodes.first { n ->
+            n.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true
+        }.boundsInRoot
+        val visibleText = nodes.count {
+            it.config.getOrNull(SemanticsProperties.Text) != null && it.boundsInRoot.fullyVisibleIn(root)
+        }
+        assertWithMessage("the check sees Today's text").that(visibleText).isAtLeast(MIN_TEXT)
+        val hidden = nodes.filter { n ->
+            n.config.getOrNull(SemanticsProperties.Text) != null &&
+                n.boundsInRoot.fullyVisibleIn(root) &&
+                n.boundsInRoot.overlaps(fab) &&
+                !fab.containsRect(n.boundsInRoot)
+        }.map { it.config[SemanticsProperties.Text].joinToString() }
+        assertWithMessage("text under the FAB (he=$hebrew, ${scale}x)").that(hidden).isEmpty()
+        RuntimeEnvironment.setFontScale(1f)
+    }
+
+    private fun Rect.fullyVisibleIn(r: Rect) = top >= r.top && bottom <= r.bottom
+
+    private fun Rect.containsRect(o: Rect) = o.left >= left && o.right <= right && o.top >= top && o.bottom <= bottom
+
+    private companion object {
+        const val MIN_TEXT = 10
+    }
+
+    @Test fun `F12_E2 Today en 100`() = check(false, 1f)
+
+    @Test fun `F12_E2 Today en 200`() = check(false, 2f)
+
+    @Test fun `F12_E2 Today he 100`() = check(true, 1f)
+
+    @Test fun `F12_E2 Today he 200`() = check(true, 2f)
+}

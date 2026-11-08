@@ -61,6 +61,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             LanguageSection()
+            AppearanceSection()
             BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
             HabitSettingsSection()
             MovementSettingsSection()

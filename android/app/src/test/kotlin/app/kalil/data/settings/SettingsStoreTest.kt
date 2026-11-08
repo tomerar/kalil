@@ -51,4 +51,23 @@ class SettingsStoreTest {
         assertThat(fresh.current().claudeHourlyLimit).isEqualTo(8)
         assertThat(fresh.current().healthConnectSteps).isTrue()
     }
+
+    @Test
+    fun `F02_E4 F14_B1 appearance - defaults, saved, travels in backups, older backups leave it alone`() = runTest {
+        fun store(name: String) = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile(name).also { it.delete() } },
+        )
+        val a = store("a.preferences_pb")
+        assertThat(a.appearance()).isEqualTo(AppearanceSettings())
+        val chosen = AppearanceSettings(theme = "OCEAN", mode = "DARK", contrast = "HIGH", reduceMotion = true)
+        a.setAppearance(chosen)
+        assertThat(a.appearance()).isEqualTo(chosen)
+        assertThat(a.current().theme).isEqualTo(ThemeMode.DARK) // one mode setting, shared with v1
+
+        val b = store("b.preferences_pb")
+        b.applyAppearance(a.appearance())
+        assertThat(b.appearance()).isEqualTo(chosen)
+        b.applyAppearance(AppearanceSettings(theme = "NOT_A_THEME", mode = "?", contrast = "?"))
+        assertThat(b.appearance()).isEqualTo(AppearanceSettings(reduceMotion = false)) // unknown → defaults
+    }
 }

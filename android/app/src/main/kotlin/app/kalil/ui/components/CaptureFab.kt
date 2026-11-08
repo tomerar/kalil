@@ -56,8 +56,24 @@ fun CaptureFab(
     val cameraLabel = stringResource(R.string.capture_camera)
     val moreLabel = stringResource(R.string.capture_open_menu)
     val closeLabel = stringResource(R.string.capture_close_menu)
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
     Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AnimatedVisibility(expanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        AnimatedVisibility(
+            expanded,
+            // Reduce motion (in-app or system): a 150 ms fade only.
+            enter = if (reduced) {
+                fadeIn(app.kalil.ui.theme.KalilMotion.Tween.fade())
+            } else {
+                fadeIn(app.kalil.ui.theme.KalilMotion.Effects.fast()) +
+                    expandVertically(app.kalil.ui.theme.KalilMotion.Spatial.default())
+            },
+            exit = if (reduced) {
+                fadeOut(app.kalil.ui.theme.KalilMotion.Tween.fade())
+            } else {
+                fadeOut(app.kalil.ui.theme.KalilMotion.Effects.fast()) +
+                    shrinkVertically(app.kalil.ui.theme.KalilMotion.Spatial.default())
+            },
+        ) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.forEach { action ->
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -611,6 +611,7 @@
     <string name="whats_new_title">מה חדש ב-Kalil %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
+        <item>ערכות נושא: קליל, יער, אוקיינוס, שקיעה או מונו בהגדרות › מראה.</item>
         <item>היום שלך: קימה, שינה וזמני ארוחות — התזכורות ו-Claude מסתדרים לפיהם.</item>
         <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולסנכרון, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
         <item>מאמן: שאל כל דבר מהלשונית Claude — הוא מכיר את המספרים של היום ורק מציע.</item>
@@ -677,4 +678,22 @@
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
+    <string name="settings_appearance">מראה</string>
+    <string name="appearance_theme">ערכת נושא</string>
+    <string name="appearance_mode">בהיר או כהה</string>
+    <string name="appearance_system">לפי הטלפון</string>
+    <string name="appearance_light">בהיר</string>
+    <string name="appearance_dark">כהה</string>
+    <string name="appearance_contrast">ניגודיות</string>
+    <string name="appearance_contrast_standard">רגילה</string>
+    <string name="appearance_contrast_medium">בינונית</string>
+    <string name="appearance_contrast_high">גבוהה</string>
+    <string name="appearance_reduce_motion">פחות תנועה</string>
+    <string name="appearance_true_black">שחור מלא במצב כהה</string>
+    <string name="theme_kalil">קליל</string>
+    <string name="theme_forest">יער</string>
+    <string name="theme_ocean">אוקיינוס</string>
+    <string name="theme_sunset">שקיעה</string>
+    <string name="theme_mono">מונו</string>
+    <string name="cd_saved">נשמר</string>
 </resources>

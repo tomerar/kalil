@@ -12,7 +12,8 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
 - `docs/stack.md` — stack, architecture, conventions, budgets
-- `docs/design-system.md` + `specs/001-mvp-core/ux-flows.md` — all UI/UX
+- `docs/design-system.md` (v2: Part A overrides Part B) + `specs/001-mvp-core/ux-flows.md` +
+  `specs/002-design-refresh/spec.md` — all UI/UX
 - `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks, tasks-qa, qa-flows
 - `specs/002-design-refresh/` — design refresh (approved): spec, design-system-v2, plan,
   qa-flows F14–F19, tasks T201–T242 — starts only after the 001 stable gate

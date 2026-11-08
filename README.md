@@ -6,7 +6,7 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 ## Status
 
-🧪 **v0.7.2 in testing** (on the v0.7.1 stable candidate) — fully QA-tested (132 flow cases, risk controls), with your day set up in onboarding; an in-app coach chat and a Sunday weekly review, on top of v0.6.0 workouts (plan, reminders, pace), micro-workouts from the notification and Health Connect steps, on top of v0.5.0 meal times, a kind "I want to snack" flow and fasting (cut-off or 16:8-style windows, never below your calorie floor) plus eating patterns, on top of v0.4.0 weight trend & a weekly adaptive calorie target, v0.3.0 water & reminders and v0.2.0 Claude companion: hourly review via your private `kalil-data` repo,
+🧪 **v0.8.0 in testing** — five themes, contrast, motion and haptics (design refresh part 1), on v0.7.2: fully QA-tested (132 flow cases, risk controls), with your day set up in onboarding; an in-app coach chat and a Sunday weekly review, on top of v0.6.0 workouts (plan, reminders, pace), micro-workouts from the notification and Health Connect steps, on top of v0.5.0 meal times, a kind "I want to snack" flow and fasting (cut-off or 16:8-style windows, never below your calorie floor) plus eating patterns, on top of v0.4.0 weight trend & a weekly adaptive calorie target, v0.3.0 water & reminders and v0.2.0 Claude companion: hourly review via your private `kalil-data` repo,
 corrections you approve, timely notifications and a Claude tab (on top of v0.1.0: log food fast and
 never lose data). Setup: [`ops/kalil-data-README.md`](ops/kalil-data-README.md) and
 [`ops/claude-scheduled-task.md`](ops/claude-scheduled-task.md). Next: polish (Phase 11) and the full QA pass (Phase 12) before 1.0.

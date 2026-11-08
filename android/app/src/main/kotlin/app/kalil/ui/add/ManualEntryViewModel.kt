@@ -49,6 +49,10 @@ data class ManualEntryUiState(
     /** F04 B2: items whose kcal and macros disagree by > 25 % — a warning, saving still allowed. */
     val mismatch: Set<Int> = emptySet(),
     val done: Boolean = false,
+    /** A save went through (morph + CONFIRM + "Saved"); [done] alone = leave without saving (delete). */
+    val saved: Boolean = false,
+    /** Bumped on every refused save: one REJECT + shake per attempt. */
+    val rejects: Int = 0,
 )
 
 /** Manual entry + edit/delete (T038, FR-008). Deletes are soft and undoable from Today. */
@@ -153,7 +157,7 @@ class ManualEntryViewModel
             val parsed = s.items.map { it.parse() }
             val invalid = parsed.indices.filter { parsed[it] == null }.toSet()
             if (invalid.isNotEmpty()) {
-                _state.update { it.copy(invalid = invalid) }
+                _state.update { it.copy(invalid = invalid, rejects = it.rejects + 1) }
                 return@launch
             }
             val items = parsed.filterNotNull()
@@ -186,7 +190,7 @@ class ManualEntryViewModel
                     library.saveAsFavorite(it, items.joinToString(" + ") { i -> i.name })
                 }
             }
-            _state.update { it.copy(done = true) }
+            _state.update { it.copy(done = true, saved = true) }
         }
 
         /** "Use latest": drop the draft, show the meal as it is now. */
@@ -203,7 +207,7 @@ class ManualEntryViewModel
                 // The meal was deleted meanwhile: his draft is kept as a new meal, never lost.
                 val items = _state.value.items.mapNotNull { it.parse() }
                 if (items.isNotEmpty()) food.log(FoodSource.MANUAL, items, _state.value.slot)
-                _state.update { it.copy(done = true) }
+                _state.update { it.copy(done = true, saved = true) }
                 return@launch
             }
             food.get(id)?.let { handle[LOADED] = version(it) }

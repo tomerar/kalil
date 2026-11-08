@@ -6,14 +6,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.theme.KalilThemeName
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.robolectric.RuntimeEnvironment
 
 /** One cell of the design-system screenshot matrix: theme × language × font scale. */
-data class ScreenshotVariant(val dark: Boolean, val hebrew: Boolean, val fontScale: Float) {
+data class ScreenshotVariant(
+    val dark: Boolean,
+    val hebrew: Boolean,
+    val fontScale: Float,
+    val theme: KalilThemeName = KalilThemeName.KALIL,
+) {
     val suffix: String =
-        listOf(if (dark) "dark" else "light", if (hebrew) "he" else "en", "${(fontScale * 100).toInt()}pct")
-            .joinToString("_")
+        listOfNotNull(
+            theme.takeIf { it != KalilThemeName.KALIL }?.name?.lowercase(), // Kalil keeps the v1 file names
+            if (dark) "dark" else "light",
+            if (hebrew) "he" else "en",
+            "${(fontScale * 100).toInt()}pct",
+        ).joinToString("_")
+}
+
+/** 002 T210: the four other themes × light/dark (en, he for one) — the Kalil theme runs the full [MATRIX]. */
+val THEME_MATRIX: List<ScreenshotVariant> = KalilThemeName.entries.filter { it != KalilThemeName.KALIL }.flatMap { t ->
+    listOf(ScreenshotVariant(false, false, 1f, t), ScreenshotVariant(true, t == KalilThemeName.SUNSET, 1f, t))
 }
 
 /** light/dark × en(LTR)/he(RTL) × 100%/200% font — 8 images per component (T098). */
@@ -39,7 +54,7 @@ fun captureMatrix(name: String, variants: List<ScreenshotVariant> = MATRIX, cont
         )
         RuntimeEnvironment.setFontScale(v.fontScale)
         captureRoboImage("src/test/screenshots/${name}_${v.suffix}.png") {
-            KalilTheme {
+            KalilTheme(theme = v.theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
             }
         }

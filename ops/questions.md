@@ -329,3 +329,25 @@ at 200 %. **Logged (LOW, deliberate):** handling one message clears the whole bu
 other messages stay in the feed); Back from the Reminders step re-enters it (same as the other steps);
 tip 3 (the + button) is a card at the top, not anchored to the button — 002 Phase 13 replaces tips with
 the v2 components.
+
+## 2026-11-08 — 002 Phase 13 builder choices
+- **T202 material3 1.5.0**: Google Maven lists 1.5.0-rc01 as the newest (no stable); the Compose BOM
+  2026.09.00 resolves material3 1.4.0. → Assumed: stay on 1.4.0 with the v2 wrappers (KalilMotion,
+  KalilShapes, KalilHaptics); T249 stays conditional (re-check at the monthly maintenance session).
+- **T203/T204 data-color distinctness**: design-system v2 §B tones measure below the ΔE ≥ 12 rule for
+  some pairs (light: calories–Claude 9.0, protein–fasting 9.1, carbs–water 8.1; dark: calories–Claude
+  9.5, protein–fasting 7.9, carbs–water 11.4, water–fasting 11.9). The spec says never change data
+  colors → Assumed: keep them; ThemeQualityTest tracks these pairs with a 7.5 floor (they never share a
+  chart) and enforces ≥ 12 for every other pair and data-vs-primary in all 30 schemes. **Architect
+  question:** adjust these tones in a later design pass?
+- **T204 Ocean seed**: `#0F6E73` failed data-vs-primary (dark carbs ΔE 11.4) → changed to `#0E6E68`
+  (worst ΔE 16.2), per "adjust the seed, never the data colors". Recorded in design-system Part A §A.
+
+## 2026-11-08 — Phase 13 checkpoint review (independent reviewer)
+Fixed: the theme-reveal overlay can no longer stick on screen when Settings closes mid-reveal (reset
+in `finally`); deleting a meal no longer plays the "Saved" morph/haptic (separate `saved` flag); the
+confirm label wraps at 200 % (no clipping); the capture menu honours in-app reduce motion; REJECT +
+shake fire once per refused Save (attempt counter, not set equality); the reveal uses the real target
+colours (contrast, true black) and doesn't replay for the current theme. **Logged (LOW):** "System"
+contrast is read when the root recomposes (no live listener — applies on next open); one frame of
+the default theme can show at a cold start before DataStore loads (splash covers it on device).

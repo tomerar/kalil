@@ -41,13 +41,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.ltr
+import app.kalil.ui.components.shakeOn
 import app.kalil.ui.theme.KalilTheme
 import java.io.File
 
 @Composable
 fun BarcodeRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: BarcodeViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.done) { if (state.done) onDone() }
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val file = pending?.let(::File)
@@ -67,6 +67,7 @@ fun BarcodeRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: BarcodeViewM
         onEdit = viewModel::edit,
         onRetry = viewModel::retry,
         onLog = viewModel::log,
+        onFinished = onDone,
     )
 }
 
@@ -80,6 +81,7 @@ fun BarcodeScreen(
     onEdit: (BarcodeUiState.() -> BarcodeUiState) -> Unit,
     onRetry: () -> Unit,
     onLog: () -> Unit,
+    onFinished: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -106,12 +108,12 @@ fun BarcodeScreen(
                 BarcodePhase.OFFLINE -> {
                     Text(stringResource(R.string.barcode_offline))
                     OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-                    ProductForm(state, onEdit, onLog, unknown = true)
+                    ProductForm(state, onEdit, onLog, unknown = true, onFinished = onFinished)
                 }
-                BarcodePhase.FOUND -> ProductForm(state, onEdit, onLog, unknown = false)
+                BarcodePhase.FOUND -> ProductForm(state, onEdit, onLog, unknown = false, onFinished = onFinished)
                 BarcodePhase.NOT_FOUND -> {
                     Text(stringResource(R.string.barcode_unknown, ltr(state.barcode.orEmpty())))
-                    ProductForm(state, onEdit, onLog, unknown = true)
+                    ProductForm(state, onEdit, onLog, unknown = true, onFinished = onFinished)
                 }
             }
         }
@@ -133,6 +135,7 @@ private fun ProductForm(
     onEdit: (BarcodeUiState.() -> BarcodeUiState) -> Unit,
     onLog: () -> Unit,
     unknown: Boolean,
+    onFinished: () -> Unit = {},
 ) {
     if (unknown) {
         Field(state.name, R.string.manual_name, null, text = true) { v -> onEdit { copy(name = v) } }
@@ -173,9 +176,14 @@ private fun ProductForm(
     }
     Field(state.grams, R.string.manual_grams, R.string.unit_g) { v -> onEdit { copy(grams = v) } }
     if (state.invalid) Text(stringResource(R.string.error_out_of_range), color = MaterialTheme.colorScheme.error)
-    Button(onClick = onLog, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-        Text(stringResource(R.string.barcode_log))
-    }
+    app.kalil.ui.components.RejectOnInvalid(state.invalid)
+    app.kalil.ui.components.ConfirmMorphButton(
+        text = stringResource(R.string.barcode_log),
+        confirmed = state.done,
+        onClick = onLog,
+        onFinished = onFinished,
+        modifier = Modifier.shakeOn(state.invalid),
+    )
 }
 
 @Composable
