@@ -102,6 +102,9 @@ class DataRepoExporterTest {
         val profile = Json.parseToJsonElement(files.getValue("profile.json")).jsonObject
         assertThat(profile["language"]!!.jsonPrimitive.content).isEqualTo("he")
         assertThat(profile["calorieFloorKcal"]!!.jsonPrimitive.content).isEqualTo("1500")
+        // T251 (A2): Claude knows the owner's quiet hours and when the daily summary is due.
+        assertThat(profile["quietHours"]!!.jsonObject["start"]!!.jsonPrimitive.content).isEqualTo("22:30")
+        assertThat(profile["dailySummaryAt"]!!.jsonPrimitive.content).isEqualTo("22:00")
         val reply = Json.parseToJsonElement(files.getValue("replies/2026-11-07T14:02-lunch-oil.json")).jsonObject
         assertThat(reply["outcome"]!!.jsonPrimitive.content).isEqualTo("IGNORED")
 

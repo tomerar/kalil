@@ -17,7 +17,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 - [x] T250 🧪 Weekly summary schedule → Sunday 21:00 (A1); update reminder/worker rules and
   tests — `core/`, `work/`
-- [ ] T251 🧪 Daily SUMMARY delivery at 22:00 or 30 min before quiet start (A2); delivery
+- [x] T251 🧪 Daily SUMMARY delivery at 22:00 or 30 min before quiet start (A2); delivery
   policy tests incl. owner-changed quiet hours — `core/delivery/`
 - [ ] T252 🧪 Edit conflict keeps the owner's draft: "Keep mine / Use latest" (A10) —
   `ui/log/`, `data/`

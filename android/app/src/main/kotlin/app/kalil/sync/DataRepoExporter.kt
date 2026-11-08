@@ -79,6 +79,9 @@ data class WorkoutDto(
 @Serializable data class WindowDto(val slot: String, val start: String, val end: String)
 
 @Serializable
+data class QuietDto(val start: String, val end: String)
+
+@Serializable
 data class ProfileFile(
     val language: String,
     val sex: String,
@@ -98,6 +101,9 @@ data class ProfileFile(
     val dayStartHour: Int,
     val timezone: String,
     val mealWindows: List<WindowDto>,
+    /** Quiet hours "HH:mm" (no Claude notification then) and when the daily SUMMARY is due (A2). */
+    val quietHours: QuietDto? = null,
+    val dailySummaryAt: String? = null,
 )
 
 @Serializable
@@ -191,6 +197,7 @@ class DataRepoExporter
 
         private suspend fun profileFile(profile: ProfileEntity, target: Int): ProfileFile {
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }.sortedBy { it.startMin }
+            val quiet = app.kalil.notify.ReminderRepository(db, clock).quietHours()
             return ProfileFile(
                 language = if (profile.language == Language.HE) "he" else "en",
                 sex = profile.sex.name,
@@ -210,6 +217,8 @@ class DataRepoExporter
                 dayStartHour = profile.dayStartHour,
                 timezone = clock.zone().id,
                 mealWindows = windows.map { WindowDto(it.mealSlot.name, hhmm(it.startMin), hhmm(it.endMin)) },
+                quietHours = QuietDto(hhmm(quiet.startMin), hhmm(quiet.endMin)),
+                dailySummaryAt = hhmm(app.kalil.core.messages.DailySummaryTime.minuteOfDay(quiet)),
             )
         }
 

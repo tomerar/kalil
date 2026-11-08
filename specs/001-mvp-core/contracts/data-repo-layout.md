@@ -10,7 +10,7 @@ scheduled task + ad-hoc sessions).
 ```text
 kalil-data/
 ├── README.md                     # Explains layout to any AI/human reader
-├── profile.json                  # Profile, goals, fasting config, meal windows (app)
+├── profile.json                  # Profile, goals, fasting config, meal windows, quietHours {start,end}, dailySummaryAt "HH:mm" (app)
 ├── state/now.json                # "Right now" snapshot: today so far, timers (app, ≤10 min old)
 ├── days/2026/11/2026-11-07.json  # One file per logical day (app)
 ├── photos/2026/11/<entryId>.jpg  # Compressed meal photos (app, opt-in)
