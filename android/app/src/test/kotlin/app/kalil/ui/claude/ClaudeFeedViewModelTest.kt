@@ -125,13 +125,24 @@ class ClaudeFeedViewModelTest {
         assertThat(s.days.first().items.map { it.type }).contains(MessageType.CORRECTION) // still in history, unpinned
     }
 
-    /** Room emits on its own threads: wait in real time, never on runTest's virtual clock (CI flake). */
-    private suspend fun <T> await(flow: kotlinx.coroutines.flow.Flow<T>, predicate: (T) -> Boolean): T =
-        kotlinx.coroutines.withContext(Dispatchers.Default) {
-            kotlinx.coroutines.withTimeout(WAIT_MILLIS) { flow.first(predicate) }
+    /**
+     * Polls in real time from the test (= Robolectric main) thread, draining the main looper between
+     * checks: Room resumes from its own threads and WorkManager posts to the main looper, so neither
+     * runTest's virtual clock nor a background wait sees progress reliably (CI flake).
+     */
+    private suspend fun <T> await(flow: kotlinx.coroutines.flow.Flow<T>, predicate: (T) -> Boolean): T {
+        val deadline = System.currentTimeMillis() + WAIT_MILLIS
+        while (true) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            val value = kotlinx.coroutines.withContext(Dispatchers.Default) { flow.first() }
+            if (predicate(value)) return value
+            check(System.currentTimeMillis() < deadline) { "timed out waiting; last value: $value" }
+            Thread.sleep(POLL_MILLIS)
         }
+    }
 
     private companion object {
         const val WAIT_MILLIS = 20_000L
+        const val POLL_MILLIS = 50L
     }
 }

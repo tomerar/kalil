@@ -12,6 +12,8 @@ import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -21,6 +23,18 @@ import kotlinx.serialization.json.jsonObject
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * Every writer of claude_message rows (owner reactions, the notifier) reads a row and writes it back:
+ * two at once (reply + 👍, a reply while the notifier records an outcome) would overwrite each other.
+ * One app-wide lock, one writer at a time.
+ */
+@Singleton
+class ClaudeMessageLock
+    @Inject
+    constructor() {
+        val mutex = Mutex()
+    }
 
 /** A Claude `proposedChange` (contract › Message file). Applied only after the owner's tap. */
 sealed interface ProposedChange {
@@ -61,10 +75,17 @@ class ClaudeActions
         private val food: FoodRepository,
         private val library: LibraryRepository,
         private val clock: Clock,
+        private val writes: ClaudeMessageLock = ClaudeMessageLock(),
     ) {
         private val dao get() = db.claudeMessageDao()
 
-        suspend fun accept(messageId: String, edited: NutritionItem? = null): AcceptResult {
+        private val lock get() = writes.mutex
+
+        suspend fun accept(messageId: String, edited: NutritionItem? = null): AcceptResult = lock.withLock {
+            acceptLocked(messageId, edited)
+        }
+
+        private suspend fun acceptLocked(messageId: String, edited: NutritionItem?): AcceptResult {
             val m = dao.byId(messageId) ?: return AcceptResult.NO_PROPOSAL
             val proposal = parseProposal(m.proposedChangeJson)?.let { if (edited != null) it.withItem(edited) else it }
                 ?: return AcceptResult.NO_PROPOSAL
@@ -116,7 +137,9 @@ class ClaudeActions
         }
 
         /** Explicit "Dismiss" — a reaction, but tells Claude the suggestion didn't land. */
-        suspend fun dismiss(messageId: String) {
+        suspend fun dismiss(messageId: String) = lock.withLock { dismissLocked(messageId) }
+
+        private suspend fun dismissLocked(messageId: String) {
             dao.byId(messageId)?.takeIf { it.state != MessageState.ACCEPTED }
                 ?.let { react(it, MessageState.DISMISSED, MessageOutcome.IGNORED) }
         }
@@ -125,24 +148,34 @@ class ClaudeActions
          * Shown in the open feed: never notified later (review M4). Not an "acted" outcome by itself —
          * a notified message that is only seen still counts as ignored after 3 h.
          */
-        suspend fun seen(ids: Collection<String>) {
+        suspend fun seen(ids: Collection<String>) = lock.withLock { seenLocked(ids) }
+
+        private suspend fun seenLocked(ids: Collection<String>) {
             val now = clock.millis()
             ids.mapNotNull { dao.byId(it) }.filter { it.state == MessageState.NEW || it.state == MessageState.NOTIFIED }
                 .forEach { dao.upsert(it.copy(state = MessageState.READ, notifiedAt = it.notifiedAt, updatedAt = now)) }
         }
 
-        suspend fun reply(messageId: String, text: String) {
+        suspend fun reply(messageId: String, text: String) = lock.withLock { replyLocked(messageId, text) }
+
+        private suspend fun replyLocked(messageId: String, text: String) {
             val m = dao.byId(messageId) ?: return
             react(m.copy(replyText = text.trim().take(MAX_REPLY)), m.state.atLeastRead(), MessageOutcome.ACTED)
         }
 
-        suspend fun feedback(messageId: String, feedback: MessageFeedback) {
+        suspend fun feedback(messageId: String, feedback: MessageFeedback) = lock.withLock {
+            feedbackLocked(messageId, feedback)
+        }
+
+        private suspend fun feedbackLocked(messageId: String, feedback: MessageFeedback) {
             val m = dao.byId(messageId) ?: return
             react(m.copy(feedback = feedback), m.state.atLeastRead(), MessageOutcome.ACTED)
         }
 
         /** Opened from the notification or read in the feed. */
-        suspend fun opened(messageId: String) {
+        suspend fun opened(messageId: String) = lock.withLock { openedLocked(messageId) }
+
+        private suspend fun openedLocked(messageId: String) {
             val m = dao.byId(messageId) ?: return
             if (m.state == MessageState.NEW || m.state == MessageState.NOTIFIED) {
                 react(m, MessageState.READ, MessageOutcome.ACTED)

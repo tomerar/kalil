@@ -26,7 +26,6 @@ import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,6 +43,7 @@ class ClaudeNotifier
         private val db: KalilDatabase,
         private val settings: SettingsStore,
         private val clock: DayClock,
+        private val writes: app.kalil.claude.ClaudeMessageLock = app.kalil.claude.ClaudeMessageLock(),
     ) {
         private val dao get() = db.claudeMessageDao()
 
@@ -65,10 +65,11 @@ class ClaudeNotifier
             )
         }
 
-        /** One evaluation at a time: alarm, boot, app start and sync can all call this at once (review M2). */
-        private val lock = Mutex()
-
-        suspend fun deliver() = lock.withLock { deliverLocked() }
+        /**
+         * One evaluation at a time (alarm, boot, app start and sync can all call this, review M2), and
+         * never interleaved with an owner reaction (shared claude_message write lock).
+         */
+        suspend fun deliver() = writes.mutex.withLock { deliverLocked() }
 
         private suspend fun deliverLocked() {
             val now = clock.nowMillis()
