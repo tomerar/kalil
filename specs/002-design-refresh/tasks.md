@@ -125,7 +125,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 - [x] T239 QA F17 + F18 six shapes
 - [ ] T240 Full regression: F01–F19 all shapes, all themes, en/he, 100/200%; risk register
   review (add design-related risks); QA report `ops/qa/report-v1.0.0.md`
-- [ ] T241 Owner manual script for 1.0 in `ops/manual-tests.md` (themes, bento states, lock
+- [x] T241 Owner manual script for 1.0 in `ops/manual-tests.md` (themes, bento states, lock
   screen on the OnePlus 10T, widgets, life modes, story)
 - [ ] T242 ✅ Kalil 1.0 checkpoint + release v1.0.0 via `kalil-release` (owner tags)
 

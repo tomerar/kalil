@@ -245,3 +245,30 @@ Prerequisite: install the newest `dev-*` APK over any earlier Kalil (never unins
 5. Progress › weight chart: switch 2W / 1M / 3M / All (the chart rescales smoothly); drag a finger along the
    chart — a bubble shows each day's value with a light tick; the goal line is labelled; Hebrew: dates and
    labels never overlap the line.
+
+## v1.0.0 — Kalil 1.0 (owner, OnePlus 10T, ~25 min)
+Install the 1.0 alpha **over** the current one (never uninstall). Expected results after each arrow.
+1. Open Kalil → Today shows yesterday's data; nothing lost (counts as before the update). *(DB 1 → 2 migration)*
+2. Settings › Backup → Back up now → success; the file includes `lifeModes` (no error).
+3. Settings › Appearance → try Forest, Ocean, Sunset, Mono, then back to Kalil → each applies with the
+   reveal; widgets on the home screen follow within a few seconds.
+4. Today at three times of day (morning, lunch, evening) → the hero/spotlight differ but the anchors
+   (water start, weight/steps end) never move while you look; they change only after leaving and returning.
+5. Avatar (top end) → menu shows Settings and Life mode. Life mode → choose **Sick**, "3 days" → Save →
+   Today: calm hero, "Sick" chip under the date; no meal reminder at the next meal window; water reminder
+   still arrives; the fasting lock-screen notification disappears.
+6. Life mode → **Normal** → Today shows the kcal ring again at once; meal reminders resume.
+7. Life mode → **Travel** → targets stay; no meal-window reminder; water and fasting still on.
+8. Lock screen during a fast (16:8): ongoing notification with countdown and progress → "End fast" →
+   it disappears immediately and Today shows the fast as ended.
+9. Widgets: add Toolbar and Checklist → tap +water, camera, weight → each opens/logs correctly; the
+   weight button opens Today's weight dialog once (not again when you come back to Today).
+10. Progress → weight chart: 2W/1M/3M/All; drag a finger along the line → one tick per weigh-in.
+11. Monday after 06:00 → Today shows "Your week's story is ready" → open → swipe through 5 cards
+    (Hebrew: swipe the other way); tapping the end edge moves forward; no card moves by itself; close and
+    reopen from Progress → "See your week".
+12. Close a ring (e.g. reach the water goal) → a short burst + haptic + "A ring closed today. Nice." — once.
+    With Settings › Appearance › Reduce motion on → only the line and haptic.
+13. Long-press the kcal ring → "Your day so far" lists meals and water by time.
+14. TalkBack on: Today header, mode chip, story ("Card 1 of 5. Swipe to move."), life-mode radios read fully.
+15. Font size 200 %: life-mode sheet and story cards readable, nothing cut.

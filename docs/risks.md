@@ -27,6 +27,9 @@ a **preventive control** (stop it happening), a **detective control** (notice ea
 | R20 | **Design refresh breaks muscle memory or readability** (moving tiles, hidden text, low contrast) | Med · Major | Fixed bento anchors, re-layout on resume only, occlusion + contrast + ΔE tests (FR-D04, FR-D13) | Screenshot matrix in CI; owner side-by-side rating | F14, F15 |
 | R21 | **Lock-screen feature invisible on owner's device** (no Android 16) | High · Major | P1 fallback ongoing notification; Live Update only as bonus | F19 on Android 15 device script | F19 G1/B1 |
 | R22 | **Animation hurts data trust** (overshoot shows wrong values) or performance | Med · Minor | Value spring (no overshoot), Macrobenchmark jank < 1%, reduce-motion paths | Benchmarks in CI | F14 E2, F16 G2 |
+| R23 | **A life mode silently hides something important** (left on for weeks, reminders stay muted) | Med · Major | Planned end offered on every start; mode chip always visible on Today; mode ends automatically at its planned end; Claude knows the mode (`profile.json`) | Claude: a mode open > 14 days → one gentle check-in | F17 B1, G1 |
+| R24 | **First schema migration (1 → 2) on the owner's alpha** loses or blocks data | Low · Critical | CREATE-only migration, `MigrationTest` with v1 rows + tombstones, exported schema, backups before every update | Startup integrity check (R05); restore from folder backup | F17 R1, MigrationTest |
+| R25 | **Celebrations feel childish or nag** (too frequent, over a bad day) | Low · Minor | Earned milestones only, once each, ≤ 1 s, reduce-motion path, kind copy | Owner rating at 1.0; Claude notes if the owner mutes | T236 tests |
 | R19 | **Single device dependency** (phone lost/broken) | Low · Critical | 4 backup layers incl. GitHub snapshot; restore tested | Monthly "restore drill" reminder | F02 G2 |
 
 ## Standing preventive habits
