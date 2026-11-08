@@ -323,7 +323,6 @@ class MovementAlarms
             private const val ACTION_SPREAD = 90
             private const val DAYS_AHEAD = 7
             private const val HOUR = 60
-            private const val MINUTE = 60_000L
             private const val MINUTES_PER_DAY = 24 * 60
 
             /** "Even 15 minutes counts": the nudge's Done logs 15 minutes. */

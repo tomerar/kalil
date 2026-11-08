@@ -46,6 +46,14 @@ sealed interface ProposedChange {
 
     data class UpdateLibraryFood(override val item: NutritionItem) : ProposedChange
 
+    /** The meal this change touches (null for library changes). */
+    val entryIdOrNull: String?
+        get() = when (this) {
+            is AddItem -> entryId
+            is UpdateItem -> entryId
+            is UpdateLibraryFood -> null
+        }
+
     fun withItem(edited: NutritionItem): ProposedChange = when (this) {
         is AddItem -> copy(item = edited)
         is UpdateItem -> copy(item = edited)
@@ -104,11 +112,7 @@ class ClaudeActions
                 if (current == null || !current.isOpen(clock.millis())) return@transaction AcceptResult.CLOSED
                 // The owner (or another correction) changed this meal after the message arrived: Claude's
                 // numbers may count something twice. Only an owner-edited Accept is taken as his choice.
-                val entryId = when (proposal) {
-                    is ProposedChange.AddItem -> proposal.entryId
-                    is ProposedChange.UpdateItem -> proposal.entryId
-                    else -> null
-                }
+                val entryId = proposal.entryIdOrNull
                 if (edited == null && entryId != null && changedSince(entryId, current.createdAt)) {
                     return@transaction AcceptResult.STALE
                 }
