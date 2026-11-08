@@ -55,7 +55,12 @@ class CelebrationsTest {
         val played = mutableListOf<Int>()
         var done = false
         compose.setContent {
-            CompositionLocalProvider(LocalKalilHaptics provides KalilHaptics(sdk = 35) { played += it; true }) {
+            CompositionLocalProvider(
+                LocalKalilHaptics provides KalilHaptics(sdk = 35) {
+                    played += it
+                    true
+                },
+            ) {
                 KalilTheme { Celebration(Milestone.FAST_COMPLETED, reduceMotion = true, onDone = { done = true }) }
             }
         }

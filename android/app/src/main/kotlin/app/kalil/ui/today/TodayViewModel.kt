@@ -53,6 +53,8 @@ data class EntryUi(
     val badge: EntryBadge,
     /** Pending/proposed/failed AI entry → opens the review screen, not the editor. */
     val needsReview: Boolean = false,
+    /** "HH:mm" logged (the ring's day timeline — 002 T237). */
+    val time: String = "",
 )
 
 data class MealSectionUi(
@@ -335,6 +337,9 @@ class TodayViewModel
                 carbsG = e.carbsG.toInt(),
                 fatG = e.fatG.toInt(),
                 photoPath = e.entry.photoPath,
+                time = LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin).let {
+                    "%02d:%02d".format(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
+                },
                 badge = when {
                     e.entry.aiStatus != AiStatus.NONE && e.entry.aiStatus != AiStatus.CONFIRMED -> EntryBadge.PENDING
                     e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI

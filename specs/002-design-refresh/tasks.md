@@ -119,8 +119,8 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   `ui/story/`
 - [x] T236 Earned celebrations (≤ 1 s particles + success haptic, once per milestone,
   reduce-motion aware) — `ui/components/Celebration.kt`
-- [ ] T237 Hidden delights (≤ 5, documented in `docs/design-system.md`) — `ui/`
-- [ ] T238 Update `ops/claude-review-prompt.md`: life-mode tone rules, weekly-story narrative
+- [x] T237 Hidden delights (≤ 5, documented in `docs/design-system.md`) — `ui/`
+- [x] T238 Update `ops/claude-review-prompt.md`: life-mode tone rules, weekly-story narrative
   format — `ops/`
 - [ ] T239 QA F17 + F18 six shapes
 - [ ] T240 Full regression: F01–F19 all shapes, all themes, en/he, 100/200%; risk register

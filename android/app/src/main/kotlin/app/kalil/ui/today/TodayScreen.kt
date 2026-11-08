@@ -1,6 +1,7 @@
 package app.kalil.ui.today
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -46,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -474,6 +477,9 @@ private fun Header(state: TodayUiState, onOpenSettings: () -> Unit, onOpenLifeMo
 
 @Composable
 private fun Hero(state: TodayUiState) {
+    // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day.
+    var timeline by remember { mutableStateOf(false) }
+    if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     val e = state.energy
     val over = e.overKcal > 0
     val value = if (over) "+${formatNumber(e.overKcal)}" else formatNumber(e.remainingKcal)
@@ -493,6 +499,9 @@ private fun Hero(state: TodayUiState) {
             caption = "$caption\n$consumed",
             contentDescription = cd,
             size = 220.dp,
+            modifier = Modifier.pointerInput(Unit) {
+                detectTapGestures(onLongPress = { timeline = true })
+            },
         )
         val proteinText = stringResource(
             R.string.today_protein,
@@ -912,3 +921,36 @@ private fun CoachMark(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
 }
 
 private const val COACH_MARKS = app.kalil.data.settings.SettingsStore.COACH_MARKS
+
+/** The day in time order: meals and water with their times (hidden delight, never needed for anything). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
+    val water = stringResource(R.string.timeline_water)
+    val kcal = stringResource(R.string.unit_kcal)
+    val ml = stringResource(R.string.unit_ml)
+    val rows = remember(state.meals, state.waterEntries, kcal, ml) {
+        (
+            state.meals.flatMap { m -> m.entries.map { it.time to "${it.name} · ${it.kcal} $kcal" } } +
+                state.waterEntries.map { it.time to "$water · ${it.ml} $ml" }
+        ).sortedBy { it.first }
+    }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.titleLarge)
+            if (rows.isEmpty()) {
+                Text(
+                    stringResource(R.string.timeline_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            rows.forEach { (time, what) ->
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text(ltr(time), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(64.dp))
+                    Text(what, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}

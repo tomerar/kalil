@@ -790,4 +790,7 @@
     <string name="celebrate_fast">הצום הושלם. כל הכבוד.</string>
     <string name="celebrate_week">האימונים של השבוע: כולם בוצעו.</string>
     <string name="celebrate_low">המגמה שלך הגיעה לנקודה הכי נמוכה עד עכשיו.</string>
+    <string name="timeline_title">היום שלך עד עכשיו</string>
+    <string name="timeline_empty">דף חלק. היום שלך.</string>
+    <string name="timeline_water">מים</string>
 </resources>

@@ -792,4 +792,7 @@
     <string name="celebrate_fast">Fast complete. Well done.</string>
     <string name="celebrate_week">This week\'s workouts: all done.</string>
     <string name="celebrate_low">Your trend just hit its lowest so far.</string>
+    <string name="timeline_title">Your day so far</string>
+    <string name="timeline_empty">A blank page. The day is yours.</string>
+    <string name="timeline_water">Water</string>
 </resources>
