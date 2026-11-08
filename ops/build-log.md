@@ -154,3 +154,5 @@
   `Dispatchers.Main` under Robolectric (CI timeout) → `Main.immediate`. QA report v0.7.1: ship.
 - ✅ Checkpoint Phase 12 (stable gate): 100 % coverage, 0 open S1/S2, risks covered (R01 owner
   action, R17 architect). v0.7.1 stable candidate via kalil-release; not tagged.
+- 2026-11-08 CI green on the stable candidate (run 42460293647: build + release smoke). T113–T115
+  ticked; PR #6 merged to main after green CI (merge commit in the PR). Not tagged.

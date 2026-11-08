@@ -26,11 +26,11 @@ Every task uses skill **`kalil-qa`** (plus `kalil-task` for code changes).
   (numbered by flow ID, ≤ 60 min total, grouped to minimise phone setup changes)
 - [x] T112 Exploratory sessions (4 charters from qa-strategy §7) — run what is possible in
   emulator/Robolectric, write findings + new test ideas in the QA report
-- [ ] T113 Full regression run: all levels + screenshots (light/dark × en/he × 100/200%);
+- [x] T113 Full regression run: all levels + screenshots (light/dark × en/he × 100/200%);
   fix every S1/S2 with regression tests (`ops/qa/bugs.md`)
-- [ ] T114 QA report `ops/qa/report-v0.7.x.md`: coverage %, bugs by severity, risks
+- [x] T114 QA report `ops/qa/report-v0.7.x.md`: coverage %, bugs by severity, risks
   status, known S3/S4, owner test script link, recommendation (ship / don't ship)
-- [ ] T115 Release `v0.7.x` stable candidate via `kalil-release` (merge after green CI,
+- [x] T115 Release `v0.7.x` stable candidate via `kalil-release` (merge after green CI,
   owner tags after his QA pass). Update `docs/roadmap.md` status → 001 DONE.
 
 ✅ **Checkpoint Phase 12 (stable gate)**: coverage matrix 100% of listed cases (automated
