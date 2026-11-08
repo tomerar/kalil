@@ -21,6 +21,9 @@ Claude companion (US8).
 - Setup docs for the data repo and the hourly Claude scheduled task (T057–T058).
 ### Fixed
 - Localized dates in Settings and onboarding no longer appear scrambled in Hebrew.
+### Safety
+- A phone that never restored from GitHub never uploads over the data there — you choose
+  "Restore from GitHub" or "Replace". A Claude proposal is applied at most once.
 - עברית: Claude מצטרף — סקירה כל שעה, תיקונים לאישור שלך, והתראות בזמן הנכון.
 
 ## [0.1.0] — 2026-11-07 (in testing)

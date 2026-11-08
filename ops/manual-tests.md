@@ -51,7 +51,11 @@ Prerequisite: `ops/kalil-data-README.md` steps 1–3 (repo + token) and
 9. Uninstall → install → onboarding → **Restore from GitHub (kalil-data)** → same repo +
    token → **Find my data** → restore → everything is back, including photos, and Settings ›
    Claude sync is already filled in.
-10. Switch to עברית → the Claude tab, chips, header ("בדיקה אחרונה … הבאה …") read RTL.
+10. Safety check: uninstall → install → **Start fresh** (no restore) → Settings › Claude sync →
+    same repo + token → a notice "GitHub already has Kalil data…" appears and nothing is
+    uploaded (GitHub's `snapshot/latest.json` unchanged). Tap **Restore from GitHub (keeps
+    both)** → your history is back and syncing resumes.
+11. Switch to עברית → the Claude tab, chips, header ("בדיקה אחרונה … הבאה …") read RTL.
 
 ### v0.1.0 — Log food fast & never lose data (~20 min)
 Prerequisite: install the newest `dev-*` APK over any earlier Kalil (never uninstall first).
