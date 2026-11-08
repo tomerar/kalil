@@ -229,13 +229,7 @@ fun ClaudeSyncContent(
             null -> Unit
             SyncService.ERROR_REMOTE_EXISTS -> RemoteExists(onRestoreFromGitHub, onReplaceGitHub)
             else -> Text(
-                stringResource(
-                    when (state.error) {
-                        SyncService.ERROR_UNAUTHORIZED -> R.string.sync_error_token
-                        SyncService.ERROR_REPO_NOT_FOUND -> R.string.sync_error_repo
-                        else -> R.string.sync_error_offline
-                    },
-                ),
+                stringResource(app.kalil.sync.syncErrorText(state.error)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )

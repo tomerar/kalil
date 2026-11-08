@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -313,6 +314,10 @@ class PhotoReadyViewModel
             settings.settings,
         ) { key, s -> key && s.aiEnabled }
             .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+        /** Claude's data repo is set up (FR-E10: the Claude tab shows only then). */
+        val claudeConnected: StateFlow<Boolean> = settings.settings.map { it.dataRepo != null }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     }
 
 /** "Photo recognition isn't on yet" — set it up (2 min) or log without a photo; never a stuck spinner (U-D-01). */

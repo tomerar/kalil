@@ -59,7 +59,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun ClaudeFeedRoute(onOpenCoach: () -> Unit = {}, viewModel: ClaudeFeedViewModel = hiltViewModel()) {
+fun ClaudeFeedRoute(
+    onOpenCoach: () -> Unit = {},
+    onSetUp: () -> Unit = {},
+    viewModel: ClaudeFeedViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -92,6 +96,7 @@ fun ClaudeFeedRoute(onOpenCoach: () -> Unit = {}, viewModel: ClaudeFeedViewModel
             onReply = viewModel::reply,
             onFeedback = { id, f -> viewModel.feedback(id, f) },
             onOpenCoach = onOpenCoach,
+            onSetUp = onSetUp,
         ),
         snackbar,
     )
@@ -105,6 +110,8 @@ class FeedActions(
     val onReply: (id: String, text: String) -> Unit = { _, _ -> },
     val onFeedback: (String, Feedback) -> Unit = { _, _ -> },
     val onOpenCoach: () -> Unit = {},
+    /** Not connected yet → Settings › Claude (FR-E06/E10). */
+    val onSetUp: () -> Unit = {},
 )
 
 /** Claude Feed (ux-flows §6): header, filters, pinned proposals, cards grouped by day. */
@@ -119,12 +126,17 @@ fun ClaudeFeedScreen(
         Column {
             Header(state, actions.onOpenCoach)
             Filters(state.filter, actions.onFilter)
-            if (state.pinned.isEmpty() && state.days.isEmpty()) {
+            if (!state.syncConfigured) {
+                // P6 / U-D-04: a setup card with a button, never a sentence pointing at Settings.
+                app.kalil.ui.components.NoticeBanner(
+                    stringResource(R.string.feed_not_set_up),
+                    stringResource(R.string.feed_how_to_connect),
+                    onAction = actions.onSetUp,
+                )
+            } else if (state.pinned.isEmpty() && state.days.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.feed_empty_title),
-                    body = stringResource(
-                        if (state.syncConfigured) R.string.feed_empty_body else R.string.feed_not_set_up,
-                    ),
+                    body = stringResource(R.string.feed_empty_body),
                 )
             } else {
                 Feed(state, actions) { editing = it }
@@ -157,13 +169,16 @@ private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit) {
                 Text(stringResource(R.string.coach_open))
             }
         }
-        val next = ltr(state.nextRun.orEmpty())
-        Text(
-            state.lastRunAt?.let { stringResource(R.string.feed_last_review, ltr(hhmm(it)), next) }
-                ?: stringResource(R.string.feed_no_review_yet, next),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // Nothing half-set-up looks "working" (P6): no "next review" until Claude is connected.
+        if (state.syncConfigured) {
+            val next = ltr(state.nextRun.orEmpty())
+            Text(
+                state.lastRunAt?.let { stringResource(R.string.feed_last_review, ltr(hhmm(it)), next) }
+                    ?: stringResource(R.string.feed_no_review_yet, next),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (state.reviewLate) {
             Text(
                 stringResource(R.string.feed_review_late),
@@ -173,15 +188,7 @@ private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit) {
         }
         state.syncError?.let {
             Text(
-                stringResource(
-                    if (it ==
-                        app.kalil.sync.SyncService.ERROR_UNAUTHORIZED
-                    ) {
-                        R.string.sync_error_token
-                    } else {
-                        R.string.sync_error_offline
-                    },
-                ),
+                stringResource(app.kalil.sync.syncErrorText(it)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )

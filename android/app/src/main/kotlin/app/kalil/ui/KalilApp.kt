@@ -90,6 +90,8 @@ fun KalilApp(
             }
         }
     }
+    val claudeVisible by hiltViewModel<app.kalil.ui.settings.PhotoReadyViewModel>().claudeConnected
+        .collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
@@ -127,7 +129,8 @@ fun KalilApp(
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
-                    TopLevelDestination.entries.forEach { top ->
+                    // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
+                    TopLevelDestination.entries.filter { it != TopLevelDestination.CLAUDE || claudeVisible }.forEach { top ->
                         val selected = destination?.hasRoute(top.route::class) == true
                         NavigationBarItem(
                             selected = selected,
@@ -240,8 +243,26 @@ fun KalilApp(
                             onClose = { navController.popBackStack() },
                         )
                     }
-                    composable<ClaudeRoute> { ClaudeFeedRoute(onOpenCoach = { navController.navigate(CoachDest) }) }
-                    composable<CoachDest> { app.kalil.ui.coach.CoachRoute(onBack = { navController.popBackStack() }) }
+                    composable<ClaudeRoute> {
+                        ClaudeFeedRoute(
+                            onOpenCoach = { navController.navigate(CoachDest) },
+                            onSetUp = {
+                                navController.navigate(
+                                    SettingsRoute(app.kalil.ui.navigation.SettingsSection.CLAUDE.name),
+                                )
+                            },
+                        )
+                    }
+                    composable<CoachDest> {
+                        app.kalil.ui.coach.CoachRoute(
+                            onBack = { navController.popBackStack() },
+                            onSetUp = {
+                                navController.navigate(
+                                    SettingsRoute(app.kalil.ui.navigation.SettingsSection.PHOTO_AI.name),
+                                )
+                            },
+                        )
+                    }
                     composable<SettingsRoute> { entry ->
                         val section = entry.toRoute<SettingsRoute>().section
                             ?.let { s -> app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == s } }

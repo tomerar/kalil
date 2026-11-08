@@ -95,6 +95,6 @@ class SettingsAndTodayRegressionTest {
             settings.recordSyncError(SyncService.ERROR_UNAUTHORIZED) // …and GitHub rejected the token
         }
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
-        compose.waitUntilAtLeastOneExists(hasText("token", substring = true), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText("isn't getting new data", substring = true), timeoutMillis = 10_000)
     }
 }

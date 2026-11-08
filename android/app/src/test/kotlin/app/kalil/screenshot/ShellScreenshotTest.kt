@@ -139,7 +139,7 @@ class ShellScreenshotTest {
 
     @Test
     fun coach() = captureMatrix("coach", MATRIX.filter { it.fontScale == 1f }) {
-        app.kalil.ui.coach.CoachScreen(app.kalil.ui.coach.CoachSamples.chat, {}, {})
+        app.kalil.ui.coach.CoachScreen(app.kalil.ui.coach.CoachSamples.chat, {}, onSend = {})
     }
 
     @Test
