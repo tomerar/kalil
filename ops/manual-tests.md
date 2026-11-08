@@ -234,3 +234,14 @@ Prerequisite: install the newest `dev-*` APK over any earlier Kalil (never unins
 2. Baseline Profile: `./gradlew :benchmark:connectedBenchmarkAndroidTest
    -P android.testInstrumentationRunnerArguments.class=app.kalil.benchmark.BaselineProfileGenerator`, copy the
    `*-baseline-prof.txt` it prints to `android/app/src/main/baseline-prof.txt`, commit (the builder can do the commit).
+
+## v0.10.0 — lock screen, widgets, charts (owner, ~10 min)
+1. (F19 G1 [D]) Settings › Fasting: 16:8 with the window opening in ~1 h → lock the phone: a silent "Fasting"
+   notification shows a countdown and a progress bar on the lock screen, actions End fast · +250 ml.
+2. (F19 M1 [D]) Tap End fast → open Kalil: Today shows the fast ended; the notification is gone.
+3. (F19 E2 [D]) Add the Kalil widgets (toolbar, checklist, Today) in each theme (Settings › Appearance):
+   colors follow the theme; tap "○ Lunch" in the checklist → camera opens; +250 ml → Today's water rises.
+4. (F19 I1 [D]) Reboot during a fast → after unlock the notification is back with the right remaining time.
+5. Progress › weight chart: switch 2W / 1M / 3M / All (the chart rescales smoothly); drag a finger along the
+   chart — a bubble shows each day's value with a light tick; the goal line is labelled; Hebrew: dates and
+   labels never overlap the line.

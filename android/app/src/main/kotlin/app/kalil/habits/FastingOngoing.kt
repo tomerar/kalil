@@ -38,6 +38,11 @@ class FastingOngoing
         private val habits: HabitsRepository,
         private val clock: DayClock,
     ) {
+        /** Tests replace the system's promotion check (Robolectric can't grant it). */
+        internal var promotionAllowed: () -> Boolean = {
+            runCatching { nm.canPostPromotedNotifications() }.getOrDefault(false)
+        }
+
         private val nm get() = context.getSystemService(NotificationManager::class.java)
         private val alarms get() = context.getSystemService(AlarmManager::class.java)
 
@@ -78,8 +83,7 @@ class FastingOngoing
         }
 
         /** True when Android 16+ lets this app post a promoted Live Update right now (T224). */
-        fun canPromote(): Boolean = Build.VERSION.SDK_INT >= PROMOTED_API &&
-            runCatching { nm.canPostPromotedNotifications() }.getOrDefault(false)
+        fun canPromote(): Boolean = Build.VERSION.SDK_INT >= PROMOTED_API && promotionAllowed()
 
         private fun build(c: FastingNotificationModel.Content): Notification {
             val title = context.getString(

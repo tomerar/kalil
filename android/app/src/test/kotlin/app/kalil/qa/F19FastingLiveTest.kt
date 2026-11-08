@@ -79,4 +79,16 @@ class F19FastingLiveTest : FlowTest() {
         ongoing.update()
         assertThat(posted()).isNull()
     }
+
+    @Test
+    fun `F19_G2 Android 16 with promotion allowed - the same content as a promoted Live Update with progress`() = runTest {
+        fastingUntil14()
+        ongoing.promotionAllowed = { true }
+        ongoing.update()
+        val n = posted()!!
+        assertThat(n.extras.getBoolean("android.requestPromotedOngoing", false)).isTrue()
+        assertThat(n.extras.getString(Notification.EXTRA_TEMPLATE)).contains("ProgressStyle")
+        assertThat(n.actions.map { it.title.toString() }).containsExactly("End fast", "+250 ml").inOrder()
+        assertThat(n.`when`).isEqualTo(t.clock.millis() + 60 * 60_000L)
+    }
 }
