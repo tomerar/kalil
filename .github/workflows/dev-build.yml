@@ -97,13 +97,6 @@ jobs:
       - name: Build debug APK (no signing secrets)
         if: steps.signing.outputs.ok != 'true'
         run: ./gradlew --console=plain :app:assembleDebug
-      - name: Upload debug APK artifact
-        if: steps.signing.outputs.ok != 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: kalil-debug-apk-${{ github.run_number }}
-          path: android/app/build/outputs/apk/debug/*.apk
-          retention-days: 30
       # Alpha channel (D-43): the debug APK is signed with the fixed alpha key, so it installs
       # over the previous alpha and keeps data. Published as an "alpha-N" pre-release that is
       # easy to find on the phone (Releases page); newest 10 kept.

@@ -1,8 +1,9 @@
 # CI for pull requests and feature-branch pushes (T007).
 name: ci
 
+# Push only (D-45): a PR shows the checks of its head commit's push run, so a separate
+# pull_request run would double the private-repo Actions minutes (2,000/month on GitHub Free).
 on:
-  pull_request:
   push:
     branches-ignore: [main]
 
@@ -53,7 +54,7 @@ jobs:
         with:
           name: kalil-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
-          retention-days: 14
+          retention-days: 2 # D-45: ~110 MB each; the 500 MB artifact quota fills fast
 
   # T092: the minified release on its own runner (R8 needs the memory a test run has already used).
   release-smoke:
