@@ -33,7 +33,7 @@ jobs:
       - name: Pre-fetch ktlint/detekt tools (retries on Maven Central / GitHub 5xx)
         run: |
           for i in 1 2 3 4 5; do
-            ./gradlew --console=plain :app:loadKtlintReporters :core:loadKtlintReporters && break
+            ./gradlew --console=plain prefetchTools :app:loadKtlintReporters :core:loadKtlintReporters && break
             sleep $((i * 30))
           done
       - name: Build, lint and test
