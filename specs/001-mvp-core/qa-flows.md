@@ -1,0 +1,139 @@
+# QA Flow Catalog — 001-mvp-core
+
+Method: [`docs/qa-strategy.md`](../../docs/qa-strategy.md). Each flow lists cases per shape:
+**G** good · **B** bad · **M** mixed · **E** edge · **I** interruption · **R** recovery.
+`[A]` = must be automated · `[D]` = device manual script · `[A+D]` = both.
+IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPhotoPending`).
+
+---
+
+## F01 First launch & onboarding (US2, US5, US3 · FR-012, FR-024, FR-042, FR-070)
+- **G1** [A] Fresh install → Welcome (language picker) → Start fresh → folder → profile → goal → day setup → notifications/battery → Today with correct target and coach-marks.
+- **G2** [A] Choose עברית on Welcome → whole onboarding RTL, Hebrew, numbers LTR.
+- **B1** [A] Folder picker cancelled → cannot continue, friendly explanation, retry works.
+- **B2** [A] Impossible profile values (height 50 cm, weight 600 kg, goal > current for loss) → inline validation, no crash.
+- **B3** [A+D] Notification permission denied → onboarding continues; Settings shows "reminders off" with fix link.
+- **B4** [D] Battery exemption denied on OnePlus → warning + reliability check shows status.
+- **E1** [A] Pace slider at max → capped at 1%/week; target never below 1,500.
+- **E2** [A] Manual target 1,200 entered → floored to 1,500 with explanation.
+- **I1** [A] Process death on step 4 → resume at step 4 with entered values.
+- **R1** [A] Back navigation through all steps keeps values.
+
+## F02 Restore after reinstall (US2 · FR-010–FR-014, FR-065)
+- **G1** [A+D] Uninstall → reinstall → Restore from folder → all entities identical (round-trip equality).
+- **G2** [A] Restore from GitHub `snapshot/latest.json` (FakeGitHub).
+- **B1** [A] Corrupted `kalil-latest.json` → falls back to newest valid daily snapshot with message.
+- **B2** [A] Folder with no backups → "No backup found", start-fresh still available.
+- **B3** [A] Backup from a **newer** app version → refuses with "update Kalil first", nothing written.
+- **B4** [A] GitHub token wrong/expired → clear error, folder restore still possible.
+- **M1** [A] Replace with existing local data → safety copy saved first → restore → safety copy listed.
+- **M2** [A] Merge: local newer edit vs backup older edit → newer wins; tombstone beats older edit.
+- **E1** [A] Every historical fixture `backup-v*.json` restores.
+- **E2** [A] Backup with 10,000 entries restores < 10 s, no ANR.
+- **I1** [A] Process killed mid-restore → transaction rolled back, DB unchanged, retry works.
+- **R1** [A] After restore: reminders rescheduled, secrets prompt shown, language applied.
+
+## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
+- **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.
+- **B1** [A+D] Folder deleted/permission revoked → banner on Today; app keeps working; Fix → re-pick → banner clears.
+- **B2** [A] Storage full (write fails) → retry with backoff, banner, no partial file replaces a good one.
+- **E1** [A] Day rollover at 04:00 → new daily file; pruning keeps exactly 14.
+- **I1** [A] App killed during write → tmp file ignored, previous latest intact.
+- **R1** [A] Atomicity: checksum verified before replacing `kalil-latest.json`.
+
+## F04 Log food — favorites, text, manual, barcode (US1 · FR-001–FR-008)
+- **G1** [A] Favorite in ≤ 2 taps → Today updates, scroll to entry, ring animates.
+- **G2** [A] Text "2 eggs and a slice of bread" → proposal → confirm.
+- **G3** [A+D] Barcode known product → amount → logged.
+- **B1** [A] Barcode not found / Open Food Facts offline → manual add, saved to library.
+- **B2** [A] Manual entry with kcal inconsistent with macros (>25%) → warning, can still save.
+- **B3** [A] Negative/empty values rejected inline.
+- **M1** [A] Edit an entry from yesterday → totals of yesterday change, today unaffected, backup updated.
+- **M2** [A] Delete → Undo → entry restored with same id; delete → 30 days → purged.
+- **E1** [A] 03:59 log counts to previous day; 04:00 to today.
+- **E2** [A] 30 entries in a day → Today still renders < 300 ms.
+- **I1** [A] Rotation/process death mid-entry → form state kept.
+
+## F05 Photo → Gemini → review → confirm (US1 · FR-003–FR-006, FR-060–FR-061)
+- **G1** [A+D] Photo → items → oil "1 tbsp" → confirm → library updated.
+- **B1** [A] Offline → PENDING entry, manual kcal possible, auto-analysis when online.
+- **B2** [A] HTTP 429 → stays PENDING, backoff, user informed, no duplicate calls.
+- **B3** [A] Malformed JSON / missing fields → rejected, "couldn't analyze", manual path.
+- **B4** [A] `notFood` / blurry → "no food detected".
+- **B5** [A] Absurd item (9,000 kcal) → dropped/flagged by validator.
+- **B6** [A] No API key / AI off → camera still logs photo for manual entry.
+- **M1** [A] Photo meal during an active fast → "Break the fast?" → yes → fast ends correctly.
+- **M2** [A] Photo meal outside windows → off-schedule check-in after confirm.
+- **E1** [A] Rate limiter: 5th call within a minute queued, 61st call of the day blocked.
+- **I1** [A] App killed while analyzing → on reopen entry is PENDING/PROPOSED, never lost.
+- **R1** [A] Retry after quota reset processes queue once (idempotent per photo id).
+
+## F06 Water & habit reminders (US3 · FR-020–FR-024)
+- **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.
+- **B1** [D] Exact-alarm permission denied → inexact fallback + notice.
+- **B2** [A] Notifications disabled → in-app indicator, no crash.
+- **M1** [A] Goal reached → later water reminders suppressed same day.
+- **M2** [A] Meal logged on time → no meal reminder; unlogged → one reminder at +45 min.
+- **E1** [A] Quiet hours boundaries 22:29/22:30/06:59/07:00; snooze into quiet hours → deferred.
+- **I1** [A+D] Reboot / app update → all alarms re-armed.
+- **R1** [D] Reliability check shows missed reminders after OEM kill; fix guidance works.
+
+## F07 Claude companion sync & messages (US8 · FR-064, FR-080–FR-086)
+- **G1** [A] Push day files/photos → FakeGitHub contains contract-valid files.
+- **G2** [A] Outbox message → imported → delivered at deliverAt → feed card.
+- **G3** [A] CORRECTION accepted → item added via validator, library updated, applied once.
+- **B1** [A] Invalid message JSON / unknown type → ignored, logged, others still imported.
+- **B2** [A] Proposal fails validation → shown as "can't apply", no data change.
+- **B3** [A] Token expired / 401 → sync paused, Settings + Today banner, data safe.
+- **B4** [A] Remote head moved (Claude committed) → rebuild commit, no overwrite of Claude paths.
+- **M1** [A] Owner edits meal, then Claude correction for old version arrives → shown as stale, owner chooses.
+- **M2** [A] Never-restored phone cannot overwrite existing remote data (safety rule).
+- **E1** [A] 7 messages in one hour → 6 pushed, rest bundled; SUMMARY always pushed; quiet hours hold.
+- **E2** [A] Same dedupeKey twice in 24 h → newest only; expired → never shown.
+- **I1** [A] Sync interrupted mid-batch → retried atomically, no partial commit.
+- **R1** [A] Reply/feedback written to `replies/` and outcomes (acted/ignored) exported.
+
+## F08 Weight & adaptive target (US5 · FR-040–FR-045)
+- **G1** [A] 21-day fixture → expected TDEE/target within tolerance; reason text shown.
+- **B1** [A] < 10 complete days → no change + explanation.
+- **B2** [A] Typo jump > 2 kg → confirm dialog.
+- **M1** [A] Goal reached → maintenance proposal → accepted → regain alert after 7 days > +1.5 kg.
+- **E1** [A] Clamp ±150/week; floor and pace cap re-applied; missing days interpolated.
+- **I1** [A] Weekly worker missed (phone off Sunday) → runs on next start, once.
+
+## F09 Meal windows, snacking, fasting (US4 · FR-030–FR-035)
+- **G1** [A] Off-schedule log → check-in reason saved; Insights after 7 days.
+- **G2** [A+D] 16:8 fast: timer, window notifications, completion recorded.
+- **B1** [A] Fast would push intake below floor → auto-disabled with warning.
+- **M1** [A] Break fast early → recorded neutrally, streak rule applied, no shaming copy.
+- **E1** [A] Fast across midnight and the 04:00 boundary; cut-off at 00:00.
+- **I1** [A] Reboot during fast → timer continues from stored start.
+
+## F10 Workouts, micro-workouts, steps (US6 · FR-050–FR-055)
+- **G1** [A] Plan 3/week → reminders → mark done → adherence/streak.
+- **G2** [A] Run with km + time → pace computed.
+- **B1** [A+D] Health Connect unavailable/denied → steps hidden with enable link.
+- **M1** [A] Micro-workout Done from notification while app closed → tally updates.
+- **E1** [A] Week boundary (Sun/Mon per locale) for adherence; 0 planned days.
+
+## F11 Coach chat & weekly review (US7 · FR-060–FR-063)
+- **G1** [A] Question → answer consistent with remaining kcal; context ≤ 2k tokens.
+- **B1** [A] AI unavailable → weekly summary shows deterministic stats only.
+- **B2** [A] Coach suggests changing target → shown as suggestion, no data change.
+
+## F12 Settings, language, appearance (FR-070–FR-072)
+- **G1** [A] Switch en ↔ he → whole app re-renders, `profile.language` saved and exported.
+- **E1** [A] 200% font on every main screen → no clipped critical numbers.
+- **B1** [A] Secrets never appear in logs, backups, exports or data repo (grep test over outputs).
+
+## F13 Updates & signing (D-04, P0-02)
+- **G1** [A+D] Install dev build over previous release and release over dev builds of the same version → succeeds, data intact.
+- **B1** [A] versionCode ordering test across dev/release scheme.
+- **E1** [D] Old v0.1.0 data → current version: migrations run, all screens OK.
+
+---
+
+## Coverage rule
+A flow is **covered** when every listed case is implemented (test name contains the ID)
+or has a manual script step referencing the ID, and the last run is green. Track in
+`ops/qa/coverage.md` (flow × shape table with test names / script steps).

@@ -7,7 +7,10 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-23 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-29 (don't re-litigate)
+- `docs/roadmap.md` — stages and gates (001 → QA stable → live use → 002 → 1.0)
+- `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
+- `docs/risks.md` — risk register; prevention before detection
 - `docs/stack.md` — stack, architecture, conventions, budgets
 - `docs/design-system.md` + `specs/001-mvp-core/ux-flows.md` — all UI/UX
 - `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks
@@ -15,7 +18,8 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
   (any UI), **kalil-migration** (any schema/backup change), **kalil-checkpoint**
-  (every ✅ checkpoint), **kalil-release** (release checkpoints).
+  (every ✅ checkpoint), **kalil-release** (release checkpoints), **kalil-qa** (flow QA in
+  six shapes: good, bad, mixed, edge, interruption, recovery — every checkpoint and Phase 12).
 - **ponytail** plugin (YAGNI, "reuse before writing"). Install once per machine:
   `/plugin marketplace add DietrichGebert/ponytail` then `/plugin install ponytail@ponytail`.
   Use `/ponytail-review` at checkpoints. Ponytail never overrides the constitution:
@@ -76,6 +80,9 @@ Android project lives in `android/`.
   priorities: bento Today, motion/haptics/transitions, fasting Live Update, Weekly Story +
   Life modes). **Do not implement until 001 is complete**; next: design-system v2 +
   mockups → plan/tasks for 002.
+- 2026-11-08: Added QA system (qa-strategy, qa-flows F01–F13, tasks-qa Phase 12 T102–T115,
+  skill kalil-qa), risk register R01–R19, roadmap, decisions D-24…D-29. 001 = done only
+  when Phase 12 stable gate is green.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

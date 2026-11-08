@@ -29,7 +29,11 @@ Builder progress: [`ops/build-log.md`](ops/build-log.md).
 | [`specs/001-mvp-core/tasks.md`](specs/001-mvp-core/tasks.md) | Ordered task list for the builder |
 | [`.claude/skills/`](.claude/skills/) | Project skills: task, screen, migration, checkpoint, release |
 | [`docs/product-brief.md`](docs/product-brief.md) | Who Kalil is for and what it must solve |
-| [`docs/decisions.md`](docs/decisions.md) | Settled decisions D-01…D-23 with reasons |
+| [`docs/decisions.md`](docs/decisions.md) | Settled decisions D-01…D-29 with reasons |
+| [`docs/roadmap.md`](docs/roadmap.md) | Stages & gates: 001 → QA stable → live use → 002 → 1.0 |
+| [`docs/qa-strategy.md`](docs/qa-strategy.md) · [`qa-flows.md`](specs/001-mvp-core/qa-flows.md) | QA method (six flow shapes) and flow case catalog |
+| [`docs/risks.md`](docs/risks.md) | Risk register with prevention & detection |
+| [`specs/002-design-refresh/`](specs/002-design-refresh/) | Next: design refresh (after 001 is stable) |
 | [`ops/kickoff-prompt.md`](ops/kickoff-prompt.md) | **The prompt to start a builder session** |
 | [`ops/builder-prompt.md`](ops/builder-prompt.md) | Autonomous builder operating manual |
 | [`ops/build-log.md`](ops/build-log.md) · [`ops/questions.md`](ops/questions.md) | Builder progress & open questions |
@@ -60,4 +64,6 @@ data is never lost.
 | v0.5.0 | Organized eating, mindful snacking & fasting |
 | v0.6.0 | Workouts, micro-workouts & steps |
 | v0.7.0 | In-app AI coach chat & weekly review |
+| v0.7.x | **Stable** — Phase 12 full QA & hardening |
+| v0.8–v1.0 | Design refresh (002) → Kalil 1.0 |
 | v1.0.0 | Stable after 4 weeks of real use |

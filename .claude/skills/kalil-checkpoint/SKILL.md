@@ -26,6 +26,11 @@ Run all steps; the checkpoint passes only if every step is green.
    contracts, `docs/design-system.md` (for UI) and the constitution. Ask it to find
    correctness bugs, spec mismatches, data-loss risks, i18n/RTL and accessibility gaps.
    Fix confirmed findings; log the rest with reasons.
+5c. **Flow QA** (skill `kalil-qa`): for every flow in `specs/001-mvp-core/qa-flows.md`
+   touched by this phase, make sure its good/bad/mixed/edge/interruption/recovery cases
+   are covered (automated or scripted) and green; update `ops/qa/coverage.md`.
+5d. **Risk check**: skim `docs/risks.md`; if the phase touches a risk, confirm its
+   prevention + detection exist; add any new risk discovered.
 6. **Constitution re-check**: walk the table in `plan.md` › Constitution Check against
    the new code; note any violation in `ops/questions.md` and fix before continuing.
 7. Update `ops/build-log.md` (status, timeline entry, anything the owner must do).
