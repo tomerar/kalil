@@ -124,7 +124,11 @@ class MovementAlarms
             return builder(
                 context.getString(R.string.workout_time_title, context.getString(workoutTypeName(plan.type))),
                 context.getString(R.string.workout_time_text, plan.minDurationMin),
-            ).addAction(0, context.getString(R.string.workout_done), workoutDone(plan.type, plan.minDurationMin))
+            ).addAction(
+                0,
+                context.getString(R.string.workout_done),
+                workoutDone(MovementKind.WORKOUT, plan.type, plan.minDurationMin),
+            )
                 .addAction(0, context.getString(R.string.reminder_later), action(ACTION_WORKOUT_LATER))
         }
 
@@ -135,7 +139,11 @@ class MovementAlarms
             val due = WorkoutStats.eveningNudgeDue(true, sum.doneToday) && plan.timeMin < WorkoutStats.EVENING_NUDGE_MIN
             return if (due) {
                 builder(context.getString(R.string.workout_nudge_title), context.getString(R.string.workout_nudge_text))
-                    .addAction(0, context.getString(R.string.workout_done), workoutDone(plan.type, NUDGE_MIN))
+                    .addAction(
+                        0,
+                        context.getString(R.string.workout_done),
+                        workoutDone(MovementKind.NUDGE, plan.type, NUDGE_MIN),
+                    )
             } else {
                 null
             }
@@ -154,8 +162,8 @@ class MovementAlarms
 
         /** Only while under the step goal (or when steps aren't known). */
         private suspend fun walk(): NotificationCompat.Builder? {
-            steps.refresh()
-            val now = movement.summary().steps
+            steps.refresh() // may fail in the background; then only a reading from the last hour is quoted
+            val now = movement.freshSteps()
             val goal = movement.stepGoal()
             if (now != null && now >= goal) return null
             val text =
@@ -167,7 +175,10 @@ class MovementAlarms
         }
 
         /** Notification buttons — work with the app closed (FR-054). */
-        suspend fun onAction(action: String, intent: Intent) {
+        private val actionLock = Mutex()
+
+        /** One at a time: two quick taps can't log twice (review L2). */
+        suspend fun onAction(action: String, intent: Intent) = actionLock.withLock {
             when (action) {
                 ACTION_MICRO_DONE, ACTION_MICRO_SKIP -> {
                     intent.getStringExtra(EXTRA_ID)?.let {
@@ -261,7 +272,12 @@ class MovementAlarms
 
         private fun micro(name: String, id: String) = action(name) { putExtra(EXTRA_ID, id) }
 
-        private fun workoutDone(type: WorkoutType, min: Int) = action(ACTION_WORKOUT_DONE) {
+        /** One PendingIntent per kind: the nudge's 15 min never replaces the workout's own Done (review L1). */
+        private fun workoutDone(
+            kind: MovementKind,
+            type: WorkoutType,
+            min: Int,
+        ) = action(ACTION_WORKOUT_DONE, kind.ordinal) {
             putExtra(EXTRA_TYPE, type.name)
             putExtra(EXTRA_MIN, min)
         }
@@ -288,8 +304,10 @@ class MovementAlarms
             const val EXTRA_TYPE = "type"
             const val EXTRA_MIN = "min"
             private const val TAG = "KalilMovement"
-            private const val REQUEST = 7300
-            private const val ACTION_REQUEST = 7400
+
+            /** Own ranges: fasting uses 7300+, reminders and Claude theirs (review H1). */
+            private const val REQUEST = 7600
+            private const val ACTION_REQUEST = 7700
             private const val ACTION_SPREAD = 90
             private const val DAYS_AHEAD = 7
             private const val HOUR = 60

@@ -18,6 +18,7 @@ import app.kalil.data.entity.WorkoutPlanEntity
 import app.kalil.data.repo.DayClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -86,7 +87,7 @@ class MovementRepository
 
             fun doneDays(from: LocalDate, to: LocalDate) =
                 logs.filter { LocalDate.parse(it.logicalDay) in from..to }.map { it.logicalDay }.toSet().size
-            val planned = plans.sumOf { Integer.bitCount(it.daysMask) }
+            val planned = WorkoutStats.plannedDays(plans.map { it.daysMask })
             val current = WorkoutStats.adherence(planned, doneDays(weekStart, today))
             val pastWeeks = (WEEKS_BACK downTo 1).map { n ->
                 val start = weekStart.minusWeeks(n.toLong())
@@ -95,7 +96,7 @@ class MovementRepository
             return MovementSummary(
                 week = current,
                 streakWeeks = WorkoutStats.weekStreak(pastWeeks, current),
-                plannedToday = plans.firstOrNull { it.daysMask and maskOf(today.dayOfWeek) != 0 },
+                plannedToday = plannedToday(plans, today),
                 doneToday = logs.any { it.logicalDay == today.toString() },
                 microDone = db.microWorkoutLogDao().all().count {
                     it.deletedAt == null && it.logicalDay == today.toString() && it.status == MicroStatus.DONE
@@ -106,13 +107,26 @@ class MovementRepository
             )
         }
 
-        suspend fun plans(): List<WorkoutPlanEntity> {
+        /** Today's plan: the latest one whose time has come, else the first of the day (review M2). */
+        private suspend fun plannedToday(plans: List<WorkoutPlanEntity>, today: LocalDate): WorkoutPlanEntity? {
+            val minute = clock.stamp().let {
+                app.kalil.core.logicalday.LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin)
+            }
+            val todays = plans.filter { it.daysMask and maskOf(today.dayOfWeek) != 0 }.sortedBy { it.timeMin }
+            return todays.lastOrNull { it.timeMin <= minute } ?: todays.firstOrNull()
+        }
+
+        /** Seeding runs once, even when the app start and a screen ask at the same time (review H2). */
+        private val seedLock = kotlinx.coroutines.sync.Mutex()
+
+        suspend fun plans(): List<WorkoutPlanEntity> = seedLock.withLock {
             val rows = db.workoutPlanDao().all().filter { it.deletedAt == null }
-            if (rows.isNotEmpty() || db.workoutPlanDao().all().isNotEmpty()) return rows
-            val now = clock.nowMillis()
+            if (rows.isNotEmpty() || db.workoutPlanDao().all().isNotEmpty()) return@withLock rows
+            // Fixed ids + timestamp 0: a merged backup row (edit or deletion) always wins over a seed (review H2).
+            val now = SEED_TIME
             val defaults = listOf(
                 WorkoutPlanEntity(
-                    DayClock.newId(),
+                    "seed-plan-run",
                     now,
                     now,
                     null,
@@ -122,7 +136,7 @@ class MovementRepository
                     RUN_MIN,
                 ),
                 WorkoutPlanEntity(
-                    DayClock.newId(),
+                    "seed-plan-gym",
                     now,
                     now,
                     null,
@@ -132,7 +146,7 @@ class MovementRepository
                     GYM_MIN,
                 ),
                 WorkoutPlanEntity(
-                    DayClock.newId(),
+                    "seed-plan-home",
                     now,
                     now,
                     null,
@@ -143,7 +157,7 @@ class MovementRepository
                 ),
             )
             db.workoutPlanDao().upsertAll(defaults)
-            return defaults
+            defaults
         }
 
         suspend fun savePlan(plan: WorkoutPlanEntity) = db.workoutPlanDao().upsert(
@@ -180,15 +194,50 @@ class MovementRepository
         }
 
         /** Every exercise (settings); the seed list is written the first time. */
-        suspend fun allExercises(): List<MicroExerciseEntity> {
+        suspend fun allExercises(): List<MicroExerciseEntity> = seedLock.withLock {
             val rows = db.microExerciseDao().all()
-            if (rows.isNotEmpty()) return rows.filter { it.deletedAt == null }
-            val now = clock.nowMillis()
+            if (rows.isNotEmpty()) return@withLock rows.filter { it.deletedAt == null }
             val defaults = DEFAULT_EXERCISES.map { (name, amount, unit) ->
-                MicroExerciseEntity(DayClock.newId(), now, now, null, name, amount, unit)
+                // "@pushups" → "seed-ex-pushups"; timestamp 0 so a merged backup row wins (review H2).
+                MicroExerciseEntity(
+                    "seed-ex-" + name.removePrefix(SEED_PREFIX),
+                    SEED_TIME,
+                    SEED_TIME,
+                    null,
+                    name,
+                    amount,
+                    unit,
+                )
             }
             db.microExerciseDao().upsertAll(defaults)
-            return defaults
+            defaults
+        }
+
+        /** Custom exercises are removed (soft delete); seeded ones can only be turned off. */
+        suspend fun deleteExercise(e: MicroExerciseEntity) {
+            if (e.name.startsWith(SEED_PREFIX)) return
+            val now = clock.nowMillis()
+            db.microExerciseDao().upsert(e.copy(deletedAt = now, updatedAt = now))
+        }
+
+        /** Undo / correct a workout logged by mistake (review M4): soft delete, travels with backups. */
+        suspend fun deleteWorkout(id: String) {
+            val row = db.workoutLogDao().all().firstOrNull { it.id == id && it.deletedAt == null } ?: return
+            val now = clock.nowMillis()
+            db.workoutLogDao().upsert(row.copy(deletedAt = now, updatedAt = now))
+        }
+
+        suspend fun deleteMicro(id: String) {
+            val row = db.microWorkoutLogDao().all().firstOrNull { it.id == id && it.deletedAt == null } ?: return
+            val now = clock.nowMillis()
+            db.microWorkoutLogDao().upsert(row.copy(deletedAt = now, updatedAt = now))
+        }
+
+        /** Today's steps only if read in the last hour — a background reminder never quotes old numbers (review M3). */
+        suspend fun freshSteps(): Int? {
+            val day = clock.stamp().logicalDay
+            return db.stepDayDao().all().firstOrNull { it.deletedAt == null && it.logicalDay == day }
+                ?.takeIf { clock.nowMillis() - it.updatedAt <= FRESH_MILLIS }?.steps
         }
 
         suspend fun exercises(): List<MicroExerciseEntity> = allExercises().filter { it.enabled }
@@ -232,6 +281,12 @@ class MovementRepository
                 walkAtMin = int(kj, "atMin", d.walkAtMin),
             )
         }
+
+        private val settingsLock = kotlinx.coroutines.sync.Mutex()
+
+        /** Read-modify-write under a lock, so two quick toggles never undo each other (review L3). */
+        suspend fun updateSettings(quiet: QuietHours, change: (MovementSettings) -> MovementSettings) =
+            settingsLock.withLock { saveSettings(change(settings()), quiet) }
 
         suspend fun saveSettings(s: MovementSettings, quiet: QuietHours) {
             val workout = buildJsonObject {
@@ -282,12 +337,13 @@ class MovementRepository
             return list[Math.floorMod(day * PROMPTS_PER_DAY_HINT + promptIndex, list.size)]
         }
 
-        suspend fun logMicro(exerciseId: String, status: MicroStatus) {
+        suspend fun logMicro(exerciseId: String, status: MicroStatus): String? {
             val s = clock.stamp()
-            val ex = db.microExerciseDao().all().firstOrNull { it.id == exerciseId } ?: return
+            val ex = db.microExerciseDao().all().firstOrNull { it.id == exerciseId } ?: return null
+            val id = DayClock.newId()
             db.microWorkoutLogDao().upsert(
                 MicroWorkoutLogEntity(
-                    DayClock.newId(),
+                    id,
                     s.epochMillis,
                     s.epochMillis,
                     null,
@@ -298,6 +354,7 @@ class MovementRepository
                     status,
                 ),
             )
+            return id
         }
 
         suspend fun stepGoal(): Int = db.profileDao().get()?.stepGoal ?: DEFAULT_STEP_GOAL
@@ -332,6 +389,8 @@ class MovementRepository
             private const val MAX_NOTE = 200
             private const val PROMPTS_PER_DAY_HINT = 3
             private const val MAX_NAME = 40
+            private const val SEED_TIME = 0L
+            private const val FRESH_MILLIS = 60 * 60_000L
             const val DEFAULT_STEP_GOAL = 8000
             const val MIN_STEP_GOAL = 1000
             const val MAX_STEP_GOAL = 40000

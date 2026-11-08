@@ -145,6 +145,9 @@ class DataRepoExporter
         private val settings: SettingsStore,
         private val clock: DayClock,
     ) {
+        /** Reads the movement settings (stored in the reminder rows); no state of its own. */
+        private val movement = app.kalil.movement.MovementRepository(db, clock)
+
         /** Files changed since [sinceMillis] (null = everything), plus profile/state/summary always. */
         suspend fun export(sinceMillis: Long?): List<RepoFile> {
             val profile = db.profileDao().get() ?: return emptyList()
@@ -248,14 +251,26 @@ class DataRepoExporter
 
         private suspend fun microOn(day: String): MicroDto? {
             val rows = db.microWorkoutLogDao().all().filter { it.deletedAt == null && it.logicalDay == day }
-            if (rows.isEmpty()) return null
-            // prompted = prompts answered (Done or Skip); unanswered prompts aren't stored.
-            return MicroDto(
-                done = rows.count {
-                    it.status == app.kalil.core.model.MicroStatus.DONE
-                },
-                prompted = rows.size,
-            )
+            val settings = movement.settings()
+            val times = if (settings.microEnabled) {
+                app.kalil.core.habits.MicroWorkouts.promptTimes(
+                    settings.microPerDay,
+                    settings.microStartMin,
+                    settings.microEndMin,
+                )
+            } else {
+                emptyList()
+            }
+            val now = clock.stamp()
+            // Prompts sent so far that day (contract: {done, prompted}); a Today "+1" can push done past it.
+            val sent = if (day == now.logicalDay) {
+                times.count { it <= LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin) }
+            } else {
+                times.size
+            }
+            if (rows.isEmpty() && sent == 0) return null
+            val done = rows.count { it.status == app.kalil.core.model.MicroStatus.DONE }
+            return MicroDto(done = done, prompted = maxOf(sent, rows.size))
         }
 
         private suspend fun waterOn(day: String) =

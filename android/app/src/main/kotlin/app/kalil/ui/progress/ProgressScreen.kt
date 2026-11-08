@@ -70,9 +70,14 @@ fun ProgressRoute(
     val patterns by viewModel.patterns.collectAsStateWithLifecycle()
     var weighing by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPatterns() }
-    ProgressScreen(state, onLogWeight = {
-        weighing = true
-    }, onMaintenance = viewModel::switchToMaintenance, patterns = patterns, movement = movement)
+    ProgressScreen(
+        state,
+        onLogWeight = { weighing = true },
+        onMaintenance = viewModel::switchToMaintenance,
+        patterns = patterns,
+        movement = movement,
+        onDeleteWorkout = movementViewModel::deleteWorkout,
+    )
     if (weighing) {
         WeightDialog(initial = null, referenceKg = state.latestTrendKg, onDismiss = { weighing = false }) {
             viewModel.logWeight(it)
@@ -89,6 +94,7 @@ fun ProgressScreen(
     onMaintenance: () -> Unit,
     patterns: app.kalil.habits.PatternsUi? = null,
     movement: app.kalil.ui.movement.MovementUi? = null,
+    onDeleteWorkout: (String) -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -140,7 +146,9 @@ fun ProgressScreen(
                     }
                 }
             }
-            movement?.takeIf { it.summary != null }?.let { item { app.kalil.ui.movement.WorkoutsCard(it) } }
+            movement?.takeIf {
+                it.summary != null
+            }?.let { item { app.kalil.ui.movement.WorkoutsCard(it, onDeleteWorkout) } }
             patterns?.let { item { PatternsCard(it) } }
             if (state.targets.isNotEmpty()) {
                 item {

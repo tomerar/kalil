@@ -106,9 +106,11 @@ class ClaudeNotifier
 
         /** One quiet-hours setting for everything (reminder settings, T064) + the owner's limit/intensity. */
         private suspend fun config(): DeliveryConfig {
-            val quiet = db.reminderConfigDao().all().firstOrNull { it.deletedAt == null }
-                ?.let { app.kalil.core.reminders.QuietHours(it.quietStartMin, it.quietEndMin) }
-                ?: ReminderRepository.DEFAULT_QUIET
+            // The shared value lives in the reminder rows (not the movement rows) — review M1 (v0.6.0).
+            val quiet =
+                db.reminderConfigDao().all().firstOrNull { it.deletedAt == null && it.type in ReminderRepository.TYPES }
+                    ?.let { app.kalil.core.reminders.QuietHours(it.quietStartMin, it.quietEndMin) }
+                    ?: ReminderRepository.DEFAULT_QUIET
             return DeliveryConfig(
                 zone = clock.zone(),
                 quietStartMin = quiet.startMin,

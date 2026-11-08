@@ -119,6 +119,18 @@ fun TodayRoute(
             }
         }
     }
+    val workoutLogged = stringResource(R.string.snack_workout_logged)
+    val microLogged = stringResource(R.string.snack_micro_logged)
+    LaunchedEffect(Unit) {
+        movementViewModel.undo.collect { u ->
+            val text = if (u is app.kalil.ui.movement.MovementUndo.Workout) workoutLogged else microLogged
+            if (snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
+                SnackbarResult.ActionPerformed
+            ) {
+                movementViewModel.undo(u)
+            }
+        }
+    }
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
     var snackSheet by rememberSaveable { mutableStateOf(false) }
     var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }

@@ -200,3 +200,31 @@ cancel = no change) and boot/time-change also syncs the fast log.
 Deferred (logged): fasting notification actions "End fast · Snooze 30m" and a live chronometer
 (design-system §10) — with the fasting Live Update in 002; under-the-floor food after a lifted
 cut-off still gets the (skippable) check-in — harmless, revisit with Insights.
+
+## 2026-11-08 — Phase 9 (US6) builder choices
+- Movement settings (reminders, nudge, micro-workout prompts, walk reminder) are stored as JSON in
+  the WORKOUT and WALK `reminder_config` rows — no schema change, travel with backups. Quiet hours
+  stay one shared value (the reminder rows'); movement and Claude read it from there.
+- Seeded exercise names are keys ("@pushups") shown in the owner's language; custom names as typed.
+- Seeds (3 plans, 5 exercises) use fixed ids and timestamp 0, so any merged backup row wins.
+- Steps are per logical day (04:00–04:00). Workout calories are never added to the budget (US6 #4).
+- No chat/history table is needed for Phase 9; a workout or micro-workout can be undone (snackbar)
+  or deleted from Progress (soft delete).
+
+## 2026-11-08 — v0.6.0 checkpoint review (independent reviewer)
+Fixed with tests: H1 movement notifications got their own id range (they replaced fasting ones);
+H2 seeds can't duplicate or resurrect plans after a merge restore (fixed ids, timestamp 0, one
+seeding at a time) — F10_R1; M1 Claude's quiet hours read the shared reminder value only; M2 two
+workouts on one weekday = one planned day, the reminder names the plan whose time came; M3 the
+walk reminder quotes steps only if read in the last hour; M4 undo after logging + delete on
+Progress; M5 exercises can be edited (amount) and custom ones deleted; M6 day file
+`microWorkouts.prompted` = prompts sent so far; L1 workout and nudge Done no longer share an
+intent; L2 notification actions run one at a time; L3 settings changes are read-modify-write;
+L7 a revoked Health Connect permission shows "Turn on" again; L10 "1–600" and "19:00" isolated
+LTR, unused strings removed, pace formatted locale-free; L11 stepper labels say what they change,
+sub-headings are headings.
+Deferred (logged): L4 plans before 04:00 are matched to the logical day (rare; revisit with
+user data); L5 a workout reminder inside quiet hours is dropped, not deferred; L6 the streak judges
+past weeks by today's plan and looks back 26 weeks; L8 the movement summary refreshes on the next
+change after 04:00, not exactly at 04:00; background step reads need READ_HEALTH_DATA_IN_BACKGROUND
+(Claude's day file has steps from the last time Kalil was open) — polish/1.0.

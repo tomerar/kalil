@@ -1,6 +1,6 @@
 # Build Log
 
-## Status: session 2 — v0.5.0 merged; Phase 9 (US6, v0.6.0) at checkpoint — updated 2026-11-08
+## Status: session 2 — v0.5.0 merged; Phase 9 (US6, v0.6.0) checkpoint passed, PR open — updated 2026-11-08
 
 ## Morning report
 - **Done tonight**: Phase 0 analysis; Phases 1–4 complete (T001–T047, T095–T099) = v0.1.0
@@ -8,6 +8,9 @@
   fixed with tests (see Timeline).
 - **v0.4.0 Weight trend & adaptive target merged to main** — PR #4 (https://github.com/tomerar/kalil/pull/4),
   merge commit `c1505cf`. QA report `ops/qa/report-v0.4.0.md` (0 open S1/S2). Not tagged.
+- **v0.6.0 Workouts, micro-workouts & steps** — checkpoint review 2 HIGH + 6 MEDIUM fixed with
+  tests; QA report `ops/qa/report-v0.6.0.md` (0 open S1/S2). New owner check: Settings › Steps from
+  Health Connect (optional).
 - **v0.5.0 Organized eating, snacking & fasting merged to main** — PR #5 (https://github.com/tomerar/kalil/pull/5),
   merge commit `bb38649`; checkpoint review 4 HIGH + 5 MEDIUM fixed with tests; QA report
   `ops/qa/report-v0.5.0.md` (0 open S1/S2). Not tagged.

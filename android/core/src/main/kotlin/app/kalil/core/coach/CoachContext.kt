@@ -111,9 +111,8 @@ object CoachContextBuilder {
         append('\n')
         val t = i.today
         append("\n## Today ${t.day}, ${t.time}\n")
-        append(
-            "- eaten ${t.eatenKcal} kcal, remaining ${t.remainingKcal} kcal; protein ${t.proteinG} g; meals ${t.mealsLogged}\n",
-        )
+        append("- eaten ${t.eatenKcal} kcal, remaining ${t.remainingKcal} kcal; ")
+        append("protein ${t.proteinG} g; meals ${t.mealsLogged}\n")
         append("- water ${t.waterMl}/${t.waterGoalMl} ml")
         t.steps?.let { append("; steps $it") }
         t.workoutsThisWeek?.let { append("; workouts this week $it") }

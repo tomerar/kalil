@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -29,7 +32,7 @@ import java.time.format.FormatStyle
 
 /** Progress › Workouts (FR-051): this week vs plan, week streak, micro-workouts, recent workouts. */
 @Composable
-fun WorkoutsCard(m: MovementUi) {
+fun WorkoutsCard(m: MovementUi, onDelete: (String) -> Unit = {}) {
     val sum = m.summary ?: return
     Surface(
         shape = CardShape,
@@ -67,13 +70,14 @@ fun WorkoutsCard(m: MovementUi) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            m.recent.take(RECENT).forEach { WorkoutRow(it) }
+            m.recent.take(RECENT).forEach { WorkoutRow(it, onDelete) }
         }
     }
 }
 
 @Composable
-private fun WorkoutRow(w: WorkoutLogEntity) {
+private fun WorkoutRow(w: WorkoutLogEntity, onDelete: (String) -> Unit) {
+    var confirm by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val date = LocalDate.parse(
         w.logicalDay,
@@ -97,6 +101,30 @@ private fun WorkoutRow(w: WorkoutLogEntity) {
             modifier = Modifier.weight(1f),
         )
         Text(detail, style = MaterialTheme.typography.bodyMedium)
+        // A workout logged by mistake can be removed (review M4).
+        androidx.compose.material3.IconButton(onClick = { confirm = true }) {
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.Rounded.Delete,
+                stringResource(R.string.cd_delete_workout, stringResource(workoutTypeName(w.type)), date),
+            )
+        }
+    }
+    if (confirm) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(stringResource(R.string.workout_delete_title)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirm = false
+                    onDelete(w.id)
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirm = false
+                }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
     Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

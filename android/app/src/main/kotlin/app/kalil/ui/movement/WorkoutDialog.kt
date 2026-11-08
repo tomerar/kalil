@@ -68,7 +68,7 @@ fun WorkoutDialog(
                     singleLine = true,
                     isError = minutes.isNotEmpty() && !validDuration,
                     supportingText = if (minutes.isNotEmpty() && !validDuration) {
-                        { Text(stringResource(R.string.workout_duration_error)) }
+                        { Text(stringResource(R.string.workout_duration_error, ltr("1–$MAX_MINUTES"))) }
                     } else {
                         null
                     },
@@ -111,7 +111,12 @@ fun WorkoutDialog(
 }
 
 /** 330 → "5:30". */
-fun paceText(secPerKm: Int): String = "%d:%02d".format(secPerKm / SEC_PER_MIN, secPerKm % SEC_PER_MIN)
+fun paceText(secPerKm: Int): String = String.format(
+    java.util.Locale.ROOT,
+    "%d:%02d",
+    secPerKm / SEC_PER_MIN,
+    secPerKm % SEC_PER_MIN,
+)
 
 private const val MAX_MINUTES = 600
 private const val MAX_KM = 200.0

@@ -69,4 +69,12 @@ class WorkoutStatsTest {
         assertThat(WorkoutStats.moveRing(false, 5, 3, 20000, 8000)).isEqualTo(1f)
         assertThat(WorkoutStats.moveRing(false, 0, 0, null, 0)).isEqualTo(0f)
     }
+
+    @Test
+    fun `two workouts on the same weekday plan one workout day (review M2)`() {
+        val tue = 1 shl 1
+        val thu = 1 shl 3
+        assertThat(WorkoutStats.plannedDays(listOf(tue, tue, thu))).isEqualTo(2)
+        assertThat(WorkoutStats.plannedDays(emptyList())).isEqualTo(0)
+    }
 }

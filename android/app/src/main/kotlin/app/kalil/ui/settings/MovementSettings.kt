@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,6 +61,7 @@ import app.kalil.movement.workoutTypeName
 import app.kalil.notify.ReminderRepository
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -126,7 +128,8 @@ class MovementSettingsViewModel
             )
         }
 
-        fun saveSettings(s: MovementSettings) = changed { movement.saveSettings(s, reminders.quietHours()) }
+        fun updateSettings(change: (MovementSettings) -> MovementSettings) =
+            changed { movement.updateSettings(reminders.quietHours(), change) }
 
         fun setExercise(e: MicroExerciseEntity, on: Boolean) = viewModelScope.launch {
             movement.saveExercise(e.copy(enabled = on))
@@ -135,6 +138,10 @@ class MovementSettingsViewModel
         fun addExercise(name: String, amount: Int, unit: ExerciseUnit) = viewModelScope.launch {
             runCatching { movement.addExercise(name, amount, unit) }
         }
+
+        fun editExercise(e: MicroExerciseEntity) = viewModelScope.launch { movement.saveExercise(e) }
+
+        fun deleteExercise(e: MicroExerciseEntity) = viewModelScope.launch { movement.deleteExercise(e) }
 
         fun setStepGoal(goal: Int) = viewModelScope.launch { movement.saveStepGoal(goal) }
 
@@ -166,7 +173,9 @@ fun MovementSettingsSection(viewModel: MovementSettingsViewModel = hiltViewModel
             onPlan = viewModel::savePlan,
             onRemovePlan = viewModel::removePlan,
             onAddPlan = viewModel::addPlan,
-            onSettings = viewModel::saveSettings,
+            onSettings = viewModel::updateSettings,
+            onEditExercise = viewModel::editExercise,
+            onDeleteExercise = viewModel::deleteExercise,
             onExercise = viewModel::setExercise,
             onAddExercise = viewModel::addExercise,
             onStepGoal = viewModel::setStepGoal,
@@ -179,7 +188,10 @@ class MovementSettingsActions(
     val onPlan: (WorkoutPlanEntity) -> Unit = {},
     val onRemovePlan: (WorkoutPlanEntity) -> Unit = {},
     val onAddPlan: () -> Unit = {},
-    val onSettings: (MovementSettings) -> Unit = {},
+    /** A change to apply to the stored settings (read-modify-write in the repository). */
+    val onSettings: ((MovementSettings) -> MovementSettings) -> Unit = {},
+    val onEditExercise: (MicroExerciseEntity) -> Unit = {},
+    val onDeleteExercise: (MicroExerciseEntity) -> Unit = {},
     val onExercise: (MicroExerciseEntity, Boolean) -> Unit = { _, _ -> },
     val onAddExercise: (String, Int, ExerciseUnit) -> Unit = { _, _, _ -> },
     val onStepGoal: (Int) -> Unit = {},
@@ -190,10 +202,11 @@ class MovementSettingsActions(
 fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, actions: MovementSettingsActions) {
     var picking by remember { mutableStateOf<Pair<Int, (Int) -> Unit>?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<MicroExerciseEntity?>(null) }
     val s = state.settings
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Heading(R.string.settings_movement)
-        Text(stringResource(R.string.movement_plan), style = MaterialTheme.typography.titleSmall)
+        SubHeading(R.string.movement_plan)
         state.plans.forEach { plan ->
             PlanEditor(plan, actions.onPlan, actions.onRemovePlan) {
                 picking =
@@ -203,8 +216,19 @@ fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, 
         OutlinedButton(onClick = actions.onAddPlan, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.movement_add_plan))
         }
-        SwitchRow(R.string.movement_reminders, s.workoutReminders) { actions.onSettings(s.copy(workoutReminders = it)) }
-        SwitchRow(R.string.movement_nudge, s.eveningNudge) { actions.onSettings(s.copy(eveningNudge = it)) }
+        SwitchRow(R.string.movement_reminders, s.workoutReminders) {
+            actions.onSettings { st ->
+                st.copy(workoutReminders = it)
+            }
+        }
+        SwitchRow(
+            stringResource(R.string.movement_nudge, ltr(hhmm(app.kalil.core.habits.WorkoutStats.EVENING_NUDGE_MIN))),
+            s.eveningNudge,
+        ) {
+            actions.onSettings { st ->
+                st.copy(eveningNudge = it)
+            }
+        }
         Text(
             stringResource(R.string.movement_note),
             style = MaterialTheme.typography.bodyMedium,
@@ -212,38 +236,41 @@ fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, 
         )
 
         Heading(R.string.tile_micro)
-        SwitchRow(R.string.movement_micro, s.microEnabled) { actions.onSettings(s.copy(microEnabled = it)) }
+        SwitchRow(R.string.movement_micro, s.microEnabled) { actions.onSettings { st -> st.copy(microEnabled = it) } }
         if (s.microEnabled) {
             Stepper(
                 stringResource(R.string.movement_micro_per_day, s.microPerDay),
-                onLess = { actions.onSettings(s.copy(microPerDay = (s.microPerDay - 1).coerceAtLeast(1))) },
+                onLess = { actions.onSettings { st -> st.copy(microPerDay = (st.microPerDay - 1).coerceAtLeast(1)) } },
                 onMore = {
-                    actions.onSettings(
-                        s.copy(microPerDay = (s.microPerDay + 1).coerceAtMost(MovementSettings.MAX_MICRO)),
-                    )
+                    actions.onSettings { st ->
+                        st.copy(microPerDay = (st.microPerDay + 1).coerceAtMost(MovementSettings.MAX_MICRO))
+                    }
                 },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimeButton(R.string.reminder_from, s.microStartMin) {
                     picking =
                         s.microStartMin to
-                        { m -> actions.onSettings(s.copy(microStartMin = minOf(m, s.microEndMin - 1))) }
+                        { m -> actions.onSettings { st -> st.copy(microStartMin = minOf(m, st.microEndMin - 1)) } }
                 }
                 TimeButton(R.string.reminder_until, s.microEndMin) {
                     picking =
                         s.microEndMin to
-                        { m -> actions.onSettings(s.copy(microEndMin = maxOf(m, s.microStartMin + 1))) }
+                        { m -> actions.onSettings { st -> st.copy(microEndMin = maxOf(m, st.microStartMin + 1)) } }
                 }
             }
-            Text(stringResource(R.string.movement_exercises), style = MaterialTheme.typography.titleSmall)
+            SubHeading(R.string.movement_exercises)
             val context = LocalContext.current
             state.exercises.forEach { e ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(
-                        exerciseLabel(context, e.name, e.amount, e.unit),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
+                    // Tap to change the amount (or rename / delete a custom one) — FR-054, review M5.
+                    TextButton(onClick = { editing = e }, modifier = Modifier.weight(1f)) {
+                        Text(
+                            exerciseLabel(context, e.name, e.amount, e.unit),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     Switch(checked = e.enabled, onCheckedChange = { actions.onExercise(e, it) })
                 }
             }
@@ -277,10 +304,10 @@ fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, 
             onLess = { actions.onStepGoal(state.stepGoal - STEP_GOAL_STEP) },
             onMore = { actions.onStepGoal(state.stepGoal + STEP_GOAL_STEP) },
         )
-        SwitchRow(R.string.movement_walk, s.walkReminder) { actions.onSettings(s.copy(walkReminder = it)) }
+        SwitchRow(R.string.movement_walk, s.walkReminder) { actions.onSettings { st -> st.copy(walkReminder = it) } }
         if (s.walkReminder) {
             TimeButton(R.string.reminder_at, s.walkAtMin) {
-                picking = s.walkAtMin to { m -> actions.onSettings(s.copy(walkAtMin = m)) }
+                picking = s.walkAtMin to { m -> actions.onSettings { st -> st.copy(walkAtMin = m) } }
             }
         }
     }
@@ -291,12 +318,37 @@ fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, 
         }
     }
     if (adding) {
-        ExerciseDialog(onDismiss = { adding = false }) { name, amount, unit ->
+        ExerciseDialog(null, onDismiss = { adding = false }) { name, amount, unit ->
             actions.onAddExercise(name, amount, unit)
             adding = false
         }
     }
+    editing?.let { e ->
+        val seeded = e.name.startsWith(MovementRepository.SEED_PREFIX)
+        ExerciseDialog(
+            e,
+            onDismiss = { editing = null },
+            onDelete = if (seeded) {
+                null
+            } else {
+                {
+                    actions.onDeleteExercise(e)
+                    editing = null
+                }
+            },
+        ) { name, amount, unit ->
+            actions.onEditExercise(e.copy(name = if (seeded) e.name else name, amount = amount, unit = unit))
+            editing = null
+        }
+    }
 }
+
+@Composable
+private fun SubHeading(text: Int) = Text(
+    stringResource(text),
+    style = MaterialTheme.typography.titleSmall,
+    modifier = Modifier.semantics { heading() },
+)
 
 @Composable
 private fun Heading(text: Int) = Text(
@@ -306,9 +358,16 @@ private fun Heading(text: Int) = Text(
 )
 
 @Composable
-private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(
+    label: Int,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) = SwitchRow(stringResource(label), checked, onChange)
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
@@ -317,8 +376,8 @@ private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit)
 private fun Stepper(text: String, onLess: () -> Unit, onMore: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        IconButton(onClick = onLess) { Icon(Icons.Rounded.Remove, stringResource(R.string.cd_less)) }
-        IconButton(onClick = onMore) { Icon(Icons.Rounded.Add, stringResource(R.string.cd_more)) }
+        IconButton(onClick = onLess) { Icon(Icons.Rounded.Remove, stringResource(R.string.cd_less, text)) }
+        IconButton(onClick = onMore) { Icon(Icons.Rounded.Add, stringResource(R.string.cd_more, text)) }
     }
 }
 
@@ -352,8 +411,9 @@ private fun PlanEditor(
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimeButton(R.string.reminder_at, plan.timeMin, onPickTime)
+                val minutesText = stringResource(R.string.movement_minutes, plan.minDurationMin)
                 Text(
-                    stringResource(R.string.movement_minutes, plan.minDurationMin),
+                    minutesText,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f),
                 )
@@ -361,10 +421,10 @@ private fun PlanEditor(
                     onPlan(
                         plan.copy(minDurationMin = (plan.minDurationMin - DURATION_STEP).coerceAtLeast(DURATION_STEP)),
                     )
-                }) { Icon(Icons.Rounded.Remove, stringResource(R.string.cd_less)) }
+                }) { Icon(Icons.Rounded.Remove, stringResource(R.string.cd_less, minutesText)) }
                 IconButton(onClick = {
                     onPlan(plan.copy(minDurationMin = (plan.minDurationMin + DURATION_STEP).coerceAtMost(MAX_DURATION)))
-                }) { Icon(Icons.Rounded.Add, stringResource(R.string.cd_more)) }
+                }) { Icon(Icons.Rounded.Add, stringResource(R.string.cd_more, minutesText)) }
                 IconButton(onClick = { onRemove(plan) }) {
                     Icon(Icons.Rounded.Delete, stringResource(R.string.movement_remove_plan))
                 }
@@ -374,23 +434,43 @@ private fun PlanEditor(
 }
 
 @Composable
-private fun ExerciseDialog(onDismiss: () -> Unit, onSave: (String, Int, ExerciseUnit) -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var amount by rememberSaveable { mutableStateOf("") }
-    var unit by rememberSaveable { mutableStateOf(ExerciseUnit.REPS) }
+private fun ExerciseDialog(
+    initial: MicroExerciseEntity?,
+    onDismiss: () -> Unit,
+    onDelete: (() -> Unit)? = null,
+    onSave: (String, Int, ExerciseUnit) -> Unit,
+) {
+    val seeded = initial?.name?.startsWith(MovementRepository.SEED_PREFIX) == true
+    var name by rememberSaveable { mutableStateOf(initial?.name?.takeIf { !seeded }.orEmpty()) }
+    var amount by rememberSaveable { mutableStateOf(initial?.amount?.toString().orEmpty()) }
+    var unit by rememberSaveable { mutableStateOf(initial?.unit ?: ExerciseUnit.REPS) }
     val n = amount.toIntOrNull()?.takeIf { it in 1..MAX_AMOUNT }
-    val valid = name.isNotBlank() && !name.trim().startsWith(MovementRepository.SEED_PREFIX) && n != null
+    val valid = n != null && (seeded || (name.isNotBlank() && !name.trim().startsWith(MovementRepository.SEED_PREFIX)))
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.movement_add_exercise)) },
+        title = {
+            Text(
+                stringResource(
+                    if (initial ==
+                        null
+                    ) {
+                        R.string.movement_add_exercise
+                    } else {
+                        R.string.exercise_edit
+                    },
+                ),
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(MAX_NAME) },
-                    label = { Text(stringResource(R.string.exercise_name)) },
-                    singleLine = true,
-                )
+                if (!seeded) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it.take(MAX_NAME) },
+                        label = { Text(stringResource(R.string.exercise_name)) },
+                        singleLine = true,
+                    )
+                }
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { v -> amount = v.filter { it.isDigit() }.take(AMOUNT_CHARS) },
@@ -413,7 +493,12 @@ private fun ExerciseDialog(onDismiss: () -> Unit, onSave: (String, Int, Exercise
                 onSave(name.trim(), n!!, unit)
             }, enabled = valid) { Text(stringResource(R.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            Row {
+                onDelete?.let { TextButton(onClick = it) { Text(stringResource(R.string.action_delete)) } }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
     )
 }
 

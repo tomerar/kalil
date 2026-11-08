@@ -17,6 +17,9 @@ object WorkoutStats {
     private const val SECONDS_PER_MINUTE = 60
     private const val METERS_PER_KM = 1000.0
 
+    /** Planned workout days per week from the plans' day masks; two plans on one day = one day (done counts days). */
+    fun plannedDays(masks: List<Int>): Int = Integer.bitCount(masks.fold(0) { acc, m -> acc or m })
+
     fun adherence(planned: Int, doneDays: Int) = Adherence(minOf(doneDays, planned), planned)
 
     /** Weeks run Sunday → Saturday (like the weekly target). */
