@@ -55,13 +55,7 @@ class KalilApplication :
         super.onCreate()
         // Hotfix 1.0.1: crash reports → Download/Kalil and <backup folder>/logs on the next start.
         app.kalil.diagnostics.CrashLog.install(this)
-        appScope.launch {
-            runCatching {
-                val uri = settings.current().backupFolderUri
-                val folder = uri?.let { runCatching { backupFolders.open(it) }.getOrNull() }
-                app.kalil.diagnostics.CrashLog.exportPending(this@KalilApplication, folder)
-            }
-        }
+        exportCrashReports()
         backupScheduler.start(appScope)
         appScope.launch { runCatching { backupService.checkIntegrity() } } // R05
         syncScheduler.start(appScope)
@@ -115,6 +109,16 @@ class KalilApplication :
                 }
                 runCatching { movementAlarms.rescheduleAll() }
                 runCatching { claudeNotifier.deliver() }
+            }
+        }
+    }
+
+    private fun exportCrashReports() {
+        appScope.launch {
+            runCatching {
+                val uri = settings.current().backupFolderUri
+                val folder = uri?.let { runCatching { backupFolders.open(it) }.getOrNull() }
+                app.kalil.diagnostics.CrashLog.exportPending(this@KalilApplication, folder)
             }
         }
     }
