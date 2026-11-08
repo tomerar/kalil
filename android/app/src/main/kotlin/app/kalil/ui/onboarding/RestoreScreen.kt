@@ -21,12 +21,17 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -34,6 +39,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -102,14 +108,30 @@ private fun RestoreScreenContent(
         )
         Text(stringResource(R.string.onb_welcome_body), style = MaterialTheme.typography.bodyLarge)
         when (val phase = state.phase) {
-            RestorePhase.Choose -> Choices(onPickFolder, onStartFresh)
+            RestorePhase.Choose -> Choices(onPickFolder, { onEvent(RestoreEvent.ChooseGitHub) }, onStartFresh)
+            RestorePhase.GitHubForm -> GitHubForm(onEvent)
             RestorePhase.Scanning, RestorePhase.Restoring -> Busy(
                 stringResource(if (phase == RestorePhase.Scanning) R.string.onb_scanning else R.string.onb_restoring),
             )
             is RestorePhase.Found -> FoundCard(phase.summary, state.hasLocalData, onEvent)
-            RestorePhase.NotFound -> Message(stringResource(R.string.onb_not_found), onPickFolder, onStartFresh)
-            RestorePhase.NewerFormat -> Message(stringResource(R.string.onb_newer_format), onPickFolder, onStartFresh)
-            is RestorePhase.Failed -> Message(stringResource(failText(phase.reason)), onPickFolder, onStartFresh)
+            RestorePhase.NotFound -> Message(
+                stringResource(R.string.onb_not_found),
+                onPickFolder,
+                onEvent,
+                onStartFresh,
+            )
+            RestorePhase.NewerFormat -> Message(
+                stringResource(R.string.onb_newer_format),
+                onPickFolder,
+                onEvent,
+                onStartFresh,
+            )
+            is RestorePhase.Failed -> Message(
+                stringResource(failText(phase.reason)),
+                onPickFolder,
+                onEvent,
+                onStartFresh,
+            )
         }
     }
 }
@@ -132,19 +154,50 @@ private fun LanguageChips() {
 }
 
 @Composable
-private fun Choices(onPickFolder: () -> Unit, onStartFresh: () -> Unit) {
+private fun Choices(onPickFolder: () -> Unit, onGitHub: () -> Unit, onStartFresh: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(onClick = onPickFolder, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Icon(Icons.Rounded.Folder, null)
             Text(stringResource(R.string.onb_restore_folder), modifier = Modifier.padding(start = 8.dp))
         }
-        OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        OutlinedButton(onClick = onGitHub, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Icon(Icons.Rounded.Cloud, null)
-            Text(stringResource(R.string.onb_restore_github_soon), modifier = Modifier.padding(start = 8.dp))
+            Text(stringResource(R.string.onb_restore_github), modifier = Modifier.padding(start = 8.dp))
         }
         TextButton(onClick = onStartFresh, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.onb_start_fresh))
         }
+    }
+}
+
+@Composable
+private fun GitHubForm(onEvent: (RestoreEvent) -> Unit) {
+    var repo by rememberSaveable { mutableStateOf("") }
+    var token by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.onb_github_body), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = repo,
+            onValueChange = { repo = it.trim() },
+            label = { Text(stringResource(R.string.sync_repo_label)) },
+            placeholder = { Text(ltr("owner/kalil-data")) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it.trim() },
+            label = { Text(stringResource(R.string.sync_token_label)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = { onEvent(RestoreEvent.GitHubEntered(repo, token)) },
+            enabled = repo.contains('/') && token.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.onb_github_find)) }
+        TextButton(onClick = { onEvent(RestoreEvent.Back) }) { Text(stringResource(R.string.cd_back)) }
     }
 }
 
@@ -161,7 +214,7 @@ private fun FoundCard(summary: BackupSummary, hasLocalData: Boolean, onEvent: (R
     Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.onb_found_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.onb_found_from, ltr(formatExportedAt(summary.exportedAt))))
+            Text(stringResource(R.string.onb_found_from, formatExportedAt(summary.exportedAt)))
             Text(
                 listOf(
                     pluralStringResource(R.plurals.count_meals, summary.meals, formatNumber(summary.meals)),
@@ -198,15 +251,16 @@ private fun FoundCard(summary: BackupSummary, hasLocalData: Boolean, onEvent: (R
 }
 
 @Composable
-private fun Message(text: String, onPickFolder: () -> Unit, onStartFresh: () -> Unit) {
+private fun Message(text: String, onPickFolder: () -> Unit, onEvent: (RestoreEvent) -> Unit, onStartFresh: () -> Unit) {
     Text(text, style = MaterialTheme.typography.bodyLarge)
-    Choices(onPickFolder, onStartFresh)
+    Choices(onPickFolder, { onEvent(RestoreEvent.ChooseGitHub) }, onStartFresh)
 }
 
 private fun failText(reason: FailReason) = when (reason) {
     FailReason.UNREADABLE -> R.string.onb_fail_unreadable
     FailReason.DAMAGED -> R.string.onb_fail_damaged
     FailReason.DATABASE -> R.string.onb_fail_database
+    FailReason.GITHUB_TOKEN -> R.string.sync_error_token
 }
 
 @Composable

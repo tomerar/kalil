@@ -1,6 +1,7 @@
 package app.kalil.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -26,11 +27,11 @@ class AppShellTest {
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     @Test
     fun freshInstall_offersRestoreBeforeAnythingElse() {
-        // FR-012 / D-05: restore choices first, no bottom bar, GitHub restore disabled until v0.2.
+        // FR-012 / D-05: restore choices first, no bottom bar, GitHub restore offered (T051).
         // The start gate reads DataStore off the main thread; wait for the first screen.
         compose.waitUntilAtLeastOneExists(hasText("Restore from backup folder"), timeoutMillis = 10_000)
         compose.onNodeWithText("Restore from backup folder").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Restore from GitHub (coming in v0.2)").assertIsNotEnabled()
+        compose.onNodeWithText("Restore from GitHub (kalil-data)").assertIsEnabled()
         compose.onNode(hasText("Today") and isSelectable()).assertDoesNotExist()
         // Start fresh → backup folder step; Continue disabled until a folder is chosen.
         compose.onNodeWithText("Start fresh").performScrollTo().performClick()

@@ -110,6 +110,8 @@ class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
                 val etag = "\"${content?.contentHashCode()}\""
                 when {
                     content != null && request.headers["If-None-Match"] == etag -> ok("", 304)
+                    content != null && request.headers["Accept"] == "application/vnd.github.raw+json" ->
+                        MockResponse.Builder().code(200).body(okio.Buffer().write(content)).build()
                     content != null -> ok(
                         """{"sha":"s${content.contentHashCode()}","content":"${Base64.getMimeEncoder().encodeToString(
                             content,

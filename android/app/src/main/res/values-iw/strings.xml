@@ -64,7 +64,6 @@
     <string name="onb_welcome_title">ברוך הבא לקליל</string>
     <string name="onb_welcome_body">היה לך קליל בעבר? קודם נחזיר את ההיסטוריה שלך — שום דבר לא הולך לאיבוד.</string>
     <string name="onb_restore_folder">שחזר מתיקיית גיבוי</string>
-    <string name="onb_restore_github_soon">שחזר מ-GitHub (בגרסה 0.2)</string>
     <string name="onb_start_fresh">התחל מחדש</string>
     <string name="onb_scanning">מחפש את הגיבוי שלך…</string>
     <string name="onb_restoring">משחזר את הנתונים…</string>
@@ -287,4 +286,7 @@
     <string name="sync_never">עדיין לא</string>
     <string name="sync_error_token">GitHub לא קיבל את הטוקן — בדוק שיש לו גישה למאגר הזה</string>
     <string name="sync_error_offline">אין חיבור ל-GitHub — ננסה שוב</string>
+    <string name="onb_restore_github">שחזר מ-GitHub ‏(kalil-data)</string>
+    <string name="onb_github_body">הזן את מאגר הנתונים והטוקן שלו. כליל ישחזר את התמונה האחרונה שסנכרון Claude שמר שם.</string>
+    <string name="onb_github_find">מצא את הנתונים שלי</string>
 </resources>

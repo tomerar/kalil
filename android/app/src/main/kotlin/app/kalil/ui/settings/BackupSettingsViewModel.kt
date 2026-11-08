@@ -111,7 +111,7 @@ class BackupSettingsViewModel
             when (val scan = restore.scanFolder(uri.toString())) {
                 is ScanResult.Found -> offer(scan.backup, folder = uri.toString())
                 ScanResult.NewerFormat -> show(BackupMessage.NEWER_FORMAT)
-                ScanResult.NotFound, ScanResult.Unreadable -> show(BackupMessage.RESTORE_NONE)
+                ScanResult.NotFound, ScanResult.Unreadable, ScanResult.Unauthorized -> show(BackupMessage.RESTORE_NONE)
             }
         }
 

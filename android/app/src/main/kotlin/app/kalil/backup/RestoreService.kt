@@ -32,6 +32,9 @@ sealed interface ScanResult {
     data object NotFound : ScanResult
 
     data object Unreadable : ScanResult
+
+    /** GitHub refused the token (restore from kalil-data, T051). */
+    data object Unauthorized : ScanResult
 }
 
 /** Restore from the L2 folder (T032, Settings) and from a single file (T033 Import). */

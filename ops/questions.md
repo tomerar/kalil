@@ -102,3 +102,7 @@ answers in spec.md › Clarifications and marks the item answered. -->
   hides "last Claude review", it never blocks sync.
 - Push debounce is 5 min (contract: "≤ 10 min"); changes between 23:00–07:00 are held until 07:00.
 - Localized dates in Settings are no longer wrapped in LTR isolation (it scrambled Hebrew dates).
+- T051: restoring from GitHub saves the repo + token for sync only after a successful restore
+  (same rule as the folder), so "Back → Start fresh" can't push an empty install over the data.
+  The snapshot is read raw (works above GitHub's 1 MB JSON limit); shared photos come back
+  best-effort from `photos/`.

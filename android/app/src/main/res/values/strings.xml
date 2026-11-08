@@ -71,7 +71,6 @@
     <string name="onb_welcome_title">Welcome to Kalil</string>
     <string name="onb_welcome_body">Had Kalil before? Bring your history back first — nothing is lost.</string>
     <string name="onb_restore_folder">Restore from backup folder</string>
-    <string name="onb_restore_github_soon">Restore from GitHub (coming in v0.2)</string>
     <string name="onb_start_fresh">Start fresh</string>
     <string name="onb_scanning">Looking for your backup…</string>
     <string name="onb_restoring">Restoring your data…</string>
@@ -297,4 +296,7 @@
     <string name="sync_never">not yet</string>
     <string name="sync_error_token">GitHub didn\'t accept the token — check it has access to this repo</string>
     <string name="sync_error_offline">Couldn\'t reach GitHub — will try again</string>
+    <string name="onb_restore_github">Restore from GitHub (kalil-data)</string>
+    <string name="onb_github_body">Enter your data repo and its token. Kalil restores the latest snapshot Claude sync saved there.</string>
+    <string name="onb_github_find">Find my data</string>
 </resources>

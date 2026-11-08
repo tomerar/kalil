@@ -138,6 +138,20 @@ class GitHubClient(
         }
     }
 
+    /** Reads a file's raw bytes — works above the Contents API's 1 MB JSON limit (the snapshot, photos). */
+    suspend fun readRaw(path: String): GitHubResult<ByteArray> = withContext(Dispatchers.IO) {
+        guard {
+            val req = Request.Builder().url("$api/contents/$path?ref=$branch").headers()
+                .header("Accept", "application/vnd.github.raw+json").build()
+            http.newCall(req).execute().use { r ->
+                if (r.code == HTTP_NOT_FOUND) return@use GitHubResult.NotFound
+                val bytes = r.body.bytes()
+                if (!r.isSuccessful) throw HttpException(r.code, "HTTP ${r.code}")
+                GitHubResult.Ok(bytes)
+            }
+        }
+    }
+
     /** Lists a directory: names of files and sub-directories. NotFound when it doesn't exist. */
     suspend fun list(path: String): GitHubResult<List<Pair<String, Boolean>>> = withContext(Dispatchers.IO) {
         guard {

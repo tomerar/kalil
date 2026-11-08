@@ -33,6 +33,7 @@ import app.kalil.R
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
+import app.kalil.sync.GitHubRestore
 import app.kalil.sync.SyncService
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.ltr
@@ -84,7 +85,7 @@ class ClaudeSyncViewModel
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeSyncUiState())
 
         fun save(repo: String, token: String) = viewModelScope.launch {
-            settings.setDataRepo(repo.trim().removePrefix("https://github.com/").trimEnd('/').ifBlank { null })
+            settings.setDataRepo(GitHubRestore.normalizeRepo(repo).ifBlank { null })
             if (token.isNotBlank()) secrets.set(SecretKey.GITHUB_TOKEN, token)
             scheduler.syncNow()
         }
