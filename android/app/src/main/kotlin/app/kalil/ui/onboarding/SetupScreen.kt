@@ -217,7 +217,7 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         onClick = { onEvent(SetupEvent.Finish(Language.EN)) },
         enabled = !state.saving,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    ) { Text(stringResource(R.string.setup_finish)) }
+    ) { Text(stringResource(if (state.editing) R.string.action_save else R.string.setup_finish)) }
 }
 
 @Composable

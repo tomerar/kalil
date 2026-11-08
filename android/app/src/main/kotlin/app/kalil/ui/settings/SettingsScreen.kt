@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -53,7 +54,7 @@ import kotlinx.coroutines.launch
 import app.kalil.ui.navigation.SettingsSection as S
 
 /** 003 FR-E11 (audit §5): six places, each with its current state, + Advanced. Deep links open a place directly. */
-enum class SettingsPlace { BACKUP, REMINDERS, MY_DAY, WORKOUTS, PHOTO_AI, APPEARANCE, ADVANCED }
+enum class SettingsPlace { BACKUP, GOAL, REMINDERS, MY_DAY, WORKOUTS, PHOTO_AI, APPEARANCE, ADVANCED }
 
 /** A deep-linked section lives in one place (Claude and steps are under Advanced). */
 fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = when (section) {
@@ -72,6 +73,8 @@ fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = w
 /** Each place's one-line current state (FR-E11: "each shows its current value"). */
 data class SettingsHubState(
     val backup: String = "",
+    /** Re-audit A-02: "Goal 80 kg · 0.5 kg a week". */
+    val goal: String = "",
     val reminders: String = "",
     val myDay: String = "",
     val workouts: String = "",
@@ -88,6 +91,7 @@ class SettingsHubViewModel
         private val reminders: app.kalil.notify.ReminderRepository,
         private val movement: app.kalil.movement.MovementRepository,
         private val secrets: app.kalil.data.secrets.SecretStore,
+        private val profiles: app.kalil.data.repo.ProfileRepository,
     ) : androidx.lifecycle.ViewModel() {
         private val _state = kotlinx.coroutines.flow.MutableStateFlow(SettingsHubState())
         val state: kotlinx.coroutines.flow.StateFlow<SettingsHubState> = _state
@@ -119,9 +123,18 @@ class SettingsHubViewModel
             val plans = movement.plans().count { it.deletedAt == null }
             val key = secrets.observeIsSet(app.kalil.data.secrets.SecretKey.GEMINI_API_KEY).first()
             val theme = app.kalil.ui.theme.KalilThemeName.entries.firstOrNull { it.name == settings.appearance().theme }
+            val goal = profiles.get()?.let { p ->
+                r.getString(R.string.hub_goal, fmtKg(p.goalWeightKg), fmtKg(p.paceKgPerWeek))
+            }.orEmpty()
             _state.value = SettingsHubState(
                 backup = backup,
-                reminders = r.getQuantityString(R.plurals.hub_reminders_on, on, on),
+                goal = goal,
+                // Re-audit A-04: "N on" only when they can actually arrive.
+                reminders = if (app.kalil.notify.canNotify(context)) {
+                    r.getQuantityString(R.plurals.hub_reminders_on, on, on)
+                } else {
+                    r.getString(R.string.hub_reminders_blocked)
+                },
                 myDay = day,
                 workouts = r.getQuantityString(R.plurals.hub_workouts, plans, plans),
                 photo = r.getString(
@@ -176,6 +189,7 @@ private fun SettingsHub(
     Scaffold(topBar = { SettingsTopBar(stringResource(R.string.settings_title), onBack) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             HubRow(Icons.Rounded.CloudDone, R.string.hub_backup, hub.backup) { onOpen(SettingsPlace.BACKUP) }
+            HubRow(Icons.Rounded.Flag, R.string.hub_goal_title, hub.goal) { onOpen(SettingsPlace.GOAL) }
             HubRow(Icons.Rounded.Notifications, R.string.hub_reminders, hub.reminders) {
                 onOpen(SettingsPlace.REMINDERS)
             }
@@ -267,6 +281,7 @@ private fun SettingsPlaceScreen(
     val title = stringResource(
         when (place) {
             SettingsPlace.BACKUP -> R.string.hub_backup
+            SettingsPlace.GOAL -> R.string.hub_goal_title
             SettingsPlace.REMINDERS -> R.string.hub_reminders
             SettingsPlace.MY_DAY -> R.string.hub_my_day_title
             SettingsPlace.WORKOUTS -> R.string.hub_workouts_title
@@ -276,6 +291,23 @@ private fun SettingsPlaceScreen(
         },
     )
     Scaffold(topBar = { SettingsTopBar(title, onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        if (place == SettingsPlace.GOAL) {
+            // Re-audit A-02: the same two onboarding steps, filled in; Save returns to the list and says so.
+            val vm: app.kalil.ui.onboarding.SetupViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+            androidx.compose.runtime.LaunchedEffect(Unit) { vm.editExisting() }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val saved = stringResource(R.string.day_saved)
+            androidx.compose.foundation.layout.Box(Modifier.padding(padding).testTag("settings_GOAL")) {
+                app.kalil.ui.onboarding.SetupRoute(
+                    onDone = {
+                        android.widget.Toast.makeText(context, saved, android.widget.Toast.LENGTH_SHORT).show()
+                        onBack()
+                    },
+                    viewModel = vm,
+                )
+            }
+            return@Scaffold
+        }
         if (place == SettingsPlace.MY_DAY) {
             // FR-E04 / U-O-18: the same "Your day" screen (it scrolls itself), fasting below the meals.
             androidx.compose.foundation.layout.Box(Modifier.padding(padding).testTag("settings_MY_DAY")) {
@@ -296,6 +328,7 @@ private fun SettingsPlaceScreen(
                     ReminderSettingsSection(onOpenMyDay = { onOpenPlace(SettingsPlace.MY_DAY) })
                 }
                 SettingsPlace.MY_DAY -> Unit // handled above
+                SettingsPlace.GOAL -> Unit // handled above
                 SettingsPlace.WORKOUTS -> Anchor(S.WORKOUTS) { MovementSettingsSection() }
                 SettingsPlace.PHOTO_AI -> Anchor(S.PHOTO_AI) { AiSettingsSection() }
                 SettingsPlace.APPEARANCE -> {
@@ -373,3 +406,5 @@ class LanguageViewModel
             }
         }
     }
+
+private fun fmtKg(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()

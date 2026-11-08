@@ -72,18 +72,22 @@ fun KalilApp(
     /** A notification asked for a Settings section (counter, section). */
     settingsRequest: Pair<Int, app.kalil.ui.navigation.SettingsSection?> = 0 to null,
 ) {
-    androidx.compose.runtime.LaunchedEffect(settingsRequest.first) {
-        if (settingsRequest.first > 0 && !startInOnboarding) {
+    // Re-audit A-01: "in onboarding" is where he is now, not how this activity started — after the last step,
+    // notification taps (camera, fix-it, weight) must work without restarting the app.
+    val entryNow by navController.currentBackStackEntryAsState()
+    val inOnboarding = entryNow?.destination?.let { d -> ONBOARDING_ROUTES.any { d.hasRoute(it) } } ?: startInOnboarding
+    androidx.compose.runtime.LaunchedEffect(settingsRequest.first, inOnboarding) {
+        if (settingsRequest.first > 0 && !inOnboarding) {
             navController.navigate(SettingsRoute(settingsRequest.second?.name)) { launchSingleTop = true }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(openFeedRequest) {
-        if (openFeedRequest > 0 && !startInOnboarding) {
+    androidx.compose.runtime.LaunchedEffect(openFeedRequest, inOnboarding) {
+        if (openFeedRequest > 0 && !inOnboarding) {
             navController.navigate(ClaudeRoute) { launchSingleTop = true }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(weightRequest) {
-        if (weightRequest > 0 && !startInOnboarding) {
+    androidx.compose.runtime.LaunchedEffect(weightRequest, inOnboarding) {
+        if (weightRequest > 0 && !inOnboarding) {
             navController.navigate(TodayRoute) {
                 popUpTo(navController.graph.findStartDestination().id)
                 launchSingleTop = true
@@ -137,8 +141,8 @@ fun KalilApp(
         )
     }
     // A "Snap" notification on a cold start waits until we know whether the key is there (review M10).
-    androidx.compose.runtime.LaunchedEffect(snapRequest.first, ready != null) {
-        if (snapRequest.first > 0 && !startInOnboarding && ready != null) guardedCamera.launch(snapRequest.second)
+    androidx.compose.runtime.LaunchedEffect(snapRequest.first, ready != null, inOnboarding) {
+        if (snapRequest.first > 0 && !inOnboarding && ready != null) guardedCamera.launch(snapRequest.second)
     }
     Scaffold(
         snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
@@ -406,3 +410,12 @@ private fun NavHostController.capture(
 
 /** The backup-folder step hands a folder with a backup back to the restore step (re-audit R-06). */
 private const val RESTORE_FOLDER = "restore_folder"
+
+private val ONBOARDING_ROUTES = listOf(
+    OnboardingRestoreRoute::class,
+    OnboardingFolderRoute::class,
+    OnboardingSetupRoute::class,
+    OnboardingDayRoute::class,
+    OnboardingRemindersRoute::class,
+    app.kalil.ui.navigation.OnboardingPhotoRoute::class,
+)

@@ -106,6 +106,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **R1** [D] Reliability check shows missed reminders after OEM kill; fix guidance works.
 - **E2** [A] Daily self-checks never notify inside quiet hours; nothing is marked sent, it comes the next day. *(added T112 charter 4)*
 - **M3** [A] Lunch snapped offline (AI pending) counts as logged → no "did you eat?" reminder. *(added T112 charter 1)*
+- **U1** [A] (003 T323 A-04) Notifications off (skipped or later revoked) → Today says reminders can't reach him with Fix → Reminders; the Settings list says "off".
 
 ## F07 Claude companion sync & messages (US8 · FR-064, FR-080–FR-086)
 - **G1** [A] Push day files/photos → FakeGitHub contains contract-valid files.
@@ -191,6 +192,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B1** [A] Secrets never appear in logs, backups, exports or data repo (grep test over outputs).
 - **U2** [A] (003 T320) Health Connect weight declined → a plain explanation and "Open permissions" (never a switch silently back off).
 - **U3** [A] (003 T320) Health Connect needs an update → "Update Health Connect", not a dead switch.
+- **U4** [A] (003 T323 A-02) Settings › My goal opens the profile and goal steps filled in; Save changes only what he changed, never adds a weigh-in for the same weight.
 
 ## F13 Updates & signing (D-04, P0-02)
 - **G1** [A+D] Install dev build over previous release and release over dev builds of the same version → succeeds, data intact.
@@ -215,6 +217,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U4** [A] Coach without a key → says so before typing, offers the fix, send stays off.
 - **U5** [A] Settings: six places + Advanced, each with its state in words (FR-E11).
 - **U6** [A] (003 T323 R-04) Connecting Claude: GitHub's key page opens pre-filled, Paste takes the copied key, Save checks at once; plain words ("Update now").
+- **U7** [A] (003 T323 A-01) Right after onboarding, in the same app session, a notification's Fix / Snap / weight still opens its place.
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").
@@ -225,6 +228,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **I1** [D] Process killed while in system settings → back in Kalil the card re-checks and shows the real state.
 - **R1** [D] Permission granted later from system settings → the card turns ✓ on return.
 - **U1** [A] First-time, Hebrew: each fix explained step by step, the fix is primary, skip says the cost.
+- **U2** [A] (003 T323 A-03) OnePlus: once all three cards are done ("Yes, done"), the big Continue shows at once.
 
 ## F22 Day setup (003 US-E2 · FR-E01–E04)
 - **G1** [A] The 08:30 case → breakfast moves to 09:00–10:30 by itself, with an undo note, no error.

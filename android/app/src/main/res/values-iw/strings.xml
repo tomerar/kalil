@@ -284,7 +284,7 @@
     <string name="sync_error_token">GitHub לא קיבל את מפתח הגישה. צריך לחדש גישה.</string>
     <string name="sync_error_offline">אין אינטרנט כרגע. ננסה שוב לבד.</string>
     <string name="onb_restore_github">שחזר מ-GitHub ‏(kalil-data)</string>
-    <string name="onb_github_body">הזן את שם התיקייה ב-GitHub ואת מפתח הגישה שלה. קליל ישחזר את העותק האחרון ש-Claude שמר שם.</string>
+    <string name="onb_github_body">הזן את שם המאגר ב-GitHub ואת המפתח שלו. קליל ישחזר את העותק האחרון ש-Claude שמר שם.</string>
     <string name="onb_github_find">מצא את הנתונים שלי</string>
     <string name="channel_claude">הודעות Claude</string>
     <string name="channel_claude_summary">סיכום יומי של Claude</string>
@@ -958,4 +958,8 @@
     <string name="ai_problem_service">זיהוי מתמונה לא עונה כרגע, אז התמונות מחכות. הארוחות שמורות.</string>
     <string name="story_next">הבא</string>
     <string name="story_done">סיום</string>
+    <string name="hub_reminders_blocked">כבויות — ההתראות לא מאושרות</string>
+    <string name="reminders_blocked_banner">התזכורות לא יכולות להגיע אליך: ההתראות של קליל כבויות.</string>
+    <string name="hub_goal_title">היעד שלי</string>
+    <string name="hub_goal">יעד %1$s ק״ג · %2$s ק״ג בשבוע</string>
 </resources>

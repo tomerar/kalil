@@ -437,3 +437,9 @@ Latin Kalil and "סנכרון" in Hebrew).
   the same move as a button in Settings › Reminders (his own in-day times are never touched).
 - Question: where does the coach live without Claude? → Assumed: "Ask the coach" in Today's avatar menu and
   "Ideas from the coach" in the craving sheet (no new tab).
+- 2026-11-08 T323 re-audit #3 (fresh agent): 0 S1, 4 S2 (A-01…A-04), 5 S3, 4 S4. Fixed all S2 + A-10, A-12.
+  Question: where to edit goal/profile after onboarding? → Assumed: a "My goal" place in Settings reusing the
+  onboarding profile + goal steps, pre-filled; Save keeps everything else and adds a weigh-in only if the weight
+  changed. Kept for later (S3): A-05 weigh-in typo check in the notification + editing past weigh-ins, A-06 steps
+  permission hand-off, A-07 longer Undo + deleted-items list, A-08 (suspected) sheet at 200 %, A-09 gear icon.
+- F12_G1 language test: flaky only under full-suite load (passes alone); kept the 30 s wait, noted as a known issue.

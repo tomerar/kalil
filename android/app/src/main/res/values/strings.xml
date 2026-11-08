@@ -957,4 +957,8 @@
     <string name="ai_problem_service">Photo recognition isn\'t answering right now, so photos wait. Your meals are saved.</string>
     <string name="story_next">Next</string>
     <string name="story_done">Done</string>
+    <string name="hub_reminders_blocked">Off — notifications aren\'t allowed</string>
+    <string name="reminders_blocked_banner">Reminders can\'t reach you: notifications are off for Kalil.</string>
+    <string name="hub_goal_title">My goal</string>
+    <string name="hub_goal">Goal %1$s kg · %2$s kg a week</string>
 </resources>

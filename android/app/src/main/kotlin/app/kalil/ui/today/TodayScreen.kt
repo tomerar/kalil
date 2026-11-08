@@ -210,6 +210,13 @@ fun TodayRoute(
         if (viewModel.cravingAnswerDue() && state.dayOffset == 0) snackSheet = true
         onPauseOrDispose {}
     }
+    // Re-audit A-04: checked on every return (he may have just allowed notifications in Android's settings).
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var remindersBlocked by remember { mutableStateOf(false) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        remindersBlocked = !app.kalil.notify.canNotify(appContext)
+        onPauseOrDispose {}
+    }
     // Back from the background → Today shows today again (an earlier day never lingers unnoticed, review H2).
     val activity = androidx.activity.compose.LocalActivity.current as? androidx.lifecycle.LifecycleOwner
     androidx.compose.runtime.DisposableEffect(activity) {
@@ -242,6 +249,7 @@ fun TodayRoute(
         onCraving = { snackSheet = true },
         onToday = viewModel::toToday,
         onOpenCoach = onOpenCoach,
+        remindersBlocked = remindersBlocked,
         onStartFast = viewModel::startFast,
         onEndFast = viewModel::endFast,
         newStory = newStory,
@@ -369,6 +377,7 @@ fun TodayScreen(
     onOpenStory: (String) -> Unit = {},
     onToday: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
+    remindersBlocked: Boolean = false,
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -405,7 +414,7 @@ fun TodayScreen(
             LaunchedEffect(focusEntryId, state.meals) {
                 val meal = state.meals.indexOfFirst { m -> m.entries.any { it.id == focusEntryId } }
                 if (focusEntryId != null && meal >= 0) {
-                    val index = itemsBeforeMeals(state, plan) + meal
+                    val index = itemsBeforeMeals(state, plan, remindersBlocked) + meal
                     if (reducedMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
                     onFocused()
                 }
@@ -420,6 +429,16 @@ fun TodayScreen(
                 if (state.backupBroken) {
                     item {
                         BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
+                    }
+                }
+                // Re-audit A-04: reminders that can't arrive are said out loud, with the fix.
+                if (remindersBlocked) {
+                    item {
+                        app.kalil.ui.components.NoticeBanner(
+                            stringResource(R.string.reminders_blocked_banner),
+                            stringResource(R.string.action_fix),
+                            onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.REMINDERS) },
+                        )
                     }
                 }
                 if (state.syncTokenRejected) {
@@ -722,10 +741,16 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
 }
 
 /** How many LazyColumn items precede the meals — mirrors the `item {}` calls in [TodayScreen] exactly. */
-private fun itemsBeforeMeals(state: TodayUiState, plan: app.kalil.core.layout.TodayLayout): Int = listOf(
+private fun itemsBeforeMeals(
+    state: TodayUiState,
+    plan: app.kalil.core.layout.TodayLayout,
+    remindersBlocked: Boolean = false,
+): Int = listOf(
     true, // header
     state.backupBroken,
+    remindersBlocked,
     state.syncTokenRejected,
+    state.aiProblem != null, // re-audit A-10: every banner above the meals counts
     state.keysPrompt,
     state.coachMark == 0 || state.coachMark == 2,
     true, // hero

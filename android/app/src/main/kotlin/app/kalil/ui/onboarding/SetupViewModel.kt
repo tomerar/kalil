@@ -21,6 +21,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -49,6 +50,8 @@ data class SetupUiState(
     /** Projected date to reach the goal (from the injected clock, not the composable). */
     val goalDate: LocalDate? = null,
     val saving: Boolean = false,
+    /** Opened from Settings › My goal (re-audit A-02): the last button says "Save". */
+    val editing: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_PACE = 0.5
@@ -148,6 +151,40 @@ class SetupViewModel
                 }
             }
         }
+
+        /**
+         * Re-audit A-02: Settings › My goal opens the same two steps, filled in from his profile and last weigh-in;
+         * saving keeps everything else in the profile (language, floor, goals for water and steps).
+         */
+        fun editExisting() = viewModelScope.launch {
+            if (editing) return@launch
+            val p = profiles.get() ?: return@launch
+            editing = true
+            if (handle.get<String>(DRAFT) != null && _state.value.heightCm.isNotEmpty()) return@launch
+            val kg = weights.observeLatest().first()?.kg
+            loadedWeight = kg
+            _state.update {
+                it.copy(
+                    editing = true,
+                    step = 0,
+                    sex = p.sex,
+                    birthYear = p.birthYear.toString(),
+                    heightCm = p.heightCm.fmtKg(),
+                    weightKg = kg?.fmtKg().orEmpty(),
+                    activity = p.activityLevel,
+                    goalWeightKg = p.goalWeightKg.fmtKg(),
+                    paceKgPerWeek = p.paceKgPerWeek,
+                    manualTargetOn = p.manualTargetKcal != null,
+                    manualTarget = p.manualTargetKcal?.toString().orEmpty(),
+                )
+            }
+            recompute()
+        }
+
+        private var editing = false
+
+        /** The last weigh-in shown when editing: saving the same number again is not a new weigh-in. */
+        private var loadedWeight: Double? = null
 
         fun onEvent(e: SetupEvent) {
             when (e) {
@@ -260,9 +297,19 @@ class SetupViewModel
             }
             _state.update { it.copy(saving = true) }
             val now = clock.nowMillis()
+            val existing = profiles.get()
             db.withTransaction {
                 profiles.save(
-                    ProfileEntity(
+                    existing?.copy(
+                        updatedAt = now,
+                        sex = s.sex,
+                        birthYear = s.birthYear.toInt(),
+                        heightCm = height,
+                        activityLevel = s.activity,
+                        goalWeightKg = goal,
+                        paceKgPerWeek = s.paceKgPerWeek,
+                        manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
+                    ) ?: ProfileEntity(
                         createdAt = now,
                         updatedAt = now,
                         sex = s.sex,
@@ -276,7 +323,7 @@ class SetupViewModel
                         language = language,
                     ),
                 )
-                weights.logToday(weight)
+                if (!editing || weight != loadedWeight) weights.logToday(weight)
                 seedMealWindows(now)
             }
             settings.setOnboardingDone(true)
@@ -313,6 +360,8 @@ class SetupViewModel
             private const val DECIMAL_CHARS = 6
 
             fun String.toKg(): Double? = replace(',', '.').toDoubleOrNull()
+
+            private fun Double.fmtKg(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
 
             private fun String.decimal(): String = filter { it.isDigit() || it == '.' || it == ',' }.take(DECIMAL_CHARS)
 
