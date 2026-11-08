@@ -7,6 +7,7 @@ import app.kalil.core.reminders.ReminderSchedule
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.ReminderConfigEntity
 import app.kalil.data.repo.DayClock
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -41,6 +42,9 @@ class ReminderRepository
     ) {
         private val dao get() = db.reminderConfigDao()
 
+        /** Saves read then write: one at a time so taps can't duplicate rows or undo each other (review L7). */
+        private val lock = kotlinx.coroutines.sync.Mutex()
+
         suspend fun all(): List<ReminderSetting> {
             val rows = dao.all().filter { it.deletedAt == null }.associateBy { it.type }
             return TYPES.map { type ->
@@ -63,7 +67,10 @@ class ReminderRepository
                 it.deletedAt == null
             }.map { MealWindow(it.mealSlot, it.startMin, it.endMin) }
 
-        suspend fun save(setting: ReminderSetting) {
+        /** Saves one type; quiet hours always stay the single shared value (never a stale copy). */
+        suspend fun save(setting: ReminderSetting) = lock.withLock { write(setting.copy(quiet = quietHours())) }
+
+        private suspend fun write(setting: ReminderSetting) {
             val now = clock.nowMillis()
             val existing = dao.all().firstOrNull { it.type == setting.type }
             dao.upsert(
@@ -91,7 +98,9 @@ class ReminderRepository
         }
 
         /** Quiet hours apply to every reminder at once. */
-        suspend fun saveQuietHours(quiet: QuietHours) = all().forEach { save(it.copy(quiet = quiet)) }
+        suspend fun saveQuietHours(
+            quiet: QuietHours,
+        ) = lock.withLock { all().forEach { write(it.copy(quiet = quiet)) } }
 
         companion object {
             /** Types with a reminder today; workouts/walks arrive with US6. */

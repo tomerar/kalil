@@ -3,6 +3,8 @@ package app.kalil.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
@@ -40,16 +42,25 @@ import app.kalil.notify.ReminderScheduler
 /** ux-flows §11: 4×2 — kcal left + water +250 + camera. */
 class TodayWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val s = context.widgetEntryPoint().widgetData().snapshot()
-        provideContent { GlanceTheme { TodayContent(context, s) } }
+        val data = context.widgetEntryPoint().widgetData()
+        val initial = data.snapshot()
+        // Read inside the session: a tap updates the same running session (review M4).
+        provideContent {
+            val s by data.observe().collectAsState(initial)
+            GlanceTheme { TodayContent(context, s) }
+        }
     }
 }
 
 /** ux-flows §11: 2×1 — water only. */
 class WaterWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val s = context.widgetEntryPoint().widgetData().snapshot()
-        provideContent { GlanceTheme { WaterContent(context, s) } }
+        val data = context.widgetEntryPoint().widgetData()
+        val initial = data.snapshot()
+        provideContent {
+            val s by data.observe().collectAsState(initial)
+            GlanceTheme { WaterContent(context, s) }
+        }
     }
 }
 
@@ -93,9 +104,9 @@ private fun TodayContent(context: Context, s: WidgetSnapshot) {
             if (!s.hasProfile) {
                 context.getString(R.string.app_name)
             } else if (s.overKcal > 0) {
-                context.getString(R.string.widget_over, s.overKcal)
+                context.getString(R.string.widget_over, num(s.overKcal))
             } else {
-                context.getString(R.string.widget_left, s.kcalLeft)
+                context.getString(R.string.widget_left, num(s.kcalLeft))
             },
             style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface),
         )
@@ -104,7 +115,7 @@ private fun TodayContent(context: Context, s: WidgetSnapshot) {
         Spacer(GlanceModifier.padding(top = 8.dp))
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Button(
-                context.getString(R.string.widget_add_water, ReminderScheduler.SMALL_ML),
+                context.getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML)),
                 actionRunCallback<AddWaterAction>(actionParametersOf(AddWaterAction.ML to ReminderScheduler.SMALL_ML)),
             )
             Spacer(GlanceModifier.width(8.dp))
@@ -127,7 +138,7 @@ private fun WaterContent(context: Context, s: WidgetSnapshot) {
     ) {
         WaterLine(context, s)
         Button(
-            context.getString(R.string.widget_add_water, ReminderScheduler.SMALL_ML),
+            context.getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML)),
             actionRunCallback<AddWaterAction>(actionParametersOf(AddWaterAction.ML to ReminderScheduler.SMALL_ML)),
         )
     }
@@ -136,7 +147,7 @@ private fun WaterContent(context: Context, s: WidgetSnapshot) {
 @Composable
 private fun WaterLine(context: Context, s: WidgetSnapshot) {
     Text(
-        context.getString(R.string.widget_water, s.waterMl, s.waterGoalMl),
+        context.getString(R.string.widget_water, num(s.waterMl), num(s.waterGoalMl)),
         style = TextStyle(fontSize = 14.sp, color = GlanceTheme.colors.onSurfaceVariant),
     )
     LinearProgressIndicator(
@@ -146,3 +157,10 @@ private fun WaterLine(context: Context, s: WidgetSnapshot) {
         backgroundColor = GlanceTheme.colors.surfaceVariant,
     )
 }
+
+/** Locale-grouped number, isolated LTR so "+250" / "1,250" read right inside Hebrew (design-system §10–11). */
+fun num(value: Int): String = androidx.core.text.BidiFormatter.getInstance()
+    .unicodeWrap(
+        java.text.NumberFormat.getIntegerInstance().format(value),
+        androidx.core.text.TextDirectionHeuristicsCompat.LTR,
+    )

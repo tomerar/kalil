@@ -342,8 +342,8 @@
     <string name="channel_weigh">שקילה</string>
     <string name="reminder_later">אחר כך</string>
     <string name="reminder_water_title">💧 זמן לכוס מים</string>
-    <string name="reminder_water_text">%1$d / %2$d מ״ל עד עכשיו היום</string>
-    <string name="reminder_add_ml">+%1$d מ״ל</string>
+    <string name="reminder_water_text">%1$s / %2$s מ״ל עד עכשיו היום</string>
+    <string name="reminder_add_ml">+%1$s מ״ל</string>
     <string name="reminder_meal_title">%1$s — אכלת?</string>
     <string name="reminder_meal_text">צלם עכשיו כדי שהיום יישאר מלא</string>
     <string name="reminder_snap">📷 צלם</string>
@@ -362,8 +362,6 @@
     <string name="reminder_meal_rule">45 דק׳ אחרי כל חלון ארוחה, רק לארוחה שלא נרשמה.</string>
     <string name="reminder_quiet">שעות שקט</string>
     <string name="reminder_quiet_note">אין תזכורות ואין הודעות Claude בחלון הזה (חוץ מהסיכום של 23:00). "אחר כך" דוחה ב-30 דק׳.</string>
-    <string name="reminder_less_often">פחות תכוף</string>
-    <string name="reminder_more_often">יותר תכוף</string>
     <string name="onb_reminders_title">תזכורות שבאמת מגיעות</string>
     <string name="onb_reminders_body">מים, ארוחות והודעות של Claude עוזרים רק אם הם מגיעים בזמן. שני מתגים קצרים ידאגו לזה.</string>
     <string name="onb_reminders_later">לא עכשיו — אעשה את זה אחר כך בהגדרות</string>
@@ -381,10 +379,13 @@
     <string name="widget_water_name">כליל — מים</string>
     <string name="widget_today_description">קלוריות שנשארו, מים וצילום מהיר</string>
     <string name="widget_water_description">מים היום עם +250</string>
-    <string name="widget_left">נשארו %1$d קק״ל</string>
-    <string name="widget_over">+%1$d קק״ל היום</string>
-    <string name="widget_water">מים %1$d / %2$d מ״ל</string>
-    <string name="widget_add_water">+%1$d מ״ל</string>
+    <string name="widget_left">נשארו %1$s קק״ל</string>
+    <string name="widget_over">+%1$s קק״ל היום</string>
+    <string name="widget_water">מים %1$s / %2$s מ״ל</string>
+    <string name="widget_add_water">+%1$s מ״ל</string>
     <string name="widget_snap">📷 צלם</string>
     <string name="tile_water">+250 מ״ל מים</string>
+    <string name="reminder_shorter_interval">להזכיר יותר (מרווח קצר יותר)</string>
+    <string name="reminder_longer_interval">להזכיר פחות (מרווח ארוך יותר)</string>
+    <string name="reminder_in_quiet">השעה הזו בתוך שעות השקט ולכן לא תוצג — בחר שעה מחוץ להן.</string>
 </resources>

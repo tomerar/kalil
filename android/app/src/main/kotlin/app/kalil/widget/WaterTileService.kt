@@ -22,7 +22,10 @@ class WaterTileService : TileService() {
     override fun onClick() {
         super.onClick()
         scope.launch {
-            applicationContext.widgetEntryPoint().water().add(ReminderScheduler.SMALL_ML)
+            // The system may unbind the tile right after the tap: the write must still finish (review L8).
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                applicationContext.widgetEntryPoint().water().add(ReminderScheduler.SMALL_ML)
+            }
             refresh()
             runCatching { Widgets.updateAll(applicationContext) }
         }
@@ -31,8 +34,8 @@ class WaterTileService : TileService() {
     private fun refresh() = scope.launch {
         val s = applicationContext.widgetEntryPoint().widgetData().snapshot()
         qsTile?.apply {
-            label = getString(R.string.widget_add_water, ReminderScheduler.SMALL_ML)
-            subtitle = getString(R.string.widget_water, s.waterMl, s.waterGoalMl)
+            label = getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML))
+            subtitle = getString(R.string.widget_water, num(s.waterMl), num(s.waterGoalMl))
             state = Tile.STATE_INACTIVE
             updateTile()
         }

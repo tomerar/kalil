@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -67,6 +68,10 @@ class WidgetData
                 hasProfile = true,
             )
         }
+
+        /** Live snapshot for a running Glance session: re-read on every food/water/profile change. */
+        fun observe(): kotlinx.coroutines.flow.Flow<WidgetSnapshot> =
+            db.invalidationTracker.createFlow(*TABLES).map { snapshot() }
 
         /** Refresh widgets shortly after food/water/profile changes (no polling). */
         @OptIn(FlowPreview::class)

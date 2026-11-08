@@ -37,6 +37,7 @@ import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.core.model.ReminderType
 import app.kalil.core.reminders.QuietHours
+import app.kalil.core.reminders.ReminderRules
 import app.kalil.core.reminders.ReminderSchedule
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
@@ -58,6 +59,7 @@ class ReminderSettingsViewModel
     constructor(
         private val repo: ReminderRepository,
         private val scheduler: ReminderScheduler,
+        private val claude: app.kalil.notify.ClaudeNotifier,
     ) : ViewModel() {
         private val _state = MutableStateFlow<List<ReminderSetting>>(emptyList())
         val state: StateFlow<List<ReminderSetting>> = _state.asStateFlow()
@@ -74,6 +76,7 @@ class ReminderSettingsViewModel
         fun setQuiet(quiet: QuietHours) = viewModelScope.launch {
             repo.saveQuietHours(quiet)
             reload()
+            claude.deliver() // Claude's next alarm follows the new quiet hours at once
         }
 
         private suspend fun reload() {
@@ -140,6 +143,14 @@ fun ReminderSettingsContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // Never cancel silently (review M6): say why this reminder can't show.
+            if (s.schedule != null && ReminderRules.inQuiet(s.schedule, s.quiet)) {
+                Text(
+                    stringResource(R.string.reminder_in_quiet),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
         val quiet = settings.firstOrNull()?.quiet ?: ReminderRepository.DEFAULT_QUIET
         Text(
@@ -186,10 +197,10 @@ private fun Stepper(text: String, canDown: Boolean, canUp: Boolean, onDown: () -
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         IconButton(onClick = onDown, enabled = canDown) {
-            Icon(Icons.Rounded.Remove, stringResource(R.string.reminder_less_often))
+            Icon(Icons.Rounded.Remove, stringResource(R.string.reminder_shorter_interval))
         }
         IconButton(onClick = onUp, enabled = canUp) {
-            Icon(Icons.Rounded.Add, stringResource(R.string.reminder_more_often))
+            Icon(Icons.Rounded.Add, stringResource(R.string.reminder_longer_interval))
         }
     }
 }

@@ -69,6 +69,17 @@ class ReminderRulesTest {
     }
 
     @Test
+    fun `an interval that crosses midnight keeps working`() {
+        val late = ReminderSchedule.Interval(everyMin = 60, startMin = at(20), endMin = at(0, 30))
+        val noQuiet = QuietHours(at(3), at(3))
+        assertThat(ReminderRules.next(late, at(22, 30), noQuiet)).isEqualTo(Fire(at(23)))
+        assertThat(ReminderRules.next(late, at(23, 30), noQuiet)).isEqualTo(Fire(at(0) + DAY))
+        assertThat(ReminderRules.next(late, at(0, 10), noQuiet)).isEqualTo(Fire(at(20)))
+        assertThat(ReminderRules.inQuiet(ReminderSchedule.Daily(at(6, 30)), quiet)).isTrue()
+        assertThat(ReminderRules.inQuiet(ReminderSchedule.Daily(at(7, 30)), quiet)).isFalse()
+    }
+
+    @Test
     fun `reliability - a reminder due over 15 min ago that never fired was killed by the OS`() {
         val due = 1_000_000L
         val min = 60_000L

@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
-import java.time.ZonedDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -80,11 +79,38 @@ class ReminderScheduler
         )
 
         /** Re-arms every reminder from now. Disabled ones are cancelled. */
-        suspend fun rescheduleAll() = lock.withLock {
-            val minute = minuteNow()
+        suspend fun rescheduleAll() = lock.withLock { rescheduleLocked() }
+
+        /**
+         * One clock reading for the whole pass (no day skipped at 23:59:59). A pending snooze wins if it
+         * comes first (review M1); a schedule that passed without firing is recorded as missed before it
+         * is overwritten (review M3).
+         */
+        private suspend fun rescheduleLocked() {
+            val stamp = clock.stamp()
+            val now = stamp.epochMillis
+            val minute = LogicalDay.minuteOfDay(now, stamp.tzOffsetMin)
+            val today = Instant.ofEpochMilli(now).atZone(clock.zone()).toLocalDate()
             for (setting in reminders.all()) {
-                val fire = if (setting.enabled) next(setting, minute) else null
-                if (fire == null) cancel(setting.type) else set(setting.type, fire, at(fire.minute))
+                val type = setting.type
+                val log = ReminderLog.read(context, type)
+                if (ReminderRules.missed(
+                        log.scheduledAt,
+                        log.firedAt,
+                        now,
+                    )
+                ) {
+                    ReminderLog.missed(context, type, log.scheduledAt!!)
+                }
+                val regular = if (setting.enabled) next(setting, minute) else null
+                val regularAt = regular?.let { at(today, it.minute) }
+                val snoozeAt = log.snoozedUntil?.takeIf { it > now && setting.enabled }
+                when {
+                    snoozeAt != null && (regularAt == null || snoozeAt <= regularAt) ->
+                        set(type, Fire(0, log.snoozedSlot), snoozeAt, snoozed = true)
+                    regular != null && regularAt != null -> set(type, regular, regularAt)
+                    else -> cancel(type)
+                }
             }
         }
 
@@ -105,12 +131,18 @@ class ReminderScheduler
             rescheduleAll()
         }
 
-        /** "Later": once more after [ReminderRepository.SNOOZE_MIN], respecting quiet hours. */
-        suspend fun snooze(type: ReminderType, slot: MealSlot?) {
+        /** "Later": once more after [ReminderRepository.SNOOZE_MIN], respecting quiet hours; survives re-arms. */
+        suspend fun snooze(type: ReminderType, slot: MealSlot?) = lock.withLock {
             NotificationManagerCompat.from(context).cancel(notificationId(type))
-            val quiet = reminders.quietHours()
-            val until = ReminderRules.snoozeUntil(minuteNow(), ReminderRepository.SNOOZE_MIN, quiet)
-            set(type, Fire(until, slot), at(until), snoozed = true)
+            val stamp = clock.stamp()
+            val today = Instant.ofEpochMilli(stamp.epochMillis).atZone(clock.zone()).toLocalDate()
+            val until = ReminderRules.snoozeUntil(
+                LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin),
+                ReminderRepository.SNOOZE_MIN,
+                reminders.quietHours(),
+            )
+            ReminderLog.snooze(context, type, at(today, until), slot)
+            rescheduleLocked()
         }
 
         suspend fun facts(): DayFacts {
@@ -134,14 +166,15 @@ class ReminderScheduler
             LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin)
         }
 
-        /** Minute of the calendar day (≥ 1440 = tomorrow) → epoch millis in the owner's zone. */
-        private fun at(minute: Int): Long {
-            val zone = clock.zone()
-            val midnight = ZonedDateTime.ofInstant(
-                Instant.ofEpochMilli(clock.nowMillis()),
-                zone,
-            ).toLocalDate().atStartOfDay(zone)
-            return midnight.plusMinutes(minute.toLong()).toInstant().toEpochMilli()
+        /**
+         * Minute of the calendar day (≥ 1440 = tomorrow) → epoch millis, on the wall clock: 07:30 stays
+         * 07:30 across a daylight-saving change (review M2).
+         */
+        private fun at(today: java.time.LocalDate, minute: Int): Long {
+            val time = java.time.LocalTime.of(Math.floorMod(minute, DAY) / HOUR, Math.floorMod(minute, HOUR))
+            return today.plusDays(
+                Math.floorDiv(minute, DAY).toLong(),
+            ).atTime(time).atZone(clock.zone()).toInstant().toEpochMilli()
         }
 
         private fun set(type: ReminderType, fire: Fire, at: Long, snoozed: Boolean = false) {
@@ -155,7 +188,10 @@ class ReminderScheduler
             ReminderLog.scheduled(context, type, at, snoozed)
         }
 
-        private fun cancel(type: ReminderType) = alarms.cancel(alarmIntent(type, null))
+        private fun cancel(type: ReminderType) {
+            alarms.cancel(alarmIntent(type, null))
+            ReminderLog.cancelled(context, type) // off → never reported as "didn't arrive"
+        }
 
         private fun alarmIntent(type: ReminderType, slot: MealSlot?): PendingIntent = PendingIntent.getBroadcast(
             context,
@@ -183,10 +219,24 @@ class ReminderScheduler
             val f = facts()
             return NotificationCompat.Builder(context, CHANNEL_WATER)
                 .setContentTitle(context.getString(R.string.reminder_water_title))
-                .setContentText(context.getString(R.string.reminder_water_text, f.waterMl, f.waterGoalMl))
+                .setContentText(
+                    context.getString(
+                        R.string.reminder_water_text,
+                        app.kalil.widget.num(f.waterMl),
+                        app.kalil.widget.num(f.waterGoalMl),
+                    ),
+                )
                 .setContentIntent(open())
-                .addAction(0, context.getString(R.string.reminder_add_ml, SMALL_ML), water(SMALL_ML))
-                .addAction(0, context.getString(R.string.reminder_add_ml, LARGE_ML), water(LARGE_ML))
+                .addAction(
+                    0,
+                    context.getString(R.string.reminder_add_ml, app.kalil.widget.num(SMALL_ML)),
+                    water(SMALL_ML),
+                )
+                .addAction(
+                    0,
+                    context.getString(R.string.reminder_add_ml, app.kalil.widget.num(LARGE_ML)),
+                    water(LARGE_ML),
+                )
         }
 
         private fun meal(slot: MealSlot): NotificationCompat.Builder = NotificationCompat.Builder(
@@ -271,6 +321,8 @@ class ReminderScheduler
             const val SMALL_ML = 250
             const val LARGE_ML = 500
             private const val REQUEST_BASE = 5100
+            private const val DAY = 24 * 60
+            private const val HOUR = 60
             private const val REQUEST_OPEN = 5200
             private const val REQUEST_SNAP = 5300
             private const val REQUEST_WATER = 6000

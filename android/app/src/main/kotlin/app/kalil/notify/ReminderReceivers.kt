@@ -55,7 +55,9 @@ class ReminderReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_FIRE -> intent.type()?.let { type ->
                 async { scheduler.fire(type, intent.slot()) }
             }
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> async { scheduler.rescheduleAll() }
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            -> async { scheduler.rescheduleAll() }
         }
     }
 }

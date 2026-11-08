@@ -87,4 +87,28 @@ class ReminderSchedulerTest {
         assertThat(ReminderRepository.decode(ReminderType.WATER, "not json"))
             .isEqualTo(ReminderRepository.default(ReminderType.WATER).schedule)
     }
+
+    @Test
+    fun `a snooze survives a later re-arm, then the regular schedule continues`() = runTest {
+        BackupSeed.seed(t.db)
+        scheduler.rescheduleAll()
+        scheduler.snooze(ReminderType.WATER, null) // 13:00 → 13:30 (before the regular 14:00)
+        scheduler.rescheduleAll() // e.g. another reminder fired, settings changed, app restarted
+        assertThat(ReminderLog.read(app, ReminderType.WATER).scheduledAt).isEqualTo(bangkok(13, 30))
+        scheduler.fire(ReminderType.WATER, null) // snooze consumed → back to the regular 14:00
+        assertThat(ReminderLog.read(app, ReminderType.WATER).scheduledAt).isEqualTo(bangkok(14, 0))
+    }
+
+    @Test
+    fun `a reminder the OS killed is reported, turning a type off clears it`() = runTest {
+        BackupSeed.seed(t.db)
+        ReminderLog.scheduled(app, ReminderType.WATER, bangkok(12, 30), snoozed = false) // never fired
+        scheduler.rescheduleAll() // 13:00: 30 min overdue → recorded before being overwritten
+        assertThat(ReminderLog.read(app, ReminderType.WATER).missedRecently).isTrue()
+        repo.save(repo.all().first { it.type == ReminderType.WATER }.copy(enabled = false))
+        scheduler.rescheduleAll()
+        val log = ReminderLog.read(app, ReminderType.WATER)
+        assertThat(log.missedRecently).isFalse()
+        assertThat(log.scheduledAt).isNull()
+    }
 }

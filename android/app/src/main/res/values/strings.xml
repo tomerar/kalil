@@ -350,8 +350,8 @@
     <string name="channel_weigh">Weigh-in</string>
     <string name="reminder_later">Later</string>
     <string name="reminder_water_title">💧 Time for a glass of water</string>
-    <string name="reminder_water_text">%1$d / %2$d ml so far today</string>
-    <string name="reminder_add_ml">+%1$d ml</string>
+    <string name="reminder_water_text">%1$s / %2$s ml so far today</string>
+    <string name="reminder_add_ml">+%1$s ml</string>
     <string name="reminder_meal_title">%1$s — did you eat?</string>
     <string name="reminder_meal_text">Snap it now so the day stays complete</string>
     <string name="reminder_snap">📷 Snap</string>
@@ -370,8 +370,6 @@
     <string name="reminder_meal_rule">45 min after each meal window, only for a meal with nothing logged.</string>
     <string name="reminder_quiet">Quiet hours</string>
     <string name="reminder_quiet_note">No reminders and no Claude notifications in this window (except the 23:00 summary). "Later" snoozes 30 min.</string>
-    <string name="reminder_less_often">Less often</string>
-    <string name="reminder_more_often">More often</string>
     <string name="onb_reminders_title">Reminders that actually arrive</string>
     <string name="onb_reminders_body">Water, meals and Claude\'s messages only help if they show up on time. Two quick switches make sure they do.</string>
     <string name="onb_reminders_later">Not now — I\'ll do it later in Settings</string>
@@ -389,10 +387,13 @@
     <string name="widget_water_name">Kalil — water</string>
     <string name="widget_today_description">Calories left, water and a quick photo</string>
     <string name="widget_water_description">Water today with +250</string>
-    <string name="widget_left">%1$d kcal left</string>
-    <string name="widget_over">+%1$d kcal today</string>
-    <string name="widget_water">Water %1$d / %2$d ml</string>
-    <string name="widget_add_water">+%1$d ml</string>
+    <string name="widget_left">%1$s kcal left</string>
+    <string name="widget_over">+%1$s kcal today</string>
+    <string name="widget_water">Water %1$s / %2$s ml</string>
+    <string name="widget_add_water">+%1$s ml</string>
     <string name="widget_snap">📷 Snap</string>
     <string name="tile_water">+250 ml water</string>
+    <string name="reminder_shorter_interval">Remind more often (shorter interval)</string>
+    <string name="reminder_longer_interval">Remind less often (longer interval)</string>
+    <string name="reminder_in_quiet">This time is inside quiet hours, so it won\'t show — pick a time outside them.</string>
 </resources>

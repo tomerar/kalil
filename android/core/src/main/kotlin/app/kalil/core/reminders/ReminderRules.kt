@@ -72,6 +72,10 @@ object ReminderRules {
         return at - Math.floorMod(at, DAY) + end
     }
 
+    /** Every firing time falls in quiet hours → this reminder can never show (the settings explain it). */
+    fun inQuiet(schedule: ReminderSchedule, quiet: QuietHours): Boolean =
+        candidates(schedule).let { c -> c.isNotEmpty() && c.all { quiet.contains(it.minute) } }
+
     /** T065: the alarm was due more than [MISSED_GRACE_MIN] ago and never fired → battery optimisation. */
     fun missed(scheduledAt: Long?, firedAt: Long?, now: Long): Boolean =
         scheduledAt != null &&
@@ -79,8 +83,12 @@ object ReminderRules {
             (firedAt == null || firedAt < scheduledAt)
 
     private fun candidates(s: ReminderSchedule): List<Fire> = when (s) {
-        is ReminderSchedule.Interval ->
-            if (s.everyMin <= 0) emptyList() else (s.startMin..s.endMin step s.everyMin).map { Fire(it) }
+        is ReminderSchedule.Interval -> {
+            // An end before the start means the window runs past midnight (20:00–00:30).
+            val end = if (s.endMin < s.startMin) s.endMin + DAY else s.endMin
+            if (s.everyMin <= 0) emptyList() else (s.startMin..end step s.everyMin).map { Fire(Math.floorMod(it, DAY)) }
+        }
+
         is ReminderSchedule.Daily -> listOf(Fire(s.atMin))
         is ReminderSchedule.Meals -> s.windows.map { Fire(it.endMin + MEAL_GRACE_MIN, it.slot) }
     }

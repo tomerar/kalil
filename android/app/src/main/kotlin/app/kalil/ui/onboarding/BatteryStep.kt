@@ -52,7 +52,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.kalil.R
 import app.kalil.core.model.ReminderType
-import app.kalil.core.reminders.ReminderRules
 import app.kalil.data.settings.SettingsStore
 import app.kalil.notify.ReminderLog
 import app.kalil.notify.ReminderRepository
@@ -71,14 +70,12 @@ data class ReminderAccess(
     val missed: List<ReminderType> = emptyList(),
 )
 
-fun reminderAccess(context: Context, now: Long = System.currentTimeMillis()): ReminderAccess {
+fun reminderAccess(context: Context): ReminderAccess {
     val notifications = app.kalil.notify.canNotify(context)
     val power = context.getSystemService(PowerManager::class.java)
     val battery = power?.isIgnoringBatteryOptimizations(context.packageName) ?: true
-    val missed = ReminderRepository.TYPES.filter { type ->
-        val log = ReminderLog.read(context, type)
-        ReminderRules.missed(log.scheduledAt, log.firedAt, now)
-    }
+    // Recorded by the scheduler before a stale schedule is overwritten; cleared when a type is off.
+    val missed = ReminderRepository.TYPES.filter { ReminderLog.read(context, it).missedRecently }
     return ReminderAccess(notifications, battery, missed)
 }
 
