@@ -53,9 +53,10 @@ sealed interface ProposedChange {
     }
 }
 
-/** CLOSED = already accepted/dismissed, expired or superseded — nothing changes. */
-
-/** STALE: the meal changed after Claude looked — never applied silently (QA F07 M1). */
+/**
+ * CLOSED = already accepted/dismissed, expired or superseded — nothing changes.
+ * STALE: the meal changed after Claude looked — never applied silently (QA F07 M1).
+ */
 enum class AcceptResult { APPLIED, INVALID, ENTRY_GONE, NO_PROPOSAL, CLOSED, STALE }
 
 /** A message the owner can still act on (not handled, not expired/superseded). */
@@ -120,9 +121,17 @@ class ClaudeActions
             }
         }
 
-        private suspend fun changedSince(entryId: String, since: Long): Boolean {
-            val e = food.get(entryId) ?: return false
-            return (listOf(e.entry.updatedAt) + e.items.map { it.updatedAt }).max() > since
+        /**
+         * The message's createdAt is the import time, not when Claude read the data: Claude reviews an export
+         * up to one review cycle older. So an edit made after the meal was first logged and within
+         * [REVIEW_LAG] before the import counts as "changed" — at worst the owner reviews it in the feed once.
+         * Changes in the first [SETTLE] after logging (AI analysis, the review screen) are the meal Claude saw.
+         * A deleted meal is not "changed": applyChange reports ENTRY_GONE.
+         */
+        private suspend fun changedSince(entryId: String, importedAt: Long): Boolean {
+            val e = food.get(entryId)?.takeIf { it.entry.deletedAt == null } ?: return false
+            val lastChange = (listOf(e.entry.updatedAt) + e.items.map { it.updatedAt }).max()
+            return lastChange > e.entry.createdAt + SETTLE && lastChange > importedAt - REVIEW_LAG
         }
 
         private suspend fun applyChange(proposal: ProposedChange, newItem: NewItem): AcceptResult {
@@ -209,6 +218,8 @@ class ClaudeActions
 
         companion object {
             private const val MAX_REPLY = 500
+            private const val REVIEW_LAG = 90 * 60_000L // hourly review + export/import delays
+            private const val SETTLE = 10 * 60_000L
             private val json = Json { ignoreUnknownKeys = true }
 
             fun parseProposal(text: String?): ProposedChange? = try {

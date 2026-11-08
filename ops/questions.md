@@ -310,3 +310,10 @@ schedulers also catches cancellation (pre-existing, harmless there).
   Connect steps switch; ENTRY_GONE messages stay open in the feed; dismissing one notification of a
   bundle leaves the summary; outcome may be overwritten when the notifier and an owner tap race (guarded
   by ClaudeMessageLock — no repro).
+- **Phase 12 review (independent reviewer) — fixed:** stale window now covers Claude's review lag
+  (90 min, ignoring the first 10 min after logging = AI analysis); deleted meal → ENTRY_GONE, not STALE;
+  conflict banner announced (live region) and scrolled into view; quiet hours only hold notifications
+  (weekly bookkeeping still runs); restore re-arms alarms even if a later step fails; each re-arm runs
+  on its own. **Logged (S4):** on a conflict the owner's typed changes are replaced by the latest meal
+  (he re-types; nothing saved is lost); the form's version check is not in the same transaction as the
+  save (a sub-second window).

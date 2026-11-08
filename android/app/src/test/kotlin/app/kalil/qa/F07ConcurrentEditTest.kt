@@ -88,6 +88,7 @@ class F07ConcurrentEditTest : FlowTest() {
     fun `F07_M4 a stale UPDATE_ITEM never overwrites the owner's newer edit (QA C3-2)`() = runTest {
         val id = lunch()
         val riceId = food.get(id)!!.items.single().id
+        hours(0.5)
         // Claude reviewed at :00 and proposes 180 g / 234 kcal for the rice it saw (200 g).
         val msg = claudeProposes(
             """{"op":"UPDATE_ITEM","entryId":"$id","itemId":"$riceId",
@@ -107,5 +108,17 @@ class F07ConcurrentEditTest : FlowTest() {
         // Expected: recognised as stale (the item changed after Claude saw it) → review in the feed.
         assertThat(r).isNotEqualTo(AcceptResult.APPLIED)
         assertThat(food.get(id)!!.items.single().kcal).isEqualTo(156.0)
+    }
+
+    @Test
+    fun `F07_M4 a correction for a meal deleted meanwhile says the meal is gone, not changed`() = runTest {
+        val id = lunch()
+        hours(0.5)
+        val msg =
+            claudeProposes(
+                """{"op":"ADD_ITEM","entryId":"$id","item":{"name":"Oil","grams":14,"kcal":120,"fatG":14}}""",
+            )
+        food.softDelete(id)
+        assertThat(actions().accept(msg)).isEqualTo(AcceptResult.ENTRY_GONE)
     }
 }

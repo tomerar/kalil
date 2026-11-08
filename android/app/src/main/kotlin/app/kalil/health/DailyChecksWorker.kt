@@ -36,24 +36,27 @@ class SelfChecks
         private val clock: DayClock,
         private val reminders: app.kalil.notify.ReminderRepository,
     ) {
+        private var quiet = false
+
         suspend fun run() {
-            // Quiet hours: nothing now and nothing marked sent; the next daily run (≈ 10:00) delivers (QA C4-1).
+            // Quiet hours: no notification and the token reminder isn't marked sent (next run delivers it);
+            // the weekly bookkeeping still runs (QA C4-1, review).
             val minute = clock.stamp().let {
                 app.kalil.core.logicalday.LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin)
             }
-            if (reminders.quietHours().contains(minute)) return
+            quiet = reminders.quietHours().contains(minute)
             val today = LocalDate.parse(clock.stamp().logicalDay)
             val s = settings.current()
             val expiry = s.tokenExpiresOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             if (s.dataRepo != null && expiry != null) {
                 DailyChecks.tokenReminder(expiry, today, s.tokenReminderSent)?.let { threshold ->
                     // The real days left in the text, not the threshold (QA C4-2).
-                    post(
+                    val posted = post(
                         TOKEN_ID,
                         R.string.check_token_title,
                         tokenText(java.time.temporal.ChronoUnit.DAYS.between(today, expiry).toInt()),
                     )
-                    settings.setTokenReminderSent(threshold)
+                    if (posted) settings.setTokenReminderSent(threshold)
                 }
             }
             // R19: a monthly restore drill keeps the backups honest (a backup you never restored is a hope).
@@ -80,8 +83,8 @@ class SelfChecks
         }
 
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
-        private fun post(id: Int, title: Int, text: String) {
-            if (!canNotify(context)) return
+        private fun post(id: Int, title: Int, text: String): Boolean {
+            if (quiet || !canNotify(context)) return false
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(
                     CHANNEL,
@@ -103,6 +106,7 @@ class SelfChecks
                     NotificationCompat.BigTextStyle().bigText(text),
                 ).setContentIntent(open).setAutoCancel(true).build()
             NotificationManagerCompat.from(context).notify(id, n)
+            return true
         }
 
         companion object {

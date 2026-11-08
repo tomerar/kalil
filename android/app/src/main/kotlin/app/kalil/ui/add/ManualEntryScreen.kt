@@ -31,6 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -101,12 +103,22 @@ fun ManualEntryScreen(
             }
         },
     ) { padding ->
+        val scroll = rememberScrollState()
+        // The meal changed while editing: bring the notice into view (review).
+        androidx.compose.runtime.LaunchedEffect(state.conflict) { if (state.conflict) scroll.animateScrollTo(0) }
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.conflict) {
-                app.kalil.ui.components.NoticeBanner(stringResource(R.string.manual_conflict), "", onAction = {})
+                // Announced: the owner may have tapped Save scrolled far below the banner (review).
+                androidx.compose.foundation.layout.Box(
+                    Modifier.semantics {
+                        liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                    },
+                ) {
+                    app.kalil.ui.components.NoticeBanner(stringResource(R.string.manual_conflict), "", onAction = {})
+                }
             }
             SlotChips(state.slot, onSlot, allowAuto = !state.editing)
             state.items.forEachIndexed { index, item ->

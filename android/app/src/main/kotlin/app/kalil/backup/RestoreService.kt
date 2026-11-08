@@ -87,26 +87,30 @@ class RestoreService
         suspend fun restore(parsed: ParsedBackup, mode: RestoreMode, fromFolderUri: String? = null): RestoreReport {
             if (mode == RestoreMode.REPLACE && hasLocalData()) keepSafetySnapshot()
             val report = backup.serializer().restore(parsed, mode)
-            parsed.data.settings?.let { settings.applyPortable(it) }
-            if (fromFolderUri != null) {
-                settings.setBackupFolder(fromFolderUri)
-                settings.setAdoptedFolder(fromFolderUri)
-                restorePhotos(fromFolderUri)
-            }
-            val profile = db.profileDao().get()
-            if (profile != null) {
-                settings.setOnboardingDone(true)
-                // F02 R1: the restored language applies at once.
-                val lang = if (profile.language == app.kalil.core.model.Language.HE) {
-                    app.kalil.i18n.AppLanguage.HEBREW
-                } else {
-                    app.kalil.i18n.AppLanguage.ENGLISH
+            try {
+                parsed.data.settings?.let { settings.applyPortable(it) }
+                if (fromFolderUri != null) {
+                    settings.setBackupFolder(fromFolderUri)
+                    settings.setAdoptedFolder(fromFolderUri)
+                    restorePhotos(fromFolderUri)
                 }
-                withContext(Dispatchers.Main.immediate) { app.kalil.i18n.AppLanguage.apply(lang) }
+                val profile = db.profileDao().get()
+                if (profile != null) {
+                    settings.setOnboardingDone(true)
+                    // F02 R1: the restored language applies at once.
+                    val lang = if (profile.language == app.kalil.core.model.Language.HE) {
+                        app.kalil.i18n.AppLanguage.HEBREW
+                    } else {
+                        app.kalil.i18n.AppLanguage.ENGLISH
+                    }
+                    withContext(Dispatchers.Main.immediate) { app.kalil.i18n.AppLanguage.apply(lang) }
+                }
+                // Secrets are never in backups (research D8): Today asks the owner to add the keys again.
+                settings.setKeysPrompt(true)
+            } finally {
+                // The data is restored: the app re-arms every alarm from it, even if a later step failed (QA C2-1).
+                restoredEvents.tryEmit(Unit)
             }
-            // Secrets are never in backups (research D8): Today asks the owner to add the keys again.
-            settings.setKeysPrompt(true)
-            restoredEvents.tryEmit(Unit) // the app re-arms every alarm from the restored settings (QA C2-1)
             return report
         }
 

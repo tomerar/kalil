@@ -73,14 +73,15 @@ class KalilApplication :
         // After a restore, every alarm follows the restored settings at once (QA C2-1).
         appScope.launch {
             app.kalil.backup.RestoreService.restoredEvents.collect {
+                // Each on its own: one failure never leaves the others unarmed.
+                runCatching { reminderScheduler.rescheduleAll() }
                 runCatching {
-                    reminderScheduler.rescheduleAll()
                     habits.syncFastLog()
                     fastingAlarms.rescheduleAll()
-                    movementAlarms.rescheduleAll()
-                    claudeNotifier.deliver()
                 }
+                runCatching { movementAlarms.rescheduleAll() }
+                runCatching { claudeNotifier.deliver() }
             }
-        } // re-arm the alarm after process start
+        }
     }
 }
