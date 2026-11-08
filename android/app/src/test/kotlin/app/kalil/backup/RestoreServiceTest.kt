@@ -26,7 +26,7 @@ class RestoreServiceTest {
     }
 
     @Test
-    fun `fresh install restores everything from the folder and completes onboarding`() = runTest {
+    fun `F02_G1 fresh install restores everything from the folder and completes onboarding`() = runTest {
         val folder = tmp.newFolder("Kalil")
 
         fun settings(name: String) = SettingsStore(

@@ -1,0 +1,267 @@
+package app.kalil.qa
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.MainActivity
+import app.kalil.core.target.ActivityLevel
+import app.kalil.core.target.Sex
+import app.kalil.core.target.TargetCalculator
+import app.kalil.core.target.TargetInput
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.util.Locale
+
+/**
+ * F01 First launch & onboarding (qa-flows.md), end to end on the real app: fresh install →
+ * Welcome/Restore → Start fresh → folder → profile → goal → reminders → Today. The system folder
+ * picker is answered through Robolectric (OK with a tree URI, or cancelled).
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(application = app.kalil.KalilApplication::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class F01OnboardingFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    private val treeUri = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FKalil")
+
+    private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = WAIT_MS)
+
+    private fun tap(text: String) = compose.onNodeWithText(text).scrolled().performClick()
+
+    /** Scrolls the node into view when it sits in a scrolling column (not every step scrolls). */
+    private fun SemanticsNodeInteraction.scrolled() = apply { runCatching { performScrollTo() } }
+
+    private fun field(label: String): SemanticsNodeInteraction =
+        compose.onNode(hasSetTextAction() and hasText(label, substring = true))
+
+    private fun type(label: String, value: String) = field(label).scrolled().performTextReplacement(value)
+
+    /** Answers the pending system folder picker (OpenDocumentTree). */
+    private fun answerFolderPicker(uri: Uri?) {
+        compose.runOnUiThread {
+            val shadow = shadowOf(compose.activity)
+            val request = shadow.peekNextStartedActivityForResult()
+            assertThat(request.intent.action).isEqualTo(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            if (uri == null) {
+                shadow.receiveResult(request.intent, Activity.RESULT_CANCELED, null)
+            } else {
+                shadow.receiveResult(request.intent, Activity.RESULT_OK, Intent().setData(uri))
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun startFreshAndPickFolder() {
+        waitFor("Start fresh")
+        tap("Start fresh")
+        waitFor("Choose a backup folder")
+        tap("Choose folder")
+        answerFolderPicker(treeUri)
+        waitFor("Backup folder set")
+        tap("Continue")
+        waitFor("About you")
+    }
+
+    private fun fillProfile(year: String = "1988", height: String = "178", weight: String = "92") {
+        type("Birth year", year)
+        type("Height", height)
+        type("Weight today", weight)
+    }
+
+    private fun fmt(n: Int) = NumberFormat.getNumberInstance(Locale.ENGLISH).format(n)
+
+    private fun expectedTarget(goal: Double = 80.0, pace: Double = 0.5) = TargetCalculator.compute(
+        TargetInput(
+            Sex.MALE,
+            TargetCalculator.ageFrom(1988, LocalDate.now().year),
+            178.0,
+            92.0,
+            ActivityLevel.LIGHT,
+            goal,
+            pace,
+        ),
+    ).targetKcal
+
+    @Test
+    fun `F01_G1 fresh install - start fresh, folder, profile, goal, reminders - Today shows the computed target`() {
+        // Welcome first: language picker + restore choices, no bottom bar.
+        waitFor("Welcome to Kalil")
+        compose.onNodeWithText("English").assertIsDisplayed()
+        compose.onNodeWithText("עברית").assertIsDisplayed()
+        startFreshAndPickFolder()
+        fillProfile()
+        tap("Continue")
+        waitFor("Your goal")
+        type("Goal weight", "80")
+        val target = fmt(expectedTarget())
+        compose.onNodeWithText(target).performScrollTo().assertIsDisplayed() // live preview
+        tap("Start using Kalil")
+        waitFor("Reminders that actually arrive")
+        tap("Not now — I'll do it later in Settings")
+        compose.waitUntilAtLeastOneExists(
+            hasContentDescription("$target kilocalories left of $target"),
+            timeoutMillis = WAIT_MS,
+        )
+        compose.onNodeWithContentDescription("Open settings").assertIsDisplayed()
+    }
+
+    @Test
+    fun `F01_G2 choosing Hebrew on Welcome - onboarding is Hebrew and RTL, numbers stay LTR`() {
+        waitFor("Welcome to Kalil")
+        tap("עברית")
+        // The choice is stored app-wide; the system then recreates the activity in that locale.
+        assertThat(AppCompatDelegate.getApplicationLocales().toLanguageTags()).isAnyOf("iw", "he")
+        RuntimeEnvironment.setQualifiers("+iw")
+        compose.activityRule.scenario.recreate()
+        waitFor("ברוך הבא לקליל")
+        var direction = -1
+        compose.runOnUiThread { direction = compose.activity.resources.configuration.layoutDirection }
+        assertThat(direction).isEqualTo(View.LAYOUT_DIRECTION_RTL)
+        tap("התחל מחדש")
+        waitFor("בחר תיקיית גיבוי")
+        tap("בחר תיקייה")
+        answerFolderPicker(treeUri)
+        waitFor("תיקיית הגיבוי נבחרה")
+        tap("המשך")
+        waitFor("קצת עליך")
+        type("שנת לידה", "1988")
+        type("גובה", "178")
+        type("המשקל היום", "92")
+        tap("המשך")
+        waitFor("היעד שלך")
+        // Numbers inside Hebrew sentences are wrapped LTR (U+202A … U+202C, BidiFormatter).
+        val pace = compose.onNode(hasText("קצב:", substring = true)).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.Text)!!.joinToString { it.text }
+        assertThat(pace).contains("\u202A0.5\u202C")
+    }
+
+    @Test
+    fun `F01_B1 folder picker cancelled - cannot continue, explanation shown, retry works`() {
+        waitFor("Start fresh")
+        tap("Start fresh")
+        waitFor("Choose a backup folder")
+        tap("Choose folder")
+        answerFolderPicker(null)
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+        compose.onNodeWithText("Kalil saves a copy of everything here", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Backup folder set").assertDoesNotExist()
+        tap("Choose folder") // retry
+        answerFolderPicker(treeUri)
+        waitFor("Backup folder set")
+        compose.onNodeWithText("Continue").assertIsEnabled().performClick()
+        waitFor("About you")
+    }
+
+    @Test
+    fun `impossible height and weight - inline validation, stays on the profile step (F01-B2, part)`() {
+        startFreshAndPickFolder()
+        fillProfile(height = "50", weight = "600")
+        tap("Continue")
+        compose.onNodeWithText("About you").assertIsDisplayed()
+        field("Height").assertTextContains("Please check this number")
+        field("Weight today").assertTextContains("Please check this number")
+        compose.onNodeWithText("Your goal").assertDoesNotExist()
+        // Fixing the typos lets the owner continue.
+        type("Height", "178")
+        type("Weight today", "92")
+        tap("Continue")
+        waitFor("Your goal")
+    }
+
+    @Test
+    fun `F01_E1 pace slider pushed past max - capped at 1 percent per week, target never below 1,500`() {
+        startFreshAndPickFolder()
+        // A small, older, sedentary owner: even the max pace must not undercut the floor.
+        type("Birth year", "1960")
+        type("Height", "160")
+        type("Weight today", "60")
+        compose.onNodeWithText("Mostly sitting").performScrollTo().performClick()
+        tap("Continue")
+        waitFor("Your goal")
+        type("Goal weight", "50")
+        compose.onNode(hasSetProgressAction()).performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
+        compose.onNodeWithText("Pace: 0.6 kg per week", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Up to 0.6 kg/week (1% of your weight)").assertIsDisplayed()
+        compose.onNodeWithText("1,500").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `F01_E2 manual target 1,200 - floored to 1,500 with an explanation, Today uses 1,500`() {
+        startFreshAndPickFolder()
+        fillProfile()
+        tap("Continue")
+        waitFor("Your goal")
+        type("Goal weight", "80")
+        tap("Use my own target (e.g. from a dietitian)")
+        type("Daily target", "1200")
+        compose.onNodeWithText("1,500").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
+        tap("Start using Kalil")
+        waitFor("Reminders that actually arrive")
+        tap("Not now — I'll do it later in Settings")
+        compose.waitUntilAtLeastOneExists(
+            hasContentDescription("1,500 kilocalories left of 1,500"),
+            timeoutMillis = WAIT_MS,
+        )
+    }
+
+    @Test
+    fun `F01_B3 notifications denied - onboarding continues, Settings shows reminders off with a fix`() {
+        startFreshAndPickFolder()
+        fillProfile()
+        tap("Continue")
+        waitFor("Your goal")
+        type("Goal weight", "80")
+        tap("Start using Kalil")
+        waitFor("Reminders that actually arrive")
+        // Robolectric: POST_NOTIFICATIONS is not granted (= the owner denied it).
+        compose.onNodeWithText("Notifications are off").assertIsDisplayed()
+        compose.onNodeWithText("Allow notifications").assertIsDisplayed()
+        tap("Not now — I'll do it later in Settings")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open settings"), timeoutMillis = WAIT_MS)
+        compose.onNodeWithContentDescription("Open settings").performClick()
+        waitFor("Settings")
+        compose.onNodeWithText("Notifications are off").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed().assertIsEnabled()
+    }
+
+    private fun hasSetProgressAction() = androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+        SemanticsActions.SetProgress,
+    )
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+    }
+}

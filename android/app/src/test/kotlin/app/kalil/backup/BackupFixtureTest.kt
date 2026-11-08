@@ -30,7 +30,7 @@ class BackupFixtureTest {
         }.orEmpty().toList()
 
     @Test
-    fun `every committed fixture restores`() = runTest {
+    fun `F02_E1 every committed fixture restores`() = runTest {
         assertWithMessage("fixtures present").that(fixtures.map { it.name }).contains("backup-v1.json")
         for (file in fixtures) {
             TestDb().use { db ->
