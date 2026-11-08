@@ -1,5 +1,7 @@
 package app.kalil.ui.today
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.core.habits.WindowSpec
@@ -116,6 +118,12 @@ class TodayViewModel
         private val habits: app.kalil.habits.HabitsRepository,
         private val library: app.kalil.food.LibraryRepository,
     ) : ViewModel() {
+        /**
+         * The layout frozen at the last resume (US-D3 #3). Kept here, not in the composable: coming back to
+         * Today from another screen shows the same layout instead of recomputing it while visible.
+         */
+        var frozenLayout by androidx.compose.runtime.mutableStateOf<app.kalil.core.layout.TodayLayout?>(null)
+
         fun keysPromptSeen() = viewModelScope.launch { settings.setKeysPrompt(false) }
 
         fun coachNext() = viewModelScope.launch {

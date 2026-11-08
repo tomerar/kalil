@@ -356,3 +356,14 @@ the default theme can show at a cold start before DataStore loads (splash covers
   pair is skipped. Sheet scrim blur: not applied — M3 1.4 bottom sheets have no blur API and RenderEffect
   blur costs frames on the OnePlus; the scrim dims only (spec allows "blur only when supported"). Predictive
   back: enabled in the manifest; Navigation animates it with the same fade-through/shared bounds.
+
+## 2026-11-08 — Phase 14 checkpoint review (independent reviewer)
+Fixed: the benchmark build has its own app id (`app.kalil.benchmark`) — it can never clash with the
+owner's signed app; the fasting card is back under the ring during an eating window / open cut-off, and a
+fast ending while Today is open shows the ring (no empty hero); the layout freeze waits for movement data
+and lives in the ViewModel (returning to Today keeps it — no fallback frame); scroll-to-new-entry fires
+once; CI prefetch covers `:benchmark`; the water tile announces "Open water"; Review says "Reading your
+description…" for text entries. **Logged (LOW):** Review's floating toolbar may leave a nav-bar-high gap
+above the keyboard (outer Scaffold insets) — check on device; the calm NextActionCard keeps a "Snap"
+button (it matches the text); Review-open Macrobenchmark not written (startup + Today scroll cover SC-D2/3);
+life modes reach the layout policy with Phase 16.

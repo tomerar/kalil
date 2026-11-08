@@ -97,17 +97,19 @@ fun TodayRoute(
     // US-D3 #3: the layout is decided when the data first arrives and then only on resume — never while
     // the owner is looking (a fast ending, a window opening don't move anything until the next visit).
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-    var frozen by remember { mutableStateOf<app.kalil.core.layout.TodayLayout?>(null) }
     val latest by androidx.compose.runtime.rememberUpdatedState(state to movement)
-    val loaded = state.day.isNotEmpty()
+    // Loaded = Today's day and the movement summary have both arrived (review: no workout spotlight lost).
+    val loaded = state.day.isNotEmpty() && movement.summary != null
 
     fun freeze() {
         val now = java.time.LocalTime.now()
-        frozen = todayLayoutOf(latest.first, latest.second, now.hour * MINUTES_PER_HOUR + now.minute, fontScale)
+        viewModel.frozenLayout =
+            todayLayoutOf(latest.first, latest.second, now.hour * MINUTES_PER_HOUR + now.minute, fontScale)
     }
-    LaunchedEffect(loaded, fontScale) { if (loaded) freeze() }
+    // Held in the ViewModel: returning from another screen keeps the layout (no 13:00 fallback frame).
+    LaunchedEffect(loaded, fontScale) { if (loaded && viewModel.frozenLayout == null) freeze() }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        if (latest.first.day.isNotEmpty()) freeze()
+        if (latest.first.day.isNotEmpty() && latest.second.summary != null) freeze()
         onPauseOrDispose {}
     }
     var workoutDialog by rememberSaveable { mutableStateOf(false) }
@@ -162,9 +164,10 @@ fun TodayRoute(
     TodayScreen(
         state = state.copy(moveRing = movement.ring),
         movement = movement,
-        layout = frozen,
+        layout = viewModel.frozenLayout,
         onOpenProgress = onOpenProgress,
         focusEntryId = focusEntry,
+        onFocused = { focusEntry = null }, // scroll once, never again on later list changes (review)
         onMicroDone = movementViewModel::microDone,
         onKeysPrompt = viewModel::keysPromptSeen,
         onCoachNext = { viewModel.coachNext() },
@@ -262,6 +265,7 @@ fun TodayScreen(
     onOpenProgress: () -> Unit = {},
     /** A just-logged entry: Today scrolls its meal into view (F16 M1; the shared element falls back to a fade). */
     focusEntryId: String? = null,
+    onFocused: () -> Unit = {},
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -277,6 +281,7 @@ fun TodayScreen(
                 if (focusEntryId != null && meal >= 0) {
                     val index = itemsBeforeMeals(state, plan) + meal
                     if (reducedMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+                    onFocused()
                 }
             }
             LazyColumn(
@@ -482,13 +487,24 @@ private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState, o
         app.kalil.core.layout.Hero.RING -> Box(
             Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
                 .clickable(onClickLabel = stringResource(R.string.cd_open_progress), onClick = onOpenProgress),
-        ) { Hero(state) }
-        // The fasting hero: the fast is the main thing now, the ring waits below the window.
-        app.kalil.core.layout.Hero.FASTING -> FastingCard(
-            state.fasting,
-            state.fastLiftedToday,
-            Modifier.padding(horizontal = 16.dp),
-        )
+        ) {
+            Column {
+                Hero(state)
+                // Eating window / cut-off open: the fasting card stays under the ring (review: was lost).
+                if (state.fasting != app.kalil.core.habits.FastState.Off) {
+                    FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(16.dp))
+                }
+            }
+        }
+        // The fasting hero while fasting; if the fast ended while Today was open, the ring (never an empty box).
+        app.kalil.core.layout.Hero.FASTING ->
+            if (state.fasting is app.kalil.core.habits.FastState.Fasting ||
+                state.fasting is app.kalil.core.habits.FastState.KitchenClosed
+            ) {
+                FastingCard(state.fasting, state.fastLiftedToday, Modifier.padding(horizontal = 16.dp))
+            } else {
+                Hero(state)
+            }
         app.kalil.core.layout.Hero.CALM -> app.kalil.ui.components.SpotlightTile(
             icon = Icons.Rounded.SelfImprovement,
             title = stringResource(R.string.calm_title),

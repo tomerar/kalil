@@ -89,7 +89,13 @@ class LoggingFlowTest {
     fun `F05_B1 offline photo stays pending and manual entry confirms it`() {
         val id = runBlocking { food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING) }
         start()
-        compose.waitUntilAtLeastOneExists(hasText("Waiting for analysis"), timeoutMillis = 10_000)
+        // The bento Today (002) puts meals below the anchors: scroll to the pending entry first.
+        compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), timeoutMillis = 10_000)
+        compose.waitUntil(10_000) {
+            runCatching {
+                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Waiting for analysis"))
+            }.isSuccess
+        }
         // A pending photo does not count toward the day (Constitution II).
         assertThat(runBlocking { food.get(id)!!.counts }).isFalse()
         compose.onNodeWithText("Waiting for analysis").performClick()

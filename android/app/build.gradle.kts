@@ -110,6 +110,8 @@ android {
         // T220: like release (R8), debug-signed and profileable, for :benchmark (Macrobenchmark + Baseline Profile).
         create("benchmark") {
             initWith(getByName("release"))
+            // Its own app id: never replaces (or tempts uninstalling) the owner's real, release-signed Kalil.
+            applicationIdSuffix = ".benchmark"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
             isDebuggable = false

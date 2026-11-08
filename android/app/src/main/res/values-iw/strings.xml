@@ -710,4 +710,6 @@
     <string name="confidence_low">לא בטוח — כדאי לערוך</string>
     <string name="review_analyzing">מסתכל על התמונה…</string>
     <string name="cd_open_progress">פתח התקדמות</string>
+    <string name="cd_open_water">פתח מים</string>
+    <string name="review_analyzing_text">קורא את התיאור שלך…</string>
 </resources>

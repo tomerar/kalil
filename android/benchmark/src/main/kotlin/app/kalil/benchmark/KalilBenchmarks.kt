@@ -14,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private const val PACKAGE = "app.kalil"
+private const val PACKAGE = "app.kalil.benchmark" // the benchmark build installs next to the real app
 private const val ITERATIONS = 10
 private const val WAIT_MS = 5_000L
 

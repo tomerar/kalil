@@ -68,7 +68,10 @@ fun WaterAnchorTile(
     Surface(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(
+            onClickLabel = androidx.compose.ui.res.stringResource(app.kalil.R.string.cd_open_water),
+            onClick = onClick,
+        ),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

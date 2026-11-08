@@ -149,7 +149,15 @@ fun ReviewProposalScreen(
             if (state.phase == ReviewPhase.WAITING) {
                 // Analyzing indicator with plain status text (US-D4 #3).
                 app.kalil.ui.components.KalilLoadingIndicator(
-                    stringResource(R.string.review_analyzing),
+                    stringResource(
+                        if (state.photoPath !=
+                            null
+                        ) {
+                            R.string.review_analyzing
+                        } else {
+                            R.string.review_analyzing_text
+                        },
+                    ),
                     Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }

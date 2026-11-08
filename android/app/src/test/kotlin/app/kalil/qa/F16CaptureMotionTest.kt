@@ -99,7 +99,9 @@ class F16CaptureMotionTest {
             app.kalil.ui.components.EntryBadge.NONE,
         )
         val state = TodaySamples.lunchtime.copy(
-            meals = TodaySamples.lunchtime.meals.dropLast(1) + dinner.copy(state = app.kalil.core.today.SlotState.LOGGED, entries = listOf(entry)),
+            meals =
+                TodaySamples.lunchtime.meals.dropLast(1) +
+                    dinner.copy(state = app.kalil.core.today.SlotState.LOGGED, entries = listOf(entry)),
         )
         compose.setContent {
             KalilTheme { TodayScreen(state, {}, movement = MovementSamples.week, focusEntryId = "d1") }
