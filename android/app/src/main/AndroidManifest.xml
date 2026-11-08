@@ -11,6 +11,8 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- OnePlus/OxygenOS kills background alarms: the owner exempts Kalil once (FR-024). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Camera is optional: the system camera app takes the photo (no CAMERA permission needed). -->
     <uses-feature

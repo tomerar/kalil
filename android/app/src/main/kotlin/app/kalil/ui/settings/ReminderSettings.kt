@@ -86,6 +86,13 @@ class ReminderSettingsViewModel
 fun ReminderSettingsSection(viewModel: ReminderSettingsViewModel = hiltViewModel()) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
     ReminderSettingsContent(settings, viewModel::update, viewModel::setQuiet)
+    // Reminder reliability (T065): permission, battery, reminders the OS killed.
+    androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        app.kalil.ui.onboarding.ReminderAccessCard(
+            app.kalil.ui.onboarding.rememberReminderAccess(),
+            app.kalil.ui.onboarding.rememberReminderFixes(),
+        )
+    }
 }
 
 @Composable

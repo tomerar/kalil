@@ -244,9 +244,9 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
   receivers, notification actions writing water directly — `android/app/src/main/kotlin/app/kalil/notify/`
 - [x] T064 [US3] Reminder settings screen (per type, schedule, quiet hours, snooze) —
   `android/app/src/main/kotlin/app/kalil/ui/settings/ReminderSettings.kt`
-- [ ] T065 [US3] Battery-optimization onboarding step (OnePlus/OxygenOS guidance) +
+- [x] T065 [US3] Battery-optimization onboarding step (OnePlus/OxygenOS guidance) +
   "reminder reliability" check (scheduled vs fired log) — `android/app/src/main/kotlin/app/kalil/ui/onboarding/BatteryStep.kt`
-- [ ] T066 [US3] Notification permission (Android 13+) flow — same folder
+- [x] T066 [US3] Notification permission (Android 13+) flow — same folder
 - [ ] T100 [US3] Home-screen widgets (Jetpack Glance): 4×2 (kcal left + water +250 +
   camera) and 2×1 (water) per ux-flows §11 — `android/app/src/main/kotlin/app/kalil/widget/`
 - [ ] T101 [P] [US3] Quick-settings tile "+250 ml" — `android/app/src/main/kotlin/app/kalil/widget/WaterTileService.kt`

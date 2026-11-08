@@ -68,6 +68,17 @@ class ReminderRulesTest {
         assertThat(ReminderRules.snoozeUntil(at(22, 15), 30, quiet)).isEqualTo(at(7) + DAY)
     }
 
+    @Test
+    fun `reliability - a reminder due over 15 min ago that never fired was killed by the OS`() {
+        val due = 1_000_000L
+        val min = 60_000L
+        assertThat(ReminderRules.missed(scheduledAt = due, firedAt = null, now = due + 20 * min)).isTrue()
+        assertThat(ReminderRules.missed(scheduledAt = due, firedAt = null, now = due + 10 * min)).isFalse()
+        assertThat(ReminderRules.missed(scheduledAt = due, firedAt = due + 2_000, now = due + 60 * min)).isFalse()
+        assertThat(ReminderRules.missed(scheduledAt = due, firedAt = due - 90 * min, now = due + 20 * min)).isTrue()
+        assertThat(ReminderRules.missed(scheduledAt = null, firedAt = null, now = due)).isFalse()
+    }
+
     private companion object {
         const val DAY = 24 * 60
     }

@@ -46,6 +46,8 @@ data class DayFacts(
  */
 object ReminderRules {
     const val MEAL_GRACE_MIN = 45
+    const val MISSED_GRACE_MIN = 15
+    private const val MINUTE_MILLIS = 60_000L
     private const val DAY = 24 * 60
 
     /** Next fire strictly after [nowMin] within the next 24 h, or null if every slot is in quiet hours. */
@@ -69,6 +71,12 @@ object ReminderRules {
         val end = if (Math.floorMod(at, DAY) >= quiet.endMin) quiet.endMin + DAY else quiet.endMin
         return at - Math.floorMod(at, DAY) + end
     }
+
+    /** T065: the alarm was due more than [MISSED_GRACE_MIN] ago and never fired → battery optimisation. */
+    fun missed(scheduledAt: Long?, firedAt: Long?, now: Long): Boolean =
+        scheduledAt != null &&
+            now - scheduledAt > MISSED_GRACE_MIN * MINUTE_MILLIS &&
+            (firedAt == null || firedAt < scheduledAt)
 
     private fun candidates(s: ReminderSchedule): List<Fire> = when (s) {
         is ReminderSchedule.Interval ->

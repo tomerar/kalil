@@ -364,4 +364,17 @@
     <string name="reminder_quiet_note">אין תזכורות ואין הודעות Claude בחלון הזה (חוץ מהסיכום של 23:00). "אחר כך" דוחה ב-30 דק׳.</string>
     <string name="reminder_less_often">פחות תכוף</string>
     <string name="reminder_more_often">יותר תכוף</string>
+    <string name="onb_reminders_title">תזכורות שבאמת מגיעות</string>
+    <string name="onb_reminders_body">מים, ארוחות והודעות של Claude עוזרים רק אם הם מגיעים בזמן. שני מתגים קצרים ידאגו לזה.</string>
+    <string name="onb_reminders_later">לא עכשיו — אעשה את זה אחר כך בהגדרות</string>
+    <string name="onb_notifications_ok">ההתראות פעילות</string>
+    <string name="onb_notifications_off">ההתראות כבויות</string>
+    <string name="onb_notifications_allow">אפשר התראות</string>
+    <string name="onb_battery_ok">חיסכון בסוללה לא יעצור תזכורות</string>
+    <string name="onb_battery_off">חיסכון בסוללה עלול לעכב או לבטל תזכורות</string>
+    <string name="onb_battery_allow">אפשר לכליל לפעול ברקע</string>
+    <string name="onb_oneplus_steps">ב-OnePlus ‏(OxygenOS) גם: פרטי האפליקציה › סוללה › אפשר פעילות ברקע, ונעל את כליל באפליקציות האחרונות.</string>
+    <string name="onb_open_app_settings">פתח פרטי אפליקציה</string>
+    <string name="reminder_reliability_ok">התזכורות מגיעות בזמן</string>
+    <string name="reminder_reliability_missed">תזכורת הייתה אמורה להגיע ולא הגיעה — בדוק את הגדרות הסוללה למעלה</string>
 </resources>

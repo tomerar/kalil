@@ -32,6 +32,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object OnboardingSetupRoute
 
+/** Notifications + battery (T065/T066), last onboarding step. */
+@Serializable data object OnboardingRemindersRoute
+
 /** Add Food hub; [slot] = MealSlot name or null for automatic. */
 @Serializable data class AddFoodDest(val slot: String? = null)
 

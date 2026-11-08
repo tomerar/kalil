@@ -85,6 +85,19 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun remindersStep() = captureMatrix("onboarding_reminders") {
+        app.kalil.ui.onboarding.RemindersStepScreen(
+            app.kalil.ui.onboarding.ReminderAccess(
+                notificationsAllowed = true,
+                batteryUnrestricted = false,
+                missed = listOf(app.kalil.core.model.ReminderType.WATER),
+            ),
+            app.kalil.ui.onboarding.ReminderFixes({}, {}, {}),
+            {},
+        )
+    }
+
+    @Test
     fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
     }

@@ -372,4 +372,17 @@
     <string name="reminder_quiet_note">No reminders and no Claude notifications in this window (except the 23:00 summary). "Later" snoozes 30 min.</string>
     <string name="reminder_less_often">Less often</string>
     <string name="reminder_more_often">More often</string>
+    <string name="onb_reminders_title">Reminders that actually arrive</string>
+    <string name="onb_reminders_body">Water, meals and Claude\'s messages only help if they show up on time. Two quick switches make sure they do.</string>
+    <string name="onb_reminders_later">Not now — I\'ll do it later in Settings</string>
+    <string name="onb_notifications_ok">Notifications are on</string>
+    <string name="onb_notifications_off">Notifications are off</string>
+    <string name="onb_notifications_allow">Allow notifications</string>
+    <string name="onb_battery_ok">Battery optimization won\'t stop reminders</string>
+    <string name="onb_battery_off">Battery optimization may delay or drop reminders</string>
+    <string name="onb_battery_allow">Let Kalil run in the background</string>
+    <string name="onb_oneplus_steps">On OnePlus (OxygenOS) also: App info › Battery › Allow background activity, and keep Kalil unlocked in Recent apps.</string>
+    <string name="onb_open_app_settings">Open app info</string>
+    <string name="reminder_reliability_ok">Reminders arrive on time</string>
+    <string name="reminder_reliability_missed">A reminder was due but didn\'t arrive — check the battery settings above</string>
 </resources>
