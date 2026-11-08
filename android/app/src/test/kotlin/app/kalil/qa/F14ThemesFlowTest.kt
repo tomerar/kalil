@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,7 +25,6 @@ import app.kalil.backup.RestoreMode
 import app.kalil.backup.RestoreService
 import app.kalil.data.TestDb
 import app.kalil.data.settings.AppearanceSettings
-import app.kalil.ui.settings.AppearanceSection
 import app.kalil.ui.settings.AppearanceViewModel
 import app.kalil.ui.theme.KalilContrast
 import app.kalil.ui.theme.KalilTheme
@@ -36,7 +34,8 @@ import app.kalil.ui.theme.LocalReduceMotion
 import app.kalil.ui.theme.rememberReduceMotion
 import app.kalil.ui.theme.resolveContrast
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -99,33 +98,21 @@ class F14ThemesFlowTest {
     }
 
     @Test
-    fun `F14_I1 the theme is saved before the reveal plays - process death mid-reveal keeps it`() {
-        val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+    fun `F14_I1 the theme is saved before the reveal plays - process death mid-reveal keeps it`() = runTest {
         val settings = app.kalil.data.settings.SettingsStore(
-            androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = io) {
+            androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = backgroundScope) {
                 tmp.newFile("s.preferences_pb").also { it.delete() }
             },
         )
-        // A reveal that never ends = the process dies mid-animation.
-        val endless = object : app.kalil.ui.theme.ThemeRevealState() {
-            override suspend fun play(
-                from: androidx.compose.ui.geometry.Offset,
-                newBackground: Color,
-                reduced: Boolean,
-                apply: suspend () -> Unit,
-            ) = kotlinx.coroutines.awaitCancellation()
-        }
         val vm = AppearanceViewModel(settings)
-        compose.setContent {
-            androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.theme.LocalThemeReveal provides endless) {
-                KalilTheme { AppearanceSection(vm) }
-            }
+        // A reveal that never ends = the process dies mid-animation.
+        val job = launch { vm.pickTheme(KalilThemeName.OCEAN) { kotlinx.coroutines.awaitCancellation() } }
+        // DataStore writes on real IO: wait in real time (not the test clock) for the saved theme.
+        val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            kotlinx.coroutines.withTimeout(5_000) { settings.appearanceFlow.first { it.theme == "OCEAN" } }
         }
-        compose.onNodeWithText("Ocean").performClick()
-        // waitUntil pumps the main looper (the save runs there); the reveal is still "playing".
-        compose.waitUntil(5_000) { runBlocking { settings.appearance().theme } == "OCEAN" }
-        assertThat(runBlocking { settings.appearance().theme }).isEqualTo("OCEAN")
-        io.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        assertThat(saved.theme).isEqualTo("OCEAN")
+        job.cancel()
     }
 
     @Test
