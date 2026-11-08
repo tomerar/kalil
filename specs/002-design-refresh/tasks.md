@@ -83,7 +83,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 - [x] T219 Fade-through tab transitions; autoMirror directional icons; sheet scrim blur
   only when supported — `ui/`
 - [x] T220 Macrobenchmark + Baseline Profile for Today and Review (jank < 1%) — `android/benchmark/` (owner action: run on the phone — ops/manual-tests.md › v0.9.0 performance)
-- [ ] T221 QA F15 + F16 six shapes; ✅ checkpoint + release v0.9.0
+- [x] T221 QA F15 + F16 six shapes; ✅ checkpoint + release v0.9.0
 
 ## Phase 15 — Lock screen, widgets, charts (US-D6, US-D7) → v0.10.0
 
