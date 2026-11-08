@@ -23,8 +23,8 @@ data class PendingMessage(
 data class DeliveryConfig(
     val zone: ZoneId,
     /** Minutes of day; the default matches the reminder quiet hours (22:30–07:00). */
-    val quietStartMin: Int = 22 * 60 + 30,
-    val quietEndMin: Int = 7 * 60,
+    val quietStartMin: Int = DEFAULT_QUIET_START,
+    val quietEndMin: Int = DEFAULT_QUIET_END,
     /** Claude notifications per rolling hour, 1–10 (default 6). */
     val hourlyLimit: Int = DEFAULT_LIMIT,
     val intensity: NotificationIntensity = NotificationIntensity.INTENSE,
@@ -34,8 +34,8 @@ data class DeliveryConfig(
             val limit = hourlyLimit.coerceIn(1, MAX_LIMIT)
             val scaled = when (intensity) {
                 NotificationIntensity.INTENSE -> limit.toDouble()
-                NotificationIntensity.NORMAL -> ceil(limit * 2 / 3.0)
-                NotificationIntensity.CALM -> ceil(limit / 3.0)
+                NotificationIntensity.NORMAL -> ceil(limit * NORMAL_SHARE)
+                NotificationIntensity.CALM -> ceil(limit * CALM_SHARE)
             }
             return scaled.toInt().coerceAtLeast(1)
         }
@@ -43,6 +43,10 @@ data class DeliveryConfig(
     companion object {
         const val DEFAULT_LIMIT = 6
         const val MAX_LIMIT = 10
+        const val DEFAULT_QUIET_START = 22 * 60 + 30
+        const val DEFAULT_QUIET_END = 7 * 60
+        private const val NORMAL_SHARE = 2 / 3.0
+        private const val CALM_SHARE = 1 / 3.0
     }
 }
 
@@ -76,6 +80,7 @@ object MessageDeliveryPolicy {
     private const val BUNDLE_WINDOW = 5 * MINUTE
     private const val IGNORED_AFTER = 3 * HOUR
     private const val MINUTES_PER_DAY = 24 * 60
+    private const val MINUTES_PER_HOUR = 60
 
     fun plan(messages: List<PendingMessage>, sentAt: List<Long>, now: Long, config: DeliveryConfig): DeliveryPlan {
         val expired = messages.filter { it.notifiedAt == null && it.expiresAt != null && it.expiresAt <= now }
@@ -117,7 +122,7 @@ object MessageDeliveryPolicy {
     }
 
     private fun minuteOfDay(millis: Long, zone: ZoneId): Int =
-        Instant.ofEpochMilli(millis).atZone(zone).toLocalTime().let { it.hour * 60 + it.minute }
+        Instant.ofEpochMilli(millis).atZone(zone).toLocalTime().let { it.hour * MINUTES_PER_HOUR + it.minute }
 
     fun isQuiet(now: Long, c: DeliveryConfig): Boolean {
         val m = minuteOfDay(now, c.zone)
@@ -132,7 +137,7 @@ object MessageDeliveryPolicy {
 
     private fun quietEnd(now: Long, c: DeliveryConfig): Long {
         val local = Instant.ofEpochMilli(now).atZone(c.zone)
-        val m = local.hour * 60 + local.minute
+        val m = local.hour * MINUTES_PER_HOUR + local.minute
         val endToday = local.toLocalDate().atStartOfDay(c.zone).plusMinutes(c.quietEndMin.toLong())
         val end = if (m < c.quietEndMin) endToday else endToday.plusDays(1)
         check(c.quietEndMin < MINUTES_PER_DAY)

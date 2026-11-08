@@ -30,7 +30,12 @@ class MessageDeliveryPolicyTest {
         notifiedAt: Long? = null,
     ) = PendingMessage(id, type, priority, deliverAt, expiresAt, dedupeKey, createdAt, notifiedAt)
 
-    private fun plan(messages: List<PendingMessage>, now: Long, sent: List<Long> = emptyList(), cfg: DeliveryConfig = config) =
+    private fun plan(
+        messages: List<PendingMessage>,
+        now: Long,
+        sent: List<Long> = emptyList(),
+        cfg: DeliveryConfig = config,
+    ) =
         MessageDeliveryPolicy.plan(messages, sent, now, cfg)
 
     @Test
