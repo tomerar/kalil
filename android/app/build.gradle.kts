@@ -77,6 +77,15 @@ android {
     }
 
     signingConfigs {
+        // Alpha channel (D-43): one fixed, NON-SECRET debug key committed to the repo, so every
+        // CI debug build (app.kalil.dev) installs over the previous one and keeps the owner's
+        // data. This is not the release key; the release app stays separate (app.kalil).
+        getByName("debug") {
+            storeFile = file("alpha-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         create("kalil") {
             if (hasReleaseKey) {
                 storeFile = releaseKeystoreFile

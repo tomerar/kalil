@@ -48,3 +48,4 @@ one looks wrong, write it in `ops/questions.md` and follow it anyway.
 | D-40 | Tombstones and photos kept forever by default | Old backups must never resurrect deleted data; storage is cheap | `data-model.md` |
 | D-41 | R17 owner = monthly maintenance builder session | Library/platform drift needs a named owner | `ops/monthly-maintenance-prompt.md` |
 | D-42 | 001 QA carry-overs run as 002 Phase 12.5 (v0.7.2) before design work | Fix known S4s before adding UI surface | `specs/002-design-refresh/tasks.md` |
+| D-43 | Alpha channel: a fixed, non-secret debug key in the repo (`android/app/alpha-debug.keystore`, passwords "android"); dev-build publishes `alpha-N` pre-releases of app id `app.kalil.dev` while release secrets are absent. Updates install over and keep data. Moving to the release app later = Backup › Restore. | Owner 2026-11-08: start real use now, no secrets setup | `.github/workflows/dev-build.yml` |

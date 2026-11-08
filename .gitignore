@@ -16,3 +16,5 @@ local.properties
 keystore.properties
 kalil-signing/
 .claude/worktrees/
+# Alpha channel: the fixed, non-secret debug key (D-43) IS committed.
+!android/app/alpha-debug.keystore

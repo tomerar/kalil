@@ -41,8 +41,9 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - All calculations (targets, TDEE, trend, streaks, reminder rules) live in the pure-Kotlin
   `:core` module, written test-first. AI never produces numbers that are saved without
   owner confirmation.
-- Never commit secrets (API keys, GitHub tokens, keystore). Signing material lives only
-  in GitHub Actions secrets.
+- Never commit secrets (API keys, GitHub tokens, release keystore). Release signing material
+  lives only in GitHub Actions secrets. Exception: the non-secret alpha debug key (D-43) —
+  never change or delete it (a new key = the owner must uninstall = data loss).
 - No paid services as requirements.
 - Supportive, non-judgmental copy (Constitution IV).
 
@@ -96,6 +97,8 @@ Android project lives in `android/`.
   Architect answers in `ops/architect-answers-2026-11-08.md` (D-38…D-42): weekly summary
   Sun 21:00, daily 22:00, `basedOn` staleness, tombstones kept. Next: 002 Phase 12.5
   (T250–T259 → v0.7.2), then T201. Monthly upkeep: `ops/monthly-maintenance-prompt.md`.
+- 2026-11-08: Alpha channel (D-43): every merge to main publishes an `alpha-N` pre-release
+  (debug APK, fixed key) — the owner installs over it and keeps data. Release key later.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
