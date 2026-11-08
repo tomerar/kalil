@@ -1,6 +1,6 @@
 # Build Log
 
-## Status: v0.1.0 merged to main (not tagged) — next: Phase 5 (US8, v0.2.0) — updated 2026-11-07 20:05 UTC
+## Status: session 2 — Phase 5 (US8, T048…) → finishing all phases — updated 2026-11-08
 
 ## Morning report
 - **Done tonight**: Phase 0 analysis; Phases 1–4 complete (T001–T047, T095–T099) = v0.1.0
