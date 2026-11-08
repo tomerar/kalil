@@ -54,6 +54,9 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Signing secrets missing — no dev pre-release published. Run ops/create-signing-key.sh (owner)."
           fi
+      - name: Pre-fetch Robolectric jar (retries on Maven Central 429)
+        run: |
+          for i in 1 2 3 4; do ./gradlew --console=plain :app:syncRobolectricJars && break; sleep $((i * 20)); done
       - name: Test
         run: ./gradlew --console=plain :core:test :app:testDebugUnitTest
       - name: Build signed release APK
