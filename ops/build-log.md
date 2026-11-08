@@ -1,8 +1,11 @@
 # Build Log
 
-## Status: session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
+## Status: Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); 002 complete except deferred T249 — previously: session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **Kalil 1.0 is out (beta).** PR #10 merged after green CI (merge `6a66c65`); beta `beta-1.0.0.5` is the Latest
+  release → **[Download kalil-beta.apk](https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk)**
+  (install over the current beta, never uninstall). Alpha published by dev-build #25.
 - **Now (latest first) — Kalil 1.0 is ready for you.** 002 is complete (Phases 12.5–16, T201–T259):
   - **New in 1.0:** life modes (Sick · Travel · Break from the avatar menu — Kalil eases off and your target
     isn't affected), a **Weekly Story** every Monday from 06:00, small **earned celebrations**, and
@@ -230,3 +233,6 @@
   tests, :core, lint, detekt, screenshot matrix incl. 5 themes, assembleDebug); coverage 176/176 (F01–F19, six
   shapes); QA report ops/qa/report-v1.0.0.md. Ponytail plugin not installed — manual YAGNI pass (one hidden
   delight instead of five; celebration keys in DataStore, no new table; story reuses weekly-summary stats).
+- 2026-11-08 PR #10 (v1.0.0) merged after green CI (build + release-smoke; one release-smoke fix: Weekly Story
+  weekStart as text, StoryCard kept under R8) → 6a66c65. Distribution check (kalil-release): beta-build →
+  `beta-1.0.0.5` Latest with kalil-beta.apk, dev-build #25 green (alpha), README links point to latest. T242 ✅.
