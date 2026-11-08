@@ -50,38 +50,59 @@ class WeeklySummary
     ) {
         private val lock = Mutex()
 
-        /** The new summary, or null when not due / already written / nothing to sum up. */
+        /**
+         * The newest new summary (to notify about), or null. Catches up to [CATCH_UP_WEEKS] missed weeks
+         * (deferred work, phone off) and retries a missing narrative for a week (review M3).
+         */
         suspend fun runIfDue(): WeeklySummaryEntity? = lock.withLock {
             val now = clock.stamp()
             val today = LocalDate.parse(now.logicalDay)
             val thisWeek = WorkoutStats.weekStart(today)
             val minute = LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin)
-            if (today == thisWeek && minute < RUN_AT) return@withLock null
-            val week = thisWeek.minusWeeks(1)
-            if (db.weeklySummaryDao().all().any {
-                    it.deletedAt == null && it.weekStart == week.toString()
-                }
-            ) {
-                return@withLock null
-            }
+            // Minutes since the 04:00 day start: 00:30 on the logical Sunday is after its 20:00.
+            val start = app.kalil.core.habits.FastingPlan.DEFAULT_DAY_START
+            val beforeRun = Math.floorMod(minute - start, MINUTES_PER_DAY) < RUN_AT - start
+            val lastDue = if (today == thisWeek && beforeRun) thisWeek.minusWeeks(2) else thisWeek.minusWeeks(1)
             val profile = db.profileDao().get() ?: return@withLock null
-            val days = (0 until DAYS).map { loader.day(week.plusDays(it.toLong()).toString()) }
-            if (days.none { it.logged }) return@withLock null
-            val stats = stats(week, days, profile.waterGoalMl, profile)
             val language = if (profile.language == Language.HE) "he" else "en"
-            val narrative = narrative(language, WeeklySummaryStats.markdown(week.toString(), stats, null))
-            val row = WeeklySummaryEntity(
-                DayClock.newId(),
-                now.epochMillis,
-                now.epochMillis,
-                null,
-                week.toString(),
-                json.encodeToString(WeeklyStats.serializer(), stats),
-                narrative,
-                now.epochMillis,
-            )
-            db.weeklySummaryDao().upsert(row)
-            row
+            val rows = db.weeklySummaryDao().all().filter { it.deletedAt == null }
+            var newest: WeeklySummaryEntity? = null
+            for (back in CATCH_UP_WEEKS - 1 downTo 0) {
+                val week = lastDue.minusWeeks(back.toLong())
+                val existing = rows.firstOrNull { it.weekStart == week.toString() }
+                if (existing != null) retryNarrative(existing, language)
+                val days = if (existing ==
+                    null
+                ) {
+                    (0 until DAYS).map { loader.day(week.plusDays(it.toLong()).toString()) }
+                } else {
+                    emptyList()
+                }
+                if (days.none { it.logged }) continue // already summed up, or nothing logged that week
+                val stats = stats(week, days, profile.waterGoalMl, profile)
+                val stamp = clock.stamp().epochMillis
+                val row = WeeklySummaryEntity(
+                    DayClock.newId(),
+                    stamp,
+                    stamp,
+                    null,
+                    week.toString(),
+                    json.encodeToString(WeeklyStats.serializer(), stats),
+                    narrative(language, WeeklySummaryStats.markdown(week.toString(), stats, null)),
+                    stamp,
+                )
+                db.weeklySummaryDao().upsert(row)
+                newest = row
+            }
+            newest
+        }
+
+        /** AI was unavailable when the week was summed up → try again during the following week. */
+        private suspend fun retryNarrative(row: WeeklySummaryEntity, language: String) {
+            if (row.narrative != null || clock.nowMillis() - row.generatedAt > RETRY_MILLIS) return
+            val stats = parse(row) ?: return
+            val text = narrative(language, WeeklySummaryStats.markdown(row.weekStart, stats, null)) ?: return
+            db.weeklySummaryDao().upsert(row.copy(narrative = text, updatedAt = clock.nowMillis()))
         }
 
         private suspend fun stats(
@@ -118,6 +139,7 @@ class WeeklySummary
                 workoutsPlanned = planned,
                 trendStartKg = trendOn(week.minusDays(1)),
                 trendEndKg = trendOn(end),
+                floorKcal = profile.calorieFloorKcal,
             )
         }
 
@@ -137,6 +159,9 @@ class WeeklySummary
             /** Sunday 20:00 (US7 #1). */
             const val RUN_AT = 20 * 60
             private const val DAYS = 7
+            private const val CATCH_UP_WEEKS = 4
+            private const val MINUTES_PER_DAY = 24 * 60
+            private const val RETRY_MILLIS = 6 * 24 * 60 * 60_000L
             private const val MAX_NARRATIVE = 2000
             private const val ASK = "Write this week's review."
             val json = Json { ignoreUnknownKeys = true }
@@ -154,9 +179,15 @@ class WeeklySummaryWorker
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
         private val summary: WeeklySummary,
+        private val reminders: app.kalil.notify.ReminderRepository,
+        private val clock: DayClock,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            summary.runIfDue()?.let { WeeklySummaryNotice.post(applicationContext, it) }
+            summary.runIfDue()?.let {
+                // Quiet hours: posted silently, never a sound at night (review M5).
+                val minute = clock.stamp().let { s -> LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin) }
+                WeeklySummaryNotice.post(applicationContext, it, silent = reminders.quietHours().contains(minute))
+            }
             return Result.success()
         }
 

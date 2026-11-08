@@ -170,7 +170,8 @@ class DataRepoExporter
             files += file("state/now.json", nowFile(now, profile, target), NowFile.serializer())
             files +=
                 RepoFile("summaries/latest.md", summary(profile.waterGoalMl, now.logicalDay, weights).toByteArray())
-            // T090 (US7 #3): the weekly summary once, right after it's written. Claude may add to the narrative later.
+            // T090 (US7 #3): the weekly summary, right after it's written. SyncService pushes it only while
+            // the file doesn't exist yet; after that Claude may edit it ("## Narrative") — never overwritten.
             db.weeklySummaryDao().all().filter {
                 it.deletedAt == null &&
                     (sinceMillis == null || it.updatedAt > sinceMillis)
@@ -179,13 +180,13 @@ class DataRepoExporter
                     val stats = app.kalil.coach.WeeklySummary.parse(w) ?: return@forEach
                     val name = app.kalil.core.coach.WeeklySummaryStats.isoWeekName(LocalDate.parse(w.weekStart))
                     val md = app.kalil.core.coach.WeeklySummaryStats.markdown(w.weekStart, stats, w.narrative)
-                    files += RepoFile("summaries/weekly/$name.md", md.toByteArray())
+                    files += RepoFile("$WEEKLY_PREFIX$name.md", md.toByteArray())
                 }
             messages.filter { it.state.name != "NEW" && (sinceMillis == null || it.updatedAt > sinceMillis) }
                 .forEach { files += file("replies/${it.remoteId}.json", reply(it), ReplyFile.serializer()) }
             val snapshotDue = s.lastSnapshotPushAt == null || now.epochMillis - s.lastSnapshotPushAt >= DAY_MILLIS
             if (snapshotDue) files += RepoFile(SNAPSHOT, backup.exportJson().toByteArray())
-            return files
+            return files.distinctBy { it.path } // one file per path per commit (review M2)
         }
 
         private suspend fun profileFile(profile: ProfileEntity, target: Int): ProfileFile {
@@ -407,6 +408,7 @@ class DataRepoExporter
             RepoFile(path, json.encodeToString(serializer, value).toByteArray())
 
         companion object {
+            const val WEEKLY_PREFIX = "summaries/weekly/"
             const val SNAPSHOT = "snapshot/latest.json"
             private const val YEAR = 4
             private const val MONTH = 7

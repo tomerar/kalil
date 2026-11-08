@@ -1,8 +1,17 @@
 # Build Log
 
-## Status: session 2 — v0.5.0 merged; Phase 9 (US6, v0.6.0) checkpoint passed, PR open — updated 2026-11-08
+## Status: session 2 — v0.5.0 merged; v0.6.0 + v0.7.0 checkpoints passed, PR #6 open; next Phase 11 → Phase 12 — updated 2026-11-08
 
 ## Morning report
+- **Now (latest first)**: v0.6.0 (workouts, micro-workouts, steps) and v0.7.0 (coach chat, Sunday
+  weekly review) are both in PR #6 (https://github.com/tomerar/kalil/pull/6) — each checkpoint passed
+  with an independent review (v0.6.0: 2 HIGH + 6 MEDIUM fixed; v0.7.0: 0 HIGH + 5 MEDIUM fixed) and a
+  QA report (`ops/qa/report-v0.6.0.md`, `ops/qa/report-v0.7.0.md`, 0 open S1/S2). Merge after green CI.
+  CI hardened: Robolectric's Android jar now comes through Gradle (the earlier red runs were download
+  flakes, not code). Next: Phase 11 polish (T091–T093; T094 = owner action) → Phase 12 QA (T102–T115)
+  until the stable gate. 002 is not started (begins after the stable gate + architect's plan).
+- **New owner checks** (optional): Settings › Workouts › Steps from Health Connect; Claude tab ›
+  Ask the coach (needs the Gemini key); Sunday 20:00 weekly review (`ops/manual-tests.md` › v0.6.0, v0.7.0).
 - **Done tonight**: Phase 0 analysis; Phases 1–4 complete (T001–T047, T095–T099) = v0.1.0
   "log food fast & never lose data". 3 independent checkpoint reviews; every HIGH finding
   fixed with tests (see Timeline).

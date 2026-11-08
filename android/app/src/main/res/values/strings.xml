@@ -596,7 +596,7 @@
     <string name="channel_weekly">Weekly review</string>
     <string name="weekly_notice_title">Your week in review</string>
     <string name="weekly_notice_text">%1$s of 7 days logged · average %2$s kcal · workouts %3$s. Open Progress for the details.</string>
-    <string name="weekly_review_title">Last week</string>
+    <string name="weekly_review_title">Week of %1$s</string>
     <string name="weekly_days_logged">Days logged: %1$s of 7</string>
     <string name="weekly_avg_kcal">Average on logged days: %1$s kcal</string>
     <string name="weekly_on_target">Days at or under target: %1$s</string>
@@ -604,4 +604,7 @@
     <string name="weekly_workouts">Workouts: %1$s</string>
     <string name="weekly_steps">Average steps: %1$s</string>
     <string name="weekly_trend">Weight trend: %1$s kg</string>
+    <string name="coach_you_said">You: %1$s</string>
+    <string name="coach_said">Coach: %1$s</string>
+    <string name="coach_thinking">The coach is answering</string>
 </resources>

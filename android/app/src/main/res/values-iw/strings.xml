@@ -594,7 +594,7 @@
     <string name="channel_weekly">סיכום שבועי</string>
     <string name="weekly_notice_title">סיכום השבוע שלך</string>
     <string name="weekly_notice_text">%1$s מתוך 7 ימים נרשמו · ממוצע %2$s קק״ל · אימונים %3$s. הפרטים במסך התקדמות.</string>
-    <string name="weekly_review_title">השבוע שעבר</string>
+    <string name="weekly_review_title">השבוע של %1$s</string>
     <string name="weekly_days_logged">ימים שנרשמו: %1$s מתוך 7</string>
     <string name="weekly_avg_kcal">ממוצע בימים שנרשמו: %1$s קק״ל</string>
     <string name="weekly_on_target">ימים ביעד או מתחתיו: %1$s</string>
@@ -602,4 +602,7 @@
     <string name="weekly_workouts">אימונים: %1$s</string>
     <string name="weekly_steps">צעדים בממוצע: %1$s</string>
     <string name="weekly_trend">מגמת משקל: %1$s ק״ג</string>
+    <string name="coach_you_said">אתה: %1$s</string>
+    <string name="coach_said">המאמן: %1$s</string>
+    <string name="coach_thinking">המאמן עונה</string>
 </resources>

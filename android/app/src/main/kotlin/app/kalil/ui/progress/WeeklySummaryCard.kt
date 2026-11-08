@@ -24,7 +24,12 @@ import java.util.Locale
 
 /** The latest weekly summary (T090): numbers always, the narrative when there is one (US7 #1, #5). */
 @Composable
-fun WeeklySummaryCard(stats: WeeklyStats, narrative: String?) {
+fun WeeklySummaryCard(weekStart: String, stats: WeeklyStats, narrative: String?) {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val date = java.time.LocalDate.parse(weekStart)
+        .format(
+            java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale),
+        )
     Surface(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -32,7 +37,7 @@ fun WeeklySummaryCard(stats: WeeklyStats, narrative: String?) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                stringResource(R.string.weekly_review_title),
+                stringResource(R.string.weekly_review_title, date),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )

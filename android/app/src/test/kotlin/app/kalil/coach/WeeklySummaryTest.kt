@@ -114,4 +114,41 @@ class WeeklySummaryTest {
         t.advance(7 * 24 * hour) // a week later: nothing logged Nov 8–14
         assertThat(summary(Ai(AiResult.Ok("x"))).runIfDue()).isNull()
     }
+
+    @Test
+    fun `F11_R1 AI down on Sunday - the narrative is added on a later run, the numbers stay (review M3)`() = runTest {
+        seed()
+        t.advance(32 * hour)
+        val ai = Ai(AiResult.Retryable("offline"))
+        val s = summary(ai)
+        assertThat(s.runIfDue()!!.narrative).isNull()
+        val later = summary(Ai(AiResult.Ok("Back online: good week.")))
+        t.advance(3 * hour)
+        assertThat(later.runIfDue()).isNull() // nothing new to notify
+        assertThat(t.db.weeklySummaryDao().all().single().narrative).isEqualTo("Back online: good week.")
+    }
+
+    @Test
+    fun `F11_I2 two missed weeks are both summed up, the newest is the one notified (review M3)`() = runTest {
+        seed() // food on Sat 11-07 (week of 11-01)
+        t.advance(7 * 24 * hour) // Sat 11-14
+        FoodRepository(t.db, t.dayClock).log(
+            app.kalil.core.model.FoodSource.MANUAL,
+            listOf(
+                app.kalil.data.repo.NewItem(
+                    "Dinner",
+                    300.0,
+                    500.0,
+                    30.0,
+                    50.0,
+                    15.0,
+                    app.kalil.core.model.ItemOrigin.MANUAL,
+                ),
+            ),
+        )
+        t.advance(2 * 24 * hour) // Mon 11-16: no run happened for the week of 11-01 nor 11-08
+        val newest = summary(Ai(AiResult.Ok("x"))).runIfDue()!!
+        assertThat(newest.weekStart).isEqualTo("2026-11-08")
+        assertThat(t.db.weeklySummaryDao().all().map { it.weekStart }).containsExactly("2026-11-01", "2026-11-08")
+    }
 }

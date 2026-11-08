@@ -3,7 +3,10 @@ package app.kalil.core.coach
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** The weekly summary's numbers (US7 #1). Null = no data, never a made-up zero. */
+/**
+ * The weekly summary's numbers (US7 #1). Null = no data, never a made-up zero.
+ * Stored as JSON in weekly_summary.statsJson: new fields must have defaults (review L8).
+ */
 @kotlinx.serialization.Serializable
 data class WeeklyStats(
     val daysLogged: Int,
@@ -27,13 +30,15 @@ object WeeklySummaryStats {
         workoutsPlanned: Int,
         trendStartKg: Double?,
         trendEndKg: Double?,
+        floorKcal: Int = 0,
     ): WeeklyStats {
         val logged = days.filter { it.logged }
         val steps = days.mapNotNull { it.steps }
         return WeeklyStats(
             daysLogged = logged.size,
             avgKcal = logged.takeIf { it.isNotEmpty() }?.map { it.kcal }?.average()?.roundToInt(),
-            daysOnTarget = logged.count { it.kcal <= targetKcal },
+            // On target = between the floor and the target; a tiny partial log isn't "on target" (review L6).
+            daysOnTarget = logged.count { it.kcal in floorKcal..targetKcal },
             avgProteinG = logged.takeIf { it.isNotEmpty() }?.map { it.proteinG }?.average()?.roundToInt(),
             waterDaysMet = days.count { waterGoalMl > 0 && it.waterMl >= waterGoalMl },
             workouts = "$workoutsDone/$workoutsPlanned",
@@ -51,13 +56,14 @@ object WeeklySummaryStats {
         append("# Week of $weekStart\n\n## Numbers (app)\n\n")
         append("- Days logged: ${s.daysLogged}/7\n")
         append("- Average intake on logged days: ${s.avgKcal?.let { "$it kcal" } ?: "-"}\n")
-        append("- Days at or under target: ${s.daysOnTarget}\n")
+        append("- Days within target (floor to target): ${s.daysOnTarget}\n")
         append("- Average protein: ${s.avgProteinG?.let { "$it g" } ?: "-"}\n")
         append("- Water goal met: ${s.waterDaysMet}/7 days\n")
         append("- Workouts: ${s.workouts}\n")
         append("- Average steps: ${s.avgSteps ?: "-"}\n")
         append("- Weight trend change: ${s.trendChangeKg?.let { String.format(Locale.ROOT, "%+.1f kg", it) } ?: "-"}\n")
-        narrative?.trim()?.takeIf { it.isNotEmpty() }?.let { append("\n## Narrative\n\n").append(it).append('\n') }
+        // "## Narrative" belongs to Claude (data-repo-layout.md); the app's AI text has its own heading (review M1).
+        narrative?.trim()?.takeIf { it.isNotEmpty() }?.let { append("\n## Coach (Gemini)\n\n").append(it).append('\n') }
     }
 
     /** "2026-W45" for the week starting Sunday [weekStart] (ISO week of its Monday) — data-repo layout. */

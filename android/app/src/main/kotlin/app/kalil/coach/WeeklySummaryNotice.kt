@@ -29,7 +29,7 @@ object WeeklySummaryNotice {
     }
 
     @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
-    fun post(context: Context, row: WeeklySummaryEntity) {
+    fun post(context: Context, row: WeeklySummaryEntity, silent: Boolean = false) {
         if (!canNotify(context)) return
         val s = WeeklySummary.parse(row) ?: return
         val text = context.getString(
@@ -50,7 +50,9 @@ object WeeklySummaryNotice {
             .setContentTitle(context.getString(R.string.weekly_notice_title)).setContentText(text)
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(text),
-            ).setContentIntent(open).setAutoCancel(true).build()
+            ).setContentIntent(open).setAutoCancel(true)
+            .setSilent(silent) // quiet hours: no sound (review M5)
+            .build()
         NotificationManagerCompat.from(context).notify(ID, n)
     }
 }

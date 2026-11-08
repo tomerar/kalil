@@ -266,9 +266,14 @@ class BackupSerializer(
                 { claudeMessageDao().clear() },
                 NaturalKey({ it.remoteId }, { r, id -> r.copy(id = id) }),
             ),
-            Table(weeklySummaryDao(), {
-                it.weeklySummaries
-            }, { weeklySummaryDao().all() }, { weeklySummaryDao().clear() }),
+            Table(
+                weeklySummaryDao(),
+                { it.weeklySummaries },
+                { weeklySummaryDao().all() },
+                { weeklySummaryDao().clear() },
+                // One summary per week: a merge never creates two (v0.7.0 review M2).
+                NaturalKey({ it.weekStart }, { r, id -> r.copy(id = id) }, liveOnly = true),
+            ),
             Table(coachNoteDao(), { it.coachNotes }, { coachNoteDao().all() }, { coachNoteDao().clear() }),
         )
     }

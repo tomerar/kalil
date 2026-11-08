@@ -97,7 +97,7 @@ fun ProgressScreen(
     patterns: app.kalil.habits.PatternsUi? = null,
     movement: app.kalil.ui.movement.MovementUi? = null,
     onDeleteWorkout: (String) -> Unit = {},
-    weekly: Pair<app.kalil.core.coach.WeeklyStats, String?>? = null,
+    weekly: WeeklyReviewUi? = null,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -149,7 +149,7 @@ fun ProgressScreen(
                     }
                 }
             }
-            weekly?.let { (stats, narrative) -> item { WeeklySummaryCard(stats, narrative) } }
+            weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
             movement?.takeIf {
                 it.summary != null
             }?.let { item { app.kalil.ui.movement.WorkoutsCard(it, onDeleteWorkout) } }

@@ -148,6 +148,18 @@ class BackupRoundTripTest {
     }
 
     @Test
+    fun `F02_R3 merge keeps one weekly summary per week (v0_7_0 review M2)`() = runTest {
+        BackupSeed.seed(source.db) // summary ws1 for the week of 2026-11-01
+        val text = serializer(source).export()
+        target.db.weeklySummaryDao().upsert(
+            app.kalil.data.entity.WeeklySummaryEntity("local-ws", 1, 1, null, "2026-11-01", "{}", null, 1),
+        )
+        serializer(target).run { restore(parse(text), RestoreMode.MERGE) }
+        val weeks = target.db.weeklySummaryDao().all().filter { it.deletedAt == null }
+        assertThat(weeks.map { it.weekStart }).containsExactly("2026-11-01")
+    }
+
+    @Test
     fun `orphan items are skipped instead of aborting the whole restore`() = runTest {
         BackupSeed.seed(source.db)
         val parsed = serializer(source).run { parse(export()) }

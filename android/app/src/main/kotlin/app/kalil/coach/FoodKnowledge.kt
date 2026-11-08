@@ -26,11 +26,15 @@ class FoodKnowledge
         override suspend fun run(client: GitHubClient): GitHubResult<Unit> = when (val r = client.read(PATH)) {
             is GitHubResult.Ok -> {
                 val tmp = File(context.noBackupFilesDir, "$FILE.tmp")
-                tmp.writeBytes(r.value.first.bytes.take(MAX_BYTES).toByteArray())
+                tmp.writeText(String(r.value.first.bytes).take(MAX_CHARS)) // cut on characters, not bytes
                 tmp.renameTo(file)
                 GitHubResult.Ok(Unit)
             }
-            GitHubResult.NotFound, GitHubResult.NotModified -> GitHubResult.Ok(Unit)
+            GitHubResult.NotFound -> {
+                file.delete() // Claude removed it: stop feeding old text to the coach (review L3)
+                GitHubResult.Ok(Unit)
+            }
+            GitHubResult.NotModified -> GitHubResult.Ok(Unit)
             GitHubResult.Unauthorized -> GitHubResult.Unauthorized
             is GitHubResult.Retry -> r
         }
@@ -38,6 +42,6 @@ class FoodKnowledge
         companion object {
             const val PATH = "memory/food-knowledge.md"
             private const val FILE = "food-knowledge.md"
-            private const val MAX_BYTES = 64 * 1024
+            private const val MAX_CHARS = 32 * 1024
         }
     }

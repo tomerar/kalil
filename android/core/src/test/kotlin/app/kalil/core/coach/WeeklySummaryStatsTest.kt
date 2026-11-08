@@ -53,13 +53,38 @@ class WeeklySummaryStatsTest {
         val md = WeeklySummaryStats.markdown("2026-11-01", s, narrative = null)
         assertThat(md).contains("2026-11-01")
         assertThat(md).contains("1800")
-        assertThat(md).doesNotContain("## Narrative")
-        assertThat(WeeklySummaryStats.markdown("2026-11-01", s, "Good week.")).contains("## Narrative")
+        assertThat(md).doesNotContain("## Coach")
+        val withText = WeeklySummaryStats.markdown("2026-11-01", s, "Good week.")
+        assertThat(withText).contains("## Coach (Gemini)")
+        assertThat(withText).doesNotContain("## Narrative") // Claude's section in the repo file
     }
 
     @Test
     fun `week file name is the ISO week of the Monday after the Sunday start`() {
         assertThat(WeeklySummaryStats.isoWeekName(java.time.LocalDate.of(2026, 11, 1))).isEqualTo("2026-W45")
         assertThat(WeeklySummaryStats.isoWeekName(java.time.LocalDate.of(2026, 12, 27))).isEqualTo("2026-W53")
+    }
+
+    @Test
+    fun `a day under the floor is not on target`() {
+        val s = WeeklySummaryStats.compute(
+            listOf(day(1, 1800), day(2, 300)),
+            2500,
+            1950,
+            0,
+            3,
+            null,
+            null,
+            floorKcal = 1500,
+        )
+        assertThat(s.daysOnTarget).isEqualTo(1)
+    }
+
+    @Test
+    fun `stats saved by v0_7_0 still decode (fixture)`() {
+        val v070 = """{"daysLogged":5,"avgKcal":1900,"daysOnTarget":4,"avgProteinG":110,"waterDaysMet":6,""" +
+            """"workouts":"2/3","avgSteps":7000,"trendChangeKg":-0.4}"""
+        val s = kotlinx.serialization.json.Json.decodeFromString(WeeklyStats.serializer(), v070)
+        assertThat(s.avgKcal).isEqualTo(1900)
     }
 }

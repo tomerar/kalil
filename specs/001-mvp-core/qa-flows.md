@@ -132,6 +132,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **G2** [A+D] Sunday 20:00 → weekly summary of Sun–Sat once; missed Sunday caught up; pushed to `summaries/weekly/`. *(added v0.7.0 QA)*
 - **E1** [A] Coach context stays ≤ 2k tokens with huge notes; nothing invented for missing data. *(added v0.7.0 QA)*
 - **I1** [A] Rate limit / no key / AI off / before setup → kind message, the question stays. *(added v0.7.0 QA)*
+- **I2** [A] Weekly runs missed for 2 weeks → both summed up, the newest notified. *(added v0.7.0 QA)*
+- **R1** [A] AI down on Sunday → narrative added on a later run; numbers never lost. *(added v0.7.0 QA)*
 
 ## F12 Settings, language, appearance (FR-070–FR-072)
 - **G1** [A] Switch en ↔ he → whole app re-renders, `profile.language` saved and exported.

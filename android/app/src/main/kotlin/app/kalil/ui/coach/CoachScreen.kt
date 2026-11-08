@@ -38,7 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -64,7 +67,14 @@ fun CoachRoute(onBack: () -> Unit, viewModel: CoachViewModel = hiltViewModel()) 
 fun CoachScreen(state: CoachUiState, onBack: () -> Unit, onSend: (String) -> Unit) {
     var draft by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
-    LaunchedEffect(state.turns.size) { if (state.turns.isNotEmpty()) list.animateScrollToItem(state.turns.size) }
+    // Follow new answers and errors (review L7).
+    LaunchedEffect(state.turns.size, state.error) {
+        if (state.turns.isNotEmpty() ||
+            state.error != null
+        ) {
+            list.animateScrollToItem(list.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -86,7 +96,12 @@ fun CoachScreen(state: CoachUiState, onBack: () -> Unit, onSend: (String) -> Uni
             ) {
                 item { NotesCard(state.notes) }
                 items(state.turns) { Bubble(it) }
-                if (state.sending) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (state.sending) {
+                    item {
+                        val busy = stringResource(R.string.coach_thinking)
+                        LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = busy })
+                    }
+                }
                 state.error?.let { item { ErrorText(it) } }
             }
             if (state.turns.isEmpty()) {
@@ -176,15 +191,17 @@ private fun Bubble(turn: ChatTurn) {
 
 @Composable
 private fun ErrorText(e: CoachError) = Text(
-    stringResource(
-        when (e) {
-            CoachError.NO_KEY -> R.string.coach_error_key
-            CoachError.AI_OFF -> R.string.coach_error_off
-            CoachError.UNAVAILABLE -> R.string.coach_error_unavailable
-            CoachError.LIMIT -> R.string.coach_error_limit
-            CoachError.NO_PROFILE -> R.string.coach_error_profile
-        },
-    ),
+    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    text =
+        stringResource(
+            when (e) {
+                CoachError.NO_KEY -> R.string.coach_error_key
+                CoachError.AI_OFF -> R.string.coach_error_off
+                CoachError.UNAVAILABLE -> R.string.coach_error_unavailable
+                CoachError.LIMIT -> R.string.coach_error_limit
+                CoachError.NO_PROFILE -> R.string.coach_error_profile
+            },
+        ),
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.error,
 )

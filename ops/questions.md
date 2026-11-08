@@ -228,3 +228,27 @@ user data); L5 a workout reminder inside quiet hours is dropped, not deferred; L
 past weeks by today's plan and looks back 26 weeks; L8 the movement summary refreshes on the next
 change after 04:00, not exactly at 04:00; background step reads need READ_HEALTH_DATA_IN_BACKGROUND
 (Claude's day file has steps from the last time Kalil was open) — polish/1.0.
+
+## 2026-11-08 — Phase 10 (US7) builder choices
+- Coach chat history lives only on the screen (not stored); every question is sent with a fresh
+  deterministic context (`CoachContextBuilder`, ≤ 2k tokens).
+- `memory/food-knowledge.md` is pulled with the sync and cached in no-backup storage (it's Claude's
+  file; restored by the next pull).
+- Weekly summary week = Sun–Sat (like the weekly target), due Sunday 20:00 (logical day), caught up
+  for up to 4 missed weeks; the app's AI text is under "## Coach (Gemini)" so "## Narrative" stays
+  Claude's; the file is pushed only while it doesn't exist in the repo.
+
+## 2026-11-08 — v0.7.0 checkpoint review (independent reviewer)
+No HIGH. Fixed with tests: M1 the weekly file is never overwritten once in the repo and the app's AI
+text has its own heading; M2 one weekly summary per week on merge restore (natural key) and one file
+per path per commit; M3 a missing narrative is retried during the following week and up to 4 missed
+weeks are summed up (newest notified); M4 coach and narrative calls disable "thinking" and allow 1,024
+tokens; M5 the weekly notification is silent during quiet hours; L1 chat turns alternate and start
+with the owner; L2 the owner data goes in as quoted data, the rules stay the system instruction; L3 the
+food-knowledge cache is deleted when Claude removes the file and is cut on characters; L5 the weekly
+card shows its week and only recent weeks; L6 "within target" = floor..target; L7 TalkBack says who
+is speaking, answers/errors announced, progress labelled; L8 stats JSON fixture test.
+Found while testing: right after midnight on the logical Sunday the summary was treated as not due
+yet — fixed (minutes counted from the 04:00 day start).
+Deferred (logged): L4 the shared AI rate limit is checked before AI-off/no-key (one token per tap);
+L9 "2/3" in the notification isn't bidi-isolated (renders correctly; no Hebrew mixing).
