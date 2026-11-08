@@ -308,3 +308,5 @@ clearing data — never uninstall the daily app.
    Next time reply "בערך 90" → "לא נשמר — רק מספר, למשל 92.4" with the reply box again.
 7. **F12 U2** — Settings › Health Connect: turn on weight, then tap "Don't allow" → a note + "פתח הרשאות" opens Health
    Connect's screen for Kalil. *(Exact screen on OnePlus/OxygenOS 15: suspected — falls back to Health Connect's app.)*
+8. **F01 U2/U3** — fresh install (alpha): each screen says "שלב X מתוך 6"; Welcome shows "שחזר מתיקיית גיבוי" and
+   "התחל מחדש"; GitHub is under "דרכים נוספות". After a folder restore: "שלב 2 מתוך 3", then Today with the 3 tips.

@@ -160,12 +160,19 @@ private fun Choices(onPickFolder: () -> Unit, onGitHub: () -> Unit, onStartFresh
             Icon(Icons.Rounded.Folder, null)
             Text(stringResource(R.string.onb_restore_folder), modifier = Modifier.padding(start = 8.dp))
         }
-        OutlinedButton(onClick = onGitHub, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Icon(Icons.Rounded.Cloud, null)
-            Text(stringResource(R.string.onb_restore_github), modifier = Modifier.padding(start = 8.dp))
-        }
         TextButton(onClick = onStartFresh, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.onb_start_fresh))
+        }
+        // U-O-15, U-S-19: the technical way is one tap away, not on screen one.
+        var more by rememberSaveable { mutableStateOf(false) }
+        TextButton(onClick = { more = !more }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.onb_more_ways))
+        }
+        if (more) {
+            OutlinedButton(onClick = onGitHub, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons.Rounded.Cloud, null)
+                Text(stringResource(R.string.onb_restore_github), modifier = Modifier.padding(start = 8.dp))
+            }
         }
     }
 }

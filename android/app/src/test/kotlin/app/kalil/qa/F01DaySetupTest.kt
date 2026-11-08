@@ -105,9 +105,9 @@ class F01DaySetupTest : FlowTest() {
     }
 
     @Test
-    fun `F01_E3 tips - next walks 1 to 3 then stop, skip stops at once, never for restored phones`() = runTest {
+    fun `F01_E3 tips - next walks 1 to 3 then stop, skip stops at once, off until a setup or restore`() = runTest {
         val s = settings(backgroundScope)
-        assertThat(s.current().coachMark).isNull() // a restore never starts them
+        assertThat(s.current().coachMark).isNull() // off until Day setup or a finished restore starts them (F02_U2)
         s.setCoachMark(0)
         s.setCoachMark(1)
         s.setCoachMark(2)

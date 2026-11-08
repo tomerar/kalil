@@ -917,4 +917,6 @@
     <string name="health_open_permissions">Open permissions</string>
     <string name="health_needs_update">Health Connect needs an update before Kalil can read your weight.</string>
     <string name="health_update">Update Health Connect</string>
+    <string name="onb_more_ways">More ways</string>
+    <string name="onb_step">Step %1$d of %2$d</string>
 </resources>

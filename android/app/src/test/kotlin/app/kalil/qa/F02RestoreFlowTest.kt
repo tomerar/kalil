@@ -405,7 +405,7 @@ class F02RestoreFlowTest : FlowTest() {
     }
 
     @Test
-    fun `F02_R1 after restore - reminders rescheduled, language applied, keys asked for again`() = runTest {
+    fun `F02_R1 F02_U2 after restore - reminders rescheduled, language applied, keys asked again, tips on`() = runTest {
         val root = tmp.newFolder("Kalil")
         BackupSeed.seed(oldPhone.db) // profile language HE, water reminder on
         oldPhoneBacksUp(root)
@@ -429,5 +429,7 @@ class F02RestoreFlowTest : FlowTest() {
         assertThat(app.kalil.i18n.AppLanguage.lastApplied).isEqualTo(app.kalil.i18n.AppLanguage.HEBREW)
         // Keys never travel in backups → Today asks to add them again.
         assertThat(phone.settings.current().keysPrompt).isTrue()
+        // 003 U-O-21 (F02_U2): no Day setup on this path — the first-Today tips still come.
+        assertThat(phone.settings.current().coachMark).isEqualTo(0)
     }
 }

@@ -918,4 +918,6 @@
     <string name="health_open_permissions">פתח הרשאות</string>
     <string name="health_needs_update">צריך לעדכן את Health Connect כדי שקליל יוכל לקרוא את המשקל שלך.</string>
     <string name="health_update">עדכן את Health Connect</string>
+    <string name="onb_more_ways">דרכים נוספות</string>
+    <string name="onb_step">שלב %1$d מתוך %2$d</string>
 </resources>

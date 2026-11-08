@@ -21,7 +21,9 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **G3** [A] Day setup: wake-up/sleep set quiet hours (30 min before sleep → wake), meal times saved. *(added v0.7.2, A8)*
 - **B5** [A] Day setup: < 8 h awake or a meal time that ends before it starts → refused, nothing saved. *(added v0.7.2)*
 - **I3** [A] Day setup survives process death. *(added v0.7.2)*
-- **E3** [A] Three tips on the first Today only after a fresh setup (never after a restore); Next/Skip end them. *(added v0.7.2)*
+- **E3** [A] Three tips on the first Today after a fresh setup — and, since 003 U-O-21, after a restore too (F02 U2); Next/Skip end them. *(added v0.7.2; changed 003)*
+- **U2** [A] (003 T321) Every onboarding screen says "Step X of Y" for the way he took: 6 steps fresh, 3 restored, 4 with a profile already on the phone; never "4 of 3".
+- **U3** [A] (003 T321) Welcome shows folder restore and Start fresh; the GitHub restore is under "More ways".
 
 ## F02 Restore after reinstall (US2 · FR-010–FR-014, FR-065)
 - **G1** [A+D] Uninstall → reinstall → Restore from folder → all entities identical (round-trip equality).
@@ -42,6 +44,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **M3** [A] Replace keeps a safety copy; Settings › Backups lists it with date/size, restores or deletes it (confirmed). *(added v0.7.2, A9)*
 - **M4** [A] A Replace restore's safety copy is also written into the backup folder (an uninstall can't take it, U-S-17).
 - **U1** [A+D] "Backup found" says which Kalil wrote it (beta / alpha) and its version, with record counts; Settings › My backup › More options has the step-by-step "move your data" (U-S-18). Device: move beta → alpha and back.
+- **U2** [A] (003 T321) After a restore (no Day setup on that path) the three first-Today tips still come.
 
 ## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
 - **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.

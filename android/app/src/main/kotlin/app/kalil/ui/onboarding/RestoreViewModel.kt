@@ -159,7 +159,10 @@ class RestoreViewModel
                 } else {
                     restore.restore(found.backup, mode, fromFolderUri = scannedUri)
                 }
-                _exit.value = if (settings.current().onboardingDone) RestoreExit.DONE else RestoreExit.CONTINUE_SETUP
+                val done = settings.current().onboardingDone
+                // U-O-21: a restored phone skips Day setup — the three first-Today tips still come.
+                if (done) settings.setCoachMark(0)
+                _exit.value = if (done) RestoreExit.DONE else RestoreExit.CONTINUE_SETUP
             } catch (_: BackupException) {
                 _state.update { it.copy(phase = RestorePhase.Failed(FailReason.DAMAGED)) }
             } catch (
