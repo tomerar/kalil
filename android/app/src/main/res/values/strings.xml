@@ -254,7 +254,7 @@
     <string name="ai_enabled">Recognise food from photos and text</string>
     <string name="ai_key_set">Google key saved (encrypted on this phone)</string>
     <string name="ai_key_missing">To recognise food from a photo, Kalil needs a free key from Google. Takes 2 minutes.</string>
-    <string name="ai_key_label">Key from Google (starts with AIza)</string>
+    <string name="ai_key_label">Key from Google</string>
     <string name="ai_model_label">Model</string>
     <string name="ai_test">Check it works</string>
     <string name="ai_remove_key">Remove key</string>
@@ -839,7 +839,7 @@
     <string name="ai_wiz_step2">2. Come back and paste — we check it for you</string>
     <string name="ai_wiz_paste">Paste the key</string>
     <string name="ai_wiz_err_empty">Nothing is copied. Copy the key on Google\'s page and try again.</string>
-    <string name="ai_wiz_err_not_google">That doesn\'t look like a Google key (it starts with AIza). Copy it again from the page.</string>
+    <string name="ai_wiz_err_not_google">That doesn\'t look like a Google key. On Google\'s page, tap the copy button next to the key and paste it here.</string>
     <string name="ai_wiz_err_short">The key looks cut off. Copy all of it again.</string>
     <string name="ai_status_on">✓ Photo food recognition is on</string>
     <string name="ai_advanced">Advanced</string>

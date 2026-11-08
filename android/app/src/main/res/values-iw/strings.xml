@@ -245,7 +245,7 @@
     <string name="ai_enabled">זיהוי אוכל מתמונה ומטקסט</string>
     <string name="ai_key_set">המפתח מגוגל נשמר (מוצפן בטלפון)</string>
     <string name="ai_key_missing">כדי שקליל יזהה אוכל מתמונה צריך מפתח חינמי מגוגל. לוקח 2 דקות.</string>
-    <string name="ai_key_label">מפתח מגוגל (מתחיל ב-AIza)</string>
+    <string name="ai_key_label">מפתח מגוגל</string>
     <string name="ai_model_label">מודל</string>
     <string name="ai_test">בדוק שזה עובד</string>
     <string name="ai_remove_key">הסר מפתח</string>
@@ -838,7 +838,7 @@
     <string name="ai_wiz_step2">2. חזור לכאן והדבק — נבדוק אותו לבד</string>
     <string name="ai_wiz_paste">הדבק את המפתח</string>
     <string name="ai_wiz_err_empty">אין כלום בהעתקה. העתק את המפתח בדף של גוגל ונסה שוב.</string>
-    <string name="ai_wiz_err_not_google">זה לא נראה כמו מפתח של גוגל (הוא מתחיל ב-AIza). העתק שוב מהדף.</string>
+    <string name="ai_wiz_err_not_google">זה לא נראה כמו מפתח של גוגל. בדף של גוגל, לחץ על כפתור ההעתקה שליד המפתח והדבק כאן.</string>
     <string name="ai_wiz_err_short">המפתח נראה חתוך. העתק אותו שוב, כולו.</string>
     <string name="ai_status_on">✓ זיהוי אוכל מתמונה פעיל</string>
     <string name="ai_advanced">מתקדם</string>

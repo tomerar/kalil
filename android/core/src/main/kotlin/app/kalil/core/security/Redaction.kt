@@ -7,6 +7,7 @@ object Redaction {
         Regex("github_pat_[A-Za-z0-9_]+"),
         Regex("gh[pousr]_[A-Za-z0-9]{20,}"),
         Regex("AIza[0-9A-Za-z_\\-]{20,}"),
+        Regex("AQ\\.[0-9A-Za-z_.\\-]{20,}"), // Google's newer auth keys (2026)
         Regex("(?i)(bearer|token)\\s+[A-Za-z0-9._\\-]+"),
         Regex("(?i)(x-goog-api-key|authorization)\\s*[:=]\\s*\\S+"),
     )
