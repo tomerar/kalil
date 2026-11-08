@@ -55,11 +55,11 @@
     <string name="fasting_started">Started %1$s</string>
     <string name="fasting_ends">Ends %1$s</string>
     <string name="capture_camera">Snap a meal</string>
-    <string name="capture_open_menu">More ways to log</string>
+    <string name="capture_open_menu">Log something</string>
     <string name="capture_close_menu">Close</string>
-    <string name="capture_favorite">Favorite</string>
+    <string name="capture_favorite">Recent or search</string>
     <string name="capture_barcode">Barcode</string>
-    <string name="capture_text">Describe it</string>
+    <string name="capture_text">Write what you ate</string>
     <string name="capture_water">Water</string>
     <string name="capture_weight">Weight</string>
     <string name="capture_workout">Workout</string>
@@ -676,7 +676,7 @@
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
     <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
-    <string name="coach_capture">The + button at the bottom logs anything in a tap: a photo, a favorite, water or weight.</string>
+    <string name="coach_capture">The button below opens every way to log: photo, recent, barcode, writing and manual. Long-press goes straight to the camera.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>
@@ -844,4 +844,6 @@
     <string name="onb_photo_title">Photo food recognition — 2 minutes</string>
     <string name="onb_photo_body">Snap a meal and Kalil fills in the calories. It needs a free key from Google — you can also skip and set it up later.</string>
     <string name="onb_photo_skip">Skip — you can log without photos too</string>
+    <string name="capture_manual">Manual (I know the calories)</string>
+    <string name="capture_sheet_title">What to log?</string>
 </resources>

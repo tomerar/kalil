@@ -1,11 +1,11 @@
 package app.kalil.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -71,8 +71,8 @@ class LoggingFlowTest {
         }
         start()
         // Open the capture menu (long-press) — then: tap 1 "Favorite", tap 2 the meal.
-        compose.onNodeWithContentDescription("Snap a meal").performTouchInput { longClick() }
-        compose.onNodeWithContentDescription("Favorite").performClick()
+        compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
+        compose.onNodeWithText("Recent or search").performTouchInput { click() }
         compose.waitUntilAtLeastOneExists(hasText("Shakshuka + bread"), timeoutMillis = 10_000)
         // Shown under Favorites and Recent; tap the Favorites one.
         compose.onAllNodesWithText("Shakshuka + bread")[0].performClick()
@@ -110,7 +110,7 @@ class LoggingFlowTest {
         compose.onNodeWithText("Save").performClick()
 
         // Back on Today once the save finished (Room works off the main thread).
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Snap a meal"), timeoutMillis = 30_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), timeoutMillis = 30_000)
         val saved = runBlocking { food.get(id)!! }
         assertThat(saved.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
         assertThat(saved.counts).isTrue()

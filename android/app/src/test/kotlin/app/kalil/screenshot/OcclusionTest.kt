@@ -36,7 +36,7 @@ class OcclusionTest {
         val nodes = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().all()
         val root = nodes.first().boundsInRoot
         val label = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-            .getString(app.kalil.R.string.capture_camera)
+            .getString(app.kalil.R.string.capture_open_menu)
         val fab = nodes.first { n ->
             n.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true
         }.boundsInRoot

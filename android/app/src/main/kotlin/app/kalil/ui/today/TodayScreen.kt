@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Cookie
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
@@ -415,6 +416,10 @@ fun TodayScreen(
 
 @Composable
 private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<CaptureAction> = listOf(
+    // FR-E09 order: photo · recents · barcode · write it · manual · craving, then water, weight, workout.
+    CaptureAction(Icons.Rounded.PhotoCamera, stringResource(R.string.capture_camera)) {
+        onCapture(CaptureMethod.CAMERA, null)
+    },
     CaptureAction(Icons.Rounded.Star, stringResource(R.string.capture_favorite)) {
         onCapture(CaptureMethod.FAVORITE, null)
     },
@@ -423,6 +428,9 @@ private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<
     },
     CaptureAction(Icons.Rounded.EditNote, stringResource(R.string.capture_text)) {
         onCapture(CaptureMethod.TEXT, null)
+    },
+    CaptureAction(Icons.Rounded.Edit, stringResource(R.string.capture_manual)) {
+        onCapture(CaptureMethod.MANUAL, null)
     },
     CaptureAction(Icons.Rounded.Cookie, stringResource(R.string.capture_snack)) {
         onCapture(CaptureMethod.SNACK, null)

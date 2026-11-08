@@ -49,11 +49,11 @@
     <string name="fasting_started">התחיל %1$s</string>
     <string name="fasting_ends">מסתיים %1$s</string>
     <string name="capture_camera">צלם ארוחה</string>
-    <string name="capture_open_menu">עוד דרכים לרשום</string>
+    <string name="capture_open_menu">רשום משהו</string>
     <string name="capture_close_menu">סגור</string>
-    <string name="capture_favorite">מועדף</string>
+    <string name="capture_favorite">מהאחרונים / חיפוש</string>
     <string name="capture_barcode">ברקוד</string>
-    <string name="capture_text">תאר במילים</string>
+    <string name="capture_text">כתוב מה אכלת</string>
     <string name="capture_water">מים</string>
     <string name="capture_weight">משקל</string>
     <string name="capture_workout">אימון</string>
@@ -673,7 +673,7 @@
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
     <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
-    <string name="coach_capture">כפתור ה-+ למטה רושם הכול בלחיצה: תמונה, מועדף, מים או משקל.</string>
+    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: צילום, מהאחרונים, ברקוד, כתיבה וידני. לחיצה ארוכה — ישר למצלמה.</string>
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
@@ -843,4 +843,6 @@
     <string name="onb_photo_title">זיהוי אוכל מתמונה — 2 דקות</string>
     <string name="onb_photo_body">מצלמים ארוחה, וקליל ממלא את הקלוריות לבד. צריך בשביל זה מפתח חינמי מגוגל — אפשר גם לדלג ולהגדיר אחר כך.</string>
     <string name="onb_photo_skip">דלג — אפשר לרשום גם בלי תמונה</string>
+    <string name="capture_manual">ידני (קלוריות בעצמי)</string>
+    <string name="capture_sheet_title">מה לרשום?</string>
 </resources>

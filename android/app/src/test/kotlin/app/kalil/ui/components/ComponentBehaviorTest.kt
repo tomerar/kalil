@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,11 +38,12 @@ class ComponentBehaviorTest {
                 }, { camera++ }, listOf(CaptureAction(Icons.Rounded.Star, "Favorite") { favorite++ }))
             }
         }
-        compose.onNodeWithContentDescription("Snap a meal").performClick()
+        // 003 FR-E09: long-press = camera; one tap = every way to log, labelled.
+        compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
         assertThat(camera).isEqualTo(1)
-        compose.onNodeWithContentDescription("Snap a meal").performTouchInput { longClick() }
-        compose.onNodeWithContentDescription("Favorite").assertExists()
-        compose.onNodeWithContentDescription("Favorite").performClick()
+        compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
+        compose.onNodeWithText("Favorite").assertExists()
+        compose.onNodeWithText("Favorite").performTouchInput { click() }
         assertThat(favorite).isEqualTo(1)
         assertThat(camera).isEqualTo(1)
     }
@@ -92,7 +94,7 @@ class ComponentBehaviorTest {
     }
 
     @Test
-    fun `F16_G1 FAB - tap is the camera, TalkBack action More ways to log opens the menu`() {
+    fun `F16_G1 FAB - tap opens the labelled sheet, TalkBack action Snap a meal is the camera`() {
         var camera = 0
         var expanded by mutableStateOf(false)
         compose.setContent {
@@ -102,12 +104,12 @@ class ComponentBehaviorTest {
                 }, { camera++ }, listOf(CaptureAction(Icons.Rounded.Star, "Favorite") {}))
             }
         }
-        compose.onNodeWithContentDescription("Snap a meal", substring = true).performClick()
-        assertThat(camera).isEqualTo(1)
-        val node = compose.onNodeWithContentDescription("Snap a meal", substring = true).fetchSemanticsNode()
+        val node = compose.onNodeWithContentDescription("Log something").fetchSemanticsNode()
         val action = node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].single()
-        assertThat(action.label).isEqualTo("More ways to log")
+        assertThat(action.label).isEqualTo("Snap a meal")
         compose.runOnIdle { action.action() }
+        assertThat(camera).isEqualTo(1)
+        compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.onNodeWithText("Favorite", useUnmergedTree = true).assertExists()
     }
 }
