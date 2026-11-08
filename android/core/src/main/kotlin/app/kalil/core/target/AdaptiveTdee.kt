@@ -1,0 +1,121 @@
+package app.kalil.core.target
+
+import app.kalil.core.trend.WeightPoint
+import app.kalil.core.trend.WeightTrend
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** One past logical day: counted kcal and number of meals logged. */
+data class DayIntake(val day: LocalDate, val kcal: Int, val meals: Int, val markedComplete: Boolean)
+
+data class AdaptiveInput(
+    /** The day of the update (Sunday); the window is the 21 days before it. */
+    val today: LocalDate,
+    val intake: List<DayIntake>,
+    val weights: List<WeightPoint>,
+    val previousEstimateKcal: Int,
+    val previousTargetKcal: Int,
+    val mode: Mode,
+    val goalWeightKg: Double,
+    val paceKgPerWeek: Double,
+    val calorieFloorKcal: Int,
+)
+
+enum class TargetReason { UPDATED, CLAMPED, FLOOR }
+
+sealed interface AdaptiveResult {
+    /** Target unchanged; [historyDays] < 14 or [completeDays] < [required] in the last 14 days. */
+    data class NotEnoughData(
+        val completeDays: Int,
+        val required: Int,
+        val historyDays: Int = AdaptiveTdee.WINDOW_DAYS,
+    ) : AdaptiveResult
+
+    data class Updated(
+        val observedKcal: Int,
+        val estimateKcal: Int,
+        val targetKcal: Int,
+        val reason: TargetReason,
+        val trendChangeKg: Double,
+        /** Complete days in the last 14 (≥ 10). */
+        val completeDays: Int,
+        /** Trend reached the goal while losing → offer Maintenance mode (FR-044). */
+        val proposeMaintenance: Boolean,
+        /** Maintenance: trend > goal + 1.5 kg for the last 7 days. */
+        val regainAlert: Boolean,
+    ) : AdaptiveResult
+}
+
+/**
+ * Weekly adaptive expenditure (plan.md §2, FR-043…FR-045): from what was eaten on complete days
+ * and what the weight trend did, estimate real expenditure; smooth it; move the target at most
+ * ±150 kcal a week; the pace cap and the calorie floor are always re-applied.
+ */
+object AdaptiveTdee {
+    const val WINDOW_DAYS = 21
+    const val MIN_HISTORY_DAYS = 14
+    const val RECENT_DAYS = 14
+    const val MIN_COMPLETE_RECENT = 10
+    const val MAX_WEEKLY_CHANGE = 150
+    const val REGAIN_KG = 1.5
+    const val REGAIN_DAYS = 7
+    private const val COMPLETE_FRACTION = 0.6
+    private const val MIN_MEALS = 2
+    private const val KEEP = 0.7
+    private const val NEW = 0.3
+
+    fun isComplete(d: DayIntake, targetKcal: Int): Boolean =
+        d.markedComplete || (d.meals >= MIN_MEALS && d.kcal >= COMPLETE_FRACTION * targetKcal)
+
+    fun weekly(i: AdaptiveInput): AdaptiveResult {
+        val start = i.today.minusDays(WINDOW_DAYS.toLong())
+        val end = i.today.minusDays(1)
+        val days = i.intake.filter { it.day in start..end }
+        val history = if (days.isEmpty()) 0 else ChronoUnit.DAYS.between(days.minOf { it.day }, end).toInt() + 1
+        val complete = days.filter { isComplete(it, i.previousTargetKcal) }
+        val recentComplete = complete.count { it.day > end.minusDays(RECENT_DAYS.toLong()) }
+        val trend = WeightTrend.compute(i.weights.filter { it.day <= end })
+        val inWindow = trend.filter { it.day in start..end }
+        if (history < MIN_HISTORY_DAYS || inWindow.size < 2) {
+            return AdaptiveResult.NotEnoughData(recentComplete, MIN_COMPLETE_RECENT, history)
+        }
+        if (recentComplete <
+            MIN_COMPLETE_RECENT
+        ) {
+            return AdaptiveResult.NotEnoughData(recentComplete, MIN_COMPLETE_RECENT, history)
+        }
+
+        val span = ChronoUnit.DAYS.between(inWindow.first().day, inWindow.last().day).toInt()
+        val trendChange = inWindow.last().trendKg - inWindow.first().trendKg
+        val observed = complete.map { it.kcal }.average() - trendChange * TargetCalculator.KCAL_PER_KG / span
+        val estimate = (KEEP * i.previousEstimateKcal + NEW * observed).roundToInt()
+        val trendNow = inWindow.last().trendKg
+        val (deficit, _) = TargetCalculator.plannedDeficit(i.mode, trendNow, i.goalWeightKg, i.paceKgPerWeek)
+        val wanted = (estimate - deficit).roundToInt()
+        val clamped = wanted.coerceIn(
+            i.previousTargetKcal - MAX_WEEKLY_CHANGE,
+            i.previousTargetKcal + MAX_WEEKLY_CHANGE,
+        )
+        val target = maxOf(clamped, i.calorieFloorKcal)
+        val reason = when {
+            target != clamped -> TargetReason.FLOOR
+            abs(wanted - i.previousTargetKcal) > MAX_WEEKLY_CHANGE -> TargetReason.CLAMPED
+            else -> TargetReason.UPDATED
+        }
+        return AdaptiveResult.Updated(
+            observedKcal = observed.roundToInt(),
+            estimateKcal = estimate,
+            targetKcal = target,
+            reason = reason,
+            trendChangeKg = trendChange,
+            completeDays = recentComplete,
+            proposeMaintenance = i.mode == Mode.LOSS && trendNow <= i.goalWeightKg,
+            regainAlert = i.mode == Mode.MAINTENANCE &&
+                trend.takeLast(REGAIN_DAYS).let { last ->
+                    last.size == REGAIN_DAYS && last.all { it.trendKg > i.goalWeightKg + REGAIN_KG }
+                },
+        )
+    }
+}

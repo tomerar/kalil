@@ -263,7 +263,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 - [x] T069 🧪 [P] [US5] `AdaptiveTdee` tests with 21-day fixtures (complete-day rule,
   ≥10/14 requirement, 0.7/0.3 smoothing, ±150 clamp, floor/pace re-applied, maintenance
   mode, regain alert >1.5 kg for 7 days) — `android/core/src/test/kotlin/app/kalil/core/target/AdaptiveTdeeTest.kt`
-- [ ] T070 [P] [US5] Implement `AdaptiveTdee`
+- [x] T070 [P] [US5] Implement `AdaptiveTdee`
 - [ ] T071 [US5] Weight logging + Progress screen (Vico chart: points + trend, 7/30-day
   change, target history with reasons) — `android/app/src/main/kotlin/app/kalil/ui/progress/`
 - [ ] T072 [US5] `WeeklyTargetWorker` (Sunday) writing `target_history` + notification
