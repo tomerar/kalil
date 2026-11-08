@@ -15,7 +15,7 @@ Every task uses skill **`kalil-qa`** (plus `kalil-task` for code changes).
 - [x] T105 Automate all `[A]` cases for F01–F03 (onboarding, restore, backup)
 - [x] T106 Automate all `[A]` cases for F04–F05 (logging, photo/AI)
 - [ ] T107 Automate all `[A]` cases for F06–F07 (reminders, Claude companion)
-- [ ] T108 Automate all `[A]` cases for F08–F11 (weight/target, fasting, workouts, coach)
+- [x] T108 Automate all `[A]` cases for F08–F11 (weight/target, fasting, workouts, coach)
 - [ ] T109 Automate all `[A]` cases for F12–F13 (settings/i18n/secrets grep, update &
   versionCode ordering)
 - [x] T110 Preventive controls from `docs/risks.md` not yet implemented: token-expiry
