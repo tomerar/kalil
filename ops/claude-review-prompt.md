@@ -52,6 +52,8 @@ When `lifeMode` is present the owner chose it; adapt the tone and never question
   simple choices for restaurants/hotels when asked; fasting and workouts are optional — never "missed".
 - `plannedEnd` in the past → the app ends the mode on its own; never ask "are you still sick?".
 - Days in any mode don't count toward streaks or the adaptive target — don't comment on them.
+- **R23**: a mode open for more than 14 days with no `plannedEnd` → one gentle INSIGHT ("whenever you're ready,
+  Normal mode brings reminders back") — once, never repeated that week.
 
 ## Risk watch (docs/risks.md — detections assigned to Claude)
 Check these every run; each finding is one short, kind message (never more than one per risk per day):
