@@ -11,6 +11,9 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
   (on the way to "92") as a real weight; 1% of 9 kg is below the minimum pace, which made an
   empty range and crashed the app. Partial values are now ignored and the pace range can never
   be empty. Regression test types every keystroke.
+- Hardening from a crash audit of every input field: the weight trend tolerates two weigh-ins on
+  one day (possible after restoring an old backup), and time pickers tolerate an out-of-range
+  stored time. Both with regression tests.
 ### Added
 - **Crash reports you can share.** If Kalil ever crashes, the next start saves a report
   (versions, device, stack trace, recent app log) to `Download/Kalil/` and to `logs/` in your

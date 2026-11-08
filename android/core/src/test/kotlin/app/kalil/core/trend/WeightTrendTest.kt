@@ -50,4 +50,11 @@ class WeightTrendTest {
         assertThat(WeightTrend.change(t, days = 30)).isNull()
         assertThat(WeightTrend.compute(emptyList())).isEmpty()
     }
+
+    @Test
+    fun `two weigh-ins on the same day never crash, the last one counts`() {
+        val t = WeightTrend.compute(listOf(w(0, 92.0), w(1, 91.0), w(1, 91.5), w(2, 91.0)))
+        assertThat(t).hasSize(3)
+        assertThat(t[1].weightKg).isWithin(1e-9).of(91.5)
+    }
 }

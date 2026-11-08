@@ -28,13 +28,15 @@ object WeightTrend {
     fun needsConfirmation(kg: Double, previousTrendKg: Double): Boolean = abs(kg - previousTrendKg) > OUTLIER_KG
 
     fun compute(points: List<WeightPoint>, confirmed: Set<LocalDate> = emptySet()): List<TrendPoint> {
-        val sorted = points.sortedBy { it.day }
+        // One weigh-in per day (1.0.1 hardening): a duplicate day from an old backup would make an
+        // empty interpolation series below. The repository keeps one per day; keep the last here too.
+        val sorted = points.groupBy { it.day }.map { it.value.last() }.sortedBy { it.day }
         if (sorted.isEmpty()) return emptyList()
         // Pass 1: which logged weights count — each is compared with the trend of the day before.
         val accepted = mutableListOf(sorted.first())
         val outliers = mutableSetOf<LocalDate>()
         for (p in sorted.drop(1)) {
-            val previousTrend = series(accepted, until = p.day.minusDays(1)).last().trendKg
+            val previousTrend = series(accepted, until = p.day.minusDays(1)).lastOrNull()?.trendKg ?: p.kg
             if (needsConfirmation(p.kg, previousTrend) && p.day !in confirmed) outliers += p.day else accepted += p
         }
         // Pass 2: the final series over accepted points; outlier days are filled by interpolation.
