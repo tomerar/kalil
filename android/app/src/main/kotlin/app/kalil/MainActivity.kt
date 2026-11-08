@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import app.kalil.data.settings.SettingsStore
 import app.kalil.ui.KalilApp
+import app.kalil.ui.components.dismissKeyboardOnTapOutside
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.work.SyncScheduler
 import dagger.hilt.android.AndroidEntryPoint
@@ -99,7 +100,7 @@ class MainActivity : AppCompatActivity() {
                     app.kalil.ui.theme.LocalReduceMotion provides a.reduceMotion,
                     app.kalil.ui.theme.LocalThemeReveal provides reveal,
                 ) {
-                    Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().dismissKeyboardOnTapOutside()) {
                         // Local DataStore read (no network) — decides restore-first onboarding vs Today.
                         val onboardingDone by produceState<Boolean?>(null) {
                             value =
