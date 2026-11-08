@@ -111,7 +111,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 - [x] T231 `life_mode` table + migration + backup optional array (skill `kalil-migration`)
 - [x] T232 Life mode sheet [LifeModes] (radio semantics, neutral colors) + entry points
   (avatar menu, NextActionCard after 2 unlogged days) — `ui/lifemode/`
-- [ ] T233 🧪 `WeeklyStoryBuilder` tests (Mon–Sun, rough-week variant, deterministic) —
+- [x] T233 🧪 `WeeklyStoryBuilder` tests (Mon–Sun, rough-week variant, deterministic) —
   `core/story/`
 - [ ] T234 Implement `WeeklyStoryBuilder` + `weekly_story` table/migration + Monday 06:00
   worker + optional Claude narrative — `core/story/`, `work/`
