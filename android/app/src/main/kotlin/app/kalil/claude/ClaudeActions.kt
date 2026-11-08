@@ -121,6 +121,10 @@ class ClaudeActions
                     library.learn(newItem) // accepted corrections update the food library (US8 #2)
                     react(current, MessageState.ACCEPTED, MessageOutcome.ACTED)
                 }
+                // The meal is gone: nothing left to accept — the message closes (T254, A11).
+                if (r == AcceptResult.ENTRY_GONE) {
+                    dao.upsert(current.copy(state = MessageState.EXPIRED, updatedAt = clock.millis()))
+                }
                 r
             }
         }

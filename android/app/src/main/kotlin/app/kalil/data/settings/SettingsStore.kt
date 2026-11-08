@@ -22,6 +22,9 @@ data class PortableSettings(
     val theme: String = "SYSTEM",
     val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
+    /** Added T254 (optional): absent in older backups → the phone keeps its own value. */
+    val claudeHourlyLimit: Int? = null,
+    val healthConnectSteps: Boolean? = null,
 )
 
 /** Backup layers (plan.md §1). L1 is the database itself. */
@@ -207,7 +210,15 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     /** Non-secret preferences that travel inside backups (spec US2: "settings except secrets"). */
     suspend fun portable(): PortableSettings = current().let {
-        PortableSettings(it.aiEnabled, it.geminiModel, it.theme.name, it.trueBlack, it.includePhotosInFolderBackup)
+        PortableSettings(
+            it.aiEnabled,
+            it.geminiModel,
+            it.theme.name,
+            it.trueBlack,
+            it.includePhotosInFolderBackup,
+            claudeHourlyLimit = it.claudeHourlyLimit,
+            healthConnectSteps = it.healthConnectSteps,
+        )
     }
 
     suspend fun applyPortable(p: PortableSettings) = dataStore.edit {
@@ -216,6 +227,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         it[THEME] = p.theme
         it[TRUE_BLACK] = p.trueBlack
         it[FOLDER_PHOTOS] = p.includePhotosInFolderBackup
+        p.claudeHourlyLimit?.let { limit ->
+            it[CLAUDE_LIMIT] = limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
+        }
+        p.healthConnectSteps?.let { on -> it[HC_STEPS] = on }
     }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")

@@ -75,15 +75,18 @@ class ClaudeNotifier
             val now = clock.nowMillis()
             val all = dao.all().filter { it.deletedAt == null }
             recordOutcomes(all, now)
-            val byId = all.associateBy { it.id }
+            // A correction for a meal deleted meanwhile has nothing left to act on (T254, A11).
+            val gone = all.filter { it.isOpenState() && entryGone(it) }.map { it.id }.toSet()
+            val byId = all.filter { it.id !in gone }.associateBy { it.id }
             val config = config()
             val sent = all.filter { it.type != MessageType.SUMMARY }.mapNotNull { it.notifiedAt }.distinct()
-            val plan = MessageDeliveryPolicy.plan(all.map(::pending), sent, now, config)
+            val plan = MessageDeliveryPolicy.plan(byId.values.map(::pending), sent, now, config)
 
             // Expired or superseded → closed even when already notified/read: no stale Accept (review H3).
             val stale = plan.superseded.toSet()
             all.filter { m ->
-                m.isOpenState() && (m.id in stale || (m.expiresAt != null && m.expiresAt <= now))
+                m.isOpenState() &&
+                    (m.id in stale || m.id in gone || (m.expiresAt != null && m.expiresAt <= now))
             }.forEach {
                 dao.upsert(it.copy(state = MessageState.EXPIRED, updatedAt = now))
                 cancel(it.id)
@@ -191,6 +194,11 @@ class ClaudeNotifier
                 val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
                 messages.forEach { style.addLine(it.title) }
                 builder.setContentTitle(title).setContentText(messages.joinToString(" · ") { it.title }).setStyle(style)
+                    .addExtras(
+                        android.os.Bundle().apply {
+                            putStringArray(EXTRA_BUNDLE_IDS, messages.map { it.id }.toTypedArray())
+                        },
+                    )
             }
             NotificationManagerCompat.from(context).notify(notificationId(messages), builder.build())
         }
@@ -258,10 +266,23 @@ class ClaudeNotifier
             NotificationManagerCompat.from(context).notify(messageId.hashCode(), n)
         }
 
+        private suspend fun entryGone(m: ClaudeMessageEntity): Boolean {
+            val entryId = ClaudeActions.parseProposal(m.proposedChangeJson)?.entryIdOrNull ?: return false
+            // Only a tombstone counts: rows are never hard-deleted, so a missing one isn't "deleted".
+            return db.foodEntryDao().get(entryId)?.deletedAt != null
+        }
+
         private fun ClaudeMessageEntity.isOpenState() =
             state == MessageState.NEW || state == MessageState.NOTIFIED || state == MessageState.READ
 
-        fun cancel(messageId: String) = NotificationManagerCompat.from(context).cancel(messageId.hashCode())
+        /** Clears the message's own notification and any bundle that listed it (T254, A11). */
+        fun cancel(messageId: String) {
+            val nm = NotificationManagerCompat.from(context)
+            nm.cancel(messageId.hashCode())
+            context.getSystemService(android.app.NotificationManager::class.java).activeNotifications
+                .filter { messageId in it.notification.extras.getStringArray(EXTRA_BUNDLE_IDS).orEmpty() }
+                .forEach { nm.cancel(it.id) }
+        }
 
         companion object {
             const val CHANNEL_NORMAL = "claude"
@@ -271,6 +292,7 @@ class ClaudeNotifier
             const val ACTION_ACCEPT = "app.kalil.CLAUDE_ACCEPT"
             const val ACTION_DISMISS = "app.kalil.CLAUDE_DISMISS"
             const val EXTRA_MESSAGE_ID = "messageId"
+            private const val EXTRA_BUNDLE_IDS = "app.kalil.bundleIds"
             private const val ALARM_REQUEST = 4201
 
             /** One id per single message (so actions can cancel it); bundles share one slot. */

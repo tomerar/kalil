@@ -22,7 +22,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 - [x] T252 🧪 Edit conflict keeps the owner's draft: "Keep mine / Use latest" (A10) —
   `ui/log/`, `data/`
 - [x] T253 🧪 Optimistic-concurrency check + save in one Room transaction (A10) — `data/repo/`
-- [ ] T254 🧪 S4 fixes (A11): PortableSettings include Claude hourly limit + HC steps switch
+- [x] T254 🧪 S4 fixes (A11): PortableSettings include Claude hourly limit + HC steps switch
   (backup contract, skill `kalil-migration`); ENTRY_GONE messages auto-close; bundle dismiss
   also clears its summary — `backup/`, `sync/`, `ui/feed/`
 - [ ] T255 Onboarding day-setup step (wake/sleep, meal times, quiet hours) + 3 coach-marks

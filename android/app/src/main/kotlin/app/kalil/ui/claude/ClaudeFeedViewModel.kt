@@ -159,7 +159,12 @@ class ClaudeFeedViewModel
                     AcceptResult.STALE -> FeedMessage.STALE
                 },
             )
-            if (r == AcceptResult.APPLIED || r == AcceptResult.CLOSED) notifier.cancel(id)
+            if (r == AcceptResult.APPLIED ||
+                r == AcceptResult.CLOSED ||
+                r == AcceptResult.ENTRY_GONE
+            ) {
+                notifier.cancel(id)
+            }
             if (r == AcceptResult.APPLIED) sync.syncNow()
         }
 

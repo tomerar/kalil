@@ -136,4 +136,27 @@ class ClaudeNotifierTest {
         actions.dismiss("bad")
         assertThat(t.db.claudeMessageDao().byId("bad")!!.outcome).isEqualTo(MessageOutcome.IGNORED)
     }
+
+    @Test
+    fun `T254 a correction for a meal deleted meanwhile closes by itself and is never shown`() = runTest {
+        BackupSeed.seed(t.db)
+        t.db.claudeMessageDao().clear()
+        val n = notifier()
+        val m = store("correction.json", deliverIn = 0)
+        FoodRepository(t.db, t.dayClock).softDelete("e1")
+        n.deliver()
+        assertThat(shadowOf(nm).allNotifications).isEmpty()
+        assertThat(t.db.claudeMessageDao().byId(m.id)!!.state).isEqualTo(MessageState.EXPIRED)
+    }
+
+    @Test
+    fun `T254 a message handled in the app also clears the bundle that showed it`() = runTest {
+        val n = notifier()
+        val a = store("nudge.json", deliverIn = -minute)
+        store("question.json", deliverIn = 0)
+        n.deliver()
+        assertThat(shadowOf(nm).allNotifications).hasSize(1)
+        n.cancel(a.id)
+        assertThat(shadowOf(nm).allNotifications).isEmpty()
+    }
 }

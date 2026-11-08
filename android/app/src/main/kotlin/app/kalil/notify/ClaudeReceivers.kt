@@ -53,7 +53,7 @@ class ClaudeActionReceiver : BroadcastReceiver() {
                     notifier.cancel(id)
                     // Android blocks opening an activity from here: ask for a tap instead.
                     val r = actions.accept(id)
-                    if (r != AcceptResult.APPLIED && r != AcceptResult.CLOSED) notifier.postReviewNeeded(id)
+                    if (r == AcceptResult.STALE || r == AcceptResult.INVALID) notifier.postReviewNeeded(id)
                 }
                 ClaudeNotifier.ACTION_DISMISS -> {
                     actions.dismiss(id)

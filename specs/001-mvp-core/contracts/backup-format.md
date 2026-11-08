@@ -52,7 +52,8 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 ```
 
 - `settings` (optional): non-secret app preferences (AI on/off, model name, theme, true
-  black, photos in folder backup). Secrets are never included.
+  black, photos in folder backup; since 2026-11-08 also optional `claudeHourlyLimit` and
+  `healthConnectSteps` — absent = the restoring phone keeps its value). Secrets are never included.
 - The last five table keys were added as **optional** in v1 by the builder (ops/questions.md
   P0-04); a reader treats every missing array as empty and a missing object as absent.
 - `checksum` = lowercase hex SHA-256 of the **canonical** JSON of `data`: compact, object
