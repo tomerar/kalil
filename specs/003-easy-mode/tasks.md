@@ -24,7 +24,7 @@
 ## Phase 18 — Plain & simple → v1.2.0
 
 - [x] T313 Copy pass: every entry in `copy-fixes.md`, en + he; error strings all have a next step (FR-E12) [U-D-05, U-D-10, U-O-13, U-D-15]
-- [ ] T314 Settings IA: six sections + Advanced, current value subtitles (FR-E11) [U-S-09, U-S-20]
+- [x] T314 Settings IA: six sections + Advanced, current value subtitles (FR-E11) [U-S-09, U-S-20]
 - [ ] T315 Backup status card; 2 visible actions; folder picker at Documents with steps + confirmed folder name; safety copies also in folder (FR-E11/E13) [U-S-15, U-S-16, U-S-17, U-O-14]
 - [ ] T316 Single Reminders screen with times; Settings › "היום שלי" reuses Day setup (FR-E04/E11) [U-S-11, U-O-18]
 - [ ] T317 Guided "העבר נתונים" (beta ↔ alpha, other phone): show source app + record counts on "נמצא גיבוי" [U-S-18]

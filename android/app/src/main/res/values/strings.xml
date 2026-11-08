@@ -863,4 +863,24 @@
     <string name="error_range_grams">Amount in grams, between 1 and %1$s</string>
     <string name="error_range_weight_dialog">Weight in kg, between %1$d and %2$d (for example 85.5)</string>
     <string name="backup_fix">Fix the backup</string>
+    <string name="hub_backup">My backup</string>
+    <string name="hub_backup_off">No folder chosen yet</string>
+    <string name="hub_backup_none_yet">Set up — no backup yet</string>
+    <string name="hub_backup_last">✓ Last backup %1$s</string>
+    <string name="hub_reminders">Reminders</string>
+    <string name="hub_my_day_title">My day</string>
+    <string name="hub_my_day">Wake %1$s · Sleep %2$s</string>
+    <string name="hub_workouts_title">Workouts</string>
+    <string name="hub_photo_off">Not set up — 2 minutes</string>
+    <string name="hub_appearance">Look and language</string>
+    <string name="hub_advanced">Advanced</string>
+    <string name="hub_advanced_sub">Claude, steps from other apps, version</string>
+    <plurals name="hub_reminders_on">
+        <item quantity="one">1 reminder on</item>
+        <item quantity="other">%d reminders on</item>
+    </plurals>
+    <plurals name="hub_workouts">
+        <item quantity="one">1 workout planned</item>
+        <item quantity="other">%d workouts planned</item>
+    </plurals>
 </resources>

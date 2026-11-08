@@ -80,7 +80,9 @@ class SettingsAndTodayRegressionTest {
     @Test
     fun `F12_G1 switching the language in Settings saves profile language (exported, used for AI)`() {
         runBlocking { db.profileDao().upsert(db.profileDao().get()!!.copy(language = Language.EN)) }
-        compose.setContent { KalilTheme { SettingsScreen(onBack = {}) } }
+        compose.setContent {
+            KalilTheme { SettingsScreen(onBack = {}, section = app.kalil.ui.navigation.SettingsSection.LANGUAGE) }
+        }
         compose.onNodeWithText("עברית").performScrollTo().performClick()
         compose.waitForIdle()
         // waitUntil pumps the main looper, where the save runs (a sleep loop would block it).

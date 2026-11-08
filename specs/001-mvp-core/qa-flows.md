@@ -181,6 +181,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U2** [A] Hebrew wizard says what to do on Google's page, step by step.
 - **U3** [A] Claude not connected → a setup card with a button; no "next review" time; no developer paths.
 - **U4** [A] Coach without a key → says so before typing, offers the fix, send stays off.
+- **U5** [A] Settings: six places + Advanced, each with its state in words (FR-E11).
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").

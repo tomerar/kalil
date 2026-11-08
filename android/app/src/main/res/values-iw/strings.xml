@@ -862,4 +862,26 @@
     <string name="error_range_grams">כמות בגרמים, בין 1 ל-%1$s</string>
     <string name="error_range_weight_dialog">משקל בק״ג, בין %1$d ל-%2$d (למשל 85.5)</string>
     <string name="backup_fix">תקן את הגיבוי</string>
+    <string name="hub_backup">הגיבוי שלי</string>
+    <string name="hub_backup_off">עוד לא נבחרה תיקייה</string>
+    <string name="hub_backup_none_yet">מוגדר — עוד לא היה גיבוי</string>
+    <string name="hub_backup_last">✓ גיבוי אחרון %1$s</string>
+    <string name="hub_reminders">תזכורות</string>
+    <string name="hub_my_day_title">היום שלי</string>
+    <string name="hub_my_day">קימה %1$s · שינה %2$s</string>
+    <string name="hub_workouts_title">אימונים</string>
+    <string name="hub_photo_off">לא מוגדר — 2 דקות</string>
+    <string name="hub_appearance">מראה ושפה</string>
+    <string name="hub_advanced">מתקדם</string>
+    <string name="hub_advanced_sub">Claude, צעדים מאפליקציות אחרות, גרסה</string>
+    <plurals name="hub_reminders_on">
+        <item quantity="one">תזכורת אחת פעילה</item>
+        <item quantity="two">שתי תזכורות פעילות</item>
+        <item quantity="other">%d תזכורות פעילות</item>
+    </plurals>
+    <plurals name="hub_workouts">
+        <item quantity="one">אימון אחד מתוכנן</item>
+        <item quantity="two">שני אימונים מתוכננים</item>
+        <item quantity="other">%d אימונים מתוכננים</item>
+    </plurals>
 </resources>

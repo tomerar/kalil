@@ -98,4 +98,22 @@ class F20FirstRunAppTest {
         compose.onNodeWithText("Write what you ate").performTouchInput { click() }
         waitFor("Photo food recognition isn't on yet")
     }
+
+    @Test
+    fun `F20_U5 Settings - six places plus Advanced, each with its state in words`() {
+        compose.setContent { KalilTheme { app.kalil.ui.settings.SettingsScreen(onBack = {}) } }
+        waitFor("No folder chosen yet") // backup
+        listOf(
+            "My backup",
+            "Reminders",
+            "My day",
+            "Workouts",
+            "Photo food recognition",
+            "Look and language",
+            "Advanced",
+        )
+            .forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Not set up — 2 minutes").assertIsDisplayed() // photo key
+        compose.onNodeWithText("Wake 07:00", substring = true).assertIsDisplayed()
+    }
 }

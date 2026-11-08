@@ -268,6 +268,9 @@ class F01OnboardingFlowTest {
         compose.onNodeWithContentDescription("Settings and life mode").performClick() // avatar → menu
         compose.onNodeWithText("Settings").performClick()
         waitFor("Settings")
+        // 003 FR-E11: six places with their state; Reminders shows how many are on.
+        waitFor("Reminders")
+        tap("Reminders")
         compose.onNodeWithText(
             "So water and meal reminders show up on your screen.",
         ).performScrollTo().assertIsDisplayed()

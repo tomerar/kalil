@@ -67,9 +67,9 @@ class MainShellTest {
             timeoutMillis = 10_000,
         )
         compose.onNodeWithText("Fix the backup").performClick()
-        compose.onNodeWithText("Settings").assertIsDisplayed()
+        compose.onNodeWithText("My backup").assertIsDisplayed() // straight to the backup place (003 FR-E06/E11)
         compose.onNodeWithText("No backup folder chosen").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Export everything").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Save a backup file").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNode(hasText("Diary") and isSelectable()).performClick()
         compose.onNodeWithText("Coming in a next version.").assertIsDisplayed()
