@@ -8,7 +8,7 @@ implementation time and pinned in `android/gradle/libs.versions.toml`.
 
 | Layer | Choice | Why |
 |---|---|---|
-| Language | Kotlin (latest stable), JDK 17 toolchain | Android standard |
+| Language | Kotlin (latest stable); bytecode targets JVM 17; build/CI runtime JDK 21 (Robolectric SDK 35+ needs it) | Android standard |
 | Build | Gradle Kotlin DSL + version catalog + KSP | Reproducible, typed |
 | UI | Jetpack Compose + Material 3 (Expressive components where stable) | Modern native UI |
 | Navigation | Navigation Compose (type-safe routes) | Deep links from notifications |
