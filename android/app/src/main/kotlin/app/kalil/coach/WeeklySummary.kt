@@ -34,7 +34,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Weekly summary (T090, US7 #1, #5, FR-063): Sunday 20:00 (or the first run after it) sums up the
+ * Weekly summary (T090, US7 #1, #5, FR-063): Sunday 21:00 (or the first run after it) sums up the
  * week that just ended (Sun–Sat). Numbers always; the AI narrative only when AI is available.
  * Saved in weekly_summary (backed up) and pushed to `summaries/weekly/` by the data-repo sync.
  */
@@ -59,7 +59,7 @@ class WeeklySummary
             val today = LocalDate.parse(now.logicalDay)
             val thisWeek = WorkoutStats.weekStart(today)
             val minute = LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin)
-            // Minutes since the 04:00 day start: 00:30 on the logical Sunday is after its 20:00.
+            // Minutes since the 04:00 day start: 00:30 on the logical Sunday is after its 21:00.
             val start = app.kalil.core.habits.FastingPlan.DEFAULT_DAY_START
             val beforeRun = Math.floorMod(minute - start, MINUTES_PER_DAY) < RUN_AT - start
             val lastDue = if (today == thisWeek && beforeRun) thisWeek.minusWeeks(2) else thisWeek.minusWeeks(1)
@@ -156,8 +156,8 @@ class WeeklySummary
         }
 
         companion object {
-            /** Sunday 20:00 (US7 #1). */
-            const val RUN_AT = 20 * 60
+            /** Sunday 21:00 — before quiet hours, delivered with sound (US7 #1, A1). */
+            const val RUN_AT = 21 * 60
             private const val DAYS = 7
             private const val CATCH_UP_WEEKS = 4
             private const val MINUTES_PER_DAY = 24 * 60
@@ -171,7 +171,7 @@ class WeeklySummary
         }
     }
 
-/** Checks a few times a day; acts once per week (a missed Sunday is caught up on the next run). */
+/** Checks hourly (21:00 due → delivered by 22:00, before default quiet hours); acts once per week (a missed Sunday is caught up on the next run). */
 @HiltWorker
 class WeeklySummaryWorker
     @AssistedInject
@@ -193,13 +193,13 @@ class WeeklySummaryWorker
 
         companion object {
             private const val UNIQUE = "weekly-summary"
-            private const val EVERY_HOURS = 3L
+            private const val EVERY_HOURS = 1L
 
             fun schedule(context: Context) {
                 val request = PeriodicWorkRequestBuilder<WeeklySummaryWorker>(EVERY_HOURS, TimeUnit.HOURS).build()
                 WorkManager.getInstance(
                     context,
-                ).enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.KEEP, request)
+                ).enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.UPDATE, request) // UPDATE: 3 h → 1 h
             }
         }
     }

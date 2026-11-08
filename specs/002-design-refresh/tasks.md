@@ -15,7 +15,7 @@ Every UI task is checked against the mockup board named in brackets.
 Source: `ops/architect-answers-2026-11-08.md`, `ops/qa/report-v0.7.1.md`. Same QA method;
 each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 release.
 
-- [ ] T250 🧪 Weekly summary schedule → Sunday 21:00 (A1); update reminder/worker rules and
+- [x] T250 🧪 Weekly summary schedule → Sunday 21:00 (A1); update reminder/worker rules and
   tests — `core/`, `work/`
 - [ ] T251 🧪 Daily SUMMARY delivery at 22:00 or 30 min before quiet start (A2); delivery
   policy tests incl. owner-changed quiet hours — `core/delivery/`

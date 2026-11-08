@@ -22,7 +22,7 @@ import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** T090 (US7 #1, #5, F11 B1): Sunday 20:00 summary of the week that ended, once, numbers always. */
+/** T090/T250 (US7 #1, #5, F11 B1, A1): Sunday 21:00 summary of the week that ended, once, numbers always. */
 @RunWith(AndroidJUnit4::class)
 class WeeklySummaryTest {
     private val t = TestDb() // Sat 2026-11-07 13:00 Bangkok
@@ -82,13 +82,15 @@ class WeeklySummaryTest {
     }
 
     @Test
-    fun `F11_G2 not before Sunday 20 00, then once for Sun-Sat, with the narrative`() = runTest {
+    fun `F11_G2 not before Sunday 21 00, then once for Sun-Sat, with the narrative`() = runTest {
         seed()
         val s = summary(Ai(AiResult.Ok("Good week: you logged lunch.")))
         assertThat(s.runIfDue()).isNull() // Saturday — the week isn't over
         t.advance(26 * hour) // Sun 11-08 15:00
         assertThat(s.runIfDue()).isNull()
-        t.advance(6 * hour) // Sun 21:00
+        t.advance(5 * hour + 30 * 60_000L) // Sun 20:30 — not yet (A1: 21:00, before quiet hours)
+        assertThat(s.runIfDue()).isNull()
+        t.advance(30 * 60_000L) // Sun 21:00
         val row = s.runIfDue()!!
         assertThat(row.weekStart).isEqualTo("2026-11-01")
         assertThat(row.narrative).isEqualTo("Good week: you logged lunch.")

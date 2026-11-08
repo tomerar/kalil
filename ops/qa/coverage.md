@@ -153,7 +153,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **G1** [A] Question → answer consistent with remaining kcal; context ≤ 2k tokens. — CoachTest.F11_G1
 - ✅ **B1** [A] AI unavailable → weekly summary shows deterministic stats only. — WeeklySummaryTest.F11_B1; manual script
 - ✅ **B2** [A] Coach suggests changing target → shown as suggestion, no data change. — CoachTest.F11_B2; manual script
-- ✅ **G2** [A+D] Sunday 20:00 → weekly summary of Sun–Sat once; missed Sunday caught up; pushed to `summaries/weekly/`. *(added v0.7.0 QA)* — WeeklySummaryTest.F11_G2; manual script
+- ✅ **G2** [A+D] Sunday 21:00 → weekly summary of Sun–Sat once; missed Sunday caught up; pushed to `summaries/weekly/`. *(added v0.7.0 QA)* — WeeklySummaryTest.F11_G2; manual script
 - ✅ **E1** [A] Coach context stays ≤ 2k tokens with huge notes; nothing invented for missing data. *(added v0.7.0 QA)* — CoachContextBuilderTest.F11_E1
 - ✅ **I1** [A] Rate limit / no key / AI off / before setup → kind message, the question stays. *(added v0.7.0 QA)* — CoachTest.F11_I1
 - ✅ **I2** [A] Weekly runs missed for 2 weeks → both summed up, the newest notified. *(added v0.7.0 QA)* — WeeklySummaryTest.F11_I2

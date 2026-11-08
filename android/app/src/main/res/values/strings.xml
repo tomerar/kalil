@@ -617,7 +617,7 @@
     <string-array name="whats_new_items">
         <item>Safer and steadier: backup and sync health checks, quiet-hours fixes, and many small fixes from a full test pass.</item>
         <item>Coach: ask anything from the Claude tab — it knows today\'s numbers and only suggests.</item>
-        <item>Weekly review every Sunday at 20:00 in Progress.</item>
+        <item>Weekly review every Sunday at 21:00 in Progress.</item>
         <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
         <item>Meal times, a kind "I want to snack" flow and fasting that never goes below your floor.</item>
     </string-array>

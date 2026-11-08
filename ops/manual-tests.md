@@ -64,7 +64,7 @@ as possible. Never use this phone's real data for anything but this check.
     "closes in 30 min" at 19:30; the next day the fast shows as completed in Progress › Eating patterns.
 14. **F10 B1** Settings › Workouts › Steps from Health Connect → deny → the steps tile shows "Turn on",
     nothing breaks; allow → today's steps appear.
-15. **F11 G2** Sunday after 20:00 → "Your week in review" → Progress › Last week shows the numbers
+15. **F11 G2** Sunday after 21:00 → "Your week in review" → Progress › Last week shows the numbers
     (and a short narrative when AI is on); in `kalil-data` the file `summaries/weekly/<year>-W<nn>.md`
     appears after the next sync.
 
@@ -93,7 +93,7 @@ Install the newest `dev-*` APK over v0.6.0. Needs the Gemini key (Settings › A
 4. Settings › AI › turn AI off → ask → "AI is turned off in Settings › AI".
 5. Edit `memory/coach-notes.md` in `kalil-data` → wait for a sync (or reopen the app) → the coach
    screen shows the new notes.
-6. (F11 G2 [D]) Sunday after 20:00: "Your week in review" notification → Progress › Last week: days
+6. (F11 G2 [D]) Sunday after 21:00: "Your week in review" notification → Progress › Last week: days
    logged, average kcal, water, workouts, steps, trend, and a short narrative (if AI is on).
    In `kalil-data`: `summaries/weekly/2026-Wxx.md` appears after the next sync.
 7. עברית: the coach answers in Hebrew; numbers and times read LTR.
