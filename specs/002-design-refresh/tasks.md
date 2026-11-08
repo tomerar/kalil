@@ -58,7 +58,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   `ui/settings/AppearanceScreen.kt`
 - [x] T209 Apply value spring + CONFIRM-on-commit + `ConfirmMorphButton` to all existing log
   confirmations [Motion] — `ui/components/`
-- [ ] T210 Screenshot matrix extended to themes × light/dark × en/he × 100/200% + occlusion
+- [x] T210 Screenshot matrix extended to themes × light/dark × en/he × 100/200% + occlusion
   assertions (FR-D13) — `src/test/.../screenshot/`
 - [ ] T211 QA F14 six shapes; ✅ checkpoint + release v0.8.0
 

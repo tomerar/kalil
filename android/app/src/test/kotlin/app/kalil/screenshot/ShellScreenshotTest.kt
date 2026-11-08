@@ -22,6 +22,11 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun todayLunchtimeThemes() = captureMatrix("today_lunch", THEME_MATRIX) {
+        TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
+    }
+
+    @Test
     fun todayOverTarget() = captureMatrix("today_over", MATRIX.filter { it.fontScale == 1f }) {
         TodayScreen(TodaySamples.overTarget, {})
     }
