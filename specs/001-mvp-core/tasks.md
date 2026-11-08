@@ -169,7 +169,7 @@ migration test under Robolectric).
   `android/app/src/main/kotlin/app/kalil/food/LibraryRepository.kt`
 - [x] T040 [P] [US1] Photo capture (system camera `TakePicture`) + compression to ≤ 300 KB,
   1024 px long side, stored under `files/photos/yyyy/MM/` — `android/app/src/main/kotlin/app/kalil/food/PhotoStore.kt`
-- [ ] T041 🧪 [US1] Tests for Gemini response parsing + validation using recorded JSON
+- [x] T041 🧪 [US1] Tests for Gemini response parsing + validation using recorded JSON
   fixtures (valid, malformed, notFood, absurd kcal) —
   `android/app/src/test/kotlin/app/kalil/ai/GeminiParsingTest.kt`
 - [x] T042 [US1] `AiProvider` interface + `GeminiProvider` (REST via OkHttp, structured
