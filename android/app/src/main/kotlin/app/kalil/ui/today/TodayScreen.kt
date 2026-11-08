@@ -91,6 +91,7 @@ fun TodayRoute(
     onOpenProgress: () -> Unit = {},
     /** Bumped by the widgets' Weight button: open the weight dialog. */
     weightRequest: Int = 0,
+    onOpenStory: (String) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
 ) {
@@ -113,6 +114,9 @@ fun TodayRoute(
     // The owner's own choice of life mode re-lays Today at once (it's not something changing under them).
     LaunchedEffect(state.lifeMode) { if (loaded && viewModel.frozenLayout != null) freeze() }
     var lifeSheet by rememberSaveable { mutableStateOf(false) }
+    val storyVm: app.kalil.ui.story.StoryViewModel = hiltViewModel()
+    val stories by storyVm.all.collectAsStateWithLifecycle()
+    val newStory = stories?.firstOrNull()?.row?.takeIf { it.viewedAt == null }?.id
     if (lifeSheet) {
         val lifeVm: app.kalil.ui.lifemode.LifeModeViewModel = hiltViewModel()
         val life by lifeVm.state.collectAsStateWithLifecycle()
@@ -198,6 +202,8 @@ fun TodayRoute(
         onCoachSkip = { viewModel.coachSkip() },
         onOpenSettings = onOpenSettings,
         onOpenLifeMode = { lifeSheet = true },
+        newStory = newStory,
+        onOpenStory = onOpenStory,
         onCapture = { method, slot ->
             when (method) {
                 CaptureMethod.WATER -> viewModel.addWater(WATER_STEP_ML)
@@ -292,6 +298,9 @@ fun TodayScreen(
     focusEntryId: String? = null,
     onFocused: () -> Unit = {},
     onOpenLifeMode: () -> Unit = {},
+    /** An unseen Weekly Story (Monday): a calm card under the next step. */
+    newStory: String? = null,
+    onOpenStory: (String) -> Unit = {},
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -345,6 +354,16 @@ fun TodayScreen(
                 item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress) }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
                 item(key = "next") { NextAction(state.nextAction, onCapture, onOpenLifeMode) }
+                newStory?.let { id ->
+                    item(key = "story") {
+                        NextActionCard(
+                            text = stringResource(R.string.story_new),
+                            actionLabel = stringResource(R.string.story_open),
+                            onAction = { onOpenStory(id) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
                 item(key = "anchors") {
                     Anchors(
                         plan.columns,

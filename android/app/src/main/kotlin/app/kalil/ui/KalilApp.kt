@@ -133,6 +133,7 @@ fun KalilApp(
                         ProvideNavScope {
                             TodayRoute(
                                 weightRequest = weightRequest,
+                                onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
                                 onOpenSettings = { navController.navigate(SettingsRoute) },
                                 onOpenProgress = {
                                     navController.navigate(ProgressRoute) {
@@ -194,7 +195,19 @@ fun KalilApp(
                         }
                     }
                     composable<DiaryRoute> { DiaryScreen() }
-                    composable<ProgressRoute> { ProvideNavScope { ProgressRoute() } }
+                    composable<ProgressRoute> {
+                        ProvideNavScope {
+                            ProgressRoute(onOpenStory = {
+                                navController.navigate(app.kalil.ui.navigation.StoryDest(it))
+                            })
+                        }
+                    }
+                    composable<app.kalil.ui.navigation.StoryDest> { entry ->
+                        app.kalil.ui.story.StoryRoute(
+                            id = entry.toRoute<app.kalil.ui.navigation.StoryDest>().id,
+                            onClose = { navController.popBackStack() },
+                        )
+                    }
                     composable<ClaudeRoute> { ClaudeFeedRoute(onOpenCoach = { navController.navigate(CoachDest) }) }
                     composable<CoachDest> { app.kalil.ui.coach.CoachRoute(onBack = { navController.popBackStack() }) }
                     composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }

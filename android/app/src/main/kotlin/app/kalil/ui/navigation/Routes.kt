@@ -46,6 +46,9 @@ import kotlinx.serialization.Serializable
 /** Review an AI-analysed (or pending) entry. */
 @Serializable data class ReviewDest(val entryId: String)
 
+/** 002 T235: one stored Weekly Story. */
+@Serializable data class StoryDest(val id: String)
+
 /** Barcode scan + lookup. */
 @Serializable data class BarcodeDest(val slot: String? = null)
 

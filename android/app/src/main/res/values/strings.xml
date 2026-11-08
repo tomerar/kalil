@@ -755,4 +755,37 @@
     <string name="next_life_mode_title">A couple of quiet days</string>
     <string name="next_life_mode_text">Sick, travelling or taking a break? A life mode pauses streaks and keeps your target honest.</string>
     <string name="next_life_mode_action">Choose a mode</string>
+    <string name="story_title">Your week</string>
+    <string name="story_open">See your week</string>
+    <string name="story_new">Your week\'s story is ready</string>
+    <string name="story_close">Close the story</string>
+    <string name="story_position">Card %1$d of %2$d. Swipe to move.</string>
+    <string name="story_claude_title">From Claude</string>
+    <string name="story_best_logging">Logging was your strongest habit</string>
+    <string name="story_best_water">Water was your strongest habit</string>
+    <string name="story_best_fasting">Fasting was your strongest habit</string>
+    <string name="story_best_none">A quiet week</string>
+    <string name="story_best_none_detail">Some weeks are like that. Opening Kalil counts.</string>
+    <string name="story_calories">How eating went</string>
+    <string name="story_calories_rough">Every logged meal helps</string>
+    <string name="story_calories_detail">On target %1$d of %2$d logged days · average %3$s kcal</string>
+    <string name="story_no_data">Nothing logged this week — and that\'s okay.</string>
+    <string name="story_movement">How you moved</string>
+    <string name="story_movement_detail">%1$d of %2$d workouts · %3$s steps a day</string>
+    <string name="story_weight_down">Your trend went down</string>
+    <string name="story_weight_up">Your trend went up a little</string>
+    <string name="story_weight_steady">Your trend held steady</string>
+    <string name="story_weight_none">No weigh-ins this week</string>
+    <string name="story_weight_detail">Trend %1$s this week</string>
+    <string name="story_weight_none_detail">One weigh-in next week is enough to see the trend.</string>
+    <string name="story_focus_title">One thing for this week</string>
+    <string name="story_focus_one_meal">Log one meal a day. That\'s all.</string>
+    <string name="story_focus_water">Water: keep a bottle where you can see it.</string>
+    <string name="story_focus_workouts">Workouts: put the next one in your calendar.</string>
+    <string name="story_focus_calories">Eating: plan tomorrow\'s first meal tonight.</string>
+    <string name="story_focus_keep">Keep doing what you did. It\'s working.</string>
+    <plurals name="story_days_of_7">
+        <item quantity="one">%d day of 7</item>
+        <item quantity="other">%d days of 7</item>
+    </plurals>
 </resources>

@@ -64,6 +64,8 @@ import java.time.format.FormatStyle
 
 @Composable
 fun ProgressRoute(
+    onOpenStory: (String) -> Unit = {},
+    storyViewModel: app.kalil.ui.story.StoryViewModel = hiltViewModel(),
     viewModel: ProgressViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
 ) {
@@ -81,6 +83,8 @@ fun ProgressRoute(
         movement = movement,
         onDeleteWorkout = movementViewModel::deleteWorkout,
         weekly = weekly,
+        latestStory = storyViewModel.all.collectAsStateWithLifecycle().value?.firstOrNull()?.row?.id,
+        onOpenStory = onOpenStory,
     )
     if (weighing) {
         WeightDialog(initial = null, referenceKg = state.latestTrendKg, onDismiss = { weighing = false }) {
@@ -100,6 +104,9 @@ fun ProgressScreen(
     movement: app.kalil.ui.movement.MovementUi? = null,
     onDeleteWorkout: (String) -> Unit = {},
     weekly: WeeklyReviewUi? = null,
+    /** 002 FR-D10: the newest stored Weekly Story, viewable any time. */
+    latestStory: String? = null,
+    onOpenStory: (String) -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -149,6 +156,14 @@ fun ProgressScreen(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+                }
+            }
+            latestStory?.let { id ->
+                item {
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = { onOpenStory(id) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.story_open)) }
                 }
             }
             weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
@@ -554,7 +569,7 @@ private fun kg(value: Double) = ltr(
 )
 
 @Composable
-private fun signedKg(value: Double) = ltr(
+internal fun signedKg(value: Double) = ltr(
     String.format(LocalConfiguration.current.locales[0], "%+.1f", value) + " " + stringResource(R.string.unit_kg),
 )
 

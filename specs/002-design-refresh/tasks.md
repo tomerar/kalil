@@ -113,9 +113,9 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   (avatar menu, NextActionCard after 2 unlogged days) — `ui/lifemode/`
 - [x] T233 🧪 `WeeklyStoryBuilder` tests (Mon–Sun, rough-week variant, deterministic) —
   `core/story/`
-- [ ] T234 Implement `WeeklyStoryBuilder` + `weekly_story` table/migration + Monday 06:00
+- [x] T234 Implement `WeeklyStoryBuilder` + `weekly_story` table/migration + Monday 06:00
   worker + optional Claude narrative — `core/story/`, `work/`
-- [ ] T235 Story UI [Story]: `StoryPager`, no auto-advance, RTL tap zones, TalkBack —
+- [x] T235 Story UI [Story]: `StoryPager`, no auto-advance, RTL tap zones, TalkBack —
   `ui/story/`
 - [ ] T236 Earned celebrations (≤ 1 s particles + success haptic, once per milestone,
   reduce-motion aware) — `ui/components/Celebration.kt`
