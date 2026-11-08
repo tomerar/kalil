@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -111,6 +112,13 @@ fun CaptureFab(
                 .semantics {
                     role = Role.Button
                     contentDescription = if (expanded) closeLabel else cameraLabel
+                    // TalkBack: "More ways to log" in the actions menu (002 US-D4 #1).
+                    customActions = listOf(
+                        androidx.compose.ui.semantics.CustomAccessibilityAction(moreLabel) {
+                            onExpandedChange(!expanded)
+                            true
+                        },
+                    )
                 }
                 .combinedClickable(
                     onClickLabel = if (expanded) closeLabel else cameraLabel,

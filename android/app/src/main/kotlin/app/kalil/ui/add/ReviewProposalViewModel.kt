@@ -24,7 +24,17 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** An item on the review screen; [lowConfidence] highlights it for a closer look. */
-data class ReviewItem(val item: NutritionItem, val lowConfidence: Boolean, val matchedLibraryId: String?)
+data class ReviewItem(val item: NutritionItem, val lowConfidence: Boolean, val matchedLibraryId: String?) {
+    /** Shape + text badge (US-D4 #3); a mismatch flagged as low stays low. */
+    val confidence: app.kalil.core.food.Confidence
+        get() = if (lowConfidence) {
+            app.kalil.core.food.Confidence.LOW
+        } else {
+            app.kalil.core.food.Confidence.of(
+                item.confidence,
+            )
+        }
+}
 
 enum class ReviewPhase { WAITING, PROPOSED, FAILED }
 

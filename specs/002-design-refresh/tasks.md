@@ -64,26 +64,26 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 ## Phase 14 — Bento Today, capture, continuity (US-D3, US-D4, US-D5) → v0.9.0
 
-- [ ] T212 🧪 [P] `TodayLayoutPolicy` tests (personas: morning, lunch window, active fast,
+- [x] T212 🧪 [P] `TodayLayoutPolicy` tests (personas: morning, lunch window, active fast,
   workout evening, all done, life modes, font scale) — `android/core/src/test/kotlin/app/kalil/core/layout/`
-- [ ] T213 [P] Implement `TodayLayoutPolicy` (hero variant, single spotlight, fixed anchors,
+- [x] T213 [P] Implement `TodayLayoutPolicy` (hero variant, single spotlight, fixed anchors,
   columns) — `android/core/src/main/kotlin/app/kalil/core/layout/`
-- [ ] T214 `BentoGrid`, `WaterAnchorTile`, `SpotlightTile`, `FastingHero` [Main, TodayFasting,
+- [x] T214 `BentoGrid`, `WaterAnchorTile`, `SpotlightTile`, `FastingHero` [Main, TodayFasting,
   TodayHe] — `ui/components/`
-- [ ] T215 Rebuild Today with header avatar → Settings & Life mode, re-layout on resume only,
+- [x] T215 Rebuild Today with header avatar → Settings & Life mode, re-layout on resume only,
   bottom padding rule, depth-2 sheets per tile — `ui/today/`
-- [ ] T216 `KalilFabMenu` (camera icon; long-press + a11y custom action "More ways to log") —
+- [x] T216 `KalilFabMenu` (camera icon; long-press + a11y custom action "More ways to log") —
   `ui/components/KalilFabMenu.kt`
-- [ ] T217 Review v2 [Review]: `KalilLoadingIndicator`, staggered items, `ConfidenceBadge`
+- [x] T217 Review v2 [Review]: `KalilLoadingIndicator`, staggered items, `ConfidenceBadge`
   (shape + text), `KalilFloatingToolbar` above keyboard, Confirm disabled until done —
   `ui/add/ReviewProposalScreen.kt`
-- [ ] T218 `SharedTransitionLayout` + container transform FAB→Review, entry→slot with fade
+- [x] T218 `SharedTransitionLayout` + container transform FAB→Review, entry→slot with fade
   fallback; ring→Target, weight→chart, meal→detail, Claude card→detail; predictive back —
   `ui/navigation/`
-- [ ] T219 Fade-through tab transitions; autoMirror directional icons; sheet scrim blur
+- [x] T219 Fade-through tab transitions; autoMirror directional icons; sheet scrim blur
   only when supported — `ui/`
-- [ ] T220 Macrobenchmark + Baseline Profile for Today and Review (jank < 1%) — `android/benchmark/`
-- [ ] T221 QA F15 + F16 six shapes; ✅ checkpoint + release v0.9.0
+- [x] T220 Macrobenchmark + Baseline Profile for Today and Review (jank < 1%) — `android/benchmark/` (owner action: run on the phone — ops/manual-tests.md › v0.9.0 performance)
+- [x] T221 QA F15 + F16 six shapes; ✅ checkpoint + release v0.9.0
 
 ## Phase 15 — Lock screen, widgets, charts (US-D6, US-D7) → v0.10.0
 

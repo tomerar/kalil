@@ -62,9 +62,13 @@ class KalilHaptics(
     }
 }
 
+/** Tests (and previews) can provide recording haptics; the app uses the view's. */
+val LocalKalilHaptics = androidx.compose.runtime.staticCompositionLocalOf<KalilHaptics?> { null }
+
 /** Haptics for this composition's view. */
 @Composable
 fun rememberKalilHaptics(): KalilHaptics {
+    LocalKalilHaptics.current?.let { return it }
     val view = LocalView.current
     return remember(view) { KalilHaptics { view.performHapticFeedback(it) } }
 }

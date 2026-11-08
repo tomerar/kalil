@@ -5,6 +5,20 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-11-08 (in testing)
+Design refresh, part 2: bento Today, capture and continuity (002 Phase 14).
+### Added
+- Today in a fixed bento layout: the ring (or the fast) on top, the next step, water at the start, weight
+  and steps beside it, and one spotlight (meal window, workout or micro-workout) that changes — nothing
+  else moves while you look. One column at large font sizes.
+- The camera button opens the camera; long-press (or TalkBack "More ways to log") opens six ways to log.
+- Review: analysis status in the photo, items appear one by one, "Check portion" / "Not sure" badges,
+  a toolbar that stays above the keyboard.
+- Screens connect: the ring and weight tile open Progress, the camera button opens Review, a meal opens its
+  details — with fades when reduce motion is on; predictive back.
+- Performance tests and a Baseline Profile generator (run on the phone).
+- עברית: מסך היום החדש בתבנית קבועה, מעברים רציפים ומסך בדיקה משופר.
+
 ## [0.8.0] — 2026-11-08 (in testing)
 Design refresh, part 1: themes, motion and haptics (002 Phase 13).
 ### Added

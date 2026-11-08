@@ -1,8 +1,14 @@
 # Build Log
 
-## Status: session 2 — v0.7.2 merged (PR #6); v0.8.0 (002 Phase 13: themes, motion, haptics) checkpoint passed; next Phase 14 (T212, bento Today) — updated 2026-11-08
+## Status: session 2 — v0.8.0 merged (PR #7); v0.9.0 (002 Phase 14: bento Today, capture, continuity) checkpoint passed; next Phase 15 (T222, lock-screen fasting, widgets, charts) — updated 2026-11-08
 
 ## Morning report
+- **Now (latest first)**: **v0.8.0 merged** (PR #7, merge `9919abf`). **v0.9.0 checkpoint passed** (002 Phase 14):
+  Today in a fixed bento layout (ring/fast on top, next step, water + weight/steps anchors, one spotlight),
+  camera button with "More ways to log", Review with status, confidence badges and a toolbar above the
+  keyboard, screens that flow into each other (ring/weight → Progress, camera → Review), predictive back.
+  QA `ops/qa/report-v0.9.0.md` (156/156). **Owner action:** run the performance script once on the phone
+  (`ops/manual-tests.md` › v0.9.0 performance) — the benchmark app installs separately (`app.kalil.benchmark`).
 - **Now (latest first)**: **v0.7.2 merged to main** (PR #6, merge `3f036c6`). **v0.8.0 checkpoint passed**
   (002 Phase 13): Settings › Appearance with 5 themes, light/dark, contrast, reduce motion, true black
   (all in backups); saving a meal morphs the button into a check with a confirm vibration; invalid
@@ -185,3 +191,10 @@
   test, F14 six shapes. Independent review: 1 HIGH + 2 MEDIUM + 5 LOW — HIGH/MEDIUM and 4 LOW fixed,
   2 LOW logged. Two test hangs/flakes (paused compose clock; sleep loops blocking the main looper) fixed.
 - ✅ Checkpoint Phase 13 / v0.8.0: gate green; coverage 141/141 (F15–F19 planned).
+- 2026-11-08 **PR #7 merged** (v0.8.0): merge `9919abf`. CI downloads now go through Google's Maven Central
+  mirror (Central redirected Kotlin compiler jars to GitHub, which kept timing out).
+- 2026-11-08 002 Phase 14 (T212–T221): TodayLayoutPolicy (core, test-first), bento components, layout frozen
+  on resume (held in the ViewModel), KalilFabMenu, Review v2, shared elements + fade-through + predictive
+  back, :benchmark module, F15/F16 six shapes. Independent review: 2 HIGH + 2 MEDIUM + 6 LOW — all HIGH/MEDIUM
+  and 4 LOW fixed, rest logged. Two more full-suite flakes/hangs fixed (DataStore real-IO waits).
+- ✅ Checkpoint Phase 14 / v0.9.0: gate green; coverage 156/156 (F17–F19 planned).

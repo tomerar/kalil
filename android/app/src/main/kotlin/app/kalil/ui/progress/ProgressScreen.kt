@@ -1,6 +1,7 @@
 package app.kalil.ui.progress
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +39,7 @@ import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.WeightDialog
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -116,7 +118,7 @@ fun ProgressScreen(
                     )
                 }
             } else if (state.trend.isNotEmpty()) {
-                item { WeightChart(state) }
+                item { Box(Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT)) { WeightChart(state) } }
                 item { Summary(state) }
             }
             item {
@@ -162,7 +164,18 @@ fun ProgressScreen(
                         modifier = Modifier.padding(top = 8.dp).semantics { heading() },
                     )
                 }
-                items(state.targets, key = { it.id }) { TargetCard(it) }
+                itemsIndexed(state.targets, key = { _, t -> t.id }) { i, t ->
+                    // The current target receives the ring from Today (US-D5 #1).
+                    Box(
+                        if (i ==
+                            0
+                        ) {
+                            Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
+                        } else {
+                            Modifier
+                        },
+                    ) { TargetCard(t) }
+                }
             }
         }
     }

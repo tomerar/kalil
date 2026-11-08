@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "kalil"
-include(":core", ":app")
+include(":core", ":app", ":benchmark")
