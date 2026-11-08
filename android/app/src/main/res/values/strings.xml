@@ -368,7 +368,7 @@
     <string name="reminder_at">At %1$s</string>
     <string name="reminder_meal_rule">45 min after each meal window, only for a meal with nothing logged.</string>
     <string name="reminder_quiet">Quiet hours</string>
-    <string name="reminder_quiet_note">No reminders and no Claude notifications in this window (except the 23:00 summary). "Later" snoozes 30 min.</string>
+    <string name="reminder_quiet_note">No reminders and no Claude notifications in this window (except the 23:00 summary). “Later” snoozes 30 min.</string>
     <string name="onb_reminders_title">Reminders that actually arrive</string>
     <string name="onb_reminders_body">Water, meal and Claude reminders only help if they arrive on time. Two quick steps make sure they do.</string>
     <string name="onb_reminders_later">Skip — reminders might not arrive</string>
@@ -623,7 +623,7 @@
         <item>Coach: ask anything from the Claude tab — it knows today\'s numbers and only suggests.</item>
         <item>Weekly review every Sunday at 21:00 in Progress.</item>
         <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
-        <item>Meal times, a kind "I want to snack" flow and fasting that never goes below your floor.</item>
+        <item>Meal times, a kind “I want to snack” flow and fasting that never goes below your floor.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">Your data has far fewer entries than your last backup, so automatic backups are paused to keep that copy safe. Deleted things on purpose? Tap Back up now. Otherwise restore from your backup folder.</string>
@@ -645,18 +645,18 @@
     <string name="sync_token_expiry">Token expires: %1$s</string>
     <string name="sync_token_expiry_unset">Add the token\'s expiry date (reminders before it ends)</string>
     <string name="manual_macro_mismatch">Calories and protein/carbs/fat don\'t quite match — worth a quick check. You can still save.</string>
-    <string name="keys_prompt">Restored. Your Gemini key and GitHub token are never in backups — add them again in Settings.</string>
-    <string name="keys_prompt_action">Add keys</string>
+    <string name="keys_prompt">Restore done ✓. For security, paste your Google key for photo recognition again.</string>
+    <string name="keys_prompt_action">Paste now</string>
     <string name="check_drill_title">Monthly restore drill</string>
     <string name="check_drill_text">Monthly check: tap to make sure your backup opens. Takes a minute.</string>
     <string name="sync_token_banner">Claude isn\'t getting new data. Your data is safe.</string>
     <string name="feed_stale">This meal changed after Claude looked, so nothing was applied. Check it — or tap Edit to apply your version.</string>
     <string name="manual_conflict">This meal changed while you were editing (for example, a correction you accepted). Nothing was saved yet — your changes are still here.</string>
-    <string name="manual_conflict_deleted">This meal was deleted while you were editing. "Keep mine" saves your version as a new meal; "Use latest" leaves it deleted.</string>
+    <string name="manual_conflict_deleted">This meal was deleted while you were editing. “Keep mine” saves your version as a new meal; “Use latest” leaves it deleted.</string>
     <string name="manual_keep_mine">Keep mine</string>
     <string name="manual_use_latest">Use latest</string>
     <string name="safety_title">Safety copies</string>
-    <string name="safety_note">Kalil keeps a copy of your data before every "Replace" restore. They stay until you delete them.</string>
+    <string name="safety_note">Kalil keeps a copy of your data before every “Replace” restore. They stay until you delete them.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">Restore</string>
     <string name="cd_delete_safety">Delete the safety copy from %1$s</string>

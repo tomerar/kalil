@@ -18,7 +18,7 @@
 - [x] T308 Photo key wizard (Settings) + optional onboarding step "זיהוי אוכל מתמונה — 2 דקות" + camera entry points check the key first (FR-E08) [U-D-01, U-S-04, U-O-20]
 - [x] T309 Main button one-tap sheet with labelled options; long-press = camera; fix coach-mark 3 (FR-E09) [U-D-02, U-D-03]
 - [x] T310 Remove developer paths/jargon from notifications and Claude tab; hide Claude tab until set up; coach setup card; map sync errors (FR-E10) [U-S-02, U-S-03, U-S-05, U-S-07, U-S-08, U-D-04]
-- [ ] T311 Brand + quotes: "קליל" everywhere, Hebrew/escaped quotes; copy lint rule (FR-E12 part) [U-O-16, U-S-14]
+- [x] T311 Brand + quotes: "קליל" everywhere, Hebrew/escaped quotes; copy lint rule (FR-E12 part) [U-O-16, U-S-14]
 - [ ] T312 QA F20, F21, F22 in seven shapes (incl. first-time); fix found issues; ✅ checkpoint + release v1.1.0
 
 ## Phase 18 — Plain & simple → v1.2.0
