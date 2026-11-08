@@ -138,7 +138,7 @@ class ClaudeNotifierTest {
     }
 
     @Test
-    fun `T254 a correction for a meal deleted meanwhile closes by itself and is never shown`() = runTest {
+    fun `F07_E3 a correction for a meal deleted meanwhile closes by itself and is never shown`() = runTest {
         BackupSeed.seed(t.db)
         t.db.claudeMessageDao().clear()
         val n = notifier()
@@ -150,7 +150,7 @@ class ClaudeNotifierTest {
     }
 
     @Test
-    fun `T254 a message handled in the app also clears the bundle that showed it`() = runTest {
+    fun `F07_R4 a message handled in the app also clears the bundle that showed it`() = runTest {
         val n = notifier()
         val a = store("nudge.json", deliverIn = -minute)
         store("question.json", deliverIn = 0)

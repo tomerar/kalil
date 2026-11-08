@@ -5,6 +5,20 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.7.2] — 2026-11-08 (in testing)
+Carry-over hardening from the 001 QA pass (architect answers A1–A11).
+### Added
+- Onboarding "Your day": wake-up and sleep set quiet hours, meal times editable; three tips on the first Today.
+- Settings › Backups lists the safety copies kept before a restore — restore or delete them.
+### Changed
+- Weekly review every Sunday at 21:00; Claude's daily summary at 22:00 (or 30 min before your quiet hours).
+- A meal edit that collides with a newer change keeps your draft: "Keep mine" or "Use latest".
+- Claude corrections carry the meal version they were written for — never applied over a newer edit.
+- Backups also carry the Claude hourly limit and the Health Connect steps switch.
+### Fixed
+- A correction for a deleted meal closes by itself; handling a message clears its bundle notification.
+- עברית: הגדרת היום שלך בהתחלה, סיכום שבועי ב-21:00, ועותקי ביטחון שאפשר לשחזר.
+
 ## [0.7.1] — 2026-11-08 (stable candidate — owner QA pass, then the owner tags)
 Polish (Phase 11) and full QA (Phase 12): every flow tested in six shapes, risk controls.
 ### Added

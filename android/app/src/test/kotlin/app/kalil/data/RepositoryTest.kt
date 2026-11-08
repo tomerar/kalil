@@ -88,7 +88,7 @@ class RepositoryTest {
     }
 
     @Test
-    fun `T253 saveIfUnchanged writes only when the meal is still the version the form loaded`() = runTest {
+    fun `F07_M5 saveIfUnchanged writes only when the meal is still the version the form loaded`() = runTest {
         val id = food.log(FoodSource.MANUAL, listOf(NewItem("Rice", 200.0, 260.0, 5.0, 56.0, 1.0, ItemOrigin.MANUAL)))
         val loaded = food.get(id)!!
         val version = loaded.version()

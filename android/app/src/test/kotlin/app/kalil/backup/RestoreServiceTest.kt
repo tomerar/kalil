@@ -61,7 +61,7 @@ class RestoreServiceTest {
     }
 
     @Test
-    fun `replace over existing data keeps a safety snapshot first`() = runTest {
+    fun `F02_M3 replace keeps a safety snapshot first - listed, restorable, deletable`() = runTest {
         val folder = tmp.newFolder("K2")
         val settings =
             SettingsStore(

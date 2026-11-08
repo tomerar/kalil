@@ -16,7 +16,7 @@ class DailySummaryTimeTest {
     }
 
     @Test
-    fun `owner moved quiet hours earlier - 30 min before them`() {
+    fun `F07_G4 owner moved quiet hours earlier - 30 min before them`() {
         assertThat(summary(at(21))).isEqualTo(at(20, 30))
         assertThat(summary(at(20, 15))).isEqualTo(at(19, 45))
     }

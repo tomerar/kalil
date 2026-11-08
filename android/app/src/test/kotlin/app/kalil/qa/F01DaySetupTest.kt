@@ -55,7 +55,7 @@ class F01DaySetupTest : FlowTest() {
     }
 
     @Test
-    fun `F01_B4 a 5-hour day or a backwards meal time is refused, nothing saved`() = runTest {
+    fun `F01_B5 a 5-hour day or a backwards meal time is refused, nothing saved`() = runTest {
         BackupSeed.seed(t.db)
         val s = settings(backgroundScope)
         val before = reminders.quietHours()

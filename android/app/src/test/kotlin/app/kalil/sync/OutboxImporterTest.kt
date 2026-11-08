@@ -58,7 +58,7 @@ class OutboxImporterTest {
     }
 
     @Test
-    fun `T257 basedOn (A3) is kept with the proposal - absent in older messages`() {
+    fun `F07_M6 basedOn (A3) is kept with the proposal - absent in older messages`() {
         val now = t.clock.millis()
         val m = OutboxImporter.parse(fixture("correction-basedon.json"), now)!!
         assertThat(

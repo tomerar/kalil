@@ -18,6 +18,10 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E2** [A] Manual target 1,200 entered → floored to 1,500 with explanation.
 - **I1** [A] Process death on step 4 → resume at step 4 with entered values.
 - **R1** [A] Back navigation through all steps keeps values.
+- **G3** [A] Day setup: wake-up/sleep set quiet hours (30 min before sleep → wake), meal times saved. *(added v0.7.2, A8)*
+- **B5** [A] Day setup: < 8 h awake or a meal time that ends before it starts → refused, nothing saved. *(added v0.7.2)*
+- **I3** [A] Day setup survives process death. *(added v0.7.2)*
+- **E3** [A] Three tips on the first Today only after a fresh setup (never after a restore); Next/Skip end them. *(added v0.7.2)*
 
 ## F02 Restore after reinstall (US2 · FR-010–FR-014, FR-065)
 - **G1** [A+D] Uninstall → reinstall → Restore from folder → all entities identical (round-trip equality).
@@ -34,6 +38,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **R1** [A] After restore: reminders rescheduled, secrets prompt shown, language applied.
 - **I2** [A] Database suddenly lost its history (bad migration) → automatic backups pause, Today banner, good backup untouched; owner's "Back up now" confirms. *(added Phase 12, R05)*
 - **R3** [A] Restore with a fasting plan → its alarms are armed at once, not at the next app start. *(added T112 charter 2)*
+- **E3** [A] Backups carry the Claude hourly limit and Health Connect steps switch; older backups leave the phone's values. *(added v0.7.2, A11)*
+- **M3** [A] Replace keeps a safety copy; Settings › Backups lists it with date/size, restores or deletes it (confirmed). *(added v0.7.2, A9)*
 
 ## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
 - **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.
@@ -99,6 +105,12 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B5** [A] Token-expiry reminder quotes the real days left. *(added T112 charter 4)*
 - **M3** [A] Edit form open while a Claude correction is accepted → Save never drops it; form reloads and says so. *(added T112 charter 3)*
 - **M4** [A] Stale UPDATE_ITEM tapped after the owner's own edit → not applied. *(added T112 charter 3)*
+- **G4** [A] Daily summary due 22:00, or 30 min before quiet hours if earlier; exported in profile.json. *(added v0.7.2, A2)*
+- **E3** [A] A correction for a meal deleted meanwhile closes by itself, never notified. *(added v0.7.2, A11)*
+- **R4** [A] Handling a message in the app also clears the bundle notification that listed it. *(added v0.7.2, A11)*
+- **M5** [A] Edit conflict: "Keep mine" saves the draft; check + save are one transaction. *(added v0.7.2, A10)*
+- **M6** [A] `basedOn.entryUpdatedAt` equals the meal → applied, even right after an edit. *(added v0.7.2, A3)*
+- **M7** [A] `basedOn.entryUpdatedAt` differs → stale, however old the change. *(added v0.7.2, A3)*
 
 ## F08 Weight & adaptive target (US5 · FR-040–FR-045)
 - **G1** [A] 21-day fixture → expected TDEE/target within tolerance; reason text shown.
