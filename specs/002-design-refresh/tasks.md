@@ -64,9 +64,9 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 ## Phase 14 — Bento Today, capture, continuity (US-D3, US-D4, US-D5) → v0.9.0
 
-- [ ] T212 🧪 [P] `TodayLayoutPolicy` tests (personas: morning, lunch window, active fast,
+- [x] T212 🧪 [P] `TodayLayoutPolicy` tests (personas: morning, lunch window, active fast,
   workout evening, all done, life modes, font scale) — `android/core/src/test/kotlin/app/kalil/core/layout/`
-- [ ] T213 [P] Implement `TodayLayoutPolicy` (hero variant, single spotlight, fixed anchors,
+- [x] T213 [P] Implement `TodayLayoutPolicy` (hero variant, single spotlight, fixed anchors,
   columns) — `android/core/src/main/kotlin/app/kalil/core/layout/`
 - [ ] T214 `BentoGrid`, `WaterAnchorTile`, `SpotlightTile`, `FastingHero` [Main, TodayFasting,
   TodayHe] — `ui/components/`
