@@ -25,6 +25,51 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
    → **Fix** opens Settings › Backups.
 9. Language: switch to עברית on the welcome screen — the whole flow is RTL and in Hebrew.
 
+## QA pass — device cases (Phase 12, T111) · ≤ 60 min on the OnePlus 10T
+Run on the newest `dev-*` APK. Each step names its case ID (`specs/001-mvp-core/qa-flows.md`);
+write ✅/❌ next to it and file ❌ in `ops/qa/bugs.md`. Grouped so the phone setup changes as little
+as possible. Never use this phone's real data for anything but this check.
+
+### A. Install & update (15 min) — needs the previous release APK and a dev APK of the same version
+1. **F13 G1** Install the previous release → log 2 meals → install the dev build of the same version
+   **over it** → it installs (no "conflicts with an existing package"), both meals are there. Then the
+   release of that version over the dev build → installs, data intact.
+2. **F13 E1** Restore `android/app/src/test/resources/fixtures/backup-v1.json` (copy to the phone,
+   Settings › Import › Replace) → every tab opens; Today, Diary, Progress, Claude, Settings show data.
+3. **F02 G1** Settings › Backups › Back up now → uninstall → reinstall → Restore from backup folder →
+   the meals, water, weight, workouts and settings match what you had (spot-check 5 values).
+
+### B. Permissions & reliability (10 min)
+4. **F01 B3** Fresh onboarding (after step 3, or "Start fresh" on a spare profile) → deny
+   notifications → onboarding continues → Settings › Reminders shows "off" with a fix button that
+   opens system settings.
+5. **F01 B4** Battery: deny the OnePlus battery exemption → Kalil warns; Settings › Reminders ›
+   reliability check shows the status.
+6. **F06 B1** Settings › Apps › Kalil › Alarms & reminders → off → reminders still arrive (a few
+   minutes late is OK) and Settings shows a notice.
+7. **F06 R1** Force-stop Kalil from system settings for 2 hours over a reminder time → reopen →
+   the reliability check lists the missed reminder with the fix guidance.
+8. **F06 I1** · **F10 I1** Reboot the phone → water, meal, workout and micro-workout reminders arrive
+   at their times (check Settings › Reminders "next" times before and after).
+
+### C. Daily use (20 min, can be spread over a day)
+9. **F06 G1** Water reminder → tap **+250 ml** in the notification without opening Kalil → open
+   Kalil → water total went up 250 ml.
+10. **F04 G3** Capture › Barcode → scan a packaged food Kalil knows → amount → logged in 3 taps.
+11. **F05 G1** Photo of a plate → items appear → set oil to "1 tbsp" → Confirm → the item is in
+    Favorites/library with your values next time.
+12. **F03 B1** Settings › Backups → revoke the folder (or delete it in Files) → Today shows the
+    backup banner, logging still works → Fix → choose the folder again → banner disappears.
+13. **F09 G2** With 16:8 (12:00–20:00): the fasting card counts, "window opens" arrives at 12:00,
+    "closes in 30 min" at 19:30; the next day the fast shows as completed in Progress › Eating patterns.
+14. **F10 B1** Settings › Workouts › Steps from Health Connect → deny → the steps tile shows "Turn on",
+    nothing breaks; allow → today's steps appear.
+15. **F11 G2** Sunday after 20:00 → "Your week in review" → Progress › Last week shows the numbers
+    (and a short narrative when AI is on); in `kalil-data` the file `summaries/weekly/<year>-W<nn>.md`
+    appears after the next sync.
+
+### D. Release build (5 min) — the "Release build smoke & performance" section above.
+
 ## Release build smoke & performance (each release, ~10 min, phone over USB)
 The minified release is checked in CI (`scripts/release_smoke.py`: size ≤ 30 MB, serializers and
 components kept). On the phone:
