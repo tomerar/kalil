@@ -670,10 +670,7 @@
     <string name="onb_day_meals">זמני ארוחות</string>
     <string name="onb_day_from">מ-%1$s</string>
     <string name="onb_day_to">עד %1$s</string>
-    <string name="onb_day_skip">השתמש בזמנים הרגילים</string>
-    <string name="onb_day_short">השאר לפחות 8 שעות ערות בין הקימה לשינה.</string>
-    <string name="onb_day_order">זמן ארוחה צריך להסתיים אחרי שהוא מתחיל.</string>
-    <string name="onb_day_outside">זמני הארוחות צריכים להיות בין הקימה לשינה.</string>
+    <string name="onb_day_skip">המשך עם התיקון האוטומטי</string>
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
     <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
@@ -798,4 +795,18 @@
     <string name="story_rest">שבוע של מנוחה</string>
     <string name="story_rest_detail">היעדים היו בהשהיה, אז אין מספרים להראות — ואין מה להשלים.</string>
     <string name="story_focus_rest">תחזור בקצב שלך. ארוחה אחת או כוס מים אחת זו התחלה מצוינת.</string>
+    <string name="onb_day_before_wake">%1$s ב-%2$s זה לפני שאתה קם (%3$s).</string>
+    <string name="onb_day_after_quiet">%1$s עד %2$s — זה כבר בשעות השקט (מ-%3$s, חצי שעה לפני השינה).</string>
+    <string name="onb_day_order_v2">%1$s: שעת הסיום (%2$s) לפני שעת ההתחלה (%3$s).</string>
+    <string name="onb_day_short_v2">בין %1$s לשינה ב-%2$s יש רק %3$s שעות ערות.</string>
+    <string name="onb_day_yes_meant">התכוונת ל-%1$s? כן</string>
+    <string name="onb_day_fix_move">הזז ל-%1$s</string>
+    <string name="onb_day_fix_earlier">הקדם ל-%1$s</string>
+    <string name="onb_day_auto_moved">%1$s עודכנה ל-%2$s לפי השעות שלך</string>
+    <string name="cd_needs_fix">צריך תיקון</string>
+    <plurals name="onb_day_fixed">
+        <item quantity="one">סידרנו ארוחה אחת לפי היום שלך</item>
+        <item quantity="two">סידרנו שתי ארוחות לפי היום שלך</item>
+        <item quantity="other">סידרנו %d ארוחות לפי היום שלך</item>
+    </plurals>
 </resources>

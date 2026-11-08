@@ -393,3 +393,12 @@ logical-day order; the story card sits under the meals (anchors never move); the
 2.5 s and never blocks touches; water/weight logging counts as "not quiet"; Claude's story note is plain text.
 **Logged (LOW):** "already celebrated" keys are device-local (not in the backup) — after a reinstall today's
 milestones may play once more; accepted (harmless, avoids a backup format change).
+
+## 2026-11-08 — 003 Easy Mode (builder)
+- Q: `ops/easy-mode-prompt.md` says branch `003-easy-mode`; this builder session may only push to its
+  designated branch. → **Assumed**: work on `ccr-a6cc6426-ttqle1` (same flow: PRs into main after green CI).
+- Q: "Skip" on Day setup (copy-fixes #5 renames it "Continue with the automatic fix") — what's left for it to do?
+  → **Assumed**: it is the same as Continue (keeps wake/sleep, applies fixes), shown as a text link so the
+  primary path stays obvious; nothing is ever discarded (U-O-04).
+- Q: Where does the "we arranged N meals" confirmation appear when Continue moves to the next step? →
+  **Assumed**: a long toast (survives the step change), plural-aware in both languages.

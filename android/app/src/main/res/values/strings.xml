@@ -673,10 +673,7 @@
     <string name="onb_day_meals">Meal times</string>
     <string name="onb_day_from">From %1$s</string>
     <string name="onb_day_to">To %1$s</string>
-    <string name="onb_day_skip">Use the usual times</string>
-    <string name="onb_day_short">Please leave at least 8 awake hours between waking up and sleep.</string>
-    <string name="onb_day_order">A meal time should end after it starts.</string>
-    <string name="onb_day_outside">Meal times should be between waking up and sleep.</string>
+    <string name="onb_day_skip">Continue with the automatic fix</string>
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
     <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
@@ -800,4 +797,17 @@
     <string name="story_rest">A week to rest</string>
     <string name="story_rest_detail">Targets were paused, so there are no numbers to show — and nothing to catch up on.</string>
     <string name="story_focus_rest">Ease back in when you\'re ready. One meal or one glass of water is a fine start.</string>
+    <string name="onb_day_before_wake">%1$s at %2$s is before you wake up (%3$s).</string>
+    <string name="onb_day_after_quiet">%1$s until %2$s is already in quiet hours (from %3$s, half an hour before sleep).</string>
+    <string name="onb_day_order_v2">%1$s: the end time (%2$s) is before the start time (%3$s).</string>
+    <string name="onb_day_short_v2">Between %1$s and sleeping at %2$s there are only %3$s hours awake.</string>
+    <string name="onb_day_yes_meant">Did you mean %1$s? Yes</string>
+    <string name="onb_day_fix_move">Move to %1$s</string>
+    <string name="onb_day_fix_earlier">Make it earlier: %1$s</string>
+    <string name="onb_day_auto_moved">Moved %1$s to %2$s to fit your day</string>
+    <string name="cd_needs_fix">Needs a fix</string>
+    <plurals name="onb_day_fixed">
+        <item quantity="one">We arranged one meal around your day</item>
+        <item quantity="other">We arranged %d meals around your day</item>
+    </plurals>
 </resources>

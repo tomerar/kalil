@@ -22,25 +22,86 @@ class DaySetupTest {
     }
 
     @Test
-    fun `a day shorter than 8 hours awake is refused`() {
-        assertThat(DaySetup.check(at(7), at(13), emptyList())).contains(DaySetup.Problem.SHORT_DAY)
-        assertThat(DaySetup.check(at(7), at(7), emptyList())).contains(DaySetup.Problem.SHORT_DAY)
-        assertThat(DaySetup.check(at(7), at(23), emptyList())).isEmpty()
+    fun `a late dinner for a night owl (sleep 01-00) is fine, a backwards-looking but valid day too`() {
+        val late = listOf(MealWindow(MealSlot.DINNER, at(22), at(23, 30)))
+        assertThat(DaySetup.problems(at(9), at(1), late)).isEmpty()
+        assertThat(DaySetup.problems(at(7), at(23), listOf(MealWindow(MealSlot.LUNCH, at(12, 30), at(14))))).isEmpty()
+    }
+
+    // ---- v2 (003 T302, FR-E02): per-meal problems, each with a suggested fix ----
+
+    private val defaults = listOf(
+        MealWindow(MealSlot.BREAKFAST, at(8), at(9, 30)),
+        MealWindow(MealSlot.LUNCH, at(12, 30), at(14)),
+        MealWindow(MealSlot.SNACK, at(16, 30), at(17, 30)),
+        MealWindow(MealSlot.DINNER, at(19), at(20, 30)),
+    )
+
+    @Test
+    fun `F22_B1 the 08-30 case - breakfast before wake-up, named, with the 09-00 to 10-30 fix (not WINDOW_ORDER)`() {
+        val problems = DaySetup.problems(at(8, 30), at(23), defaults)
+        assertThat(problems).containsExactly(
+            DaySetup.DayProblem(
+                DaySetup.Kind.MEAL_BEFORE_WAKE,
+                MealSlot.BREAKFAST,
+                fix = MealWindow(MealSlot.BREAKFAST, at(9), at(10, 30)),
+            ),
+        )
     }
 
     @Test
-    fun `meal windows must end after they start and sit inside the awake day`() {
-        val ok = listOf(MealWindow(MealSlot.LUNCH, at(12, 30), at(14)))
-        assertThat(DaySetup.check(at(7), at(23), ok)).isEmpty()
-        val backwards = listOf(MealWindow(MealSlot.LUNCH, at(14), at(12)))
-        assertThat(DaySetup.check(at(7), at(23), backwards)).contains(DaySetup.Problem.WINDOW_ORDER)
-        val asleep = listOf(MealWindow(MealSlot.BREAKFAST, at(5), at(6)))
-        assertThat(DaySetup.check(at(7), at(23), asleep)).contains(DaySetup.Problem.WINDOW_OUTSIDE_DAY)
-        // The last half hour before sleep is already quiet hours: no meal reminder could arrive there.
-        val tooLate = listOf(MealWindow(MealSlot.DINNER, at(21), at(22, 45)))
-        assertThat(DaySetup.check(at(7), at(23), tooLate)).contains(DaySetup.Problem.WINDOW_OUTSIDE_DAY)
-        // A late dinner for a night owl (sleep 01:00) is fine.
-        val late = listOf(MealWindow(MealSlot.DINNER, at(22), at(23, 30)))
-        assertThat(DaySetup.check(at(9), at(1), late)).isEmpty()
+    fun `a meal running into quiet hours - MEAL_AFTER_QUIET with an earlier window`() {
+        val late = defaults.map {
+            if (it.slot ==
+                MealSlot.DINNER
+            ) {
+                it.copy(startMin = at(21), endMin = at(22, 45))
+            } else {
+                it
+            }
+        }
+        val p = DaySetup.problems(at(7), at(23), late).single()
+        assertThat(p.kind).isEqualTo(DaySetup.Kind.MEAL_AFTER_QUIET)
+        assertThat(p.slot).isEqualTo(MealSlot.DINNER)
+        assertThat(p.fix!!.endMin).isAtMost(at(22))
+    }
+
+    @Test
+    fun `WINDOW_ORDER only for a true inversion inside the day`() {
+        val backwards = defaults.map {
+            if (it.slot ==
+                MealSlot.LUNCH
+            ) {
+                it.copy(startMin = at(14), endMin = at(12))
+            } else {
+                it
+            }
+        }
+        val p = DaySetup.problems(at(7), at(23), backwards).single()
+        assertThat(p.kind).isEqualTo(DaySetup.Kind.WINDOW_ORDER)
+        assertThat(p.slot).isEqualTo(MealSlot.LUNCH)
+        assertThat(p.fix).isNotNull()
+    }
+
+    @Test
+    fun `F22_E1 SHORT_DAY guesses the AM-PM slip - sleep 11-00 probably meant 23-00`() {
+        val p = DaySetup.problems(at(8, 30), at(11), emptyList()).single()
+        assertThat(p.kind).isEqualTo(DaySetup.Kind.SHORT_DAY)
+        assertThat(p.slot).isNull()
+        assertThat(p.suggestedSleepMin).isEqualTo(at(23))
+        // No plausible slip (sleep 15:00 → 03:00 is also odd but awake ≥ 8 h) — still a guess; 07:00 → 07:00: none.
+        assertThat(DaySetup.problems(at(7), at(7), emptyList()).single().suggestedSleepMin).isNull()
+    }
+
+    @Test
+    fun `applyFixes - every problem fixed, nothing else touched, and the result is clean`() {
+        val fixed = DaySetup.applyFixes(at(8, 30), at(23), defaults)
+        assertThat(
+            fixed.first {
+                it.slot == MealSlot.BREAKFAST
+            },
+        ).isEqualTo(MealWindow(MealSlot.BREAKFAST, at(9), at(10, 30)))
+        assertThat(fixed.filter { it.slot != MealSlot.BREAKFAST }).isEqualTo(defaults.drop(1))
+        assertThat(DaySetup.problems(at(8, 30), at(23), fixed)).isEmpty()
     }
 }

@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -203,8 +205,29 @@ private fun Stepper(text: String, canDown: Boolean, canUp: Boolean, onDown: () -
 }
 
 @Composable
-internal fun TimeButton(label: Int, minute: Int, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
+internal fun TimeButton(label: Int, minute: Int, isError: Boolean = false, onClick: () -> Unit) {
+    // FR-E02: a time with a problem gets a red outline and an icon (never colour alone).
+    val error = MaterialTheme.colorScheme.error
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
+        border = if (isError) {
+            androidx.compose.foundation.BorderStroke(
+                2.dp,
+                error,
+            )
+        } else {
+            ButtonDefaults.outlinedButtonBorder()
+        },
+    ) {
+        if (isError) {
+            Icon(
+                androidx.compose.material.icons.Icons.Rounded.ErrorOutline,
+                contentDescription = stringResource(R.string.cd_needs_fix),
+                tint = error,
+                modifier = Modifier.padding(end = 4.dp),
+            )
+        }
         Text(stringResource(label, ltr(hhmm(minute))))
     }
 }

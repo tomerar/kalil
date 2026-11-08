@@ -55,21 +55,28 @@ class F01DaySetupTest : FlowTest() {
     }
 
     @Test
-    fun `F01_B5 a 5-hour day or a backwards meal time is refused, nothing saved`() = runTest {
+    fun `F01_B5 a 5-hour day or a backwards meal - shown with a fix, and Continue still saves a sane day`() = runTest {
         BackupSeed.seed(t.db)
         val s = settings(backgroundScope)
-        val before = reminders.quietHours()
         val v = vm(s = s)
         v.setSleep(at(12))
-        v.save().join()
-        assertThat(v.state.value.problems).contains(DaySetup.Problem.SHORT_DAY)
+        assertThat(v.state.value.problems.map { it.kind }).contains(DaySetup.Kind.SHORT_DAY)
         v.setSleep(at(23))
-        v.setWindow(0, start = at(10), end = at(9))
-        v.save().join()
-        assertThat(v.state.value.problems).contains(DaySetup.Problem.WINDOW_ORDER)
-        assertThat(v.state.value.done).isFalse()
-        assertThat(reminders.quietHours()).isEqualTo(before)
-        assertThat(s.current().coachMark).isNull()
+        v.setWindow(0, start = at(14), end = at(13)) // the seed has one window: lunch
+        assertThat(v.state.value.problems.single().kind).isEqualTo(DaySetup.Kind.WINDOW_ORDER)
+        v.save().join() // 003 FR-E03: never blocks — the remaining fix is applied and counted
+        assertThat(v.state.value.done).isTrue()
+        assertThat(v.state.value.fixedOnSave).isEqualTo(1)
+        assertThat(reminders.quietHours()).isEqualTo(QuietHours(at(22, 30), at(7)))
+        assertThat(
+            DaySetup.problems(
+                at(7),
+                at(23),
+                t.db.mealWindowDao().all().map {
+                    app.kalil.core.reminders.MealWindow(it.mealSlot, it.startMin, it.endMin)
+                },
+            ),
+        ).isEmpty()
     }
 
     @Test

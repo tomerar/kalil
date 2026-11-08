@@ -8,9 +8,9 @@
 
 ## Phase 17 — Unblock day 1 (S1) → v1.1.0
 
-- [ ] T301 🧪 `:core` `MealPlanSuggester` (FR-E01) [U-O-03]
-- [ ] T302 🧪 `DaySetup.check` v2: per-meal problems with suggested fixes; correct wrap-around (FR-E02) [U-O-01, U-O-05, U-O-07]
-- [ ] T303 Day setup UI v2: wake/sleep first, meals summary, inline per-meal errors, "תקן לי", live validation, auto-follow for untouched meals, Continue never blocks, Skip keeps answers (FR-E02/E03) [U-O-02, U-O-04, U-O-06]
+- [x] T301 🧪 `:core` `MealPlanSuggester` (FR-E01) [U-O-03]
+- [x] T302 🧪 `DaySetup.check` v2: per-meal problems with suggested fixes; correct wrap-around (FR-E02) [U-O-01, U-O-05, U-O-07]
+- [x] T303 Day setup UI v2: wake/sleep first, meals summary, inline per-meal errors, "תקן לי", live validation, auto-follow for untouched meals, Continue never blocks, Skip keeps answers (FR-E02/E03) [U-O-02, U-O-04, U-O-06]
 - [ ] T304 `SystemHandoff` component + guarded launcher + intent table; unit tests for fallback chain (FR-E05)
 - [ ] T305 Reminders onboarding step on `SystemHandoff`: notifications (incl. permanent denial), battery dialog, OnePlus steps + "הצלחת?", primary = fix (FR-E05/E07) [U-O-08, U-O-10, U-O-11, U-O-12]
 - [ ] T306 Ask notification permission only on the Reminders step / after finish (FR-E07) [U-O-09]

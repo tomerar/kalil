@@ -410,7 +410,7 @@ private fun PlanEditor(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimeButton(R.string.reminder_at, plan.timeMin, onPickTime)
+                TimeButton(R.string.reminder_at, plan.timeMin, onClick = onPickTime)
                 val minutesText = stringResource(R.string.movement_minutes, plan.minDurationMin)
                 Text(
                     minutesText,
