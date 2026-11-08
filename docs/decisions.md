@@ -43,3 +43,8 @@ one looks wrong, write it in `ops/questions.md` and follow it anyway.
 | D-35 | Value spring (no overshoot) for numbers; CONFIRM haptic on commit; KalilHaptics API table | Data integrity in motion; responsiveness | design-system-v2 §C–D |
 | D-36 | Life modes change logic in a small, tested way (exclude non-normal days from adaptive TDEE, pause streaks) | Kindness without corrupting the algorithm | 002 FR-D09 |
 | D-37 | Builder flow: 001 → Phase 12 stable → 002 Phases 13–16 → v1.0.0 in one continuous plan | Owner: no waiting period | `ops/finish-all-prompt.md` |
+| D-38 | Weekly summary Sunday 21:00; daily summary 22:00 (outside quiet hours); 23:00 run = bookkeeping | Owner choice + quiet-hours conflict found in QA | `ops/architect-answers-2026-11-08.md` A1–A2 |
+| D-39 | Claude corrections carry `basedOn.entryUpdatedAt`; exact staleness, time-window fallback | Never apply a correction to a meal the owner already changed | `contracts/data-repo-layout.md` |
+| D-40 | Tombstones and photos kept forever by default | Old backups must never resurrect deleted data; storage is cheap | `data-model.md` |
+| D-41 | R17 owner = monthly maintenance builder session | Library/platform drift needs a named owner | `ops/monthly-maintenance-prompt.md` |
+| D-42 | 001 QA carry-overs run as 002 Phase 12.5 (v0.7.2) before design work | Fix known S4s before adding UI surface | `specs/002-design-refresh/tasks.md` |

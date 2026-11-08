@@ -7,7 +7,7 @@
 | `id` | TEXT (UUID v4) | Primary key; stable across devices/restores |
 | `createdAt` | INTEGER (epoch ms, UTC) | |
 | `updatedAt` | INTEGER (epoch ms, UTC) | Bumped on every change; merge key |
-| `deletedAt` | INTEGER? | Soft delete / tombstone; purged after 30 days |
+| `deletedAt` | INTEGER? | Soft delete / tombstone; **kept forever** (A5, 2026-11-08) so an older backup can never resurrect a deleted record. The UI's "recoverable 30 days" window is a display rule only. |
 
 Dates that represent a "logical day" are stored as `TEXT yyyy-MM-dd` computed with the
 day-start hour at write time. Timestamps keep the original UTC offset in `tzOffsetMin`.

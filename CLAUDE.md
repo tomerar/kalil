@@ -91,6 +91,10 @@ Android project lives in `android/`.
 
 - 2026-11-08: 002 approved after independent review (D-30…D-37). Builder plan: 001 → Phase 12
   stable → 002 Phases 13–16 → v1.0.0 via `ops/finish-all-prompt.md`.
+- 2026-11-08: Builder finished Phase 12 → v0.7.1 (120/120 QA cases, 10 bugs fixed, PR #6).
+  Architect answers in `ops/architect-answers-2026-11-08.md` (D-38…D-42): weekly summary
+  Sun 21:00, daily 22:00, `basedOn` staleness, tombstones kept. Next: 002 Phase 12.5
+  (T250–T259 → v0.7.2), then T201. Monthly upkeep: `ops/monthly-maintenance-prompt.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

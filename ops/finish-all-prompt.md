@@ -22,8 +22,10 @@ continuously without stopping to ask me anything.
       T092 R8 + resource shrinking with a release smoke test, APK budget 30 MB).
    b) specs/001-mvp-core/tasks-qa.md — Phase 12 Full QA & hardening (T102–T115) until its
       stable gate is green → v0.7.x stable.
-   c) ONLY THEN specs/002-design-refresh/tasks.md — Phases 13–16 (T201–T242) → v0.8.0,
-      v0.9.0, v0.10.0, v1.0.0. T201 first: merge design-system-v2 into docs/design-system.md.
+   c) ONLY THEN specs/002-design-refresh/tasks.md — first Phase 12.5 (T250–T259, carry-over
+      from 001 QA → v0.7.2; read ops/architect-answers-2026-11-08.md and mark the matching
+      ops/questions.md entries answered), then Phases 13–16 (T201–T242) → v0.8.0,
+      v0.9.0, v0.10.0, v1.0.0. T201: merge design-system-v2 into docs/design-system.md.
       Match the approved mockups (https://claude.ai/artifact/B85XBbDGqU3ub3ef6En9dw) and
       design-system-v2; the documents win if a mockup differs.
 
