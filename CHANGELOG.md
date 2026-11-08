@@ -5,6 +5,25 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-11-08 (in testing) — Easy Mode, part 2
+Daily comforts and one clear place for everything (003 Phase 18).
+### Changed
+- **Settings is a short list of places** (My backup, My day, Reminders, Photo recognition, Appearance, More) —
+  each with its status in one line; a "fix" link opens the right place and Back returns where you were.
+- **My backup:** one card says whether your data is protected, when the last backup ran and where; two buttons,
+  the rest under "More options" — including a step-by-step "move your data" between beta and alpha. A found
+  backup says which Kalil saved it and its version.
+- **Today:** swipe a meal away (Undo brings it back); ‹ › shows earlier days so a forgotten meal goes on the right
+  day; the unfinished Diary tab is gone. Tap the three rings for what they mean.
+- **Cravings and fasting:** from the afternoon, "Craving something?" sits in the Snack section; the 10-minute wait
+  keeps going when you leave and a notification tells you when it's over. The fasting card has Start fast / End fast.
+- **Answers instead of silence:** the weigh-in notification says "Saved: 92.4 kg" or why not; a Health Connect "no"
+  is explained with the permissions screen one tap away; a photo that wasn't saved says so, with Try again.
+- **Easier onboarding:** "Step 3 of 6" on every screen; GitHub restore under "More ways"; after a restore you still
+  get the three first-day tips. Errors name the field and its range; macros are spelled out.
+- **Barcode:** a live scanner — point at the code, done (the photo way stays as a fallback).
+- עברית: קליל ברור יותר בכל יום — מחיקה בהחלקה עם ביטול, ימים קודמים בלחיצה, טיימר נשנוש שממשיך גם מחוץ לאפליקציה, כפתורי צום בכרטיס, והגדרות כרשימה קצרה של מקומות.
+
 ## [1.1.0] — 2026-11-08 (in testing) — Easy Mode, part 1
 Day one works without guessing (003 Phase 17).
 ### Changed

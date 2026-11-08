@@ -609,8 +609,12 @@
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.1.0</string>
+    <string name="whats_new_version" translatable="false">1.2.0</string>
     <string-array name="whats_new_items">
+        <item>Settings is now a short list of places, each with its status. My backup is one clear card.</item>
+        <item>Swipe a meal away (Undo brings it back). Use ‹ › on Today to add a meal you forgot yesterday.</item>
+        <item>Craving something? From the afternoon it\'s in the Snack section — the 10-minute wait keeps going even if you leave.</item>
+        <item>Start or end a fast from its card. The weigh-in notification now tells you it saved.</item>
         <item>Kalil is easier: “Your day” arranges your meals, and any problem shows next to the meal with a one-tap fix.</item>
         <item>Every “fix” takes you to the exact place in Settings, with a short explanation and a confirmation.</item>
         <item>Photo food recognition in 2 minutes, step by step. No key yet? You can log without a photo.</item>
