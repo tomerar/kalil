@@ -1,0 +1,33 @@
+# Risk Register & Prevention ("prevention is better than cure")
+
+A pre-mortem: *imagine it's three months from now and Kalil failed — why?* Each risk has
+a **preventive control** (stop it happening), a **detective control** (notice early) and a
+**test** (prove the control works). Review this file at every release checkpoint.
+
+| # | Risk | Likelihood · Impact | Prevention | Detection | Test |
+|---|---|---|---|---|---|
+| R01 | **Signing key lost** → updates need uninstall → data loss risk | Med · Critical | Key in GitHub secrets + owner's password manager; `create-signing-key.sh REUPLOAD=1` documented | Release workflow fails loudly if secrets missing; build log owner action #1 until confirmed | F13 G1/B1 |
+| R02 | **Fine-grained GitHub token expires** (they have an expiry date) → Claude sync silently stops | High · Major | Settings stores the token's expiry date; reminder 14 and 3 days before; docs recommend max allowed expiry | 401 → banner on Today + Settings status; Claude review log shows "no new data for 24 h" | F07 B3 |
+| R03 | **Gemini free tier changes / quota** → photo logging degrades | High · Major | Pending queue, manual path, model name in settings, `AiProvider` swappable (Claude API with Max credits as fallback) | Error-rate counter in Settings › AI; Claude flags "N meals pending" | F05 B1–B2, R1 |
+| R04 | **OnePlus kills alarms** → reminders don't arrive (motivation engine fails) | High · Major | Battery exemption onboarding, exact alarms, re-arm on boot/update | Reliability check (scheduled vs fired), weekly self-check notification if misses > 20% | F06 B1, R1 |
+| R05 | **Room migration bug** wipes or corrupts data | Low · Critical | `kalil-migration` skill, no destructive fallback, migration tests with real-shaped rows | Startup integrity check (row counts vs last backup manifest) | F13 E1, F02 E1 |
+| R06 | **Backup silently stops** (folder permission lost after OS update) | Med · Critical | Persisted URI permission, write verification | "Last backup" age > 24 h → Today banner; Claude sees stale `snapshot` | F03 B1 |
+| R07 | **Photo storage grows** until phone storage is full | Med · Major | Compression ≤ 300 KB, retention setting (keep photos 180 days by default, data forever), storage meter | Settings shows storage used; warning at 1 GB | F03 B2 |
+| R08 | **Photo AI underestimates** → plateau and frustration | High · Major | Oil question, library learning, Claude hourly corrections, adaptive TDEE self-corrects | Weekly: logged vs trend-implied intake gap shown in Insights | F05, F08 G1 |
+| R09 | **Notification fatigue** → owner mutes Kalil | Med · Critical | Intensity setting, dedupe, bundling, quiet hours, Claude adapts after 3 ignores | Outcome tracking (acted/ignored); if ignore rate > 70% for 3 days, Claude proposes calmer intensity | F07 E1, R1 |
+| R10 | **Claude scheduled task stops** (plan limits, task disabled) | Med · Major | Short runs (diff only), instructions versioned, docs to recreate | App shows "last Claude review"; > 3 h during the day → Settings warning | F07 |
+| R11 | **Prompt injection / bad data** in outbox or AI output changes numbers | Low · Major | Strict schema + `NutritionValidator`, proposals only, owner taps to apply | Rejected-message log | F07 B1–B2, F05 B3–B5 |
+| R12 | **Secrets leak** (logs, exports, data repo, crash text) | Low · Critical | Tink-encrypted store, excluded from backups, redaction in logger | Automated grep test over every exported artifact | F12 B1 |
+| R13 | **Time bugs** (day boundary, travel, DST elsewhere) | Med · Major | `LogicalDay` + injected `Clock`, tz offset stored per entry | Persona "traveller" fixture | F04 E1, F09 E1 |
+| R14 | **Owner disengages after a bad week** (regain history) | Med · Critical | Kind copy, no shame, streak grace, Life modes (002), maintenance mode | Claude watches logging gaps > 2 days → gentle check-in | F08 M1 |
+| R15 | **Health-safety rule bypassed** (very low intake) | Low · Critical | Floor enforced in `:core`; fasting auto-disable; Claude must not propose below floor | Claude ALERT on 3 days < floor; unit tests on every path that sets a target | F01 E1–E2, F09 B1 |
+| R16 | **APK too large / slow** | Med · Minor | R8 + resource shrinking with smoke test (T092), baseline profiles | CI APK size check fails > 40 MB; Macrobenchmark | Polish |
+| R17 | **Library/platform churn** (material3 1.5, Android 16/17, Glance) | High · Minor | Pin versions, upgrade in dedicated PRs with screenshot diffs | Renovate-style monthly check task | Screenshot suite |
+| R18 | **Scope creep before stability** (002 started too early) | Med · Major | Roadmap gate: 002 starts only after Phase 12 QA green + owner sign-off | Architect review | Roadmap |
+| R19 | **Single device dependency** (phone lost/broken) | Low · Critical | 4 backup layers incl. GitHub snapshot; restore tested | Monthly "restore drill" reminder | F02 G2 |
+
+## Standing preventive habits
+- **Restore drill** monthly: reinstall on a spare profile/device and restore (10 min).
+- **Release checklist** always runs `kalil-checkpoint` + `kalil-qa` before merge.
+- **Monthly dependency check** in a dedicated PR, never mixed with feature work.
+- **Risk review** at every release: update likelihood, add new risks from bugs found.

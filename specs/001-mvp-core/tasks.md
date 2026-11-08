@@ -19,6 +19,8 @@
   in document order, not numeric order).
 - Skills: every task uses `kalil-task`; UI tasks also `kalil-screen`; schema/backup
   changes `kalil-migration`; ✅ checkpoints `kalil-checkpoint`; releases `kalil-release`.
+- **After Phase 11 comes Phase 12 — Full QA & Hardening: [`tasks-qa.md`](./tasks-qa.md)
+  (T102–T115, skill `kalil-qa`). 001 is not done until its stable gate is green.**
 - Package root: `app.kalil` (core: `app.kalil.core`). applicationId `app.kalil`,
   debug suffix `.dev`.
 

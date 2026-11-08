@@ -7,7 +7,10 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-23 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-29 (don't re-litigate)
+- `docs/roadmap.md` — stages and gates (001 → QA stable → live use → 002 → 1.0)
+- `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
+- `docs/risks.md` — risk register; prevention before detection
 - `docs/stack.md` — stack, architecture, conventions, budgets
 - `docs/design-system.md` + `specs/001-mvp-core/ux-flows.md` — all UI/UX
 - `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks
@@ -15,7 +18,8 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
   (any UI), **kalil-migration** (any schema/backup change), **kalil-checkpoint**
-  (every ✅ checkpoint), **kalil-release** (release checkpoints).
+  (every ✅ checkpoint), **kalil-release** (release checkpoints), **kalil-qa** (flow QA in
+  six shapes: good, bad, mixed, edge, interruption, recovery — every checkpoint and Phase 12).
 - **ponytail** plugin (YAGNI, "reuse before writing"). Install once per machine:
   `/plugin marketplace add DietrichGebert/ponytail` then `/plugin install ponytail@ponytail`.
   Use `/ponytail-review` at checkpoints. Ponytail never overrides the constitution:
@@ -71,11 +75,17 @@ Android project lives in `android/`.
   manual test, tag v0.1.0. Next builder session: `ops/session-2-prompt.md` (Phase 5,
   v0.2.0 Claude companion).
 - 2026-11-08: Builder reached v0.3.0 (73/101). Architect drafted
-  `specs/002-design-refresh/` (research + spec, Status: Draft) — **do not implement until
-  001 is complete and the owner approves**; open questions pending.
+  `specs/002-design-refresh/` (research + spec, Status: Draft) — owner answered
+  the questions (wait for material3 1.5 stable, no companion, Kalil + 4 curated themes,
+  priorities: bento Today, motion/haptics/transitions, fasting Live Update, Weekly Story +
+  Life modes). **Do not implement until 001 is complete**; next: design-system v2 +
+  mockups → plan/tasks for 002.
+- 2026-11-08: Added QA system (qa-strategy, qa-flows F01–F13, tasks-qa Phase 12 T102–T115,
+  skill kalil-qa), risk register R01–R19, roadmap, decisions D-24…D-29. 001 = done only
+  when Phase 12 stable gate is green.
 - 2026-11-08: Builder merged v0.2.0 (Claude companion, 64da584) and v0.3.0 (water & reminders,
-  daf1d1f) to main — not tagged; Phase 7 (US5, v0.4.0) done and at its checkpoint. Progress and
-  owner actions: `ops/build-log.md`.
+  daf1d1f) to main — not tagged; v0.4.0 (weight trend & adaptive target) checkpoint passed.
+  Progress and owner actions: `ops/build-log.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

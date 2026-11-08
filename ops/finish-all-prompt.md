@@ -14,7 +14,11 @@ working continuously without stopping to ask me anything.
    (v0.3.0) → Phase 7 US5 weight trend & adaptive target (v0.4.0) → Phase 8 US4
    meals, snacking, fasting (v0.5.0) → Phase 9 US6 workouts, micro-workouts, steps
    (v0.6.0) → Phase 10 US7 coach chat & weekly review (v0.7.0) → Phase 11 polish
-   (incl. T092: R8 + resource shrinking with a release smoke test — APK budget 30 MB).
+   (incl. T092: R8 + resource shrinking with a release smoke test — APK budget 30 MB)
+   → **Phase 12 Full QA & hardening** (`specs/001-mvp-core/tasks-qa.md`, T102–T115,
+   skill kalil-qa: every flow in qa-flows.md in six shapes — good, bad, mixed, edge,
+   interruption, recovery — plus the preventive controls in docs/risks.md).
+   Do NOT start specs/002-design-refresh — it begins only after the owner signs off.
 4. Same method every task: kalil-task (test-first in :core), kalil-screen for UI,
    kalil-migration for any schema/backup change (schema v1 is SHIPPED now — every change
    needs a Migration + test), kalil-checkpoint at every ✅ (incl. independent reviewer

@@ -121,6 +121,15 @@ Structure:
 - <time> T0xx done — note
 ```
 
+## 5.4 Quality assurance (always on)
+
+- QA method: `docs/qa-strategy.md`; case catalog: `specs/001-mvp-core/qa-flows.md`;
+  risks & prevention: `docs/risks.md`; skill: **`kalil-qa`**.
+- While building a feature, write its flow tests in the six shapes (good, bad, mixed,
+  edge, interruption, recovery) — don't leave them all for Phase 12.
+- Phase 12 (`tasks-qa.md`) closes the gaps, adds preventive controls, runs full
+  regression and produces the QA report. 001 is not done until its stable gate is green.
+
 ## 5.5 Working smart over a long session
 
 - **State lives in files, not in your context**: tasks.md checkboxes, `ops/build-log.md`,

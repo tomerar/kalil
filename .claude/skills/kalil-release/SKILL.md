@@ -15,6 +15,8 @@ Precondition: `kalil-checkpoint` passed for the phase.
 4. Push; ensure CI green; mark the PR ready; merge with a **merge commit**
    (`gh pr merge --merge`), not squash. The `dev-build` workflow publishes a signed dev
    pre-release APK — record its link in `ops/build-log.md` › Morning report.
+4b. Write the QA report `ops/qa/report-vX.Y.Z.md` (skill `kalil-qa`); the release gate
+   in `docs/qa-strategy.md` §6 must be met (0 open S1/S2).
 5. Write a short **owner test script** for this release in `ops/manual-tests.md`
    (what to tap, what should happen, including an uninstall/reinstall check).
 6. **Do not create or push a `v*` tag.** The owner tags after testing on his phone.
