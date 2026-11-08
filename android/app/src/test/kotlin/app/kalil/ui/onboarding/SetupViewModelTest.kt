@@ -90,4 +90,38 @@ class SetupViewModelTest {
             .containsExactly(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER)
         assertThat(settings.current().onboardingDone).isTrue()
     }
+
+    /** Hotfix 1.0.1 regression: the owner's crash — typing the weight one character at a time. */
+    @Test
+    fun `typing weight and goal character by character never crashes`() = runTest {
+        val settings =
+            SettingsStore(
+                PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                    tmp.newFile("s2.preferences_pb").also { it.delete() }
+                },
+            )
+        val vm =
+            SetupViewModel(
+                androidx.lifecycle.SavedStateHandle(),
+                t.db,
+                ProfileRepository(t.db.profileDao(), t.dayClock),
+                WeightRepository(t.db.weightEntryDao(), t.dayClock),
+                settings,
+                t.dayClock,
+            )
+        vm.onEvent(SetupEvent.Field(SetupViewModel.BIRTH_YEAR, "1988"))
+        vm.onEvent(SetupEvent.Field(SetupViewModel.HEIGHT, "178"))
+        // Every prefix the keyboard produces, including deleting back to empty.
+        for (typed in listOf("", "0", "9", "9.", "92", "92,", "92,5", "92", "9", "", "1", "10", "105", "1", "")) {
+            vm.onEvent(SetupEvent.Field(SetupViewModel.WEIGHT, typed))
+        }
+        vm.onEvent(SetupEvent.Field(SetupViewModel.WEIGHT, "92"))
+        assertThat(vm.state.value.maxPace).isWithin(1e-9).of(0.92)
+        vm.onEvent(SetupEvent.Next)
+        for (typed in listOf("8", "80", "8", "", "0", "1", "100")) {
+            vm.onEvent(SetupEvent.Field(SetupViewModel.GOAL, typed))
+        }
+        vm.onEvent(SetupEvent.Field(SetupViewModel.GOAL, "80"))
+        assertThat(vm.state.value.weeksToGoal).isEqualTo(24)
+    }
 }

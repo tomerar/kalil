@@ -15,14 +15,15 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `docs/design-system.md` (v2: Part A overrides Part B) + `specs/001-mvp-core/ux-flows.md` +
   `specs/002-design-refresh/spec.md` — all UI/UX
 - `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks, tasks-qa, qa-flows
-- `specs/002-design-refresh/` — design refresh (approved): spec, design-system-v2, plan,
-  qa-flows F14–F19, tasks T201–T242 — starts only after the 001 stable gate
+- `specs/002-design-refresh/` — design refresh (done in 1.0): spec, design-system-v2, plan,
+  qa-flows F14–F19, tasks T201–T242
+- `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T323
 
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
   (any UI), **kalil-migration** (any schema/backup change), **kalil-checkpoint**
   (every ✅ checkpoint), **kalil-release** (release checkpoints), **kalil-qa** (flow QA in
-  six shapes: good, bad, mixed, edge, interruption, recovery — every checkpoint and Phase 12).
+  seven shapes: good, bad, mixed, edge, interruption, recovery, first-time — every checkpoint).
 - **ponytail** plugin (YAGNI, "reuse before writing"). Install once per machine:
   `/plugin marketplace add DietrichGebert/ponytail` then `/plugin install ponytail@ponytail`.
   Use `/ponytail-review` at checkpoints. Ponytail never overrides the constitution:
@@ -101,6 +102,12 @@ Android project lives in `android/`.
   (debug APK, fixed key) — the owner installs over it and keeps data. Release key later.
 - 2026-11-08: Beta channel (D-44): each version bump on main → `beta-<version>.<n>` Latest
   release (`app.kalil.beta`, R8, fixed key) for daily use. Owner guide: `ops/install-guide.md`.
+- 2026-11-08: Kalil 1.0 merged (PR #10). Owner hit an onboarding crash → hotfix 1.0.1 (PR #11):
+  weight per-keystroke crash, shareable crash reports (D-46: `Download/Kalil`, `<backup>/logs`),
+  audit hardening. Lesson: UI tests must type input one character at a time.
+- 2026-11-08: 1.0.2 keyboard fix. Owner's first-run feedback → usability audit (63 findings) →
+  `specs/003-easy-mode/` approved (D-47); seventh QA shape "first-time" (D-48). Next: builder runs
+  `ops/easy-mode-prompt.md` (Phase 17 → v1.1.0, Phase 18 → v1.2.0).
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

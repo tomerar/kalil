@@ -184,8 +184,13 @@ class SetupViewModel
         /** Live preview: target, pace cap (1%/week) and weeks to goal — all from :core. */
         private fun recompute() {
             val s = _state.value
-            val weight = s.weightKg.toKg() ?: return
-            val maxPace = TargetCalculator.maxPaceKgPerWeek(weight).coerceAtMost(SetupUiState.DEFAULT_MAX_PACE)
+            // Hotfix 1.0.1: recompute runs on every keystroke, so "9" (on the way to "92") is a real
+            // value here. Ignore weights outside the valid range, and never let the pace range be empty
+            // (1% of 9 kg = 0.09 < MIN_PACE made coerceIn throw → crash on the first digit).
+            val weight = s.weightKg.toKg()
+                ?.takeIf { it in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG } ?: return
+            val maxPace = TargetCalculator.maxPaceKgPerWeek(weight)
+                .coerceIn(SetupUiState.MIN_PACE, SetupUiState.DEFAULT_MAX_PACE)
             val pace = s.paceKgPerWeek.coerceIn(SetupUiState.MIN_PACE, maxPace)
             val weeks = s.goalWeightKg.toKg()?.let { goal -> TargetCalculator.weeksToGoal(weight, goal, pace) }
             val input = input(s.copy(paceKgPerWeek = pace))
