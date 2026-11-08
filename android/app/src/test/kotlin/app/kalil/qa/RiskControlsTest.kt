@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ai.AiStatsFile
 import app.kalil.core.ai.AiStats
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -19,7 +20,7 @@ class RiskControlsTest : FlowTest() {
     }
 
     @Test
-    fun `R02 R04 R19 daily self-checks - token reminder once, weekly reliability alert, monthly drill`() = kotlinx.coroutines.test.runTest {
+    fun `R02 R04 R19 daily self-checks - token once, weekly reliability, monthly drill`() = runTest {
         org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val settings = settings(backgroundScope)
         settings.setOnboardingDone(true)
