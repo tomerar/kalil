@@ -182,3 +182,21 @@ the regain alert shows in Progress; L1 copy no longer asks for an impossible act
 show the smoothed estimate, no fixed "3 weeks", and a late weekly run takes effect from the run
 day (never retroactively). Deferred: Today's weigh-in dialog compares with the latest weight, not
 the trend (Progress uses the trend) — small, revisit with the Today redesign (002).
+
+## 2026-11-08 — v0.5.0 checkpoint review (independent reviewer)
+Fixed with tests: H1 a fast the owner broke is never recreated for the same night (one fast per
+planned start); H2 "Break the fast now?" is asked in the morning part of a fast too — the FR-035
+lift applies only after today's eating window closed (or after the cut-off), and Today's card
+follows the same rule (`FloorSafety.eatingTimeOver`); H3 a cut-off at/after midnight uses the
+state machine (a 00:00 cut-off no longer flags daytime food); H4 food saved inside the active fast
+from any path (widget, tile, snack sheet, planned snack, reminder) ends it as broken early at that
+time, and a fast that completes checks for food logged inside it; M1 weekday/weekend rates divide
+by logged days; M2 weekend = Friday + Saturday (owner in Israel); M3 "after 21:00" includes the
+small hours before 04:00; M4 switching to a cut-off mid-fast clears the unfinished fast; M5 a fast
+is complete unless food was logged inside it (DST nights no longer count as broken); L1 a cut-off
+at the 04:00 day start = no cut-off; L2 the snack wait and planned snacks survive rotation; L3 the
+countdown is no longer announced every second; L4 the break is recorded when food is saved (Yes +
+cancel = no change) and boot/time-change also syncs the fast log.
+Deferred (logged): fasting notification actions "End fast · Snooze 30m" and a live chronometer
+(design-system §10) — with the fasting Live Update in 002; under-the-floor food after a lifted
+cut-off still gets the (skippable) check-in — harmless, revisit with Insights.
