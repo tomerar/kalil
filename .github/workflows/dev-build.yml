@@ -66,7 +66,9 @@ jobs:
           KALIL_KEYSTORE_PASSWORD: ${{ secrets.KALIL_KEYSTORE_PASSWORD }}
           KALIL_KEY_ALIAS: ${{ secrets.KALIL_KEY_ALIAS }}
           KALIL_KEY_PASSWORD: ${{ secrets.KALIL_KEY_PASSWORD }}
-        run: ./gradlew --console=plain :app:assembleRelease
+        run: |
+          ./gradlew --stop # a fresh daemon for R8 (the test run filled the old one)
+          ./gradlew --console=plain -Dorg.gradle.jvmargs="-Xmx5g -XX:+UseParallelGC" :app:assembleRelease
       - name: Release smoke test (size, serializers, components)
         if: steps.signing.outputs.ok == 'true'
         run: python3 scripts/release_smoke.py
