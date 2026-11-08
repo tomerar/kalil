@@ -44,10 +44,11 @@ class TodayWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = context.widgetEntryPoint().widgetData()
         val initial = data.snapshot()
+        val colors = kalilGlanceColors(context)
         // Read inside the session: a tap updates the same running session (review M4).
         provideContent {
             val s by data.observe().collectAsState(initial)
-            GlanceTheme { TodayContent(context, s) }
+            GlanceTheme(colors) { TodayContent(context, s) }
         }
     }
 }
@@ -76,6 +77,8 @@ object Widgets {
     suspend fun updateAll(context: Context) {
         TodayWidget().updateAll(context)
         WaterWidget().updateAll(context)
+        ToolbarWidget().updateAll(context)
+        ChecklistWidget().updateAll(context)
     }
 }
 
@@ -110,6 +113,10 @@ private fun TodayContent(context: Context, s: WidgetSnapshot) {
             },
             style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface),
         )
+        // Canonical "Text" layout (002 US-D6 #3): kcal left + the next action.
+        nextActionText(context, s)?.let {
+            Text(it, style = TextStyle(fontSize = 14.sp, color = GlanceTheme.colors.onSurfaceVariant))
+        }
         Spacer(GlanceModifier.padding(top = 4.dp))
         WaterLine(context, s)
         Spacer(GlanceModifier.padding(top = 8.dp))
@@ -164,3 +171,12 @@ fun num(value: Int): String = androidx.core.text.BidiFormatter.getInstance()
         java.text.NumberFormat.getIntegerInstance().format(value),
         androidx.core.text.TextDirectionHeuristicsCompat.LTR,
     )
+
+private fun nextActionText(context: Context, s: WidgetSnapshot): String? = when (val a = s.nextAction) {
+    app.kalil.core.today.NextAction.SnapFirstMeal -> context.getString(R.string.next_snap_first)
+    is app.kalil.core.today.NextAction.SnapMeal ->
+        context.getString(R.string.next_snap_meal, context.getString(app.kalil.ui.today.slotName(a.slot)))
+    is app.kalil.core.today.NextAction.LogMissed ->
+        context.getString(R.string.next_log_missed, context.getString(app.kalil.ui.today.slotName(a.slot)))
+    app.kalil.core.today.NextAction.None -> null
+}

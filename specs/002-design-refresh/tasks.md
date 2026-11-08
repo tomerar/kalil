@@ -93,7 +93,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   restores after reboot — `notify/`
 - [x] T224 API 36+ promoted Live Update (ProgressStyle) with requirement checks + automatic
   fallback — `notify/FastingLiveUpdate.kt`
-- [ ] T225 Widgets on canonical layouts: Expressive toolbar, Checklist, Text; theme-aware —
+- [x] T225 Widgets on canonical layouts: Expressive toolbar, Checklist, Text; theme-aware —
   `widget/`
 - [ ] T226 Notification polish: channel accents, meal photo large icon on corrections,
   water progress text — `notify/`

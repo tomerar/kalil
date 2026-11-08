@@ -148,6 +148,28 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_water_info" />
         </receiver>
+        <receiver
+            android:name=".widget.ToolbarWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_toolbar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_toolbar_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.ChecklistWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_checklist_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_checklist_info" />
+        </receiver>
         <service
             android:name=".widget.WaterTileService"
             android:exported="true"

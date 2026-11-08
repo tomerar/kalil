@@ -35,11 +35,16 @@ class MainActivity : AppCompatActivity() {
 
     /** Bumped by a tap on a Claude notification (cold start or onNewIntent). */
     private val openFeed = androidx.compose.runtime.mutableIntStateOf(0)
+    private val weight = androidx.compose.runtime.mutableIntStateOf(0)
 
     /** Bumped by "📷 Snap" on a meal reminder. */
     private val snap = androidx.compose.runtime.mutableStateOf(0 to (null as app.kalil.core.model.MealSlot?))
 
     private fun handle(intent: android.content.Intent?) {
+        if (intent?.action == app.kalil.widget.ACTION_LOG_WEIGHT) {
+            weight.intValue += 1 // Today opens the weight dialog (widgets)
+            return
+        }
         if (intent?.action == app.kalil.notify.ReminderScheduler.ACTION_SNAP) {
             val slot = intent.getStringExtra(app.kalil.notify.ReminderScheduler.EXTRA_SLOT)
                 ?.let { s -> app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == s } }
@@ -107,6 +112,7 @@ class MainActivity : AppCompatActivity() {
                                 startInOnboarding = !done,
                                 openFeedRequest = openFeed.intValue,
                                 snapRequest = snap.value,
+                                weightRequest = weight.intValue,
                             )
                         }
                         app.kalil.ui.theme.ThemeRevealOverlay(reveal)

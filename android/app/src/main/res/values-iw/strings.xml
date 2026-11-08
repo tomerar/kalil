@@ -719,4 +719,9 @@
     <string name="live_fasting_text">חלון האכילה נפתח כשהטיימר נגמר.</string>
     <string name="live_eating_text">החלון נסגר כשהטיימר נגמר.</string>
     <string name="live_end_fast">סיים צום</string>
+    <string name="widget_checklist_title">היום</string>
+    <string name="widget_done_mark">✓</string>
+    <string name="widget_open_mark">○</string>
+    <string name="widget_toolbar_label">קליל — רישום מהיר</string>
+    <string name="widget_checklist_label">קליל — הרשימה של היום</string>
 </resources>

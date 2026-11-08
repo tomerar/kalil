@@ -722,4 +722,9 @@
     <string name="live_fasting_text">Your eating window opens when the timer ends.</string>
     <string name="live_eating_text">The window closes when the timer ends.</string>
     <string name="live_end_fast">End fast</string>
+    <string name="widget_checklist_title">Today</string>
+    <string name="widget_done_mark">✓</string>
+    <string name="widget_open_mark">○</string>
+    <string name="widget_toolbar_label">Kalil — quick log</string>
+    <string name="widget_checklist_label">Kalil — today\'s checklist</string>
 </resources>

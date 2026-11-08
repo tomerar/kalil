@@ -89,6 +89,8 @@ fun TodayRoute(
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onOpenProgress: () -> Unit = {},
+    /** Bumped by the widgets' Weight button: open the weight dialog. */
+    weightRequest: Int = 0,
     viewModel: TodayViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
 ) {
@@ -115,6 +117,7 @@ fun TodayRoute(
     var workoutDialog by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     var weightDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(weightRequest) { if (weightRequest > 0) weightDialog = true }
     val logged = stringResource(R.string.snack_logged)
     val deleted = stringResource(R.string.snack_deleted)
     val undoLabel = stringResource(R.string.action_undo)

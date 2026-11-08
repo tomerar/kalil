@@ -66,6 +66,7 @@ fun KalilApp(
     openFeedRequest: Int = 0,
     /** "📷 Snap" from a meal reminder: (request counter, meal) → camera for that meal. */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
+    weightRequest: Int = 0,
 ) {
     androidx.compose.runtime.LaunchedEffect(openFeedRequest) {
         if (openFeedRequest > 0 && !startInOnboarding) {
@@ -123,6 +124,7 @@ fun KalilApp(
                     composable<TodayRoute> {
                         ProvideNavScope {
                             TodayRoute(
+                                weightRequest = weightRequest,
                                 onOpenSettings = { navController.navigate(SettingsRoute) },
                                 onOpenProgress = {
                                     navController.navigate(ProgressRoute) {
