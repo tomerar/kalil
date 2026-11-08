@@ -48,7 +48,7 @@ class ReminderSchedulerTest {
     }
 
     @Test
-    fun `water reminder shows with +250 and +500, but not once the goal is met`() = runTest {
+    fun `F06_M1 water reminder shows with +250 and +500, but not once the goal is met`() = runTest {
         BackupSeed.seed(t.db)
         scheduler.fire(ReminderType.WATER, null)
         val n = nm.allNotifications.single()
@@ -62,7 +62,7 @@ class ReminderSchedulerTest {
     }
 
     @Test
-    fun `meal reminder only for a meal with nothing logged, disabled reminders never show`() = runTest {
+    fun `F06_M2 meal reminder only for a meal with nothing logged, disabled reminders never show`() = runTest {
         BackupSeed.seed(t.db) // lunch logged (e1)
         scheduler.fire(ReminderType.MEAL, MealSlot.LUNCH)
         assertThat(nm.allNotifications).isEmpty()

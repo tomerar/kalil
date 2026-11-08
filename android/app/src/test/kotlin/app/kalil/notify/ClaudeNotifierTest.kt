@@ -82,7 +82,7 @@ class ClaudeNotifierTest {
     }
 
     @Test
-    fun `single correction has Accept and Dismiss, expired is never shown, ignored after 3 h`() = runTest {
+    fun `F07_E2 single correction has Accept and Dismiss, expired is never shown, ignored after 3 h`() = runTest {
         val n = notifier()
         store("correction.json", deliverIn = 0)
         store("alert.json", deliverIn = -2 * 60 * minute, expiresIn = -minute)
@@ -104,7 +104,7 @@ class ClaudeNotifierTest {
     }
 
     @Test
-    fun `accept applies and teaches the library, invalid is refused, dismiss is ignored`() = runTest {
+    fun `F07_G3 accept applies and teaches the library, invalid is refused, dismiss is ignored`() = runTest {
         BackupSeed.seed(t.db)
         val food = FoodRepository(t.db, t.dayClock)
         val actions = ClaudeActions(t.db, food, LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock), t.clock)

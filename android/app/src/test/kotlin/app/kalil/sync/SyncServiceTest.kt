@@ -176,7 +176,7 @@ class SyncServiceTest {
     }
 
     @Test
-    fun `fresh install never overwrites data already on GitHub until the owner chooses`() = runTest {
+    fun `F07_M2 fresh install never overwrites data already on GitHub until the owner chooses`() = runTest {
         fake.externalCommit("snapshot/latest.json", "{\"owner\":\"real data\"}")
         val e = env()
         BackupSeed.seed(t.db)

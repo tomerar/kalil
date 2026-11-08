@@ -26,13 +26,13 @@ class ReminderRulesTest {
     }
 
     @Test
-    fun `skip water if the goal is met`() {
+    fun `F06_M1 skip water if the goal is met`() {
         assertThat(ReminderRules.shouldShow(ReminderType.WATER, null, facts(waterMl = 1200))).isTrue()
         assertThat(ReminderRules.shouldShow(ReminderType.WATER, null, facts(waterMl = 2500))).isFalse()
     }
 
     @Test
-    fun `meal reminder 45 min after the window, only if nothing was logged for that meal`() {
+    fun `F06_M2 meal reminder 45 min after the window, only if nothing was logged for that meal`() {
         val meals = ReminderSchedule.Meals(listOf(lunch, dinner))
         assertThat(ReminderRules.next(meals, at(13), quiet)).isEqualTo(Fire(at(14, 45), MealSlot.LUNCH))
         assertThat(ReminderRules.next(meals, at(14, 45), quiet)).isEqualTo(Fire(at(21, 15), MealSlot.DINNER))
@@ -60,6 +60,24 @@ class ReminderRulesTest {
         assertThat(ReminderRules.next(late, at(22), quiet)).isEqualTo(Fire(at(21) + DAY)) // 23:00 is quiet
         val earlyWeigh = ReminderSchedule.Daily(at(6, 30))
         assertThat(ReminderRules.next(earlyWeigh, at(5), quiet)).isNull() // always inside quiet hours
+    }
+
+    @Test
+    fun `F06_E1 quiet hours boundaries 22 29 22 30 06 59 07 00, a snooze into quiet hours is deferred`() {
+        assertThat(quiet.contains(at(22, 29))).isFalse()
+        assertThat(quiet.contains(at(22, 30))).isTrue()
+        assertThat(quiet.contains(at(6, 59))).isTrue()
+        assertThat(quiet.contains(at(7))).isFalse()
+        // A daily reminder exactly on a boundary: 22:29 and 07:00 fire, 22:30 and 06:59 never do.
+        assertThat(ReminderRules.next(ReminderSchedule.Daily(at(22, 29)), at(22), quiet)).isEqualTo(Fire(at(22, 29)))
+        assertThat(ReminderRules.next(ReminderSchedule.Daily(at(7)), at(6), quiet)).isEqualTo(Fire(at(7)))
+        assertThat(ReminderRules.next(ReminderSchedule.Daily(at(22, 30)), at(22), quiet)).isNull()
+        assertThat(ReminderRules.next(ReminderSchedule.Daily(at(6, 59)), at(6), quiet)).isNull()
+        // Snooze (30 min) landing on/after 22:30 → tomorrow 07:00; one landing at 22:29 stays.
+        assertThat(ReminderRules.snoozeUntil(at(21, 59), 30, quiet)).isEqualTo(at(22, 29))
+        assertThat(ReminderRules.snoozeUntil(at(22), 30, quiet)).isEqualTo(at(7) + DAY)
+        assertThat(ReminderRules.snoozeUntil(at(6, 29), 30, quiet)).isEqualTo(at(7))
+        assertThat(ReminderRules.snoozeUntil(at(6, 30), 30, quiet)).isEqualTo(at(7))
     }
 
     @Test
