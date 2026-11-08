@@ -81,7 +81,11 @@ class WeeklyTargetWorker
                     R.string.weekly_title_same,
                     num(o.entry.targetKcal),
                 ) to
-                    context.getString(R.string.weekly_not_enough, r.completeDays, r.required)
+                    if (r.weighIns < 2) {
+                        context.getString(R.string.weekly_no_weigh_ins)
+                    } else {
+                        context.getString(R.string.weekly_not_enough, r.completeDays, r.required)
+                    }
                 is AdaptiveResult.Updated -> {
                     val title = context.getString(R.string.weekly_title, num(r.targetKcal))
                     val delta = r.targetKcal - o.previousTargetKcal

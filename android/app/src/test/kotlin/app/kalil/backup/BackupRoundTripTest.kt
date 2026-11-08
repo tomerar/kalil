@@ -124,6 +124,30 @@ class BackupRoundTripTest {
     }
 
     @Test
+    fun `merge keeps one weekly target per week (the week key, not only the id)`() = runTest {
+        BackupSeed.seed(source.db) // week of 2026-11-01, target 1990
+        val text = serializer(source).export()
+        target.db.targetHistoryDao().upsert(
+            app.kalil.data.entity.TargetHistoryEntity(
+                "local-t",
+                1,
+                1,
+                null,
+                "2026-11-01",
+                2400,
+                1800,
+                10,
+                "UPDATED",
+                1,
+            ),
+        )
+        serializer(target).run { restore(parse(text), RestoreMode.MERGE) }
+        val weeks = target.db.targetHistoryDao().all().filter { it.deletedAt == null }
+        assertThat(weeks.map { it.weekStart }).containsExactly("2026-11-01")
+        assertThat(weeks.single().targetKcal).isEqualTo(1990) // backup row is newer
+    }
+
+    @Test
     fun `orphan items are skipped instead of aborting the whole restore`() = runTest {
         BackupSeed.seed(source.db)
         val parsed = serializer(source).run { parse(export()) }

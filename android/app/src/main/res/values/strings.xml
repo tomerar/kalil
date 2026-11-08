@@ -411,7 +411,7 @@
     <string name="progress_empty_title">No weigh-ins yet</string>
     <string name="progress_empty_body">Weigh in a few mornings this week — the trend line smooths out daily water swings.</string>
     <string name="progress_log_weight">Log weight</string>
-    <string name="progress_unconfirmed">%1$d imported weigh-ins look far from your trend — log that day again to keep them.</string>
+    <string name="progress_unconfirmed">%1$d imported weigh-ins are far from your trend and aren\'t counted. If they\'re right, type today\'s weight.</string>
     <string name="progress_targets">Weekly targets</string>
     <string name="progress_trend">Trend</string>
     <string name="progress_change_7">7 days</string>
@@ -422,7 +422,7 @@
     <string name="progress_maintenance_title">You\'re at your goal 🎉</string>
     <string name="progress_maintenance_body">Switch to maintenance: your target becomes what you actually burn, and Kalil watches for a slow regain.</string>
     <string name="progress_maintenance_switch">Switch to maintenance</string>
-    <string name="reason_updated">You burn about %1$s kcal a day (trend %2$s in 3 weeks).</string>
+    <string name="reason_updated">You burn about %1$s kcal a day (trend %2$s).</string>
     <string name="reason_clamped">You burn about %1$s kcal a day — changed by at most 150 kcal this week.</string>
     <string name="reason_floor">Kept at your calorie floor for safety.</string>
     <string name="reason_not_enough">Unchanged: %1$d complete days of the last 14 (%2$d needed).</string>
@@ -430,4 +430,8 @@
     <string name="health_import_weight">Import weight from Health Connect</string>
     <string name="health_weight_note">Weigh-ins from a smart scale appear in Kalil. A weight you type for a day always wins.</string>
     <string name="health_unavailable">Health Connect isn\'t available on this phone — weight works fine by hand.</string>
+    <string name="reason_pace">You burn about %1$s kcal a day — kept within your safe pace.</string>
+    <string name="reason_maintenance">Maintenance: your target is what you burn, about %1$s kcal a day.</string>
+    <string name="reason_no_weigh_ins">Unchanged: not enough weigh-ins yet to see your trend.</string>
+    <string name="weekly_no_weigh_ins">Weigh in a few mornings this week — with a trend, next Sunday\'s target fits you better.</string>
 </resources>

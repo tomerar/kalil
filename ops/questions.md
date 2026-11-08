@@ -170,3 +170,15 @@ Deferred (logged): meal notification "Log favorite" action and per-notification 
 - CI note: dev-build #4 failed on a Robolectric jar download (runner network); consider
   pre-fetching Robolectric's android-all jars in CI during polish.
 
+
+## 2026-11-08 — v0.4.0 checkpoint review (independent reviewer)
+Fixed with tests: H1 the weekly update trusts the same confirmed weigh-ins as Progress (one shared
+rule); H2 no weight yet → no weekly row (never a floor-locked target, never an estimate seeded
+from a fallback); H3 backup merge keeps one weekly target per week (natural key) and Progress
+lists by id; M1 the ±150 weekly limit never makes the deficit exceed the safe pace (new reason
+PACE); M2 a Health Connect weigh-in the owner deleted stays deleted; M3 switching to maintenance
+sets target = estimate from today; M4 "not enough weigh-ins" is its own reason (no blame), and
+the regain alert shows in Progress; L1 copy no longer asks for an impossible action; L2 reasons
+show the smoothed estimate, no fixed "3 weeks", and a late weekly run takes effect from the run
+day (never retroactively). Deferred: Today's weigh-in dialog compares with the latest weight, not
+the trend (Progress uses the trend) — small, revisit with the Today redesign (002).

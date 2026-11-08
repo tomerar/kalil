@@ -9,6 +9,7 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.TargetHistoryEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
+import app.kalil.domain.ConfirmedWeights
 import app.kalil.domain.CurrentTarget
 import kotlinx.coroutines.flow.first
 import java.time.DayOfWeek
@@ -36,19 +37,16 @@ class WeeklyTarget
     ) {
         suspend fun runIfDue(): WeeklyOutcome? {
             val today = LocalDate.parse(clock.stamp().logicalDay)
-            val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY)).toString()
+            val sunday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY)).toString()
             val history = db.targetHistoryDao().all().filter { it.deletedAt == null }
-            if (history.any { it.weekStart == weekStart }) return null
-            val profile = db.profileDao().get() ?: return null
-
-            val weights = db.weightEntryDao().all().filter {
-                it.deletedAt == null
-            }.map { WeightPoint(LocalDate.parse(it.logicalDay), it.kg) }
-            val latestKg = weights.filter { it.day < today }.maxByOrNull { it.day }?.kg
-            val previousTarget = CurrentTarget.kcal(profile, latestKg, today.toString(), history)
-            val previousEstimate = history.maxByOrNull { it.weekStart }?.estimatedTdee
-                ?: latestKg?.let { CurrentTarget.initial(profile, it, today.toString())?.tdeeKcal }
-                ?: previousTarget
+            val profile = db.profileDao().get()
+            // Already ran this week, or nothing to adapt from yet (no profile / no weight): write nothing.
+            if (profile == null || history.any { it.weekStart >= sunday }) return null
+            // A late run (missed Sunday) takes effect from today, never retroactively (review L2).
+            val weekStart = today.toString()
+            val rows = db.weightEntryDao().all().filter { it.deletedAt == null }
+            val weights = rows.map { WeightPoint(LocalDate.parse(it.logicalDay), it.kg) }
+            val (previousTarget, previousEstimate) = baseline(profile, weights, history, today) ?: return null
             val result = AdaptiveTdee.weekly(
                 AdaptiveInput(
                     today = today,
@@ -60,6 +58,7 @@ class WeeklyTarget
                     goalWeightKg = profile.goalWeightKg,
                     paceKgPerWeek = profile.paceKgPerWeek,
                     calorieFloorKcal = profile.calorieFloorKcal,
+                    confirmedDays = ConfirmedWeights.days(rows),
                 ),
             )
             val now = clock.nowMillis()
@@ -93,6 +92,64 @@ class WeeklyTarget
             return WeeklyOutcome(entry, result, previousTarget)
         }
 
+        /**
+         * This week's starting point: current target and last estimate. Never seeded from a fallback
+         * (no weight → null, keep the formula; review H2).
+         */
+        private fun baseline(
+            profile: app.kalil.data.entity.ProfileEntity,
+            weights: List<WeightPoint>,
+            history: List<TargetHistoryEntity>,
+            today: LocalDate,
+        ): Pair<Int, Int>? {
+            val latestKg = weights.filter { it.day <= today }.maxByOrNull { it.day }?.kg ?: return null
+            val target = CurrentTarget.kcal(profile, latestKg, today.toString(), history)
+            val estimate = history.maxByOrNull { it.weekStart }?.estimatedTdee
+                ?: CurrentTarget.initial(profile, latestKg, today.toString())?.tdeeKcal
+                ?: return null
+            return target to estimate
+        }
+
+        /**
+         * Maintenance accepted (US5 #5): from today the target is the estimated expenditure — no
+         * ±150 walk over several weeks (review M3).
+         */
+        suspend fun startMaintenance() {
+            val today = clock.stamp().logicalDay
+            val profile = db.profileDao().get() ?: return
+            val history = db.targetHistoryDao().all().filter { it.deletedAt == null }
+            val latestKg = db.weightEntryDao().all().filter { it.deletedAt == null && it.logicalDay <= today }
+                .maxByOrNull { it.logicalDay }?.kg
+            val estimate = history.maxByOrNull { it.weekStart }?.estimatedTdee
+                ?: latestKg?.let { CurrentTarget.initial(profile, it, today)?.tdeeKcal } ?: return
+            val now = clock.nowMillis()
+            val existing = history.firstOrNull { it.weekStart == today }
+            val target = maxOf(estimate, profile.calorieFloorKcal)
+            db.targetHistoryDao().upsert(
+                (
+                    existing
+                        ?: TargetHistoryEntity(
+                            DayClock.newId(),
+                            now,
+                            now,
+                            null,
+                            today,
+                            estimate,
+                            target,
+                            0,
+                            "",
+                            ALGORITHM_VERSION,
+                        )
+                )
+                    .copy(
+                        updatedAt = now,
+                        estimatedTdee = estimate,
+                        targetKcal = target,
+                        reason = "MAINTENANCE;estimate=$estimate",
+                    ),
+            )
+        }
+
         /** The 21 days before [today]: counted kcal, counted meals, "marked complete" (T074). */
         private suspend fun intake(today: LocalDate): List<DayIntake> {
             val marked = db.dayStatusDao().all().filter {
@@ -113,11 +170,15 @@ class WeeklyTarget
 /** target_history.reason: a stable code + numbers, rendered in the owner's language by the UI. */
 object Reason {
     fun updated(r: AdaptiveResult.Updated) =
-        "${r.reason.name};observed=${r.observedKcal};trend=${"%.2f".format(java.util.Locale.ROOT, r.trendChangeKg)}" +
+        "${r.reason.name};observed=${r.observedKcal};estimate=${r.estimateKcal};trend=${"%.2f".format(
+            java.util.Locale.ROOT,
+            r.trendChangeKg,
+        )}" +
             (if (r.proposeMaintenance) ";maintenance" else "") + (if (r.regainAlert) ";regain" else "")
 
     fun notEnough(r: AdaptiveResult.NotEnoughData) =
-        "NOT_ENOUGH_DATA;complete=${r.completeDays};required=${r.required};history=${r.historyDays}"
+        (if (r.weighIns < 2) "NO_WEIGH_INS;" else "NOT_ENOUGH_DATA;") +
+            "weighins=${r.weighIns};complete=${r.completeDays};required=${r.required};history=${r.historyDays}"
 
     /** Parses [updated]/[notEnough] back: code + key/values + flags. */
     fun parse(text: String): Pair<String, Map<String, String>> {

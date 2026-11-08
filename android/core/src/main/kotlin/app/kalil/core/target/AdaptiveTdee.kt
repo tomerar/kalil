@@ -21,9 +21,12 @@ data class AdaptiveInput(
     val goalWeightKg: Double,
     val paceKgPerWeek: Double,
     val calorieFloorKcal: Int,
+    /** Weigh-ins the owner confirmed (typed them): never dropped as outliers (same set as Progress). */
+    val confirmedDays: Set<LocalDate> = emptySet(),
 )
 
-enum class TargetReason { UPDATED, CLAMPED, FLOOR }
+/** PACE: the ±150 clamp would have pushed the deficit over the safe pace — the pace cap wins. */
+enum class TargetReason { UPDATED, CLAMPED, PACE, FLOOR }
 
 sealed interface AdaptiveResult {
     /** Target unchanged; [historyDays] < 14 or [completeDays] < [required] in the last 14 days. */
@@ -31,6 +34,8 @@ sealed interface AdaptiveResult {
         val completeDays: Int,
         val required: Int,
         val historyDays: Int = AdaptiveTdee.WINDOW_DAYS,
+        /** Weigh-ins in the window: fewer than 2 → the trend can't be measured (not a logging problem). */
+        val weighIns: Int = 2,
     ) : AdaptiveResult
 
     data class Updated(
@@ -66,6 +71,28 @@ object AdaptiveTdee {
     private const val KEEP = 0.7
     private const val NEW = 0.3
 
+    /**
+     * estimate − planned deficit, moved at most ±150 kcal a week — but the limit never makes the deficit
+     * bigger than the safe pace, and the floor always holds (plan.md §2, Constitution IV).
+     */
+    private fun safeTarget(i: AdaptiveInput, estimate: Int, trendNow: Double): Pair<Int, TargetReason> {
+        val (deficit, _) = TargetCalculator.plannedDeficit(i.mode, trendNow, i.goalWeightKg, i.paceKgPerWeek)
+        val wanted = (estimate - deficit).roundToInt()
+        val clamped = wanted.coerceIn(
+            i.previousTargetKcal - MAX_WEEKLY_CHANGE,
+            i.previousTargetKcal + MAX_WEEKLY_CHANGE,
+        )
+        val safe = maxOf(clamped, wanted.takeIf { clamped < it } ?: clamped)
+        val target = maxOf(safe, i.calorieFloorKcal)
+        val reason = when {
+            target != safe -> TargetReason.FLOOR
+            safe != clamped -> TargetReason.PACE
+            abs(wanted - i.previousTargetKcal) > MAX_WEEKLY_CHANGE -> TargetReason.CLAMPED
+            else -> TargetReason.UPDATED
+        }
+        return target to reason
+    }
+
     fun isComplete(d: DayIntake, targetKcal: Int): Boolean =
         d.markedComplete || (d.meals >= MIN_MEALS && d.kcal >= COMPLETE_FRACTION * targetKcal)
 
@@ -76,15 +103,16 @@ object AdaptiveTdee {
         val history = if (days.isEmpty()) 0 else ChronoUnit.DAYS.between(days.minOf { it.day }, end).toInt() + 1
         val complete = days.filter { isComplete(it, i.previousTargetKcal) }
         val recentComplete = complete.count { it.day > end.minusDays(RECENT_DAYS.toLong()) }
-        val trend = WeightTrend.compute(i.weights.filter { it.day <= end })
+        val trend = WeightTrend.compute(i.weights.filter { it.day <= end }, i.confirmedDays)
         val inWindow = trend.filter { it.day in start..end }
+        val weighIns = inWindow.count { !it.interpolated && !it.outlier }
         if (history < MIN_HISTORY_DAYS || inWindow.size < 2) {
-            return AdaptiveResult.NotEnoughData(recentComplete, MIN_COMPLETE_RECENT, history)
+            return AdaptiveResult.NotEnoughData(recentComplete, MIN_COMPLETE_RECENT, history, weighIns)
         }
         if (recentComplete <
             MIN_COMPLETE_RECENT
         ) {
-            return AdaptiveResult.NotEnoughData(recentComplete, MIN_COMPLETE_RECENT, history)
+            return AdaptiveResult.NotEnoughData(recentComplete, MIN_COMPLETE_RECENT, history, weighIns)
         }
 
         val span = ChronoUnit.DAYS.between(inWindow.first().day, inWindow.last().day).toInt()
@@ -92,18 +120,7 @@ object AdaptiveTdee {
         val observed = complete.map { it.kcal }.average() - trendChange * TargetCalculator.KCAL_PER_KG / span
         val estimate = (KEEP * i.previousEstimateKcal + NEW * observed).roundToInt()
         val trendNow = inWindow.last().trendKg
-        val (deficit, _) = TargetCalculator.plannedDeficit(i.mode, trendNow, i.goalWeightKg, i.paceKgPerWeek)
-        val wanted = (estimate - deficit).roundToInt()
-        val clamped = wanted.coerceIn(
-            i.previousTargetKcal - MAX_WEEKLY_CHANGE,
-            i.previousTargetKcal + MAX_WEEKLY_CHANGE,
-        )
-        val target = maxOf(clamped, i.calorieFloorKcal)
-        val reason = when {
-            target != clamped -> TargetReason.FLOOR
-            abs(wanted - i.previousTargetKcal) > MAX_WEEKLY_CHANGE -> TargetReason.CLAMPED
-            else -> TargetReason.UPDATED
-        }
+        val (target, reason) = safeTarget(i, estimate, trendNow)
         return AdaptiveResult.Updated(
             observedKcal = observed.roundToInt(),
             estimateKcal = estimate,

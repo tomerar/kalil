@@ -3,7 +3,6 @@ package app.kalil.ui.progress
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.kalil.core.model.MeasureSource
 import app.kalil.core.target.Mode
 import app.kalil.core.trend.WeightPoint
 import app.kalil.core.trend.WeightTrend
@@ -24,7 +23,13 @@ import javax.inject.Inject
 
 /** One week's target with its reason (code + numbers, rendered in the owner's language). */
 @Immutable
-data class TargetRow(val weekStart: String, val targetKcal: Int, val code: String, val values: Map<String, String>)
+data class TargetRow(
+    val id: String,
+    val weekStart: String,
+    val targetKcal: Int,
+    val code: String,
+    val values: Map<String, String>,
+)
 
 @Immutable
 data class ProgressUiState(
@@ -42,6 +47,8 @@ data class ProgressUiState(
     val unconfirmedDays: List<LocalDate> = emptyList(),
     val targets: List<TargetRow> = emptyList(),
     val proposeMaintenance: Boolean = false,
+    /** Maintenance: the trend has been > 1.5 kg above goal for a week (shown, not only notified). */
+    val regainAlert: Boolean = false,
     val mode: Mode = Mode.LOSS,
 )
 
@@ -53,6 +60,7 @@ class ProgressViewModel
         private val weights: WeightRepository,
         private val profiles: ProfileRepository,
         targetHistory: TargetHistoryDao,
+        private val weekly: app.kalil.target.WeeklyTarget,
     ) : ViewModel() {
         val state: StateFlow<ProgressUiState> =
             combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll()) { w, p, h ->
@@ -64,6 +72,7 @@ class ProgressViewModel
         /** US5 #5: the owner accepts maintenance — target = estimated expenditure from now on. */
         fun switchToMaintenance() = viewModelScope.launch {
             profiles.get()?.let { profiles.save(it.copy(mode = Mode.MAINTENANCE)) }
+            weekly.startMaintenance() // target = estimated expenditure from today (review M3)
         }
 
         companion object {
@@ -79,15 +88,12 @@ class ProgressViewModel
             ): ProgressUiState {
                 val live = rows.filter { it.deletedAt == null }
                 val points = live.map { WeightPoint(LocalDate.parse(it.logicalDay), it.kg) }
-                // Manual weigh-ins were confirmed in the dialog; imported ones must be re-entered to count.
-                val confirmed = live.filter {
-                    it.source == MeasureSource.MANUAL
-                }.map { LocalDate.parse(it.logicalDay) }.toSet()
+                val confirmed = app.kalil.domain.ConfirmedWeights.days(live)
                 val trend = WeightTrend.compute(points, confirmed)
                 val first = trend.firstOrNull()?.day
                 val targets = history.filter { it.deletedAt == null }.sortedByDescending { it.weekStart }.map {
                     val (code, values) = Reason.parse(it.reason)
-                    TargetRow(it.weekStart, it.targetKcal, code, values)
+                    TargetRow(it.id, it.weekStart, it.targetKcal, code, values)
                 }
                 return ProgressUiState(
                     loading = false,
@@ -103,6 +109,8 @@ class ProgressViewModel
                     targets = targets,
                     proposeMaintenance =
                         mode == Mode.LOSS && targets.firstOrNull()?.values?.containsKey("maintenance") == true,
+                    regainAlert =
+                        mode == Mode.MAINTENANCE && targets.firstOrNull()?.values?.containsKey("regain") == true,
                     mode = mode,
                 )
             }

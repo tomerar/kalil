@@ -71,13 +71,17 @@ class AdaptiveTdeeTest {
         // Last 14 days = 7..20: complete 7..15 (9 days), single-meal 16..20.
         val sparse = intake(days = 0..15) + intake(meals = 1, days = 16..20)
         val r = AdaptiveTdee.weekly(input(intake = sparse))
-        assertThat(r).isEqualTo(AdaptiveResult.NotEnoughData(completeDays = 9, required = 10, historyDays = 21))
+        assertThat(r).isEqualTo(
+            AdaptiveResult.NotEnoughData(completeDays = 9, required = 10, historyDays = 21, weighIns = 21),
+        )
     }
 
     @Test
     fun `less than 14 days of history - no change`() {
         val r = AdaptiveTdee.weekly(input(intake = intake(days = 8..20), weights = weights(days = 8..20)))
-        assertThat(r).isEqualTo(AdaptiveResult.NotEnoughData(completeDays = 13, required = 10, historyDays = 13))
+        assertThat(r).isEqualTo(
+            AdaptiveResult.NotEnoughData(completeDays = 13, required = 10, historyDays = 13, weighIns = 13),
+        )
     }
 
     @Test
@@ -110,5 +114,37 @@ class AdaptiveTdeeTest {
             ).regainAlert,
         )
             .isFalse()
+    }
+
+    @Test
+    fun `the weekly limit never makes the deficit bigger than the pace allows`() {
+        // Estimate jumps up: wanted 2600 − 550 = 2050 > previous 1800 + 150 → keep the safe 2050.
+        val r = AdaptiveTdee.weekly(
+            input(previousEstimate = 3000, previousTarget = 1800, intake = intake(kcal = 2000)),
+        ) as AdaptiveResult.Updated
+        assertThat(r.targetKcal).isEqualTo(r.estimateKcal - 550)
+        assertThat(r.reason).isEqualTo(TargetReason.PACE)
+    }
+
+    @Test
+    fun `confirmed weigh-ins are trusted - a real 2_5 kg change moves the trend`() {
+        val jump = weights({ if (it < 10) 90.0 else 92.5 })
+        val unconfirmed = AdaptiveTdee.weekly(input(weights = jump)) as AdaptiveResult.Updated
+        val confirmed = AdaptiveTdee.weekly(
+            input(weights = jump).copy(
+                confirmedDays = jump.map {
+                    it.day
+                }.toSet(),
+            ),
+        ) as AdaptiveResult.Updated
+        assertThat(unconfirmed.trendChangeKg).isWithin(1e-9).of(0.0)
+        assertThat(confirmed.trendChangeKg).isGreaterThan(1.0)
+    }
+
+    @Test
+    fun `no weigh-ins is its own reason - not blamed on logging`() {
+        val r = AdaptiveTdee.weekly(input(weights = weights(days = 20..20))) as AdaptiveResult.NotEnoughData
+        assertThat(r.completeDays).isEqualTo(14)
+        assertThat(r.weighIns).isEqualTo(1)
     }
 }

@@ -54,11 +54,16 @@ class HealthConnectWeights
                 // The last weigh-in of each logical day (same day rule as manual entries).
                 val byDay = records.map { clock.stamp(it.time.toEpochMilli()).logicalDay to it }
                     .groupBy({ it.first }, { it.second }).mapValues { (_, rs) -> rs.maxBy { it.time } }
+                val deleted = db.weightEntryDao().all().filter { it.deletedAt != null }
+                    .groupBy { it.logicalDay }.mapValues { (_, rows) -> rows.maxOf { it.deletedAt!! } }
                 byDay.count { (day, r) ->
                     val kg = r.weight.inKilograms
                     val existing = db.weightEntryDao().forDay(day)?.takeIf { it.deletedAt == null }
+                    // A weigh-in the owner deleted after the scale wrote it stays deleted (review M2).
+                    val deletedLater = deleted[day]?.let { it >= r.time.toEpochMilli() } == true
                     // In range, never over a weight the owner typed, and only when it actually differs.
                     val take = kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG &&
+                        !deletedLater &&
                         existing?.source != MeasureSource.MANUAL &&
                         existing?.kg != kg
                     if (take) weights.logForDay(day, kg, MeasureSource.HEALTH_CONNECT)

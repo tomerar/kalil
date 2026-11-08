@@ -223,9 +223,14 @@ class BackupSerializer(
                 { weightEntryDao().clear() },
                 NaturalKey({ it.logicalDay }, { r, id -> r.copy(id = id) }, liveOnly = true),
             ),
-            Table(targetHistoryDao(), {
-                it.targetHistory
-            }, { targetHistoryDao().all() }, { targetHistoryDao().clear() }),
+            Table(
+                targetHistoryDao(),
+                { it.targetHistory },
+                { targetHistoryDao().all() },
+                { targetHistoryDao().clear() },
+                // One row per week: a merge never creates two (review H3).
+                NaturalKey({ it.weekStart }, { r, id -> r.copy(id = id) }, liveOnly = true),
+            ),
             Table(mealWindowDao(), { it.mealWindows }, { mealWindowDao().all() }, { mealWindowDao().clear() }),
             Table(workoutPlanDao(), { it.workoutPlans }, { workoutPlanDao().all() }, { workoutPlanDao().clear() }),
             Table(workoutLogDao(), { it.workoutLogs }, { workoutLogDao().all() }, { workoutLogDao().clear() }),

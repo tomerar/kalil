@@ -403,7 +403,7 @@
     <string name="progress_empty_title">עדיין אין שקילות</string>
     <string name="progress_empty_body">שקול את עצמך כמה בקרים השבוע — קו המגמה מחליק את תנודות המים היומיות.</string>
     <string name="progress_log_weight">רשום משקל</string>
-    <string name="progress_unconfirmed">%1$d שקילות מיובאות רחוקות מהמגמה — רשום שוב את אותו יום כדי לשמור אותן.</string>
+    <string name="progress_unconfirmed">%1$d שקילות מיובאות רחוקות מהמגמה ולא נספרות. אם הן נכונות, הקלד את המשקל של היום.</string>
     <string name="progress_targets">יעדים שבועיים</string>
     <string name="progress_trend">מגמה</string>
     <string name="progress_change_7">7 ימים</string>
@@ -414,7 +414,7 @@
     <string name="progress_maintenance_title">הגעת ליעד 🎉</string>
     <string name="progress_maintenance_body">עבור לשמירה: היעד שלך יהיה מה שאתה באמת שורף, וכליל ישים לב לעלייה איטית.</string>
     <string name="progress_maintenance_switch">עבור לשמירה</string>
-    <string name="reason_updated">אתה שורף בערך %1$s קק״ל ביום (מגמה %2$s ב-3 שבועות).</string>
+    <string name="reason_updated">אתה שורף בערך %1$s קק״ל ביום (מגמה %2$s).</string>
     <string name="reason_clamped">אתה שורף בערך %1$s קק״ל ביום — שינוי של עד 150 קק״ל השבוע.</string>
     <string name="reason_floor">נשאר ברצפת הקלוריות ליתר ביטחון.</string>
     <string name="reason_not_enough">ללא שינוי: %1$d ימים מלאים מתוך 14 האחרונים (צריך %2$d).</string>
@@ -422,4 +422,8 @@
     <string name="health_import_weight">ייבא משקל מ-Health Connect</string>
     <string name="health_weight_note">שקילות ממשקל חכם יופיעו בכליל. משקל שהקלדת ליום תמיד גובר.</string>
     <string name="health_unavailable">Health Connect לא זמין בטלפון הזה — רישום משקל ידני עובד מצוין.</string>
+    <string name="reason_pace">אתה שורף בערך %1$s קק״ל ביום — נשאר בקצב הבטוח שלך.</string>
+    <string name="reason_maintenance">שמירה: היעד שלך הוא מה שאתה שורף, בערך %1$s קק״ל ביום.</string>
+    <string name="reason_no_weigh_ins">ללא שינוי: עדיין אין מספיק שקילות כדי לראות מגמה.</string>
+    <string name="weekly_no_weigh_ins">שקול את עצמך כמה בקרים השבוע — עם מגמה, היעד של יום ראשון הבא יתאים לך יותר.</string>
 </resources>

@@ -74,9 +74,10 @@ class WeeklyTargetTest {
         t.db.targetHistoryDao().clear() // the seed already holds this week's row
         val o = weekly.runIfDue()!!
         assertThat(o.result).isInstanceOf(AdaptiveResult.NotEnoughData::class.java)
-        assertThat(o.entry.weekStart).isEqualTo("2026-11-01") // the Sunday of this week
+        // Saturday run (the Sunday was missed): takes effect from today, never retroactively.
+        assertThat(o.entry.weekStart).isEqualTo("2026-11-07")
         assertThat(o.entry.targetKcal).isEqualTo(o.previousTargetKcal)
-        assertThat(Reason.parse(o.entry.reason).first).isEqualTo("NOT_ENOUGH_DATA")
+        assertThat(Reason.parse(o.entry.reason).first).isEqualTo("NO_WEIGH_INS") // no weigh-ins in the window yet
         assertThat(weekly.runIfDue()).isNull()
     }
 
@@ -118,5 +119,25 @@ class WeeklyTargetTest {
         assertThat(
             CurrentTarget.kcal(profile, 92.0, "2026-10-31", t.db.targetHistoryDao().all()),
         ).isNotEqualTo(o.entry.targetKcal)
+    }
+
+    @Test
+    fun `no weight yet - nothing written, the formula target stays (never a floor lock)`() = runTest {
+        BackupSeed.seed(t.db)
+        t.db.targetHistoryDao().clear()
+        t.db.weightEntryDao().clear()
+        assertThat(weekly.runIfDue()).isNull()
+        assertThat(t.db.targetHistoryDao().all()).isEmpty()
+    }
+
+    @Test
+    fun `switching to maintenance sets target = estimate from today`() = runTest {
+        BackupSeed.seed(t.db) // seed row: estimate 2540 for the week of Nov 1
+        weekly.startMaintenance()
+        val today = t.db.targetHistoryDao().all().single { it.weekStart == "2026-11-07" }
+        assertThat(today.targetKcal).isEqualTo(2540)
+        assertThat(Reason.parse(today.reason).first).isEqualTo("MAINTENANCE")
+        val profile = t.db.profileDao().get()!!
+        assertThat(CurrentTarget.kcal(profile, 92.0, "2026-11-07", t.db.targetHistoryDao().all())).isEqualTo(2540)
     }
 }

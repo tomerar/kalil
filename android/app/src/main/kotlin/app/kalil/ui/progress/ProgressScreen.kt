@@ -111,6 +111,21 @@ fun ProgressScreen(state: ProgressUiState, onLogWeight: () -> Unit, onMaintenanc
                 }
             }
             if (state.proposeMaintenance) item { MaintenanceCard(onMaintenance) }
+            if (state.regainAlert) {
+                item {
+                    Surface(
+                        shape = CardShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(R.string.weekly_regain),
+                            modifier = Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
             if (state.targets.isNotEmpty()) {
                 item {
                     Text(
@@ -119,7 +134,7 @@ fun ProgressScreen(state: ProgressUiState, onLogWeight: () -> Unit, onMaintenanc
                         modifier = Modifier.padding(top = 8.dp).semantics { heading() },
                     )
                 }
-                items(state.targets, key = { it.weekStart }) { TargetCard(it) }
+                items(state.targets, key = { it.id }) { TargetCard(it) }
             }
         }
     }
@@ -278,12 +293,15 @@ private fun reasonText(row: TargetRow): String {
     return when (row.code) {
         "UPDATED" -> stringResource(
             R.string.reason_updated,
-            formatNumber(v["observed"]?.toIntOrNull() ?: 0),
+            formatNumber(burn(v)),
             signedKg(
                 v["trend"]?.toDoubleOrNull() ?: 0.0,
             ),
         )
-        "CLAMPED" -> stringResource(R.string.reason_clamped, formatNumber(v["observed"]?.toIntOrNull() ?: 0))
+        "CLAMPED" -> stringResource(R.string.reason_clamped, formatNumber(burn(v)))
+        "PACE" -> stringResource(R.string.reason_pace, formatNumber(burn(v)))
+        "MAINTENANCE" -> stringResource(R.string.reason_maintenance, formatNumber(burn(v)))
+        "NO_WEIGH_INS" -> stringResource(R.string.reason_no_weigh_ins)
         "FLOOR" -> stringResource(R.string.reason_floor)
         "NOT_ENOUGH_DATA" -> stringResource(
             R.string.reason_not_enough,
@@ -293,6 +311,9 @@ private fun reasonText(row: TargetRow): String {
         else -> row.code
     }
 }
+
+/** The smoothed estimate the target is based on (older rows only stored the raw observation). */
+private fun burn(v: Map<String, String>) = (v["estimate"] ?: v["observed"])?.toIntOrNull() ?: 0
 
 @Composable
 private fun weekLabel(weekStart: String): String {
@@ -333,8 +354,8 @@ object ProgressSamples {
         change30Kg = null,
         goalKg = 80.0,
         targets = listOf(
-            TargetRow("2026-11-01", 1890, "UPDATED", mapOf("observed" to "2410", "trend" to "-0.84")),
-            TargetRow("2026-10-25", 1990, "NOT_ENOUGH_DATA", mapOf("complete" to "8", "required" to "10")),
+            TargetRow("a", "2026-11-01", 1890, "UPDATED", mapOf("estimate" to "2410", "trend" to "-0.84")),
+            TargetRow("b", "2026-10-25", 1990, "NOT_ENOUGH_DATA", mapOf("complete" to "8", "required" to "10")),
         ),
         mode = Mode.LOSS,
     )
