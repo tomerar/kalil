@@ -1,3 +1,4 @@
+import java.time.Duration
 import java.util.Base64
 import java.util.Properties
 
@@ -257,7 +258,7 @@ tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricJars)
     // A hung test fails the build instead of blocking CI for 45 min; on CI each test's start is logged
     // so the culprit is visible.
-    timeout.set(java.time.Duration.ofMinutes(15))
+    timeout.set(Duration.ofMinutes(15))
     if (System.getenv("CI") == "true") {
         testLogging { events("started", "failed", "skipped") }
     }
