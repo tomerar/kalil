@@ -40,6 +40,8 @@ fun WeightDialog(initial: Double?, referenceKg: Double?, onDismiss: () -> Unit, 
                     onValueChange = { v ->
                         text = v.filter { it.isDigit() || it == '.' || it == ',' }.take(WEIGHT_CHARS)
                     },
+                    // A named field for TalkBack (BUG-001), not only the dialog title.
+                    label = { Text(stringResource(R.string.weight_field_label)) },
                     suffix = { Text(stringResource(R.string.unit_kg)) },
                     singleLine = true,
                     isError = text.isNotEmpty() && !valid,

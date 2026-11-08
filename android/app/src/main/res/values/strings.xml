@@ -434,4 +434,5 @@
     <string name="reason_maintenance">Maintenance: your target is what you burn, about %1$s kcal a day.</string>
     <string name="reason_no_weigh_ins">Unchanged: not enough weigh-ins yet to see your trend.</string>
     <string name="weekly_no_weigh_ins">Weigh in a few mornings this week — with a trend, next Sunday\'s target fits you better.</string>
+    <string name="weight_field_label">Weight</string>
 </resources>

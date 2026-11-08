@@ -426,4 +426,5 @@
     <string name="reason_maintenance">שמירה: היעד שלך הוא מה שאתה שורף, בערך %1$s קק״ל ביום.</string>
     <string name="reason_no_weigh_ins">ללא שינוי: עדיין אין מספיק שקילות כדי לראות מגמה.</string>
     <string name="weekly_no_weigh_ins">שקול את עצמך כמה בקרים השבוע — עם מגמה, היעד של יום ראשון הבא יתאים לך יותר.</string>
+    <string name="weight_field_label">משקל</string>
 </resources>
