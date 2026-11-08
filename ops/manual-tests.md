@@ -292,3 +292,8 @@ clearing data — never uninstall the daily app.
 6. **F20 R1** — restore path (second profile): Welcome → “שחזר מגיבוי” → … → reminders and photo steps are
    offered, then Today with your data.
 7. A health-check notification (or Today's backup banner) → opens Settings **at that section**.
+
+## v1.2.0 — Easy Mode, part 2 (owner, ~15 min)
+1. **F03 U1** — Settings › הגיבוי שלי: one card "✓ הנתונים מוגנים · גיבוי אחרון … · Documents/Kalil"; "עוד אפשרויות" shows the rest.
+2. **F02 U1** — move your data beta → alpha: in beta "גבה עכשיו"; in alpha Settings › הגיבוי שלי › עוד אפשרויות ›
+   "שחזר מתיקייה" → same folder → "נמצא גיבוי" says "נשמר בקליל (בטא), גרסה …" with counts → "שלב את שניהם". Then back.

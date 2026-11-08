@@ -133,6 +133,7 @@ fun BackupSettingsContent(
             Text(stringResource(if (more) R.string.backup_less else R.string.backup_more))
         }
         if (!more) return@Column
+        MoveDataCard()
         LayerRow(stringResource(R.string.backup_layer_auto), stringResource(R.string.backup_auto_status))
         LayerRow(stringResource(R.string.backup_layer_github), stringResource(R.string.backup_github_soon))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -420,3 +421,30 @@ private fun formatSize(bytes: Long): String = if (bytes >= BYTES_PER_MB) {
 }
 
 private const val BYTES_PER_KB = 1024L
+
+/** Guided "move my data" (U-S-18): beta ↔ alpha or a new phone — the backup folder carries it, step by step. */
+@Composable
+private fun MoveDataCard() {
+    androidx.compose.material3.Card(
+        Modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(R.string.move_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics {
+                    heading()
+                },
+            )
+            listOf(R.string.move_step1, R.string.move_step2, R.string.move_step3, R.string.move_step4).forEachIndexed {
+                i,
+                step,
+                ->
+                Text("${i + 1}. ${stringResource(step)}", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}

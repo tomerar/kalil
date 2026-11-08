@@ -894,4 +894,12 @@
     <string name="reminders_arrive_title">שהתזכורות יגיעו</string>
     <string name="reminder_quiet_computed">שעות שקט: %1$s (מחושב משעת השינה)</string>
     <string name="reminder_change_sleep">שנה שעות קימה ושינה</string>
+    <string name="onb_found_app">נשמר ב%1$s, גרסה %2$s</string>
+    <string name="app_name_beta">קליל (בטא)</string>
+    <string name="app_name_alpha">קליל (אלפא)</string>
+    <string name="move_title">העברת הנתונים לאפליקציה אחרת או לטלפון אחר</string>
+    <string name="move_step1">כאן: „גבה עכשיו“ — הנתונים נשמרים בתיקיית הגיבוי.</string>
+    <string name="move_step2">באפליקציה השנייה (או בטלפון החדש): בהתקנה בחר „שחזר מגיבוי“, או בהגדרות › הגיבוי שלי › „שחזר מתיקייה“.</string>
+    <string name="move_step3">בחר את אותה תיקייה. תופיע „נמצא גיבוי“ עם שם האפליקציה, התאריך ומספר הרשומות — בדוק שזה הנכון.</string>
+    <string name="move_step4">בחר „שלב את שניהם (מומלץ)“. שום דבר לא נמחק.</string>
 </resources>

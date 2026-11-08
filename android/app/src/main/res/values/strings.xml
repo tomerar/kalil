@@ -893,4 +893,12 @@
     <string name="reminders_arrive_title">So reminders arrive</string>
     <string name="reminder_quiet_computed">Quiet hours: %1$s (worked out from your bedtime)</string>
     <string name="reminder_change_sleep">Change wake-up and bedtime</string>
+    <string name="onb_found_app">Saved by %1$s, version %2$s</string>
+    <string name="app_name_beta">Kalil (beta)</string>
+    <string name="app_name_alpha">Kalil (alpha)</string>
+    <string name="move_title">Move your data to another app or phone</string>
+    <string name="move_step1">Here: “Back up now” — your data is saved to the backup folder.</string>
+    <string name="move_step2">In the other app (or on the new phone): choose “Restore from backup” when setting up, or Settings › My backup › “Restore from folder”.</string>
+    <string name="move_step3">Pick the same folder. “Backup found” shows the app, the date and how many records — check it\'s the right one.</string>
+    <string name="move_step4">Choose “Combine both (recommended)”. Nothing is deleted.</string>
 </resources>

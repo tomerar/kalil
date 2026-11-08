@@ -23,6 +23,7 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
   "appVersion": "0.1.0",
   "exportedAt": "2026-11-07T22:30:00+07:00",
   "deviceId": "uuid",
+  "appId": "app.kalil.beta",
   "checksum": "sha256 of canonical JSON of `data`",
   "data": {
     "profile": { },
@@ -64,6 +65,8 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
   files → nothing restored for them; `formatVersion` stays 1 (`schemaVersion` = 2).
 - The last five table keys were added as **optional** in v1 by the builder (ops/questions.md
   P0-04); a reader treats every missing array as empty and a missing object as absent.
+- `appId` (optional, 003 T317): the writing app (`app.kalil`, `app.kalil.beta`, `app.kalil.dev`) — the restore
+  screen shows it, because beta and alpha can share one folder. Absent in older files → not shown.
 - `checksum` = lowercase hex SHA-256 of the **canonical** JSON of `data`: compact, object
   keys sorted recursively, UTF-8. Pretty-printing or key order never breaks verification.
 - Reader ignores unknown keys inside `data` (forward tolerance); a `formatVersion` newer

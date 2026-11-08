@@ -215,6 +215,16 @@ private fun FoundCard(summary: BackupSummary, hasLocalData: Boolean, onEvent: (R
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.onb_found_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.onb_found_from, formatExportedAt(summary.exportedAt)))
+            if (summary.appVersion.isNotEmpty()) {
+                // U-S-18: which app wrote it — beta, alpha or the release app.
+                Text(
+                    stringResource(
+                        R.string.onb_found_app,
+                        stringResource(appName(summary.appId)),
+                        ltr(summary.appVersion),
+                    ),
+                )
+            }
             Text(
                 listOf(
                     pluralStringResource(R.plurals.count_meals, summary.meals, formatNumber(summary.meals)),
@@ -282,4 +292,12 @@ private fun RestoreScreenPreview() = KalilTheme {
         {},
         {},
     )
+}
+
+/** "קליל (בטא)" etc. from the writing app's id. */
+fun appName(appId: String): Int = when {
+    appId.endsWith(".beta") -> R.string.app_name_beta
+    appId.endsWith(".dev") -> R.string.app_name_alpha
+    appId.endsWith(".benchmark") -> R.string.app_name_alpha
+    else -> R.string.app_name
 }

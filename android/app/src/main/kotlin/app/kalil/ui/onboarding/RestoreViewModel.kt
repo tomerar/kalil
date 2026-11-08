@@ -27,6 +27,9 @@ data class BackupSummary(
     val days: Int,
     val weighIns: Int,
     val usedFallback: Boolean,
+    /** Which Kalil wrote it, and its version (U-S-18: beta and alpha can share a folder). */
+    val appId: String = "",
+    val appVersion: String = "",
 )
 
 sealed interface RestorePhase {
@@ -133,6 +136,8 @@ class RestoreViewModel
                             result.days,
                             result.weighIns,
                             result.usedFallback,
+                            appId = result.backup.meta.appId,
+                            appVersion = result.backup.meta.appVersion,
                         ),
                     )
                 }
