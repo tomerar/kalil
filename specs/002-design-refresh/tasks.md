@@ -117,7 +117,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   worker + optional Claude narrative — `core/story/`, `work/`
 - [x] T235 Story UI [Story]: `StoryPager`, no auto-advance, RTL tap zones, TalkBack —
   `ui/story/`
-- [ ] T236 Earned celebrations (≤ 1 s particles + success haptic, once per milestone,
+- [x] T236 Earned celebrations (≤ 1 s particles + success haptic, once per milestone,
   reduce-motion aware) — `ui/components/Celebration.kt`
 - [ ] T237 Hidden delights (≤ 5, documented in `docs/design-system.md`) — `ui/`
 - [ ] T238 Update `ops/claude-review-prompt.md`: life-mode tone rules, weekly-story narrative

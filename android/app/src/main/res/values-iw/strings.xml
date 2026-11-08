@@ -786,4 +786,8 @@
         <item quantity="two">יומיים מתוך 7</item>
         <item quantity="other">%d ימים מתוך 7</item>
     </plurals>
+    <string name="celebrate_ring">טבעת נסגרה היום. יפה.</string>
+    <string name="celebrate_fast">הצום הושלם. כל הכבוד.</string>
+    <string name="celebrate_week">האימונים של השבוע: כולם בוצעו.</string>
+    <string name="celebrate_low">המגמה שלך הגיעה לנקודה הכי נמוכה עד עכשיו.</string>
 </resources>

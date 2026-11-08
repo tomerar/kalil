@@ -113,6 +113,11 @@ fun TodayRoute(
     LaunchedEffect(loaded, fontScale) { if (loaded && viewModel.frozenLayout == null) freeze() }
     // The owner's own choice of life mode re-lays Today at once (it's not something changing under them).
     LaunchedEffect(state.lifeMode) { if (loaded && viewModel.frozenLayout != null) freeze() }
+    // Earned celebrations (002 US-D8 #3): checked when the rings or the week change, played once each.
+    val celebrate: app.kalil.celebrate.CelebrationViewModel = hiltViewModel()
+    LaunchedEffect(loaded, state.logRing, state.waterRing, state.moveRing, movement.summary?.week) {
+        if (loaded) celebrate.check(listOf(state.logRing, state.waterRing, state.moveRing))
+    }
     var lifeSheet by rememberSaveable { mutableStateOf(false) }
     val storyVm: app.kalil.ui.story.StoryViewModel = hiltViewModel()
     val stories by storyVm.all.collectAsStateWithLifecycle()
@@ -222,6 +227,9 @@ fun TodayRoute(
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
     )
+    celebrate.playing?.let { m ->
+        app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
+    }
     checkIn?.let { CheckInSheet(onAnswer = viewModel::answerCheckIn) }
     if (snackSheet) {
         SnackSheet(

@@ -788,4 +788,8 @@
         <item quantity="one">%d day of 7</item>
         <item quantity="other">%d days of 7</item>
     </plurals>
+    <string name="celebrate_ring">A ring closed today. Nice.</string>
+    <string name="celebrate_fast">Fast complete. Well done.</string>
+    <string name="celebrate_week">This week\'s workouts: all done.</string>
+    <string name="celebrate_low">Your trend just hit its lowest so far.</string>
 </resources>
