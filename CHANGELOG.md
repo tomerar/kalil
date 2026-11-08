@@ -5,6 +5,14 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.0.1] — 2026-11-08 — hotfix
+### Fixed
+- **Onboarding crashed on the first digit of your weight.** The live pace preview treated "9"
+  (on the way to "92") as a real weight; 1% of 9 kg is below the minimum pace, which made an
+  empty range and crashed the app. Partial values are now ignored and the pace range can never
+  be empty. Regression test types every keystroke.
+- עברית: תוקנה קריסה בהזנת המשקל בהגדרה הראשונית.
+
 ## [1.0.0] — 2026-11-08 (in testing) — Kalil 1.0
 Design refresh, part 4: life modes, the Weekly Story and earned celebrations (002 Phase 16). Kalil 1.0 =
 001 (all of v0.1–v0.7) + the full 002 design refresh, QA-tested end to end.
