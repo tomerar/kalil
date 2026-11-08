@@ -10,6 +10,8 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import app.kalil.ai.AiProvider
 import app.kalil.ai.AiResult
+import app.kalil.ai.AiStatsFile
+import app.kalil.ai.FatalReason
 import app.kalil.ai.FoodAnalysis
 import app.kalil.ai.FoodRequest
 import app.kalil.ai.LibraryHint
@@ -122,7 +124,13 @@ class AnalysisService
                     LibraryHint(it.id, it.name, it.servingGrams, it.kcalPerServing, it.proteinG, it.carbsG, it.fatG)
                 },
             )
-            return when (val r = ai.analyzeFood(request)) {
+            val r = ai.analyzeFood(request)
+            // R03: count answers vs failures (no key / AI off aren't failures of the service).
+            val noKeyOrOff = r is AiResult.Fatal && (r.reason == FatalReason.NO_KEY || r.reason == FatalReason.AI_OFF)
+            if (!noKeyOrOff) {
+                AiStatsFile.record(context, s.logicalDay, ok = r is AiResult.Ok && r.value !is FoodAnalysis.Invalid)
+            }
+            return when (r) {
                 is AiResult.Retryable -> AnalyzeOutcome.Retry
                 is AiResult.Fatal -> AnalyzeOutcome.Stop
                 is AiResult.Ok -> {

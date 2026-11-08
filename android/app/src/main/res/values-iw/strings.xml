@@ -618,4 +618,6 @@
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">בנתונים שלך יש הרבה פחות רשומות מאשר בגיבוי האחרון, ולכן הגיבויים האוטומטיים מושהים כדי לשמור על העותק הזה. מחקת בכוונה? לחץ \"גבה עכשיו\". אחרת, שחזר מתיקיית הגיבוי.</string>
+    <string name="feed_review_late">Claude לא בדק כבר יותר מ-3 שעות. כדאי לבדוק את המשימה המתוזמנת (ops/claude-scheduled-task.md) — הנתונים שלך בטוחים וממשיכים להסתנכרן.</string>
+    <string name="ai_week_stats">ב-7 הימים האחרונים: %1$s ניתוחים, %2$s לא הצליחו.</string>
 </resources>

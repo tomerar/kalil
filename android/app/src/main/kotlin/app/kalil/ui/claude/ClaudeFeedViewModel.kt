@@ -78,6 +78,8 @@ data class ClaudeFeedUiState(
     val nextRun: String? = null,
     val syncConfigured: Boolean = false,
     val syncError: String? = null,
+    /** R10: Claude's hourly review hasn't run for over 3 h during the day. */
+    val reviewLate: Boolean = false,
     /** The owner's logical today, for the "Today / Yesterday" day headers. */
     val today: LocalDate? = null,
 )
@@ -131,6 +133,13 @@ class ClaudeFeedViewModel
                 nextRun = "%02d:%02d".format(next / MINUTES_PER_HOUR, next % MINUTES_PER_HOUR),
                 syncConfigured = s.dataRepo != null,
                 syncError = s.syncError,
+                reviewLate = s.dataRepo != null &&
+                    SyncWindow.reviewLate(
+                        s.lastClaudeRunAt,
+                        now,
+                        LogicalDay.minuteOfDay(now, stamp.tzOffsetMin),
+                        setUpAt = s.lastPushAt,
+                    ),
                 today = LocalDate.parse(stamp.logicalDay),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeFeedUiState())

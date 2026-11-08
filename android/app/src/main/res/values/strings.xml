@@ -622,4 +622,6 @@
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">Your data has far fewer entries than your last backup, so automatic backups are paused to keep that copy safe. Deleted things on purpose? Tap Back up now. Otherwise restore from your backup folder.</string>
+    <string name="feed_review_late">Claude hasn\'t reviewed for over 3 hours. Check the scheduled task (ops/claude-scheduled-task.md) — your data is safe and still syncing.</string>
+    <string name="ai_week_stats">Last 7 days: %1$s analyses, %2$s didn\'t work.</string>
 </resources>

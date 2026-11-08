@@ -39,4 +39,20 @@ object SyncWindow {
             else -> next
         }
     }
+
+    /** Claude runs hourly 07:00–23:00. */
+    const val REVIEW_LATE_MINUTES = 3 * 60
+
+    /**
+     * R10: the hourly review stopped (plan limit, task disabled). Late = more than 3 h since the last
+     * run, or never, while it should be running (09:00–23:00, so the first runs of the day count).
+     */
+    fun reviewLate(lastRunAt: Long?, nowMillis: Long, minuteOfDay: Int, setUpAt: Long? = null): Boolean {
+        if (minuteOfDay !in DAY_START + REVIEW_GRACE until DAY_END) return false
+        val since = lastRunAt ?: setUpAt ?: return false
+        return nowMillis - since > REVIEW_LATE_MINUTES * MILLIS_PER_MINUTE
+    }
+
+    private const val REVIEW_GRACE = 2 * 60
+    private const val MILLIS_PER_MINUTE = 60_000L
 }

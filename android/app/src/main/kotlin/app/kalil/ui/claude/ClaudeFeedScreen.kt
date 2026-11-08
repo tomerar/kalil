@@ -163,6 +163,13 @@ private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (state.reviewLate) {
+            Text(
+                stringResource(R.string.feed_review_late),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         state.syncError?.let {
             Text(
                 stringResource(
