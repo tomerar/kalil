@@ -260,7 +260,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 - [x] T067 🧪 [P] [US5] `WeightTrend` tests (interpolation, EWMA α=0.1, outlier confirm >2 kg) —
   `android/core/src/test/kotlin/app/kalil/core/trend/WeightTrendTest.kt`
 - [x] T068 [P] [US5] Implement `WeightTrend`
-- [ ] T069 🧪 [P] [US5] `AdaptiveTdee` tests with 21-day fixtures (complete-day rule,
+- [x] T069 🧪 [P] [US5] `AdaptiveTdee` tests with 21-day fixtures (complete-day rule,
   ≥10/14 requirement, 0.7/0.3 smoothing, ±150 clamp, floor/pace re-applied, maintenance
   mode, regain alert >1.5 kg for 7 days) — `android/core/src/test/kotlin/app/kalil/core/target/AdaptiveTdeeTest.kt`
 - [ ] T070 [P] [US5] Implement `AdaptiveTdee`
