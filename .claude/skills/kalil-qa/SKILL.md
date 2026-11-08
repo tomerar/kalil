@@ -1,6 +1,6 @@
 ---
 name: kalil-qa
-description: Run Kalil QA the professional way — test each user flow in six shapes (good, bad, mixed, edge, interruption, recovery) plus i18n/a11y/theme/performance passes, track coverage, file bugs with regression tests, and write a QA report. Use for Phase 12 tasks, at every release checkpoint, and after any bug fix.
+description: Run Kalil QA the professional way — test each user flow in seven shapes (good, bad, mixed, edge, interruption, recovery, first-time) plus i18n/a11y/theme/performance passes, track coverage, file bugs with regression tests, and write a QA report. Use for Phase 12 tasks, at every release checkpoint, and after any bug fix.
 ---
 
 # Kalil QA
@@ -10,8 +10,11 @@ Sources of truth: `docs/qa-strategy.md` (method, severity, gates), `specs/001-mv
 
 ## For each flow under test
 1. Read the flow's cases in `qa-flows.md` and the spec scenarios/FRs it cites.
-2. **Design before coding**: list the six shapes for the flow — Good, Bad, Mixed, Edge,
-   Interruption, Recovery. If the catalog misses an obvious case, add it (new ID, never
+2. **Design before coding**: list the seven shapes for the flow — Good, Bad, Mixed, Edge,
+   Interruption, Recovery, **First-time** (would a non-technical Hebrew user know what to do on
+   every screen? errors name field + fix; hand-offs explain → deep link → confirm; Easy Mode P1–P7).
+   Input realism: real touches, numeric fields typed one character at a time, permissions denied
+   twice. If the catalog misses an obvious case, add it (new ID, never
    renumber) and note it in the report.
 3. **Automate `[A]` cases** at the lowest level that proves the behavior:
    `:core` unit → Robolectric integration → Compose flow test. Use the shared fakes

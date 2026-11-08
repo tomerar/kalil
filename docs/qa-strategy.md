@@ -7,7 +7,7 @@ the builder (skill **`kalil-qa`**) and for every release gate. Flow-by-flow case
 ## 1. Principles
 1. **Flows, not screens.** We test what the owner *does* (log lunch from a notification
    while offline), end to end, not isolated widgets.
-2. **Every flow is tested in 6 shapes** (below). A flow with only a happy path is untested.
+2. **Every flow is tested in 7 shapes** (below; *first-time* added 2026-11-08, D-48). A flow with only a happy path is untested.
 3. **Data safety outranks everything.** Any defect that can lose, corrupt or silently
    change user data is S1 and blocks release.
 4. **Automate what repeats, explore what's new.** Deterministic rules → unit tests;
@@ -16,7 +16,7 @@ the builder (skill **`kalil-qa`**) and for every release gate. Flow-by-flow case
 5. **Prevention before detection** — see [`docs/risks.md`](risks.md): each top risk has a
    preventive control *and* a test.
 
-## 2. The six flow shapes
+## 2. The seven flow shapes
 
 | Shape | Question it answers | Examples |
 |---|---|---|
@@ -26,6 +26,11 @@ the builder (skill **`kalil-qa`**) and for every release gate. Flow-by-flow case
 | **Edge flow** (boundaries) | Do limits and odd values behave? | 03:59 vs 04:00 day boundary, 0/max grams, 30 entries in a day, empty states, first day ever |
 | **Interruption flow** | Does it survive real life? | App killed mid-analysis, reboot, update over old APK, rotation, process death, low battery, airplane mode toggles, permission revoked in Settings |
 | **Recovery flow** | After something broke, can the owner get back to a correct state? | Restore after reinstall, retry after quota, re-grant folder, re-enter token, undo delete |
+| **First-time flow** (comprehension) | Would a non-technical, Hebrew, first-time user know what to do on every screen — without guessing? | Fresh install, no instructions; errors name the field and the fix; every Settings hand-off explains, deep-links and confirms; nothing half-set-up looks "working"; Easy Mode principles P1–P7 (`specs/003-easy-mode/spec.md`) |
+
+**Input realism (D-48):** UI tests use real touch input (`performTouchInput`), type numeric fields one
+character at a time (incl. deleting back to empty), deny permissions twice, and run in Hebrew. Two 1.0
+bugs (keystroke crash, keyboard trap) slipped past semantic clicks and whole-value input.
 
 Plus cross-cutting passes on every flow: **i18n** (en LTR + he RTL), **accessibility**
 (TalkBack, 200% font, contrast), **theme** (light/dark), **performance** (no jank, budgets).
@@ -59,7 +64,7 @@ Gemini/GitHub.
 
 ```markdown
 ### BUG-### <title>  — S1|S2|S3|S4 — status: open|fixed|verified
-Flow: F## (shape: good|bad|mixed|edge|interruption|recovery)  ·  Build: <versionName>
+Flow: F## (shape: good|bad|mixed|edge|interruption|recovery|first-time)  ·  Build: <versionName>
 Steps: 1… 2… 3…
 Expected: …        Actual: …
 Evidence: test name / screenshot path / log excerpt (no secrets)
@@ -71,7 +76,7 @@ Every fixed bug gets a **regression test** at the lowest level that reproduces i
 ## 6. Release gates
 A version may merge to `main` only when:
 1. All automated levels green in CI (unit, integration, flow, screenshot, contract, lint).
-2. Every flow touched by the release has all six shapes covered (automated or scripted
+2. Every flow touched by the release has all seven shapes covered (automated or scripted
    manual) and marked in the coverage matrix (`ops/qa/coverage.md`).
 3. Zero open S1/S2; S3 listed in the changelog.
 4. Data-safety suite passes: backup round-trip, all fixtures restore, migration tests,
