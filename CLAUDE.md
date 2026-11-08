@@ -99,6 +99,8 @@ Android project lives in `android/`.
   (T250–T259 → v0.7.2), then T201. Monthly upkeep: `ops/monthly-maintenance-prompt.md`.
 - 2026-11-08: Alpha channel (D-43): every merge to main publishes an `alpha-N` pre-release
   (debug APK, fixed key) — the owner installs over it and keeps data. Release key later.
+- 2026-11-08: Beta channel (D-44): each version bump on main → `beta-<version>.<n>` Latest
+  release (`app.kalil.beta`, R8, fixed key) for daily use. Owner guide: `ops/install-guide.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

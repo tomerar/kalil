@@ -37,11 +37,14 @@ val devSuffix = runNumber.coerceIn(0, maxDevSuffix)
 val computedVersionCode = when (channel) {
     "release" -> baseCode * 1000 + releaseSuffix
     "dev" -> devBaseCode * 1000 + devSuffix
+    // Beta (D-44): one build per version, for daily use; own app id, so it never fights dev/alpha.
+    "beta" -> baseCode * 1000 + devSuffix
     else -> baseCode * 1000
 }
 val computedVersionName = when (channel) {
     "release" -> baseVersion
     "dev" -> "$devBaseVersion-dev.$runNumber"
+    "beta" -> "$baseVersion-beta.$runNumber"
     else -> "$baseVersion-local"
 }
 check(vMinor < 100 && vPatch < 99) { "MINOR must be < 100 and PATCH < 99 for the versionCode scheme" }
@@ -110,7 +113,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Phones are ARM (OnePlus 10T = arm64); x86 libs only serve emulators (debug keeps them).
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-            signingConfig = if (hasReleaseKey) {
+            // Beta (D-44): app.kalil.beta, always the fixed alpha key — adding release secrets later
+            // must never change the beta's signature (that would force an uninstall).
+            if (channel == "beta") applicationIdSuffix = ".beta"
+            signingConfig = if (hasReleaseKey && channel != "beta") {
                 signingConfigs.getByName("kalil")
             } else {
                 signingConfigs.getByName("debug")
