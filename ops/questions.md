@@ -264,3 +264,16 @@ L9 "2/3" in the notification isn't bidi-isolated (renders correctly; no Hebrew m
 - Found: BackupScheduler/SyncScheduler blocked on WorkManager futures inside coroutines; that hung a
   test (and a CI run). Fixed (Flow API, time-boxed); unit tests now run on a plain Application.
 - T093: "What's new" items are a string array per release (en/he), shown once after an update.
+
+## 2026-11-08 — Phase 11 review (independent reviewer)
+No HIGH. Fixed: M1 the release smoke check now requires each `$$serializer` by its exact name (a
+negative test proved it fails when one is stripped), counts declarations vs annotations; M2 missing
+build outputs fail the check; M3 the R8 mapping file is attached to every dev pre-release and
+release (decodes crash traces); M4 "What's new" notes carry the version they describe
+(`whats_new_version`) — no stale notes after a bump; L1 Glance widget provider keeps its name; L2
+worker class names are checked; L4 an update from a build without the feature shows the notes once
+(fresh installs never); L5 exercise switches have their own TalkBack name.
+Suggestion for the architect (not changed by the builder): add "update `whats_new_items` +
+`whats_new_version` (en/he)" to the kalil-release skill checklist; the builder does it at each release.
+Deferred (logged): L6 disabled switch label not dimmed; L7 `runCatching` around suspend calls in the
+schedulers also catches cancellation (pre-existing, harmless there).

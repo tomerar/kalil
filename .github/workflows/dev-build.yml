@@ -79,7 +79,9 @@ jobs:
           fi
           NAME="kalil-${VERSION}-dev.${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$NAME"
-          gh release create "dev-${GITHUB_RUN_NUMBER}" "$NAME" \
+          # R8 mapping: decodes crash stack traces from this build (not a secret).
+          cp app/build/outputs/mapping/release/mapping.txt "${NAME%.apk}-mapping.txt"
+          gh release create "dev-${GITHUB_RUN_NUMBER}" "$NAME" "${NAME%.apk}-mapping.txt" \
             --prerelease --target "$GITHUB_SHA" \
             --title "Kalil ${VERSION}-dev.${GITHUB_RUN_NUMBER}" \
             --notes "Automatic dev build from main @ ${GITHUB_SHA::7}. Install over the existing app — never uninstall first."

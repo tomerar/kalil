@@ -41,6 +41,7 @@ class WhatsNewViewModel
     @Inject
     constructor(
         private val settings: SettingsStore,
+        @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     ) : ViewModel() {
         private val _show = MutableStateFlow(false)
         val show: StateFlow<Boolean> = _show
@@ -48,19 +49,22 @@ class WhatsNewViewModel
         init {
             viewModelScope.launch {
                 val s = settings.current()
+                val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+                val updated = info != null && info.lastUpdateTime > info.firstInstallTime
+                val notes = context.getString(R.string.whats_new_version)
                 when {
-                    WhatsNew.shouldShow(s.whatsNewSeen, BuildConfig.VERSION_NAME, s.onboardingDone) ->
-                        _show.value =
-                            true
-                    // First run (or before setup): remember this version, nothing to announce.
-                    s.whatsNewSeen == null -> settings.setWhatsNewSeen(WhatsNew.base(BuildConfig.VERSION_NAME))
+                    WhatsNew.shouldShow(s.whatsNewSeen, notes, BuildConfig.VERSION_NAME, s.onboardingDone, updated) ->
+                        _show.value = true
+                    // Fresh install: remember this version, nothing to announce.
+                    s.whatsNewSeen == null && s.onboardingDone ->
+                        settings.setWhatsNewSeen(WhatsNew.base(BuildConfig.VERSION_NAME))
                 }
             }
         }
 
         fun dismiss() = viewModelScope.launch {
             _show.value = false
-            settings.setWhatsNewSeen(WhatsNew.base(BuildConfig.VERSION_NAME))
+            settings.setWhatsNewSeen(context.getString(R.string.whats_new_version))
         }
     }
 

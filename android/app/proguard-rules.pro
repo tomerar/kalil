@@ -12,8 +12,11 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
-# Enums stored by name in Room and the backup (valueOf by name).
+# Enums: names are literals (safe under renaming); kept whole for simplicity of debugging stored values.
 -keepclassmembers enum app.kalil.** { *; }
+
+# Glance stores the widget provider by class name: keep it across updates (review L1).
+-keepnames class * extends androidx.glance.appwidget.GlanceAppWidget
 
 # Tink (secrets) references annotations that aren't on the runtime classpath.
 -dontwarn com.google.errorprone.annotations.**

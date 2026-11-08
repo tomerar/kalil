@@ -612,10 +612,13 @@
     <string name="whats_new_open">What\'s new</string>
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
+    <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
+    <string name="whats_new_version" translatable="false">0.7.0</string>
     <string-array name="whats_new_items">
         <item>Coach: ask anything from the Claude tab — it knows today\'s numbers and only suggests.</item>
         <item>Weekly review every Sunday at 20:00 in Progress.</item>
         <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
         <item>Meal times, a kind "I want to snack" flow and fasting that never goes below your floor.</item>
     </string-array>
+    <string name="exercise_use">Use in prompts: %1$s</string>
 </resources>

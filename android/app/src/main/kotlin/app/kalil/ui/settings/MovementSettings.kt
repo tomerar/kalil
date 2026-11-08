@@ -273,7 +273,7 @@ fun MovementSettingsContent(state: MovementSettingsUi, stepsAvailable: Boolean, 
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    val name = exerciseLabel(context, e.name, e.amount, e.unit)
+                    val name = stringResource(R.string.exercise_use, exerciseLabel(context, e.name, e.amount, e.unit))
                     Switch(
                         checked = e.enabled,
                         onCheckedChange = { actions.onExercise(e, it) },

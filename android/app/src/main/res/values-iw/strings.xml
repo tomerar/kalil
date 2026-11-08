@@ -616,4 +616,5 @@
         <item>אימונים, מיקרו-אימונים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
         <item>זמני ארוחות, "בא לי לנשנש" עדין, וצום שאף פעם לא יורד מתחת לרצפה שלך.</item>
     </string-array>
+    <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
 </resources>
