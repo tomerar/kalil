@@ -7,6 +7,7 @@ import app.kalil.core.model.MeasureSource
 import app.kalil.core.model.MicroStatus
 import app.kalil.core.model.ReminderType
 import app.kalil.core.model.WorkoutType
+import app.kalil.core.reminders.QuietHours
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.MicroExerciseEntity
 import app.kalil.data.entity.MicroWorkoutLogEntity
@@ -34,14 +35,18 @@ data class MovementSettings(
     val workoutReminders: Boolean = true,
     val eveningNudge: Boolean = true,
     val microEnabled: Boolean = true,
-    val microPerDay: Int = 3,
-    val microStartMin: Int = 10 * 60,
-    val microEndMin: Int = 19 * 60,
+    val microPerDay: Int = DEFAULT_MICRO,
+    val microStartMin: Int = MICRO_FROM,
+    val microEndMin: Int = MICRO_UNTIL,
     val walkReminder: Boolean = false,
-    val walkAtMin: Int = 17 * 60,
+    val walkAtMin: Int = WALK_AT,
 ) {
     companion object {
         const val MAX_MICRO = 8
+        private const val DEFAULT_MICRO = 3
+        private const val MICRO_FROM = 10 * 60
+        private const val MICRO_UNTIL = 19 * 60
+        private const val WALK_AT = 17 * 60
     }
 }
 
@@ -61,6 +66,7 @@ data class MovementSummary(
  * they travel with backups.
  */
 @Singleton
+@Suppress("TooManyFunctions") // one place for every movement table: plan, log, exercises, settings, steps
 class MovementRepository
     @Inject
     constructor(
@@ -227,7 +233,7 @@ class MovementRepository
             )
         }
 
-        suspend fun saveSettings(s: MovementSettings, quiet: app.kalil.core.reminders.QuietHours) {
+        suspend fun saveSettings(s: MovementSettings, quiet: QuietHours) {
             val workout = buildJsonObject {
                 put("nudge", s.eveningNudge)
                 put("micro", s.microEnabled)
@@ -239,7 +245,7 @@ class MovementRepository
             write(ReminderType.WALK, s.walkReminder, buildJsonObject { put("atMin", s.walkAtMin) }.toString(), quiet)
         }
 
-        private suspend fun write(type: ReminderType, enabled: Boolean, schedule: String, quiet: app.kalil.core.reminders.QuietHours) {
+        private suspend fun write(type: ReminderType, enabled: Boolean, schedule: String, quiet: QuietHours) {
             val now = clock.nowMillis()
             val existing = db.reminderConfigDao().all().firstOrNull { it.type == type }
             db.reminderConfigDao().upsert(

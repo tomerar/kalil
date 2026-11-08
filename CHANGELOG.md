@@ -5,6 +5,20 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-11-08 (in testing)
+Workouts, micro-workouts & steps (US6).
+### Added
+- Workout rules in `:core` (test-first): weekly adherence, week streaks, evening nudge, run pace,
+  micro-workout prompt times, Move ring (T081–T082).
+- Settings › Workouts & micro-workouts: weekly plan (default Run/Gym/Home, 3 a week), reminders at
+  workout time, a 19:00 "even 15 minutes counts" nudge only when not done (T083–T084).
+- Log a workout from Today (run/walk: distance + duration → pace; gym/home: duration + note).
+- Micro-workouts: 3 prompts a day (10:00–19:00) with Done · Later · Skip in the notification, seeded
+  exercises in your language, a daily tally on Today (T085).
+- Steps from Health Connect (optional), daily step goal and walk reminder (T086).
+- Progress › Workouts; Claude's day file now includes steps, workout and micro-workouts.
+- עברית: אימונים, מיקרו-אימונים וצעדים — תזכורות עדינות, בלי אשמה.
+
 ## [0.5.0] — 2026-11-08 (in testing)
 Organized eating, mindful snacking & fasting (US4).
 ### Added

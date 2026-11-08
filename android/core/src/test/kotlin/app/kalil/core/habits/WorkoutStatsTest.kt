@@ -17,7 +17,8 @@ class WorkoutStatsTest {
 
     @Test
     fun `week streak - consecutive met weeks back from last week, this week counts once met`() {
-        val weeks = listOf(Adherence(3, 3), Adherence(1, 3), Adherence(3, 3), Adherence(3, 3)) // oldest → last full week
+        // oldest → last full week
+        val weeks = listOf(Adherence(3, 3), Adherence(1, 3), Adherence(3, 3), Adherence(3, 3))
         assertThat(WorkoutStats.weekStreak(weeks, current = Adherence(1, 3))).isEqualTo(2)
         assertThat(WorkoutStats.weekStreak(weeks, current = Adherence(3, 3))).isEqualTo(3)
         assertThat(WorkoutStats.weekStreak(emptyList(), current = Adherence(0, 3))).isEqualTo(0)
@@ -25,7 +26,8 @@ class WorkoutStatsTest {
 
     @Test
     fun `week starts on Sunday`() {
-        assertThat(WorkoutStats.weekStart(LocalDate.of(2026, 11, 7))).isEqualTo(LocalDate.of(2026, 11, 1)) // Saturday → Sunday before
+        // Saturday → the Sunday before
+        assertThat(WorkoutStats.weekStart(LocalDate.of(2026, 11, 7))).isEqualTo(LocalDate.of(2026, 11, 1))
         assertThat(WorkoutStats.weekStart(LocalDate.of(2026, 11, 8))).isEqualTo(LocalDate.of(2026, 11, 8))
     }
 

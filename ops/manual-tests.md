@@ -28,6 +28,25 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
 
+### v0.6.0 — Workouts, micro-workouts & steps (~15 min + a week of use)
+Install the newest `dev-*` APK over v0.5.0.
+1. Settings › Workouts: the plan shows Run (Sun 07:00), Gym (Tue 18:00), Home (Thu 18:00). Change one
+   day/time/type; add and remove a workout. Today's "Workouts this week" tile shows "N of 3".
+2. (F10 G1 [D]) On a planned day at the planned time: "Gym today" with **Done** · **Later**. Later →
+   it comes back in 30 min. Done → tile +1, and no 19:00 nudge that evening.
+3. On a planned day without a workout: at 19:00 "Still possible today — even 15 minutes counts".
+4. Today › tile **Log** (or capture menu › Workout) → Run, 28 min, 5 km → pace "5:36 /km" → Save.
+   Progress › Workouts lists it with km · pace · min. Gym asks only duration + note.
+5. (F10 M1 [D]) Micro-workouts (3/day, 10:00–19:00): a "Micro-workout — 10 push-ups" notification
+   with **Done · Later · Skip**. With the app closed tap Done → open Today → micro tile 1 of 3.
+   Later → it returns in 30 min. Skip → nothing counted.
+6. (F10 B1 [D]) Steps tile shows "Turn on" until Settings › Steps from Health Connect is allowed;
+   deny → stays off, nothing breaks. Allow → today's steps appear (logical day from 04:00).
+7. Step goal −/+ 500; walk reminder at 17:00 → "A short walk?" only while under the goal.
+8. Quiet hours (Settings › Reminders) also silence movement notifications.
+9. Restart the phone → movement notifications still arrive at their times.
+10. עברית: exercise names in Hebrew ("10 שכיבות סמיכה"), days ("יום א׳"), pace and km read LTR.
+
 ### v0.5.0 — Meals, snacking & fasting (~15 min + a day of use)
 Install the newest `dev-*` APK over v0.4.0.
 1. Settings › Meal times: change lunch to 12:30–14:00. Log a snack at 16:00 → "What brought this

@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.core.habits.WorkoutStats
-import app.kalil.core.model.WorkoutType
 import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.movement.workoutTypeName
 import app.kalil.ui.components.formatNumber
@@ -80,7 +79,8 @@ private fun WorkoutRow(w: WorkoutLogEntity) {
         w.logicalDay,
     ).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     val pace = WorkoutStats.paceSecPerKm(w.durationMin, w.distanceM)
-    val detail = if ((w.type == WorkoutType.RUN || w.type == WorkoutType.WALK) && w.distanceM != null && pace != null) {
+    // Distance is stored only for runs and walks.
+    val detail = if (w.distanceM != null && pace != null) {
         stringResource(
             R.string.progress_run_line,
             ltr("%.1f".format(locale, w.distanceM / M_PER_KM)),

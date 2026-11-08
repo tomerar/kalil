@@ -25,7 +25,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** T083–T086 (US6, F10): plan, logging, adherence + streak, micro-workouts, steps cache, settings. Sat 2026-11-07 13:00 Bangkok. */
+/**
+ * T083–T086 (US6, F10): plan, logging, adherence + streak, micro-workouts, steps cache, settings.
+ * Clock: Sat 2026-11-07 13:00 Bangkok.
+ */
 @RunWith(AndroidJUnit4::class)
 class MovementRepositoryTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -89,7 +92,7 @@ class MovementRepositoryTest {
     }
 
     @Test
-    fun `F10_M1 micro-workout Done from the notification with the app closed updates the tally, Skip doesn't count`() = runTest {
+    fun `F10_M1 micro Done from the notification (app closed) updates the tally, Skip doesn't count`() = runTest {
         val alarms = MovementAlarms(
             app,
             movement,

@@ -6,10 +6,10 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 ## Status
 
-🧪 **v0.5.0 in testing** — meal times, a kind "I want to snack" flow and fasting (cut-off or 16:8-style windows, never below your calorie floor) plus eating patterns, on top of v0.4.0 weight trend & a weekly adaptive calorie target, v0.3.0 water & reminders and v0.2.0 Claude companion: hourly review via your private `kalil-data` repo,
+🧪 **v0.6.0 in testing** — workouts (plan, reminders, pace), micro-workouts from the notification and Health Connect steps, on top of v0.5.0 meal times, a kind "I want to snack" flow and fasting (cut-off or 16:8-style windows, never below your calorie floor) plus eating patterns, on top of v0.4.0 weight trend & a weekly adaptive calorie target, v0.3.0 water & reminders and v0.2.0 Claude companion: hourly review via your private `kalil-data` repo,
 corrections you approve, timely notifications and a Claude tab (on top of v0.1.0: log food fast and
 never lose data). Setup: [`ops/kalil-data-README.md`](ops/kalil-data-README.md) and
-[`ops/claude-scheduled-task.md`](ops/claude-scheduled-task.md). Next: v0.6.0 workouts, micro-workouts & steps.
+[`ops/claude-scheduled-task.md`](ops/claude-scheduled-task.md). Next: v0.7.0 in-app AI coach chat & weekly review.
 Builder progress: [`ops/build-log.md`](ops/build-log.md).
 
 ## Where things are
@@ -62,7 +62,7 @@ data is never lost.
 | v0.3.0 | Water & reminders — **in testing** |
 | v0.4.0 | Weight trend & adaptive target — **in testing** |
 | v0.5.0 | Organized eating, mindful snacking & fasting — **in testing** |
-| v0.6.0 | Workouts, micro-workouts & steps |
+| v0.6.0 | Workouts, micro-workouts & steps — **in testing** |
 | v0.7.0 | In-app AI coach chat & weekly review |
 | v0.7.x | **Stable** — Phase 12 full QA & hardening |
 | v0.8–v1.0 | Design refresh (002) → Kalil 1.0 |

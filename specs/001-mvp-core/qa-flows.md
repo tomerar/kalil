@@ -121,6 +121,9 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B1** [A+D] Health Connect unavailable/denied → steps hidden with enable link.
 - **M1** [A] Micro-workout Done from notification while app closed → tally updates.
 - **E1** [A] Week boundary (Sun/Mon per locale) for adherence; 0 planned days.
+- **G3** [A] Workout done (app or notification) → no reminder or evening nudge that day. *(added v0.6.0 QA)*
+- **I1** [A+D] Reboot / time change → movement alarms re-armed. *(added v0.6.0 QA)*
+- **R1** [A] Restore / plans deleted by the owner → defaults are not re-seeded over them. *(added v0.6.0 QA)*
 
 ## F11 Coach chat & weekly review (US7 · FR-060–FR-063)
 - **G1** [A] Question → answer consistent with remaining kcal; context ≤ 2k tokens.

@@ -108,68 +108,62 @@ class MovementAlarms
 
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
         private suspend fun post(kind: MovementKind, minute: Int) {
-            val sum = movement.summary()
-            val s = movement.settings()
             val b = when (kind) {
-                MovementKind.WORKOUT, MovementKind.WORKOUT_LATER -> {
-                    val plan = sum.plannedToday?.takeIf { !sum.doneToday } ?: return
-                    builder(
-                        context.getString(R.string.workout_time_title, context.getString(workoutTypeName(plan.type))),
-                        context.getString(R.string.workout_time_text, plan.minDurationMin),
-                    ).addAction(
-                        0,
-                        context.getString(R.string.workout_done),
-                        workoutDone(plan.type, plan.minDurationMin),
-                    )
-                        .addAction(0, context.getString(R.string.reminder_later), action(ACTION_WORKOUT_LATER))
-                }
-                MovementKind.NUDGE -> {
-                    val plan = sum.plannedToday ?: return
-                    if (!WorkoutStats.eveningNudgeDue(true, sum.doneToday) ||
-                        plan.timeMin >= WorkoutStats.EVENING_NUDGE_MIN
-                    ) {
-                        return
-                    }
-                    builder(
-                        context.getString(R.string.workout_nudge_title),
-                        context.getString(R.string.workout_nudge_text),
-                    )
-                        .addAction(0, context.getString(R.string.workout_done), workoutDone(plan.type, NUDGE_MIN))
-                }
-                MovementKind.MICRO, MovementKind.MICRO_LATER -> {
-                    if (!s.microEnabled) return
-                    val index = MicroWorkouts.promptTimes(s.microPerDay, s.microStartMin, s.microEndMin).count {
-                        it <=
-                            minute
-                    }
-                    val ex = movement.suggestion(index) ?: return
-                    builder(
-                        context.getString(R.string.micro_title),
-                        exerciseLabel(context, ex.name, ex.amount, ex.unit),
-                    )
-                        .addAction(0, context.getString(R.string.micro_done), micro(ACTION_MICRO_DONE, ex.id))
-                        .addAction(0, context.getString(R.string.reminder_later), micro(ACTION_MICRO_LATER, ex.id))
-                        .addAction(0, context.getString(R.string.micro_skip), micro(ACTION_MICRO_SKIP, ex.id))
-                }
-                MovementKind.WALK -> {
-                    steps.refresh()
-                    val now = movement.summary().steps
-                    val goal = movement.stepGoal()
-                    if (now != null && now >= goal) return
-                    builder(
-                        context.getString(R.string.walk_title),
-                        now?.let {
-                            context.getString(
-                                R.string.walk_text_steps,
-                                formatInt(context, it),
-                                formatInt(context, goal),
-                            )
-                        }
-                            ?: context.getString(R.string.walk_text),
-                    )
-                }
-            }
+                MovementKind.WORKOUT, MovementKind.WORKOUT_LATER -> workout()
+                MovementKind.NUDGE -> nudge()
+                MovementKind.MICRO, MovementKind.MICRO_LATER -> micro(minute)
+                MovementKind.WALK -> walk()
+            } ?: return
             NotificationManagerCompat.from(context).notify(notificationId(kind), b.build())
+        }
+
+        /** The planned workout, unless it's already done today. */
+        private suspend fun workout(): NotificationCompat.Builder? {
+            val sum = movement.summary()
+            val plan = sum.plannedToday?.takeIf { !sum.doneToday } ?: return null
+            return builder(
+                context.getString(R.string.workout_time_title, context.getString(workoutTypeName(plan.type))),
+                context.getString(R.string.workout_time_text, plan.minDurationMin),
+            ).addAction(0, context.getString(R.string.workout_done), workoutDone(plan.type, plan.minDurationMin))
+                .addAction(0, context.getString(R.string.reminder_later), action(ACTION_WORKOUT_LATER))
+        }
+
+        /** 19:00 on a planned day, not done yet, and the plan's time was before 19:00 (US6 #1). */
+        private suspend fun nudge(): NotificationCompat.Builder? {
+            val sum = movement.summary()
+            val plan = sum.plannedToday ?: return null
+            val due = WorkoutStats.eveningNudgeDue(true, sum.doneToday) && plan.timeMin < WorkoutStats.EVENING_NUDGE_MIN
+            return if (due) {
+                builder(context.getString(R.string.workout_nudge_title), context.getString(R.string.workout_nudge_text))
+                    .addAction(0, context.getString(R.string.workout_done), workoutDone(plan.type, NUDGE_MIN))
+            } else {
+                null
+            }
+        }
+
+        private suspend fun micro(minute: Int): NotificationCompat.Builder? {
+            val s = movement.settings()
+            if (!s.microEnabled) return null
+            val index = MicroWorkouts.promptTimes(s.microPerDay, s.microStartMin, s.microEndMin).count { it <= minute }
+            val ex = movement.suggestion(index) ?: return null
+            return builder(context.getString(R.string.micro_title), exerciseLabel(context, ex.name, ex.amount, ex.unit))
+                .addAction(0, context.getString(R.string.micro_done), micro(ACTION_MICRO_DONE, ex.id))
+                .addAction(0, context.getString(R.string.reminder_later), micro(ACTION_MICRO_LATER, ex.id))
+                .addAction(0, context.getString(R.string.micro_skip), micro(ACTION_MICRO_SKIP, ex.id))
+        }
+
+        /** Only while under the step goal (or when steps aren't known). */
+        private suspend fun walk(): NotificationCompat.Builder? {
+            steps.refresh()
+            val now = movement.summary().steps
+            val goal = movement.stepGoal()
+            if (now != null && now >= goal) return null
+            val text =
+                now?.let {
+                    context.getString(R.string.walk_text_steps, formatInt(context, it), formatInt(context, goal))
+                }
+                    ?: context.getString(R.string.walk_text)
+            return builder(context.getString(R.string.walk_title), text)
         }
 
         /** Notification buttons — work with the app closed (FR-054). */
