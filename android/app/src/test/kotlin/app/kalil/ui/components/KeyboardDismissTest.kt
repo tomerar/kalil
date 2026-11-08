@@ -18,7 +18,6 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.theme.KalilTheme
@@ -46,14 +45,15 @@ class KeyboardDismissTest {
                 }
             }
         }
-        compose.onNodeWithTag("field").performClick()
+        // Real touches (not semantics clicks), so the focus system is in touch mode like on a phone.
+        compose.onNodeWithTag("field").performTouchInput { click() }
         compose.onNodeWithTag("field").assertIsFocused()
 
         compose.onNodeWithTag("root").performTouchInput { click(percentOffset(0.5f, 0.8f)) }
         compose.waitForIdle()
         compose.onNodeWithTag("field").assertIsNotFocused()
 
-        compose.onNodeWithTag("button").performClick()
+        compose.onNodeWithTag("button").performTouchInput { click() }
         assertThat(clicks).isEqualTo(1)
     }
 }

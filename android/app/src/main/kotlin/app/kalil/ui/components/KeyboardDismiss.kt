@@ -13,5 +13,5 @@ import androidx.compose.ui.platform.LocalFocusManager
  */
 fun Modifier.dismissKeyboardOnTapOutside(): Modifier = composed {
     val focus = LocalFocusManager.current
-    pointerInput(focus) { detectTapGestures(onTap = { focus.clearFocus() }) }
+    pointerInput(focus) { detectTapGestures(onTap = { focus.clearFocus(force = true) }) }
 }

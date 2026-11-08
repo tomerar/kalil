@@ -290,7 +290,7 @@ private fun NumberField(
             imeAction = imeAction,
         ),
         // Last field of a step: Done hides the keyboard (owner report 1.0.1).
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus(force = true) }),
         modifier = Modifier.fillMaxWidth(),
     )
 }
