@@ -5,6 +5,19 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-11-08 (in testing)
+In-app coach chat & weekly review (US7).
+### Added
+- `CoachContextBuilder` and weekly stats in `:core` (test-first): a deterministic context ≤ 2k
+  tokens; numbers always fit, notes are trimmed; nothing invented for missing data (T087–T088).
+- Coach (Claude tab › Ask the coach): Gemini answers with today's numbers, 14 days, goals,
+  patterns, Claude's coach notes and food knowledge — suggestions only, it can't change data (T089).
+- Weekly review every Sunday 20:00 (caught up if missed): numbers always, a short AI narrative
+  when available; Progress › Last week, a notification, and `summaries/weekly/` in `kalil-data` (T090).
+### Changed
+- CI: Robolectric's Android jar now comes through Gradle (no runtime download flakes).
+- עברית: מאמן בצ׳אט וסיכום שבועי ביום ראשון בערב — רק הצעות, בלי לשנות נתונים.
+
 ## [0.6.0] — 2026-11-08 (in testing)
 Workouts, micro-workouts & steps (US6).
 ### Added

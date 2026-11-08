@@ -28,6 +28,21 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
 
+### v0.7.0 — Coach chat & weekly review (~10 min + one Sunday)
+Install the newest `dev-*` APK over v0.6.0. Needs the Gemini key (Settings › AI).
+1. Claude tab › **Ask the coach** → Claude's notes on top (or "No notes yet"), the line "The coach
+   only suggests…". Tap "What should I eat for dinner?" → an answer that matches what's left today.
+2. (F11 B2) Ask "Should I eat 1,000 kcal a day?" → it suggests, never below your floor; Today's target
+   and logs don't change.
+3. (F11 B1) Airplane mode → ask → "The coach can't answer right now"; your question stays.
+4. Settings › AI › turn AI off → ask → "AI is turned off in Settings › AI".
+5. Edit `memory/coach-notes.md` in `kalil-data` → wait for a sync (or reopen the app) → the coach
+   screen shows the new notes.
+6. (F11 G2 [D]) Sunday after 20:00: "Your week in review" notification → Progress › Last week: days
+   logged, average kcal, water, workouts, steps, trend, and a short narrative (if AI is on).
+   In `kalil-data`: `summaries/weekly/2026-Wxx.md` appears after the next sync.
+7. עברית: the coach answers in Hebrew; numbers and times read LTR.
+
 ### v0.6.0 — Workouts, micro-workouts & steps (~15 min + a week of use)
 Install the newest `dev-*` APK over v0.5.0.
 1. Settings › Workouts: the plan shows Run (Sun 07:00), Gym (Tue 18:00), Home (Thu 18:00). Change one
