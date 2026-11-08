@@ -101,6 +101,9 @@ Android project lives in `android/`.
   (debug APK, fixed key) — the owner installs over it and keeps data. Release key later.
 - 2026-11-08: Beta channel (D-44): each version bump on main → `beta-<version>.<n>` Latest
   release (`app.kalil.beta`, R8, fixed key) for daily use. Owner guide: `ops/install-guide.md`.
+- 2026-11-08: Kalil 1.0 merged (PR #10). Owner hit an onboarding crash → hotfix 1.0.1 (PR #11):
+  weight per-keystroke crash, shareable crash reports (D-46: `Download/Kalil`, `<backup>/logs`),
+  audit hardening. Lesson: UI tests must type input one character at a time.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
