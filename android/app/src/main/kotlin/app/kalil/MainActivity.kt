@@ -35,7 +35,16 @@ class MainActivity : AppCompatActivity() {
     /** Bumped by a tap on a Claude notification (cold start or onNewIntent). */
     private val openFeed = androidx.compose.runtime.mutableIntStateOf(0)
 
+    /** Bumped by "📷 Snap" on a meal reminder. */
+    private val snap = androidx.compose.runtime.mutableStateOf(0 to (null as app.kalil.core.model.MealSlot?))
+
     private fun handle(intent: android.content.Intent?) {
+        if (intent?.action == app.kalil.notify.ReminderScheduler.ACTION_SNAP) {
+            val slot = intent.getStringExtra(app.kalil.notify.ReminderScheduler.EXTRA_SLOT)
+                ?.let { s -> app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == s } }
+            snap.value = (snap.value.first + 1) to slot
+            return
+        }
         if (intent?.action != app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED) return
         intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
             lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
@@ -74,7 +83,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 when (val done = onboardingDone) {
                     null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    else -> KalilApp(startInOnboarding = !done, openFeedRequest = openFeed.intValue)
+                    else -> KalilApp(
+                        startInOnboarding = !done,
+                        openFeedRequest = openFeed.intValue,
+                        snapRequest = snap.value,
+                    )
                 }
             }
         }

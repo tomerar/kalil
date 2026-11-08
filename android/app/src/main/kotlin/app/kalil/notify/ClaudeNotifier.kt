@@ -75,11 +75,7 @@ class ClaudeNotifier
             val all = dao.all().filter { it.deletedAt == null }
             recordOutcomes(all, now)
             val byId = all.associateBy { it.id }
-            val config = DeliveryConfig(
-                zone = clock.zone(),
-                hourlyLimit = settings.current().claudeHourlyLimit,
-                intensity = db.profileDao().get()?.notificationIntensity ?: DeliveryConfig(clock.zone()).intensity,
-            )
+            val config = config()
             val sent = all.filter { it.type != MessageType.SUMMARY }.mapNotNull { it.notifiedAt }.distinct()
             val plan = MessageDeliveryPolicy.plan(all.map(::pending), sent, now, config)
 
@@ -105,6 +101,20 @@ class ClaudeNotifier
                 }
             }
             schedule(plan.nextWakeAt)
+        }
+
+        /** One quiet-hours setting for everything (reminder settings, T064) + the owner's limit/intensity. */
+        private suspend fun config(): DeliveryConfig {
+            val quiet = db.reminderConfigDao().all().firstOrNull { it.deletedAt == null }
+                ?.let { app.kalil.core.reminders.QuietHours(it.quietStartMin, it.quietEndMin) }
+                ?: ReminderRepository.DEFAULT_QUIET
+            return DeliveryConfig(
+                zone = clock.zone(),
+                quietStartMin = quiet.startMin,
+                quietEndMin = quiet.endMin,
+                hourlyLimit = settings.current().claudeHourlyLimit,
+                intensity = db.profileDao().get()?.notificationIntensity ?: DeliveryConfig(clock.zone()).intensity,
+            )
         }
 
         /** Already handled (read in the feed, accepted, dismissed…) counts as notified: never shown again. */

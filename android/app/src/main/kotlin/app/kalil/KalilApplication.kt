@@ -25,6 +25,8 @@ class KalilApplication :
 
     @Inject lateinit var claudeNotifier: ClaudeNotifier
 
+    @Inject lateinit var reminderScheduler: app.kalil.notify.ReminderScheduler
+
     /** Process-wide scope for observers that live as long as the app (backup trigger). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -36,6 +38,9 @@ class KalilApplication :
         backupScheduler.start(appScope)
         syncScheduler.start(appScope)
         claudeNotifier.createChannels()
+        reminderScheduler.createChannels()
+        // Some OEMs drop alarms with the process: re-arm on every start.
+        appScope.launch { runCatching { reminderScheduler.rescheduleAll() } }
         appScope.launch { runCatching { claudeNotifier.deliver() } } // re-arm the alarm after process start
     }
 }

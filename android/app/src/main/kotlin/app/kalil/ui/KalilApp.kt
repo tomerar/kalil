@@ -59,6 +59,8 @@ fun KalilApp(
     navController: NavHostController = rememberNavController(),
     /** Incremented when a Claude notification was tapped → show the feed. */
     openFeedRequest: Int = 0,
+    /** "📷 Snap" from a meal reminder: (request counter, meal) → camera for that meal. */
+    snapRequest: Pair<Int, MealSlot?> = 0 to null,
 ) {
     androidx.compose.runtime.LaunchedEffect(openFeedRequest) {
         if (openFeedRequest > 0 && !startInOnboarding) {
@@ -73,6 +75,9 @@ fun KalilApp(
     val camera = rememberPhotoCapture(onEntry = { id ->
         navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) }
     }, viewModel = capture)
+    androidx.compose.runtime.LaunchedEffect(snapRequest.first) {
+        if (snapRequest.first > 0 && !startInOnboarding) camera.launch(snapRequest.second)
+    }
     Scaffold(
         bottomBar = {
             if (showBottomBar) {

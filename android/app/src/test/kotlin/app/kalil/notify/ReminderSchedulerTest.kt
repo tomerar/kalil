@@ -1,0 +1,90 @@
+package app.kalil.notify
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Application
+import android.app.NotificationManager
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.backup.BackupSeed
+import app.kalil.core.model.MealSlot
+import app.kalil.core.model.ReminderType
+import app.kalil.core.reminders.QuietHours
+import app.kalil.core.reminders.ReminderSchedule
+import app.kalil.data.TestDb
+import app.kalil.data.repo.WaterRepository
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import java.time.Instant
+
+/** T063: reminders are armed at the rule's next time, shown only when relevant, with direct actions. */
+@RunWith(AndroidJUnit4::class)
+class ReminderSchedulerTest {
+    private val t = TestDb() // 2026-11-07 13:00 Bangkok
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val nm get() = shadowOf(app.getSystemService(NotificationManager::class.java))
+    private val repo = ReminderRepository(t.db, t.dayClock)
+    private val scheduler = ReminderScheduler(app, t.db, repo, t.dayClock).apply { createChannels() }
+
+    @Before fun grant() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    @After fun close() = t.close()
+
+    private fun bangkok(h: Int, m: Int) = Instant.parse("2026-11-07T%02d:%02d:00Z".format(h - 7, m)).toEpochMilli()
+
+    @Test
+    fun `defaults - water next at 14 00, alarms for every enabled reminder`() = runTest {
+        BackupSeed.seed(t.db) // profile (goal 2500 ml) + windows
+        t.db.reminderConfigDao().clear()
+        scheduler.rescheduleAll()
+        val alarms = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        assertThat(alarms.map { it.triggerAtTime }).contains(bangkok(14, 0)) // 08:00 + 4×90
+        assertThat(ReminderLog.read(app, ReminderType.WATER).scheduledAt).isEqualTo(bangkok(14, 0))
+    }
+
+    @Test
+    fun `water reminder shows with +250 and +500, but not once the goal is met`() = runTest {
+        BackupSeed.seed(t.db)
+        scheduler.fire(ReminderType.WATER, null)
+        val n = nm.allNotifications.single()
+        assertThat(n.actions.map { it.title.toString() }).containsExactly("+250 ml", "+500 ml", "Later").inOrder()
+
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        WaterRepository(t.db.waterEntryDao(), t.dayClock).add(2500)
+        scheduler.fire(ReminderType.WATER, null)
+        assertThat(nm.allNotifications).isEmpty()
+        assertThat(ReminderLog.read(app, ReminderType.WATER).firedAt).isNotNull()
+    }
+
+    @Test
+    fun `meal reminder only for a meal with nothing logged, disabled reminders never show`() = runTest {
+        BackupSeed.seed(t.db) // lunch logged (e1)
+        scheduler.fire(ReminderType.MEAL, MealSlot.LUNCH)
+        assertThat(nm.allNotifications).isEmpty()
+        scheduler.fire(ReminderType.MEAL, MealSlot.DINNER)
+        assertThat(nm.allNotifications.single().extras.getString("android.title")).isEqualTo("Dinner — did you eat?")
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+
+        val water = repo.all().first { it.type == ReminderType.WATER }
+        repo.save(water.copy(enabled = false))
+        scheduler.fire(ReminderType.WATER, null)
+        assertThat(nm.allNotifications).isEmpty()
+    }
+
+    @Test
+    fun `settings round-trip - schedule JSON and shared quiet hours, broken JSON falls back to defaults`() = runTest {
+        val custom = ReminderSchedule.Interval(60, 9 * 60, 20 * 60)
+        repo.save(repo.all().first { it.type == ReminderType.WATER }.copy(schedule = custom))
+        repo.saveQuietHours(QuietHours(23 * 60, 6 * 60))
+        val all = repo.all()
+        assertThat(all.first { it.type == ReminderType.WATER }.schedule).isEqualTo(custom)
+        assertThat(all.map { it.quiet }.toSet()).containsExactly(QuietHours(23 * 60, 6 * 60))
+        assertThat(ReminderRepository.decode(ReminderType.WATER, "not json"))
+            .isEqualTo(ReminderRepository.default(ReminderType.WATER).schedule)
+    }
+}

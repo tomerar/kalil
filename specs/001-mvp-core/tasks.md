@@ -240,7 +240,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
   `android/core/src/test/kotlin/app/kalil/core/reminders/ReminderRulesTest.kt`
 - [x] T061 [P] [US3] Implement `ReminderRules` — `android/core/src/main/kotlin/app/kalil/core/reminders/`
 - [x] T062 [US3] Water tracking UI on Today (+250/+500/custom, undo) — `android/app/src/main/kotlin/app/kalil/ui/today/WaterCard.kt`
-- [ ] T063 [US3] Alarm scheduler (exact with inexact fallback), boot + package-replaced
+- [x] T063 [US3] Alarm scheduler (exact with inexact fallback), boot + package-replaced
   receivers, notification actions writing water directly — `android/app/src/main/kotlin/app/kalil/notify/`
 - [ ] T064 [US3] Reminder settings screen (per type, schedule, quiet hours, snooze) —
   `android/app/src/main/kotlin/app/kalil/ui/settings/ReminderSettings.kt`

@@ -1,0 +1,147 @@
+package app.kalil.notify
+
+import app.kalil.core.model.ReminderType
+import app.kalil.core.reminders.MealWindow
+import app.kalil.core.reminders.QuietHours
+import app.kalil.core.reminders.ReminderSchedule
+import app.kalil.data.KalilDatabase
+import app.kalil.data.entity.ReminderConfigEntity
+import app.kalil.data.repo.DayClock
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** One habit reminder as the owner configured it (defaults until changed). */
+data class ReminderSetting(
+    val type: ReminderType,
+    val enabled: Boolean,
+    /** Interval/Daily as stored; meal reminders follow the meal windows (null here). */
+    val schedule: ReminderSchedule?,
+    val quiet: QuietHours,
+)
+
+/**
+ * reminder_config rows with defaults (US3): water every 90 min 08:00–21:00, meal log reminders,
+ * weigh-in 07:30 — quiet hours 22:30–07:00. Rows are only written when the owner changes
+ * something, so defaults can improve without a migration. Quiet hours are one setting shared
+ * by every reminder (and Claude's delivery).
+ */
+@Singleton
+class ReminderRepository
+    @Inject
+    constructor(
+        private val db: KalilDatabase,
+        private val clock: DayClock,
+    ) {
+        private val dao get() = db.reminderConfigDao()
+
+        suspend fun all(): List<ReminderSetting> {
+            val rows = dao.all().filter { it.deletedAt == null }.associateBy { it.type }
+            return TYPES.map { type ->
+                rows[type]?.let { r ->
+                    ReminderSetting(
+                        type,
+                        r.enabled,
+                        decode(type, r.scheduleJson),
+                        QuietHours(r.quietStartMin, r.quietEndMin),
+                    )
+                }
+                    ?: default(type)
+            }
+        }
+
+        suspend fun quietHours(): QuietHours = all().first().quiet
+
+        suspend fun mealWindows(): List<MealWindow> =
+            db.mealWindowDao().all().filter {
+                it.deletedAt == null
+            }.map { MealWindow(it.mealSlot, it.startMin, it.endMin) }
+
+        suspend fun save(setting: ReminderSetting) {
+            val now = clock.nowMillis()
+            val existing = dao.all().firstOrNull { it.type == setting.type }
+            dao.upsert(
+                (
+                    existing ?: ReminderConfigEntity(
+                        DayClock.newId(),
+                        now,
+                        now,
+                        null,
+                        setting.type,
+                        true,
+                        "{}",
+                        0,
+                        0,
+                    )
+                ).copy(
+                    updatedAt = now,
+                    deletedAt = null,
+                    enabled = setting.enabled,
+                    scheduleJson = encode(setting.schedule),
+                    quietStartMin = setting.quiet.startMin,
+                    quietEndMin = setting.quiet.endMin,
+                ),
+            )
+        }
+
+        /** Quiet hours apply to every reminder at once. */
+        suspend fun saveQuietHours(quiet: QuietHours) = all().forEach { save(it.copy(quiet = quiet)) }
+
+        companion object {
+            /** Types with a reminder today; workouts/walks arrive with US6. */
+            val TYPES = listOf(ReminderType.WATER, ReminderType.MEAL, ReminderType.WEIGH_IN)
+            val DEFAULT_QUIET = QuietHours(22 * 60 + 30, 7 * 60)
+            const val SNOOZE_MIN = 30
+            private const val WATER_EVERY = 90
+            private const val WATER_FROM = 8 * 60
+            private const val WATER_UNTIL = 21 * 60
+            private const val WEIGH_AT = 7 * 60 + 30
+            private val json = Json { ignoreUnknownKeys = true }
+
+            fun default(type: ReminderType) = ReminderSetting(
+                type,
+                enabled = true,
+                schedule = when (type) {
+                    ReminderType.WATER -> ReminderSchedule.Interval(WATER_EVERY, WATER_FROM, WATER_UNTIL)
+                    ReminderType.WEIGH_IN -> ReminderSchedule.Daily(WEIGH_AT)
+                    else -> null
+                },
+                quiet = DEFAULT_QUIET,
+            )
+
+            fun encode(s: ReminderSchedule?): String = when (s) {
+                is ReminderSchedule.Interval -> buildJsonObject {
+                    put("everyMin", s.everyMin)
+                    put("startMin", s.startMin)
+                    put("endMin", s.endMin)
+                }
+                is ReminderSchedule.Daily -> buildJsonObject { put("atMin", s.atMin) }
+                else -> JsonObject(emptyMap())
+            }.toString()
+
+            /** Unknown/broken JSON falls back to the default schedule — never a crash. */
+            fun decode(type: ReminderType, text: String): ReminderSchedule? = runCatching {
+                val o = json.parseToJsonElement(text).jsonObject
+                when (type) {
+                    ReminderType.WATER, ReminderType.WALK -> {
+                        val d = default(ReminderType.WATER).schedule as ReminderSchedule.Interval
+                        ReminderSchedule.Interval(
+                            o["everyMin"]?.jsonPrimitive?.int ?: d.everyMin,
+                            o["startMin"]?.jsonPrimitive?.int ?: d.startMin,
+                            o["endMin"]?.jsonPrimitive?.int ?: d.endMin,
+                        )
+                    }
+                    ReminderType.WEIGH_IN, ReminderType.WORKOUT ->
+                        o["atMin"]?.jsonPrimitive?.int?.let { ReminderSchedule.Daily(it) }
+                            ?: default(ReminderType.WEIGH_IN).schedule
+                    ReminderType.MEAL -> null
+                }
+            }.getOrElse { default(type).schedule }
+        }
+    }
