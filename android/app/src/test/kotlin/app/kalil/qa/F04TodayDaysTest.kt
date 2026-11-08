@@ -1,6 +1,11 @@
 package app.kalil.qa
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -63,5 +68,21 @@ class F04TodayDaysTest {
         }
         compose.onNodeWithContentDescription("יום קודם").assertExists()
         compose.onNodeWithText("הוסף ארוחה ליום הזה").performScrollTo().performClick()
+    }
+
+    @Test
+    fun `F04_U1 on today there is no forward arrow to the future, and at most 7 days back`() {
+        var s by androidx.compose.runtime.mutableStateOf(TodaySamples.lunchtime)
+        compose.setContent { KalilTheme { TodayScreen(s, {}) } }
+        compose.onNodeWithContentDescription("Previous day").assertIsEnabled()
+        compose.onNodeWithContentDescription("Next day").assertDoesNotExistOrNotEnabled()
+        s = TodaySamples.lunchtime.copy(dayOffset = app.kalil.ui.today.TodayViewModel.MAX_DAYS_BACK)
+        compose.onNodeWithContentDescription("Previous day").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Next day").assertIsEnabled()
+    }
+
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExistOrNotEnabled() {
+        val nodes = compose.onAllNodesWithContentDescription("Next day").fetchSemanticsNodes()
+        if (nodes.isNotEmpty()) assertIsNotEnabled()
     }
 }
