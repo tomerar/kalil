@@ -5,6 +5,18 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-11-08 (in testing)
+Design refresh, part 1: themes, motion and haptics (002 Phase 13).
+### Added
+- Settings › Appearance: five themes (Kalil, Forest, Ocean, Sunset, Mono), light/dark, contrast
+  (standard/medium/high or follow the phone), reduce motion, true black — saved in backups.
+- Saving a meal: the button turns into a check with a confirm vibration, then you're back on Today.
+- Invalid numbers shake with a gentle "no" vibration; +250 ml water ticks.
+### Changed
+- Stronger data colors in light mode (better contrast); one shape scale; one set of motion tokens
+  (numbers and rings never overshoot).
+- עברית: חמש ערכות נושא, ניגודיות, פחות תנועה ורטט עדין כששומרים.
+
 ## [0.7.2] — 2026-11-08 (in testing)
 Carry-over hardening from the 001 QA pass (architect answers A1–A11).
 ### Added
