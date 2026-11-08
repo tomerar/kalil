@@ -36,6 +36,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
+import app.kalil.backup.RestoreMode
+import app.kalil.backup.ScanResult
 import app.kalil.core.messages.DeliveryConfig
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
@@ -74,6 +76,8 @@ class ClaudeSyncViewModel
         private val settings: SettingsStore,
         private val secrets: SecretStore,
         private val scheduler: SyncScheduler,
+        private val sync: SyncService,
+        private val gitHub: GitHubRestore,
     ) : ViewModel() {
         val state: StateFlow<ClaudeSyncUiState> = combine(
             settings.settings,
@@ -90,6 +94,7 @@ class ClaudeSyncViewModel
                 s.lastPullAt,
                 s.lastClaudeRunAt,
                 s.syncError,
+                hourlyLimit = s.claudeHourlyLimit,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeSyncUiState())
 
@@ -104,6 +109,25 @@ class ClaudeSyncViewModel
         fun setSharePhotos(on: Boolean) = viewModelScope.launch { settings.setSharePhotos(on) }
 
         fun syncNow() = scheduler.syncNow()
+
+        /** GitHub already had data (review H1): bring it into this phone (merge keeps both), then sync. */
+        fun restoreFromGitHub() = viewModelScope.launch {
+            val repo = settings.current().dataRepo ?: return@launch
+            val token = secrets.get(SecretKey.GITHUB_TOKEN) ?: return@launch
+            val found = gitHub.scan(repo, token) as? ScanResult.Found
+            if (found == null) {
+                settings.recordSyncError(SyncService.ERROR_OFFLINE)
+                return@launch
+            }
+            gitHub.restore(found.backup, RestoreMode.MERGE, repo, token)
+            scheduler.syncNow()
+        }
+
+        /** Owner explicitly keeps this phone's data and overwrites what's on GitHub (git history keeps the old). */
+        fun replaceGitHub() = viewModelScope.launch {
+            sync.adoptAndReplace()
+            scheduler.syncNow()
+        }
 
         fun setHourlyLimit(limit: Int) = viewModelScope.launch { settings.setClaudeHourlyLimit(limit) }
 
@@ -122,6 +146,8 @@ fun ClaudeSyncSection(viewModel: ClaudeSyncViewModel = hiltViewModel()) {
         viewModel::setSharePhotos,
         viewModel::syncNow,
         viewModel::setHourlyLimit,
+        viewModel::restoreFromGitHub,
+        viewModel::replaceGitHub,
     )
 }
 
@@ -133,6 +159,8 @@ fun ClaudeSyncContent(
     onSharePhotos: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
     onHourlyLimit: (Int) -> Unit = {},
+    onRestoreFromGitHub: () -> Unit = {},
+    onReplaceGitHub: () -> Unit = {},
 ) {
     var repo by remember(state.repo) { mutableStateOf(state.repo) }
     var token by remember { mutableStateOf("") }
@@ -192,15 +220,15 @@ fun ClaudeSyncContent(
                 }
             }
         }
-        state.error?.let {
-            Text(
+        when (state.error) {
+            null -> Unit
+            SyncService.ERROR_REMOTE_EXISTS -> RemoteExists(onRestoreFromGitHub, onReplaceGitHub)
+            else -> Text(
                 stringResource(
-                    if (it ==
-                        SyncService.ERROR_UNAUTHORIZED
-                    ) {
-                        R.string.sync_error_token
-                    } else {
-                        R.string.sync_error_offline
+                    when (state.error) {
+                        SyncService.ERROR_UNAUTHORIZED -> R.string.sync_error_token
+                        SyncService.ERROR_REPO_NOT_FOUND -> R.string.sync_error_repo
+                        else -> R.string.sync_error_offline
                     },
                 ),
                 style = MaterialTheme.typography.bodyMedium,
@@ -211,6 +239,20 @@ fun ClaudeSyncContent(
         SyncTime(R.string.sync_last_pull, state.lastPull)
         SyncTime(R.string.sync_last_claude, state.lastClaudeRun)
         HourlyLimit(state.hourlyLimit, onHourlyLimit)
+    }
+}
+
+/** GitHub holds data this phone never restored: nothing is uploaded until the owner chooses. */
+@Composable
+private fun RemoteExists(onRestore: () -> Unit, onReplace: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.sync_remote_exists), style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = onRestore, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.sync_restore_merge))
+        }
+        OutlinedButton(onClick = onReplace, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.sync_replace_github))
+        }
     }
 }
 

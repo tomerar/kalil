@@ -8,6 +8,8 @@ import app.kalil.data.repo.DayClock
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,6 +32,9 @@ class DefaultGitHubClientFactory
 
 sealed interface SyncOutcome {
     data object Done : SyncOutcome
+
+    /** GitHub already has data this install never restored: the owner picks Restore or Replace (review H1). */
+    data object NeedsChoice : SyncOutcome
 
     /** No repo or token in Settings › Claude sync — nothing to do, not an error. */
     data object NotConfigured : SyncOutcome
@@ -62,31 +67,52 @@ class SyncService
         private val clock: DayClock,
         private val clients: GitHubClientFactory,
         private val pullSteps: Set<@JvmSuppressWildcards PullStep>,
+        private val adoption: SyncAdoption,
     ) {
+        /** One sync at a time: concurrent pushes could write older files over newer ones (review M7). */
+        private val lock = Mutex()
+
         private suspend fun client(): GitHubClient? {
             val repo = settings.current().dataRepo ?: return null
             val token = secrets.get(SecretKey.GITHUB_TOKEN) ?: return null
             return clients.create(token, repo)
         }
 
-        suspend fun push(): SyncOutcome {
+        suspend fun push(): SyncOutcome = lock.withLock {
+            val repo = settings.current().dataRepo ?: return SyncOutcome.NotConfigured
             val client = client() ?: return SyncOutcome.NotConfigured
+            if (!adoption.isAdopted(repo)) {
+                when (val r = client.list(SNAPSHOT_DIR)) {
+                    GitHubResult.NotFound -> adoption.adopt(repo) // nothing there yet: this phone starts it
+                    is GitHubResult.Ok -> {
+                        // GitHub already holds data this install never restored: never overwrite it silently.
+                        settings.recordSyncError(ERROR_REMOTE_EXISTS)
+                        return SyncOutcome.NeedsChoice
+                    }
+                    else -> return fail(r)
+                }
+            }
             val now = clock.stamp()
             val files = exporter.export(settings.current().lastPushAt)
             if (files.isEmpty()) return SyncOutcome.Done
             val time = DataRepoExporter.hhmm(
                 app.kalil.core.logicalday.LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin),
             )
-            return when (val r = client.commit(files, "app: ${now.logicalDay} $time — ${files.size} files")) {
-                is GitHubResult.Ok -> {
-                    settings.recordPush(now.epochMillis, snapshot = files.any { it.path == DataRepoExporter.SNAPSHOT })
-                    SyncOutcome.Done
-                }
-                else -> fail(r)
+            // Big first pushes (all days + photos) go in several commits; lastPush moves only when all landed.
+            for (batch in batches(files)) {
+                val r = client.commit(batch, "app: ${now.logicalDay} $time — ${batch.size} files")
+                if (r !is GitHubResult.Ok) return fail(r)
             }
+            settings.recordPush(now.epochMillis, snapshot = files.any { it.path == DataRepoExporter.SNAPSHOT })
+            return SyncOutcome.Done
         }
 
-        suspend fun pull(): SyncOutcome {
+        /** Owner chose "Use this phone's data" after [SyncOutcome.NeedsChoice]. */
+        suspend fun adoptAndReplace() {
+            settings.current().dataRepo?.let { adoption.adopt(it) }
+        }
+
+        suspend fun pull(): SyncOutcome = lock.withLock {
             val client = client() ?: return SyncOutcome.NotConfigured
             val now = clock.stamp().epochMillis
             return try {
@@ -136,6 +162,11 @@ class SyncService
                 settings.recordSyncError(ERROR_UNAUTHORIZED)
                 SyncOutcome.Unauthorized
             }
+            GitHubResult.NotFound -> {
+                // Wrong repo name, or the token can't see it (review L2) — the owner fixes Settings.
+                settings.recordSyncError(ERROR_REPO_NOT_FOUND)
+                SyncOutcome.Unauthorized
+            }
             else -> {
                 Log.w(TAG, "sync failed: $r")
                 settings.recordSyncError(ERROR_OFFLINE)
@@ -149,6 +180,28 @@ class SyncService
             const val COACH_NOTES = "memory/coach-notes.md"
             const val ERROR_UNAUTHORIZED = "unauthorized"
             const val ERROR_OFFLINE = "offline"
+            const val ERROR_REPO_NOT_FOUND = "repo_not_found"
+            const val ERROR_REMOTE_EXISTS = "remote_exists"
+            private const val SNAPSHOT_DIR = "snapshot"
+            private const val MAX_BATCH_BYTES = 10L * 1024 * 1024
+            private const val MAX_BATCH_FILES = 200
+
+            /** Splits a push into commits of ≤ 10 MB / 200 files (WorkManager's 10-min limit, review L3). */
+            fun batches(files: List<RepoFile>): List<List<RepoFile>> {
+                val out = mutableListOf<MutableList<RepoFile>>()
+                var bytes = 0L
+                for (f in files) {
+                    val size = f.bytes?.size?.toLong() ?: 0L
+                    if (out.isEmpty() || out.last().size >= MAX_BATCH_FILES || bytes + size > MAX_BATCH_BYTES) {
+                        out += mutableListOf<RepoFile>()
+                        bytes = 0
+                    }
+                    out.last() += f
+                    bytes += size
+                }
+                return out
+            }
+
             private val json = Json { ignoreUnknownKeys = true }
 
             /** `review/last-run.json` → `time` (ISO-8601 with offset, ops/claude-review-prompt.md). */

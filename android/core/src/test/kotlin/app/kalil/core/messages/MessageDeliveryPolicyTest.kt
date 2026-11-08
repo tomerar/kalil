@@ -161,4 +161,22 @@ class MessageDeliveryPolicyTest {
         ).isNull()
         assertThat(hour).isEqualTo(3_600_000L)
     }
+
+    @Test
+    fun `dedupe - newest by deliverAt even when both were imported together`() {
+        val v1 = msg("v1", at(14), dedupeKey = "k", createdAt = at(16))
+        val v2 = msg("v2", at(15), dedupeKey = "k", createdAt = at(16))
+        val p = plan(listOf(v1, v2), now = at(16))
+        assertThat(p.superseded).containsExactly("v1")
+        assertThat(p.notify).containsExactly(Notify.Single("v2"))
+    }
+
+    @Test
+    fun `a late SUMMARY never wakes the owner - held to the morning after a 60-min grace`() {
+        val late = msg("s", at(23), type = MessageType.SUMMARY)
+        assertThat(plan(listOf(late), now = at(23, 55)).notify).containsExactly(Notify.Single("s"))
+        val p = plan(listOf(late), now = at(3, day = 8))
+        assertThat(p.notify).isEmpty()
+        assertThat(p.nextWakeAt).isEqualTo(at(7, day = 8))
+    }
 }

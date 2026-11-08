@@ -82,7 +82,7 @@ data class ClaudeFeedUiState(
     val today: LocalDate? = null,
 )
 
-enum class FeedMessage { APPLIED, INVALID, ENTRY_GONE }
+enum class FeedMessage { APPLIED, INVALID, ENTRY_GONE, CLOSED }
 
 /** Claude Feed (T056, ux-flows §6, FR-084). Reactions go through [ClaudeActions] (outcomes, validation). */
 @HiltViewModel
@@ -94,7 +94,15 @@ class ClaudeFeedViewModel
         private val actions: ClaudeActions,
         private val clock: DayClock,
         private val sync: SyncScheduler,
+        private val notifier: app.kalil.notify.ClaudeNotifier,
     ) : ViewModel() {
+        /** Re-evaluates "due" every minute so a message appears at its deliverAt while the feed is open. */
+        private val tick = kotlinx.coroutines.flow.flow {
+            while (true) {
+                emit(Unit)
+                kotlinx.coroutines.delay(TICK_MILLIS)
+            }
+        }
         private val filter = MutableStateFlow(FeedFilter.ALL)
         private val messagesOut = Channel<FeedMessage>(Channel.BUFFERED)
         val messages = messagesOut.receiveAsFlow()
@@ -103,16 +111,12 @@ class ClaudeFeedViewModel
             db.claudeMessageDao().observeAll(),
             settings.settings,
             filter,
-        ) {
-            all,
-            s,
-            f,
-            ->
+            tick,
+        ) { all, s, f, _ ->
             val now = clock.nowMillis()
             val zone = clock.zone()
-            val visible = all.filter {
-                it.deliverAt <= now && it.state != MessageState.EXPIRED
-            }.map { toItem(it, zone) }
+            val visible = all.filter { it.deliverAt <= now && it.state != MessageState.EXPIRED && !expired(it, now) }
+                .map { toItem(it, zone) }
             val (pinned, rest) = visible.partition { it.proposal != null }
             val filtered = rest.filter { f.matches(it.type) }
             val stamp = clock.stamp(now)
@@ -142,29 +146,43 @@ class ClaudeFeedViewModel
                     AcceptResult.APPLIED -> FeedMessage.APPLIED
                     AcceptResult.ENTRY_GONE -> FeedMessage.ENTRY_GONE
                     AcceptResult.INVALID, AcceptResult.NO_PROPOSAL -> FeedMessage.INVALID
+                    AcceptResult.CLOSED -> FeedMessage.CLOSED
                 },
             )
+            if (r == AcceptResult.APPLIED || r == AcceptResult.CLOSED) notifier.cancel(id)
             if (r == AcceptResult.APPLIED) sync.syncNow()
         }
 
-        fun dismiss(id: String) = react { actions.dismiss(id) }
+        fun dismiss(id: String) = react(id) { actions.dismiss(id) }
+
+        /** Messages the owner has seen in the open feed are never notified later (review M4). */
+        fun seen(ids: List<String>) = viewModelScope.launch { actions.seen(ids) }
 
         fun reply(id: String, text: String) {
-            if (text.isNotBlank()) react { actions.reply(id, text) }
+            if (text.isNotBlank()) react(id) { actions.reply(id, text) }
         }
 
-        fun feedback(id: String, f: Feedback) = react {
+        fun feedback(id: String, f: Feedback) = react(id) {
             actions.feedback(id, if (f == Feedback.UP) MessageFeedback.UP else MessageFeedback.DOWN)
         }
 
         /** Every reaction is pushed so Claude sees it on the next run (US8 #8). */
-        private fun react(block: suspend () -> Unit) = viewModelScope.launch {
+        private fun react(id: String, block: suspend () -> Unit) = viewModelScope.launch {
             block()
+            notifier.cancel(id) // handled here → no stale notification with Accept (review H2)
             sync.syncNow()
         }
 
         companion object {
             private const val STOP_TIMEOUT = 5_000L
+            private const val TICK_MILLIS = 60_000L
+
+            private fun expired(m: ClaudeMessageEntity, now: Long) =
+                m.expiresAt != null &&
+                    m.expiresAt <= now &&
+                    m.state != MessageState.ACCEPTED &&
+                    m.state != MessageState.DISMISSED
+
             private const val MINUTES_PER_HOUR = 60
             private const val MINUTES_PER_DAY = 24 * 60
             private val json = Json { ignoreUnknownKeys = true }

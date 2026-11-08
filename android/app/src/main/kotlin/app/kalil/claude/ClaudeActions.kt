@@ -39,7 +39,14 @@ sealed interface ProposedChange {
     }
 }
 
-enum class AcceptResult { APPLIED, INVALID, ENTRY_GONE, NO_PROPOSAL }
+/** CLOSED = already accepted/dismissed, expired or superseded — nothing changes. */
+enum class AcceptResult { APPLIED, INVALID, ENTRY_GONE, NO_PROPOSAL, CLOSED }
+
+/** A message the owner can still act on (not handled, not expired/superseded). */
+fun ClaudeMessageEntity.isOpen(now: Long) =
+    deletedAt == null &&
+        (state == MessageState.NEW || state == MessageState.NOTIFIED || state == MessageState.READ) &&
+        (expiresAt == null || expiresAt > now)
 
 /**
  * The owner's reactions to Claude messages, shared by notification actions (T055) and the
@@ -66,43 +73,62 @@ class ClaudeActions
             val item = valid.items.single().item
             val newItem =
                 NewItem(item.name, item.grams, item.kcal, item.proteinG, item.carbsG, item.fatG, ItemOrigin.AI)
-            val result = food.transaction {
-                when (proposal) {
-                    is ProposedChange.AddItem -> {
-                        val e =
-                            food.get(proposal.entryId)?.takeIf { it.entry.deletedAt == null }
-                                ?: return@transaction AcceptResult.ENTRY_GONE
-                        food.save(e.entry, e.items + newItem.toEntity(e.entry.id, clock.millis()))
-                    }
-                    is ProposedChange.UpdateItem -> {
-                        val e =
-                            food.get(proposal.entryId)?.takeIf { it.entry.deletedAt == null }
-                                ?: return@transaction AcceptResult.ENTRY_GONE
-                        val old =
-                            e.items.firstOrNull { it.id == proposal.itemId }
-                                ?: return@transaction AcceptResult.ENTRY_GONE
-                        val updated = old.copy(
-                            name = item.name,
-                            grams = item.grams,
-                            kcal = item.kcal,
-                            proteinG = item.proteinG,
-                            carbsG = item.carbsG,
-                            fatG = item.fatG,
-                        )
-                        food.save(e.entry, e.items.map { if (it.id == old.id) updated else it })
-                    }
-                    is ProposedChange.UpdateLibraryFood -> Unit
+            // Re-checked inside the transaction: a second tap (feed + notification, double tap) or a
+            // message that was dismissed/expired/superseded meanwhile never applies twice.
+            return food.transaction {
+                val current = dao.byId(messageId)
+                if (current == null || !current.isOpen(clock.millis())) return@transaction AcceptResult.CLOSED
+                val r = applyChange(proposal, newItem)
+                if (r == AcceptResult.APPLIED) {
+                    library.learn(newItem) // accepted corrections update the food library (US8 #2)
+                    react(current, MessageState.ACCEPTED, MessageOutcome.ACTED)
                 }
-                library.learn(newItem) // accepted corrections update the food library (US8 #2)
-                AcceptResult.APPLIED
+                r
             }
-            if (result == AcceptResult.APPLIED) react(m, MessageState.ACCEPTED, MessageOutcome.ACTED)
-            return result
+        }
+
+        private suspend fun applyChange(proposal: ProposedChange, newItem: NewItem): AcceptResult {
+            when (proposal) {
+                is ProposedChange.AddItem -> {
+                    val e =
+                        food.get(proposal.entryId)?.takeIf { it.entry.deletedAt == null }
+                            ?: return AcceptResult.ENTRY_GONE
+                    food.save(e.entry, e.items + newItem.toEntity(e.entry.id, clock.millis()))
+                }
+                is ProposedChange.UpdateItem -> {
+                    val e =
+                        food.get(proposal.entryId)?.takeIf { it.entry.deletedAt == null }
+                            ?: return AcceptResult.ENTRY_GONE
+                    val old = e.items.firstOrNull { it.id == proposal.itemId } ?: return AcceptResult.ENTRY_GONE
+                    val updated = old.copy(
+                        name = newItem.name,
+                        grams = newItem.grams,
+                        kcal = newItem.kcal,
+                        proteinG = newItem.proteinG,
+                        carbsG = newItem.carbsG,
+                        fatG = newItem.fatG,
+                    )
+                    food.save(e.entry, e.items.map { if (it.id == old.id) updated else it })
+                }
+                is ProposedChange.UpdateLibraryFood -> Unit
+            }
+            return AcceptResult.APPLIED
         }
 
         /** Explicit "Dismiss" — a reaction, but tells Claude the suggestion didn't land. */
         suspend fun dismiss(messageId: String) {
-            dao.byId(messageId)?.let { react(it, MessageState.DISMISSED, MessageOutcome.IGNORED) }
+            dao.byId(messageId)?.takeIf { it.state != MessageState.ACCEPTED }
+                ?.let { react(it, MessageState.DISMISSED, MessageOutcome.IGNORED) }
+        }
+
+        /**
+         * Shown in the open feed: never notified later (review M4). Not an "acted" outcome by itself —
+         * a notified message that is only seen still counts as ignored after 3 h.
+         */
+        suspend fun seen(ids: Collection<String>) {
+            val now = clock.millis()
+            ids.mapNotNull { dao.byId(it) }.filter { it.state == MessageState.NEW || it.state == MessageState.NOTIFIED }
+                .forEach { dao.upsert(it.copy(state = MessageState.READ, notifiedAt = it.notifiedAt, updatedAt = now)) }
         }
 
         suspend fun reply(messageId: String, text: String) {

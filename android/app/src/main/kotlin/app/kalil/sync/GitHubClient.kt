@@ -146,7 +146,7 @@ class GitHubClient(
             http.newCall(req).execute().use { r ->
                 if (r.code == HTTP_NOT_FOUND) return@use GitHubResult.NotFound
                 val bytes = r.body.bytes()
-                if (!r.isSuccessful) throw HttpException(r.code, "HTTP ${r.code}")
+                if (!r.isSuccessful) throw HttpException(r.effectiveCode(), "HTTP ${r.code}")
                 GitHubResult.Ok(bytes)
             }
         }
@@ -211,8 +211,14 @@ class GitHubClient(
 
     private fun okhttp3.Response.check(): String {
         val text = body.string()
-        if (!isSuccessful) throw HttpException(code, "HTTP $code")
+        if (!isSuccessful) throw HttpException(effectiveCode(), "HTTP $code")
         return text
+    }
+
+    /** GitHub rate limits answer 403/429 with these headers: retry later, it's not a bad token (review L1). */
+    private fun okhttp3.Response.effectiveCode(): Int {
+        val limited = header("x-ratelimit-remaining") == "0" || header("retry-after") != null
+        return if ((code == HTTP_FORBIDDEN || code == HTTP_TOO_MANY) && limited) HTTP_TOO_MANY else code
     }
 
     private fun Request.Builder.headers() = header("Authorization", "Bearer $token")
@@ -248,6 +254,7 @@ class GitHubClient(
         private const val HTTP_NOT_MODIFIED = 304
         private const val HTTP_UNAUTHORIZED = 401
         private const val HTTP_FORBIDDEN = 403
+        private const val HTTP_TOO_MANY = 429
         private const val HTTP_NOT_FOUND = 404
         private const val HTTP_CONFLICT = 409
         private const val HTTP_UNPROCESSABLE = 422

@@ -65,6 +65,8 @@ class OutboxImporterTest {
         assertThat(OutboxImporter.parse(ok.replace("2026-11-07T15:05:00+07:00", "15:05"), 1L)).isNull()
         assertThat(OutboxImporter.parse(ok.replace("Glass of water now", "x".repeat(300)), 1L)).isNull()
         assertThat(OutboxImporter.parse("not json", 1L)).isNull()
+        assertThat(OutboxImporter.parse(ok.replace("2026-11-07T15:00-water", "../../profile"), 1L)).isNull()
+        assertThat(OutboxImporter.parse(ok.replace("2026-11-07T15:00-water", "a/b"), 1L)).isNull()
         val earlyExpiry = ok.replace("2026-11-07T17:00:00+07:00", "2026-11-07T15:00:00+07:00")
         assertThat(OutboxImporter.parse(earlyExpiry, 1L)!!.expiresAt).isNull()
     }

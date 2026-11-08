@@ -47,11 +47,12 @@ class SyncWorker
             val mode = inputData.getString(MODE) ?: MODE_PULL
             if (mode == MODE_STATE) scheduler.scheduleStatePush() // keep the :50 chain alive whatever happens
             val pushed = if (mode == MODE_PULL) SyncOutcome.Done else sync.push()
-            val outcome = if (pushed == SyncOutcome.Done) sync.pull() else pushed
+            val outcome = if (pushed == SyncOutcome.Done || pushed == SyncOutcome.NeedsChoice) sync.pull() else pushed
             notifier.deliver() // new messages, outcomes and the next alarm — also when offline
             return when (outcome) {
-                SyncOutcome.Done, SyncOutcome.NotConfigured, SyncOutcome.Unauthorized -> Result.success()
                 SyncOutcome.Retry -> if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+                // Done, not configured, or the owner must act in Settings (token, repo, Restore/Replace).
+                else -> Result.success()
             }
         }
 

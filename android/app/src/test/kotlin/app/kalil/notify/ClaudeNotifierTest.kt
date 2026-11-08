@@ -96,6 +96,11 @@ class ClaudeNotifierTest {
         n.deliver()
         val correction = t.db.claudeMessageDao().all().single { it.remoteId == "2026-11-07T14:02-lunch-oil" }
         assertThat(correction.outcome).isEqualTo(MessageOutcome.IGNORED)
+
+        // Notified, then expired → closed, so its Accept can't apply any more (review H3).
+        t.db.claudeMessageDao().upsert(correction.copy(expiresAt = t.clock.millis() - 1))
+        n.deliver()
+        assertThat(t.db.claudeMessageDao().byId(correction.id)!!.state).isEqualTo(MessageState.EXPIRED)
     }
 
     @Test
@@ -122,6 +127,10 @@ class ClaudeNotifierTest {
         )
         t.db.claudeMessageDao().upsert(bad)
         assertThat(actions.accept("bad")).isEqualTo(AcceptResult.INVALID)
+        assertThat(food.get("e1")!!.items.count { it.name == "Oil (estimate)" }).isEqualTo(1)
+
+        // Second Accept (notification after feed, or a double tap) never applies twice (review H2).
+        assertThat(actions.accept(m.id)).isEqualTo(AcceptResult.CLOSED)
         assertThat(food.get("e1")!!.items.count { it.name == "Oil (estimate)" }).isEqualTo(1)
 
         actions.dismiss("bad")

@@ -325,4 +325,9 @@
     </plurals>
     <string name="sync_limit_less">פחות הודעות Claude בשעה</string>
     <string name="sync_limit_more">יותר הודעות Claude בשעה</string>
+    <string name="feed_closed">ההצעה הזו כבר טופלה או שפג תוקפה — שום דבר לא השתנה</string>
+    <string name="sync_remote_exists">ב-GitHub כבר יש נתוני כליל שהטלפון הזה לא שחזר. שום דבר לא יועלה עד שתבחר:</string>
+    <string name="sync_restore_merge">שחזר מ-GitHub (שומר את שניהם)</string>
+    <string name="sync_replace_github">החלף את GitHub בנתונים של הטלפון הזה</string>
+    <string name="sync_error_repo">המאגר לא נמצא — בדוק את השם ושיש לטוקן גישה אליו</string>
 </resources>

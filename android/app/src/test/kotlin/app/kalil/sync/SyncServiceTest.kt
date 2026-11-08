@@ -46,6 +46,8 @@ class SyncServiceTest {
 
     private class Env(val sync: SyncService, val settings: SettingsStore, val secrets: SecretStore)
 
+    private val adoptionDir by lazy { tmp.newFolder("adoption") }
+
     private suspend fun TestScope.env(configured: Boolean = true): Env {
         val dir = tmp.newFolder()
         AeadConfig.register()
@@ -81,7 +83,11 @@ class SyncServiceTest {
             ->
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
-        return Env(SyncService(t.db, exporter, settings, secrets, t.dayClock, factory, emptySet()), settings, secrets)
+        return Env(
+            SyncService(t.db, exporter, settings, secrets, t.dayClock, factory, emptySet(), SyncAdoption(adoptionDir)),
+            settings,
+            secrets,
+        )
     }
 
     @Test
@@ -124,5 +130,29 @@ class SyncServiceTest {
         assertThat(e.sync.push()).isEqualTo(SyncOutcome.Unauthorized)
         assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_UNAUTHORIZED)
         assertThat(e.settings.current().lastPushAt).isNull()
+    }
+
+    @Test
+    fun `fresh install never overwrites data already on GitHub until the owner chooses`() = runTest {
+        fake.externalCommit("snapshot/latest.json", "{\"owner\":\"real data\"}")
+        val e = env()
+        BackupSeed.seed(t.db)
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.NeedsChoice)
+        assertThat(fake.commits).isEmpty()
+        assertThat(String(fake.files.getValue("snapshot/latest.json"))).contains("real data")
+        assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_REMOTE_EXISTS)
+        assertThat(e.sync.pull()).isEqualTo(SyncOutcome.Done) // reading messages stays allowed
+
+        e.sync.adoptAndReplace()
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(String(fake.files.getValue("snapshot/latest.json"))).doesNotContain("real data")
+    }
+
+    @Test
+    fun `big pushes are split into commits of at most 200 files and 10 MB`() {
+        val small = (1..450).map { RepoFile("days/$it.json", ByteArray(10)) }
+        assertThat(SyncService.batches(small).map { it.size }).containsExactly(200, 200, 50).inOrder()
+        val big = (1..3).map { RepoFile("photos/$it.jpg", ByteArray(6 * 1024 * 1024)) }
+        assertThat(SyncService.batches(big).map { it.size }).containsExactly(1, 1, 1)
     }
 }

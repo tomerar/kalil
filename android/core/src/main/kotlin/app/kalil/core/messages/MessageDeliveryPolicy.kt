@@ -78,6 +78,7 @@ object MessageDeliveryPolicy {
     private const val HOUR = 60 * MINUTE
     private const val DAY = 24 * HOUR
     private const val BUNDLE_WINDOW = 5 * MINUTE
+    private const val SUMMARY_GRACE = 60 * MINUTE
     private const val IGNORED_AFTER = 3 * HOUR
     private const val MINUTES_PER_DAY = 24 * 60
     private const val MINUTES_PER_HOUR = 60
@@ -86,14 +87,17 @@ object MessageDeliveryPolicy {
         val expired = messages.filter { it.notifiedAt == null && it.expiresAt != null && it.expiresAt <= now }
         val live = messages - expired.toSet()
         val superseded = live.filter { m ->
-            live.any { o -> o.dedupeKey == m.dedupeKey && o.createdAt > m.createdAt && o.createdAt - m.createdAt < DAY }
+            live.any { o -> o.dedupeKey == m.dedupeKey && newer(o, m) && o.deliverAt - m.deliverAt < DAY }
         }
         val waiting = (live - superseded.toSet()).filter { it.notifiedAt == null }
         val (due, future) = waiting.partition { it.deliverAt <= now }
         val wakes = future.map { it.deliverAt }.toMutableList()
-        val notify: MutableList<Notify> = due.filter {
-            it.type == MessageType.SUMMARY
-        }.map { Notify.Single(it.id) }.toMutableList()
+        val quiet = isQuiet(now, config)
+        // The 23:00 summary is always pushed — but one that arrives late never wakes the owner at night.
+        val (summaries, heldSummaries) = due.filter { it.type == MessageType.SUMMARY }
+            .partition { !quiet || now - it.deliverAt <= SUMMARY_GRACE }
+        if (heldSummaries.isNotEmpty()) wakes += quietEnd(now, config)
+        val notify: MutableList<Notify> = summaries.map { Notify.Single(it.id) }.toMutableList()
         val others = due.filter { it.type != MessageType.SUMMARY }
             .sortedWith(compareByDescending<PendingMessage> { it.priority.ordinal }.thenBy { it.deliverAt })
         if (others.isNotEmpty()) {
@@ -102,7 +106,7 @@ object MessageDeliveryPolicy {
             val recent = sentAt.filter { it > now - HOUR }.sorted()
             val limit = config.effectiveLimit
             when {
-                isQuiet(now, config) -> wakes += quietEnd(now, config)
+                quiet -> wakes += quietEnd(now, config)
                 bundleSoon -> Unit // the later message's deliverAt is already a wake-up (≤ 5 min)
                 recent.size >= limit -> wakes += recent[recent.size - limit] + HOUR
                 else ->
@@ -112,6 +116,10 @@ object MessageDeliveryPolicy {
         }
         return DeliveryPlan(notify, expired.map { it.id }, superseded.map { it.id }, wakes.minOrNull())
     }
+
+    /** Same dedupeKey: the later deliverAt wins (then the later import, then the id) — import time alone can tie. */
+    private fun newer(o: PendingMessage, m: PendingMessage): Boolean =
+        compareValuesBy(o, m, { it.deliverAt }, { it.createdAt }, { it.id }) > 0
 
     /** FR-086: acted when the owner reacted; ignored 3 h after the notification (or at expiry) without one. */
     fun outcome(notifiedAt: Long?, actedAt: Long?, expiresAt: Long?, now: Long): MessageOutcome? {

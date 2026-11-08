@@ -29,6 +29,7 @@ class GitHubRestore
         private val backup: BackupService,
         private val settings: SettingsStore,
         private val secrets: SecretStore,
+        private val adoption: SyncAdoption,
     ) {
         suspend fun scan(repo: String, token: String): ScanResult {
             val client = clients.create(token.trim(), normalizeRepo(repo))
@@ -57,6 +58,7 @@ class GitHubRestore
         suspend fun restore(parsed: ParsedBackup, mode: RestoreMode, repo: String, token: String) {
             restore.restore(parsed, mode)
             settings.setDataRepo(normalizeRepo(repo))
+            adoption.adopt(normalizeRepo(repo)) // this phone now holds GitHub's data → it may push
             secrets.set(SecretKey.GITHUB_TOKEN, token.trim())
             restorePhotos(parsed, clients.create(token.trim(), normalizeRepo(repo)))
         }

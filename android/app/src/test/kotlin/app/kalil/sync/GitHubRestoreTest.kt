@@ -82,7 +82,8 @@ class GitHubRestoreTest {
             ->
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
-        val gh = GitHubRestore(factory, restore, newBackup, newSettings, secrets)
+        val adoption = SyncAdoption(tmp.newFolder())
+        val gh = GitHubRestore(factory, restore, newBackup, newSettings, secrets, adoption)
 
         assertThat(gh.scan("o/r", "t0k")).isEqualTo(ScanResult.NotFound)
         fake.externalCommit(DataRepoExporter.SNAPSHOT, oldBackup.exportJson())
@@ -96,6 +97,7 @@ class GitHubRestoreTest {
         assertThat(newSettings.current().onboardingDone).isTrue()
         assertThat(newSettings.current().dataRepo).isEqualTo("o/r")
         assertThat(secrets.get(SecretKey.GITHUB_TOKEN)).isEqualTo("t0k")
+        assertThat(adoption.isAdopted("o/r")).isTrue() // restored → this phone may push
 
         fake.tokenOk = false
         assertThat(gh.scan("o/r", "bad")).isEqualTo(ScanResult.Unauthorized)

@@ -71,10 +71,16 @@ fun ClaudeFeedRoute(viewModel: ClaudeFeedViewModel = hiltViewModel()) {
                         FeedMessage.APPLIED -> R.string.feed_applied
                         FeedMessage.INVALID -> R.string.feed_invalid
                         FeedMessage.ENTRY_GONE -> R.string.feed_gone
+                        FeedMessage.CLOSED -> R.string.feed_closed
                     },
                 ),
             )
         }
+    }
+    // Whatever is on screen counts as seen: it won't be notified later.
+    LaunchedEffect(state.pinned, state.days) {
+        val ids = state.pinned.map { it.id } + state.days.flatMap { d -> d.items.map { it.id } }
+        if (ids.isNotEmpty()) viewModel.seen(ids)
     }
     ClaudeFeedScreen(
         state,

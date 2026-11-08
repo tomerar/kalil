@@ -26,6 +26,8 @@ import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -63,7 +65,12 @@ class ClaudeNotifier
             )
         }
 
-        suspend fun deliver() {
+        /** One evaluation at a time: alarm, boot, app start and sync can all call this at once (review M2). */
+        private val lock = Mutex()
+
+        suspend fun deliver() = lock.withLock { deliverLocked() }
+
+        private suspend fun deliverLocked() {
             val now = clock.nowMillis()
             val all = dao.all().filter { it.deletedAt == null }
             recordOutcomes(all, now)
@@ -76,8 +83,14 @@ class ClaudeNotifier
             val sent = all.filter { it.type != MessageType.SUMMARY }.mapNotNull { it.notifiedAt }.distinct()
             val plan = MessageDeliveryPolicy.plan(all.map(::pending), sent, now, config)
 
-            (plan.expired + plan.superseded).mapNotNull { byId[it] }.filter { it.state == MessageState.NEW }
-                .forEach { dao.upsert(it.copy(state = MessageState.EXPIRED, updatedAt = now)) }
+            // Expired or superseded → closed even when already notified/read: no stale Accept (review H3).
+            val stale = plan.superseded.toSet()
+            all.filter { m ->
+                m.isOpenState() && (m.id in stale || (m.expiresAt != null && m.expiresAt <= now))
+            }.forEach {
+                dao.upsert(it.copy(state = MessageState.EXPIRED, updatedAt = now))
+                cancel(it.id)
+            }
             if (canNotify()) {
                 for (n in plan.notify) {
                     val messages = when (n) {
@@ -129,6 +142,7 @@ class ClaudeNotifier
             val builder = NotificationCompat.Builder(context, if (summary) CHANNEL_SUMMARY else CHANNEL_NORMAL)
                 .setSmallIcon(R.drawable.ic_stat_kalil)
                 .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setContentIntent(openIntent(single?.id))
             if (single != null) {
@@ -137,11 +151,13 @@ class ClaudeNotifier
                 if (single.proposedChangeJson != null &&
                     ClaudeActions.parseProposal(single.proposedChangeJson) != null
                 ) {
-                    builder.addAction(
+                    // Changes data → only from an unlocked phone (review L7).
+                    val accept = NotificationCompat.Action.Builder(
                         0,
                         context.getString(R.string.claude_accept),
                         actionIntent(single.id, ACTION_ACCEPT),
-                    )
+                    ).setAuthenticationRequired(true).build()
+                    builder.addAction(accept)
                 }
                 builder.addAction(
                     0,
@@ -228,6 +244,9 @@ class ClaudeNotifier
                 .build()
             NotificationManagerCompat.from(context).notify(messageId.hashCode(), n)
         }
+
+        private fun ClaudeMessageEntity.isOpenState() =
+            state == MessageState.NEW || state == MessageState.NOTIFIED || state == MessageState.READ
 
         fun cancel(messageId: String) = NotificationManagerCompat.from(context).cancel(messageId.hashCode())
 

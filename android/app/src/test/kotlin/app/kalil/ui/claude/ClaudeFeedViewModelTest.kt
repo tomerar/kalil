@@ -89,7 +89,9 @@ class ClaudeFeedViewModelTest {
             )
         val food = FoodRepository(t.db, t.dayClock)
         val actions = ClaudeActions(t.db, food, LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock), t.clock)
-        val vm = ClaudeFeedViewModel(t.db, settings, actions, t.dayClock, SyncScheduler(context, t.db, t.dayClock))
+        val notifier = app.kalil.notify.ClaudeNotifier(context, t.db, settings, t.dayClock)
+        val vm =
+            ClaudeFeedViewModel(t.db, settings, actions, t.dayClock, SyncScheduler(context, t.db, t.dayClock), notifier)
         backgroundScope.launch { vm.state.collect {} }
 
         var s = vm.state.first { it.pinned.isNotEmpty() }

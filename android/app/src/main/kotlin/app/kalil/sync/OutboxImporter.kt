@@ -38,8 +38,9 @@ class OutboxImporter
             val now = clock.stamp()
             val today = LocalDate.parse(now.logicalDay)
             val known = db.claudeMessageDao().all().map { it.remoteId }.toMutableSet()
-            // Older folders were imported on earlier pulls; Claude writes to its own "today".
-            dirs.filter { it >= today.minusDays(1) }.sorted().forEach { importDay(client, it, known, now.epochMillis) }
+            // Every folder still there is imported first (a weekend offline must not lose messages,
+            // review M6); known ids are skipped, so this costs one listing per folder.
+            dirs.sorted().forEach { importDay(client, it, known, now.epochMillis) }
             cleanUp(client, dirs.filter { it < today.minusDays(KEEP_DAYS) })
             GitHubResult.Ok(Unit)
         } catch (e: GitHubException) {
@@ -99,6 +100,7 @@ class OutboxImporter
             private const val MAX_TITLE = 200
             private const val MAX_BODY = 4000
             private const val MAX_ID = 120
+            private val SAFE_ID = Regex("[A-Za-z0-9][A-Za-z0-9._:+-]*")
             private val json = Json { ignoreUnknownKeys = true }
 
             private fun date(name: String): LocalDate? = try {
@@ -111,7 +113,8 @@ class OutboxImporter
             @Suppress("CyclomaticComplexMethod", "ComplexCondition") // flat field-by-field validation
             fun parse(text: String, importedAt: Long): ClaudeMessageEntity? = try {
                 val o = json.parseToJsonElement(text).jsonObject
-                val id = o.str("id")?.takeIf { it.isNotBlank() && it.length <= MAX_ID }
+                // The id becomes a repo path (replies/<id>.json): a safe charset only (review M8).
+                val id = o.str("id")?.takeIf { it.length <= MAX_ID && SAFE_ID.matches(it) && ".." !in it }
                 val type = o.str("type")?.let { t -> MessageType.entries.firstOrNull { it.name == t } }
                 val title = o.str("title")?.takeIf { it.isNotBlank() && it.length <= MAX_TITLE }
                 val body = o.str("bodyMd")?.takeIf { it.length <= MAX_BODY }

@@ -333,4 +333,9 @@
     </plurals>
     <string name="sync_limit_less">Fewer Claude messages per hour</string>
     <string name="sync_limit_more">More Claude messages per hour</string>
+    <string name="feed_closed">This suggestion was already handled or has expired — nothing changed</string>
+    <string name="sync_remote_exists">GitHub already has Kalil data that this phone hasn\'t restored. Nothing is uploaded until you choose:</string>
+    <string name="sync_restore_merge">Restore from GitHub (keeps both)</string>
+    <string name="sync_replace_github">Replace GitHub with this phone\'s data</string>
+    <string name="sync_error_repo">Repo not found — check the name and that the token can access it</string>
 </resources>

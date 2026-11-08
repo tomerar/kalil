@@ -123,3 +123,18 @@ answers in spec.md › Clarifications and marks the item answered. -->
   (validated again on Accept). Each reaction triggers a sync so Claude sees it next run. Light
   Markdown in `bodyMd` (bold/italic/links/lists) renders; anything else stays plain text.
   Settings › Claude sync has "Claude: up to N messages per hour" (1–10, default 6).
+
+## 2026-11-08 — v0.2.0 checkpoint review (independent reviewer)
+Fixed with tests: H1 an install that never restored can't push over GitHub data (per-install
+adoption marker in noBackupFilesDir; Settings offers "Restore from GitHub (keeps both)" or
+"Replace GitHub with this phone's data"); H2 a proposal applies at most once (state re-checked in
+the transaction; feed actions cancel the notification); H3 notified-then-expired/superseded
+messages are closed; M1 dedupe by deliverAt; M2 one delivery evaluation at a time + alert once;
+M3 hourly-limit control shows the stored value; M4 messages seen in the open feed aren't notified
+later; M5 a late SUMMARY waits for morning after a 60-min grace; M6 all remaining outbox folders
+are imported before cleanup; M7 one sync at a time; M8 message ids restricted to a safe charset;
+L1 rate-limit 403/429 retries; L2 "repo not found" error; L3 pushes in ≤ 10 MB / 200-file commits;
+L6 feed shows messages as they become due; L7 notification Accept needs an unlocked phone.
+Deferred (logged): L4 photos of deleted meals stay in the private repo (deleting a path that may
+not exist risks a failing tree commit — revisit with a tree listing); L5 target falls back to the
+calorie floor when no weight exists (onboarding always records a weight, so only theoretical).
