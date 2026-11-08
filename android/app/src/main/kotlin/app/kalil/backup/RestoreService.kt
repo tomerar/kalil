@@ -136,7 +136,12 @@ class RestoreService
                     )
                 }
                 .first { !it.exists() }
-            File(file.path + ".tmp").apply { writeText(backup.exportJson()) }.renameTo(file)
+            val json = backup.exportJson()
+            File(file.path + ".tmp").apply { writeText(json) }.renameTo(file)
+            // Also in the backup folder: an uninstall deletes the app's own files (U-S-17).
+            settings.current().backupFolderUri?.let { uri ->
+                runCatching { folderFactory.open(uri).write("$SAFETY_DIR/${file.name}", json.toByteArray()) }
+            }
         }
 
         private fun safetyDir() = File(backup.photosRoot().parentFile, SAFETY_DIR)

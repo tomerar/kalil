@@ -96,4 +96,24 @@ class RestoreServiceTest {
         restore.safetyCopies().forEach { assertThat(restore.deleteSafetyCopy(it.name)).isTrue() }
         assertThat(restore.safetyCopies()).isEmpty()
     }
+
+    @Test
+    fun `F02_M4 the safety copy is also written into the backup folder (an uninstall can't take it)`() = runTest {
+        val folder = tmp.newFolder("K3")
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                tmp.newFile("y.preferences_pb").also { it.delete() }
+            },
+        )
+        settings.setBackupFolder("content://k3")
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        BackupSeed.seed(newPhone.db)
+        val backup =
+            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings) { FileBackupFolder(folder) }
+        val restore = RestoreService(newPhone.db, backup, settings, { FileBackupFolder(folder) }, newPhone.clock)
+        val empty = BackupSerializer(oldPhone.db, oldPhone.clock, "t", "t").run { parse(export()) }
+        restore.restore(empty, RestoreMode.REPLACE)
+        val mirrored = java.io.File(folder, RestoreService.SAFETY_DIR).listFiles()!!.single()
+        assertThat(backup.serializer().parse(mirrored.readText()).data.weightEntries.single().kg).isEqualTo(92.4)
+    }
 }

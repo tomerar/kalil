@@ -658,7 +658,7 @@
     <string name="manual_keep_mine">Keep mine</string>
     <string name="manual_use_latest">Use latest</string>
     <string name="safety_title">Safety copies</string>
-    <string name="safety_note">Kalil keeps a copy of your data before every “Replace” restore. They stay until you delete them.</string>
+    <string name="safety_note">Kalil keeps a copy of your data before every “Replace” restore — on the phone and in the backup folder (safety), so even uninstalling doesn\'t delete it.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">Restore</string>
     <string name="cd_delete_safety">Delete the safety copy from %1$s</string>
@@ -883,4 +883,11 @@
         <item quantity="one">1 workout planned</item>
         <item quantity="other">%d workouts planned</item>
     </plurals>
+    <string name="backup_protected">✓ Your data is protected</string>
+    <string name="backup_protected_detail">Last backup %1$s · %2$s</string>
+    <string name="backup_choose_again">Choose the backup folder again</string>
+    <string name="backup_keep_going">Keep backing up</string>
+    <string name="backup_more">More options</string>
+    <string name="backup_less">Fewer options</string>
+    <string name="onb_folder_chosen_named">Chosen: %1$s ✓</string>
 </resources>

@@ -63,6 +63,12 @@ class BackupFolderViewModel
         val folderChosen: StateFlow<Boolean> = settings.settings.map { it.backupFolderUri != null }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+        /** The chosen folder's name, shown back to him ("Chosen: Documents/Kalil ✓", U-O-14). */
+        val folderName: StateFlow<String?> = settings.settings.map { s ->
+            s.backupFolderUri?.let { app.kalil.ui.settings.folderLabel(it) }
+        }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
         fun onFolderPicked(uri: android.net.Uri) = viewModelScope.launch {
             runCatching {
                 context.contentResolver.takePersistableUriPermission(
@@ -85,6 +91,7 @@ fun BackupFolderRoute(
     viewModel: BackupFolderViewModel = hiltViewModel(),
 ) {
     val chosen by viewModel.folderChosen.collectAsStateWithLifecycle()
+    val name by viewModel.folderName.collectAsStateWithLifecycle()
     val existing by viewModel.existingBackup.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -93,7 +100,8 @@ fun BackupFolderRoute(
     BackupFolderScreen(
         chosen,
         existingBackupAt = existing,
-        onPick = { picker.launch(null) },
+        folderName = name,
+        onPick = { picker.launch(app.kalil.ui.settings.DOCUMENTS_URI) },
         onContinue = { scope.launch { if (viewModel.hasProfile()) onAlreadySetUp() else onContinue() } },
     )
 }
@@ -105,10 +113,11 @@ fun BackupFolderScreen(
     onPick: () -> Unit,
     onContinue: () -> Unit,
     existingBackupAt: String? = null,
+    folderName: String? = null,
 ) {
     // Own surface: correct content color in dark theme without relying on a parent Scaffold.
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        BackupFolderScreenContent(folderChosen, existingBackupAt, onPick, onContinue)
+        BackupFolderScreenContent(folderChosen, existingBackupAt, onPick, onContinue, folderName)
     }
 }
 
@@ -118,6 +127,7 @@ private fun BackupFolderScreenContent(
     existingBackupAt: String?,
     onPick: () -> Unit,
     onContinue: () -> Unit,
+    folderName: String? = null,
 ) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp),
@@ -133,7 +143,11 @@ private fun BackupFolderScreenContent(
         if (folderChosen) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
-                Text(stringResource(R.string.onb_folder_chosen), modifier = Modifier.padding(start = 8.dp))
+                Text(
+                    folderName?.let { stringResource(R.string.onb_folder_chosen_named, it) }
+                        ?: stringResource(R.string.onb_folder_chosen),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
         }
         if (existingBackupAt != null) {

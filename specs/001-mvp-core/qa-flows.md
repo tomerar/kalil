@@ -40,6 +40,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **R3** [A] Restore with a fasting plan → its alarms are armed at once, not at the next app start. *(added T112 charter 2)*
 - **E3** [A] Backups carry the Claude hourly limit and Health Connect steps switch; older backups leave the phone's values. *(added v0.7.2, A11)*
 - **M3** [A] Replace keeps a safety copy; Settings › Backups lists it with date/size, restores or deletes it (confirmed). *(added v0.7.2, A9)*
+- **M4** [A] A Replace restore's safety copy is also written into the backup folder (an uninstall can't take it, U-S-17).
 
 ## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
 - **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.
@@ -48,6 +49,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E1** [A] Day rollover at 04:00 → new daily file; pruning keeps exactly 14.
 - **I1** [A] App killed during write → tmp file ignored, previous latest intact.
 - **R1** [A] Atomicity: checksum verified before replacing `kalil-latest.json`.
+- **U1** [A] First-time: one card says "✓ your data is protected" with time and folder; two visible actions; the rest under "More options" (003 FR-E11).
+- **U2** [A] Backups paused after a big deletion → "keep backing up" or "restore", as buttons (copy-fixes #33).
 
 ## F04 Log food — favorites, text, manual, barcode (US1 · FR-001–FR-008)
 - **G1** [A] Favorite in ≤ 2 taps → Today updates, scroll to entry, ring animates.

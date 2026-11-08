@@ -655,7 +655,7 @@
     <string name="manual_keep_mine">שמור את שלי</string>
     <string name="manual_use_latest">השתמש בעדכני</string>
     <string name="safety_title">עותקי ביטחון</string>
-    <string name="safety_note">קליל שומר עותק של הנתונים שלך לפני כל שחזור „החלפה“. הם נשמרים עד שתמחק אותם.</string>
+    <string name="safety_note">קליל שומר עותק של הנתונים שלך לפני כל שחזור „החלפה“ — בטלפון ובתיקיית הגיבוי (safety), כך שגם הסרה של האפליקציה לא מוחקת אותו.</string>
     <string name="safety_row">%1$s · %2$s</string>
     <string name="safety_restore">שחזר</string>
     <string name="cd_delete_safety">מחק את עותק הביטחון מ-%1$s</string>
@@ -884,4 +884,11 @@
         <item quantity="two">שני אימונים מתוכננים</item>
         <item quantity="other">%d אימונים מתוכננים</item>
     </plurals>
+    <string name="backup_protected">✓ הנתונים מוגנים</string>
+    <string name="backup_protected_detail">גיבוי אחרון %1$s · %2$s</string>
+    <string name="backup_choose_again">בחר שוב את תיקיית הגיבוי</string>
+    <string name="backup_keep_going">המשך לגבות</string>
+    <string name="backup_more">עוד אפשרויות</string>
+    <string name="backup_less">פחות אפשרויות</string>
+    <string name="onb_folder_chosen_named">נבחרה: %1$s ✓</string>
 </resources>
