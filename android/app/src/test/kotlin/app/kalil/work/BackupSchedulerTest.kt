@@ -32,10 +32,10 @@ class BackupSchedulerTest {
     @Test
     fun `repeated changes do not push back a pending backup (no starvation)`() {
         val scheduler = BackupScheduler(context, t.db)
-        scheduler.onDataChanged()
+        kotlinx.coroutines.runBlocking { scheduler.onDataChanged() }
         val first = WorkManager.getInstance(context).getWorkInfosForUniqueWork(BackupScheduler.DEBOUNCED).get().single()
-        scheduler.onDataChanged()
-        scheduler.onDataChanged()
+        kotlinx.coroutines.runBlocking { scheduler.onDataChanged() }
+        kotlinx.coroutines.runBlocking { scheduler.onDataChanged() }
         val infos = WorkManager.getInstance(context).getWorkInfosForUniqueWork(BackupScheduler.DEBOUNCED).get()
         assertThat(infos.map { it.id }).containsExactly(first.id)
         assertThat(infos.single().state).isEqualTo(WorkInfo.State.ENQUEUED)
