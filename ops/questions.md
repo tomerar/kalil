@@ -200,3 +200,132 @@ cancel = no change) and boot/time-change also syncs the fast log.
 Deferred (logged): fasting notification actions "End fast · Snooze 30m" and a live chronometer
 (design-system §10) — with the fasting Live Update in 002; under-the-floor food after a lifted
 cut-off still gets the (skippable) check-in — harmless, revisit with Insights.
+
+## 2026-11-08 — Phase 9 (US6) builder choices
+- Movement settings (reminders, nudge, micro-workout prompts, walk reminder) are stored as JSON in
+  the WORKOUT and WALK `reminder_config` rows — no schema change, travel with backups. Quiet hours
+  stay one shared value (the reminder rows'); movement and Claude read it from there.
+- Seeded exercise names are keys ("@pushups") shown in the owner's language; custom names as typed.
+- Seeds (3 plans, 5 exercises) use fixed ids and timestamp 0, so any merged backup row wins.
+- Steps are per logical day (04:00–04:00). Workout calories are never added to the budget (US6 #4).
+- No chat/history table is needed for Phase 9; a workout or micro-workout can be undone (snackbar)
+  or deleted from Progress (soft delete).
+
+## 2026-11-08 — v0.6.0 checkpoint review (independent reviewer)
+Fixed with tests: H1 movement notifications got their own id range (they replaced fasting ones);
+H2 seeds can't duplicate or resurrect plans after a merge restore (fixed ids, timestamp 0, one
+seeding at a time) — F10_R1; M1 Claude's quiet hours read the shared reminder value only; M2 two
+workouts on one weekday = one planned day, the reminder names the plan whose time came; M3 the
+walk reminder quotes steps only if read in the last hour; M4 undo after logging + delete on
+Progress; M5 exercises can be edited (amount) and custom ones deleted; M6 day file
+`microWorkouts.prompted` = prompts sent so far; L1 workout and nudge Done no longer share an
+intent; L2 notification actions run one at a time; L3 settings changes are read-modify-write;
+L7 a revoked Health Connect permission shows "Turn on" again; L10 "1–600" and "19:00" isolated
+LTR, unused strings removed, pace formatted locale-free; L11 stepper labels say what they change,
+sub-headings are headings.
+Deferred (logged): L4 plans before 04:00 are matched to the logical day (rare; revisit with
+user data); L5 a workout reminder inside quiet hours is dropped, not deferred; L6 the streak judges
+past weeks by today's plan and looks back 26 weeks; L8 the movement summary refreshes on the next
+change after 04:00, not exactly at 04:00; background step reads need READ_HEALTH_DATA_IN_BACKGROUND
+(Claude's day file has steps from the last time Kalil was open) — polish/1.0.
+
+## 2026-11-08 — Phase 10 (US7) builder choices
+- Coach chat history lives only on the screen (not stored); every question is sent with a fresh
+  deterministic context (`CoachContextBuilder`, ≤ 2k tokens).
+- `memory/food-knowledge.md` is pulled with the sync and cached in no-backup storage (it's Claude's
+  file; restored by the next pull).
+- Weekly summary week = Sun–Sat (like the weekly target), due Sunday 20:00 (logical day), caught up
+  for up to 4 missed weeks; the app's AI text is under "## Coach (Gemini)" so "## Narrative" stays
+  Claude's; the file is pushed only while it doesn't exist in the repo.
+
+## 2026-11-08 — v0.7.0 checkpoint review (independent reviewer)
+No HIGH. Fixed with tests: M1 the weekly file is never overwritten once in the repo and the app's AI
+text has its own heading; M2 one weekly summary per week on merge restore (natural key) and one file
+per path per commit; M3 a missing narrative is retried during the following week and up to 4 missed
+weeks are summed up (newest notified); M4 coach and narrative calls disable "thinking" and allow 1,024
+tokens; M5 the weekly notification is silent during quiet hours; L1 chat turns alternate and start
+with the owner; L2 the owner data goes in as quoted data, the rules stay the system instruction; L3 the
+food-knowledge cache is deleted when Claude removes the file and is cut on characters; L5 the weekly
+card shows its week and only recent weeks; L6 "within target" = floor..target; L7 TalkBack says who
+is speaking, answers/errors announced, progress labelled; L8 stats JSON fixture test.
+Found while testing: right after midnight on the logical Sunday the summary was treated as not due
+yet — fixed (minutes counted from the 04:00 day start).
+Deferred (logged): L4 the shared AI rate limit is checked before AI-off/no-key (one token per tap);
+L9 "2/3" in the notification isn't bidi-isolated (renders correctly; no Hebrew mixing).
+
+## 2026-11-08 — Phase 11 builder choices
+- T092: release builds ship ARM only (arm64-v8a + armeabi-v7a); x86 libraries served emulators
+  only (debug keeps all ABIs). Release APK 16.5 MB (budget 30 MB). No emulator here (no KVM), so the
+  release smoke test checks the R8 output in CI (size, every @Serializable keeps its serializer,
+  every manifest component kept) and the device part is in `ops/manual-tests.md`. Performance
+  (cold start < 1.5 s, Today < 300 ms) is measured on the phone with `android/scripts/perf.sh`.
+- CI: a minified release (debug-signed, never published) is built on every PR so R8 problems are
+  caught before main.
+- Found: BackupScheduler/SyncScheduler blocked on WorkManager futures inside coroutines; that hung a
+  test (and a CI run). Fixed (Flow API, time-boxed); unit tests now run on a plain Application.
+- T093: "What's new" items are a string array per release (en/he), shown once after an update.
+
+## 2026-11-08 — Phase 11 review (independent reviewer)
+No HIGH. Fixed: M1 the release smoke check now requires each `$$serializer` by its exact name (a
+negative test proved it fails when one is stripped), counts declarations vs annotations; M2 missing
+build outputs fail the check; M3 the R8 mapping file is attached to every dev pre-release and
+release (decodes crash traces); M4 "What's new" notes carry the version they describe
+(`whats_new_version`) — no stale notes after a bump; L1 Glance widget provider keeps its name; L2
+worker class names are checked; L4 an update from a build without the feature shows the notes once
+(fresh installs never); L5 exercise switches have their own TalkBack name.
+Suggestion for the architect (not changed by the builder): add "update `whats_new_items` +
+`whats_new_version` (en/he)" to the kalil-release skill checklist; the builder does it at each release.
+Deferred (logged): L6 disabled switch label not dimmed; L7 `runCatching` around suspend calls in the
+schedulers also catches cancellation (pre-existing, harmless there).
+
+## 2026-11-08 — Phase 12 T110 builder choices (risk controls)
+- **[answered A6, ops/architect-answers-2026-11-08.md]** R07 photo retention: risks.md suggests "keep photos 180 days by default". Question → Assumed the
+  conservative default **Keep forever** (deleting the owner's photos is data loss); the owner can pick
+  1 year or 180 days in Settings › Backups. Photos are removed only after a folder backup that mirrors
+  photos succeeded (the folder copy stays). Meals and numbers are never removed. Storage meter turns
+  red at 1 GB.
+- **[answered A7, ops/architect-answers-2026-11-08.md]** R05 integrity: automatic backups pause when a table that had ≥ 10 rows is empty or the total of the
+  key tables (meals, weights, water, favorites, workouts) fell below half of the last backup; the owner's
+  "Back up now" counts as confirmation.
+- R03 AI health counts are kept on the phone only (no-backup storage), 7 days.
+- **[answered A5, ops/architect-answers-2026-11-08.md]** BUG-005 / data-model.md "tombstones purged after 30 days": Question → Assumed keep tombstones (no
+  purge). A purged tombstone lets an older backup (merge) resurrect a deleted meal; storage cost is tiny.
+  Architect: confirm or amend data-model.md.
+- **[answered A8, ops/architect-answers-2026-11-08.md]** QA F01 G1 lists "day setup" and "coach-marks" (ux-flows §9 steps 5 and 7); neither exists in the
+  app and no task in tasks.md covers them (meal times are set in Settings, defaults are seeded).
+  Question → Assumed out of scope for 001 (the test covers the existing path); propose for 002's
+  onboarding redesign. Architect/owner: confirm.
+- **[answered A9, ops/architect-answers-2026-11-08.md]** QA F02 M1 "safety copy listed": no screen lists the restore safety copies (they're files in
+  `restore-safety/`). Assumed acceptable for 001 (the copy exists and restores); listed for 002.
+
+## 2026-11-08 — Phase 12 charters (T112) — choices and open S4s
+- **[answered A3, ops/architect-answers-2026-11-08.md]** **Stale Claude corrections** are detected by time: the meal changed after the message was imported.
+  A change between Claude's review (:00) and the import (:05) is not caught; a future outbox field
+  "basedOnUpdatedAt" would close it (contract change → architect).
+- **Edit form conflict** uses a content fingerprint, not timestamps (two writes in the same ms are caught).
+- **Daily self-checks** now run at ≈ 10:00 and skip quiet hours; a reminder is not lost, it comes next day.
+- **[answered A1, ops/architect-answers-2026-11-08.md]** **Architect question:** the weekly summary job runs Sunday 23:00 — inside default quiet hours. It is
+  posted silently today. Keep 23:00 or move it to Monday 08:00?
+- **[answered A11, ops/architect-answers-2026-11-08.md]** **S4 (open, logged for 1.0):** PortableSettings does not carry the Claude hourly limit or the Health
+  Connect steps switch; ENTRY_GONE messages stay open in the feed; dismissing one notification of a
+  bundle leaves the summary; outcome may be overwritten when the notifier and an owner tap race (guarded
+  by ClaudeMessageLock — no repro).
+- **[answered A10, ops/architect-answers-2026-11-08.md]** **Phase 12 review (independent reviewer) — fixed:** stale window now covers Claude's review lag
+  (90 min, ignoring the first 10 min after logging = AI analysis); deleted meal → ENTRY_GONE, not STALE;
+  conflict banner announced (live region) and scrolled into view; quiet hours only hold notifications
+  (weekly bookkeeping still runs); restore re-arms alarms even if a later step fails; each re-arm runs
+  on its own. **Logged (S4):** on a conflict the owner's typed changes are replaced by the latest meal
+  (he re-types; nothing saved is lost); the form's version check is not in the same transaction as the
+  save (a sub-second window).
+- **[answered A2, A4, ops/architect-answers-2026-11-08.md]** Daily Claude summary moves to 22:00 (before
+  quiet hours); R17 platform check = monthly maintenance session (`ops/monthly-maintenance-prompt.md`).
+
+## 2026-11-08 — Phase 12.5 checkpoint review (independent reviewer)
+Fixed with tests: safety copies are never pruned automatically and never collide in name (F02 M3);
+a meal deleted while editing → "Keep mine" saves the draft as a new meal, "Use latest" closes (F07 M5);
+corrections for a removed item close by themselves; meal windows must end before quiet hours
+(DaySetup); night-shift quiet hours keep the summary at 22:00 (DailySummaryTime); safety-copy rows wrap
+at 200 %. **Logged (LOW, deliberate):** handling one message clears the whole bundle notification (its
+other messages stay in the feed); Back from the Reminders step re-enters it (same as the other steps);
+tip 3 (the + button) is a card at the top, not anchored to the button — 002 Phase 13 replaces tips with
+the v2 components.

@@ -29,4 +29,26 @@ class SettingsStoreTest {
         assertThat(s.lastBackupAt).containsExactly(BackupLayer.FOLDER, 123L)
         assertThat(s.lastBackupError).isNull()
     }
+
+    @Test
+    fun `F02_E3 Claude limit and HC steps travel in backups - old backups leave them alone`() = runTest {
+        fun store(name: String) = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile(name).also { it.delete() } },
+        )
+        val old = store("old.preferences_pb")
+        old.setClaudeHourlyLimit(3)
+        old.setHealthConnectSteps(true)
+        val portable = old.portable()
+
+        val fresh = store("new.preferences_pb")
+        fresh.applyPortable(portable)
+        assertThat(fresh.current().claudeHourlyLimit).isEqualTo(3)
+        assertThat(fresh.current().healthConnectSteps).isTrue()
+
+        // A backup written before T254 has neither field: the phone keeps what it has.
+        fresh.setClaudeHourlyLimit(8)
+        fresh.applyPortable(PortableSettings())
+        assertThat(fresh.current().claudeHourlyLimit).isEqualTo(8)
+        assertThat(fresh.current().healthConnectSteps).isTrue()
+    }
 }

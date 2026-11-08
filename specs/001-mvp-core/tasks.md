@@ -294,15 +294,15 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 9 — US6: Workouts, micro-workouts, steps (P2) → v0.6.0
 
-- [ ] T081 🧪 [P] [US6] Tests: weekly adherence, week streaks, micro-workout prompt
+- [x] T081 🧪 [P] [US6] Tests: weekly adherence, week streaks, micro-workout prompt
   scheduling within window — `android/core/src/test/kotlin/app/kalil/core/habits/WorkoutStatsTest.kt`
-- [ ] T082 [P] [US6] Implement workout stats + micro-workout scheduler rules
-- [ ] T083 [US6] Workout plan settings (default 3/week, types Run/Gym/Home/Walk/Other)
-- [ ] T084 [US6] Workout logging (run: distance + duration → pace) + workout reminders +
+- [x] T082 [P] [US6] Implement workout stats + micro-workout scheduler rules
+- [x] T083 [US6] Workout plan settings (default 3/week, types Run/Gym/Home/Walk/Other)
+- [x] T084 [US6] Workout logging (run: distance + duration → pace) + workout reminders +
   evening nudge
-- [ ] T085 [US6] Micro-workouts: exercise list (seeded), prompts with Done/Later/Skip
+- [x] T085 [US6] Micro-workouts: exercise list (seeded), prompts with Done/Later/Skip
   notification actions, daily tally on Today
-- [ ] T086 [US6] Health Connect steps (permission flow, daily cache, step goal, walk reminder)
+- [x] T086 [US6] Health Connect steps (permission flow, daily cache, step goal, walk reminder)
 
 ✅ **Checkpoint v0.6.0**
 
@@ -310,12 +310,12 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 10 — US7: In-app coach chat & weekly review (P3) → v0.7.0
 
-- [ ] T087 🧪 [P] [US7] `CoachContextBuilder` tests (deterministic, ≤ 2k tokens budget,
+- [x] T087 🧪 [P] [US7] `CoachContextBuilder` tests (deterministic, ≤ 2k tokens budget,
   includes coach-notes + food-knowledge) — `android/core/src/test/kotlin/app/kalil/core/coach/`
-- [ ] T088 [P] [US7] Implement `CoachContextBuilder`
-- [ ] T089 [US7] Coach chat screen via `AiProvider.chat` (cannot modify data; suggestions
+- [x] T088 [P] [US7] Implement `CoachContextBuilder`
+- [x] T089 [US7] Coach chat screen via `AiProvider.chat` (cannot modify data; suggestions
   only)
-- [ ] T090 [US7] `WeeklySummaryWorker` (Sunday 20:00): deterministic stats + optional AI
+- [x] T090 [US7] `WeeklySummaryWorker` (Sunday 20:00): deterministic stats + optional AI
   narrative; push to `summaries/weekly/`
 
 ✅ **Checkpoint v0.7.0**
@@ -324,11 +324,11 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 11 — Polish (cross-cutting)
 
-- [ ] T091 [P] Accessibility & RTL pass (TalkBack labels, number formatting, mirrored icons)
-- [ ] T092 [P] Performance: cold start < 1.5 s, Today < 300 ms (Macrobenchmark optional)
-- [ ] T093 [P] In-app "What's new" from release notes; Settings shows version
-- [ ] T094 Full manual test pass per `ops/manual-tests.md`, incl. 20× uninstall/reinstall
-  (SC-002) — owner-run
+- [x] T091 [P] Accessibility & RTL pass (TalkBack labels, number formatting, mirrored icons)
+- [x] T092 [P] Performance: cold start < 1.5 s, Today < 300 ms (Macrobenchmark optional)
+- [x] T093 [P] In-app "What's new" from release notes; Settings shows version
+- [~] T094 Full manual test pass per `ops/manual-tests.md`, incl. 20× uninstall/reinstall
+  (SC-002) — owner-run · **owner action** (scripts ready: `ops/manual-tests.md`, `android/scripts/perf.sh`)
 
 ## Dependencies
 

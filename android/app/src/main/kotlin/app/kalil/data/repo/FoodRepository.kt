@@ -47,6 +47,15 @@ data class NewItem(
 }
 
 data class EntryWithItems(val entry: FoodEntryEntity, val items: List<FoodItemEntity>) {
+    /** Content fingerprint: any change (even within the same millisecond) gives a new version (T253). */
+    fun version(): Long {
+        val head = listOf(entry.updatedAt, entry.deletedAt, entry.mealSlot, entry.aiStatus)
+        val rows = items.sortedBy { it.id }.map {
+            listOf(it.id, it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG)
+        }
+        return (head + rows).hashCode().toLong()
+    }
+
     /** Only confirmed (or non-AI) entries count toward the day (Constitution II). */
     val counts: Boolean get() = entry.aiStatus == AiStatus.NONE || entry.aiStatus == AiStatus.CONFIRMED
 
@@ -131,6 +140,25 @@ class FoodRepository
         suspend fun get(entryId: String): EntryWithItems? {
             val entry = entries.get(entryId) ?: return null
             return EntryWithItems(entry, items.forEntry(entryId))
+        }
+
+        /**
+         * Optimistic concurrency (T253, A10): in ONE transaction, re-reads the meal and saves [change] only if it
+         * is still [expectedVersion]. False = it changed meanwhile (or was deleted) — nothing written.
+         */
+        suspend fun saveIfUnchanged(
+            entryId: String,
+            expectedVersion: Long,
+            change: (EntryWithItems) -> Pair<FoodEntryEntity, List<FoodItemEntity>>,
+        ): Boolean = db.withTransaction {
+            val current = get(entryId)?.takeIf { it.entry.deletedAt == null && it.version() == expectedVersion }
+            if (current == null) {
+                false
+            } else {
+                val (entry, newItems) = change(current)
+                save(entry, newItems)
+                true
+            }
         }
 
         /** Inserts or replaces an entry and its live items atomically; removed items become tombstones. */

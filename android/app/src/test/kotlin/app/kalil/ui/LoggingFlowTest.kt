@@ -2,6 +2,7 @@ package app.kalil.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -56,7 +58,7 @@ class LoggingFlowTest {
     private fun start() = compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
 
     @Test
-    fun favoriteLogsInTwoTapsFromTheCaptureMenu() {
+    fun `F04_G1 favorite logs in two taps from the capture menu`() {
         val favoriteId = runBlocking {
             val e = food.get(
                 food.log(
@@ -78,10 +80,13 @@ class LoggingFlowTest {
         compose.waitUntilAtLeastOneExists(hasText("Logged"), timeoutMillis = 10_000)
         val logged = runBlocking { food.observeDay(dayClock.today()).first() }
         assertThat(logged.single().items.single().libraryFoodId).isEqualTo(favoriteId)
+        // Back on Today, the new entry is in the meal list (F04 G1 "Today updates").
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Shakshuka + bread"))
+        compose.onNodeWithText("Shakshuka + bread").assertExists()
     }
 
     @Test
-    fun offlinePhotoStaysPendingAndManualEntryConfirmsIt() {
+    fun `F05_B1 offline photo stays pending and manual entry confirms it`() {
         val id = runBlocking { food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING) }
         start()
         compose.waitUntilAtLeastOneExists(hasText("Waiting for analysis"), timeoutMillis = 10_000)

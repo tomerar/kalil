@@ -39,4 +39,6 @@ object DatabaseModule {
     @Provides fun targetHistoryDao(db: KalilDatabase) = db.targetHistoryDao()
 
     @Provides fun claudeMessageDao(db: KalilDatabase) = db.claudeMessageDao()
+
+    @Provides fun weeklySummaryDao(db: KalilDatabase) = db.weeklySummaryDao()
 }

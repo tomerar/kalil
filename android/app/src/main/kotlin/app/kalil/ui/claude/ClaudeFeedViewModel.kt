@@ -78,11 +78,13 @@ data class ClaudeFeedUiState(
     val nextRun: String? = null,
     val syncConfigured: Boolean = false,
     val syncError: String? = null,
+    /** R10: Claude's hourly review hasn't run for over 3 h during the day. */
+    val reviewLate: Boolean = false,
     /** The owner's logical today, for the "Today / Yesterday" day headers. */
     val today: LocalDate? = null,
 )
 
-enum class FeedMessage { APPLIED, INVALID, ENTRY_GONE, CLOSED }
+enum class FeedMessage { APPLIED, INVALID, ENTRY_GONE, CLOSED, STALE }
 
 /** Claude Feed (T056, ux-flows §6, FR-084). Reactions go through [ClaudeActions] (outcomes, validation). */
 @HiltViewModel
@@ -131,6 +133,13 @@ class ClaudeFeedViewModel
                 nextRun = "%02d:%02d".format(next / MINUTES_PER_HOUR, next % MINUTES_PER_HOUR),
                 syncConfigured = s.dataRepo != null,
                 syncError = s.syncError,
+                reviewLate = s.dataRepo != null &&
+                    SyncWindow.reviewLate(
+                        s.lastClaudeRunAt,
+                        now,
+                        LogicalDay.minuteOfDay(now, stamp.tzOffsetMin),
+                        setUpAt = s.lastPushAt,
+                    ),
                 today = LocalDate.parse(stamp.logicalDay),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeFeedUiState())
@@ -147,9 +156,15 @@ class ClaudeFeedViewModel
                     AcceptResult.ENTRY_GONE -> FeedMessage.ENTRY_GONE
                     AcceptResult.INVALID, AcceptResult.NO_PROPOSAL -> FeedMessage.INVALID
                     AcceptResult.CLOSED -> FeedMessage.CLOSED
+                    AcceptResult.STALE -> FeedMessage.STALE
                 },
             )
-            if (r == AcceptResult.APPLIED || r == AcceptResult.CLOSED) notifier.cancel(id)
+            if (r == AcceptResult.APPLIED ||
+                r == AcceptResult.CLOSED ||
+                r == AcceptResult.ENTRY_GONE
+            ) {
+                notifier.cancel(id)
+            }
             if (r == AcceptResult.APPLIED) sync.syncNow()
         }
 

@@ -20,7 +20,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import app.kalil.core.target.Limit
 import app.kalil.core.target.Sex
 import app.kalil.i18n.AppLanguage
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.CardShape
@@ -57,7 +57,13 @@ import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 @Composable
-fun SetupRoute(onDone: () -> Unit, viewModel: SetupViewModel = hiltViewModel()) {
+fun SetupRoute(
+    onDone: () -> Unit,
+    // Activity-scoped: going back to the folder/welcome step and forward again keeps the values (F01 R1).
+    viewModel: SetupViewModel = hiltViewModel(
+        viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.lifecycle.ViewModelStoreOwner,
+    ),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val done by viewModel.done.collectAsStateWithLifecycle()
     LaunchedEffect(done) { if (done) onDone() }
@@ -65,6 +71,8 @@ fun SetupRoute(onDone: () -> Unit, viewModel: SetupViewModel = hiltViewModel()) 
         AppLanguage.HEBREW -> Language.HE
         AppLanguage.ENGLISH -> Language.EN
     }
+    // F01 R1: system Back on the goal step goes back to the profile step (values kept).
+    androidx.activity.compose.BackHandler(enabled = state.step == 1) { viewModel.onEvent(SetupEvent.Back) }
     SetupScreen(state) { event ->
         viewModel.onEvent(if (event is SetupEvent.Finish) SetupEvent.Finish(language) else event)
     }
@@ -167,10 +175,9 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         )
     }
     TargetPreview(state)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.setup_manual_target), modifier = Modifier.weight(1f))
-        Switch(checked = state.manualTargetOn, onCheckedChange = { onEvent(SetupEvent.ManualTargetToggled(it)) })
-    }
+    LabeledSwitch(stringResource(R.string.setup_manual_target), state.manualTargetOn, {
+        onEvent(SetupEvent.ManualTargetToggled(it))
+    })
     if (state.manualTargetOn) {
         NumberField(
             SetupViewModel.MANUAL,

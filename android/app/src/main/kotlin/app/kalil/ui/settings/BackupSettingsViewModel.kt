@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,6 +51,11 @@ data class BackupSettingsUiState(
     /** A backup parsed OK and waits for Merge / Replace / Cancel. */
     val pendingImport: PendingImport? = null,
     val message: BackupMessage? = null,
+    /** R07: meal photos on this phone and how long they're kept (null = forever). */
+    val photoBytes: Long = 0,
+    val photoKeepDays: Int? = null,
+    /** T256 (A9): copies kept before each Replace restore, newest first. */
+    val safetyCopies: List<app.kalil.backup.SafetyCopy> = emptyList(),
 )
 
 data class PendingImport(val exportedAt: String, val records: Int)
@@ -68,17 +74,42 @@ class BackupSettingsViewModel
         private var importFolder: String? = null
 
         val state: StateFlow<BackupSettingsUiState> = combine(settings.settings, transient) { s, t -> t.from(s) }
+            .flowOn(kotlinx.coroutines.Dispatchers.IO) // photo sizes walk the files
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), BackupSettingsUiState())
 
         private fun BackupSettingsUiState.from(s: AppSettings) = copy(
             folderName = s.backupFolderUri?.let { Uri.parse(it).lastPathSegment?.substringAfterLast(':') ?: it },
             lastFolderBackup = s.lastBackupAt[BackupLayer.FOLDER],
             lastError = s.lastBackupError?.let { code -> BackupErrorCode.entries.firstOrNull { it.name == code } },
+            photoBytes = backup.photoBytes(),
+            photoKeepDays = s.photoKeepDays,
         )
+
+        fun setPhotoKeepDays(days: Int?) = viewModelScope.launch { settings.setPhotoKeepDays(days) }
+
+        init {
+            refreshSafetyCopies()
+        }
+
+        private fun refreshSafetyCopies() = viewModelScope.launch {
+            transient.value = transient.value.copy(safetyCopies = restore.safetyCopies())
+        }
+
+        /** Restore a safety copy through the usual Merge / Replace dialog. */
+        fun restoreSafetyCopy(name: String) = launchBusy {
+            val parsed = restore.parseSafetyCopy(name)
+            if (parsed == null) show(BackupMessage.IMPORT_FAILED) else offer(parsed, folder = null)
+        }
+
+        /** The owner confirmed deleting this copy. */
+        fun deleteSafetyCopy(name: String) = launchBusy {
+            restore.deleteSafetyCopy(name)
+            refreshSafetyCopies().join()
+        }
 
         fun backUpNow() = launchBusy {
             show(
-                when (backup.backUpToFolder()) {
+                when (backup.backUpToFolder(ownerConfirmed = true)) { // the owner chose: never paused
                     is BackupOutcome.Written -> BackupMessage.BACKED_UP
                     BackupOutcome.NoFolder -> BackupMessage.NO_FOLDER
                     is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED
@@ -174,6 +205,7 @@ class BackupSettingsViewModel
                 false
             }
             show(if (ok) BackupMessage.IMPORTED else BackupMessage.IMPORT_FAILED)
+            refreshSafetyCopies() // a Replace keeps a new one
         }
 
         fun messageShown() {

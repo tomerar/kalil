@@ -3,7 +3,6 @@ package app.kalil.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -11,14 +10,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -32,6 +29,7 @@ import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.ai.AiProvider
 import app.kalil.ai.AiResult
+import app.kalil.ai.AiStatsFile
 import app.kalil.ai.FatalReason
 import app.kalil.ai.FoodRequest
 import app.kalil.core.model.MealSlot
@@ -39,6 +37,8 @@ import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
 import app.kalil.food.AnalysisService
+import app.kalil.ui.components.LabeledSwitch
+import app.kalil.ui.components.formatNumber
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,6 +55,8 @@ data class AiSettingsUiState(
     val keySet: Boolean = false,
     val model: String = "",
     val test: AiTest? = null,
+    /** R03: last 7 days of analyses (answers vs failures). */
+    val week: app.kalil.core.ai.AiStats.Week = app.kalil.core.ai.AiStats.Week(0, 0),
 )
 
 /** Settings › AI (T046, FR-060): key encrypted, model editable, test connection, AI off. */
@@ -66,6 +68,8 @@ class AiSettingsViewModel
         private val settings: SettingsStore,
         private val ai: AiProvider,
         private val analysis: AnalysisService,
+        @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+        private val clock: app.kalil.data.repo.DayClock,
     ) : ViewModel() {
         private val test = MutableStateFlow<AiTest?>(null)
 
@@ -73,7 +77,10 @@ class AiSettingsViewModel
             settings.settings,
             secrets.observeIsSet(SecretKey.GEMINI_API_KEY),
             test,
-        ) { s, keySet, t -> AiSettingsUiState(s.aiEnabled, keySet, s.geminiModel, t) }
+        ) { s, keySet, t ->
+            val week = AiStatsFile.week(context, clock.stamp().logicalDay)
+            AiSettingsUiState(s.aiEnabled, keySet, s.geminiModel, t, week)
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), AiSettingsUiState())
 
         fun saveKey(key: String) = viewModelScope.launch {
@@ -147,9 +154,19 @@ fun AiSettingsContent(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.ai_enabled), modifier = Modifier.weight(1f))
-            Switch(checked = state.enabled, onCheckedChange = onEnabled)
+        LabeledSwitch(stringResource(R.string.ai_enabled), state.enabled, onEnabled)
+        val total = state.week.ok + state.week.failed
+        if (total > 0) {
+            // R03: a degrading free tier shows here before it hurts (the photo queue keeps meals safe).
+            Text(
+                stringResource(R.string.ai_week_stats, formatNumber(total), formatNumber(state.week.failed)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.week.failed * FAIL_SHARE_DIVISOR > total) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
         }
         Text(
             stringResource(if (state.keySet) R.string.ai_key_set else R.string.ai_key_missing),
@@ -207,3 +224,6 @@ private fun testText(t: AiTest) = when (t) {
     AiTest.OFFLINE -> R.string.ai_test_offline
     AiTest.AI_OFF -> R.string.ai_test_off
 }
+
+/** More than a third failing → shown in the error color. */
+private const val FAIL_SHARE_DIVISOR = 3

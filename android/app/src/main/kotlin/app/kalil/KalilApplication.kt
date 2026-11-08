@@ -21,6 +21,8 @@ class KalilApplication :
 
     @Inject lateinit var backupScheduler: BackupScheduler
 
+    @Inject lateinit var backupService: app.kalil.backup.BackupService
+
     @Inject lateinit var syncScheduler: SyncScheduler
 
     @Inject lateinit var claudeNotifier: ClaudeNotifier
@@ -30,6 +32,8 @@ class KalilApplication :
     @Inject lateinit var widgetData: app.kalil.widget.WidgetData
 
     @Inject lateinit var healthWeights: app.kalil.health.HealthConnectWeights
+
+    @Inject lateinit var movementAlarms: app.kalil.movement.MovementAlarms
 
     @Inject lateinit var fastingAlarms: app.kalil.habits.FastingAlarms
 
@@ -44,13 +48,19 @@ class KalilApplication :
     override fun onCreate() {
         super.onCreate()
         backupScheduler.start(appScope)
+        appScope.launch { runCatching { backupService.checkIntegrity() } } // R05
         syncScheduler.start(appScope)
         claudeNotifier.createChannels()
         reminderScheduler.createChannels()
         widgetData.start(this, appScope)
         app.kalil.target.WeeklyTargetWorker.schedule(this)
+        app.kalil.coach.WeeklySummaryNotice.createChannel(this)
+        app.kalil.coach.WeeklySummaryWorker.schedule(this)
+        app.kalil.health.DailyChecksWorker.schedule(this) // R02 token expiry, R04 reliability
         appScope.launch { healthWeights.importIfEnabled() } // smart-scale weigh-ins since last time
         fastingAlarms.createChannel()
+        movementAlarms.createChannel()
+        appScope.launch { runCatching { movementAlarms.rescheduleAll() } }
         appScope.launch {
             runCatching {
                 habits.syncFastLog()
@@ -59,6 +69,19 @@ class KalilApplication :
         }
         // Some OEMs drop alarms with the process: re-arm on every start.
         appScope.launch { runCatching { reminderScheduler.rescheduleAll() } }
-        appScope.launch { runCatching { claudeNotifier.deliver() } } // re-arm the alarm after process start
+        appScope.launch { runCatching { claudeNotifier.deliver() } }
+        // After a restore, every alarm follows the restored settings at once (QA C2-1).
+        appScope.launch {
+            app.kalil.backup.RestoreService.restoredEvents.collect {
+                // Each on its own: one failure never leaves the others unarmed.
+                runCatching { reminderScheduler.rescheduleAll() }
+                runCatching {
+                    habits.syncFastLog()
+                    fastingAlarms.rescheduleAll()
+                }
+                runCatching { movementAlarms.rescheduleAll() }
+                runCatching { claudeNotifier.deliver() }
+            }
+        }
     }
 }

@@ -26,7 +26,7 @@ class RestoreServiceTest {
     }
 
     @Test
-    fun `fresh install restores everything from the folder and completes onboarding`() = runTest {
+    fun `F02_G1 fresh install restores everything from the folder and completes onboarding`() = runTest {
         val folder = tmp.newFolder("Kalil")
 
         fun settings(name: String) = SettingsStore(
@@ -61,7 +61,7 @@ class RestoreServiceTest {
     }
 
     @Test
-    fun `replace over existing data keeps a safety snapshot first`() = runTest {
+    fun `F02_M3 replace keeps a safety snapshot first - listed, restorable, deletable`() = runTest {
         val folder = tmp.newFolder("K2")
         val settings =
             SettingsStore(
@@ -80,5 +80,20 @@ class RestoreServiceTest {
         val kept = backup.serializer().parse(safety.readText())
         assertThat(kept.data.weightEntries.single().kg).isEqualTo(92.4)
         assertThat(newPhone.db.weightEntryDao().all()).isEmpty()
+
+        // T256 (A9): Settings › Backups lists the safety copy, can restore it and delete it.
+        val copies = restore.safetyCopies()
+        assertThat(copies).hasSize(1)
+        assertThat(copies.single().bytes).isGreaterThan(0L)
+        val parsed = restore.parseSafetyCopy(copies.single().name)!!
+        restore.restore(parsed, RestoreMode.REPLACE)
+        assertThat(newPhone.db.weightEntryDao().all().single().kg).isEqualTo(92.4)
+        // Another Replace keeps a new copy and never removes the older one, even within the same second.
+        restore.restore(empty, RestoreMode.REPLACE)
+        assertThat(restore.safetyCopies()).hasSize(2)
+        assertThat(restore.parseSafetyCopy("../settings.preferences_pb")).isNull() // only its own files
+        assertThat(restore.deleteSafetyCopy("../x")).isFalse()
+        restore.safetyCopies().forEach { assertThat(restore.deleteSafetyCopy(it.name)).isTrue() }
+        assertThat(restore.safetyCopies()).isEmpty()
     }
 }

@@ -1,5 +1,6 @@
 package app.kalil.claude
 
+import app.kalil.core.claude.CorrectionStaleness
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.ValidationResult
@@ -46,6 +47,14 @@ sealed interface ProposedChange {
 
     data class UpdateLibraryFood(override val item: NutritionItem) : ProposedChange
 
+    /** The meal this change touches (null for library changes). */
+    val entryIdOrNull: String?
+        get() = when (this) {
+            is AddItem -> entryId
+            is UpdateItem -> entryId
+            is UpdateLibraryFood -> null
+        }
+
     fun withItem(edited: NutritionItem): ProposedChange = when (this) {
         is AddItem -> copy(item = edited)
         is UpdateItem -> copy(item = edited)
@@ -53,8 +62,11 @@ sealed interface ProposedChange {
     }
 }
 
-/** CLOSED = already accepted/dismissed, expired or superseded — nothing changes. */
-enum class AcceptResult { APPLIED, INVALID, ENTRY_GONE, NO_PROPOSAL, CLOSED }
+/**
+ * CLOSED = already accepted/dismissed, expired or superseded — nothing changes.
+ * STALE: the meal changed after Claude looked — never applied silently (QA F07 M1).
+ */
+enum class AcceptResult { APPLIED, INVALID, ENTRY_GONE, NO_PROPOSAL, CLOSED, STALE }
 
 /** A message the owner can still act on (not handled, not expired/superseded). */
 fun ClaudeMessageEntity.isOpen(now: Long) =
@@ -99,13 +111,32 @@ class ClaudeActions
             return food.transaction {
                 val current = dao.byId(messageId)
                 if (current == null || !current.isOpen(clock.millis())) return@transaction AcceptResult.CLOSED
+                // The owner (or another correction) changed this meal after the message arrived: Claude's
+                // numbers may count something twice. Only an owner-edited Accept is taken as his choice.
+                val entryId = proposal.entryIdOrNull
+                val basedOn = basedOnUpdatedAt(current.proposedChangeJson, entryId)
+                if (edited == null && entryId != null && changedSince(entryId, current.createdAt, basedOn)) {
+                    return@transaction AcceptResult.STALE
+                }
                 val r = applyChange(proposal, newItem)
                 if (r == AcceptResult.APPLIED) {
                     library.learn(newItem) // accepted corrections update the food library (US8 #2)
                     react(current, MessageState.ACCEPTED, MessageOutcome.ACTED)
                 }
+                // The meal is gone: nothing left to accept — the message closes (T254, A11).
+                if (r == AcceptResult.ENTRY_GONE) {
+                    dao.upsert(current.copy(state = MessageState.EXPIRED, updatedAt = clock.millis()))
+                }
                 r
             }
+        }
+
+        /** Staleness rule lives in :core (T257, A3): exact with `basedOn`, time window without it. */
+        private suspend fun changedSince(entryId: String, importedAt: Long, basedOn: Long?): Boolean {
+            val e = food.get(entryId)?.takeIf { it.entry.deletedAt == null } ?: return false
+            val lastChange = (listOf(e.entry.updatedAt) + e.items.map { it.updatedAt }).max()
+            val meal = CorrectionStaleness.Meal(e.entry.createdAt, e.entry.updatedAt, lastChange)
+            return CorrectionStaleness.isStale(meal, basedOn, importedAt)
         }
 
         private suspend fun applyChange(proposal: ProposedChange, newItem: NewItem): AcceptResult {
@@ -192,7 +223,20 @@ class ClaudeActions
 
         companion object {
             private const val MAX_REPLY = 500
+
+            /** Key under which the importer keeps the message's `basedOn` inside proposedChangeJson. */
+            const val BASED_ON = "basedOn"
             private val json = Json { ignoreUnknownKeys = true }
+
+            /** `basedOn.entryUpdatedAt` when it names the same meal as the proposal (A3). */
+            fun basedOnUpdatedAt(text: String?, entryId: String?): Long? = try {
+                val o = text?.let { json.parseToJsonElement(it).jsonObject }?.get(BASED_ON) as? JsonObject
+                o?.takeIf { it.str("entryId") == entryId }?.num("entryUpdatedAt")?.toLong()
+            } catch (_: SerializationException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
 
             fun parseProposal(text: String?): ProposedChange? = try {
                 text?.let { json.parseToJsonElement(it).jsonObject }?.let(::proposal)

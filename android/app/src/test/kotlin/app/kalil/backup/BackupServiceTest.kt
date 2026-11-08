@@ -110,4 +110,51 @@ class BackupServiceTest {
         assertThat(parsed.data.settings!!.geminiModel).isEqualTo("gemini-x")
         assertThat(parsed.data.settings!!.theme).isEqualTo("DARK")
     }
+
+    @Test
+    fun `F02_I2 R05 a database that suddenly lost its history never overwrites the good backup`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://fake")
+        app.kalil.qa.Personas.seed(t.db, app.kalil.qa.Personas.Persona.STEADY_30)
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        val good = File(root, "kalil-latest.json").readText()
+
+        t.db.foodItemDao().clear() // e.g. a broken migration
+        t.db.foodEntryDao().clear()
+        svc.checkIntegrity()
+        assertThat(settings.current().lastBackupError).isEqualTo("INTEGRITY_PAUSED") // Today banner at once
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED))
+        assertThat(File(root, "kalil-latest.json").readText()).isEqualTo(good)
+
+        // The owner deleted on purpose and taps "Back up now": written, and the new size is the baseline.
+        assertThat(svc.backUpToFolder(ownerConfirmed = true)).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+    }
+
+    @Test
+    fun `R07 old photos leave the phone only after a backup copied them, never the meals`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://fake")
+        val photos = svc.photosRoot()
+        val old = File(photos, "2025/01/old.jpg").apply {
+            parentFile!!.mkdirs()
+            writeText("old")
+        }
+        old.setLastModified(t.clock.millis() - 400L * 24 * 60 * 60_000)
+        val fresh = File(photos, "2026/11/new.jpg").apply {
+            parentFile!!.mkdirs()
+            writeText("new")
+        }
+        fresh.setLastModified(t.clock.millis())
+
+        svc.backUpToFolder() // keep forever (default): nothing removed
+        assertThat(old.exists()).isTrue()
+        settings.setPhotoKeepDays(180)
+        svc.backUpToFolder()
+        assertThat(old.exists()).isFalse()
+        assertThat(fresh.exists()).isTrue()
+        assertThat(File(root, "photos/2025/01/old.jpg").exists()).isTrue() // the copy in the folder stays
+    }
 }

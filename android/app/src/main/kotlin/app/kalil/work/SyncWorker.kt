@@ -1,7 +1,6 @@
 package app.kalil.work
 
 import android.content.Context
-import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -27,6 +26,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -88,13 +88,18 @@ class SyncScheduler
             scope.launch {
                 runCatching { scheduleStatePush(ExistingWorkPolicy.KEEP) }
                 db.invalidationTracker.createFlow(*BackupScheduler.TABLES).drop(1).collect {
-                    runCatching { onDataChanged() }.onFailure { Log.w(TAG, "Could not schedule sync", it) }
+                    runCatching {
+                        onDataChanged()
+                    }.onFailure { app.kalil.util.KLog.w(TAG, "Could not schedule sync", it) }
                 }
             }
         }
 
         suspend fun onDataChanged() {
-            val state = workManager.getWorkInfosForUniqueWork(PUSH).get().firstOrNull()?.state
+            // Never block a thread on WorkManager's future (it deadlocked under test); time-boxed.
+            val state = kotlinx.coroutines.withTimeoutOrNull(WM_TIMEOUT_MS) {
+                workManager.getWorkInfosForUniqueWorkFlow(PUSH).first()
+            }?.firstOrNull()?.state
             if (state == WorkInfo.State.ENQUEUED || state == WorkInfo.State.BLOCKED) return // already covered
             val delay = SyncWindow.pushDelayMinutes(minuteNow())
             enqueue(PUSH, SyncWorker.MODE_PUSH, delay.toLong(), ExistingWorkPolicy.APPEND_OR_REPLACE)
@@ -125,6 +130,7 @@ class SyncScheduler
         }
 
         companion object {
+            private const val WM_TIMEOUT_MS = 5_000L
             private const val TAG = "KalilSync"
             const val PUSH = "sync-push"
             const val STATE = "sync-state"

@@ -38,4 +38,16 @@ class SyncWindowTest {
         assertThat(SyncWindow.nextClaudeRunMinute(at(23))).isEqualTo(at(7) + 24 * 60) // tomorrow 07:00
         assertThat(SyncWindow.nextClaudeRunMinute(at(22, 59))).isEqualTo(at(23))
     }
+
+    @Test
+    fun `R10 review late - over 3 h during the day, never at night or right after 07 00`() {
+        val h = 3_600_000L
+        val now = 100 * 24 * h
+        assertThat(SyncWindow.reviewLate(now - 2 * h, now, minuteOfDay = 14 * 60)).isFalse()
+        assertThat(SyncWindow.reviewLate(now - 4 * h, now, minuteOfDay = 14 * 60)).isTrue()
+        assertThat(SyncWindow.reviewLate(now - 9 * h, now, minuteOfDay = 8 * 60)).isFalse() // morning grace
+        assertThat(SyncWindow.reviewLate(now - 9 * h, now, minuteOfDay = 23 * 60 + 30)).isFalse()
+        assertThat(SyncWindow.reviewLate(null, now, 14 * 60)).isFalse() // not set up
+        assertThat(SyncWindow.reviewLate(null, now, 14 * 60, setUpAt = now - 5 * h)).isTrue()
+    }
 }

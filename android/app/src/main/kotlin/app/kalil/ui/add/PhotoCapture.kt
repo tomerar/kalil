@@ -33,7 +33,7 @@ class PhotoCaptureViewModel
         fun captured(file: File, slot: MealSlot?, onEntry: (String) -> Unit) = viewModelScope.launch {
             runCatching { analysis.startPhoto(file, slot) }
                 .onSuccess(onEntry)
-                .onFailure { android.util.Log.w("KalilPhoto", "Could not keep photo", it) }
+                .onFailure { app.kalil.util.KLog.w("KalilPhoto", "Could not keep photo", it) }
         }
 
         /** Ignores double taps on Analyze (one entry per description). */

@@ -82,7 +82,7 @@ class ClaudeNotifierTest {
     }
 
     @Test
-    fun `single correction has Accept and Dismiss, expired is never shown, ignored after 3 h`() = runTest {
+    fun `F07_E2 single correction has Accept and Dismiss, expired is never shown, ignored after 3 h`() = runTest {
         val n = notifier()
         store("correction.json", deliverIn = 0)
         store("alert.json", deliverIn = -2 * 60 * minute, expiresIn = -minute)
@@ -104,7 +104,7 @@ class ClaudeNotifierTest {
     }
 
     @Test
-    fun `accept applies and teaches the library, invalid is refused, dismiss is ignored`() = runTest {
+    fun `F07_G3 accept applies and teaches the library, invalid is refused, dismiss is ignored`() = runTest {
         BackupSeed.seed(t.db)
         val food = FoodRepository(t.db, t.dayClock)
         val actions = ClaudeActions(t.db, food, LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock), t.clock)
@@ -135,5 +135,28 @@ class ClaudeNotifierTest {
 
         actions.dismiss("bad")
         assertThat(t.db.claudeMessageDao().byId("bad")!!.outcome).isEqualTo(MessageOutcome.IGNORED)
+    }
+
+    @Test
+    fun `F07_E3 a correction for a meal deleted meanwhile closes by itself and is never shown`() = runTest {
+        BackupSeed.seed(t.db)
+        t.db.claudeMessageDao().clear()
+        val n = notifier()
+        val m = store("correction.json", deliverIn = 0)
+        FoodRepository(t.db, t.dayClock).softDelete("e1")
+        n.deliver()
+        assertThat(shadowOf(nm).allNotifications).isEmpty()
+        assertThat(t.db.claudeMessageDao().byId(m.id)!!.state).isEqualTo(MessageState.EXPIRED)
+    }
+
+    @Test
+    fun `F07_R4 a message handled in the app also clears the bundle that showed it`() = runTest {
+        val n = notifier()
+        val a = store("nudge.json", deliverIn = -minute)
+        store("question.json", deliverIn = 0)
+        n.deliver()
+        assertThat(shadowOf(nm).allNotifications).hasSize(1)
+        n.cancel(a.id)
+        assertThat(shadowOf(nm).allNotifications).isEmpty()
     }
 }

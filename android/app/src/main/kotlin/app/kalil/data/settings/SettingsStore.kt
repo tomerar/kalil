@@ -22,6 +22,9 @@ data class PortableSettings(
     val theme: String = "SYSTEM",
     val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
+    /** Added T254 (optional): absent in older backups → the phone keeps its own value. */
+    val claudeHourlyLimit: Int? = null,
+    val healthConnectSteps: Boolean? = null,
 )
 
 /** Backup layers (plan.md §1). L1 is the database itself. */
@@ -58,6 +61,22 @@ data class AppSettings(
     val notificationsAsked: Boolean = false,
     /** Import weigh-ins from Health Connect (T073, optional). */
     val healthConnectWeight: Boolean = false,
+    /** Steps from Health Connect (T086, device-local like the weight import). */
+    val healthConnectSteps: Boolean = false,
+    /** R02: the fine-grained GitHub token's expiry date (yyyy-MM-dd), as the owner entered it. */
+    val tokenExpiresOn: String? = null,
+    /** R02: the last reminder threshold sent (14, 3, 0 days left). */
+    val tokenReminderSent: Int? = null,
+    /** F02 R1: after a restore, Today asks to add the Gemini key / GitHub token again (never in backups). */
+    val keysPrompt: Boolean = false,
+    /** First-Today coach-marks (A8): 0..2 = the tip to show; null = none (done, or not a fresh setup). */
+    val coachMark: Int? = null,
+    /** R07: keep meal photos on the phone this many days; null = forever (default). */
+    val photoKeepDays: Int? = null,
+    /** Live row counts at the last good folder backup (R05 integrity check), "table=n,…". */
+    val lastBackupCounts: Map<String, Int> = emptyMap(),
+    /** Base version whose "What's new" the owner has seen (T093); null before the first run. */
+    val whatsNewSeen: String? = null,
 ) {
     companion object {
         /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
@@ -91,6 +110,16 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             claudeHourlyLimit = p[CLAUDE_LIMIT] ?: DeliveryConfig.DEFAULT_LIMIT,
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
             healthConnectWeight = p[HC_WEIGHT] ?: false,
+            healthConnectSteps = p[HC_STEPS] ?: false,
+            whatsNewSeen = p[WHATS_NEW_SEEN],
+            photoKeepDays = p[PHOTO_KEEP_DAYS]?.takeIf { it > 0 },
+            tokenExpiresOn = p[TOKEN_EXPIRES],
+            keysPrompt = p[KEYS_PROMPT] ?: false,
+            coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
+            tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
+            lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
+                it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
+            }.toMap(),
         )
     }
 
@@ -154,6 +183,30 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setHealthConnectWeight(on: Boolean) = dataStore.edit { it[HC_WEIGHT] = on }
 
+    suspend fun setHealthConnectSteps(on: Boolean) = dataStore.edit { it[HC_STEPS] = on }
+
+    /** A new expiry date starts the reminders over. */
+    suspend fun setTokenExpiry(date: String?) = dataStore.edit {
+        if (date == null) it.remove(TOKEN_EXPIRES) else it[TOKEN_EXPIRES] = date
+        it[TOKEN_REMINDER] = -1
+    }
+
+    suspend fun setKeysPrompt(on: Boolean) = dataStore.edit { it[KEYS_PROMPT] = on }
+
+    /** null ends the tips for good. */
+    suspend fun setCoachMark(step: Int?) = dataStore.edit {
+        if (step == null || step !in 0 until COACH_MARKS) it[COACH_MARK] = COACH_MARKS else it[COACH_MARK] = step
+    }
+
+    suspend fun setTokenReminderSent(threshold: Int) = dataStore.edit { it[TOKEN_REMINDER] = threshold }
+
+    suspend fun setPhotoKeepDays(days: Int?) = dataStore.edit { it[PHOTO_KEEP_DAYS] = days ?: 0 }
+
+    suspend fun setWhatsNewSeen(version: String) = dataStore.edit { it[WHATS_NEW_SEEN] = version }
+
+    suspend fun setLastBackupCounts(counts: Map<String, Int>) =
+        dataStore.edit { it[BACKUP_COUNTS] = counts.entries.joinToString(",") { (k, v) -> "$k=$v" } }
+
     suspend fun setNotificationsAsked() = dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
 
     suspend fun setClaudeHourlyLimit(limit: Int) = dataStore.edit {
@@ -165,7 +218,15 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     /** Non-secret preferences that travel inside backups (spec US2: "settings except secrets"). */
     suspend fun portable(): PortableSettings = current().let {
-        PortableSettings(it.aiEnabled, it.geminiModel, it.theme.name, it.trueBlack, it.includePhotosInFolderBackup)
+        PortableSettings(
+            it.aiEnabled,
+            it.geminiModel,
+            it.theme.name,
+            it.trueBlack,
+            it.includePhotosInFolderBackup,
+            claudeHourlyLimit = it.claudeHourlyLimit,
+            healthConnectSteps = it.healthConnectSteps,
+        )
     }
 
     suspend fun applyPortable(p: PortableSettings) = dataStore.edit {
@@ -174,6 +235,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         it[THEME] = p.theme
         it[TRUE_BLACK] = p.trueBlack
         it[FOLDER_PHOTOS] = p.includePhotosInFolderBackup
+        p.claudeHourlyLimit?.let { limit ->
+            it[CLAUDE_LIMIT] = limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
+        }
+        p.healthConnectSteps?.let { on -> it[HC_STEPS] = on }
     }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")
@@ -200,5 +265,14 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val CLAUDE_LIMIT = intPreferencesKey("claude_hourly_limit")
         private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
         private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")
+        private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
+        private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
+        private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
+        private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")
+        private val KEYS_PROMPT = booleanPreferencesKey("keys_prompt")
+        private val COACH_MARK = intPreferencesKey("coach_mark")
+        const val COACH_MARKS = 3
+        private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")
+        private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")
     }
 }

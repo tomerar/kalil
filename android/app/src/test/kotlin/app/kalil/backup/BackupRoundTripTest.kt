@@ -124,7 +124,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun `merge keeps one weekly target per week (the week key, not only the id)`() = runTest {
+    fun `F08_R1 merge keeps one weekly target per week (the week key, not only the id)`() = runTest {
         BackupSeed.seed(source.db) // week of 2026-11-01, target 1990
         val text = serializer(source).export()
         target.db.targetHistoryDao().upsert(
@@ -145,6 +145,18 @@ class BackupRoundTripTest {
         val weeks = target.db.targetHistoryDao().all().filter { it.deletedAt == null }
         assertThat(weeks.map { it.weekStart }).containsExactly("2026-11-01")
         assertThat(weeks.single().targetKcal).isEqualTo(1990) // backup row is newer
+    }
+
+    @Test
+    fun `F02_R3 merge keeps one weekly summary per week (v0_7_0 review M2)`() = runTest {
+        BackupSeed.seed(source.db) // summary ws1 for the week of 2026-11-01
+        val text = serializer(source).export()
+        target.db.weeklySummaryDao().upsert(
+            app.kalil.data.entity.WeeklySummaryEntity("local-ws", 1, 1, null, "2026-11-01", "{}", null, 1),
+        )
+        serializer(target).run { restore(parse(text), RestoreMode.MERGE) }
+        val weeks = target.db.weeklySummaryDao().all().filter { it.deletedAt == null }
+        assertThat(weeks.map { it.weekStart }).containsExactly("2026-11-01")
     }
 
     @Test

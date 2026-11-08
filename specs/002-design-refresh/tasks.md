@@ -15,26 +15,26 @@ Every UI task is checked against the mockup board named in brackets.
 Source: `ops/architect-answers-2026-11-08.md`, `ops/qa/report-v0.7.1.md`. Same QA method;
 each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 release.
 
-- [ ] T250 🧪 Weekly summary schedule → Sunday 21:00 (A1); update reminder/worker rules and
+- [x] T250 🧪 Weekly summary schedule → Sunday 21:00 (A1); update reminder/worker rules and
   tests — `core/`, `work/`
-- [ ] T251 🧪 Daily SUMMARY delivery at 22:00 or 30 min before quiet start (A2); delivery
+- [x] T251 🧪 Daily SUMMARY delivery at 22:00 or 30 min before quiet start (A2); delivery
   policy tests incl. owner-changed quiet hours — `core/delivery/`
-- [ ] T252 🧪 Edit conflict keeps the owner's draft: "Keep mine / Use latest" (A10) —
+- [x] T252 🧪 Edit conflict keeps the owner's draft: "Keep mine / Use latest" (A10) —
   `ui/log/`, `data/`
-- [ ] T253 🧪 Optimistic-concurrency check + save in one Room transaction (A10) — `data/repo/`
-- [ ] T254 🧪 S4 fixes (A11): PortableSettings include Claude hourly limit + HC steps switch
+- [x] T253 🧪 Optimistic-concurrency check + save in one Room transaction (A10) — `data/repo/`
+- [x] T254 🧪 S4 fixes (A11): PortableSettings include Claude hourly limit + HC steps switch
   (backup contract, skill `kalil-migration`); ENTRY_GONE messages auto-close; bundle dismiss
   also clears its summary — `backup/`, `sync/`, `ui/feed/`
-- [ ] T255 Onboarding day-setup step (wake/sleep, meal times, quiet hours) + 3 coach-marks
+- [x] T255 Onboarding day-setup step (wake/sleep, meal times, quiet hours) + 3 coach-marks
   on first Today (A8) — `ui/onboarding/` (skill `kalil-screen`)
-- [ ] T256 Settings › Backups: list restore safety copies with date/size + restore/delete (A9)
+- [x] T256 Settings › Backups: list restore safety copies with date/size + restore/delete (A9)
   — `ui/settings/BackupsScreen.kt`
-- [ ] T257 🧪 `basedOn.entryUpdatedAt` (A3): day file exports meal `updatedAt`; outbox parser
+- [x] T257 🧪 `basedOn.entryUpdatedAt` (A3): day file exports meal `updatedAt`; outbox parser
   accepts optional `basedOn`; stale iff mismatch, time-window fallback; contract fixtures —
   `sync/`, `core/claude/`
-- [ ] T258 Re-run affected flows F02, F06, F08, F11 in six shapes; update
+- [x] T258 Re-run affected flows F02, F06, F08, F11 in six shapes; update
   `ops/qa/report-v0.7.2.md`
-- [ ] T259 ✅ Checkpoint + release v0.7.2 (`kalil-checkpoint`, `kalil-release`)
+- [x] T259 ✅ Checkpoint + release v0.7.2 (`kalil-checkpoint`, `kalil-release`)
 
 ---
 

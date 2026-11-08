@@ -26,4 +26,12 @@ subprojects {
         config.setFrom(rootProject.files("config/detekt.yml"))
         parallel = true
     }
+
+    // CI pre-fetch (retried in ci.yml): downloads the ktlint and detekt tool classpaths up front, so a
+    // Maven Central / GitHub 5xx is retried instead of failing the build's configuration.
+    tasks.register("prefetchTools") {
+        notCompatibleWithConfigurationCache("resolves configurations at execution time")
+        val tools = listOf("ktlint", "detekt").mapNotNull { configurations.findByName(it) }
+        doLast { tools.forEach { it.resolve() } }
+    }
 }

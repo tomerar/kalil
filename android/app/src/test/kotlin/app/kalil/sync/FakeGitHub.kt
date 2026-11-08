@@ -14,13 +14,17 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * In-memory fake of the GitHub REST endpoints GitHubClient uses (never the real API in tests).
  * [files] is the content of `main`; [racesLeft] simulates Claude committing between our
- * commit creation and ref update (ref PATCH answers 422).
+ * commit creation and ref update (ref PATCH answers 422); [failBlobsAfter] drops the connection
+ * mid-batch (QA F07 I1).
  */
 class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
     val files = linkedMapOf<String, ByteArray>()
     val commits = mutableListOf<String>()
     var racesLeft = 0
     var tokenOk = true
+
+    /** After this many more blob uploads, the next one fails once with 502 (-1 = never). */
+    var failBlobsAfter = -1
     private val blobs = mutableMapOf<String, ByteArray>()
     private val trees = mutableMapOf<String, Map<String, ByteArray>>()
     private val commitTrees = mutableMapOf<String, Map<String, ByteArray>>()
@@ -66,6 +70,11 @@ class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
                 ok("""{"tree":{"sha":"$t"}}""")
             }
             request.method == "POST" && path == "/git/blobs" -> {
+                if (failBlobsAfter == 0) {
+                    failBlobsAfter = -1
+                    return ok("""{"message":"connection reset"}""", 502)
+                }
+                if (failBlobsAfter > 0) failBlobsAfter--
                 val b = id("b")
                 blobs[b] = Base64.getDecoder().decode(body!!["content"]!!.jsonPrimitive.content)
                 ok("""{"sha":"$b"}""", 201)

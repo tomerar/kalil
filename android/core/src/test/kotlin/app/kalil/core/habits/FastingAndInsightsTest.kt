@@ -80,7 +80,7 @@ class FastingAndInsightsTest {
     }
 
     @Test
-    fun `FR-035 - never restrict below the floor - the fast lifts for today once eating time is over`() {
+    fun `F09_B1 FR-035 - never restrict below the floor - the fast lifts for today once eating time is over`() {
         // 21:00, window closed, only 900 kcal eaten vs a 1500 floor → the fast is off for today.
         assertThat(FloorSafety.liftToday(eatenKcal = 900, floorKcal = 1500, eatingTimeOver = true)).isTrue()
         assertThat(FloorSafety.liftToday(eatenKcal = 1600, floorKcal = 1500, eatingTimeOver = true)).isFalse()

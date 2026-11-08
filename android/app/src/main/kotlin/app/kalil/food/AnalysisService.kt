@@ -10,10 +10,14 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import app.kalil.ai.AiProvider
 import app.kalil.ai.AiResult
+import app.kalil.ai.AiStatsFile
+import app.kalil.ai.FatalReason
 import app.kalil.ai.FoodAnalysis
 import app.kalil.ai.FoodRequest
 import app.kalil.ai.LibraryHint
 import app.kalil.core.ai.AiRateLimiter
+import app.kalil.core.food.ItemFlag
+import app.kalil.core.food.NutritionValidator
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
@@ -61,6 +65,9 @@ class AnalysisService
     ) {
         private companion object {
             const val MINUTES_PER_HOUR = 60
+
+            /** Just under the review highlight threshold. */
+            const val MISMATCH_CONFIDENCE = NutritionValidator.LOW_CONFIDENCE_BELOW - 0.01
         }
 
         suspend fun startPhoto(captured: File, slot: MealSlot?): String {
@@ -122,7 +129,9 @@ class AnalysisService
                     LibraryHint(it.id, it.name, it.servingGrams, it.kcalPerServing, it.proteinG, it.carbsG, it.fatG)
                 },
             )
-            return when (val r = ai.analyzeFood(request)) {
+            val r = ai.analyzeFood(request)
+            recordStats(s.logicalDay, r)
+            return when (r) {
                 is AiResult.Retryable -> AnalyzeOutcome.Retry
                 is AiResult.Fatal -> AnalyzeOutcome.Stop
                 is AiResult.Ok -> {
@@ -130,6 +139,12 @@ class AnalysisService
                     AnalyzeOutcome.Done
                 }
             }
+        }
+
+        /** R03: count answers vs failures (no key / AI off aren't failures of the service). */
+        private fun recordStats(day: String, r: AiResult<FoodAnalysis>) {
+            val noKeyOrOff = r is AiResult.Fatal && (r.reason == FatalReason.NO_KEY || r.reason == FatalReason.AI_OFF)
+            if (!noKeyOrOff) AiStatsFile.record(context, day, ok = r is AiResult.Ok && r.value !is FoodAnalysis.Invalid)
         }
 
         /**
@@ -153,7 +168,12 @@ class AnalysisService
                             it.item.carbsG,
                             it.item.fatG,
                             ItemOrigin.AI,
-                            it.item.confidence,
+                            // Contract: kcal and macros > 25 % apart → keep, but mark low confidence (F05 B5).
+                            if (ItemFlag.MACRO_MISMATCH in it.flags) {
+                                minOf(it.item.confidence ?: 1.0, MISMATCH_CONFIDENCE)
+                            } else {
+                                it.item.confidence
+                            },
                             it.matchedLibraryId,
                         ).toEntity(entryId, now)
                     },

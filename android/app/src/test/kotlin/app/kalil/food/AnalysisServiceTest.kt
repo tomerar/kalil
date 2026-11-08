@@ -62,7 +62,7 @@ class AnalysisServiceTest {
     @After fun close() = t.close()
 
     @Test
-    fun `text entry - pending, retry offline, proposal not counted, confirm counts and is learned`() = runTest {
+    fun `F04_G2 text entry - pending, retry offline, proposal not counted, confirm counts and is learned`() = runTest {
         val id = service.startText("2 eggs and a slice of bread", MealSlot.BREAKFAST)
         assertThat(food.get(id)!!.entry.aiStatus).isEqualTo(AiStatus.PENDING)
         assertThat(WorkManager.getInstance(context).getWorkInfosForUniqueWork("analyze-$id").get()).hasSize(1)
@@ -92,7 +92,7 @@ class AnalysisServiceTest {
     }
 
     @Test
-    fun `no key stops quietly, no food marks failed`() = runTest {
+    fun `F05_B6 F05_B4 no key stops quietly, no food marks failed`() = runTest {
         val id = service.startText("??", null)
         next = AiResult.Fatal(FatalReason.NO_KEY)
         assertThat(service.analyze(id)).isEqualTo(AnalyzeOutcome.Stop)
@@ -115,7 +115,7 @@ class AnalysisServiceTest {
     )
 
     @Test
-    fun `result arriving after the owner entered it manually does not overwrite it (review P4 #1)`() = runTest {
+    fun `F05_B1 result arriving after the owner entered it manually does not overwrite it (review P4 #1)`() = runTest {
         val id = service.startText("omelette", null)
         val manual = food.get(id)!!
         food.save(
@@ -139,7 +139,7 @@ class AnalysisServiceTest {
     }
 
     @Test
-    fun `proposal whose items were all dropped becomes FAILED (manual entry), never an empty proposal`() = runTest {
+    fun `F05_B5 all items dropped - FAILED (manual entry), never an empty proposal`() = runTest {
         val id = service.startText("salad", null)
         next = AiResult.Ok(FoodAnalysis.Proposal(emptyList(), emptyList(), hiddenFatLikely = false, notes = ""))
         service.analyze(id)

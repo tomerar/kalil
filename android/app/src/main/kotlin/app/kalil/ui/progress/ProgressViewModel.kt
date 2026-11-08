@@ -21,6 +21,10 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
+/** The latest weekly review (T090). */
+@Immutable
+data class WeeklyReviewUi(val weekStart: String, val stats: app.kalil.core.coach.WeeklyStats, val narrative: String?)
+
 /** One week's target with its reason (code + numbers, rendered in the owner's language). */
 @Immutable
 data class TargetRow(
@@ -62,11 +66,24 @@ class ProgressViewModel
         targetHistory: TargetHistoryDao,
         private val weekly: app.kalil.target.WeeklyTarget,
         private val insights: app.kalil.habits.InsightsLoader,
+        private val weeklyRows: app.kalil.data.dao.WeeklySummaryDao,
     ) : ViewModel() {
+        /** The latest weekly summary (T090), loaded when Progress opens. */
+        val weeklyReview = kotlinx.coroutines.flow.MutableStateFlow<WeeklyReviewUi?>(null)
+
         /** Eating patterns (T080): loaded when Progress opens; facts only, never judgments. */
         val patterns = kotlinx.coroutines.flow.MutableStateFlow<app.kalil.habits.PatternsUi?>(null)
 
-        fun loadPatterns() = viewModelScope.launch { patterns.value = insights.load() }
+        fun loadPatterns() = viewModelScope.launch {
+            patterns.value = insights.load()
+            // Only last week's summary: an old one isn't shown as "this week's review" (review L5).
+            val recent = java.time.LocalDate.now().minusDays(RECENT_DAYS).toString()
+            weeklyReview.value = weeklyRows.all().filter { it.deletedAt == null && it.weekStart >= recent }
+                .maxByOrNull { it.weekStart }
+                ?.let { row ->
+                    app.kalil.coach.WeeklySummary.parse(row)?.let { WeeklyReviewUi(row.weekStart, it, row.narrative) }
+                }
+        }
 
         val state: StateFlow<ProgressUiState> =
             combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll()) { w, p, h ->
@@ -83,6 +100,7 @@ class ProgressViewModel
 
         companion object {
             private const val STOP_TIMEOUT = 5_000L
+            private const val RECENT_DAYS = 14L
             private const val WEEK = 7
             private const val MONTH = 30
 

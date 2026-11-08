@@ -5,6 +5,69 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [0.7.2] — 2026-11-08 (in testing)
+Carry-over hardening from the 001 QA pass (architect answers A1–A11).
+### Added
+- Onboarding "Your day": wake-up and sleep set quiet hours, meal times editable; three tips on the first Today.
+- Settings › Backups lists the safety copies kept before a restore — restore or delete them.
+### Changed
+- Weekly review every Sunday at 21:00; Claude's daily summary at 22:00 (or 30 min before your quiet hours).
+- A meal edit that collides with a newer change keeps your draft: "Keep mine" or "Use latest".
+- Claude corrections carry the meal version they were written for — never applied over a newer edit.
+- Backups also carry the Claude hourly limit and the Health Connect steps switch.
+### Fixed
+- A correction for a deleted meal closes by itself; handling a message clears its bundle notification.
+- עברית: הגדרת היום שלך בהתחלה, סיכום שבועי ב-21:00, ועותקי ביטחון שאפשר לשחזר.
+
+## [0.7.1] — 2026-11-08 (stable candidate — owner QA pass, then the owner tags)
+Polish (Phase 11) and full QA (Phase 12): every flow tested in six shapes, risk controls.
+### Added
+- Risk controls: GitHub token expiry reminders and a Today banner when the token is rejected (R02);
+  AI success/failure count (R03); weekly reminder self-check (R04); integrity check that pauses
+  automatic backups when data suddenly shrinks (R05); backup-age banner (R06); photo storage meter and
+  keep-photos choice (R07); "Claude hasn't reviewed for 3 h" warning (R10); log redaction (R12);
+  monthly restore drill (R19); Claude risk watch in the review prompt.
+- R8 + resource shrinking (release 16.5 MB) with a release smoke test; "What's new" after updates;
+  switches announce what they control (TalkBack).
+- QA: 120 flow cases, 100 % covered; persona fixtures; coverage matrix `ops/qa/coverage.md`.
+### Fixed
+- Onboarding keeps its values (process death, system Back); goal must be below today's weight.
+- Restore applies the language, asks for keys again and arms reminders, fasting and workouts at once.
+- A meal edit never drops a Claude correction accepted meanwhile; an old correction is never applied
+  over your newer edit (you review it in the feed).
+- Language switch in Settings is saved to the profile (backup, AI prompts).
+- A photo waiting for AI counts as logged (no "did you eat?" reminder).
+- Self-checks and workout "Later" respect quiet hours; token reminder says the real days left.
+- 200 % font: meal times and workout rows wrap cleanly.
+- עברית: גרסה יציבה לבדיקה — בדיקות מלאות לכל זרימה, הגנות מפני סיכונים ותיקוני באגים.
+
+## [0.7.0] — 2026-11-08 (in testing)
+In-app coach chat & weekly review (US7).
+### Added
+- `CoachContextBuilder` and weekly stats in `:core` (test-first): a deterministic context ≤ 2k
+  tokens; numbers always fit, notes are trimmed; nothing invented for missing data (T087–T088).
+- Coach (Claude tab › Ask the coach): Gemini answers with today's numbers, 14 days, goals,
+  patterns, Claude's coach notes and food knowledge — suggestions only, it can't change data (T089).
+- Weekly review every Sunday 20:00 (caught up if missed): numbers always, a short AI narrative
+  when available; Progress › Last week, a notification, and `summaries/weekly/` in `kalil-data` (T090).
+### Changed
+- CI: Robolectric's Android jar now comes through Gradle (no runtime download flakes).
+- עברית: מאמן בצ׳אט וסיכום שבועי ביום ראשון בערב — רק הצעות, בלי לשנות נתונים.
+
+## [0.6.0] — 2026-11-08 (in testing)
+Workouts, micro-workouts & steps (US6).
+### Added
+- Workout rules in `:core` (test-first): weekly adherence, week streaks, evening nudge, run pace,
+  micro-workout prompt times, Move ring (T081–T082).
+- Settings › Workouts & micro-workouts: weekly plan (default Run/Gym/Home, 3 a week), reminders at
+  workout time, a 19:00 "even 15 minutes counts" nudge only when not done (T083–T084).
+- Log a workout from Today (run/walk: distance + duration → pace; gym/home: duration + note).
+- Micro-workouts: 3 prompts a day (10:00–19:00) with Done · Later · Skip in the notification, seeded
+  exercises in your language, a daily tally on Today (T085).
+- Steps from Health Connect (optional), daily step goal and walk reminder (T086).
+- Progress › Workouts; Claude's day file now includes steps, workout and micro-workouts.
+- עברית: אימונים, מיקרו-אימונים וצעדים — תזכורות עדינות, בלי אשמה.
+
 ## [0.5.0] — 2026-11-08 (in testing)
 Organized eating, mindful snacking & fasting (US4).
 ### Added

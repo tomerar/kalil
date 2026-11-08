@@ -23,22 +23,22 @@ class GeminiParsingTest {
     }
 
     @Test
-    fun `malformed JSON is rejected, never guessed at`() {
+    fun `F05_B3 malformed JSON is rejected, never guessed at`() {
         assertThat(GeminiProvider.parse(fixture("malformed.json"))).isInstanceOf(FoodAnalysis.Invalid::class.java)
     }
 
     @Test
-    fun `missing required field is rejected`() {
+    fun `F05_B3 missing required field is rejected`() {
         assertThat(GeminiProvider.parse(fixture("missing-field.json"))).isInstanceOf(FoodAnalysis.Invalid::class.java)
     }
 
     @Test
-    fun `notFood means no food detected`() {
+    fun `F05_B4 notFood means no food detected`() {
         assertThat(GeminiProvider.parse(fixture("notfood.json"))).isEqualTo(FoodAnalysis.NoFood)
     }
 
     @Test
-    fun `absurd kcal item is dropped with a warning, sane one kept but flagged`() {
+    fun `F05_B5 absurd kcal item is dropped with a warning, sane one kept but flagged`() {
         val r = GeminiProvider.parse(fixture("absurd.json")) as FoodAnalysis.Proposal
         assertThat(r.dropped.single().reason).isEqualTo(DropReason.KCAL_OUT_OF_RANGE)
         // 300 kcal "dressing" with macros = 22 kcal → kept but flagged for review.

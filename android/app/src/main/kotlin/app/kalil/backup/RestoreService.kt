@@ -87,23 +87,76 @@ class RestoreService
         suspend fun restore(parsed: ParsedBackup, mode: RestoreMode, fromFolderUri: String? = null): RestoreReport {
             if (mode == RestoreMode.REPLACE && hasLocalData()) keepSafetySnapshot()
             val report = backup.serializer().restore(parsed, mode)
-            parsed.data.settings?.let { settings.applyPortable(it) }
-            if (fromFolderUri != null) {
-                settings.setBackupFolder(fromFolderUri)
-                settings.setAdoptedFolder(fromFolderUri)
-                restorePhotos(fromFolderUri)
+            try {
+                parsed.data.settings?.let { settings.applyPortable(it) }
+                if (fromFolderUri != null) {
+                    settings.setBackupFolder(fromFolderUri)
+                    settings.setAdoptedFolder(fromFolderUri)
+                    restorePhotos(fromFolderUri)
+                }
+                val profile = db.profileDao().get()
+                if (profile != null) {
+                    settings.setOnboardingDone(true)
+                    // F02 R1: the restored language applies at once.
+                    val lang = if (profile.language == app.kalil.core.model.Language.HE) {
+                        app.kalil.i18n.AppLanguage.HEBREW
+                    } else {
+                        app.kalil.i18n.AppLanguage.ENGLISH
+                    }
+                    withContext(Dispatchers.Main.immediate) { app.kalil.i18n.AppLanguage.apply(lang) }
+                }
+                // Secrets are never in backups (research D8): Today asks the owner to add the keys again.
+                settings.setKeysPrompt(true)
+            } finally {
+                // The data is restored: the app re-arms every alarm from it, even if a later step failed (QA C2-1).
+                restoredEvents.tryEmit(Unit)
             }
-            if (db.profileDao().get() != null) settings.setOnboardingDone(true)
-            // Secrets are never in backups (research D8): the owner re-enters keys in Settings.
             return report
         }
 
-        /** files/restore-safety/kalil-before-restore-<stamp>.json, newest [KEEP_SAFETY] kept. */
+        /**
+         * files/restore-safety/kalil-before-restore-<stamp>[-n].json. Never removed automatically (review: trying
+         * copies one by one must not lose the oldest) — the owner deletes them in Settings › Backups.
+         */
         private suspend fun keepSafetySnapshot() = withContext(Dispatchers.IO) {
-            val dir = File(backup.photosRoot().parentFile, SAFETY_DIR).apply { mkdirs() }
+            val dir = safetyDir().apply { mkdirs() }
             val stamp = STAMP.format(clock.instant().atZone(java.time.ZoneOffset.UTC))
-            File(dir, "kalil-before-restore-$stamp.json").writeText(backup.exportJson())
-            dir.listFiles().orEmpty().sortedByDescending { it.name }.drop(KEEP_SAFETY).forEach { it.delete() }
+            val file = generateSequence(0) { it + 1 }
+                .map { n ->
+                    File(
+                        dir,
+                        if (n ==
+                            0
+                        ) {
+                            "kalil-before-restore-$stamp.json"
+                        } else {
+                            "kalil-before-restore-$stamp-$n.json"
+                        },
+                    )
+                }
+                .first { !it.exists() }
+            File(file.path + ".tmp").apply { writeText(backup.exportJson()) }.renameTo(file)
+        }
+
+        private fun safetyDir() = File(backup.photosRoot().parentFile, SAFETY_DIR)
+
+        /** T256 (A9): the safety copies kept before each Replace restore, newest first. */
+        suspend fun safetyCopies(): List<SafetyCopy> = withContext(Dispatchers.IO) {
+            safetyDir().listFiles().orEmpty().filter { SAFETY_NAME.matches(it.name) }
+                .sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
+                .map { SafetyCopy(it.name, it.lastModified(), it.length()) }
+        }
+
+        /** Parses one safety copy for the usual Merge / Replace dialog; null = not one of ours or unreadable. */
+        suspend fun parseSafetyCopy(name: String): ParsedBackup? = withContext(Dispatchers.IO) {
+            if (!SAFETY_NAME.matches(name)) return@withContext null
+            val file = File(safetyDir(), name).takeIf { it.isFile } ?: return@withContext null
+            runCatching { parseFile(file.readText()) }.getOrNull()
+        }
+
+        /** Deletes one safety copy (the owner confirmed in the dialog). */
+        suspend fun deleteSafetyCopy(name: String): Boolean = withContext(Dispatchers.IO) {
+            SAFETY_NAME.matches(name) && File(safetyDir(), name).delete()
         }
 
         /** Copies photos/yyyy/MM/<id>.jpg from the folder back into the app (missing ones only). */
@@ -129,8 +182,13 @@ class RestoreService
         }
 
         companion object {
+            /** Fired after every restore; KalilApplication re-arms reminders, fasting, movement and Claude alarms. */
+            val restoredEvents = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
             const val SAFETY_DIR = "restore-safety"
-            const val KEEP_SAFETY = 5
+            private val SAFETY_NAME = Regex("kalil-before-restore-[0-9]{8}-[0-9]{6}(-[0-9]{1,4})?\\.json")
             private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
         }
     }
+
+/** A safety copy of the data, written just before a Replace restore. */
+data class SafetyCopy(val name: String, val createdAt: Long, val bytes: Long)

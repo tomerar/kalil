@@ -51,7 +51,25 @@ class DataRepoExporterTest {
                 t.dayClock,
             )
 
+        // T090: a weekly summary goes to summaries/weekly/<ISO week>.md (the seed's unreadable one is skipped).
+        t.db.weeklySummaryDao().upsert(
+            app.kalil.data.entity.WeeklySummaryEntity(
+                "ws2",
+                5,
+                5,
+                null,
+                "2026-10-25",
+                app.kalil.coach.WeeklySummary.json.encodeToString(
+                    app.kalil.core.coach.WeeklyStats.serializer(),
+                    app.kalil.core.coach.WeeklyStats(5, 1900, 4, 110, 6, "2/3", 7000, -0.4),
+                ),
+                "Good week.",
+                5,
+            ),
+        )
         val files = exporter.export(sinceMillis = null).associate { it.path to String(it.bytes!!) }
+        assertThat(files.getValue("summaries/weekly/2026-W44.md")).contains("Good week.")
+        assertThat(files.keys.filter { it.startsWith("summaries/weekly/") }).hasSize(1)
         assertThat(files.keys).containsAtLeast(
             "profile.json",
             "state/now.json",
@@ -80,10 +98,14 @@ class DataRepoExporterTest {
         assertThat(day["weightKg"]!!.jsonPrimitive.content).isEqualTo("92.4")
         val meal = day["meals"]!!.jsonArray.single().jsonObject
         assertThat(meal["photo"]!!.jsonPrimitive.content).isEqualTo("photos/2026/11/e1.jpg")
+        assertThat(meal["updatedAt"]!!.jsonPrimitive.content.toLong()).isGreaterThan(0L) // T257 (A3)
         assertThat(meal["claudeReviewed"]!!.jsonPrimitive.content).isEqualTo("true") // dedupeKey correction:e1
         val profile = Json.parseToJsonElement(files.getValue("profile.json")).jsonObject
         assertThat(profile["language"]!!.jsonPrimitive.content).isEqualTo("he")
         assertThat(profile["calorieFloorKcal"]!!.jsonPrimitive.content).isEqualTo("1500")
+        // T251 (A2): Claude knows the owner's quiet hours and when the daily summary is due.
+        assertThat(profile["quietHours"]!!.jsonObject["start"]!!.jsonPrimitive.content).isEqualTo("22:30")
+        assertThat(profile["dailySummaryAt"]!!.jsonPrimitive.content).isEqualTo("22:00")
         val reply = Json.parseToJsonElement(files.getValue("replies/2026-11-07T14:02-lunch-oil.json")).jsonObject
         assertThat(reply["outcome"]!!.jsonPrimitive.content).isEqualTo("IGNORED")
 

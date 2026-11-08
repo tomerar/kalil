@@ -36,7 +36,7 @@ class GitHubClientTest {
     }
 
     @Test
-    fun `concurrent Claude commit - batch is rebuilt on the new head, Claude's file survives`() = runTest {
+    fun `F07_B4 concurrent Claude commit - batch is rebuilt on the new head, Claude's file survives`() = runTest {
         fake.externalCommit("README.md", "x")
         fake.racesLeft = 1
         val r = client.commit(listOf(RepoFile("state/now.json", "{}".toByteArray())), "sync")

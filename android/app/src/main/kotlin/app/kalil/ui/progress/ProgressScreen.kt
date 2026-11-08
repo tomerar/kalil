@@ -61,14 +61,25 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun ProgressRoute(viewModel: ProgressViewModel = hiltViewModel()) {
+fun ProgressRoute(
+    viewModel: ProgressViewModel = hiltViewModel(),
+    movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val movement by movementViewModel.state.collectAsStateWithLifecycle()
+    val weekly by viewModel.weeklyReview.collectAsStateWithLifecycle()
     val patterns by viewModel.patterns.collectAsStateWithLifecycle()
     var weighing by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPatterns() }
-    ProgressScreen(state, onLogWeight = {
-        weighing = true
-    }, onMaintenance = viewModel::switchToMaintenance, patterns = patterns)
+    ProgressScreen(
+        state,
+        onLogWeight = { weighing = true },
+        onMaintenance = viewModel::switchToMaintenance,
+        patterns = patterns,
+        movement = movement,
+        onDeleteWorkout = movementViewModel::deleteWorkout,
+        weekly = weekly,
+    )
     if (weighing) {
         WeightDialog(initial = null, referenceKg = state.latestTrendKg, onDismiss = { weighing = false }) {
             viewModel.logWeight(it)
@@ -84,6 +95,9 @@ fun ProgressScreen(
     onLogWeight: () -> Unit,
     onMaintenance: () -> Unit,
     patterns: app.kalil.habits.PatternsUi? = null,
+    movement: app.kalil.ui.movement.MovementUi? = null,
+    onDeleteWorkout: (String) -> Unit = {},
+    weekly: WeeklyReviewUi? = null,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -135,6 +149,10 @@ fun ProgressScreen(
                     }
                 }
             }
+            weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
+            movement?.takeIf {
+                it.summary != null
+            }?.let { item { app.kalil.ui.movement.WorkoutsCard(it, onDeleteWorkout) } }
             patterns?.let { item { PatternsCard(it) } }
             if (state.targets.isNotEmpty()) {
                 item {

@@ -1,0 +1,113 @@
+package app.kalil.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.kalil.BuildConfig
+import app.kalil.R
+import app.kalil.core.release.WhatsNew
+import app.kalil.data.settings.SettingsStore
+import app.kalil.ui.components.ltr
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** T093: "What's new" once after an update (shown on Today), always reachable from Settings › About. */
+@HiltViewModel
+class WhatsNewViewModel
+    @Inject
+    constructor(
+        private val settings: SettingsStore,
+        @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+    ) : ViewModel() {
+        private val _show = MutableStateFlow(false)
+        val show: StateFlow<Boolean> = _show
+
+        init {
+            viewModelScope.launch {
+                val s = settings.current()
+                val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+                val updated = info != null && info.lastUpdateTime > info.firstInstallTime
+                val notes = context.getString(R.string.whats_new_version)
+                when {
+                    WhatsNew.shouldShow(s.whatsNewSeen, notes, BuildConfig.VERSION_NAME, s.onboardingDone, updated) ->
+                        _show.value = true
+                    // Fresh install: remember this version, nothing to announce.
+                    s.whatsNewSeen == null && s.onboardingDone ->
+                        settings.setWhatsNewSeen(WhatsNew.base(BuildConfig.VERSION_NAME))
+                }
+            }
+        }
+
+        fun dismiss() = viewModelScope.launch {
+            _show.value = false
+            settings.setWhatsNewSeen(context.getString(R.string.whats_new_version))
+        }
+    }
+
+/** Hosted on Today: appears once after an update. */
+@Composable
+fun WhatsNewOnUpdate(viewModel: WhatsNewViewModel = hiltViewModel()) {
+    val show by viewModel.show.collectAsStateWithLifecycle()
+    if (show) WhatsNewDialog(onDismiss = { viewModel.dismiss() })
+}
+
+@Composable
+fun WhatsNewDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.whats_new_title, ltr(WhatsNew.base(BuildConfig.VERSION_NAME)))) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                stringArrayResource(R.array.whats_new_items).forEach {
+                    Text("• $it", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.whats_new_ok)) } },
+    )
+}
+
+/** Settings › About: the installed version and "What's new" (T093). */
+@Composable
+fun AboutSection() {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.settings_about),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.about_version, ltr(BuildConfig.VERSION_NAME)),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.whats_new_open))
+        }
+    }
+    if (open) WhatsNewDialog(onDismiss = { open = false })
+}

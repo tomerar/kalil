@@ -47,7 +47,7 @@ class GitHubRestoreTest {
     }
 
     @Test
-    fun `scan, restore, then sync settings are saved - bad token and missing snapshot are reported`() = runTest {
+    fun `F02_G2 scan, restore, then sync settings saved - bad token and missing snapshot reported`() = runTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val dir = tmp.newFolder()
 

@@ -1,7 +1,6 @@
 package app.kalil.work
 
 import android.content.Context
-import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -13,6 +12,7 @@ import app.kalil.data.KalilDatabase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -38,7 +38,9 @@ class BackupScheduler
                 // Skip the initial emission: only real changes schedule a backup.
                 db.invalidationTracker.createFlow(*TABLES).drop(1).collect {
                     // Never let one failure kill the trigger (or the app): the daily run still covers.
-                    runCatching { onDataChanged() }.onFailure { Log.w(TAG, "Could not schedule backup", it) }
+                    runCatching {
+                        onDataChanged()
+                    }.onFailure { app.kalil.util.KLog.w(TAG, "Could not schedule backup", it) }
                 }
             }
         }
@@ -49,8 +51,11 @@ class BackupScheduler
         }
 
         /** Called on every DB change. */
-        fun onDataChanged() {
-            val state = workManager.getWorkInfosForUniqueWork(DEBOUNCED).get().firstOrNull()?.state
+        suspend fun onDataChanged() {
+            // Never block a thread on WorkManager's future (it deadlocked under test); time-boxed.
+            val state = kotlinx.coroutines.withTimeoutOrNull(WM_TIMEOUT_MS) {
+                workManager.getWorkInfosForUniqueWorkFlow(DEBOUNCED).first()
+            }?.firstOrNull()?.state
             if (state == WorkInfo.State.ENQUEUED || state == WorkInfo.State.BLOCKED) return // already covered
             val request = OneTimeWorkRequestBuilder<BackupWorker>()
                 .setInitialDelay(DEBOUNCE_MINUTES, TimeUnit.MINUTES)
@@ -75,6 +80,7 @@ class BackupScheduler
             const val DAILY = "backup-daily"
             const val NOW = "backup-now"
             const val DEBOUNCE_MINUTES = 15L
+            private const val WM_TIMEOUT_MS = 5_000L
 
             /** Every table whose change must trigger a backup. */
             val TABLES = arrayOf(

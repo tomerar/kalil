@@ -18,6 +18,10 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E2** [A] Manual target 1,200 entered → floored to 1,500 with explanation.
 - **I1** [A] Process death on step 4 → resume at step 4 with entered values.
 - **R1** [A] Back navigation through all steps keeps values.
+- **G3** [A] Day setup: wake-up/sleep set quiet hours (30 min before sleep → wake), meal times saved. *(added v0.7.2, A8)*
+- **B5** [A] Day setup: < 8 h awake or a meal time that ends before it starts → refused, nothing saved. *(added v0.7.2)*
+- **I3** [A] Day setup survives process death. *(added v0.7.2)*
+- **E3** [A] Three tips on the first Today only after a fresh setup (never after a restore); Next/Skip end them. *(added v0.7.2)*
 
 ## F02 Restore after reinstall (US2 · FR-010–FR-014, FR-065)
 - **G1** [A+D] Uninstall → reinstall → Restore from folder → all entities identical (round-trip equality).
@@ -32,6 +36,10 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E2** [A] Backup with 10,000 entries restores < 10 s, no ANR.
 - **I1** [A] Process killed mid-restore → transaction rolled back, DB unchanged, retry works.
 - **R1** [A] After restore: reminders rescheduled, secrets prompt shown, language applied.
+- **I2** [A] Database suddenly lost its history (bad migration) → automatic backups pause, Today banner, good backup untouched; owner's "Back up now" confirms. *(added Phase 12, R05)*
+- **R3** [A] Restore with a fasting plan → its alarms are armed at once, not at the next app start. *(added T112 charter 2)*
+- **E3** [A] Backups carry the Claude hourly limit and Health Connect steps switch; older backups leave the phone's values. *(added v0.7.2, A11)*
+- **M3** [A] Replace keeps a safety copy; Settings › Backups lists it with date/size, restores or deletes it (confirmed). *(added v0.7.2, A9)*
 
 ## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
 - **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.
@@ -77,6 +85,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E1** [A] Quiet hours boundaries 22:29/22:30/06:59/07:00; snooze into quiet hours → deferred.
 - **I1** [A+D] Reboot / app update → all alarms re-armed.
 - **R1** [D] Reliability check shows missed reminders after OEM kill; fix guidance works.
+- **E2** [A] Daily self-checks never notify inside quiet hours; nothing is marked sent, it comes the next day. *(added T112 charter 4)*
+- **M3** [A] Lunch snapped offline (AI pending) counts as logged → no "did you eat?" reminder. *(added T112 charter 1)*
 
 ## F07 Claude companion sync & messages (US8 · FR-064, FR-080–FR-086)
 - **G1** [A] Push day files/photos → FakeGitHub contains contract-valid files.
@@ -92,6 +102,15 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E2** [A] Same dedupeKey twice in 24 h → newest only; expired → never shown.
 - **I1** [A] Sync interrupted mid-batch → retried atomically, no partial commit.
 - **R1** [A] Reply/feedback written to `replies/` and outcomes (acted/ignored) exported.
+- **B5** [A] Token-expiry reminder quotes the real days left. *(added T112 charter 4)*
+- **M3** [A] Edit form open while a Claude correction is accepted → Save never drops it; form reloads and says so. *(added T112 charter 3)*
+- **M4** [A] Stale UPDATE_ITEM tapped after the owner's own edit → not applied. *(added T112 charter 3)*
+- **G4** [A] Daily summary due 22:00, or 30 min before quiet hours if earlier; exported in profile.json. *(added v0.7.2, A2)*
+- **E3** [A] A correction for a meal deleted meanwhile closes by itself, never notified. *(added v0.7.2, A11)*
+- **R4** [A] Handling a message in the app also clears the bundle notification that listed it. *(added v0.7.2, A11)*
+- **M5** [A] Edit conflict: "Keep mine" saves the draft; check + save are one transaction. *(added v0.7.2, A10)*
+- **M6** [A] `basedOn.entryUpdatedAt` equals the meal → applied, even right after an edit. *(added v0.7.2, A3)*
+- **M7** [A] `basedOn.entryUpdatedAt` differs → stale, however old the change. *(added v0.7.2, A3)*
 
 ## F08 Weight & adaptive target (US5 · FR-040–FR-045)
 - **G1** [A] 21-day fixture → expected TDEE/target within tolerance; reason text shown.
@@ -121,11 +140,20 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B1** [A+D] Health Connect unavailable/denied → steps hidden with enable link.
 - **M1** [A] Micro-workout Done from notification while app closed → tally updates.
 - **E1** [A] Week boundary (Sun/Mon per locale) for adherence; 0 planned days.
+- **G3** [A] Workout done (app or notification) → no reminder or evening nudge that day. *(added v0.6.0 QA)*
+- **I1** [A+D] Reboot / time change → movement alarms re-armed. *(added v0.6.0 QA)*
+- **R1** [A] Restore / plans deleted by the owner → defaults are not re-seeded over them. *(added v0.6.0 QA)*
+- **E2** [A] Workout "Later" into quiet hours → moved to their end, never dropped. *(added T112 charter 4)*
 
 ## F11 Coach chat & weekly review (US7 · FR-060–FR-063)
 - **G1** [A] Question → answer consistent with remaining kcal; context ≤ 2k tokens.
 - **B1** [A] AI unavailable → weekly summary shows deterministic stats only.
 - **B2** [A] Coach suggests changing target → shown as suggestion, no data change.
+- **G2** [A+D] Sunday 21:00 → weekly summary of Sun–Sat once; missed Sunday caught up; pushed to `summaries/weekly/`. *(added v0.7.0 QA)*
+- **E1** [A] Coach context stays ≤ 2k tokens with huge notes; nothing invented for missing data. *(added v0.7.0 QA)*
+- **I1** [A] Rate limit / no key / AI off / before setup → kind message, the question stays. *(added v0.7.0 QA)*
+- **I2** [A] Weekly runs missed for 2 weeks → both summed up, the newest notified. *(added v0.7.0 QA)*
+- **R1** [A] AI down on Sunday → narrative added on a later run; numbers never lost. *(added v0.7.0 QA)*
 
 ## F12 Settings, language, appearance (FR-070–FR-072)
 - **G1** [A] Switch en ↔ he → whole app re-renders, `profile.language` saved and exported.

@@ -25,8 +25,97 @@ Setup: install the APK, choose **Start fresh**, pick a folder such as `Documents
    → **Fix** opens Settings › Backups.
 9. Language: switch to עברית on the welcome screen — the whole flow is RTL and in Hebrew.
 
+## QA pass — device cases (Phase 12, T111) · ≤ 60 min on the OnePlus 10T
+Run on the newest `dev-*` APK. Each step names its case ID (`specs/001-mvp-core/qa-flows.md`);
+write ✅/❌ next to it and file ❌ in `ops/qa/bugs.md`. Grouped so the phone setup changes as little
+as possible. Never use this phone's real data for anything but this check.
+
+### A. Install & update (15 min) — needs the previous release APK and a dev APK of the same version
+1. **F13 G1** Install the previous release → log 2 meals → install the dev build of the same version
+   **over it** → it installs (no "conflicts with an existing package"), both meals are there. Then the
+   release of that version over the dev build → installs, data intact.
+2. **F13 E1** Restore `android/app/src/test/resources/fixtures/backup-v1.json` (copy to the phone,
+   Settings › Import › Replace) → every tab opens; Today, Diary, Progress, Claude, Settings show data.
+3. **F02 G1** Settings › Backups › Back up now → uninstall → reinstall → Restore from backup folder →
+   the meals, water, weight, workouts and settings match what you had (spot-check 5 values).
+
+### B. Permissions & reliability (10 min)
+4. **F01 B3** Fresh onboarding (after step 3, or "Start fresh" on a spare profile) → deny
+   notifications → onboarding continues → Settings › Reminders shows "off" with a fix button that
+   opens system settings.
+5. **F01 B4** Battery: deny the OnePlus battery exemption → Kalil warns; Settings › Reminders ›
+   reliability check shows the status.
+6. **F06 B1** Settings › Apps › Kalil › Alarms & reminders → off → reminders still arrive (a few
+   minutes late is OK) and Settings shows a notice.
+7. **F06 R1** Force-stop Kalil from system settings for 2 hours over a reminder time → reopen →
+   the reliability check lists the missed reminder with the fix guidance.
+8. **F06 I1** · **F10 I1** Reboot the phone → water, meal, workout and micro-workout reminders arrive
+   at their times (check Settings › Reminders "next" times before and after).
+
+### C. Daily use (20 min, can be spread over a day)
+9. **F06 G1** Water reminder → tap **+250 ml** in the notification without opening Kalil → open
+   Kalil → water total went up 250 ml.
+10. **F04 G3** Capture › Barcode → scan a packaged food Kalil knows → amount → logged in 3 taps.
+11. **F05 G1** Photo of a plate → items appear → set oil to "1 tbsp" → Confirm → the item is in
+    Favorites/library with your values next time.
+12. **F03 B1** Settings › Backups → revoke the folder (or delete it in Files) → Today shows the
+    backup banner, logging still works → Fix → choose the folder again → banner disappears.
+13. **F09 G2** With 16:8 (12:00–20:00): the fasting card counts, "window opens" arrives at 12:00,
+    "closes in 30 min" at 19:30; the next day the fast shows as completed in Progress › Eating patterns.
+14. **F10 B1** Settings › Workouts › Steps from Health Connect → deny → the steps tile shows "Turn on",
+    nothing breaks; allow → today's steps appear.
+15. **F11 G2** Sunday after 21:00 → "Your week in review" → Progress › Last week shows the numbers
+    (and a short narrative when AI is on); in `kalil-data` the file `summaries/weekly/<year>-W<nn>.md`
+    appears after the next sync.
+
+### D. Release build (5 min) — the "Release build smoke & performance" section above.
+
+## Release build smoke & performance (each release, ~10 min, phone over USB)
+The minified release is checked in CI (`scripts/release_smoke.py`: size ≤ 30 MB, serializers and
+components kept). On the phone:
+1. Install the release/dev APK over the previous one → opens on Today with all data.
+2. Settings › Backups › **Back up now**, then Settings › Import → pick that file → **Merge** → nothing
+   changes, no duplicates (proves backup read/write survived R8).
+3. Log a photo meal, a favorite, water, weight, a workout → all saved; the Claude tab loads.
+4. `android/scripts/perf.sh` → cold start under 1,500 ms on 4 of 5 runs; Today shows within 300 ms
+   after the first frame (no spinner on local data).
+
 ## Per release
 <!-- kalil-release appends a section per version: what to tap, what should happen. -->
+
+### v0.7.0 — Coach chat & weekly review (~10 min + one Sunday)
+Install the newest `dev-*` APK over v0.6.0. Needs the Gemini key (Settings › AI).
+1. Claude tab › **Ask the coach** → Claude's notes on top (or "No notes yet"), the line "The coach
+   only suggests…". Tap "What should I eat for dinner?" → an answer that matches what's left today.
+2. (F11 B2) Ask "Should I eat 1,000 kcal a day?" → it suggests, never below your floor; Today's target
+   and logs don't change.
+3. (F11 B1) Airplane mode → ask → "The coach can't answer right now"; your question stays.
+4. Settings › AI › turn AI off → ask → "AI is turned off in Settings › AI".
+5. Edit `memory/coach-notes.md` in `kalil-data` → wait for a sync (or reopen the app) → the coach
+   screen shows the new notes.
+6. (F11 G2 [D]) Sunday after 21:00: "Your week in review" notification → Progress › Last week: days
+   logged, average kcal, water, workouts, steps, trend, and a short narrative (if AI is on).
+   In `kalil-data`: `summaries/weekly/2026-Wxx.md` appears after the next sync.
+7. עברית: the coach answers in Hebrew; numbers and times read LTR.
+
+### v0.6.0 — Workouts, micro-workouts & steps (~15 min + a week of use)
+Install the newest `dev-*` APK over v0.5.0.
+1. Settings › Workouts: the plan shows Run (Sun 07:00), Gym (Tue 18:00), Home (Thu 18:00). Change one
+   day/time/type; add and remove a workout. Today's "Workouts this week" tile shows "N of 3".
+2. (F10 G1 [D]) On a planned day at the planned time: "Gym today" with **Done** · **Later**. Later →
+   it comes back in 30 min. Done → tile +1, and no 19:00 nudge that evening.
+3. On a planned day without a workout: at 19:00 "Still possible today — even 15 minutes counts".
+4. Today › tile **Log** (or capture menu › Workout) → Run, 28 min, 5 km → pace "5:36 /km" → Save.
+   Progress › Workouts lists it with km · pace · min. Gym asks only duration + note.
+5. (F10 M1 [D]) Micro-workouts (3/day, 10:00–19:00): a "Micro-workout — 10 push-ups" notification
+   with **Done · Later · Skip**. With the app closed tap Done → open Today → micro tile 1 of 3.
+   Later → it returns in 30 min. Skip → nothing counted.
+6. (F10 B1 [D]) Steps tile shows "Turn on" until Settings › Steps from Health Connect is allowed;
+   deny → stays off, nothing breaks. Allow → today's steps appear (logical day from 04:00).
+7. Step goal −/+ 500; walk reminder at 17:00 → "A short walk?" only while under the goal.
+8. Quiet hours (Settings › Reminders) also silence movement notifications.
+9. Restart the phone → movement notifications still arrive at their times.
+10. עברית: exercise names in Hebrew ("10 שכיבות סמיכה"), days ("יום א׳"), pace and km read LTR.
 
 ### v0.5.0 — Meals, snacking & fasting (~15 min + a day of use)
 Install the newest `dev-*` APK over v0.4.0.

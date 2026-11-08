@@ -1,6 +1,8 @@
 package app.kalil.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,17 +45,26 @@ fun MealSlotSection(
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics(mergeDescendants = true) { heading() },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                ltr(timeRange),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp).weight(1f),
-            )
+            // At large font sizes the time range moves under the name as a whole — never split mid-number.
+            FlowRow(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (dim) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
+                )
+                Text(
+                    ltr(timeRange),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    softWrap = false,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+            }
             if (kcal != null && kcal > 0) {
                 Text(
                     "${formatNumber(kcal)} ${stringResource(R.string.unit_kcal)}",

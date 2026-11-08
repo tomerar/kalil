@@ -32,6 +32,8 @@ import kotlin.math.roundToInt
 @Serializable
 data class DayMeal(
     val entryId: String,
+    /** The entry's updatedAt — Claude echoes it as `basedOn.entryUpdatedAt` (A3). */
+    val updatedAt: Long,
     val time: String,
     val slot: String,
     val kcal: Int,
@@ -59,12 +61,27 @@ data class DayFile(
     val weightKg: Double? = null,
     val trendKg: Double? = null,
     val steps: Int? = null,
-    val workout: String? = null,
-    val microWorkouts: String? = null,
+    val workout: WorkoutDto? = null,
+    val microWorkouts: MicroDto? = null,
     val complete: Boolean,
 )
 
+/** The day's workout (first one logged, or the plan when none yet) — data-repo-layout.md › Day file. */
+@Serializable
+data class WorkoutDto(
+    val planned: Boolean,
+    val done: Boolean,
+    val type: String? = null,
+    val minutes: Int? = null,
+    val km: Double? = null,
+)
+
+@Serializable data class MicroDto(val done: Int, val prompted: Int)
+
 @Serializable data class WindowDto(val slot: String, val start: String, val end: String)
+
+@Serializable
+data class QuietDto(val start: String, val end: String)
 
 @Serializable
 data class ProfileFile(
@@ -86,6 +103,9 @@ data class ProfileFile(
     val dayStartHour: Int,
     val timezone: String,
     val mealWindows: List<WindowDto>,
+    /** Quiet hours "HH:mm" (no Claude notification then) and when the daily SUMMARY is due (A2). */
+    val quietHours: QuietDto? = null,
+    val dailySummaryAt: String? = null,
 )
 
 @Serializable
@@ -133,6 +153,9 @@ class DataRepoExporter
         private val settings: SettingsStore,
         private val clock: DayClock,
     ) {
+        /** Reads the movement settings (stored in the reminder rows); no state of its own. */
+        private val movement = app.kalil.movement.MovementRepository(db, clock)
+
         /** Files changed since [sinceMillis] (null = everything), plus profile/state/summary always. */
         suspend fun export(sinceMillis: Long?): List<RepoFile> {
             val profile = db.profileDao().get() ?: return emptyList()
@@ -155,15 +178,28 @@ class DataRepoExporter
             files += file("state/now.json", nowFile(now, profile, target), NowFile.serializer())
             files +=
                 RepoFile("summaries/latest.md", summary(profile.waterGoalMl, now.logicalDay, weights).toByteArray())
+            // T090 (US7 #3): the weekly summary, right after it's written. SyncService pushes it only while
+            // the file doesn't exist yet; after that Claude may edit it ("## Narrative") — never overwritten.
+            db.weeklySummaryDao().all().filter {
+                it.deletedAt == null &&
+                    (sinceMillis == null || it.updatedAt > sinceMillis)
+            }
+                .forEach { w ->
+                    val stats = app.kalil.coach.WeeklySummary.parse(w) ?: return@forEach
+                    val name = app.kalil.core.coach.WeeklySummaryStats.isoWeekName(LocalDate.parse(w.weekStart))
+                    val md = app.kalil.core.coach.WeeklySummaryStats.markdown(w.weekStart, stats, w.narrative)
+                    files += RepoFile("$WEEKLY_PREFIX$name.md", md.toByteArray())
+                }
             messages.filter { it.state.name != "NEW" && (sinceMillis == null || it.updatedAt > sinceMillis) }
                 .forEach { files += file("replies/${it.remoteId}.json", reply(it), ReplyFile.serializer()) }
             val snapshotDue = s.lastSnapshotPushAt == null || now.epochMillis - s.lastSnapshotPushAt >= DAY_MILLIS
             if (snapshotDue) files += RepoFile(SNAPSHOT, backup.exportJson().toByteArray())
-            return files
+            return files.distinctBy { it.path } // one file per path per commit (review M2)
         }
 
         private suspend fun profileFile(profile: ProfileEntity, target: Int): ProfileFile {
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }.sortedBy { it.startMin }
+            val quiet = app.kalil.notify.ReminderRepository(db, clock).quietHours()
             return ProfileFile(
                 language = if (profile.language == Language.HE) "he" else "en",
                 sex = profile.sex.name,
@@ -183,6 +219,8 @@ class DataRepoExporter
                 dayStartHour = profile.dayStartHour,
                 timezone = clock.zone().id,
                 mealWindows = windows.map { WindowDto(it.mealSlot.name, hhmm(it.startMin), hhmm(it.endMin)) },
+                quietHours = QuietDto(hhmm(quiet.startMin), hhmm(quiet.endMin)),
+                dailySummaryAt = hhmm(app.kalil.core.messages.DailySummaryTime.minuteOfDay(quiet)),
             )
         }
 
@@ -218,6 +256,46 @@ class DataRepoExporter
             )
         }
 
+        private suspend fun workoutOn(day: String): WorkoutDto? {
+            val bit = 1 shl (LocalDate.parse(day).dayOfWeek.value - 1)
+            val plan = db.workoutPlanDao().all().firstOrNull { it.deletedAt == null && it.daysMask and bit != 0 }
+            val log = db.workoutLogDao().all().filter {
+                it.deletedAt == null && it.logicalDay == day
+            }.minByOrNull { it.createdAt }
+            if (plan == null && log == null) return null
+            return WorkoutDto(
+                planned = plan != null,
+                done = log != null,
+                type = (log?.type ?: plan?.type)?.name,
+                minutes = log?.durationMin,
+                km = log?.distanceM?.let { kotlin.math.round(it / M_PER_KM * KM_DECIMALS) / KM_DECIMALS },
+            )
+        }
+
+        private suspend fun microOn(day: String): MicroDto? {
+            val rows = db.microWorkoutLogDao().all().filter { it.deletedAt == null && it.logicalDay == day }
+            val settings = movement.settings()
+            val times = if (settings.microEnabled) {
+                app.kalil.core.habits.MicroWorkouts.promptTimes(
+                    settings.microPerDay,
+                    settings.microStartMin,
+                    settings.microEndMin,
+                )
+            } else {
+                emptyList()
+            }
+            val now = clock.stamp()
+            // Prompts sent so far that day (contract: {done, prompted}); a Today "+1" can push done past it.
+            val sent = if (day == now.logicalDay) {
+                times.count { it <= LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin) }
+            } else {
+                times.size
+            }
+            if (rows.isEmpty() && sent == 0) return null
+            val done = rows.count { it.status == app.kalil.core.model.MicroStatus.DONE }
+            return MicroDto(done = done, prompted = maxOf(sent, rows.size))
+        }
+
         private suspend fun waterOn(day: String) =
             db.waterEntryDao().all().filter { it.deletedAt == null && it.logicalDay == day }.sumOf { it.ml }
 
@@ -234,6 +312,9 @@ class DataRepoExporter
                 db.waterEntryDao().all().filter { newer(it.updatedAt) }.forEach { add(it.logicalDay) }
                 db.weightEntryDao().all().filter { newer(it.updatedAt) }.forEach { add(it.logicalDay) }
                 db.dayStatusDao().all().filter { newer(it.updatedAt) }.forEach { add(it.logicalDay) }
+                db.workoutLogDao().all().filter { newer(it.updatedAt) }.forEach { add(it.logicalDay) }
+                db.microWorkoutLogDao().all().filter { newer(it.updatedAt) }.forEach { add(it.logicalDay) }
+                db.stepDayDao().all().filter { newer(it.updatedAt) }.forEach { add(it.logicalDay) }
             }
         }
 
@@ -254,6 +335,7 @@ class DataRepoExporter
                 meals = entries.map { e ->
                     DayMeal(
                         entryId = e.entry.id,
+                        updatedAt = e.entry.updatedAt,
                         time = hhmm(LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin)),
                         slot = e.entry.mealSlot.name,
                         kcal = e.kcal.roundToInt(),
@@ -268,6 +350,9 @@ class DataRepoExporter
                 waterMl = waterOn(day),
                 waterGoalMl = waterGoal,
                 weightKg = db.weightEntryDao().forDay(day)?.kg,
+                steps = db.stepDayDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }?.steps,
+                workout = workoutOn(day),
+                microWorkouts = microOn(day),
                 complete =
                     db.dayStatusDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }?.markedComplete
                         ?: false,
@@ -335,10 +420,13 @@ class DataRepoExporter
             RepoFile(path, json.encodeToString(serializer, value).toByteArray())
 
         companion object {
+            const val WEEKLY_PREFIX = "summaries/weekly/"
             const val SNAPSHOT = "snapshot/latest.json"
             private const val YEAR = 4
             private const val MONTH = 7
             private const val SUMMARY_DAYS = 30
+            private const val M_PER_KM = 1000.0
+            private const val KM_DECIMALS = 10.0
             private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
             private const val MINUTES_PER_HOUR = 60
             private const val SECONDS_PER_MINUTE = 60

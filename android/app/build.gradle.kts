@@ -1,3 +1,4 @@
+import java.time.Duration
 import java.util.Base64
 import java.util.Properties
 
@@ -94,7 +95,12 @@ android {
             isPseudoLocalesEnabled = true
         }
         release {
-            isMinifyEnabled = false
+            // T092 / R16: R8 + resource shrinking keep the APK under the 30 MB budget.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Phones are ARM (OnePlus 10T = arm64); x86 libs only serve emulators (debug keeps them).
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("kalil")
             } else {
@@ -232,4 +238,33 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.rule)
+}
+
+// CI hardening: Robolectric's android-all jar comes through Gradle (cached, retried) instead of
+// Robolectric's own runtime download, which failed on CI runners a few times (ops/questions.md).
+// Keep the version in step with Robolectric (see ~/.m2/repository/org/robolectric/ after a run).
+val robolectricJars: Configuration by configurations.creating { isTransitive = false }
+
+dependencies {
+    robolectricJars("org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
+}
+
+val syncRobolectricJars by tasks.registering(Sync::class) {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricJars)
+    // A hung test fails the build instead of blocking CI for 45 min; on CI each test's start is logged
+    // so the culprit is visible.
+    timeout.set(Duration.ofMinutes(15))
+    if (System.getenv("CI") == "true") {
+        testLogging { events("started", "failed", "skipped") }
+    }
+    // T103: `-Pkalil.writeFixtures=true` rewrites the persona fixtures on purpose.
+    providers.gradleProperty("kalil.writeFixtures").orNull?.let { systemProperty("kalil.writeFixtures", it) }
+    val dir = layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", dir)
 }

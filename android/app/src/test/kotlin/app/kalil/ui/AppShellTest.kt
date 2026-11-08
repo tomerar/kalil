@@ -20,7 +20,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-@org.robolectric.annotation.Config(qualifiers = "w411dp-h891dp-xxhdpi") // ~ OnePlus 10T
+// The real app (end-to-end fresh install); other unit tests use a plain Application.
+@org.robolectric.annotation.Config(application = app.kalil.KalilApplication::class, qualifiers = "w411dp-h891dp-xxhdpi")
 class AppShellTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 

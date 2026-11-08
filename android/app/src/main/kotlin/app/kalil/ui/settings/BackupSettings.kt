@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -18,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -72,6 +74,9 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
         onConfirmImport = viewModel::confirmImport,
         onChooseFolder = { folderPicker.launch(null) },
         onRestoreFolder = { restorePicker.launch(null) },
+        onPhotoKeep = viewModel::setPhotoKeepDays,
+        onRestoreSafety = { viewModel.restoreSafetyCopy(it) },
+        onDeleteSafety = { viewModel.deleteSafetyCopy(it) },
     )
 }
 
@@ -84,6 +89,9 @@ fun BackupSettingsContent(
     onConfirmImport: (RestoreMode?) -> Unit,
     onChooseFolder: () -> Unit = {},
     onRestoreFolder: () -> Unit = {},
+    onPhotoKeep: (Int?) -> Unit = {},
+    onRestoreSafety: (String) -> Unit = {},
+    onDeleteSafety: (String) -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -139,6 +147,8 @@ fun BackupSettingsContent(
                 Text(stringResource(R.string.backup_import))
             }
         }
+        PhotoStorage(state, onPhotoKeep)
+        SafetyCopies(state.safetyCopies, state.busy, onRestoreSafety, onDeleteSafety)
     }
     state.pendingImport?.let { pending ->
         AlertDialog(
@@ -177,6 +187,7 @@ private fun errorText(code: BackupErrorCode) = when (code) {
     BackupErrorCode.FOLDER_UNAVAILABLE -> R.string.backup_error_folder_unavailable
     BackupErrorCode.NEWER_FORMAT_IN_FOLDER -> R.string.backup_error_newer_format
     BackupErrorCode.VERIFY_FAILED -> R.string.backup_error_verify_failed
+    BackupErrorCode.INTEGRITY_PAUSED -> R.string.backup_error_integrity
 }
 
 @Composable
@@ -234,3 +245,114 @@ private fun BackupSettingsPreview() = KalilTheme {
         {},
     )
 }
+
+/** R07: how much space meal photos use, and how long they stay on the phone (data is never removed). */
+@Composable
+private fun PhotoStorage(state: BackupSettingsUiState, onPhotoKeep: (Int?) -> Unit) {
+    val mb = (state.photoBytes / BYTES_PER_MB).toInt()
+    Text(
+        stringResource(R.string.photos_storage, app.kalil.ui.components.formatNumber(mb)),
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (app.kalil.core.backup.PhotoRetention.warn(state.photoBytes)) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        app.kalil.core.backup.PhotoRetention.CHOICES.forEach { days ->
+            androidx.compose.material3.FilterChip(
+                selected = state.photoKeepDays == days,
+                onClick = { onPhotoKeep(days) },
+                label = {
+                    Text(
+                        if (days == null) {
+                            stringResource(R.string.photos_keep_forever)
+                        } else {
+                            stringResource(R.string.photos_keep_days, app.kalil.ui.components.formatNumber(days))
+                        },
+                    )
+                },
+            )
+        }
+    }
+    Text(
+        stringResource(R.string.photos_keep_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private const val BYTES_PER_MB = 1024L * 1024
+
+/** T256 (A9): the copies Kalil kept before each "Replace" restore — restore or delete (confirmed). */
+@Composable
+private fun SafetyCopies(
+    copies: List<app.kalil.backup.SafetyCopy>,
+    busy: Boolean,
+    onRestore: (String) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    if (copies.isEmpty()) return
+    var deleting by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf<String?>(null)
+    }
+    Text(
+        stringResource(R.string.safety_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+    )
+    Text(
+        stringResource(R.string.safety_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    copies.forEach { copy ->
+        val size = formatSize(copy.bytes)
+        // Date on its own line, actions below: nothing gets squeezed at 200 % font (review).
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.safety_row, formatTime(copy.createdAt), size),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    onRestore(copy.name)
+                }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.safety_restore))
+                }
+                androidx.compose.material3.IconButton(onClick = { deleting = copy.name }, enabled = !busy) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Rounded.Delete,
+                        stringResource(R.string.cd_delete_safety, formatTime(copy.createdAt)),
+                    )
+                }
+            }
+        }
+    }
+    deleting?.let { name ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.safety_delete_title)) },
+            text = { Text(stringResource(R.string.safety_delete_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = null
+                    onDelete(name)
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun formatSize(bytes: Long): String = if (bytes >= BYTES_PER_MB) {
+    stringResource(R.string.size_mb, formatNumber((bytes / BYTES_PER_MB).toInt().coerceAtLeast(1)))
+} else {
+    stringResource(R.string.size_kb, formatNumber((bytes / BYTES_PER_KB).toInt().coerceAtLeast(1)))
+}
+
+private const val BYTES_PER_KB = 1024L

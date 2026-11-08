@@ -25,6 +25,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object SettingsRoute
 
+/** Coach chat (T089), opened from the Claude tab. */
+@Serializable data object CoachDest
+
 /** Onboarding (ux-flows §9): restore first, then backup folder, then setup steps. */
 @Serializable data object OnboardingRestoreRoute
 
@@ -33,6 +36,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object OnboardingSetupRoute
 
 /** Notifications + battery (T065/T066), last onboarding step. */
+@Serializable data object OnboardingDayRoute
+
 @Serializable data object OnboardingRemindersRoute
 
 /** Add Food hub; [slot] = MealSlot name or null for automatic. */

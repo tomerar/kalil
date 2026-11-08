@@ -22,13 +22,13 @@ class NutritionValidatorTest {
     }
 
     @Test
-    fun `notFood or empty list means no food detected`() {
+    fun `F05_B4 notFood or empty list means no food detected`() {
         assertThat(NutritionValidator.validate(listOf(item()), notFood = true)).isEqualTo(ValidationResult.NoFood)
         assertThat(NutritionValidator.validate(emptyList(), notFood = false)).isEqualTo(ValidationResult.NoFood)
     }
 
     @Test
-    fun `absurd kcal or grams are dropped with a reason`() {
+    fun `F05_B5 absurd kcal or grams are dropped with a reason`() {
         val r = NutritionValidator.validate(
             listOf(item(kcal = 9000.0, name = "salad"), item(grams = 2500.0, name = "rice"), item(name = "ok")),
             notFood = false,
@@ -114,5 +114,12 @@ class NutritionValidatorTest {
         ) as ValidationResult.Items
         assertThat(r.items).isEmpty()
         assertThat(r.dropped.map { it.reason }.toSet()).containsExactly(DropReason.NOT_A_NUMBER)
+    }
+
+    @Test
+    fun `F04_B2 macro mismatch for manual entry - only when macros are given`() {
+        assertThat(NutritionValidator.macroMismatch(500.0, 10.0, 10.0, 0.0)).isTrue() // 80 kcal of macros
+        assertThat(NutritionValidator.macroMismatch(500.0, 0.0, 0.0, 0.0)).isFalse() // kcal only
+        assertThat(NutritionValidator.macroMismatch(500.0, 30.0, 60.0, 15.0)).isFalse() // 495 kcal
     }
 }

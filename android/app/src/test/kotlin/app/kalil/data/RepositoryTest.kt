@@ -8,6 +8,7 @@ import app.kalil.data.entity.FoodEntryEntity
 import app.kalil.data.entity.FoodItemEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.NewItem
 import app.kalil.data.repo.WaterRepository
 import app.kalil.data.repo.WeightRepository
 import com.google.common.truth.Truth.assertThat
@@ -87,7 +88,26 @@ class RepositoryTest {
     }
 
     @Test
-    fun `soft delete hides entry, undo restores it with only its own items`() = runTest {
+    fun `F07_M5 saveIfUnchanged writes only when the meal is still the version the form loaded`() = runTest {
+        val id = food.log(FoodSource.MANUAL, listOf(NewItem("Rice", 200.0, 260.0, 5.0, 56.0, 1.0, ItemOrigin.MANUAL)))
+        val loaded = food.get(id)!!
+        val version = loaded.version()
+        // Someone else (a Claude correction) changes the meal first.
+        food.save(loaded.entry, loaded.items.map { it.copy(kcal = 300.0) })
+
+        val stale = food.saveIfUnchanged(id, version) { e -> e.entry to e.items.map { it.copy(kcal = 100.0) } }
+        assertThat(stale).isFalse()
+        assertThat(food.get(id)!!.items.single().kcal).isEqualTo(300.0)
+
+        val fresh = food.saveIfUnchanged(id, food.get(id)!!.version()) { e ->
+            e.entry to e.items.map { it.copy(kcal = 100.0) }
+        }
+        assertThat(fresh).isTrue()
+        assertThat(food.get(id)!!.items.single().kcal).isEqualTo(100.0)
+    }
+
+    @Test
+    fun `F04_M2 soft delete hides entry, undo restores it with only its own items`() = runTest {
         val (e, items) = newEntry()
         food.save(e, items)
         food.save(e, items.take(1)) // Chicken removed by an edit earlier

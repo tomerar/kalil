@@ -123,6 +123,49 @@ class SyncServiceTest {
     }
 
     @Test
+    fun `F06_R2 a weekly summary is written once - Claude's edits are never overwritten (review M1)`() = runTest {
+        BackupSeed.seed(t.db)
+        val stats = app.kalil.core.coach.WeeklyStats(5, 1900, 4, 110, 6, "2/3", 7000, -0.4)
+        t.db.weeklySummaryDao().upsert(
+            app.kalil.data.entity.WeeklySummaryEntity(
+                "ws1",
+                5,
+                5,
+                null,
+                "2026-11-01",
+                app.kalil.coach.WeeklySummary.json.encodeToString(app.kalil.core.coach.WeeklyStats.serializer(), stats),
+                null,
+                5,
+            ),
+        )
+        val e = env()
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(String(fake.files.getValue("summaries/weekly/2026-W45.md"))).contains("Days logged: 5/7")
+        fake.externalCommit("summaries/weekly/2026-W45.md", "# Week\n\n## Narrative\n\nClaude's text")
+        e.settings.recordPush(0, snapshot = false) // e.g. a reinstall: everything is exported again
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(String(fake.files.getValue("summaries/weekly/2026-W45.md"))).contains("Claude's text")
+    }
+
+    @Test
+    fun `F12_B1 secrets never appear in any pushed file, the backup snapshot included (R12)`() = runTest {
+        BackupSeed.seed(t.db)
+        val e = env()
+        val token = "github_pat_11SECRETSECRET0123456789_abcdef"
+        val key = "AIzaSySECRETSECRET1234567890abcdefghi"
+        e.secrets.set(SecretKey.GITHUB_TOKEN, token)
+        e.secrets.set(SecretKey.GEMINI_API_KEY, key)
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(fake.files.keys).contains("snapshot/latest.json")
+        fake.files.forEach { (path, bytes) ->
+            val text = String(bytes)
+            listOf(token, key, "SECRETSECRET").forEach {
+                com.google.common.truth.Truth.assertWithMessage(path).that(text).doesNotContain(it)
+            }
+        }
+    }
+
+    @Test
     fun `bad token is recorded for Settings and is not retried`() = runTest {
         BackupSeed.seed(t.db)
         fake.tokenOk = false
@@ -133,7 +176,7 @@ class SyncServiceTest {
     }
 
     @Test
-    fun `fresh install never overwrites data already on GitHub until the owner chooses`() = runTest {
+    fun `F07_M2 fresh install never overwrites data already on GitHub until the owner chooses`() = runTest {
         fake.externalCommit("snapshot/latest.json", "{\"owner\":\"real data\"}")
         val e = env()
         BackupSeed.seed(t.db)

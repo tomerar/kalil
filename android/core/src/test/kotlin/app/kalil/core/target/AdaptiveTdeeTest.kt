@@ -33,7 +33,7 @@ class AdaptiveTdeeTest {
     ) = AdaptiveInput(today, intake, weights, previousEstimate, previousTarget, mode, goal, pace, floor)
 
     @Test
-    fun `steady weight - observed equals intake, smoothed 0_7 0_3, deficit re-applied`() {
+    fun `F08_G1 steady weight - observed equals intake, smoothed 0_7 0_3, deficit re-applied`() {
         val r = AdaptiveTdee.weekly(input()) as AdaptiveResult.Updated
         assertThat(r.observedKcal).isEqualTo(2000)
         assertThat(r.estimateKcal).isEqualTo(2280) // 0.7·2400 + 0.3·2000
@@ -48,7 +48,7 @@ class AdaptiveTdeeTest {
     }
 
     @Test
-    fun `change limited to 150 kcal per week, floor re-applied`() {
+    fun `F08_E1 change limited to 150 kcal per week, floor re-applied`() {
         val clamped = AdaptiveTdee.weekly(input(previousTarget = 2000)) as AdaptiveResult.Updated
         assertThat(clamped.targetKcal).isEqualTo(1850)
         assertThat(clamped.reason).isEqualTo(TargetReason.CLAMPED)
@@ -67,7 +67,7 @@ class AdaptiveTdeeTest {
     }
 
     @Test
-    fun `fewer than 10 complete days in the last 14 - no change, with the count`() {
+    fun `F08_B1 fewer than 10 complete days in the last 14 - no change, with the count`() {
         // Last 14 days = 7..20: complete 7..15 (9 days), single-meal 16..20.
         val sparse = intake(days = 0..15) + intake(meals = 1, days = 16..20)
         val r = AdaptiveTdee.weekly(input(intake = sparse))
@@ -85,7 +85,7 @@ class AdaptiveTdeeTest {
     }
 
     @Test
-    fun `goal reached - propose maintenance, maintenance target equals the estimate`() {
+    fun `F08_M1 goal reached - propose maintenance, maintenance target equals the estimate`() {
         val reached = AdaptiveTdee.weekly(input(goal = 92.5)) as AdaptiveResult.Updated
         assertThat(reached.proposeMaintenance).isTrue()
         val m = AdaptiveTdee.weekly(
@@ -117,7 +117,7 @@ class AdaptiveTdeeTest {
     }
 
     @Test
-    fun `the weekly limit never makes the deficit bigger than the pace allows`() {
+    fun `F08_E1 the weekly limit never makes the deficit bigger than the pace allows`() {
         // Estimate jumps up: wanted 2600 − 550 = 2050 > previous 1800 + 150 → keep the safe 2050.
         val r = AdaptiveTdee.weekly(
             input(previousEstimate = 3000, previousTarget = 1800, intake = intake(kcal = 2000)),
@@ -142,7 +142,7 @@ class AdaptiveTdeeTest {
     }
 
     @Test
-    fun `no weigh-ins is its own reason - not blamed on logging`() {
+    fun `F08_B3 no weigh-ins is its own reason - not blamed on logging`() {
         val r = AdaptiveTdee.weekly(input(weights = weights(days = 20..20))) as AdaptiveResult.NotEnoughData
         assertThat(r.completeDays).isEqualTo(14)
         assertThat(r.weighIns).isEqualTo(1)

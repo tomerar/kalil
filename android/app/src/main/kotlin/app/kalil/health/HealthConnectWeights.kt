@@ -1,7 +1,6 @@
 package app.kalil.health
 
 import android.content.Context
-import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.WeightRecord
@@ -69,7 +68,7 @@ class HealthConnectWeights
                     if (take) weights.logForDay(day, kg, MeasureSource.HEALTH_CONNECT)
                     take
                 }
-            }.onFailure { Log.w(TAG, "Health Connect import failed", it) }.getOrDefault(0)
+            }.onFailure { app.kalil.util.KLog.w(TAG, "Health Connect import failed", it) }.getOrDefault(0)
         }
 
         companion object {

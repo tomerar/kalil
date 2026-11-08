@@ -88,6 +88,12 @@ data class TodayUiState(
     val nextAction: NextAction = NextAction.None,
     val meals: List<MealSectionUi> = emptyList(),
     val backupBroken: Boolean = false,
+    /** F02 R1: restored — add the keys again (they never travel in backups). */
+    val keysPrompt: Boolean = false,
+    /** A8: the first-Today tip to show (0 ring, 1 next action, 2 capture button), null = none. */
+    val coachMark: Int? = null,
+    /** F07 B3 / R02: GitHub rejected the sync token — Claude sees no new data until it's replaced. */
+    val syncTokenRejected: Boolean = false,
 )
 
 /** Today (ux-flows §2, T036). All numbers come from :core rules; this class only combines flows. */
@@ -103,13 +109,22 @@ class TodayViewModel
         private val water: WaterRepository,
         private val weights: WeightRepository,
         mealWindows: MealWindowDao,
-        settings: SettingsStore,
+        private val settings: SettingsStore,
         private val undoEvents: UndoEvents,
         private val dayStatus: app.kalil.data.repo.DayStatusRepository,
         targetHistory: app.kalil.data.dao.TargetHistoryDao,
         private val habits: app.kalil.habits.HabitsRepository,
         private val library: app.kalil.food.LibraryRepository,
     ) : ViewModel() {
+        fun keysPromptSeen() = viewModelScope.launch { settings.setKeysPrompt(false) }
+
+        fun coachNext() = viewModelScope.launch {
+            val step = settings.current().coachMark ?: return@launch
+            settings.setCoachMark(step + 1) // past the last tip → done
+        }
+
+        fun coachSkip() = viewModelScope.launch { settings.setCoachMark(null) }
+
         /** An off-schedule entry waiting for its one-tap check-in (FR-030). */
         private val _checkIn = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
         val checkIn: StateFlow<String?> = _checkIn
@@ -187,8 +202,17 @@ class TodayViewModel
             val fast = app.kalil.core.habits.FastingStateMachine.state(plan, d.minute)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
-                backupBroken = s.backupFolderUri == null || s.lastBackupError != null,
+                backupBroken = s.backupFolderUri == null ||
+                    s.lastBackupError != null ||
+                    // R06: silently stopped (no error, just old)
+                    app.kalil.core.backup.BackupAge.stale(
+                        s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER],
+                        clock.nowMillis(),
+                    ),
                 fasting = fast,
+                keysPrompt = s.keysPrompt,
+                coachMark = s.coachMark,
+                syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
                 fastLiftedToday = app.kalil.core.habits.FloorSafety.liftToday(
                     base.energy.eatenKcal,
                     base.floorKcal,

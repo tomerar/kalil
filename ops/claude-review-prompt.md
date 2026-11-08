@@ -38,6 +38,20 @@ app turns them into notifications and feed cards. Read the constitution
    (`{"time": "<ISO-8601 with offset>", "messages": <n>, "seen": [...]}` — the app shows `time`),
    commit once with message `review: <time> — <n> messages`.
 
+## Risk watch (docs/risks.md — detections assigned to Claude)
+Check these every run; each finding is one short, kind message (never more than one per risk per day):
+- **R03 AI degraded** — in `state/now.json`, `pendingPhotos` ≥ 3 for over 2 hours → INSIGHT: "N photos are
+  waiting for analysis — they're safe; I can estimate them for you" (and propose CORRECTIONs if you can).
+- **R08 underestimating** — in the weekly file / `summaries/latest.md`: average logged intake is at or under
+  target for 2+ weeks but the weight trend is flat or rising → gently suggest the oil question and weighing
+  portions for a few days (never blame).
+- **R09 notification fatigue** — over 70 % of your messages `IGNORED` (replies/outcomes) for 3 days →
+  send one QUESTION offering a calmer intensity; then send fewer, better-timed messages.
+- **R14 disengagement** — no food logged for more than 2 days → one gentle check-in ("one meal photo is
+  enough today"), no streak talk.
+- **R15 health safety** — counted intake under the floor (`profile.json`) on 3 days in a row → `ALERT`
+  (high priority) suggesting a proper meal and, if it continues, a doctor. Never praise under-eating.
+
 ## Message quality rules
 - Write in the language set in `profile.json` (`language`: `en` default or `he`; Hebrew
   in masculine forms). Short, warm, specific. Numbers > adjectives. No shaming, no "bad food",

@@ -1,15 +1,51 @@
 # Build Log
 
-## Status: session 2 — v0.4.0 merged; Phase 8 (US4, v0.5.0) at checkpoint — updated 2026-11-08
+## Status: session 2 — 001 complete; 002 Phase 12.5 done (v0.7.2); next Phase 13 (T201, design system v2) — updated 2026-11-08
 
 ## Morning report
+- **Now (latest first)**: **v0.7.2 — Phase 12.5 carry-over done** (architect answers A1–A11): onboarding
+  "Your day" (wake-up/sleep → quiet hours, meal times) + 3 tips on the first Today; weekly review Sunday
+  21:00 and Claude's daily summary at 22:00 (or 30 min before your quiet hours); an edit that collides with
+  a newer change keeps your draft ("Keep mine / Use latest"); Claude corrections carry the exact meal version
+  (`basedOn`); restore safety copies listed in Settings › Backups. QA `ops/qa/report-v0.7.2.md`: 132/132
+  cases, 0 open S1/S2. Everything is in PR #6 (merged after green CI, not tagged). Next: 002 Phase 13
+  (T201 design system v2 → v0.8.0).
+- **For the Claude review task**: the review prompt now writes the daily summary at 22:00 and adds
+  `basedOn` to meal corrections (architect updated `ops/claude-review-prompt.md`; nothing to do in the app).
+- **Now (latest first)**: **001 is complete.** Phase 11 (polish) and Phase 12 (full QA) are done:
+  120 flow cases in six shapes, **100 % covered** (`ops/qa/coverage.md`), 0 open S1/S2, every risk
+  R01–R19 has prevention + detection (R01 needs your key-backup confirmation; R17 monthly check
+  proposed for the architect). QA report: `ops/qa/report-v0.7.1.md` → **ship v0.7.1 as the stable
+  candidate**. Everything (v0.6.0, v0.7.0, v0.7.1) is in PR #6 (https://github.com/tomerar/kalil/pull/6);
+  merged after green CI. **Not tagged** — tag `v0.7.1` yourself after your QA pass.
+- **Your QA pass (≈ 60 min)**: `ops/manual-tests.md` › "QA pass" — every device-only case by ID.
+- **Fixed by QA tonight** (all with regression tests, `ops/qa/bugs.md` BUG-002…BUG-019): onboarding
+  keeps its values; restore applies language, asks for keys and arms alarms at once; a meal edit never
+  drops or double-counts a Claude correction; language switch saved to the profile; Today banner when
+  GitHub rejects the token; quiet hours respected by self-checks and "Later"; 200 % font layouts.
+- **Architect questions** (`ops/questions.md`): weekly summary at Sunday 23:00 vs quiet hours; outbox
+  field for exact Claude-correction staleness; R17 monthly platform check.
+- 002 design refresh is **not started** (waits for your QA pass + live use, per the roadmap).
+- **Earlier — before Phase 11**: v0.6.0 (workouts, micro-workouts, steps) and v0.7.0 (coach chat, Sunday
+  weekly review) are both in PR #6 (https://github.com/tomerar/kalil/pull/6) — each checkpoint passed
+  with an independent review (v0.6.0: 2 HIGH + 6 MEDIUM fixed; v0.7.0: 0 HIGH + 5 MEDIUM fixed) and a
+  QA report (`ops/qa/report-v0.6.0.md`, `ops/qa/report-v0.7.0.md`, 0 open S1/S2). Merge after green CI.
+  CI hardened: Robolectric's Android jar now comes through Gradle (the earlier red runs were download
+  flakes, not code). Next: Phase 11 polish (T091–T093; T094 = owner action) → Phase 12 QA (T102–T115)
+  until the stable gate. 002 is not started (begins after the stable gate + architect's plan).
+- **New owner checks** (optional): Settings › Workouts › Steps from Health Connect; Claude tab ›
+  Ask the coach (needs the Gemini key); Sunday 20:00 weekly review (`ops/manual-tests.md` › v0.6.0, v0.7.0).
 - **Done tonight**: Phase 0 analysis; Phases 1–4 complete (T001–T047, T095–T099) = v0.1.0
   "log food fast & never lose data". 3 independent checkpoint reviews; every HIGH finding
   fixed with tests (see Timeline).
 - **v0.4.0 Weight trend & adaptive target merged to main** — PR #4 (https://github.com/tomerar/kalil/pull/4),
   merge commit `c1505cf`. QA report `ops/qa/report-v0.4.0.md` (0 open S1/S2). Not tagged.
-- **v0.5.0 Organized eating, snacking & fasting** — checkpoint review 4 HIGH + 5 MEDIUM fixed
-  with tests; QA report `ops/qa/report-v0.5.0.md`.
+- **v0.6.0 Workouts, micro-workouts & steps** — checkpoint review 2 HIGH + 6 MEDIUM fixed with
+  tests; QA report `ops/qa/report-v0.6.0.md` (0 open S1/S2). New owner check: Settings › Steps from
+  Health Connect (optional).
+- **v0.5.0 Organized eating, snacking & fasting merged to main** — PR #5 (https://github.com/tomerar/kalil/pull/5),
+  merge commit `bb38649`; checkpoint review 4 HIGH + 5 MEDIUM fixed with tests; QA report
+  `ops/qa/report-v0.5.0.md` (0 open S1/S2). Not tagged.
 - **v0.3.0 Water & reminders merged to main** — PR #3 (https://github.com/tomerar/kalil/pull/3),
   merge commit `daf1d1f`; dev-build run #5 (green): https://github.com/tomerar/kalil/actions/runs/42442724603
   (it contains v0.2.0 too — run #4 for v0.2.0 failed only because the runner couldn't download
@@ -122,3 +158,16 @@
 - 2026-11-08 Phase 7 (US5) T067–T074 done: weight trend + adaptive weekly target in :core
   (test-first), Progress screen (Vico), weekly target worker, Health Connect import, day complete.
 
+- 2026-11-08 Phase 12: exploratory charters (T112) found 10 bugs (BUG-010…BUG-019, 4 × S2) — all
+  fixed with regression tests; 7 new catalog cases. Coverage 120/120. A restore test deadlocked on
+  `Dispatchers.Main` under Robolectric (CI timeout) → `Main.immediate`. QA report v0.7.1: ship.
+- ✅ Checkpoint Phase 12 (stable gate): 100 % coverage, 0 open S1/S2, risks covered (R01 owner
+  action, R17 architect). v0.7.1 stable candidate via kalil-release; not tagged.
+- 2026-11-08 CI green on the stable candidate (run 42460293647: build + release smoke). T113–T115
+  ticked; PR #6 merged to main after green CI (merge commit in the PR). Not tagged.
+- 2026-11-08 Main merged (architect answers D-38…D-42, 002 approved). Phase 12.5: T250–T258 with tests
+  (core: DailySummaryTime, DaySetup, CorrectionStaleness — test-first). Independent review: 0 HIGH,
+  1 MEDIUM + 8 LOW — 6 fixed with tests, 3 LOW logged. Ponytail plugin not installed in this
+  environment — simplicity pass done by hand (no new abstractions beyond the three :core rules).
+- ✅ Checkpoint Phase 12.5 / v0.7.2: gate green (ktlint, detekt, lint, :core:test, all unit/flow tests,
+  screenshots, assembleDebug); coverage 132/132.

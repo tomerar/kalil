@@ -35,8 +35,10 @@ import app.kalil.ui.diary.DiaryScreen
 import app.kalil.ui.navigation.AddFoodDest
 import app.kalil.ui.navigation.BarcodeDest
 import app.kalil.ui.navigation.ClaudeRoute
+import app.kalil.ui.navigation.CoachDest
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
+import app.kalil.ui.navigation.OnboardingDayRoute
 import app.kalil.ui.navigation.OnboardingFolderRoute
 import app.kalil.ui.navigation.OnboardingRemindersRoute
 import app.kalil.ui.navigation.OnboardingRestoreRoute
@@ -153,7 +155,8 @@ fun KalilApp(
             }
             composable<DiaryRoute> { DiaryScreen() }
             composable<ProgressRoute> { ProgressRoute() }
-            composable<ClaudeRoute> { ClaudeFeedRoute() }
+            composable<ClaudeRoute> { ClaudeFeedRoute(onOpenCoach = { navController.navigate(CoachDest) }) }
+            composable<CoachDest> { app.kalil.ui.coach.CoachRoute(onBack = { navController.popBackStack() }) }
             composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
             composable<OnboardingRestoreRoute> {
                 RestoreRoute(
@@ -168,7 +171,10 @@ fun KalilApp(
                 )
             }
             composable<OnboardingSetupRoute> {
-                SetupRoute(onDone = { navController.navigate(OnboardingRemindersRoute) })
+                SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
+            }
+            composable<OnboardingDayRoute> {
+                app.kalil.ui.onboarding.DaySetupRoute(onDone = { navController.navigate(OnboardingRemindersRoute) })
             }
             composable<OnboardingRemindersRoute> { RemindersStepRoute(onDone = { navController.enterMain() }) }
         }

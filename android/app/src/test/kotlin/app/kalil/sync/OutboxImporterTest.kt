@@ -58,6 +58,19 @@ class OutboxImporterTest {
     }
 
     @Test
+    fun `F07_M6 basedOn (A3) is kept with the proposal - absent in older messages`() {
+        val now = t.clock.millis()
+        val m = OutboxImporter.parse(fixture("correction-basedon.json"), now)!!
+        assertThat(
+            app.kalil.claude.ClaudeActions.basedOnUpdatedAt(m.proposedChangeJson, "e1"),
+        ).isEqualTo(1794100000000L)
+        assertThat(app.kalil.claude.ClaudeActions.basedOnUpdatedAt(m.proposedChangeJson, "other")).isNull()
+        assertThat(app.kalil.claude.ClaudeActions.parseProposal(m.proposedChangeJson)).isNotNull()
+        val old = OutboxImporter.parse(fixture("correction.json"), now)!!
+        assertThat(app.kalil.claude.ClaudeActions.basedOnUpdatedAt(old.proposedChangeJson, "e1")).isNull()
+    }
+
+    @Test
     fun `validation - bad enum, bad time, oversized title, expiry before delivery`() {
         val ok = fixture("nudge.json")
         assertThat(OutboxImporter.parse(ok, 1L)).isNotNull()

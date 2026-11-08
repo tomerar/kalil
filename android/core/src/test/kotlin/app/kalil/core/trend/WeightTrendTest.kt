@@ -17,7 +17,7 @@ class WeightTrendTest {
     }
 
     @Test
-    fun `missing days are interpolated linearly, then smoothed with alpha 0_1`() {
+    fun `F08_E1 missing days are interpolated linearly, then smoothed with alpha 0_1`() {
         val t = WeightTrend.compute(listOf(w(0, 90.0), w(2, 92.0)))
         assertThat(t.map { it.day }).containsExactly(d0, d0.plusDays(1), d0.plusDays(2)).inOrder()
         assertThat(t[1].interpolated).isTrue()

@@ -54,6 +54,9 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Signing secrets missing — no dev pre-release published. Run ops/create-signing-key.sh (owner)."
           fi
+      - name: Pre-fetch Robolectric jar (retries on Maven Central 429)
+        run: |
+          for i in 1 2 3 4; do ./gradlew --console=plain :app:syncRobolectricJars && break; sleep $((i * 20)); done
       - name: Test
         run: ./gradlew --console=plain :core:test :app:testDebugUnitTest
       - name: Build signed release APK
@@ -63,7 +66,12 @@ jobs:
           KALIL_KEYSTORE_PASSWORD: ${{ secrets.KALIL_KEYSTORE_PASSWORD }}
           KALIL_KEY_ALIAS: ${{ secrets.KALIL_KEY_ALIAS }}
           KALIL_KEY_PASSWORD: ${{ secrets.KALIL_KEY_PASSWORD }}
-        run: ./gradlew --console=plain :app:assembleRelease
+        run: |
+          ./gradlew --stop # a fresh daemon for R8 (the test run filled the old one)
+          ./gradlew --console=plain -Dorg.gradle.jvmargs="-Xmx5g -XX:+UseParallelGC" :app:assembleRelease
+      - name: Release smoke test (size, serializers, components)
+        if: steps.signing.outputs.ok == 'true'
+        run: python3 scripts/release_smoke.py
       - name: Publish pre-release dev-${{ github.run_number }}
         if: steps.signing.outputs.ok == 'true'
         env:
@@ -76,7 +84,9 @@ jobs:
           fi
           NAME="kalil-${VERSION}-dev.${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$NAME"
-          gh release create "dev-${GITHUB_RUN_NUMBER}" "$NAME" \
+          # R8 mapping: decodes crash stack traces from this build (not a secret).
+          cp app/build/outputs/mapping/release/mapping.txt "${NAME%.apk}-mapping.txt"
+          gh release create "dev-${GITHUB_RUN_NUMBER}" "$NAME" "${NAME%.apk}-mapping.txt" \
             --prerelease --target "$GITHUB_SHA" \
             --title "Kalil ${VERSION}-dev.${GITHUB_RUN_NUMBER}" \
             --notes "Automatic dev build from main @ ${GITHUB_SHA::7}. Install over the existing app — never uninstall first."

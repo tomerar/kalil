@@ -41,3 +41,19 @@ fun BackupBanner(onFix: () -> Unit, modifier: Modifier = Modifier) {
 @KalilPreviews
 @Composable
 private fun BackupBannerPreview() = KalilTheme { BackupBanner({}) }
+
+/** A calm, non-error notice on Today with one action (e.g. "add your keys again" after a restore). */
+@Composable
+fun NoticeBanner(text: String, action: String, modifier: Modifier = Modifier, onAction: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp).weight(1f),
+            )
+            if (action.isNotEmpty()) TextButton(onClick = onAction) { Text(action) }
+        }
+    }
+}

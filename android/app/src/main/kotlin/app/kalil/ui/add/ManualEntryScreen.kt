@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,6 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 
@@ -56,6 +58,8 @@ fun ManualEntryRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: ManualEn
         onFavorite = viewModel::onFavorite,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
+        onKeepMine = { viewModel.keepMine() },
+        onUseLatest = { viewModel.useLatest() },
     )
 }
 
@@ -72,6 +76,8 @@ fun ManualEntryScreen(
     onFavorite: (Boolean) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onKeepMine: () -> Unit = {},
+    onUseLatest: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -101,25 +107,40 @@ fun ManualEntryScreen(
             }
         },
     ) { padding ->
+        val scroll = rememberScrollState()
+        // The meal changed while editing: bring the notice into view (review).
+        androidx.compose.runtime.LaunchedEffect(state.conflict) { if (state.conflict) scroll.animateScrollTo(0) }
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (state.conflict) {
+                // Announced: the owner may have tapped Save scrolled far below the banner (review).
+                ConflictBanner(state.entryDeleted, onKeepMine, onUseLatest)
+            }
             SlotChips(state.slot, onSlot, allowAuto = !state.editing)
             state.items.forEachIndexed { index, item ->
-                ItemCard(item, invalid = index in state.invalid, canRemove = state.items.size > 1, onChange = {
-                    onItem(index, it)
-                }) {
+                ItemCard(
+                    item,
+                    invalid = index in state.invalid,
+                    mismatch = index in state.mismatch,
+                    canRemove = state.items.size > 1,
+                    onChange = {
+                        onItem(index, it)
+                    },
+                ) {
                     onRemoveItem(index)
                 }
             }
             TextButton(onClick = onAddItem, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text(stringResource(R.string.manual_add_item))
             }
-            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.manual_save_favorite), modifier = Modifier.weight(1f))
-                Switch(checked = state.saveAsFavorite, onCheckedChange = onFavorite)
-            }
+            LabeledSwitch(
+                stringResource(R.string.manual_save_favorite),
+                state.saveAsFavorite,
+                onFavorite,
+                Modifier.padding(horizontal = 16.dp),
+            )
         }
     }
 }
@@ -128,6 +149,7 @@ fun ManualEntryScreen(
 private fun ItemCard(
     item: ItemForm,
     invalid: Boolean,
+    mismatch: Boolean,
     canRemove: Boolean,
     onChange: (ItemForm) -> Unit,
     onRemove: () -> Unit,
@@ -173,6 +195,14 @@ private fun ItemCard(
                 }
             }
             if (invalid) Text(stringResource(R.string.error_out_of_range), color = MaterialTheme.colorScheme.error)
+            // F04 B2: a gentle check, never a blocker.
+            if (mismatch && !invalid) {
+                Text(
+                    stringResource(R.string.manual_macro_mismatch),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -218,4 +248,35 @@ private fun ManualPreview() = KalilTheme {
         {},
         {},
     )
+}
+
+/** A10: the meal changed while editing — nothing was saved; the owner chooses (his draft is still here). */
+@Composable
+private fun ConflictBanner(deleted: Boolean, onKeepMine: () -> Unit, onUseLatest: () -> Unit) {
+    androidx.compose.material3.Surface(
+        color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth().semantics {
+            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+        },
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
+            Text(
+                stringResource(if (deleted) R.string.manual_conflict_deleted else R.string.manual_conflict),
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                androidx.compose.material3.TextButton(onClick = onUseLatest) {
+                    Text(stringResource(R.string.manual_use_latest))
+                }
+                androidx.compose.material3.TextButton(onClick = onKeepMine) {
+                    Text(stringResource(R.string.manual_keep_mine))
+                }
+            }
+        }
+    }
 }

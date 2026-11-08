@@ -47,7 +47,7 @@ class LibraryRepositoryTest {
     }
 
     @Test
-    fun `save meal as favorite then re-log it in one call (SC-001)`() = runTest {
+    fun `F04_G1 save meal as favorite then re-log it in one call (SC-001)`() = runTest {
         val first = food.get(food.log(FoodSource.MANUAL, listOf(shakshuka, bread)))!!
         val fav = library.saveAsFavorite(first, "Shakshuka + bread")
         assertThat(library.observeFavorites().first().map { it.name }).containsExactly("Shakshuka + bread")
@@ -71,7 +71,7 @@ class LibraryRepositoryTest {
     }
 
     @Test
-    fun `barcode product saved per 100 g, logged by amount, found by barcode next time`() = runTest {
+    fun `F04_G3 barcode product saved per 100 g, logged by amount, found by barcode next time`() = runTest {
         val per100 = app.kalil.food.LibraryComponent("Cottage 5%", 100.0, 95.0, 11.0, 1.3, 5.0)
         val f = library.saveProduct("7290000066318", "Cottage 5%", per100)
         val entry = food.get(library.logAmount(f.id, 250.0)!!)!!

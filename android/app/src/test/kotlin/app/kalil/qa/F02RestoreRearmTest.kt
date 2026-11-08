@@ -1,0 +1,77 @@
+package app.kalil.qa
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.backup.BackupSeed
+import app.kalil.backup.BackupSerializer
+import app.kalil.backup.BackupService
+import app.kalil.backup.FileBackupFolder
+import app.kalil.backup.RestoreMode
+import app.kalil.backup.RestoreService
+import app.kalil.core.habits.FastingPlan
+import app.kalil.core.model.FastingMode
+import app.kalil.data.TestDb
+import app.kalil.habits.FastingAlarms
+import app.kalil.habits.FastingReceiver
+import app.kalil.habits.HabitsRepository
+import app.kalil.notify.ReminderReceiver
+import app.kalil.notify.ReminderRepository
+import app.kalil.notify.ReminderScheduler
+import app.kalil.ui.onboarding.RemindersStepViewModel
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import java.time.Instant
+
+/** QA C2-1: the first minutes after reinstall + restore — every restored plan is armed at once. */
+@RunWith(AndroidJUnit4::class)
+class F02RestoreRearmTest : FlowTest() {
+    @get:Rule val tmp = TemporaryFolder()
+    private val oldPhone = TestDb(Instant.parse("2026-11-06T06:00:00Z"))
+
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun close() {
+        Dispatchers.resetMain()
+        oldPhone.close()
+    }
+
+    @Test
+    fun `F02_R3 a restored 16-8 fasting plan is armed right after the restore (QA C2-1)`() = runTest {
+        BackupSeed.seed(oldPhone.db)
+        HabitsRepository(oldPhone.db, oldPhone.dayClock)
+            .savePlan(FastingPlan(FastingMode.INTERMITTENT, windowStartMin = 12 * 60, windowEndMin = 20 * 60))
+        val json = BackupSerializer(oldPhone.db, oldPhone.clock, "0.7.0", "old").export()
+
+        val s = settings(backgroundScope)
+        val folder = tmp.newFolder()
+        val backup = BackupService(ctx, t.db, t.clock, t.dayClock, s) { FileBackupFolder(folder) }
+        val restore = RestoreService(t.db, backup, s, { FileBackupFolder(folder) }, t.clock)
+        val restored = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) {
+            RestoreService.restoredEvents.first()
+        }
+        restore.restore(restore.parseFile(json), RestoreMode.REPLACE)
+        kotlinx.coroutines.withTimeout(5_000) { restored.await() } // KalilApplication re-arms every alarm on this
+        assertThat(HabitsRepository(t.db, t.dayClock).plan().mode).isEqualTo(FastingMode.INTERMITTENT)
+
+        // Onboarding › Reminders step after a restore (RestoreRoute.onDone → OnboardingRemindersRoute).
+        val reminders = ReminderScheduler(ctx, t.db, ReminderRepository(t.db, t.dayClock), t.dayClock)
+        RemindersStepViewModel(s, reminders).finish()
+        assertThat(FakeAlarms.armed(ReminderReceiver::class.java)).isNotEmpty()
+        // What KalilApplication does on the event: "window opens 12:00" and "closes soon 19:30" armed now.
+        val reminderRepo = ReminderRepository(t.db, t.dayClock)
+        FastingAlarms(ctx, HabitsRepository(t.db, t.dayClock), reminderRepo, t.dayClock).rescheduleAll()
+        assertThat(FakeAlarms.armed(FastingReceiver::class.java)).hasSize(2)
+    }
+}

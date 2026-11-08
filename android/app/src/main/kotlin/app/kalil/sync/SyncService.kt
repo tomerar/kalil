@@ -1,6 +1,5 @@
 package app.kalil.sync
 
-import android.util.Log
 import app.kalil.core.model.CoachNoteSource
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.CoachNoteEntity
@@ -93,7 +92,15 @@ class SyncService
                 }
             }
             val now = clock.stamp()
-            val files = exporter.export(settings.current().lastPushAt)
+            val files = exporter.export(settings.current().lastPushAt).filter { f ->
+                // A weekly summary is written once; after that Claude may edit it — never overwritten (review M1).
+                if (!f.path.startsWith(DataRepoExporter.WEEKLY_PREFIX)) return@filter true
+                when (val r = client.read(f.path)) {
+                    GitHubResult.NotFound -> true
+                    is GitHubResult.Ok, GitHubResult.NotModified -> false
+                    else -> return fail(r) // try the whole push again later; lastPush doesn't move
+                }
+            }
             if (files.isEmpty()) return SyncOutcome.Done
             val time = DataRepoExporter.hhmm(
                 app.kalil.core.logicalday.LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin),
@@ -168,7 +175,7 @@ class SyncService
                 SyncOutcome.Unauthorized
             }
             else -> {
-                Log.w(TAG, "sync failed: $r")
+                app.kalil.util.KLog.w(TAG, "sync failed: $r")
                 settings.recordSyncError(ERROR_OFFLINE)
                 SyncOutcome.Retry
             }

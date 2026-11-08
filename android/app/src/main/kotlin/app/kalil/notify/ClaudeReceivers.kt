@@ -3,7 +3,6 @@ package app.kalil.notify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import app.kalil.claude.AcceptResult
 import app.kalil.claude.ClaudeActions
 import dagger.hilt.android.AndroidEntryPoint
@@ -19,7 +18,7 @@ private fun BroadcastReceiver.runAsync(block: suspend () -> Unit) {
     val pending = goAsync()
     receiverScope.launch {
         try {
-            runCatching { block() }.onFailure { Log.w("KalilNotify", "receiver failed", it) }
+            runCatching { block() }.onFailure { app.kalil.util.KLog.w("KalilNotify", "receiver failed", it) }
         } finally {
             pending.finish()
         }
@@ -54,7 +53,7 @@ class ClaudeActionReceiver : BroadcastReceiver() {
                     notifier.cancel(id)
                     // Android blocks opening an activity from here: ask for a tap instead.
                     val r = actions.accept(id)
-                    if (r != AcceptResult.APPLIED && r != AcceptResult.CLOSED) notifier.postReviewNeeded(id)
+                    if (r == AcceptResult.STALE || r == AcceptResult.INVALID) notifier.postReviewNeeded(id)
                 }
                 ClaudeNotifier.ACTION_DISMISS -> {
                     actions.dismiss(id)
