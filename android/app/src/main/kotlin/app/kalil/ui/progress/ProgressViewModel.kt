@@ -61,7 +61,13 @@ class ProgressViewModel
         private val profiles: ProfileRepository,
         targetHistory: TargetHistoryDao,
         private val weekly: app.kalil.target.WeeklyTarget,
+        private val insights: app.kalil.habits.InsightsLoader,
     ) : ViewModel() {
+        /** Eating patterns (T080): loaded when Progress opens; facts only, never judgments. */
+        val patterns = kotlinx.coroutines.flow.MutableStateFlow<app.kalil.habits.PatternsUi?>(null)
+
+        fun loadPatterns() = viewModelScope.launch { patterns.value = insights.load() }
+
         val state: StateFlow<ProgressUiState> =
             combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll()) { w, p, h ->
                 build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h)

@@ -101,6 +101,16 @@
         <receiver
             android:name=".notify.ReminderActionReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".habits.FastingReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Home-screen widgets (T100) and quick-settings tile (T101), ux-flows §11. -->
         <receiver

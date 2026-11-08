@@ -87,7 +87,18 @@ class FoodRepository
             val s = clock.stamp()
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
                 .map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
-            val timing = MealTiming.classify(windows, LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin))
+            val minute = LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin)
+            val timing = MealTiming.classify(windows, minute)
+            // After an enabled cut-off, food is off-schedule too (US4 #4) → the check-in asks why.
+            // The state machine handles cut-offs at/after midnight (review H3).
+            val afterCutoff = db.fastingConfigDao().all().firstOrNull { it.deletedAt == null }
+                ?.takeIf { it.mode == app.kalil.core.model.FastingMode.CUTOFF }
+                ?.let {
+                    app.kalil.core.habits.FastingStateMachine.insideFast(
+                        app.kalil.core.habits.FastingPlan(it.mode, cutoffMin = it.cutoffMin),
+                        minute,
+                    )
+                } == true
             val entry = FoodEntryEntity(
                 id = DayClock.newId(),
                 createdAt = s.epochMillis,
@@ -99,9 +110,10 @@ class FoodRepository
                 source = source,
                 photoPath = photoPath,
                 aiStatus = aiStatus,
-                offSchedule = timing.offSchedule,
+                offSchedule = timing.offSchedule || afterCutoff,
             )
             save(entry, items.map { it.toEntity(entry.id, s.epochMillis) })
+            app.kalil.habits.HabitsRepository.breakFastAt(db, s.epochMillis)
             return entry.id
         }
 

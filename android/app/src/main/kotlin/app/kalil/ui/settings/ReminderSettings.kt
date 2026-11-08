@@ -206,7 +206,7 @@ private fun Stepper(text: String, canDown: Boolean, canUp: Boolean, onDown: () -
 }
 
 @Composable
-private fun TimeButton(label: Int, minute: Int, onClick: () -> Unit) {
+internal fun TimeButton(label: Int, minute: Int, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
         Text(stringResource(label, ltr(hhmm(minute))))
     }
@@ -214,7 +214,7 @@ private fun TimeButton(label: Int, minute: Int, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeDialog(minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+internal fun TimeDialog(minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val state = rememberTimePickerState(initialHour = minute / HOUR, initialMinute = minute % HOUR, is24Hour = true)
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -235,7 +235,7 @@ private fun label(type: ReminderType) = when (type) {
     ReminderType.WORKOUT, ReminderType.WALK -> R.string.reminder_type_water
 }
 
-private fun hhmm(minute: Int) = "%02d:%02d".format(minute / HOUR, minute % HOUR)
+internal fun hhmm(minute: Int) = "%02d:%02d".format(minute / HOUR, minute % HOUR)
 
 private const val HOUR = 60
 private const val STEP = 15

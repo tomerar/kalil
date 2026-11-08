@@ -126,6 +126,8 @@ class TodayViewModelTest {
                 undo,
                 app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock),
                 t.db.targetHistoryDao(),
+                app.kalil.habits.HabitsRepository(t.db, t.dayClock),
+                app.kalil.food.LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock),
             )
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }

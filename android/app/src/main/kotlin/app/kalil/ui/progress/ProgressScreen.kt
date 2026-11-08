@@ -63,8 +63,12 @@ import java.time.format.FormatStyle
 @Composable
 fun ProgressRoute(viewModel: ProgressViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val patterns by viewModel.patterns.collectAsStateWithLifecycle()
     var weighing by remember { mutableStateOf(false) }
-    ProgressScreen(state, onLogWeight = { weighing = true }, onMaintenance = viewModel::switchToMaintenance)
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPatterns() }
+    ProgressScreen(state, onLogWeight = {
+        weighing = true
+    }, onMaintenance = viewModel::switchToMaintenance, patterns = patterns)
     if (weighing) {
         WeightDialog(initial = null, referenceKg = state.latestTrendKg, onDismiss = { weighing = false }) {
             viewModel.logWeight(it)
@@ -75,7 +79,12 @@ fun ProgressRoute(viewModel: ProgressViewModel = hiltViewModel()) {
 
 /** Progress (ux-flows Progress tab, US5): chart first, then numbers, then weekly targets with reasons. */
 @Composable
-fun ProgressScreen(state: ProgressUiState, onLogWeight: () -> Unit, onMaintenance: () -> Unit) {
+fun ProgressScreen(
+    state: ProgressUiState,
+    onLogWeight: () -> Unit,
+    onMaintenance: () -> Unit,
+    patterns: app.kalil.habits.PatternsUi? = null,
+) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -126,6 +135,7 @@ fun ProgressScreen(state: ProgressUiState, onLogWeight: () -> Unit, onMaintenanc
                     }
                 }
             }
+            patterns?.let { item { PatternsCard(it) } }
             if (state.targets.isNotEmpty()) {
                 item {
                     Text(
@@ -309,6 +319,70 @@ private fun reasonText(row: TargetRow): String {
             v["required"]?.toIntOrNull() ?: 0,
         )
         else -> row.code
+    }
+}
+
+/** Progress › Eating patterns (T080, FR-032): plain facts from the last 30 days. */
+@Composable
+private fun PatternsCard(p: app.kalil.habits.PatternsUi) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(R.string.patterns_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics {
+                    heading()
+                },
+            )
+            val i = p.insights
+            if (i == null) {
+                Text(
+                    stringResource(
+                        R.string.patterns_need_days,
+                        app.kalil.core.habits.InsightStats.MIN_DAYS,
+                        p.daysWithData,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                Text(
+                    stringResource(R.string.patterns_after_nine, i.afterNinePmPercent),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                i.topReason?.let {
+                    Text(
+                        stringResource(
+                            R.string.patterns_top_reason,
+                            stringResource(app.kalil.ui.today.reasonLabel(it)),
+                            i.topReasonPercent,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Text(
+                    stringResource(
+                        R.string.patterns_week,
+                        String.format(LocalConfiguration.current.locales[0], "%.1f", i.weekdayPerDay),
+                        String.format(LocalConfiguration.current.locales[0], "%.1f", i.weekendPerDay),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    stringResource(R.string.patterns_busiest, ltr("%02d:00".format(i.busiestHour))),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (p.fastsTotal > 0) {
+                Text(
+                    stringResource(R.string.patterns_fasts, p.fastsCompleted, p.fastsTotal),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 
