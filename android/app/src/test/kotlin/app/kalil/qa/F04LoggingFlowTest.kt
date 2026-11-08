@@ -73,8 +73,13 @@ class F04LoggingFlowTest : FlowTest() {
 
     @After fun resetMain() = Dispatchers.resetMain()
 
-    private fun manual(entryId: String? = null) =
-        ManualEntryViewModel(SavedStateHandle(mapOf("entryId" to entryId)), food, library, undo, t.dayClock)
+    private fun manual(
+        entryId: String? = null,
+        handle: SavedStateHandle = SavedStateHandle(
+            mapOf("entryId" to entryId),
+        ),
+    ) =
+        ManualEntryViewModel(handle, food, library, undo, t.dayClock)
 
     private fun barcode(off: OpenFoodFacts) = BarcodeViewModel(
         SavedStateHandle(),
@@ -274,5 +279,28 @@ class F04LoggingFlowTest : FlowTest() {
 
     private companion object {
         const val RENDER_BOUND_MS = 2_000L
+    }
+
+    @Test
+    fun `F04_I1 manual entry form survives process death (BUG-002)`() = runTest {
+        val handle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))
+        manual(handle = handle).onItem(0, ItemForm(name = "Omelette", kcal = "310", protein = "21"))
+        // Process death: only what the SavedStateHandle holds comes back.
+        val after = manual(handle = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
+        assertThat(after.state.value.items.single().name).isEqualTo("Omelette")
+        assertThat(after.state.value.items.single().kcal).isEqualTo("310")
+    }
+
+    @Test
+    fun `F04_B2 kcal far from the macros warns, saving still allowed (BUG-003)`() = runTest {
+        val vm = manual()
+        vm.onItem(0, ItemForm(name = "Sandwich", kcal = "500", protein = "10", carbs = "10", fat = "0"))
+        assertThat(vm.state.value.mismatch).containsExactly(0)
+        vm.onItem(0, ItemForm(name = "Sandwich", kcal = "500", protein = "30", carbs = "60", fat = "15"))
+        assertThat(vm.state.value.mismatch).isEmpty()
+        vm.onItem(0, ItemForm(name = "Sandwich", kcal = "500", protein = "10", carbs = "10", fat = "0"))
+        vm.save()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.done } } }
+        assertThat(t.db.foodEntryDao().all()).hasSize(1)
     }
 }

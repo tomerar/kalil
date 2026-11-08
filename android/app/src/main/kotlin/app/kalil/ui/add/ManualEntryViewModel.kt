@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** One editable item row (text fields as typed; "," accepted as decimal separator). */
+@kotlinx.serialization.Serializable
 data class ItemForm(
     val id: String? = null,
     val name: String = "",
@@ -41,6 +42,8 @@ data class ManualEntryUiState(
     val saveAsFavorite: Boolean = false,
     /** Indexes of items with invalid numbers. */
     val invalid: Set<Int> = emptySet(),
+    /** F04 B2: items whose kcal and macros disagree by > 25 % — a warning, saving still allowed. */
+    val mismatch: Set<Int> = emptySet(),
     val done: Boolean = false,
 )
 
@@ -49,7 +52,7 @@ data class ManualEntryUiState(
 class ManualEntryViewModel
     @Inject
     constructor(
-        handle: SavedStateHandle,
+        private val handle: SavedStateHandle,
         private val food: FoodRepository,
         private val library: LibraryRepository,
         private val undo: UndoEvents,
@@ -66,7 +69,13 @@ class ManualEntryViewModel
         val state: StateFlow<ManualEntryUiState> = _state.asStateFlow()
 
         init {
-            if (entryId != null) {
+            // F04 I1: what was typed survives process death (restored from the saved state).
+            val saved = handle.get<String>(FORM)?.let {
+                runCatching { json.decodeFromString<List<ItemForm>>(it) }.getOrNull()
+            }
+            if (saved != null) {
+                _state.update { it.copy(items = saved, editing = entryId != null, mismatch = mismatches(saved)) }
+            } else if (entryId != null) {
                 viewModelScope.launch {
                     val e = food.get(entryId) ?: return@launch
                     _state.update {
@@ -91,19 +100,33 @@ class ManualEntryViewModel
             }
         }
 
-        fun onItem(index: Int, item: ItemForm) = _state.update {
-            it.copy(items = it.items.toMutableList().also { l -> l[index] = item }, invalid = it.invalid - index)
+        fun onItem(index: Int, item: ItemForm) = edit {
+            val items = it.items.toMutableList().also { l -> l[index] = item }
+            it.copy(items = items, invalid = it.invalid - index, mismatch = mismatches(items))
         }
 
-        fun addItem() = _state.update { it.copy(items = it.items + ItemForm()) }
+        fun addItem() = edit { it.copy(items = it.items + ItemForm()) }
 
-        fun removeItem(index: Int) = _state.update { s ->
+        /** Every form change is mirrored into the saved state. */
+        private fun edit(change: (ManualEntryUiState) -> ManualEntryUiState) {
+            _state.update(change)
+            handle[FORM] = json.encodeToString(_state.value.items)
+        }
+
+        private fun mismatches(items: List<ItemForm>): Set<Int> = items.indices.filter { i ->
+            val f = items[i]
+            val kcal = f.kcal.num() ?: return@filter false
+            NutritionValidator.macroMismatch(kcal, f.protein.num() ?: 0.0, f.carbs.num() ?: 0.0, f.fat.num() ?: 0.0)
+        }.toSet()
+
+        fun removeItem(index: Int) = edit { s ->
             if (s.items.size <=
                 1
             ) {
                 s
             } else {
-                s.copy(items = s.items.filterIndexed { i, _ -> i != index }, invalid = emptySet())
+                val items = s.items.filterIndexed { i, _ -> i != index }
+                s.copy(items = items, invalid = emptySet(), mismatch = mismatches(items))
             }
         }
 
@@ -164,6 +187,11 @@ class ManualEntryViewModel
         }
 
         private fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+
+        private companion object {
+            const val FORM = "form"
+            val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        }
 
         private fun Double.fmt(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
     }

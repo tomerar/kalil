@@ -432,4 +432,14 @@ class F05PhotoAiFlowTest : FlowTest() {
     private companion object {
         const val DAILY_LIMIT = 60
     }
+
+    @Test
+    fun `F05_B5 a macro-mismatched AI item is highlighted on review (BUG-004)`() = runTest {
+        val id = service.startPhoto(camera(), null)
+        ai.foodScript += gemini("absurd.json") // "Dressing": 300 kcal, macros = 22 kcal, confidence 0.8
+        service.analyze(id)
+        val vm = review(id)
+        vm.awaitPhase(ReviewPhase.PROPOSED)
+        assertThat(vm.state.value.items.single().lowConfidence).isTrue()
+    }
 }

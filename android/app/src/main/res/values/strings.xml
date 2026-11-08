@@ -639,4 +639,5 @@
     <string name="check_reliability_text">This week the phone stopped some reminders. Open Settings › Reminders › reliability check to fix it.</string>
     <string name="sync_token_expiry">Token expires: %1$s</string>
     <string name="sync_token_expiry_unset">Add the token\'s expiry date (reminders before it ends)</string>
+    <string name="manual_macro_mismatch">Calories and protein/carbs/fat don\'t quite match — worth a quick check. You can still save.</string>
 </resources>

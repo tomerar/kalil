@@ -288,3 +288,6 @@ schedulers also catches cancellation (pre-existing, harmless there).
   key tables (meals, weights, water, favorites, workouts) fell below half of the last backup; the owner's
   "Back up now" counts as confirmation.
 - R03 AI health counts are kept on the phone only (no-backup storage), 7 days.
+- BUG-005 / data-model.md "tombstones purged after 30 days": Question → Assumed keep tombstones (no
+  purge). A purged tombstone lets an older backup (merge) resurrect a deleted meal; storage cost is tiny.
+  Architect: confirm or amend data-model.md.

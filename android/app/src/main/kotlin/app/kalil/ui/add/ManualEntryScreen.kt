@@ -107,9 +107,15 @@ fun ManualEntryScreen(
         ) {
             SlotChips(state.slot, onSlot, allowAuto = !state.editing)
             state.items.forEachIndexed { index, item ->
-                ItemCard(item, invalid = index in state.invalid, canRemove = state.items.size > 1, onChange = {
-                    onItem(index, it)
-                }) {
+                ItemCard(
+                    item,
+                    invalid = index in state.invalid,
+                    mismatch = index in state.mismatch,
+                    canRemove = state.items.size > 1,
+                    onChange = {
+                        onItem(index, it)
+                    },
+                ) {
                     onRemoveItem(index)
                 }
             }
@@ -130,6 +136,7 @@ fun ManualEntryScreen(
 private fun ItemCard(
     item: ItemForm,
     invalid: Boolean,
+    mismatch: Boolean,
     canRemove: Boolean,
     onChange: (ItemForm) -> Unit,
     onRemove: () -> Unit,
@@ -175,6 +182,14 @@ private fun ItemCard(
                 }
             }
             if (invalid) Text(stringResource(R.string.error_out_of_range), color = MaterialTheme.colorScheme.error)
+            // F04 B2: a gentle check, never a blocker.
+            if (mismatch && !invalid) {
+                Text(
+                    stringResource(R.string.manual_macro_mismatch),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

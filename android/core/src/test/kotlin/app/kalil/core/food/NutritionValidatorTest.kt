@@ -115,4 +115,11 @@ class NutritionValidatorTest {
         assertThat(r.items).isEmpty()
         assertThat(r.dropped.map { it.reason }.toSet()).containsExactly(DropReason.NOT_A_NUMBER)
     }
+
+    @Test
+    fun `F04_B2 macro mismatch for manual entry - only when macros are given`() {
+        assertThat(NutritionValidator.macroMismatch(500.0, 10.0, 10.0, 0.0)).isTrue() // 80 kcal of macros
+        assertThat(NutritionValidator.macroMismatch(500.0, 0.0, 0.0, 0.0)).isFalse() // kcal only
+        assertThat(NutritionValidator.macroMismatch(500.0, 30.0, 60.0, 15.0)).isFalse() // 495 kcal
+    }
 }

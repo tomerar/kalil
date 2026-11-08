@@ -636,4 +636,5 @@
     <string name="check_reliability_text">השבוע הטלפון עצר חלק מהתזכורות. פתח הגדרות › תזכורות › בדיקת אמינות כדי לתקן.</string>
     <string name="sync_token_expiry">תוקף הטוקן: %1$s</string>
     <string name="sync_token_expiry_unset">הוסף את תאריך התפוגה של הטוקן (תזכורת לפני שהוא נגמר)</string>
+    <string name="manual_macro_mismatch">הקלוריות והחלבון/פחמימות/שומן לא ממש מתאימים — כדאי לבדוק. אפשר לשמור בכל מקרה.</string>
 </resources>

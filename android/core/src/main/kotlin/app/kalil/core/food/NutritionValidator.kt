@@ -75,6 +75,13 @@ object NutritionValidator {
         else -> null
     }
 
+    /**
+     * kcal and macros disagree by more than 25 % (contract: keep, but flag). Only checked when some
+     * macro is given — a kcal-only manual item is fine.
+     */
+    fun macroMismatch(kcal: Double, proteinG: Double, carbsG: Double, fatG: Double): Boolean =
+        proteinG + carbsG + fatG > 0 && abs(kcal - macroKcal(proteinG, carbsG, fatG)) > MACRO_TOLERANCE * kcal
+
     private fun flags(i: NutritionItem): Set<ItemFlag> = buildSet {
         if (abs(i.kcal - macroKcal(i.proteinG, i.carbsG, i.fatG)) >
             MACRO_TOLERANCE * i.kcal
