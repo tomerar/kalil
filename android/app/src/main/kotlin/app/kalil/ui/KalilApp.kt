@@ -306,9 +306,13 @@ fun KalilApp(
                             ?.let { s -> app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == s } }
                         SettingsScreen(onBack = { navController.popBackStack() }, section = section)
                     }
-                    composable<OnboardingRestoreRoute> {
+                    composable<OnboardingRestoreRoute> { entry ->
+                        val folderToRestore by entry.savedStateHandle.getStateFlow<String?>(RESTORE_FOLDER, null)
+                            .collectAsStateWithLifecycle()
                         app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.WELCOME, path) {
                             RestoreRoute(
+                                folderToRestore = folderToRestore,
+                                onFolderTaken = { entry.savedStateHandle[RESTORE_FOLDER] = null },
                                 onDone = {
                                     path = app.kalil.ui.onboarding.OnboardingPath.RESTORED
                                     navController.navigate(OnboardingRemindersRoute)
@@ -327,6 +331,13 @@ fun KalilApp(
                                 onAlreadySetUp = {
                                     path = app.kalil.ui.onboarding.OnboardingPath.EXISTING
                                     navController.navigate(OnboardingRemindersRoute)
+                                },
+                                onRestoreFolder = { uri ->
+                                    runCatching {
+                                        navController.getBackStackEntry<OnboardingRestoreRoute>()
+                                            .savedStateHandle[RESTORE_FOLDER] = uri
+                                    }
+                                    navController.popBackStack<OnboardingRestoreRoute>(inclusive = false)
                                 },
                             )
                         }
@@ -386,3 +397,6 @@ private fun NavHostController.capture(
         else -> navigate(AddFoodDest(slot = slot?.name))
     }
 }
+
+/** The backup-folder step hands a folder with a backup back to the restore step (re-audit R-06). */
+private const val RESTORE_FOLDER = "restore_folder"

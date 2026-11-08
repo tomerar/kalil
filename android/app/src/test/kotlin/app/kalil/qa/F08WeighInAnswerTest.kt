@@ -39,7 +39,7 @@ class F08WeighInAnswerTest : FlowTest() {
         val reply = WeighInReply.parse("92,4 kg")
         assertThat(reply).isEqualTo(WeighInReply.Result.Saved(92.4))
         scheduler.answerWeighIn(reply)
-        assertThat(shown().extras.getString(Notification.EXTRA_TITLE)).isEqualTo("Saved: 92.4 kg")
+        assertThat(shown().extras.getString(Notification.EXTRA_TITLE)).isEqualTo("Saved: \u206892.4\u2069 kg")
         assertThat(shown().actions).isNull() // nothing more to do; it leaves by itself
     }
 
@@ -59,7 +59,7 @@ class F08WeighInAnswerTest : FlowTest() {
     @Config(qualifiers = "iw")
     fun `F08_G2 in Hebrew - נשמר`() {
         scheduler.answerWeighIn(WeighInReply.Result.Saved(92.4))
-        assertThat(shown().extras.getString(Notification.EXTRA_TITLE)).isEqualTo("נשמר: 92.4 ק״ג")
+        assertThat(shown().extras.getString(Notification.EXTRA_TITLE)).isEqualTo("נשמר: \u206892.4\u2069 ק״ג")
     }
 
     @Test

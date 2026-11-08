@@ -96,7 +96,8 @@ class HabitsRepository
         suspend fun startFastNow(): Boolean {
             val plan = plan()
             val minute = minuteNow()
-            if (plan.mode != FastingMode.INTERMITTENT || FastingStateMachine.state(plan, minute) !is FastState.Eating) {
+            // The card offers Start whenever it shows eating — also after a fast ended early (review M2).
+            if (plan.mode != FastingMode.INTERMITTENT || currentState() !is FastState.Eating) {
                 return false
             }
             if (activeFast() != null) return false
@@ -131,9 +132,14 @@ class HabitsRepository
                 is FastState.Fasting -> {
                     val start = now.epochMillis - state.fastedMin * MINUTE
                     // One fast per night: a fast already broken (or logged) for this start isn't recreated (review H1).
+                    // …nor when tonight is already covered by a fast he started early (review H1: End fast must stick).
                     val known = db.fastLogDao().all().any {
                         it.deletedAt == null &&
-                            kotlin.math.abs(it.startAt - start) < SAME_START
+                            (
+                                kotlin.math.abs(it.startAt - start) < SAME_START ||
+                                    it.startAt <= start &&
+                                    it.plannedEndAt > start
+                            )
                     }
                     if (active == null && !known) {
                         val planned = (FastingStateMachine.plannedFast(plan).plannedHours * MINUTES_PER_HOUR).toLong()

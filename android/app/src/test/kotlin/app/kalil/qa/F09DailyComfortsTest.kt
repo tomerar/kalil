@@ -91,6 +91,62 @@ class F09DailyComfortsTest : FlowTest() {
     }
 
     @Test
+    fun `F09_R3 End fast on an early fast after the window closed - it stays ended, no second fast that night`() =
+        runTest {
+            eatingUntil20()
+            hours(5) // 18:00 — inside the window: start early
+            habits.startFastNow()
+            hours(3) // 21:00 — the plan's fast would have started at 20:00
+            habits.breakFastNow()
+            habits.syncFastLog() // what the lock screen / the card refresh run right after
+            assertThat(habits.hasActiveFast()).isFalse()
+            assertThat(
+                t.db.fastLogDao().all().count {
+                    it.deletedAt == null &&
+                        it.startAt >= t.clock.millis() - 4 * 3_600_000L
+                },
+            )
+                .isEqualTo(1)
+            assertThat(habits.currentState()).isInstanceOf(FastState.Eating::class.java)
+        }
+
+    @Test
+    fun `F09_R4 fast ended by breakfast, then Start fast again - it really starts (never a dead button)`() = runTest {
+        eatingUntil20()
+        hours(19) // 08:00 next day — the plan says fasting until 12:00
+        habits.syncFastLog()
+        habits.breakFastNow()
+        assertThat(habits.currentState()).isInstanceOf(FastState.Eating::class.java) // the card offers Start
+        assertThat(habits.startFastNow()).isTrue()
+        assertThat(habits.currentState()).isInstanceOf(FastState.Fasting::class.java)
+    }
+
+    @Test
+    fun `F09_M4 a forgotten meal added to yesterday never breaks tonight's fast`() = runTest {
+        eatingUntil20()
+        hours(9) // 22:00, fasting
+        habits.syncFastLog()
+        food.log(
+            app.kalil.core.model.FoodSource.MANUAL,
+            listOf(
+                app.kalil.data.repo.NewItem(
+                    "Lunch",
+                    300.0,
+                    500.0,
+                    30.0,
+                    50.0,
+                    15.0,
+                    app.kalil.core.model.ItemOrigin.MANUAL,
+                ),
+            ),
+            day = java.time.LocalDate.parse(t.dayClock.today()).minusDays(1).toString(),
+        )
+        hours(14.5) // 12:30 next day: the window opened at 12:00
+        habits.syncFastLog()
+        assertThat(t.db.fastLogDao().all().maxBy { it.startAt }.status).isEqualTo(FastStatus.COMPLETED)
+    }
+
+    @Test
     fun `F09_U1 the card shows Start fast in the eating window and End fast (with a kind confirm) while fasting`() {
         var started = 0
         var ended = 0

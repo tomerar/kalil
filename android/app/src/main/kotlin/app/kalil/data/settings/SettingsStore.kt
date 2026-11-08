@@ -25,6 +25,8 @@ data class PortableSettings(
     /** Added T254 (optional): absent in older backups → the phone keeps its own value. */
     val claudeHourlyLimit: Int? = null,
     val healthConnectSteps: Boolean? = null,
+    /** 003 re-audit R-05 (optional): the Claude data repo name ("owner/kalil-data") — not a secret; the token isn't. */
+    val dataRepo: String? = null,
 )
 
 /**
@@ -290,6 +292,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             it.includePhotosInFolderBackup,
             claudeHourlyLimit = it.claudeHourlyLimit,
             healthConnectSteps = it.healthConnectSteps,
+            dataRepo = it.dataRepo,
         )
     }
 
@@ -303,6 +306,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             it[CLAUDE_LIMIT] = limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
         }
         p.healthConnectSteps?.let { on -> it[HC_STEPS] = on }
+        p.dataRepo?.takeIf { r -> r.contains('/') }?.let { repo -> it[DATA_REPO] = repo }
     }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")

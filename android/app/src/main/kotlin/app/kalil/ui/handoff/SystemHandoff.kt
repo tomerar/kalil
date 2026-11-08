@@ -89,6 +89,21 @@ object SystemIntents {
 
     private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
 
+    /**
+     * GitHub's fine-grained key page, pre-filled with a name, 90-day expiry and contents access (re-audit R-04);
+     * GitHub ignores parameters it doesn't know, so the plain page is the worst case.
+     */
+    fun githubKeyPage(): List<Intent> = listOf(
+        Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse(
+                "https://github.com/settings/personal-access-tokens/new" +
+                    "?name=Kalil&description=Kalil%20%E2%86%94%20Claude&expires_in=90&contents=write",
+            ),
+        ),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")),
+    )
+
     /** Google's free key page for photo recognition (FR-E08). */
     const val AI_KEY_URL = "https://aistudio.google.com/apikey"
 

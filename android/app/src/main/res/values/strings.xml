@@ -171,7 +171,7 @@
     <string name="onb_fail_unreadable">Kalil can\'t read that folder. Choose it again, or another folder.</string>
     <string name="onb_fail_damaged">That backup is damaged. Your files are unchanged — try another folder.</string>
     <string name="onb_fail_database">Couldn\'t restore — nothing was changed. Try again or use another backup.</string>
-    <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Go back to restore it — or continue: it will be kept as a separate copy.</string>
+    <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Restore it now — or continue: it will be kept as a separate copy.</string>
     <string name="backup_error_folder_unavailable">No access to the backup folder. Choose it again — that restores access.</string>
     <string name="backup_error_newer_format">Last backup skipped: the folder has a backup from a newer Kalil</string>
     <string name="backup_error_verify_failed">Last backup failed: the file couldn\'t be verified</string>
@@ -211,7 +211,7 @@
     <string name="add_food_no_results">Nothing yet — add it manually and it will appear next time.</string>
     <string name="method_photo">Photo</string>
     <string name="method_manual">Manual</string>
-    <string name="slot_auto">Auto</string>
+    <string name="slot_auto">By the time</string>
     <string name="manual_title">Add manually</string>
     <string name="edit_entry_title">Edit entry</string>
     <string name="manual_name">Food</string>
@@ -252,7 +252,7 @@
     <!-- Settings › AI (T046) -->
     <string name="settings_ai">Photo food recognition</string>
     <string name="ai_enabled">Recognise food from photos and text</string>
-    <string name="ai_key_set">Gemini key saved (encrypted on this phone)</string>
+    <string name="ai_key_set">Google key saved (encrypted on this phone)</string>
     <string name="ai_key_missing">To recognise food from a photo, Kalil needs a free key from Google. Takes 2 minutes.</string>
     <string name="ai_key_label">Key from Google (starts with AIza)</string>
     <string name="ai_model_label">Model</string>
@@ -280,13 +280,13 @@
     <string name="action_retry">Retry</string>
     <string name="settings_claude_sync">Claude connection</string>
     <string name="sync_intro">Kalil shares your log with a private GitHub repo that your hourly Claude review reads. Claude\'s messages come back here.</string>
-    <string name="sync_repo_label">Data repo (owner/name)</string>
-    <string name="sync_token_label">GitHub token (this repo only)</string>
+    <string name="sync_repo_label">Repository name on GitHub (owner/name)</string>
+    <string name="sync_token_label">Key from GitHub (for this repository only)</string>
     <string name="sync_token_set">Token saved (encrypted, never backed up)</string>
     <string name="sync_token_missing">No token yet</string>
-    <string name="sync_remove_token">Remove token</string>
+    <string name="sync_remove_token">Remove the key</string>
     <string name="sync_share_photos">Share meal photos with Claude</string>
-    <string name="sync_now">Sync now</string>
+    <string name="sync_now">Update now</string>
     <string name="sync_last_push">Last upload: %1$s</string>
     <string name="sync_last_pull">Last check for messages: %1$s</string>
     <string name="sync_last_claude">Last Claude review: %1$s</string>
@@ -368,7 +368,7 @@
     <string name="reminder_quiet">Quiet hours</string>
     <string name="reminder_quiet_note">No reminders and no Claude notifications in this window. “Later” snoozes 30 min.</string>
     <string name="onb_reminders_title">Reminders that actually arrive</string>
-    <string name="onb_reminders_body">Water, meal and Claude reminders only help when they arrive on time. Two quick steps make sure they do.</string>
+    <string name="onb_reminders_body">Water and meal reminders only help when they arrive on time. Two quick steps make sure they do.</string>
     <string name="onb_reminders_later">Skip — reminders might not arrive</string>
     <string name="onb_notifications_ok">Notifications are on</string>
     <string name="onb_notifications_off">Notifications are off</string>
@@ -671,10 +671,10 @@
     <string name="size_mb">%1$s MB</string>
     <string name="size_kb">%1$s KB</string>
     <string name="onb_day_title">Your day</string>
-    <string name="onb_day_body">When do you wake up and go to sleep, and when do you usually eat? Reminders and Claude follow your day. You can change this any time in Settings.</string>
+    <string name="onb_day_body">When do you wake up and go to sleep, and when do you usually eat? Reminders follow your day. You can change this any time in Settings.</string>
     <string name="onb_day_wake">Wake up %1$s</string>
     <string name="onb_day_sleep">Sleep %1$s</string>
-    <string name="onb_day_quiet_note">Quiet hours start 30 minutes before you sleep: no reminders and no Claude messages until you wake up.</string>
+    <string name="onb_day_quiet_note">Quiet hours start 30 minutes before you sleep: no reminders until you wake up.</string>
     <string name="onb_day_meals">Meal times</string>
     <string name="onb_day_from">From %1$s</string>
     <string name="onb_day_to">To %1$s</string>
@@ -863,7 +863,6 @@
     <string name="error_range_weight">Weight in kg, between %1$d and %2$d (for example 85.5)</string>
     <string name="error_range_kcal">Daily calories, between %1$d and %2$d</string>
     <string name="error_goal_below">Your goal should be below today\'s weight (%1$s kg)</string>
-    <string name="error_item_range">Calories per item: up to %1$s; amount: up to %2$s g. Fix the number marked in red.</string>
     <string name="error_range_grams">Amount in grams, between 1 and %1$s</string>
     <string name="error_range_weight_dialog">Weight in kg, between %1$d and %2$d (for example 85.5)</string>
     <string name="backup_fix">Fix the backup</string>
@@ -931,4 +930,20 @@
     <string name="rings_legend_close">Got it</string>
     <string name="photo_save_failed">The photo wasn\'t saved. Try again, or log without a photo.</string>
     <string name="action_try_again">Try again</string>
+    <string name="error_item_name">Write what you ate — for example “omelette”</string>
+    <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
+    <string name="error_item_macros">Protein, carbs and fat: a number of grams, or leave empty</string>
+    <string name="keys_prompt_both">Restore done ✓. For security, paste your two keys again: Google (photo recognition) and GitHub (Claude).</string>
+    <string name="claude_wiz_step1">1. Create a key on GitHub</string>
+    <string name="claude_wiz_step1_how">The page opens filled in. Under “Repository access” choose only your kalil-data repository, then tap “Generate token” and copy it.</string>
+    <string name="claude_wiz_open">Open GitHub</string>
+    <string name="claude_wiz_step2">2. Paste it here</string>
+    <string name="claude_wiz_paste">Paste the copied key</string>
+    <string name="claude_wiz_step3">3. Write the repository name (for example tomer/kalil-data) and tap Save — Kalil checks the connection at once.</string>
+    <string name="sync_error_other">GitHub didn\'t answer as expected. Your data is safe — Kalil tries again by itself.</string>
+    <string name="onb_folder_restore_this">Restore this backup</string>
+    <string name="water_saved">✓ %1$s ml saved · today %2$s / %3$s ml</string>
+    <string name="day_saved">Saved ✓</string>
+    <string name="onb_photo_continue_later">Continue — the key is saved, Kalil checks it again later</string>
+    <string name="ai_test_unavailable">Your key is fine, but photo recognition isn\'t answering right now. You can log without a photo; Kalil tries again later.</string>
 </resources>

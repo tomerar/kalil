@@ -74,8 +74,12 @@ class ReminderActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             ReminderScheduler.ACTION_WATER -> async {
                 val ml = intent.getIntExtra(ReminderScheduler.EXTRA_ML, 0)
-                if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) water.add(ml)
-                nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
+                if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) {
+                    water.add(ml)
+                    scheduler.answerWater(ml) // re-audit R-08: "✓ 250 ml saved · today 1,250 / 2,500 ml"
+                } else {
+                    nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
+                }
             }
             ReminderScheduler.ACTION_SNOOZE -> intent.type()?.let { type ->
                 async { scheduler.snooze(type, intent.slot()) }

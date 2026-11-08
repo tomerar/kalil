@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Folder
@@ -64,6 +66,9 @@ class BackupFolderViewModel
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
         /** The chosen folder's name, shown back to him ("Chosen: Documents/Kalil ✓", U-O-14). */
+        val folderUri: StateFlow<String?> = settings.settings.map { it.backupFolderUri }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
         val folderName: StateFlow<String?> = settings.settings.map { s ->
             s.backupFolderUri?.let { app.kalil.ui.settings.folderLabel(it) }
         }
@@ -89,7 +94,9 @@ fun BackupFolderRoute(
     onContinue: () -> Unit,
     onAlreadySetUp: () -> Unit,
     viewModel: BackupFolderViewModel = hiltViewModel(),
+    onRestoreFolder: (String) -> Unit = {},
 ) {
+    val uri by viewModel.folderUri.collectAsStateWithLifecycle()
     val chosen by viewModel.folderChosen.collectAsStateWithLifecycle()
     val name by viewModel.folderName.collectAsStateWithLifecycle()
     val existing by viewModel.existingBackup.collectAsStateWithLifecycle()
@@ -103,6 +110,7 @@ fun BackupFolderRoute(
         folderName = name,
         onPick = { picker.launch(app.kalil.ui.settings.DOCUMENTS_URI) },
         onContinue = { scope.launch { if (viewModel.hasProfile()) onAlreadySetUp() else onContinue() } },
+        onRestoreExisting = { uri?.let(onRestoreFolder) },
     )
 }
 
@@ -114,10 +122,11 @@ fun BackupFolderScreen(
     onContinue: () -> Unit,
     existingBackupAt: String? = null,
     folderName: String? = null,
+    onRestoreExisting: () -> Unit = {},
 ) {
     // Own surface: correct content color in dark theme without relying on a parent Scaffold.
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        BackupFolderScreenContent(folderChosen, existingBackupAt, onPick, onContinue, folderName)
+        BackupFolderScreenContent(folderChosen, existingBackupAt, onPick, onContinue, folderName, onRestoreExisting)
     }
 }
 
@@ -128,9 +137,11 @@ private fun BackupFolderScreenContent(
     onPick: () -> Unit,
     onContinue: () -> Unit,
     folderName: String? = null,
+    onRestoreExisting: () -> Unit = {},
 ) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp),
+        // Re-audit R-16: at 200% font the buttons stay reachable.
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.primary)
@@ -156,6 +167,10 @@ private fun BackupFolderScreenContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Re-audit R-06: the fix is a button, not "go back and find it again".
+            Button(onClick = onRestoreExisting, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.onb_folder_restore_this))
+            }
         }
         OutlinedButton(onClick = onPick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(if (folderChosen) R.string.onb_folder_change else R.string.onb_folder_pick))

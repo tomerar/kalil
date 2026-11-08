@@ -24,6 +24,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E3** [A] Three tips on the first Today after a fresh setup — and, since 003 U-O-21, after a restore too (F02 U2); Next/Skip end them. *(added v0.7.2; changed 003)*
 - **U2** [A] (003 T321) Every onboarding screen says "Step X of Y" for the way he took: 6 steps fresh, 3 restored, 4 with a profile already on the phone; never "4 of 3".
 - **U3** [A] (003 T321) Welcome shows folder restore and Start fresh; the GitHub restore is under "More ways".
+- **U4** [A] (003 T323 R-06) The chosen folder already holds a backup → "Restore this backup" is a button that scans it at once.
 
 ## F02 Restore after reinstall (US2 · FR-010–FR-014, FR-065)
 - **G1** [A+D] Uninstall → reinstall → Restore from folder → all entities identical (round-trip equality).
@@ -45,6 +46,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **M4** [A] A Replace restore's safety copy is also written into the backup folder (an uninstall can't take it, U-S-17).
 - **U1** [A+D] "Backup found" says which Kalil wrote it (beta / alpha) and its version, with record counts; Settings › My backup › More options has the step-by-step "move your data" (U-S-18). Device: move beta → alpha and back.
 - **U2** [A] (003 T321) After a restore (no Day setup on that path) the three first-Today tips still come.
+- **U3** [A] (003 T323 M3) An older backup (no appId) never claims which Kalil wrote it.
+- **R4** [A] (003 T323 R-05) The Claude repo name travels in backups (never the key); after the restore the banner names both keys.
 
 ## F03 Continuous backup (US2 · FR-010, FR-011, FR-072)
 - **G1** [A] Change → backup written within debounce; daily copy created; 14 kept.
@@ -73,6 +76,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U1** [A] (003 T318) First run: no empty "Diary" tab; Today has ‹ › to see earlier days (≤ 7 back, never past today) and a past day asks for nothing.
 - **G5** [A] (003 T322) Live barcode scanner: a known code goes straight to the product; no code read → "no barcode" with Scan again; no Play services → the photo way.
 - **U2** [A] (003 T322) Narrow Hebrew screen: every meal chip is visible (they wrap), in the day's order.
+- **M4** [A] (003 T323 H2/R-01) On an earlier day, a meal's camera goes to that day; water/weight first return to today — nothing lands on a day he isn't looking at.
+- **B5** [A] (003 T323 R-03) Manual entry: the message and red mark name the wrong field (name, calories, grams, macros), en + he.
 
 ## F05 Photo → Gemini → review → confirm (US1 · FR-003–FR-006, FR-060–FR-061)
 - **G1** [A+D] Photo → items → oil "1 tbsp" → confirm → library updated.
@@ -153,6 +158,9 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U1** [A] (003 T319) First time: the fasting card itself offers the one action that fits (Start / End) — no hunting in Settings.
 - **U2** [A] (003 T319) From 14:00, "Craving something?" sits in the Snack section and opens the snack flow (en + he).
 - **I2** [A] (003 T319) The 10-minute wait keeps running after leaving Kalil → a notification when it's over → Today asks "How do you feel now?" once.
+- **R3** [A] (003 T323 H1) End fast on an early-started fast after the window closed → it stays ended; no second fast that night.
+- **R4** [A] (003 T323 M2) Fast ended by breakfast, then Start fast → it really starts (never a dead button).
+- **M4** [A] (003 T323 M1) A meal added to yesterday never breaks tonight's fast.
 
 ## F10 Workouts, micro-workouts, steps (US6 · FR-050–FR-055)
 - **G1** [A] Plan 3/week → reminders → mark done → adherence/streak.
@@ -204,6 +212,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U3** [A] Claude not connected → a setup card with a button; no "next review" time; no developer paths.
 - **U4** [A] Coach without a key → says so before typing, offers the fix, send stays off.
 - **U5** [A] Settings: six places + Advanced, each with its state in words (FR-E11).
+- **U6** [A] (003 T323 R-04) Connecting Claude: GitHub's key page opens pre-filled, Paste takes the copied key, Save checks at once; plain words ("Update now").
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").

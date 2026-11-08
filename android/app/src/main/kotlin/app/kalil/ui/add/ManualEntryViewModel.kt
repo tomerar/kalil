@@ -247,3 +247,23 @@ class ManualEntryViewModel
 
         private fun Double.fmt(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
     }
+
+/** Which field of a meal item is wrong, first problem first (003 re-audit R-03); null = the item is fine. */
+enum class ItemProblem { NAME, KCAL, GRAMS, MACROS }
+
+fun itemProblem(item: ItemForm): ItemProblem? {
+    fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+    val kcal = item.kcal.num()
+    val grams = item.grams.num()
+    val macros = listOf(item.protein, item.carbs, item.fat).map { it.num() ?: 0.0 }
+    val badNumber = listOf(item.protein, item.carbs, item.fat).any { it.isNotBlank() && it.num() == null }
+    return when {
+        item.name.isBlank() -> ItemProblem.NAME
+        kcal == null || kcal !in 0.0..app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM -> ItemProblem.KCAL
+        item.grams.isNotBlank() &&
+            (grams == null || grams !in 0.0..app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM) ->
+            ItemProblem.GRAMS
+        badNumber || macros.any { it < 0 } -> ItemProblem.MACROS
+        else -> null
+    }
+}

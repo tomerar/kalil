@@ -205,8 +205,17 @@ fun TodayRoute(
     LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
     // The 10-minute wait ended while he was away (the notification brought him here): ask "and now?" once.
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        if (viewModel.cravingAnswerDue()) snackSheet = true
+        if (viewModel.cravingAnswerDue() && state.dayOffset == 0) snackSheet = true
         onPauseOrDispose {}
+    }
+    // Back from the background → Today shows today again (an earlier day never lingers unnoticed, review H2).
+    val activity = androidx.activity.compose.LocalActivity.current as? androidx.lifecycle.LifecycleOwner
+    androidx.compose.runtime.DisposableEffect(activity) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) viewModel.toToday()
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
     }
     var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
     val scope = rememberCoroutineScope()
@@ -229,6 +238,7 @@ fun TodayRoute(
         onAddToDay = onAddToDay,
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCraving = { snackSheet = true },
+        onToday = viewModel::toToday,
         onStartFast = viewModel::startFast,
         onEndFast = viewModel::endFast,
         newStory = newStory,
@@ -349,7 +359,31 @@ fun TodayScreen(
     /** An unseen Weekly Story (Monday): a calm card under the next step. */
     newStory: String? = null,
     onOpenStory: (String) -> Unit = {},
+    onToday: () -> Unit = {},
 ) {
+    // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
+    // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
+    val past = state.dayOffset > 0
+    val capture: (CaptureMethod, MealSlot?) -> Unit = if (!past) {
+        onCapture
+    } else {
+        { method, slot ->
+            if (method in PAST_DAY_FOOD) {
+                onAddToDay(state.day)
+            } else {
+                onToday()
+                onCapture(method, slot)
+            }
+        }
+    }
+    val addWater: (Int) -> Unit = if (!past) {
+        onAddWater
+    } else {
+        { ml ->
+            onToday()
+            onAddWater(ml)
+        }
+    }
     var fabExpanded by remember { mutableStateOf(false) }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     val plan =
@@ -390,12 +424,19 @@ fun TodayScreen(
                 }
                 if (state.keysPrompt) {
                     item {
+                        // Re-audit R-05: a restored Claude connection needs its GitHub key again too — say so.
                         app.kalil.ui.components.NoticeBanner(
-                            stringResource(R.string.keys_prompt),
+                            stringResource(
+                                if (state.claudeRepoRestored) R.string.keys_prompt_both else R.string.keys_prompt,
+                            ),
                             stringResource(R.string.keys_prompt_action),
                         ) {
                             onKeysPrompt()
-                            onOpenSection(app.kalil.ui.navigation.SettingsSection.PHOTO_AI)
+                            if (state.claudeRepoRestored) {
+                                onOpenSettings() // the list of places shows both keys' status
+                            } else {
+                                onOpenSection(app.kalil.ui.navigation.SettingsSection.PHOTO_AI)
+                            }
                         }
                     }
                 }
@@ -415,29 +456,29 @@ fun TodayScreen(
                         )
                     }
                 } else {
-                    item(key = "next") { NextAction(state.nextAction, onCapture, onOpenLifeMode) }
+                    item(key = "next") { NextAction(state.nextAction, capture, onOpenLifeMode) }
                 }
                 item(key = "anchors") {
                     Anchors(
                         plan.columns,
                         state,
                         movement,
-                        onAddWater,
+                        addWater,
                         onOpenWater,
-                        onCapture,
+                        capture,
                         onMicroDone,
                         { onOpenSection(app.kalil.ui.navigation.SettingsSection.HEALTH) },
                         onOpenProgress,
                     )
                 }
                 plan.spotlight?.let { spot ->
-                    item(key = "spotlight") { Spotlight(spot, movement, onCapture, onMicroDone) }
+                    item(key = "spotlight") { Spotlight(spot, movement, capture, onMicroDone) }
                 }
                 items(state.meals, key = {
                     it.slot.name
                 }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
-                    Meal(section, onCapture, onOpenEntry, onDeleteEntry, onCraving.takeIf { craving })
+                    Meal(section, capture, onOpenEntry, onDeleteEntry, onCraving.takeIf { craving })
                 }
                 // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
                 newStory?.let { id ->
@@ -456,8 +497,8 @@ fun TodayScreen(
             app.kalil.ui.components.KalilFabMenu(
                 expanded = fabExpanded,
                 onExpandedChange = { fabExpanded = it },
-                onPrimary = { onCapture(CaptureMethod.CAMERA, null) },
-                items = captureActions(onCapture),
+                onPrimary = { capture(CaptureMethod.CAMERA, null) },
+                items = captureActions(capture),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
                     .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
             )
@@ -1032,6 +1073,14 @@ private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
 
 private const val WATER_STEP_ML = 250
 private const val PERCENT = 100
+private val PAST_DAY_FOOD = setOf(
+    CaptureMethod.CAMERA,
+    CaptureMethod.FAVORITE,
+    CaptureMethod.BARCODE,
+    CaptureMethod.TEXT,
+    CaptureMethod.MANUAL,
+    CaptureMethod.SNACK,
+)
 private const val MINUTES_PER_HOUR = 60
 private val HERO_MIN_HEIGHT = 300.dp
 private const val FALLBACK_MINUTE = 13 * MINUTES_PER_HOUR

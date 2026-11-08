@@ -114,7 +114,8 @@ class FoodRepository
                 id = DayClock.newId(),
                 createdAt = s.epochMillis,
                 updatedAt = s.epochMillis,
-                loggedAt = s.epochMillis,
+                // A back-filled meal sits at noon of its own day: never inside tonight's fast (review M1).
+                loggedAt = day?.let { backfillAt(it, s.tzOffsetMin) } ?: s.epochMillis,
                 tzOffsetMin = s.tzOffsetMin,
                 logicalDay = day ?: s.logicalDay,
                 mealSlot = slot ?: if (day != null) MealSlot.OTHER else timing.slot,
@@ -128,6 +129,10 @@ class FoodRepository
             if (day == null) app.kalil.habits.HabitsRepository.breakFastAt(db, s.epochMillis)
             return entry.id
         }
+
+        private fun backfillAt(day: String, tzOffsetMin: Int): Long =
+            java.time.LocalDate.parse(day).atTime(BACKFILL_HOUR, 0)
+                .toInstant(java.time.ZoneOffset.ofTotalSeconds(tzOffsetMin * SECONDS_PER_MINUTE)).toEpochMilli()
 
         fun observe(entryId: String): Flow<EntryWithItems?> =
             combine(entries.observe(entryId), items.observeForEntry(entryId)) { e, i ->
@@ -206,3 +211,6 @@ class FoodRepository
             }
         }
     }
+
+private const val BACKFILL_HOUR = 12
+private const val SECONDS_PER_MINUTE = 60

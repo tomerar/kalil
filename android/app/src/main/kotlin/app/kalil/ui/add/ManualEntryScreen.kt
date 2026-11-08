@@ -176,6 +176,8 @@ private fun ItemCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.padding(horizontal = 16.dp),
     ) {
+        // Re-audit R-03: the message and the red mark go to the field that is actually wrong.
+        val problem = if (invalid) itemProblem(item) else null
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -183,7 +185,7 @@ private fun ItemCard(
                     onValueChange = { onChange(item.copy(name = it)) },
                     label = { Text(stringResource(R.string.manual_name)) },
                     singleLine = true,
-                    isError = invalid && item.name.isBlank(),
+                    isError = problem == ItemProblem.NAME,
                     modifier = Modifier.weight(1f),
                 )
                 if (canRemove) {
@@ -193,36 +195,72 @@ private fun ItemCard(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Num(item.kcal, R.string.unit_kcal, R.string.manual_kcal, invalid, Modifier.weight(1f)) {
+                Num(
+                    item.kcal,
+                    R.string.unit_kcal,
+                    R.string.manual_kcal,
+                    problem == ItemProblem.KCAL,
+                    Modifier.weight(1f),
+                ) {
                     onChange(item.copy(kcal = it))
                 }
-                Num(item.grams, R.string.unit_g, R.string.manual_grams, false, Modifier.weight(1f)) {
+                Num(
+                    item.grams,
+                    R.string.unit_g,
+                    R.string.manual_grams,
+                    problem == ItemProblem.GRAMS,
+                    Modifier.weight(1f),
+                ) {
                     onChange(item.copy(grams = it))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Num(item.protein, R.string.unit_g, R.string.manual_protein, false, Modifier.weight(1f)) {
+                Num(
+                    item.protein,
+                    R.string.unit_g,
+                    R.string.manual_protein,
+                    problem == ItemProblem.MACROS,
+                    Modifier.weight(1f),
+                ) {
                     onChange(item.copy(protein = it))
                 }
-                Num(item.carbs, R.string.unit_g, R.string.manual_carbs, false, Modifier.weight(1f)) {
+                Num(
+                    item.carbs,
+                    R.string.unit_g,
+                    R.string.manual_carbs,
+                    problem == ItemProblem.MACROS,
+                    Modifier.weight(1f),
+                ) {
                     onChange(item.copy(carbs = it))
                 }
-                Num(item.fat, R.string.unit_g, R.string.manual_fat, false, Modifier.weight(1f)) {
+                Num(
+                    item.fat,
+                    R.string.unit_g,
+                    R.string.manual_fat,
+                    problem == ItemProblem.MACROS,
+                    Modifier.weight(1f),
+                ) {
                     onChange(item.copy(fat = it))
                 }
             }
-            if (invalid) {
+            if (problem != null) {
+                val maxKcal = app.kalil.ui.components.formatNumber(
+                    app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt(),
+                )
+                val maxGrams = app.kalil.ui.components.formatNumber(
+                    app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM.toInt(),
+                )
                 Text(
-                    stringResource(
-                        R.string.error_item_range,
-                        app.kalil.ui.components.formatNumber(
-                            app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt(),
-                        ),
-                        app.kalil.ui.components.formatNumber(
-                            app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM.toInt(),
-                        ),
-                    ),
+                    when (problem) {
+                        ItemProblem.NAME -> stringResource(R.string.error_item_name)
+                        ItemProblem.KCAL -> stringResource(R.string.error_item_kcal, maxKcal)
+                        ItemProblem.GRAMS -> stringResource(R.string.error_range_grams, maxGrams)
+                        ItemProblem.MACROS -> stringResource(R.string.error_item_macros)
+                    },
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics {
+                        liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                    },
                 )
             }
             // F04 B2: a gentle check, never a blocker.

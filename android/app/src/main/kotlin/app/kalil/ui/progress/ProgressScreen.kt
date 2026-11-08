@@ -346,21 +346,26 @@ private fun WeightChartContent(full: ProgressUiState) {
             }
         }
     }
-    CartesianChartHost(
-        chart = rememberCartesianChart(
-            rememberLineCartesianLayer(LineCartesianLayer.LineProvider.series(lines), rangeProvider = yRange),
-            startAxis = VerticalAxis.rememberStart(),
-            bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = dates, itemPlacer = weekly),
-            marker = marker,
-            markerVisibilityListener = scrubTicks,
-            decorations = listOfNotNull(goalLine),
-        ),
-        model = model,
-        // The chosen range at a glance: no scrolling, no zoom (the range chips change the window).
-        scrollState = rememberVicoScrollState(scrollEnabled = false),
-        zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp).semantics { contentDescription = description },
-    )
+    // Re-audit R-02: time runs left → right in Hebrew too — a falling weight must never draw as a rising line.
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+    ) {
+        CartesianChartHost(
+            chart = rememberCartesianChart(
+                rememberLineCartesianLayer(LineCartesianLayer.LineProvider.series(lines), rangeProvider = yRange),
+                startAxis = VerticalAxis.rememberStart(),
+                bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = dates, itemPlacer = weekly),
+                marker = marker,
+                markerVisibilityListener = scrubTicks,
+                decorations = listOfNotNull(goalLine),
+            ),
+            model = model,
+            // The chosen range at a glance: no scrolling, no zoom (the range chips change the window).
+            scrollState = rememberVicoScrollState(scrollEnabled = false),
+            zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp).semantics { contentDescription = description },
+        )
+    }
     // Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data.
     if (state.trend.size > 1 && state.trend.last() <= full.trend.min()) {
         Text(
@@ -564,14 +569,13 @@ private fun weekLabel(weekStart: String): String {
 }
 
 @Composable
-private fun kg(value: Double) = ltr(
-    String.format(LocalConfiguration.current.locales[0], "%.1f", value) + " " + stringResource(R.string.unit_kg),
-)
+// Re-audit R-07: only the number is LTR-isolated, so in Hebrew it reads "91.4 ק״ג" (number first), like the tiles.
+private fun kg(value: Double) =
+    ltr(String.format(LocalConfiguration.current.locales[0], "%.1f", value)) + " " + stringResource(R.string.unit_kg)
 
 @Composable
-internal fun signedKg(value: Double) = ltr(
-    String.format(LocalConfiguration.current.locales[0], "%+.1f", value) + " " + stringResource(R.string.unit_kg),
-)
+internal fun signedKg(value: Double) =
+    ltr(String.format(LocalConfiguration.current.locales[0], "%+.1f", value)) + " " + stringResource(R.string.unit_kg)
 
 private const val DAYS_PER_LABEL = 7
 

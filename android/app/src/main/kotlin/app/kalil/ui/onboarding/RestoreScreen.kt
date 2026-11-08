@@ -56,8 +56,21 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun RestoreRoute(onDone: () -> Unit, onStartFresh: () -> Unit, viewModel: RestoreViewModel = hiltViewModel()) {
+fun RestoreRoute(
+    onDone: () -> Unit,
+    onStartFresh: () -> Unit,
+    viewModel: RestoreViewModel = hiltViewModel(),
+    /** A folder chosen on the backup-folder step that already holds a backup (re-audit R-06): scan it at once. */
+    folderToRestore: String? = null,
+    onFolderTaken: () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(folderToRestore) {
+        folderToRestore?.let {
+            viewModel.onEvent(RestoreEvent.FolderPicked(android.net.Uri.parse(it)))
+            onFolderTaken()
+        }
+    }
     val exit by viewModel.exit.collectAsStateWithLifecycle()
     LaunchedEffect(exit) {
         when (exit) {
@@ -70,7 +83,7 @@ fun RestoreRoute(onDone: () -> Unit, onStartFresh: () -> Unit, viewModel: Restor
         if (uri != null) viewModel.onEvent(RestoreEvent.FolderPicked(uri))
     }
     RestoreScreen(state, onEvent = viewModel::onEvent, onPickFolder = {
-        picker.launch(null)
+        picker.launch(app.kalil.ui.settings.DOCUMENTS_URI) // re-audit R-13: start where backups live
     }, onStartFresh = onStartFresh)
 }
 
@@ -222,7 +235,7 @@ private fun FoundCard(summary: BackupSummary, hasLocalData: Boolean, onEvent: (R
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.onb_found_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.onb_found_from, formatExportedAt(summary.exportedAt)))
-            if (summary.appVersion.isNotEmpty()) {
+            if (summary.appId.isNotEmpty() && summary.appVersion.isNotEmpty()) { // older files: not shown (contract)
                 // U-S-18: which app wrote it — beta, alpha or the release app.
                 Text(
                     stringResource(

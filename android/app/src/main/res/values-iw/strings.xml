@@ -166,7 +166,7 @@
     <string name="onb_fail_unreadable">קליל לא מצליח לקרוא את התיקייה. בחר אותה שוב או תיקייה אחרת.</string>
     <string name="onb_fail_damaged">הגיבוי פגום. הקבצים שלך לא השתנו — נסה תיקייה אחרת.</string>
     <string name="onb_fail_database">השחזור לא הצליח — שום דבר לא השתנה. נסה שוב או גיבוי אחר.</string>
-    <string name="onb_folder_has_backup">בתיקייה הזו כבר יש גיבוי של קליל (%1$s). חזור כדי לשחזר אותו — או המשך: הוא יישמר כעותק נפרד.</string>
+    <string name="onb_folder_has_backup">בתיקייה הזו כבר יש גיבוי של קליל (%1$s). אפשר לשחזר אותו עכשיו — או להמשיך: הוא יישמר כעותק נפרד.</string>
     <string name="backup_error_folder_unavailable">אין גישה לתיקיית הגיבוי. בחר אותה שוב — זה מחזיר את הגישה.</string>
     <string name="backup_error_newer_format">הגיבוי האחרון דולג: בתיקייה יש גיבוי מגרסה חדשה יותר</string>
     <string name="backup_error_verify_failed">הגיבוי האחרון נכשל: לא ניתן לאמת את הקובץ</string>
@@ -204,7 +204,7 @@
     <string name="add_food_no_results">עוד אין — הוסף ידנית וזה יופיע בפעם הבאה.</string>
     <string name="method_photo">צילום</string>
     <string name="method_manual">ידני</string>
-    <string name="slot_auto">אוטומטי</string>
+    <string name="slot_auto">לפי השעה</string>
     <string name="manual_title">הוספה ידנית</string>
     <string name="edit_entry_title">עריכת רישום</string>
     <string name="manual_name">מאכל</string>
@@ -243,7 +243,7 @@
 
     <string name="settings_ai">זיהוי אוכל מתמונה</string>
     <string name="ai_enabled">זיהוי אוכל מתמונה ומטקסט</string>
-    <string name="ai_key_set">מפתח Gemini נשמר (מוצפן בטלפון)</string>
+    <string name="ai_key_set">המפתח מגוגל נשמר (מוצפן בטלפון)</string>
     <string name="ai_key_missing">כדי שקליל יזהה אוכל מתמונה צריך מפתח חינמי מגוגל. לוקח 2 דקות.</string>
     <string name="ai_key_label">מפתח מגוגל (מתחיל ב-AIza)</string>
     <string name="ai_model_label">מודל</string>
@@ -270,13 +270,13 @@
     <string name="action_retry">נסה שוב</string>
     <string name="settings_claude_sync">חיבור ל-Claude</string>
     <string name="sync_intro">קליל משתף את היומן שלך עם מאגר GitHub פרטי, ש-Claude קורא בסקירה השעתית. ההודעות של Claude חוזרות לכאן.</string>
-    <string name="sync_repo_label">מאגר נתונים (owner/name)</string>
-    <string name="sync_token_label">מפתח גישה מ-GitHub (למאגר הזה בלבד)</string>
-    <string name="sync_token_set">מפתח הגישה שמור (מוצפן, לעולם לא מגובה)</string>
-    <string name="sync_token_missing">עדיין אין מפתח גישה</string>
-    <string name="sync_remove_token">הסר מפתח גישה</string>
+    <string name="sync_repo_label">שם המאגר ב-GitHub</string>
+    <string name="sync_token_label">מפתח מ-GitHub (למאגר הזה בלבד)</string>
+    <string name="sync_token_set">המפתח שמור (מוצפן, לעולם לא מגובה)</string>
+    <string name="sync_token_missing">עדיין אין מפתח</string>
+    <string name="sync_remove_token">הסר את המפתח</string>
     <string name="sync_share_photos">שתף תמונות ארוחות עם Claude</string>
-    <string name="sync_now">סנכרן עכשיו</string>
+    <string name="sync_now">עדכן עכשיו</string>
     <string name="sync_last_push">העלאה אחרונה: %1$s</string>
     <string name="sync_last_pull">בדיקת הודעות אחרונה: %1$s</string>
     <string name="sync_last_claude">סקירת Claude אחרונה: %1$s</string>
@@ -360,7 +360,7 @@
     <string name="reminder_quiet">שעות שקט</string>
     <string name="reminder_quiet_note">בחלון הזה אין תזכורות ואין הודעות של Claude. „אחר כך“ דוחה ב-30 דק׳.</string>
     <string name="onb_reminders_title">תזכורות שבאמת מגיעות</string>
-    <string name="onb_reminders_body">מים, ארוחות והודעות של Claude עוזרים רק כשהם מגיעים בזמן. שתי פעולות קצרות ידאגו לזה.</string>
+    <string name="onb_reminders_body">תזכורות מים וארוחות עוזרות רק כשהן מגיעות בזמן. שתי פעולות קצרות ידאגו לזה.</string>
     <string name="onb_reminders_later">דלג — ייתכן שתזכורות לא יגיעו</string>
     <string name="onb_notifications_ok">ההתראות פעילות</string>
     <string name="onb_notifications_off">ההתראות כבויות</string>
@@ -645,8 +645,8 @@
     <string name="check_token_expired">Claude לא מקבל נתונים חדשים — צריך לחדש גישה. שום דבר לא אבד. הקש כדי לחדש.</string>
     <string name="check_reliability_title">חלק מהתזכורות לא הגיעו</string>
     <string name="check_reliability_text">השבוע הטלפון עצר חלק מהתזכורות. פתח הגדרות › תזכורות › בדיקת אמינות כדי לתקן.</string>
-    <string name="sync_token_expiry">מפתח הגישה בתוקף עד: %1$s</string>
-    <string name="sync_token_expiry_unset">הוסף את תאריך התפוגה של מפתח הגישה (נזכיר לפני שהוא נגמר)</string>
+    <string name="sync_token_expiry">המפתח בתוקף עד: %1$s</string>
+    <string name="sync_token_expiry_unset">הוסף את תאריך התפוגה של המפתח (נזכיר לפני שהוא נגמר)</string>
     <string name="manual_macro_mismatch">הקלוריות והחלבון/פחמימות/שומן לא ממש מתאימים — כדאי לבדוק. אפשר לשמור בכל מקרה.</string>
     <string name="keys_prompt">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח גוגל לזיהוי אוכל מתמונה.</string>
     <string name="keys_prompt_action">הדבק עכשיו</string>
@@ -668,10 +668,10 @@
     <string name="size_mb">%1$s MB</string>
     <string name="size_kb">%1$s KB</string>
     <string name="onb_day_title">היום שלך</string>
-    <string name="onb_day_body">מתי אתה קם, מתי הולך לישון ומתי אתה בדרך כלל אוכל? התזכורות ו-Claude מסתדרים לפי היום שלך. אפשר לשנות בכל רגע בהגדרות.</string>
+    <string name="onb_day_body">מתי אתה קם, מתי הולך לישון ומתי אתה בדרך כלל אוכל? התזכורות מסתדרות לפי היום שלך. אפשר לשנות בכל רגע בהגדרות.</string>
     <string name="onb_day_wake">קימה %1$s</string>
     <string name="onb_day_sleep">שינה %1$s</string>
-    <string name="onb_day_quiet_note">שעות השקט מתחילות חצי שעה לפני השינה: בלי תזכורות ובלי הודעות מ-Claude עד שאתה קם.</string>
+    <string name="onb_day_quiet_note">שעות השקט מתחילות חצי שעה לפני השינה: בלי תזכורות עד שאתה קם.</string>
     <string name="onb_day_meals">זמני ארוחות</string>
     <string name="onb_day_from">מ-%1$s</string>
     <string name="onb_day_to">עד %1$s</string>
@@ -862,7 +862,6 @@
     <string name="error_range_weight">משקל בק״ג, בין %1$d ל-%2$d (למשל 85.5)</string>
     <string name="error_range_kcal">יעד יומי בקלוריות, בין %1$d ל-%2$d</string>
     <string name="error_goal_below">היעד צריך להיות נמוך מהמשקל של היום (%1$s ק״ג)</string>
-    <string name="error_item_range">קלוריות לפריט: עד %1$s; כמות: עד %2$s גרם. תקן את המספר המסומן.</string>
     <string name="error_range_grams">כמות בגרמים, בין 1 ל-%1$s</string>
     <string name="error_range_weight_dialog">משקל בק״ג, בין %1$d ל-%2$d (למשל 85.5)</string>
     <string name="backup_fix">תקן את הגיבוי</string>
@@ -932,4 +931,20 @@
     <string name="rings_legend_close">הבנתי</string>
     <string name="photo_save_failed">התמונה לא נשמרה. אפשר לנסות שוב, או לרשום בלי תמונה.</string>
     <string name="action_try_again">נסה שוב</string>
+    <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
+    <string name="error_item_kcal">קלוריות למאכל הזה, בין 0 ל-%1$s</string>
+    <string name="error_item_macros">חלבון, פחמימות ושומן: מספר גרמים, או להשאיר ריק</string>
+    <string name="keys_prompt_both">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את שני המפתחות: של גוגל (זיהוי מתמונה) ושל GitHub (‏Claude).</string>
+    <string name="claude_wiz_step1">1. יצירת מפתח ב-GitHub</string>
+    <string name="claude_wiz_step1_how">הדף נפתח כבר ממולא. תחת „Repository access“ בחר רק את המאגר kalil-data שלך, לחץ „Generate token“ והעתק.</string>
+    <string name="claude_wiz_open">פתח את GitHub</string>
+    <string name="claude_wiz_step2">2. הדבקה כאן</string>
+    <string name="claude_wiz_paste">הדבק את המפתח שהעתקת</string>
+    <string name="claude_wiz_step3">3. כתוב את שם המאגר (למשל tomer/kalil-data) ולחץ שמור — קליל בודק את החיבור מיד.</string>
+    <string name="sync_error_other">GitHub לא ענה כמו שצריך. הנתונים שלך בטוחים — קליל ינסה שוב לבד.</string>
+    <string name="onb_folder_restore_this">שחזר את הגיבוי הזה</string>
+    <string name="water_saved">✓ נשמרו %1$s מ״ל · היום %2$s / %3$s מ״ל</string>
+    <string name="day_saved">נשמר ✓</string>
+    <string name="onb_photo_continue_later">המשך — המפתח נשמר, קליל יבדוק אותו שוב אחר כך</string>
+    <string name="ai_test_unavailable">המפתח בסדר, אבל זיהוי מתמונה לא עונה כרגע. אפשר לרשום בלי תמונה — קליל ינסה שוב אחר כך.</string>
 </resources>

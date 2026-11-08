@@ -268,7 +268,7 @@ class ReminderScheduler
             val b = when (reply) {
                 is app.kalil.core.reminders.WeighInReply.Result.Saved ->
                     NotificationCompat.Builder(context, CHANNEL_WEIGH)
-                        .setContentTitle(context.getString(R.string.weigh_saved, kg(reply.kg)))
+                        .setContentTitle(context.getString(R.string.weigh_saved, "\u2068${kg(reply.kg)}\u2069"))
                         .setContentIntent(open())
                         .setTimeoutAfter(ANSWER_TIMEOUT_MS)
                 app.kalil.core.reminders.WeighInReply.Result.NotANumber ->
@@ -284,6 +284,31 @@ class ReminderScheduler
             }
             b.setSmallIcon(R.drawable.ic_stat_kalil).setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
             nm.notify(id, b.build())
+        }
+
+        /** The +250/+500 action says what it saved and where today stands, then leaves by itself (re-audit R-08). */
+        @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
+        suspend fun answerWater(ml: Int) {
+            val nm = NotificationManagerCompat.from(context)
+            val id = notificationId(ReminderType.WATER)
+            if (!canNotify(context)) return nm.cancel(id)
+            val f = facts()
+            val n = NotificationCompat.Builder(context, CHANNEL_WATER)
+                .setSmallIcon(R.drawable.ic_stat_kalil)
+                .setColor(context.getColor(R.color.data_water))
+                .setContentTitle(
+                    context.getString(
+                        R.string.water_saved,
+                        app.kalil.widget.num(ml),
+                        app.kalil.widget.num(f.waterMl),
+                        app.kalil.widget.num(f.waterGoalMl),
+                    ),
+                )
+                .setContentIntent(open())
+                .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
+                .setTimeoutAfter(ANSWER_TIMEOUT_MS)
+                .build()
+            nm.notify(id, n)
         }
 
         private fun kg(value: Double): String =

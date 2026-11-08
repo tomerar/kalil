@@ -23,6 +23,7 @@ class CopyLintTest {
         "AIza",
         "Documents/Kalil",
         "„Kalil“",
+        "„Generate token“", // the exact label of GitHub's button he taps (re-audit R-04)
     )
 
     private fun values(dir: String): List<Pair<String, String>> =

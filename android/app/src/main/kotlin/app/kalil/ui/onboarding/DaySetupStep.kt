@@ -280,7 +280,9 @@ fun DaySetupRoute(
         null
     }
     val sleep = state.sleepSetOnSave?.let { stringResource(R.string.onb_day_sleep_set, ltr(hhmm(it))) }
-    val fixedText = listOfNotNull(sleep, meals).joinToString(" · ").ifEmpty { null }
+    // Re-audit R-11: from Settings, Save always answers ("Saved ✓"), with the fixes when there were any.
+    val saved = if (fromSettings) stringResource(R.string.day_saved) else null
+    val fixedText = listOfNotNull(saved, sleep, meals).joinToString(" · ").ifEmpty { null }
     LaunchedEffect(state.done) {
         if (state.done) {
             // FR-E03: "we arranged 1 meal around your day" — a toast survives the step change.

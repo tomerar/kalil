@@ -91,6 +91,8 @@ data class TodayUiState(
     val fastLiftedToday: Boolean = false,
     /** 003 T319: "Craving something?" in the Snack section (afternoon/evening). */
     val cravingChip: Boolean = false,
+    /** After a restore that brought the Claude repo back: the keys banner names both keys (re-audit R-05). */
+    val claudeRepoRestored: Boolean = false,
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
@@ -288,20 +290,23 @@ class TodayViewModel
                         s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER],
                         clock.nowMillis(),
                     ),
-                fasting = fast,
+                // A past day shows no live fast (its "now" would be a made-up 23:59, review L3).
+                fasting = if (d.offset > 0) app.kalil.core.habits.FastState.Off else fast,
                 lifeMode = life.mode,
                 dayOffset = d.offset,
                 cravingChip = app.kalil.core.today.TodayRules.cravingChip(d.minute),
                 // A past day asks nothing; Today shows "add a forgotten meal" instead.
                 nextAction = if (d.offset > 0) NextAction.None else base.nextAction,
                 keysPrompt = s.keysPrompt,
+                claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
                 coachMark = s.coachMark,
                 syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
-                fastLiftedToday = app.kalil.core.habits.FloorSafety.liftToday(
-                    base.energy.eatenKcal,
-                    base.floorKcal,
-                    over,
-                ),
+                fastLiftedToday = d.offset == 0 &&
+                    app.kalil.core.habits.FloorSafety.liftToday(
+                        base.energy.eatenKcal,
+                        base.floorKcal,
+                        over,
+                    ),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), TodayUiState())
 

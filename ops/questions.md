@@ -422,3 +422,12 @@ Latin Kalil and "סנכרון" in Hebrew).
   (MealPlanSuggester always puts the snack between lunch and dinner); the fix is wrapping (FlowRow) so "Dinner" is
   never cut off. Live barcode = Google code scanner (ML Kit, no camera permission); photo path stays as fallback.
   Rings: kept, with a legend on tap (words + %), not removed.
+- 2026-11-08 T323 re-audit #1 (fresh agent): 0 S1, 6 S2, 11 S3, 3 S4; phase review: 2 HIGH, 3 MEDIUM, 7 LOW.
+  Fixed: all 6 S2 (R-01 past-day actions, R-02 chart LTR, R-03 per-field errors, R-04 Claude connect steps,
+  R-05 repo name in backups + two-key banner, R-06 "Restore this backup"), H1/H2, M1–M3, L1/L3/L5/L7, and S3
+  R-07–R-16 (except R-17). Left as S3/S4 polish: R-17 (avatar → Settings label), R-20 (30-day "—"), L2 (Back
+  inside Settings), L4 (viewed day shifts at 04:00), L6 (hub subtitles on Android ≤ 12 — owner is on 15).
+- Question: past-day water/weight → Assumed: they are "now" things — Today returns to today first, then logs.
+- Question: Claude repo name prefilled? → Assumed: not possible (the app can't know his GitHub name); the steps show
+  an example and GitHub's key page opens pre-filled (name, 90 days, contents access).
+- F12_G1 language test: passes alone, timed out twice under full-suite load → timeout 30 s (assertion unchanged).

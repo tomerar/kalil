@@ -165,7 +165,11 @@ class F06ReminderReceiversTest {
         plus250.actionIntent.send() // the tap: a broadcast to ReminderActionReceiver, no activity
 
         awaitTrue { waterMl() == before + 250 }
-        awaitTrue { notifications().isEmpty() } // the reminder is dismissed
+        // Re-audit R-08: the reminder turns into a short confirmation (no buttons) that leaves by itself.
+        awaitTrue {
+            notifications().singleOrNull()?.extras?.getString("android.title")?.startsWith("✓ 250 ml saved") == true
+        }
+        assertThat(notifications().single().actions).isNull()
         assertThat(shadowOf(ctx).nextStartedActivity).isNull()
     }
 

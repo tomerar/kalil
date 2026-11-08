@@ -36,7 +36,15 @@ class CravingTimer
         fun endsAt(): Long? = prefs.getLong(KEY_ENDS, 0L).takeIf { it > 0L }
 
         /** The wait ended and he hasn't answered yet: Today shows the sheet's "and now?" once. */
-        fun awaitingAnswer(): Boolean = endsAt()?.let { it <= clock.nowMillis() } == true
+        fun awaitingAnswer(): Boolean {
+            val ends = endsAt() ?: return false
+            val now = clock.nowMillis()
+            if (now - ends > ANSWER_WINDOW_MS) {
+                clear() // hours later the question no longer fits (review L1)
+                return false
+            }
+            return ends <= now
+        }
 
         /** The sheet was closed: a running wait keeps going (that's the point); a finished one is done. */
         fun closed() {
@@ -102,6 +110,7 @@ class CravingTimer
             const val CHANNEL = "craving"
             const val ACTION = "app.kalil.CRAVING_DONE"
             const val WAIT_MS = 10 * 60_000L
+            private const val ANSWER_WINDOW_MS = 2 * 60 * 60_000L
             private const val PREFS = "craving_timer"
             private const val KEY_ENDS = "ends_at"
             private const val NOTIFICATION_ID = 7400

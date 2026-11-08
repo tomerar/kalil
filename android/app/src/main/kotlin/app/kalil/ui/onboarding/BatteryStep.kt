@@ -205,7 +205,11 @@ fun RemindersStepScreen(access: ReminderAccess, fixes: ReminderFixes, onContinue
             )
             Text(stringResource(R.string.onb_reminders_body), style = MaterialTheme.typography.bodyLarge)
             ReminderAccessCard(access, fixes)
-            val ready = access.notificationsAllowed && access.batteryUnrestricted
+            // Re-audit R-09: on his OnePlus the background step is what keeps reminders coming — it counts too.
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val ready = access.notificationsAllowed &&
+                access.batteryUnrestricted &&
+                (!isOnePlusFamily() || onePlusConfirmed(context))
             if (ready) {
                 Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.action_continue))

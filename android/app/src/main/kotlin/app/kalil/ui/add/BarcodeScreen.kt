@@ -65,7 +65,8 @@ fun BarcodeRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: BarcodeViewM
         runCatching {
             LiveBarcode.client(context).startScan()
                 .addOnSuccessListener { viewModel.codeScanned(it.rawValue) }
-                .addOnCanceledListener { onBack() } // his choice: back where he came from
+                // His choice: the first scan's cancel leaves the flow; a re-scan's cancel keeps the screen he was on.
+                .addOnCanceledListener { if (state.phase == BarcodePhase.READY) onBack() }
                 .addOnFailureListener { photoScan() }
         }.onFailure { photoScan() }
     }
