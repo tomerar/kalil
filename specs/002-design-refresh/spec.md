@@ -8,6 +8,20 @@ user-friendly, with animation and themes. Research deeply and write a document w
 implement after the current work."
 **Research**: [research.md](./research.md) · **Base**: [`docs/design-system.md`](../../docs/design-system.md)
 
+## Clarifications
+
+### Session 2026-11-08
+- Q: Adopt M3 Expressive (material3 1.5.0) while in beta? → A: **Wait for stable.** Build
+  Kalil motion/shape tokens and components now so the switch is a swap (FR-D01).
+- Q: Ambient companion character? → A: **No companion.** US-D8.5 removed; no Rive dependency.
+- Q: Themes? → A: Owner picked the curated seeds **Forest · Ocean · Sunset · Mono**.
+  Interpretation: these are offered alongside the existing **Kalil** brand theme (kept as
+  default — already built); light/dark follow the system. **Material You (wallpaper)
+  and True-black are out of scope** for now (can be added later on request).
+- Q: Priorities? → A: All four are top priority: **bento Today**, **animation + haptics
+  + transitions**, **fasting Live Update on the lock screen**, **Weekly Story + Life
+  modes**. → US-D3, US-D1/US-D4/US-D5, US-D6, US-D8 (1–3) are all P1.
+
 ## Goal
 
 Make Kalil feel *alive, premium and effortless* without adding cognitive load: the
@@ -20,7 +34,7 @@ all on top of the existing deterministic core and data model (no product-logic c
    to do now (research: key actions found up to 4× faster).
 2. **Three depths** — glance → focus → explore on every metric (Oura pattern).
 3. **Continuity** — elements travel between screens instead of screens swapping.
-4. **Personal** — themes and a companion feel are opt-in, never noisy.
+4. **Personal** — curated themes, opt-in, never noisy.
 5. **Kind** — real-life modes (sick/travel/break), no guilt, celebrations that are earned.
 6. **Fast** — 120 Hz-smooth on the OnePlus 10T; motion never delays an action.
 
@@ -38,7 +52,7 @@ everything to fades with the same haptics.
 
 **Acceptance Scenarios**:
 1. **Given** the app starts, **Then** it uses `MaterialExpressiveTheme` with
-   `MotionScheme.expressive()` (or the Kalil spring tokens if 1.5.0 is not yet stable).
+   `MotionScheme.expressive()` (or the Kalil spring tokens until 1.5.0 is stable — owner decision).
 2. **Given** I confirm a meal, **Then** the Confirm button morphs into a check shape, a
    `CONFIRM` haptic plays, and the kcal ring springs to its new value while the number
    rolls (old digits slide out, new slide in).
@@ -50,9 +64,8 @@ everything to fades with the same haptics.
 
 ### US-D2 — Themes that feel personal (P1)
 **Acceptance Scenarios**:
-1. Settings › Appearance offers: **Kalil** (default brand), **Material You** (wallpaper
-   colors, Android 12+), and curated seeds **Forest · Ocean · Sunset · Mono**, each in
-   Light / Dark / **True black (AMOLED)**.
+1. Settings › Appearance offers: **Kalil** (default brand) and curated seeds
+   **Forest · Ocean · Sunset · Mono**, each in Light / Dark (follows system by default).
 2. In every theme the **data colors keep their meaning** (calories amber, water blue…) —
    they are *harmonized* to the active scheme, never replaced.
 3. The app honors the system **contrast level** (standard / medium / high) and offers an
@@ -91,7 +104,7 @@ everything to fades with the same haptics.
 5. On Confirm, the photo shrinks back along a shared-element path into its meal-strip slot
    on Today (continuity), then the ring animates.
 
-### US-D5 — Continuity & navigation (P2)
+### US-D5 — Continuity & navigation (P1)
 **Acceptance Scenarios**:
 1. Shared elements: ring → Progress › Target; weight tile → weight chart; meal thumb →
    entry detail; Claude card → its detail. Predictive back previews the destination and
@@ -101,7 +114,7 @@ everything to fades with the same haptics.
 3. Bottom sheets use spring-in with drag-to-dismiss and a scrim that blurs the content
    behind on Android 12+ (fallback: dim only).
 
-### US-D6 — Lock screen, widgets & notifications (P2)
+### US-D6 — Lock screen, widgets & notifications (P1 for the fasting Live Update, P2 rest)
 **Acceptance Scenarios**:
 1. On **Android 16+**, an active fast/eating window shows as a **Live Update**
    (`ProgressStyle`): segments for fasting phases, tracker icon, end-time, actions
@@ -120,7 +133,7 @@ everything to fades with the same haptics.
    are marked with a small shape badge.
 3. Insights cards use plain-language headlines first, numbers second (Gentler pattern).
 
-### US-D8 — Kindness & delight (P3)
+### US-D8 — Kindness & delight (P1: Life modes + Weekly Story; P3: hidden delights)
 **Acceptance Scenarios**:
 1. **Life modes**: Normal · Sick · Travel · Break (Gentler pattern). In a non-normal mode
    streaks pause (not break), reminders soften, Claude adapts tone; the hero shows a calm
@@ -132,9 +145,6 @@ everything to fades with the same haptics.
    new trend low — subtle particles ≤ 1 s + success haptic, once per milestone.
 4. **Hidden delights** (≤ 5): e.g., long-press the ring shows the day as a mini timeline;
    shaking the water tile does a playful splash. Never required for any function.
-5. *(Optional, needs owner decision)* An ambient **companion** (e.g., a leaf/sprout that
-   grows with weekly consistency, rests in Life modes) built with Rive — zero tasks,
-   purely reflects existing data.
 
 ---
 
@@ -142,8 +152,7 @@ everything to fades with the same haptics.
 
 ### Functional Requirements
 - **FR-D01**: Adopt `MaterialExpressiveTheme`, `MotionScheme.expressive()` and Expressive
-  components when **material3 1.5.0 is stable** [NEEDS CLARIFICATION: or approve using the
-  1.5.0 beta now]; until then, implement equivalent spring/motion tokens in
+  components when **material3 1.5.0 is stable** (owner decision 2026-11-08); until then, implement equivalent spring/motion tokens in
   `ui/theme/KalilMotion.kt` so migration is a swap.
 - **FR-D02**: A single **motion spec** (`docs/design-system.md` §7 v2) defines durations,
   springs (damping/stiffness per role: spatial vs effects), stagger, and reduce-motion
@@ -151,7 +160,7 @@ everything to fades with the same haptics.
 - **FR-D03**: A **haptic vocabulary** used consistently: `CONFIRM` (successful log/confirm),
   `REJECT` (invalid), `SEGMENT_TICK` (steppers, chart scrub), `CLOCK_TICK` (time pickers),
   `LONG_PRESS`, `GESTURE_END` (sheet settle); debounced; respects system setting.
-- **FR-D04**: Theme engine: brand + dynamic + 4 curated seeds × light/dark/true-black;
+- **FR-D04**: Theme engine: Kalil brand + 4 curated seeds (Forest/Ocean/Sunset/Mono) × light/dark;
   data colors harmonized via material-color-utilities; system contrast levels honored +
   in-app override; persisted in DataStore and included in backups (not secrets).
 - **FR-D05**: `TodayLayoutPolicy` in `:core` decides bento tile sizes/order from current
@@ -170,8 +179,8 @@ everything to fades with the same haptics.
   (jank < 1%); Baseline Profiles shipped; animations GPU-friendly (graphicsLayer).
 
 ### Key Entities (additions)
-- **AppearanceSettings**: theme source (KALIL|DYNAMIC|SEED), seed id, mode
-  (SYSTEM|LIGHT|DARK|TRUE_BLACK), contrast override, reduce-motion override.
+- **AppearanceSettings**: theme (KALIL|FOREST|OCEAN|SUNSET|MONO), mode
+  (SYSTEM|LIGHT|DARK), contrast override, reduce-motion override.
 - **LifeMode**: mode, startedAt, plannedEnd?, note.
 - **WeeklyStory**: week, cards (deterministic JSON), narrative?.
 
@@ -188,7 +197,8 @@ everything to fades with the same haptics.
   (profile fields for appearance/life mode — via `kalil-migration`).
 - Fonts stay Rubik (Hebrew + Latin); emphasized type styles map to Rubik weights.
 - OnePlus 10T may not receive Android 16 → Live Updates are a bonus; fallback is required.
-- Companion (US-D8.5) and Rive dependency only if the owner opts in.
+- No companion character and no Rive/Lottie dependency (owner decision); all motion is
+  Compose-native.
 
 ## Proposed release mapping
 | Version | Scope |
@@ -199,7 +209,7 @@ everything to fades with the same haptics.
 | v1.0.0 | US-D8 kindness & delight + polish → **Kalil 1.0** |
 
 ## Next steps (Spec Kit)
-1. Owner answers the open questions (multiple-choice, architect session) → Clarifications.
+1. ~~Owner answers the open questions~~ ✅ done 2026-11-08.
 2. Update `docs/design-system.md` to v2 (motion spec, haptics, themes, bento, shapes).
 3. New mockup canvas for Today-bento, Review, themes, Weekly Story → owner approval.
 4. `plan.md` + `tasks.md` for 002 → builder.

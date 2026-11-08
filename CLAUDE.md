@@ -71,8 +71,11 @@ Android project lives in `android/`.
   manual test, tag v0.1.0. Next builder session: `ops/session-2-prompt.md` (Phase 5,
   v0.2.0 Claude companion).
 - 2026-11-08: Builder reached v0.3.0 (73/101). Architect drafted
-  `specs/002-design-refresh/` (research + spec, Status: Draft) — **do not implement until
-  001 is complete and the owner approves**; open questions pending.
+  `specs/002-design-refresh/` (research + spec, Status: Draft) — owner answered
+  the questions (wait for material3 1.5 stable, no companion, Kalil + 4 curated themes,
+  priorities: bento Today, motion/haptics/transitions, fasting Live Update, Weekly Story +
+  Life modes). **Do not implement until 001 is complete**; next: design-system v2 +
+  mockups → plan/tasks for 002.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
