@@ -22,6 +22,12 @@ Daily comforts and one clear place for everything (003 Phase 18).
 - **Easier onboarding:** "Step 3 of 6" on every screen; GitHub restore under "More ways"; after a restore you still
   get the three first-day tips. Errors name the field and its range; macros are spelled out.
 - **Barcode:** a live scanner — point at the code, done (the photo way stays as a fallback).
+- **Connecting Claude in 3 steps:** GitHub's key page opens filled in, "Paste" takes the copied key, Save checks the
+  connection at once. A folder restore keeps the repository name and asks for both keys again.
+### Fixed (independent first-time re-audit)
+- On an earlier day, nothing lands on today by mistake; the weight chart reads left to right in Hebrew (a loss no
+  longer looks like a gain); manual entry names the field that's wrong; "Restore this backup" right on the folder
+  step; ending an early-started fast sticks; the water notification confirms what it saved.
 - עברית: קליל ברור יותר בכל יום — מחיקה בהחלקה עם ביטול, ימים קודמים בלחיצה, טיימר נשנוש שממשיך גם מחוץ לאפליקציה, כפתורי צום בכרטיס, והגדרות כרשימה קצרה של מקומות.
 
 ## [1.1.0] — 2026-11-08 (in testing) — Easy Mode, part 1

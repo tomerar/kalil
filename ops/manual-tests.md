@@ -314,3 +314,7 @@ clearing data — never uninstall the daily app.
    *(Scanner module download on first use on OnePlus: suspected — without Play services the old photo way opens.)*
 10. **F15 U1/U3** — Today: tap the three small rings → "שלוש הטבעות של היום" with words and %. The weight tile reads
    "92.4 ק״ג" (number first, as everywhere else).
+11. **F20 U6** — Settings › More › Claude: "פתח את GitHub" opens the key page filled in; copy the key → "הדבק את המפתח
+    שהעתקת" → write the repository name → שמור → the result shows right there. *(GitHub honouring the pre-fill
+    parameters: suspected — otherwise the plain new-key page opens.)*
+12. **F08 (chart)** — Progress in Hebrew: the newest day is on the right; a falling weight draws a falling line.
