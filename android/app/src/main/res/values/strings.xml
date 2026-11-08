@@ -647,5 +647,7 @@
     <string name="check_drill_text">10 minutes this month: restore your backup on a spare profile or phone (ops/manual-tests.md › Always — data safety). It proves your data is really safe.</string>
     <string name="sync_token_banner">GitHub didn\'t accept the sync token, so Claude can\'t see new data. Your data is safe — add a new token in Settings.</string>
     <string name="feed_stale">This meal changed after Claude looked, so nothing was applied. Check it — or tap Edit to apply your version.</string>
-    <string name="manual_conflict">This meal changed while you were editing (for example, a correction you accepted). It\'s been reloaded — check it and save again.</string>
+    <string name="manual_conflict">This meal changed while you were editing (for example, a correction you accepted). Nothing was saved yet — your changes are still here.</string>
+    <string name="manual_keep_mine">Keep mine</string>
+    <string name="manual_use_latest">Use latest</string>
 </resources>

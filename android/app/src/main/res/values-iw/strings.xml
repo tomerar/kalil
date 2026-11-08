@@ -644,5 +644,7 @@
     <string name="check_drill_text">10 דקות החודש: שחזר את הגיבוי בפרופיל או בטלפון נוסף (ops/manual-tests.md › Always — data safety). כך יודעים שהנתונים באמת בטוחים.</string>
     <string name="sync_token_banner">GitHub לא קיבל את טוקן הסנכרון, ולכן Claude לא רואה נתונים חדשים. הנתונים שלך בטוחים — הוסף טוקן חדש בהגדרות.</string>
     <string name="feed_stale">הארוחה השתנתה אחרי ש-Claude בדק אותה, ולכן שום דבר לא הוחל. כדאי לבדוק — או ללחוץ עריכה כדי להחיל את הגרסה שלך.</string>
-    <string name="manual_conflict">הארוחה השתנתה בזמן העריכה (למשל תיקון שאישרת). היא נטענה מחדש — בדוק ושמור שוב.</string>
+    <string name="manual_conflict">הארוחה השתנתה בזמן העריכה (למשל תיקון שאישרת). עוד לא נשמר כלום — השינויים שלך עדיין כאן.</string>
+    <string name="manual_keep_mine">שמור את שלי</string>
+    <string name="manual_use_latest">השתמש בעדכני</string>
 </resources>

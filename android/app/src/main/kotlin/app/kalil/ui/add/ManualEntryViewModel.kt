@@ -110,14 +110,7 @@ class ManualEntryViewModel
             handle.remove<String>(FORM)
         }
 
-        /** Content fingerprint: any change (even within the same millisecond) gives a new version. */
-        private fun version(e: app.kalil.data.repo.EntryWithItems): Long {
-            val entry = listOf(e.entry.updatedAt, e.entry.deletedAt, e.entry.mealSlot)
-            val items = e.items.sortedBy { it.id }.map {
-                listOf(it.id, it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG)
-            }
-            return (entry + items).hashCode().toLong()
-        }
+        private fun version(e: app.kalil.data.repo.EntryWithItems): Long = e.version()
 
         fun onItem(index: Int, item: ItemForm) = edit {
             val items = it.items.toMutableList().also { l -> l[index] = item }
@@ -165,24 +158,24 @@ class ManualEntryViewModel
             val id = if (entryId == null) {
                 food.log(FoodSource.MANUAL, items, s.slot).also { undo.emit(UndoEvent.Logged(it)) }
             } else {
-                val existing = food.get(entryId)!!
-                // QA C3-1: the meal changed while the form was open (e.g. Claude's correction accepted from a
-                // notification) → reload and say so; never silently drop the other change.
-                val loaded = handle.get<Long>(LOADED)
-                if (loaded != null && version(existing) != loaded) {
-                    load(entryId, conflict = true)
+                // QA C3-1 / A10: the version check and the save are one transaction. If the meal changed while
+                // the form was open (e.g. a Claude correction accepted from a notification), nothing is written,
+                // the owner's draft stays, and he chooses "Keep mine" or "Use latest".
+                val loaded = handle.get<Long>(LOADED) ?: food.get(entryId)?.let(::version) ?: return@launch
+                val saved = food.saveIfUnchanged(entryId, loaded) { existing ->
+                    val now = clock.nowMillis()
+                    // Entering values for a pending/failed photo is the owner's confirmation (Constitution II).
+                    val status = if (existing.entry.aiStatus == AiStatus.NONE) AiStatus.NONE else AiStatus.CONFIRMED
+                    existing.entry.copy(mealSlot = s.slot ?: existing.entry.mealSlot, aiStatus = status) to
+                        s.items.zip(items).map { (form, item) ->
+                            val entity = item.toEntity(entryId, now)
+                            if (form.id != null) entity.copy(id = form.id) else entity
+                        }
+                }
+                if (!saved) {
+                    _state.update { it.copy(conflict = true) }
                     return@launch
                 }
-                val now = clock.nowMillis()
-                // Entering values for a pending/failed photo is the owner's confirmation (Constitution II).
-                val status = if (existing.entry.aiStatus == AiStatus.NONE) AiStatus.NONE else AiStatus.CONFIRMED
-                food.save(
-                    existing.entry.copy(mealSlot = s.slot ?: existing.entry.mealSlot, aiStatus = status),
-                    s.items.zip(items).map { (form, item) ->
-                        val entity = item.toEntity(entryId, now)
-                        if (form.id != null) entity.copy(id = form.id) else entity
-                    },
-                )
                 entryId
             }
             if (s.saveAsFavorite) {
@@ -191,6 +184,17 @@ class ManualEntryViewModel
                 }
             }
             _state.update { it.copy(done = true) }
+        }
+
+        /** "Use latest": drop the draft, show the meal as it is now. */
+        fun useLatest() = viewModelScope.launch { entryId?.let { load(it) } }
+
+        /** "Keep mine": the owner chose his draft over the newer meal — save it against the current version. */
+        fun keepMine() = viewModelScope.launch {
+            val id = entryId ?: return@launch
+            food.get(id)?.let { handle[LOADED] = version(it) }
+            _state.update { it.copy(conflict = false) }
+            save().join()
         }
 
         fun delete() = viewModelScope.launch {

@@ -75,13 +75,40 @@ class F07ConcurrentEditTest : FlowTest() {
         assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
 
         form.onItem(0, form.state.value.items[0].copy(grams = "150", kcal = "195"))
-        form.save() // the meal changed meanwhile → reloaded with the latest version, owner told
+        form.save() // the meal changed meanwhile → nothing written, the owner's draft is kept and he chooses
         withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict } } }
-        assertThat(form.state.value.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
-
-        assertThat(t.db.claudeMessageDao().byId(msg)!!.state).isEqualTo(MessageState.ACCEPTED)
-        // Expected: the accepted oil is still in the meal (or the owner is told the meal changed).
+        assertThat(form.state.value.items.single().grams).isEqualTo("150") // his typing is not lost (A10)
+        assertThat(form.state.value.done).isFalse()
         assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
+
+        form.useLatest() // "Use latest": the meal as it is now, Claude's oil included
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { form.state.first { !it.conflict && it.items.size == 2 } }
+        }
+        form.save()
+        form.awaitDone()
+        assertThat(t.db.claudeMessageDao().byId(msg)!!.state).isEqualTo(MessageState.ACCEPTED)
+        assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
+    }
+
+    @Test
+    fun `F07_M5 Keep mine - the owner's draft is saved over the newer meal, by his choice (A10)`() = runTest {
+        val id = lunch()
+        val form = editor(id)
+        form.awaitLoaded()
+        val msg = claudeProposes(
+            """{"op":"ADD_ITEM","entryId":"$id","item":{"name":"Oil (estimate)","grams":14,"kcal":120,"fatG":14}}""",
+        )
+        actions().accept(msg)
+        form.onItem(0, form.state.value.items[0].copy(grams = "150", kcal = "195"))
+        form.save()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict } } }
+
+        form.keepMine()
+        form.awaitDone()
+        val items = food.get(id)!!.items
+        assertThat(items.map { it.name }).containsExactly("Rice")
+        assertThat(items.single().kcal).isEqualTo(195.0)
     }
 
     @Test

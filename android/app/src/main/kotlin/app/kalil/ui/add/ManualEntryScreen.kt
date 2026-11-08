@@ -58,6 +58,8 @@ fun ManualEntryRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: ManualEn
         onFavorite = viewModel::onFavorite,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
+        onKeepMine = { viewModel.keepMine() },
+        onUseLatest = { viewModel.useLatest() },
     )
 }
 
@@ -74,6 +76,8 @@ fun ManualEntryScreen(
     onFavorite: (Boolean) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onKeepMine: () -> Unit = {},
+    onUseLatest: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -112,13 +116,7 @@ fun ManualEntryScreen(
         ) {
             if (state.conflict) {
                 // Announced: the owner may have tapped Save scrolled far below the banner (review).
-                androidx.compose.foundation.layout.Box(
-                    Modifier.semantics {
-                        liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
-                    },
-                ) {
-                    app.kalil.ui.components.NoticeBanner(stringResource(R.string.manual_conflict), "", onAction = {})
-                }
+                ConflictBanner(onKeepMine, onUseLatest)
             }
             SlotChips(state.slot, onSlot, allowAuto = !state.editing)
             state.items.forEachIndexed { index, item ->
@@ -250,4 +248,35 @@ private fun ManualPreview() = KalilTheme {
         {},
         {},
     )
+}
+
+/** A10: the meal changed while editing — nothing was saved; the owner chooses (his draft is still here). */
+@Composable
+private fun ConflictBanner(onKeepMine: () -> Unit, onUseLatest: () -> Unit) {
+    androidx.compose.material3.Surface(
+        color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth().semantics {
+            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+        },
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
+            Text(
+                stringResource(R.string.manual_conflict),
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                androidx.compose.material3.TextButton(onClick = onUseLatest) {
+                    Text(stringResource(R.string.manual_use_latest))
+                }
+                androidx.compose.material3.TextButton(onClick = onKeepMine) {
+                    Text(stringResource(R.string.manual_keep_mine))
+                }
+            }
+        }
+    }
 }

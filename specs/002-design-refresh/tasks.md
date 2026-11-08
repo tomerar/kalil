@@ -19,9 +19,9 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   tests — `core/`, `work/`
 - [x] T251 🧪 Daily SUMMARY delivery at 22:00 or 30 min before quiet start (A2); delivery
   policy tests incl. owner-changed quiet hours — `core/delivery/`
-- [ ] T252 🧪 Edit conflict keeps the owner's draft: "Keep mine / Use latest" (A10) —
+- [x] T252 🧪 Edit conflict keeps the owner's draft: "Keep mine / Use latest" (A10) —
   `ui/log/`, `data/`
-- [ ] T253 🧪 Optimistic-concurrency check + save in one Room transaction (A10) — `data/repo/`
+- [x] T253 🧪 Optimistic-concurrency check + save in one Room transaction (A10) — `data/repo/`
 - [ ] T254 🧪 S4 fixes (A11): PortableSettings include Claude hourly limit + HC steps switch
   (backup contract, skill `kalil-migration`); ENTRY_GONE messages auto-close; bundle dismiss
   also clears its summary — `backup/`, `sync/`, `ui/feed/`
