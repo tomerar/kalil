@@ -1,11 +1,16 @@
 # Build Log
 
-## Status: session 2 — Phase 5 (US8, T048…) → finishing all phases — updated 2026-11-08
+## Status: session 2 — v0.2.0 merged; Phase 6 (US3, v0.3.0) in progress — updated 2026-11-08
 
 ## Morning report
 - **Done tonight**: Phase 0 analysis; Phases 1–4 complete (T001–T047, T095–T099) = v0.1.0
   "log food fast & never lose data". 3 independent checkpoint reviews; every HIGH finding
   fixed with tests (see Timeline).
+- **v0.2.0 Claude companion merged to main** — PR #2 (https://github.com/tomerar/kalil/pull/2),
+  merge commit `64da584`; dev-build run #4: https://github.com/tomerar/kalil/actions/runs/42439056873
+  (debug APK artifact until the signing secrets exist). Not tagged. Independent review: 3 HIGH +
+  8 MEDIUM fixed with tests (most important: a phone that never restored can't overwrite your
+  GitHub data; a Claude proposal applies at most once).
 - **Releases merged to main**: v0.1.0 — PR #1 merged with a merge commit `3cd1585`
   (https://github.com/tomerar/kalil/pull/1). dev-build run #1:
   https://github.com/tomerar/kalil/actions/runs/42409061009 — until the signing secrets exist it
@@ -29,8 +34,9 @@
      "Always — data safety". Tag `v0.1.0` yourself only when happy (CI builds the release).
   4. Optional: install the ponytail plugin for `/ponytail-review` (not available in this
      cloud session; YAGNI applied manually).
-  5. For v0.2.0 (Claude companion): create private repo `tomerar/kalil-data` + fine-grained
-     token (quickstart.md §4).
+  5. For v0.2.0 (Claude companion, ~10 min): `ops/kalil-data-README.md` (private repo +
+     fine-grained token → Settings › Claude sync) and `ops/claude-scheduled-task.md` (hourly
+     Claude scheduled task, prompt to paste). Then `ops/manual-tests.md` › v0.2.0.
 - **Questions/assumptions**: `ops/questions.md` — 13 Phase 0 items (P0-01…P0-13) + 4 later
   (T010 key, JDK 21 CI, review deferrals). Highest impact: P0-02 (versionCode scheme so
   updates always install) and P0-03 (key created by you, not by a cloud container).
@@ -93,3 +99,10 @@
   fixed with regression tests (02ea7e9); remaining deferrals in questions.md.
 - ✅ Checkpoint v0.1.0: gate green locally and in CI (a41237a); release key test-signed the APK.
   Merged to main (3cd1585). No tag created.
+- 2026-11-08 Phase 5 (US8) T048–T059: GitHub client, exporters, sync worker/schedule, restore
+  from GitHub, delivery policy (core, test-first), outbox importer, notifier, Claude feed, docs.
+- 2026-11-08 v0.2.0 checkpoint review: H1 overwrite-GitHub-data guard, H2 single-apply proposals,
+  H3 stale messages closed, M1–M8 + most LOW fixed with tests; CI flake (virtual-time wait) fixed.
+- ✅ Checkpoint v0.2.0: gate green locally and in CI (7d0ac19). Merged to main (64da584). No tag.
+- 2026-11-08 Phase 6 (US3): T060–T064 done (reminder rules, water sheet, reminder alarms with
+  direct actions, reminder settings).
