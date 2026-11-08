@@ -87,7 +87,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 ## Phase 15 — Lock screen, widgets, charts (US-D6, US-D7) → v0.10.0
 
-- [ ] T222 🧪 Fasting notification content model + cadence rules (phase edges, ≤ 15 min) in
+- [x] T222 🧪 Fasting notification content model + cadence rules (phase edges, ≤ 15 min) in
   `:core` — `core/fasting/FastingNotificationModel.kt`
 - [ ] T223 `FastingNotificationController`: P1 ongoing notification (API ≤ 35) [LiveUpdate];
   restores after reboot — `notify/`
