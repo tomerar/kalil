@@ -1,0 +1,11 @@
+{
+  "id": "2026-11-07T21:00-dinner",
+  "type": "QUESTION",
+  "priority": "NORMAL",
+  "title": "Dinner at home or out?",
+  "bodyMd": "Tell me so I can suggest something that fits the 480 kcal left.",
+  "deliverAt": "2026-11-07T18:30:00+07:00",
+  "expiresAt": "2026-11-07T20:00:00+07:00",
+  "dedupeKey": "question:dinner:2026-11-07",
+  "quickReplies": ["Home", "Out", "Not sure"]
+}

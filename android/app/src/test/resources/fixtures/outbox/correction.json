@@ -1,0 +1,17 @@
+{
+  "id": "2026-11-07T14:02-lunch-oil",
+  "type": "CORRECTION",
+  "priority": "NORMAL",
+  "title": "Lunch looks a bit oilier",
+  "bodyMd": "The rice looks stir-fried in oil. I'd add ~1 tbsp of oil (+120 kcal).",
+  "card": { "kind": "diff", "rows": [["Lunch", "640", "760"]] },
+  "deliverAt": "2026-11-07T14:05:00+07:00",
+  "expiresAt": "2026-11-08T04:00:00+07:00",
+  "dedupeKey": "correction:e1",
+  "proposedChange": {
+    "op": "ADD_ITEM", "entryId": "e1",
+    "item": { "name": "Oil (estimate)", "grams": 14, "kcal": 120, "proteinG": 0, "carbsG": 0, "fatG": 14 }
+  },
+  "actions": ["ACCEPT", "EDIT", "DISMISS"],
+  "quickReplies": ["No oil", "More oil"]
+}

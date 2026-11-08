@@ -1,0 +1,10 @@
+{
+  "id": "2026-11-07T23:00-summary",
+  "type": "SUMMARY",
+  "priority": "NORMAL",
+  "title": "Today in short",
+  "bodyMd": "Win: protein hit the target. Tomorrow: water before lunch. Plan: a 30-min run at 07:30.",
+  "card": { "kind": "table", "rows": [["Calories", "1820", "1950"], ["Protein g", "122", "120"], ["Water ml", "2250", "2500"], ["Steps", "7400", "8000"]] },
+  "deliverAt": "2026-11-07T23:00:00+07:00",
+  "dedupeKey": "summary:2026-11-07"
+}

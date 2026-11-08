@@ -1,0 +1,13 @@
+{
+  "id": "2026-11-07T15:00-water",
+  "type": "NUDGE",
+  "priority": "NORMAL",
+  "title": "Glass of water now",
+  "bodyMd": "You're at **900 ml** — about 600 ml behind for 15:00. One glass now gets you back on pace.",
+  "card": { "kind": "progress", "label": "Water", "value": 900, "goal": 2500 },
+  "deliverAt": "2026-11-07T15:05:00+07:00",
+  "expiresAt": "2026-11-07T17:00:00+07:00",
+  "dedupeKey": "water:2026-11-07",
+  "actions": ["DISMISS"],
+  "quickReplies": ["Done", "Later"]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "2026-11-07T19:00-cutoff",
+  "type": "ALERT",
+  "priority": "HIGH",
+  "title": "Eating window closes at 20:00",
+  "bodyMd": "One hour left and ~550 kcal / 45 g protein to go. Chicken + rice from your library fits well.",
+  "deliverAt": "2026-11-07T19:00:00+07:00",
+  "expiresAt": "2026-11-07T20:00:00+07:00",
+  "dedupeKey": "cutoff:2026-11-07"
+}
