@@ -113,6 +113,7 @@ class TodayViewModelTest {
                 },
             )
 
+        val undo = app.kalil.food.UndoEvents()
         val vm =
             TodayViewModel(
                 t.dayClock,
@@ -122,7 +123,7 @@ class TodayViewModelTest {
                 WeightRepository(t.db.weightEntryDao(), t.dayClock),
                 t.db.mealWindowDao(),
                 settings,
-                app.kalil.food.UndoEvents(),
+                undo,
             )
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }
@@ -136,5 +137,25 @@ class TodayViewModelTest {
         assertThat(state.meals.first { it.slot == MealSlot.LUNCH }.state).isEqualTo(SlotState.NOW)
         assertThat(state.nextAction).isEqualTo(NextAction.SnapMeal(MealSlot.LUNCH))
         assertThat(state.backupBroken).isTrue() // no folder chosen in this test
+        assertThat(state.waterEntries.single().ml).isEqualTo(500)
+
+        // T062: +250 from the sheet, undo it; remove an entry, undo that too.
+        suspend fun waitWater(ml: Int) = withContext(Dispatchers.Default) {
+            withTimeout(10_000) { vm.state.first { it.waterMl == ml } }
+        }
+        vm.addWater(250)
+        assertThat(waitWater(750).waterEntries.map { it.ml }).containsExactly(500, 250).inOrder()
+        val added = withContext(Dispatchers.Default) { withTimeout(10_000) { undo.flow.first() } }
+        assertThat(added).isInstanceOf(app.kalil.food.UndoEvent.WaterLogged::class.java)
+        vm.undo(added)
+        waitWater(500)
+        vm.removeWater(state.waterEntries.single().id)
+        waitWater(0)
+        val removed = withContext(Dispatchers.Default) {
+            withTimeout(10_000) { undo.flow.first { it is app.kalil.food.UndoEvent.WaterDeleted } }
+        }
+        vm.undo(removed)
+        waitWater(500)
+        vm.addWater(0) // out of range → ignored, never a crash
     }
 }

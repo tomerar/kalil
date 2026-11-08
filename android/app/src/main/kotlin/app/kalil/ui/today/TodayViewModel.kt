@@ -60,6 +60,9 @@ data class MealSectionUi(
     val entries: List<EntryUi>,
 )
 
+/** One water log row: "HH:mm" and ml. */
+data class WaterItem(val id: String, val time: String, val ml: Int)
+
 data class TodayUiState(
     val loading: Boolean = true,
     val day: String = "",
@@ -71,6 +74,8 @@ data class TodayUiState(
     val moveRing: Float = 0f,
     val waterMl: Int = 0,
     val waterGoalMl: Int = 0,
+    /** Today's water log, oldest first (sheet with remove + undo). */
+    val waterEntries: List<WaterItem> = emptyList(),
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
     val meals: List<MealSectionUi> = emptyList(),
@@ -101,6 +106,8 @@ class TodayViewModel
             when (event) {
                 is UndoEvent.Logged -> food.softDelete(event.entryId)
                 is UndoEvent.Deleted -> food.restore(event.entryId)
+                is UndoEvent.WaterLogged -> water.softDelete(event.entryId)
+                is UndoEvent.WaterDeleted -> water.restore(event.entryId)
             }
         }
 
@@ -116,7 +123,7 @@ class TodayViewModel
         }.distinctUntilChanged()
 
         private val dayData = now.flatMapLatest { (day, minute) ->
-            combine(food.observeDay(day), water.observeTotal(day)) { entries, ml -> DayData(day, minute, entries, ml) }
+            combine(food.observeDay(day), water.observeDay(day)) { entries, w -> DayData(day, minute, entries, w) }
         }
 
         val state: StateFlow<TodayUiState> = combine(
@@ -134,8 +141,10 @@ class TodayViewModel
             val day: String,
             val minute: Int,
             val entries: List<EntryWithItems>,
-            val waterMl: Int,
-        )
+            val water: List<app.kalil.data.entity.WaterEntryEntity>,
+        ) {
+            val waterMl: Int get() = water.sumOf { it.ml }
+        }
 
         private fun build(
             d: DayData,
@@ -178,6 +187,10 @@ class TodayViewModel
                 waterRing = TodayRules.fraction(d.waterMl.toDouble(), profile?.waterGoalMl ?: 0),
                 waterMl = d.waterMl,
                 waterGoalMl = profile?.waterGoalMl ?: 0,
+                waterEntries = d.water.map { w ->
+                    val min = LogicalDay.minuteOfDay(w.loggedAt, w.tzOffsetMin)
+                    WaterItem(w.id, "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR), w.ml)
+                },
                 weightKg = weightKg,
                 nextAction = TodayRules.nextAction(windows, loggedSlots, d.minute, d.entries.isNotEmpty()),
                 meals = sections + otherSection,
@@ -190,7 +203,15 @@ class TodayViewModel
             day,
         )
 
-        fun addWater(ml: Int) = viewModelScope.launch { water.add(ml) }
+        /** +250/+500/custom (T062); every add can be undone from the snackbar. */
+        fun addWater(ml: Int) = viewModelScope.launch {
+            if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) undoEvents.emit(UndoEvent.WaterLogged(water.add(ml)))
+        }
+
+        fun removeWater(id: String) = viewModelScope.launch {
+            water.softDelete(id)
+            undoEvents.emit(UndoEvent.WaterDeleted(id))
+        }
 
         private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.toInt()
 
@@ -214,6 +235,7 @@ class TodayViewModel
 
         companion object {
             private const val TICK_MILLIS = 60_000L
+            private const val MINUTES_PER_HOUR = 60
             private const val STOP_TIMEOUT = 5_000L
         }
     }
