@@ -342,3 +342,12 @@ the v2 components.
   question:** adjust these tones in a later design pass?
 - **T204 Ocean seed**: `#0F6E73` failed data-vs-primary (dark carbs ΔE 11.4) → changed to `#0E6E68`
   (worst ΔE 16.2), per "adjust the seed, never the data colors". Recorded in design-system Part A §A.
+
+## 2026-11-08 — Phase 13 checkpoint review (independent reviewer)
+Fixed: the theme-reveal overlay can no longer stick on screen when Settings closes mid-reveal (reset
+in `finally`); deleting a meal no longer plays the "Saved" morph/haptic (separate `saved` flag); the
+confirm label wraps at 200 % (no clipping); the capture menu honours in-app reduce motion; REJECT +
+shake fire once per refused Save (attempt counter, not set equality); the reveal uses the real target
+colours (contrast, true black) and doesn't replay for the current theme. **Logged (LOW):** "System"
+contrast is read when the root recomposes (no live listener — applies on next open); one frame of
+the default theme can show at a cold start before DataStore loads (splash covers it on device).

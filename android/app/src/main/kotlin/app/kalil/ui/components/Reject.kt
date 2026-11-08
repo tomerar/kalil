@@ -15,12 +15,17 @@ import app.kalil.ui.theme.rememberReduceMotion
 
 /** 002 US-D1 #4: invalid input → one REJECT haptic (the inline message is the caller's). */
 @Composable
-fun RejectOnInvalid(invalid: Boolean) {
+fun RejectOnInvalid(invalid: Boolean) = RejectOnInvalid(if (invalid) 1 else 0)
+
+/** One REJECT per refused attempt: [attempts] counts them (0 = none yet). */
+@Composable
+fun RejectOnInvalid(attempts: Int) {
     val haptics = rememberKalilHaptics()
-    LaunchedEffect(invalid) { if (invalid) haptics.perform(KalilHaptic.REJECT) }
+    LaunchedEffect(attempts) { if (attempts > 0) haptics.perform(KalilHaptic.REJECT) }
 }
 
 /** One short horizontal shake when [trigger] becomes non-empty/true; none with reduce motion. */
+@Suppress("MagicNumber") // keyframe fractions of the shake
 fun Modifier.shakeOn(trigger: Any?): Modifier = composed {
     val reduced = rememberReduceMotion()
     val offset = remember { Animatable(0f) }
@@ -28,6 +33,7 @@ fun Modifier.shakeOn(trigger: Any?): Modifier = composed {
     val active = when (trigger) {
         is Boolean -> trigger
         is Collection<*> -> trigger.isNotEmpty()
+        is Int -> trigger > 0
         else -> trigger != null
     }
     LaunchedEffect(trigger) {

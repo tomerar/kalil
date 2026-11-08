@@ -171,3 +171,5 @@
   environment — simplicity pass done by hand (no new abstractions beyond the three :core rules).
 - ✅ Checkpoint Phase 12.5 / v0.7.2: gate green (ktlint, detekt, lint, :core:test, all unit/flow tests,
   screenshots, assembleDebug); coverage 132/132.
+- 2026-11-08 **PR #6 merged** (v0.6.0 → v0.7.2) after green CI: merge commit `3f036c6`. CI hardened
+  again: ktlint/detekt tool jars pre-fetched with retries (GitHub 504 broke three runs). Not tagged.

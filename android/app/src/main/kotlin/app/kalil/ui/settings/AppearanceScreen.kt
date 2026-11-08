@@ -83,6 +83,7 @@ fun AppearanceSection(viewModel: AppearanceViewModel = hiltViewModel()) {
     val reveal = LocalThemeReveal.current
     val reduced = rememberReduceMotion()
     val haptics = rememberKalilHaptics()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val dark = androidx.compose.foundation.isSystemInDarkTheme().let { system ->
         when (state.appearance.mode) {
             "LIGHT" -> false
@@ -94,11 +95,13 @@ fun AppearanceSection(viewModel: AppearanceViewModel = hiltViewModel()) {
         state = state,
         dark = dark,
         onTheme = { name, from ->
+            if (name.name == state.appearance.theme) return@AppearanceContent // already this theme
             haptics.perform(KalilHaptic.CONFIRM)
             scope.launch {
                 // Saved first: a process death during the reveal never loses the choice (F14 I1).
                 viewModel.set { it.copy(theme = name.name) }
-                val bg = KalilThemeSpec(name, dark).colorScheme().background
+                val contrast = app.kalil.ui.theme.resolveContrast(state.appearance.contrast, context)
+                val bg = KalilThemeSpec(name, dark, contrast, state.trueBlack).colorScheme().background
                 reveal.play(from, bg, reduced) {}
             }
         },

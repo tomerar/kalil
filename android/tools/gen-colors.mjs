@@ -90,7 +90,7 @@ const when = names.map(([th, c, d, n]) => `            Triple(KalilThemeName.${t
 writeFileSync(new URL('../app/src/main/kotlin/app/kalil/ui/theme/KalilSchemes.kt', import.meta.url),
   `${header.replace('import androidx.compose.material3.darkColorScheme', 'import androidx.compose.material3.ColorScheme\nimport androidx.compose.material3.darkColorScheme')}
 /** Every Kalil scheme: theme × contrast × light/dark (design-system v2 §A). */
-@Suppress("LargeClass", "MagicNumber")
+@Suppress("LargeClass", "MagicNumber", "CyclomaticComplexMethod")
 object KalilSchemes {
     fun get(theme: KalilThemeName, contrast: KalilContrast, dark: Boolean): ColorScheme =
         when (Triple(theme, contrast, dark)) {

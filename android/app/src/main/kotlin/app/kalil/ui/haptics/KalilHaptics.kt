@@ -34,33 +34,30 @@ class KalilHaptics(
 
     companion object {
         private const val NANOS_PER_MILLI = 1_000_000L
+        private const val API_R = 30 // CONFIRM, REJECT, GESTURE_END
+        private const val API_U = 34 // SEGMENT_TICK, SEGMENT_FREQUENT_TICK
         private const val CONFIRM_LIMIT_MS = 300L
         private val RATE_LIMIT = mapOf(KalilHaptic.CONFIRM to CONFIRM_LIMIT_MS, KalilHaptic.REJECT to CONFIRM_LIMIT_MS)
 
         /** The constant for [type] on [sdk], or null when nothing should play (design-system v2 §D table). */
         @Suppress("InlinedApi") // the table only returns a constant on an API that has it
-        fun constant(type: KalilHaptic, sdk: Int): Int? = when (type) {
-            KalilHaptic.CONFIRM -> if (sdk >=
-                30
-            ) {
-                HapticFeedbackConstants.CONFIRM
-            } else {
-                HapticFeedbackConstants.CONTEXT_CLICK
+        fun constant(type: KalilHaptic, sdk: Int): Int? {
+            fun pick(api: Int, primary: Int, fallback: Int?) = if (sdk >= api) primary else fallback
+            return when (type) {
+                KalilHaptic.CONFIRM -> pick(
+                    API_R,
+                    HapticFeedbackConstants.CONFIRM,
+                    HapticFeedbackConstants.CONTEXT_CLICK,
+                )
+                KalilHaptic.REJECT -> pick(API_R, HapticFeedbackConstants.REJECT, HapticFeedbackConstants.LONG_PRESS)
+                KalilHaptic.SEGMENT_TICK ->
+                    pick(API_U, HapticFeedbackConstants.SEGMENT_TICK, HapticFeedbackConstants.CLOCK_TICK)
+                KalilHaptic.SEGMENT_FREQUENT_TICK ->
+                    pick(API_U, HapticFeedbackConstants.SEGMENT_FREQUENT_TICK, HapticFeedbackConstants.TEXT_HANDLE_MOVE)
+                KalilHaptic.CLOCK_TICK -> HapticFeedbackConstants.CLOCK_TICK
+                KalilHaptic.LONG_PRESS -> HapticFeedbackConstants.LONG_PRESS
+                KalilHaptic.GESTURE_END -> pick(API_R, HapticFeedbackConstants.GESTURE_END, null)
             }
-            KalilHaptic.REJECT -> if (sdk >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
-            KalilHaptic.SEGMENT_TICK ->
-                if (sdk >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK
-            KalilHaptic.SEGMENT_FREQUENT_TICK ->
-                if (sdk >=
-                    34
-                ) {
-                    HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
-                } else {
-                    HapticFeedbackConstants.TEXT_HANDLE_MOVE
-                }
-            KalilHaptic.CLOCK_TICK -> HapticFeedbackConstants.CLOCK_TICK
-            KalilHaptic.LONG_PRESS -> HapticFeedbackConstants.LONG_PRESS
-            KalilHaptic.GESTURE_END -> if (sdk >= 30) HapticFeedbackConstants.GESTURE_END else null
         }
     }
 }

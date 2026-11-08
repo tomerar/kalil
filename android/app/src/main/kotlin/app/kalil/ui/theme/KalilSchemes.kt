@@ -7,7 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** Every Kalil scheme: theme × contrast × light/dark (design-system v2 §A). */
-@Suppress("LargeClass", "MagicNumber")
+@Suppress("LargeClass", "MagicNumber", "CyclomaticComplexMethod")
 object KalilSchemes {
     fun get(theme: KalilThemeName, contrast: KalilContrast, dark: Boolean): ColorScheme =
         when (Triple(theme, contrast, dark)) {

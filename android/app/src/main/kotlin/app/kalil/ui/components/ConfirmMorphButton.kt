@@ -81,7 +81,14 @@ fun ConfirmMorphButton(
             },
         ) {
             if (morph.value < HIDE_TEXT_AT) {
-                Text(text, maxLines = 1, modifier = Modifier.graphicsLayer { alpha = 1f - morph.value / HIDE_TEXT_AT })
+                Text(
+                    text,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.graphicsLayer {
+                        alpha =
+                            1f - morph.value / HIDE_TEXT_AT
+                    },
+                )
             } else {
                 val color = MaterialTheme.colorScheme.onPrimary
                 Canvas(Modifier.size(CHECK_SIZE)) {

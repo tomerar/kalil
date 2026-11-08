@@ -80,7 +80,9 @@ fun ManualEntryScreen(
     onUseLatest: () -> Unit = {},
     onFinished: () -> Unit = {},
 ) {
-    RejectOnInvalid(state.invalid.isNotEmpty())
+    RejectOnInvalid(state.rejects)
+    // Left without saving (delete, or a meal deleted meanwhile + "Use latest"): no "Saved" morph.
+    androidx.compose.runtime.LaunchedEffect(state.done, state.saved) { if (state.done && !state.saved) onFinished() }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -105,10 +107,10 @@ fun ManualEntryScreen(
             Surface(tonalElevation = 2.dp) {
                 app.kalil.ui.components.ConfirmMorphButton(
                     text = stringResource(R.string.action_save),
-                    confirmed = state.done,
+                    confirmed = state.saved,
                     onClick = onSave,
                     onFinished = onFinished,
-                    modifier = Modifier.padding(16.dp).shakeOn(state.invalid),
+                    modifier = Modifier.padding(16.dp).shakeOn(state.rejects),
                 )
             }
         },

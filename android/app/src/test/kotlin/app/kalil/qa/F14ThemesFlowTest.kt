@@ -106,13 +106,25 @@ class F14ThemesFlowTest {
                 tmp.newFile("s.preferences_pb").also { it.delete() }
             },
         )
-        val vm = AppearanceViewModel(settings)
-        compose.mainClock.autoAdvance = false
-        compose.setContent { KalilTheme { AppearanceSection(vm) } }
-        compose.mainClock.advanceTimeBy(100)
+        // A reveal that never ends = the process dies mid-animation.
+        val endless = object : app.kalil.ui.theme.ThemeRevealState() {
+            override suspend fun play(
+                from: androidx.compose.ui.geometry.Offset,
+                newBackground: Color,
+                reduced: Boolean,
+                apply: suspend () -> Unit,
+            ) = kotlinx.coroutines.awaitCancellation()
+        }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.theme.LocalThemeReveal provides endless) {
+                KalilTheme { AppearanceSection(AppearanceViewModel(settings)) }
+            }
+        }
         compose.onNodeWithText("Ocean").performClick()
-        compose.mainClock.advanceTimeBy(50) // the reveal (400 ms) has barely started
-        compose.waitUntil(5_000) { runBlocking { settings.appearance().theme } == "OCEAN" }
+        val deadline = System.currentTimeMillis() + 5_000
+        while (runBlocking { settings.appearance().theme } != "OCEAN" && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50)
+        }
         assertThat(runBlocking { settings.appearance().theme }).isEqualTo("OCEAN")
         io.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }

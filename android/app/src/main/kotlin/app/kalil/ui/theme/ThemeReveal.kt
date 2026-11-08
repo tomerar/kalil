@@ -20,7 +20,7 @@ import kotlin.math.hypot
  * the switch happens under a short fade only. One overlay at the app root — the app is composed once.
  */
 @Stable
-class ThemeRevealState {
+open class ThemeRevealState {
     var center by mutableStateOf(Offset.Zero)
         private set
     var color by mutableStateOf(Color.Transparent)
@@ -28,20 +28,27 @@ class ThemeRevealState {
     val radius = Animatable(0f)
     val alpha = Animatable(0f)
 
-    suspend fun play(from: Offset, newBackground: Color, reduced: Boolean, apply: suspend () -> Unit) {
+    open suspend fun play(from: Offset, newBackground: Color, reduced: Boolean, apply: suspend () -> Unit) {
         center = from
         color = newBackground
-        if (reduced) {
-            radius.snapTo(Float.MAX_VALUE)
-            alpha.animateTo(1f, KalilMotion.Tween.fade())
-        } else {
-            alpha.snapTo(1f)
-            radius.snapTo(0f)
-            radius.animateTo(1f, KalilMotion.Tween.reveal())
+        try {
+            if (reduced) {
+                radius.snapTo(Float.MAX_VALUE)
+                alpha.animateTo(1f, KalilMotion.Tween.fade())
+            } else {
+                alpha.snapTo(1f)
+                radius.snapTo(0f)
+                radius.animateTo(1f, KalilMotion.Tween.reveal())
+            }
+            apply()
+            alpha.animateTo(0f, KalilMotion.Tween.fade())
+        } finally {
+            // Cancelled (Back during the reveal): never leave the circle over the app (review HIGH).
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                alpha.snapTo(0f)
+                radius.snapTo(0f)
+            }
         }
-        apply()
-        alpha.animateTo(0f, KalilMotion.Tween.fade())
-        radius.snapTo(0f)
     }
 }
 
