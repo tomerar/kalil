@@ -62,11 +62,11 @@ class OcclusionTest {
         const val MIN_TEXT = 10
     }
 
-    @Test fun `F12_E2 Today en 100`() = check(false, 1f)
+    @Test fun `F12_E2 F15_E2 Today en 100`() = check(false, 1f)
 
-    @Test fun `F12_E2 Today en 200`() = check(false, 2f)
+    @Test fun `F12_E2 F15_E2 Today en 200`() = check(false, 2f)
 
-    @Test fun `F12_E2 Today he 100`() = check(true, 1f)
+    @Test fun `F12_E2 F15_E2 Today he 100`() = check(true, 1f)
 
-    @Test fun `F12_E2 Today he 200`() = check(true, 2f)
+    @Test fun `F12_E2 F15_E2 Today he 200`() = check(true, 2f)
 }

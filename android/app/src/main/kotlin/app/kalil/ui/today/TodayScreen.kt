@@ -119,10 +119,14 @@ fun TodayRoute(
     val waterAdded = stringResource(R.string.snack_water_added)
     val waterRemoved = stringResource(R.string.snack_water_removed)
     var waterSheet by rememberSaveable { mutableStateOf(false) }
+    var focusEntry by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         viewModel.undo.collect { event ->
             viewModel.undoShown()
-            if (event is UndoEvent.Logged) viewModel.onLogged(event.entryId) // off-schedule → check-in
+            if (event is UndoEvent.Logged) {
+                viewModel.onLogged(event.entryId) // off-schedule → check-in
+                focusEntry = event.entryId // F16 M1: Today scrolls to the new entry
+            }
             val text = when (event) {
                 is UndoEvent.Logged -> logged
                 is UndoEvent.Deleted -> deleted
@@ -160,6 +164,7 @@ fun TodayRoute(
         movement = movement,
         layout = frozen,
         onOpenProgress = onOpenProgress,
+        focusEntryId = focusEntry,
         onMicroDone = movementViewModel::microDone,
         onKeysPrompt = viewModel::keysPromptSeen,
         onCoachNext = { viewModel.coachNext() },
@@ -255,6 +260,8 @@ fun TodayScreen(
     /** Frozen at resume by [TodayRoute] (US-D3 #3); computed now when absent (previews, tests). */
     layout: app.kalil.core.layout.TodayLayout? = null,
     onOpenProgress: () -> Unit = {},
+    /** A just-logged entry: Today scrolls its meal into view (F16 M1; the shared element falls back to a fade). */
+    focusEntryId: String? = null,
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -263,7 +270,17 @@ fun TodayScreen(
         layout ?: todayLayoutOf(state, movement, FALLBACK_MINUTE, fontScale)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val reducedMotion = app.kalil.ui.theme.rememberReduceMotion()
+            LaunchedEffect(focusEntryId, state.meals) {
+                val meal = state.meals.indexOfFirst { m -> m.entries.any { it.id == focusEntryId } }
+                if (focusEntryId != null && meal >= 0) {
+                    val index = itemsBeforeMeals(state, plan) + meal
+                    if (reducedMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
+                }
+            }
             LazyColumn(
+                state = listState,
                 // Bottom padding = FAB (64) + its margin (16) + 16 dp: the last text never sits under it (US-D3 #5).
                 contentPadding = PaddingValues(bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -435,6 +452,20 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
         modifier = Modifier.padding(horizontal = 16.dp),
     )
 }
+
+/** How many LazyColumn items precede the meals — mirrors the `item {}` calls in [TodayScreen] exactly. */
+private fun itemsBeforeMeals(state: TodayUiState, plan: app.kalil.core.layout.TodayLayout): Int = listOf(
+    true, // header
+    state.backupBroken,
+    state.syncTokenRejected,
+    state.keysPrompt,
+    state.coachMark == 0 || state.coachMark == 2,
+    true, // hero
+    state.coachMark == 1,
+    true, // next action
+    true, // anchors
+    plan.spotlight != null,
+).count { it }
 
 @Composable
 private fun HeroSlot(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOpenProgress: () -> Unit) {

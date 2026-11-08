@@ -87,4 +87,10 @@ class TodayLayoutPolicyTest {
         val l = TodayLayoutPolicy.layout(morning.copy(fastActive = true, openMealWindow = MealSlot.BREAKFAST))
         assertThat(l.spotlight).isNull()
     }
+
+    @Test
+    fun `F15_I1 rotation or process death - the same state gives the same layout`() {
+        val s = morning.copy(minuteOfDay = at(18), workoutPlanned = true, openMealWindow = MealSlot.DINNER)
+        assertThat(TodayLayoutPolicy.layout(s)).isEqualTo(TodayLayoutPolicy.layout(s.copy()))
+    }
 }

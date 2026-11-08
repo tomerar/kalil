@@ -376,7 +376,7 @@ class F05PhotoAiFlowTest : FlowTest() {
     }
 
     @Test
-    fun `F05_I1 app killed while analyzing - PENDING after reopen, re-queued, PROPOSED is kept`() = runTest {
+    fun `F05_I1 F16_I1 app killed while analyzing - PENDING after reopen, re-queued, PROPOSED is kept`() = runTest {
         val id = service.startPhoto(camera(), null)
         provider = object : AiProvider {
             override suspend fun analyzeFood(request: FoodRequest): AiResult<FoodAnalysis> =
