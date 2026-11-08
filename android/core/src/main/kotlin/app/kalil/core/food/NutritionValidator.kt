@@ -91,3 +91,21 @@ object NutritionValidator {
         if (i.confidence != null && i.confidence < LOW_CONFIDENCE_BELOW) add(ItemFlag.LOW_CONFIDENCE)
     }
 }
+
+/** AI item confidence as the owner sees it (002 US-D4 #3): high = no badge; medium = "check portion"; low = "please edit". */
+enum class Confidence {
+    HIGH,
+    MEDIUM,
+    LOW,
+    ;
+
+    companion object {
+        const val MEDIUM_BELOW = 0.8
+
+        fun of(confidence: Double?): Confidence = when {
+            confidence == null || confidence >= MEDIUM_BELOW -> HIGH
+            confidence >= NutritionValidator.LOW_CONFIDENCE_BELOW -> MEDIUM
+            else -> LOW
+        }
+    }
+}

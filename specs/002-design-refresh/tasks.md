@@ -74,7 +74,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   bottom padding rule, depth-2 sheets per tile — `ui/today/`
 - [x] T216 `KalilFabMenu` (camera icon; long-press + a11y custom action "More ways to log") —
   `ui/components/KalilFabMenu.kt`
-- [ ] T217 Review v2 [Review]: `KalilLoadingIndicator`, staggered items, `ConfidenceBadge`
+- [x] T217 Review v2 [Review]: `KalilLoadingIndicator`, staggered items, `ConfidenceBadge`
   (shape + text), `KalilFloatingToolbar` above keyboard, Confirm disabled until done —
   `ui/add/ReviewProposalScreen.kt`
 - [ ] T218 `SharedTransitionLayout` + container transform FAB→Review, entry→slot with fade

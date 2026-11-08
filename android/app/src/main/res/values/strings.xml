@@ -708,4 +708,7 @@
     <string name="calm_title">Taking it easy today</string>
     <string name="calm_body">Targets and streaks are paused. Log what you like — water still counts.</string>
     <string name="next_none">You\'re on track — snap anything you eat with the camera button.</string>
+    <string name="confidence_medium">Check portion</string>
+    <string name="confidence_low">Not sure — please edit</string>
+    <string name="review_analyzing">Looking at your photo…</string>
 </resources>

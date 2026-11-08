@@ -3,6 +3,7 @@ package app.kalil.ui.add
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -112,21 +114,20 @@ fun ReviewProposalScreen(
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 2.dp) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onManual, modifier = Modifier.heightIn(min = 56.dp)) {
-                        Text(stringResource(R.string.review_manual))
-                    }
-                    app.kalil.ui.components.ConfirmMorphButton(
-                        text = stringResource(R.string.review_confirm, formatNumber(state.totalKcal)),
-                        confirmed = state.done,
-                        onClick = onConfirm,
-                        onFinished = onFinished,
-                        enabled = state.done ||
-                            (state.phase == ReviewPhase.PROPOSED && state.items.isNotEmpty() && !state.saving),
-                        modifier = Modifier.weight(1f),
-                    )
+            // Floating toolbar above the keyboard (US-D4 #4): manual path · Confirm (disabled until analysis ends).
+            app.kalil.ui.components.KalilFloatingToolbar {
+                OutlinedButton(onClick = onManual, modifier = Modifier.heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.review_manual))
                 }
+                app.kalil.ui.components.ConfirmMorphButton(
+                    text = stringResource(R.string.review_confirm, formatNumber(state.totalKcal)),
+                    confirmed = state.done,
+                    onClick = onConfirm,
+                    onFinished = onFinished,
+                    enabled = state.done ||
+                        (state.phase == ReviewPhase.PROPOSED && state.items.isNotEmpty() && !state.saving),
+                    modifier = Modifier.weight(1f),
+                )
             }
         },
     ) { padding ->
@@ -141,6 +142,13 @@ fun ReviewProposalScreen(
                     contentDescription = stringResource(R.string.review_photo_cd),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(200.dp).padding(horizontal = 16.dp).clip(CardShape),
+                )
+            }
+            if (state.phase == ReviewPhase.WAITING) {
+                // Analyzing indicator with plain status text (US-D4 #3).
+                app.kalil.ui.components.KalilLoadingIndicator(
+                    stringResource(R.string.review_analyzing),
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
             state.description?.takeIf { state.photoPath == null }?.let {
@@ -165,11 +173,17 @@ fun ReviewProposalScreen(
                 )
                 ReviewPhase.PROPOSED -> {
                     var editing by remember { mutableStateOf<Int?>(null) }
-                    state.items.forEachIndexed {
-                        i,
-                        r,
-                        ->
-                        ItemRow(r, { g -> onGrams(i, g) }, onEdit = { editing = i }) { onRemove(i) }
+                    val reduced = app.kalil.ui.theme.rememberReduceMotion()
+                    state.items.forEachIndexed { i, r ->
+                        // Items appear as parsed, 40 ms apart (≤ 6), or at once with reduce motion.
+                        val shown = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
+                        androidx.compose.runtime.LaunchedEffect(Unit) {
+                            kotlinx.coroutines.delay(app.kalil.ui.theme.KalilMotion.staggerDelay(i).toLong())
+                            shown.animateTo(1f, app.kalil.ui.theme.KalilMotion.Effects.default())
+                        }
+                        Box(Modifier.graphicsLayer { alpha = shown.value }) {
+                            ItemRow(r, { g -> onGrams(i, g) }, onEdit = { editing = i }) { onRemove(i) }
+                        }
                     }
                     TextButton(onClick = { editing = NEW_ITEM }, modifier = Modifier.padding(horizontal = 8.dp)) {
                         Text(stringResource(R.string.manual_add_item))
@@ -218,10 +232,11 @@ private fun ItemRow(r: ReviewItem, onGrams: (Double) -> Unit, onEdit: () -> Unit
     Surface(
         onClick = onEdit,
         shape = CardShape,
-        color = with(MaterialTheme.colorScheme) { if (r.lowConfidence) tertiaryContainer else surfaceContainerLow },
+        color = MaterialTheme.colorScheme.surfaceContainerLow, // confidence is shape + text, not color (US-D4 #3)
         modifier = Modifier.padding(horizontal = 16.dp),
     ) {
         Column(Modifier.padding(12.dp)) {
+            app.kalil.ui.components.ConfidenceBadge(r.confidence)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     i.name,
