@@ -80,7 +80,8 @@ class MigrationTest {
                     "VALUES ('w1', 1, 2, NULL, '2026-11-07', 92.4, 'MANUAL'), ('w2', 1, 3, 5, '2026-11-06', 92.9, 'MANUAL')",
             )
             db.execSQL(
-                "INSERT INTO fast_log (id, createdAt, updatedAt, deletedAt, startAt, plannedEndAt, actualEndAt, status) " +
+                "INSERT INTO fast_log (id, createdAt, updatedAt, deletedAt, startAt, plannedEndAt, " +
+                    "actualEndAt, status) " +
                     "VALUES ('f1', 1, 2, NULL, 100, 200, NULL, 'ACTIVE')",
             )
         }

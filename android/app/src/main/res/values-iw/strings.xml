@@ -7,7 +7,6 @@
     <string name="nav_progress">התקדמות</string>
     <string name="nav_claude">Claude</string>
     <string name="settings_title">הגדרות</string>
-    <string name="cd_open_settings">פתח הגדרות</string>
     <string name="cd_back">חזרה</string>
     <string name="coming_soon">יגיע בגרסה הבאה.</string>
 
@@ -793,4 +792,5 @@
     <string name="timeline_title">היום שלך עד עכשיו</string>
     <string name="timeline_empty">דף חלק. היום שלך.</string>
     <string name="timeline_water">מים</string>
+    <string name="cd_avatar_menu">הגדרות ומצב חיים</string>
 </resources>

@@ -105,6 +105,8 @@ class BackupScheduler
                 "claude_message",
                 "weekly_summary",
                 "coach_note",
+                "life_mode",
+                "weekly_story",
             )
         }
     }

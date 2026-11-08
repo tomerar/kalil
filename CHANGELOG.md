@@ -5,6 +5,25 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-11-08 (in testing) — Kalil 1.0
+Design refresh, part 4: life modes, the Weekly Story and earned celebrations (002 Phase 16). Kalil 1.0 =
+001 (all of v0.1–v0.7) + the full 002 design refresh, QA-tested end to end.
+### Added
+- **Life modes** — Normal · Sick · Travel · Break from the avatar menu (or offered after 2 quiet days).
+  Sick and Break keep only water reminders, hide targets and pause streaks, fasting and workouts; Travel
+  drops meal-window reminders. Days in a mode never change your calorie target. Set an end (3 days, a
+  week) and Kalil goes back to Normal on its own. Claude adapts its tone.
+- **Weekly Story** — every Monday from 06:00: five cards about the week that ended (best habit, eating,
+  movement, weight trend, one focus), kind on a rough week, swipe or tap at your own pace; Claude can add
+  a short note. Older stories stay in Progress.
+- **Earned celebrations** — a short burst and a gentle buzz when a ring closes, a fast completes, the
+  week's workouts are done or your trend hits a new low. Once each; just a line with Reduce motion.
+- Long-press the kcal ring for a timeline of your day.
+- עברית: מצבי חיים, סיפור שבועי, חגיגות קטנות על הישגים אמיתיים.
+### Data
+- Database version 2 (two new tables). Your data is kept as is; backups gain two optional lists and older
+  backups still restore.
+
 ## [0.10.0] — 2026-11-08 (in testing)
 Design refresh, part 3: lock screen, widgets, charts (002 Phase 15).
 ### Added

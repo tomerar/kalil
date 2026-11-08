@@ -136,7 +136,7 @@ class F01OnboardingFlowTest {
             timeoutMillis = WAIT_MS,
         )
         waitFor("Tip 1 of 3") // first Today: three tips, next to what they explain
-        compose.onNodeWithContentDescription("Open settings").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Settings and life mode").assertIsDisplayed()
     }
 
     @Test
@@ -258,8 +258,9 @@ class F01OnboardingFlowTest {
         compose.onNodeWithText("Notifications are off").assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").assertIsDisplayed()
         tap("Not now — I'll do it later in Settings")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Open settings"), timeoutMillis = WAIT_MS)
-        compose.onNodeWithContentDescription("Open settings").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Settings and life mode"), timeoutMillis = WAIT_MS)
+        compose.onNodeWithContentDescription("Settings and life mode").performClick() // avatar → menu
+        compose.onNodeWithText("Settings").performClick()
         waitFor("Settings")
         compose.onNodeWithText("Notifications are off").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed().assertIsEnabled()

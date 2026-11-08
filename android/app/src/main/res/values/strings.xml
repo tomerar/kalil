@@ -8,7 +8,6 @@
     <string name="nav_progress">Progress</string>
     <string name="nav_claude">Claude</string>
     <string name="settings_title">Settings</string>
-    <string name="cd_open_settings">Open settings</string>
     <string name="cd_back">Back</string>
     <string name="coming_soon">Coming in a next version.</string>
 
@@ -795,4 +794,5 @@
     <string name="timeline_title">Your day so far</string>
     <string name="timeline_empty">A blank page. The day is yours.</string>
     <string name="timeline_water">Water</string>
+    <string name="cd_avatar_menu">Settings and life mode</string>
 </resources>

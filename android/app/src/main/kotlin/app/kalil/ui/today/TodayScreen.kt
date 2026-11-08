@@ -453,7 +453,7 @@ private fun Header(state: TodayUiState, onOpenSettings: () -> Unit, onOpenLifeMo
         var menu by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { menu = true }) {
-                Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.cd_open_settings))
+                Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.cd_avatar_menu))
             }
             androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 androidx.compose.material3.DropdownMenuItem(
