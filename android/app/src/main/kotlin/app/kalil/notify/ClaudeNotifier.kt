@@ -53,7 +53,7 @@ class ClaudeNotifier
                 NotificationChannel(
                     CHANNEL_NORMAL,
                     context.getString(R.string.channel_claude),
-                    NotificationManager.IMPORTANCE_HIGH,
+                    NotificationManager.IMPORTANCE_DEFAULT,
                 ),
             )
             nm.createNotificationChannel(
@@ -252,7 +252,7 @@ class ClaudeNotifier
 
         companion object {
             const val CHANNEL_NORMAL = "claude"
-            const val CHANNEL_SUMMARY = "claude_summary"
+            const val CHANNEL_SUMMARY = "summary" // ids per design-system §10 (fixed once created on a device)
             const val ACTION_OPEN_FEED = "app.kalil.OPEN_CLAUDE_FEED"
             const val ACTION_DELIVER = "app.kalil.CLAUDE_DELIVER"
             const val ACTION_ACCEPT = "app.kalil.CLAUDE_ACCEPT"
