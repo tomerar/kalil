@@ -238,7 +238,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 - [x] T060 🧪 [P] [US3] `ReminderRules` tests (skip water if goal met, meal reminder only if
   window passed +45 min with nothing logged, weigh-in only if none today, quiet hours) —
   `android/core/src/test/kotlin/app/kalil/core/reminders/ReminderRulesTest.kt`
-- [ ] T061 [P] [US3] Implement `ReminderRules` — `android/core/src/main/kotlin/app/kalil/core/reminders/`
+- [x] T061 [P] [US3] Implement `ReminderRules` — `android/core/src/main/kotlin/app/kalil/core/reminders/`
 - [ ] T062 [US3] Water tracking UI on Today (+250/+500/custom, undo) — `android/app/src/main/kotlin/app/kalil/ui/today/WaterCard.kt`
 - [ ] T063 [US3] Alarm scheduler (exact with inexact fallback), boot + package-replaced
   receivers, notification actions writing water directly — `android/app/src/main/kotlin/app/kalil/notify/`
