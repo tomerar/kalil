@@ -6,10 +6,10 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 ## Status
 
-🧪 **v0.2.0 in testing** — Claude companion: hourly review via your private `kalil-data` repo,
+🧪 **v0.3.0 in testing** — water & reminders (direct actions from notifications, widgets, quick tile) on top of v0.2.0 Claude companion: hourly review via your private `kalil-data` repo,
 corrections you approve, timely notifications and a Claude tab (on top of v0.1.0: log food fast and
 never lose data). Setup: [`ops/kalil-data-README.md`](ops/kalil-data-README.md) and
-[`ops/claude-scheduled-task.md`](ops/claude-scheduled-task.md). Next: v0.3.0 water & reminders.
+[`ops/claude-scheduled-task.md`](ops/claude-scheduled-task.md). Next: v0.4.0 weight trend & adaptive target.
 Builder progress: [`ops/build-log.md`](ops/build-log.md).
 
 ## Where things are
@@ -55,7 +55,7 @@ data is never lost.
 |---|---|
 | v0.1.0 | Log food (photo/favorites/text) & never lose data — **in testing** |
 | v0.2.0 | Claude companion — hourly review, corrections, smart notifications — **in testing** |
-| v0.3.0 | Water & reminders |
+| v0.3.0 | Water & reminders — **in testing** |
 | v0.4.0 | Weight trend & adaptive target |
 | v0.5.0 | Organized eating, mindful snacking & fasting |
 | v0.6.0 | Workouts, micro-workouts & steps |
