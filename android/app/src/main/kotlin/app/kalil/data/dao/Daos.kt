@@ -320,3 +320,27 @@ interface CoachNoteDao : BaseDao<CoachNoteEntity> {
     @Query("DELETE FROM coach_note")
     suspend fun clear()
 }
+
+@Dao
+interface LifeModeDao : BaseDao<app.kalil.data.entity.LifeModeEntity> {
+    @Query("SELECT * FROM life_mode ORDER BY startDay")
+    suspend fun all(): List<app.kalil.data.entity.LifeModeEntity>
+
+    @Query("SELECT * FROM life_mode ORDER BY startDay")
+    fun observeAll(): Flow<List<app.kalil.data.entity.LifeModeEntity>>
+
+    @Query("DELETE FROM life_mode")
+    suspend fun clear()
+}
+
+@Dao
+interface WeeklyStoryDao : BaseDao<app.kalil.data.entity.WeeklyStoryEntity> {
+    @Query("SELECT * FROM weekly_story")
+    suspend fun all(): List<app.kalil.data.entity.WeeklyStoryEntity>
+
+    @Query("SELECT * FROM weekly_story WHERE deletedAt IS NULL ORDER BY weekStart DESC")
+    fun observeLive(): Flow<List<app.kalil.data.entity.WeeklyStoryEntity>>
+
+    @Query("DELETE FROM weekly_story")
+    suspend fun clear()
+}

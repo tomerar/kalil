@@ -52,6 +52,9 @@ data class BackupData(
     val fastingConfig: FastingConfigEntity? = null,
     val fastLogs: List<FastLogEntity> = emptyList(),
     val claudeMessages: List<ClaudeMessageEntity> = emptyList(),
+    /** 002 (optional, DB v2): life mode periods and stored Weekly Stories — absent in older files. */
+    val lifeModes: List<app.kalil.data.entity.LifeModeEntity> = emptyList(),
+    val weeklyStories: List<app.kalil.data.entity.WeeklyStoryEntity> = emptyList(),
     /** Non-secret app preferences (optional; absent in tests and older files). */
     val settings: PortableSettings? = null,
     /** Settings › Appearance (002, optional; absent in older files → the phone keeps its own). */
@@ -78,6 +81,8 @@ data class BackupData(
             microWorkoutLogs,
             fastLogs,
             claudeMessages,
+            lifeModes,
+            weeklyStories,
         ).sumOf { it.size }
 
     /** Same content with every list sorted by id — for comparisons and stable output. */
@@ -101,5 +106,7 @@ data class BackupData(
         microWorkoutLogs = microWorkoutLogs.sortedBy { it.id },
         fastLogs = fastLogs.sortedBy { it.id },
         claudeMessages = claudeMessages.sortedBy { it.id },
+        lifeModes = lifeModes.sortedBy { it.id },
+        weeklyStories = weeklyStories.sortedBy { it.id },
     )
 }

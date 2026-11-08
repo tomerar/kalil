@@ -79,6 +79,8 @@ class BackupSerializer(
         fastingConfig = db.fastingConfigDao().all().firstOrNull(),
         fastLogs = db.fastLogDao().all(),
         claudeMessages = db.claudeMessageDao().all(),
+        lifeModes = db.lifeModeDao().all(),
+        weeklyStories = db.weeklyStoryDao().all(),
     ).sorted()
 
     /** Full backup as compact JSON text. */
@@ -276,6 +278,15 @@ class BackupSerializer(
                 NaturalKey({ it.weekStart }, { r, id -> r.copy(id = id) }, liveOnly = true),
             ),
             Table(coachNoteDao(), { it.coachNotes }, { coachNoteDao().all() }, { coachNoteDao().clear() }),
+            Table(lifeModeDao(), { it.lifeModes }, { lifeModeDao().all() }, { lifeModeDao().clear() }),
+            Table(
+                weeklyStoryDao(),
+                { it.weeklyStories },
+                { weeklyStoryDao().all() },
+                { weeklyStoryDao().clear() },
+                // One story per week: a merge never creates two.
+                NaturalKey({ it.weekStart }, { r, id -> r.copy(id = id) }, liveOnly = true),
+            ),
         )
     }
 

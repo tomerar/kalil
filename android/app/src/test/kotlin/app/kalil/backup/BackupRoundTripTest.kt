@@ -36,7 +36,7 @@ class BackupRoundTripTest {
         assertThat(envelope["checksum"]!!.jsonPrimitive.content).hasLength(64)
 
         val restored = serializer(target).run { restore(parse(text), RestoreMode.REPLACE) }
-        assertThat(restored.totalRecords).isEqualTo(23)
+        assertThat(restored.totalRecords).isEqualTo(25) // + life mode + weekly story (DB v2)
         assertThat(serializer(target).snapshot()).isEqualTo(serializer(source).snapshot())
     }
 

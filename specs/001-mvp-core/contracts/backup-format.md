@@ -46,6 +46,8 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
     "fastingConfig": { },
     "fastLogs": [ ],
     "claudeMessages": [ ],
+    "lifeModes": [ ],
+    "weeklyStories": [ ],
     "settings": { }
   }
 }
@@ -57,6 +59,9 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 - `appearance` (optional object, added by 002 T207): `{"theme": "KALIL|FOREST|OCEAN|SUNSET|MONO",
   "mode": "SYSTEM|LIGHT|DARK", "contrast": "SYSTEM|STANDARD|MEDIUM|HIGH", "reduceMotion": bool}`.
   Absent in older files → the restoring phone keeps its own; unknown names → defaults.
+- `lifeModes`, `weeklyStories` (optional arrays, added by 002 T231 with DB schema v2): life mode
+  periods and stored Weekly Stories (one live story per `weekStart` on merge). Absent in older
+  files → nothing restored for them; `formatVersion` stays 1 (`schemaVersion` = 2).
 - The last five table keys were added as **optional** in v1 by the builder (ops/questions.md
   P0-04); a reader treats every missing array as empty and a missing object as absent.
 - `checksum` = lowercase hex SHA-256 of the **canonical** JSON of `data`: compact, object

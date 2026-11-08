@@ -108,7 +108,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   planned end) — `core/lifemode/`
 - [ ] T230 Implement `LifeModeRules`; integrate with ReminderRules, streaks, AdaptiveTdee,
   Today hero, exporter (`profile.json`) — `core/`, `app/`
-- [ ] T231 `life_mode` table + migration + backup optional array (skill `kalil-migration`)
+- [x] T231 `life_mode` table + migration + backup optional array (skill `kalil-migration`)
 - [ ] T232 Life mode sheet [LifeModes] (radio semantics, neutral colors) + entry points
   (avatar menu, NextActionCard after 2 unlogged days) — `ui/lifemode/`
 - [ ] T233 🧪 `WeeklyStoryBuilder` tests (Mon–Sun, rough-week variant, deterministic) —

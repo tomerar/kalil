@@ -171,5 +171,22 @@ object BackupSeed {
         db.coachNoteDao().upsert(
             CoachNoteEntity("cn1", T, T, null, CoachNoteSource.CLAUDE_REPO, "# Focus\nWater before lunch", T, "abc123"),
         )
+        // DB v2 (002): a finished trip and a stored story.
+        db.lifeModeDao().upsert(
+            app.kalil.data.entity.LifeModeEntity(
+                "lm1",
+                T,
+                T,
+                null,
+                app.kalil.core.layout.LifeMode.TRAVEL,
+                "2026-10-20",
+                "2026-10-23",
+                null,
+                "Eilat",
+            ),
+        )
+        db.weeklyStoryDao().upsert(
+            app.kalil.data.entity.WeeklyStoryEntity("st1", T, T, null, "2026-10-26", "{\"rough\":false}", null, T),
+        )
     }
 }

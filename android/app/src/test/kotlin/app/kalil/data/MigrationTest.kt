@@ -71,4 +71,39 @@ class MigrationTest {
             room.close()
         }
     }
+
+    @Test
+    fun v1_to_v2_everyRowSurvives_andTheNewTablesWork() = runTest {
+        helper.createDatabase(dbName, 1).use { db ->
+            db.execSQL(
+                "INSERT INTO weight_entry (id, createdAt, updatedAt, deletedAt, logicalDay, kg, source) " +
+                    "VALUES ('w1', 1, 2, NULL, '2026-11-07', 92.4, 'MANUAL'), ('w2', 1, 3, 5, '2026-11-06', 92.9, 'MANUAL')",
+            )
+            db.execSQL(
+                "INSERT INTO fast_log (id, createdAt, updatedAt, deletedAt, startAt, plannedEndAt, actualEndAt, status) " +
+                    "VALUES ('f1', 1, 2, NULL, 100, 200, NULL, 'ACTIVE')",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 2, true, MIGRATION_1_2).use { db ->
+            db.query("SELECT id, kg, deletedAt FROM weight_entry ORDER BY id").use { c ->
+                assertThat(c.count).isEqualTo(2)
+                c.moveToFirst()
+                assertThat(c.getString(0)).isEqualTo("w1")
+                assertThat(c.getDouble(1)).isEqualTo(92.4)
+                c.moveToNext()
+                assertThat(c.getLong(2)).isEqualTo(5) // tombstones survive too
+            }
+            db.query("SELECT status FROM fast_log WHERE id = 'f1'").use { c ->
+                c.moveToFirst()
+                assertThat(c.getString(0)).isEqualTo("ACTIVE")
+            }
+            db.execSQL(
+                "INSERT INTO life_mode (id, createdAt, updatedAt, mode, startDay) VALUES ('m1', 1, 1, 'SICK', '2026-11-08')",
+            )
+            db.query("SELECT mode FROM life_mode").use { c ->
+                c.moveToFirst()
+                assertThat(c.getString(0)).isEqualTo("SICK")
+            }
+        }
+    }
 }
