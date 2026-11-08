@@ -62,11 +62,21 @@ class ProgressViewModel
         targetHistory: TargetHistoryDao,
         private val weekly: app.kalil.target.WeeklyTarget,
         private val insights: app.kalil.habits.InsightsLoader,
+        private val weeklyRows: app.kalil.data.dao.WeeklySummaryDao,
     ) : ViewModel() {
+        /** The latest weekly summary (T090), loaded when Progress opens. */
+        val weeklyReview = kotlinx.coroutines.flow.MutableStateFlow<Pair<app.kalil.core.coach.WeeklyStats, String?>?>(
+            null,
+        )
+
         /** Eating patterns (T080): loaded when Progress opens; facts only, never judgments. */
         val patterns = kotlinx.coroutines.flow.MutableStateFlow<app.kalil.habits.PatternsUi?>(null)
 
-        fun loadPatterns() = viewModelScope.launch { patterns.value = insights.load() }
+        fun loadPatterns() = viewModelScope.launch {
+            patterns.value = insights.load()
+            weeklyReview.value = weeklyRows.all().filter { it.deletedAt == null }.maxByOrNull { it.weekStart }
+                ?.let { row -> app.kalil.coach.WeeklySummary.parse(row)?.let { it to row.narrative } }
+        }
 
         val state: StateFlow<ProgressUiState> =
             combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll()) { w, p, h ->

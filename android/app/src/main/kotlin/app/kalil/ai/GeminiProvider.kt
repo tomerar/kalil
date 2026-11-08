@@ -38,22 +38,36 @@ class GeminiProvider(
     private val settings: SettingsStore,
     private val baseUrl: String = BASE_URL,
 ) : AiProvider {
-    override suspend fun analyzeFood(request: FoodRequest): AiResult<FoodAnalysis> {
+    override suspend fun analyzeFood(request: FoodRequest): AiResult<FoodAnalysis> =
+        when (val r = call(requestBody(request))) {
+            is AiResult.Ok -> AiResult.Ok(parse(r.value))
+            is AiResult.Retryable -> r
+            is AiResult.Fatal -> r
+        }
+
+    override suspend fun chat(system: String, context: String, history: List<ChatTurn>): AiResult<String> =
+        when (val r = call(chatBody(system, context, history))) {
+            is AiResult.Ok -> chatText(r.value)?.let { AiResult.Ok(it) } ?: AiResult.Retryable("empty answer")
+            is AiResult.Retryable -> r
+            is AiResult.Fatal -> r
+        }
+
+    /** One request; returns the raw response body on success. */
+    private suspend fun call(body: JsonObject): AiResult<String> {
         val s = settings.current()
         if (!s.aiEnabled) return AiResult.Fatal(FatalReason.AI_OFF)
         val key = secrets.get(SecretKey.GEMINI_API_KEY) ?: return AiResult.Fatal(FatalReason.NO_KEY)
-        val body = requestBody(request).toString().toRequestBody(JSON)
         val http = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/v1beta/models/${s.geminiModel}:generateContent")
             .header("x-goog-api-key", key)
-            .post(body)
+            .post(body.toString().toRequestBody(JSON))
             .build()
         return withContext(Dispatchers.IO) {
             try {
                 this@GeminiProvider.http.newCall(http).execute().use { response ->
                     val text = response.body.string()
                     when {
-                        response.isSuccessful -> AiResult.Ok(parse(text))
+                        response.isSuccessful -> AiResult.Ok(text)
                         response.code == HTTP_TOO_MANY || response.code >= HTTP_SERVER_ERROR -> AiResult.Retryable(
                             "HTTP ${response.code}",
                         )
@@ -132,6 +146,36 @@ class GeminiProvider(
                 )
             }
         }
+
+        /** Coach request: rules + context as the system instruction, the chat as user/model turns. */
+        internal fun chatBody(system: String, context: String, history: List<ChatTurn>): JsonObject = buildJsonObject {
+            putJsonObject("systemInstruction") {
+                putJsonArray("parts") { addJsonObject { put("text", system + "\n\n# Owner data\n" + context) } }
+            }
+            putJsonArray("contents") {
+                history.takeLast(MAX_TURNS).forEach { turn ->
+                    addJsonObject {
+                        put("role", if (turn.fromOwner) "user" else "model")
+                        putJsonArray("parts") { addJsonObject { put("text", turn.text.take(MAX_TURN_CHARS)) } }
+                    }
+                }
+            }
+            putJsonObject("generationConfig") {
+                put("temperature", CHAT_TEMPERATURE)
+                put("maxOutputTokens", CHAT_MAX_TOKENS)
+            }
+        }
+
+        internal fun chatText(responseBody: String): String? = runCatching {
+            json.parseToJsonElement(responseBody).jsonObject["candidates"]?.jsonArray?.firstOrNull()
+                ?.jsonObject?.get("content")?.jsonObject?.get("parts")?.jsonArray
+                ?.joinToString("") { it.jsonObject["text"]?.jsonPrimitive?.content.orEmpty() }
+        }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+
+        private const val MAX_TURNS = 12
+        private const val MAX_TURN_CHARS = 2000
+        private const val CHAT_TEMPERATURE = 0.4
+        private const val CHAT_MAX_TOKENS = 600
 
         fun systemPrompt(locale: String): String = """
             You estimate food for a calorie tracker. Identify each food item in the photo or text, estimate grams,

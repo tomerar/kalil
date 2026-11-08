@@ -4,6 +4,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The weekly summary's numbers (US7 #1). Null = no data, never a made-up zero. */
+@kotlinx.serialization.Serializable
 data class WeeklyStats(
     val daysLogged: Int,
     val avgKcal: Int?,
@@ -57,6 +58,24 @@ object WeeklySummaryStats {
         append("- Average steps: ${s.avgSteps ?: "-"}\n")
         append("- Weight trend change: ${s.trendChangeKg?.let { String.format(Locale.ROOT, "%+.1f kg", it) } ?: "-"}\n")
         narrative?.trim()?.takeIf { it.isNotEmpty() }?.let { append("\n## Narrative\n\n").append(it).append('\n') }
+    }
+
+    /** "2026-W45" for the week starting Sunday [weekStart] (ISO week of its Monday) — data-repo layout. */
+    fun isoWeekName(weekStart: java.time.LocalDate): String {
+        val monday = weekStart.plusDays(1)
+        val week = monday.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+        val year = monday.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR)
+        return String.format(Locale.ROOT, "%d-W%02d", year, week)
+    }
+
+    /** Asks for the optional narrative: worked / slipped / one focus (US7 #1), numbers only from [stats]. */
+    fun narrativePrompt(language: String): String {
+        val lang = if (language == "he") "Hebrew (masculine forms)" else "English"
+        return """
+            Write the owner's weekly review in $lang, at most 120 words, warm and specific, never judging:
+            1) what worked, 2) where it slipped, 3) one focus for next week. Use only the numbers given;
+            don't invent any. You can't change targets — only suggest.
+            """.trimIndent()
     }
 
     private const val TENTHS = 10.0

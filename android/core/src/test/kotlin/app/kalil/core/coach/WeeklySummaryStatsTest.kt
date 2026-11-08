@@ -56,4 +56,10 @@ class WeeklySummaryStatsTest {
         assertThat(md).doesNotContain("## Narrative")
         assertThat(WeeklySummaryStats.markdown("2026-11-01", s, "Good week.")).contains("## Narrative")
     }
+
+    @Test
+    fun `week file name is the ISO week of the Monday after the Sunday start`() {
+        assertThat(WeeklySummaryStats.isoWeekName(java.time.LocalDate.of(2026, 11, 1))).isEqualTo("2026-W45")
+        assertThat(WeeklySummaryStats.isoWeekName(java.time.LocalDate.of(2026, 12, 27))).isEqualTo("2026-W53")
+    }
 }

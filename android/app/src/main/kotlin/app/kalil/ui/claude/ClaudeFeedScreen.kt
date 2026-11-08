@@ -59,7 +59,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun ClaudeFeedRoute(viewModel: ClaudeFeedViewModel = hiltViewModel()) {
+fun ClaudeFeedRoute(onOpenCoach: () -> Unit = {}, viewModel: ClaudeFeedViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -90,6 +90,7 @@ fun ClaudeFeedRoute(viewModel: ClaudeFeedViewModel = hiltViewModel()) {
             onDismiss = { viewModel.dismiss(it) },
             onReply = viewModel::reply,
             onFeedback = { id, f -> viewModel.feedback(id, f) },
+            onOpenCoach = onOpenCoach,
         ),
         snackbar,
     )
@@ -102,6 +103,7 @@ class FeedActions(
     val onDismiss: (String) -> Unit = {},
     val onReply: (id: String, text: String) -> Unit = { _, _ -> },
     val onFeedback: (String, Feedback) -> Unit = { _, _ -> },
+    val onOpenCoach: () -> Unit = {},
 )
 
 /** Claude Feed (ux-flows §6): header, filters, pinned proposals, cards grouped by day. */
@@ -114,7 +116,7 @@ fun ClaudeFeedScreen(
     var editing by remember { mutableStateOf<FeedItem?>(null) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column {
-            Header(state)
+            Header(state, actions.onOpenCoach)
             Filters(state.filter, actions.onFilter)
             if (state.pinned.isEmpty() && state.days.isEmpty()) {
                 EmptyState(
@@ -138,13 +140,22 @@ fun ClaudeFeedScreen(
 }
 
 @Composable
-private fun Header(state: ClaudeFeedUiState) {
+private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text(
-            stringResource(R.string.nav_claude),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.nav_claude),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            // In-app Gemini coach (T089) — instant answers between Claude's hourly reviews.
+            androidx.compose.material3.FilledTonalButton(
+                onClick = onOpenCoach,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.coach_open))
+            }
+        }
         val next = ltr(state.nextRun.orEmpty())
         Text(
             state.lastRunAt?.let { stringResource(R.string.feed_last_review, ltr(hhmm(it)), next) }

@@ -35,6 +35,7 @@ import app.kalil.ui.diary.DiaryScreen
 import app.kalil.ui.navigation.AddFoodDest
 import app.kalil.ui.navigation.BarcodeDest
 import app.kalil.ui.navigation.ClaudeRoute
+import app.kalil.ui.navigation.CoachDest
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
 import app.kalil.ui.navigation.OnboardingFolderRoute
@@ -153,7 +154,8 @@ fun KalilApp(
             }
             composable<DiaryRoute> { DiaryScreen() }
             composable<ProgressRoute> { ProgressRoute() }
-            composable<ClaudeRoute> { ClaudeFeedRoute() }
+            composable<ClaudeRoute> { ClaudeFeedRoute(onOpenCoach = { navController.navigate(CoachDest) }) }
+            composable<CoachDest> { app.kalil.ui.coach.CoachRoute(onBack = { navController.popBackStack() }) }
             composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
             composable<OnboardingRestoreRoute> {
                 RestoreRoute(

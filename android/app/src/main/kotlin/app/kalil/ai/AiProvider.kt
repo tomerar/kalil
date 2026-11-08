@@ -65,4 +65,14 @@ enum class FatalReason { NO_KEY, BAD_KEY, AI_OFF, BAD_REQUEST }
 /** The single AI entry point (Constitution "AiProvider"); swap vendors without touching features. */
 interface AiProvider {
     suspend fun analyzeFood(request: FoodRequest): AiResult<FoodAnalysis>
+
+    /**
+     * Plain-text coach answer (T089, FR-062): [system] rules + [context] (deterministic data) +
+     * the conversation so far. Text only — the coach can't change any data.
+     */
+    suspend fun chat(system: String, context: String, history: List<ChatTurn>): AiResult<String> =
+        AiResult.Fatal(FatalReason.BAD_REQUEST)
 }
+
+/** One message in the coach chat; the last one is the owner's new question. */
+data class ChatTurn(val fromOwner: Boolean, val text: String)

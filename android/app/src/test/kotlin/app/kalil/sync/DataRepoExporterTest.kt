@@ -51,7 +51,25 @@ class DataRepoExporterTest {
                 t.dayClock,
             )
 
+        // T090: a weekly summary goes to summaries/weekly/<ISO week>.md (the seed's unreadable one is skipped).
+        t.db.weeklySummaryDao().upsert(
+            app.kalil.data.entity.WeeklySummaryEntity(
+                "ws2",
+                5,
+                5,
+                null,
+                "2026-10-25",
+                app.kalil.coach.WeeklySummary.json.encodeToString(
+                    app.kalil.core.coach.WeeklyStats.serializer(),
+                    app.kalil.core.coach.WeeklyStats(5, 1900, 4, 110, 6, "2/3", 7000, -0.4),
+                ),
+                "Good week.",
+                5,
+            ),
+        )
         val files = exporter.export(sinceMillis = null).associate { it.path to String(it.bytes!!) }
+        assertThat(files.getValue("summaries/weekly/2026-W44.md")).contains("Good week.")
+        assertThat(files.keys.filter { it.startsWith("summaries/weekly/") }).hasSize(1)
         assertThat(files.keys).containsAtLeast(
             "profile.json",
             "state/now.json",

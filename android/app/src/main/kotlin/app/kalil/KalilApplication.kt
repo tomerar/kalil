@@ -51,6 +51,8 @@ class KalilApplication :
         reminderScheduler.createChannels()
         widgetData.start(this, appScope)
         app.kalil.target.WeeklyTargetWorker.schedule(this)
+        app.kalil.coach.WeeklySummaryNotice.createChannel(this)
+        app.kalil.coach.WeeklySummaryWorker.schedule(this)
         appScope.launch { healthWeights.importIfEnabled() } // smart-scale weigh-ins since last time
         fastingAlarms.createChannel()
         movementAlarms.createChannel()

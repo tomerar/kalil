@@ -25,6 +25,9 @@ abstract class SyncModule {
 
     @Binds @IntoSet
     abstract fun outbox(impl: OutboxImporter): PullStep
+
+    @Binds @IntoSet
+    abstract fun foodKnowledge(impl: app.kalil.coach.FoodKnowledge): PullStep
 }
 
 @Module

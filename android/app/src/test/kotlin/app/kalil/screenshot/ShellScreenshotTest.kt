@@ -110,6 +110,21 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun coach() = captureMatrix("coach", MATRIX.filter { it.fontScale == 1f }) {
+        app.kalil.ui.coach.CoachScreen(app.kalil.ui.coach.CoachSamples.chat, {}, {})
+    }
+
+    @Test
+    fun weeklySummary() = captureMatrix("progress_weekly", MATRIX.filter { it.fontScale == 1f }) {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.progress.WeeklySummaryCard(
+                app.kalil.core.coach.WeeklyStats(5, 1900, 4, 110, 6, "2/3", 7000, -0.4),
+                "**What worked:** breakfast every day. **Focus:** water before 14:00.",
+            )
+        }
+    }
+
+    @Test
     fun movementSettings() = captureMatrix("settings_movement", MATRIX.filter { it.fontScale == 1f }) {
         androidx.compose.material3.Surface {
             app.kalil.ui.settings.MovementSettingsContent(

@@ -170,6 +170,17 @@ class DataRepoExporter
             files += file("state/now.json", nowFile(now, profile, target), NowFile.serializer())
             files +=
                 RepoFile("summaries/latest.md", summary(profile.waterGoalMl, now.logicalDay, weights).toByteArray())
+            // T090 (US7 #3): the weekly summary once, right after it's written. Claude may add to the narrative later.
+            db.weeklySummaryDao().all().filter {
+                it.deletedAt == null &&
+                    (sinceMillis == null || it.updatedAt > sinceMillis)
+            }
+                .forEach { w ->
+                    val stats = app.kalil.coach.WeeklySummary.parse(w) ?: return@forEach
+                    val name = app.kalil.core.coach.WeeklySummaryStats.isoWeekName(LocalDate.parse(w.weekStart))
+                    val md = app.kalil.core.coach.WeeklySummaryStats.markdown(w.weekStart, stats, w.narrative)
+                    files += RepoFile("summaries/weekly/$name.md", md.toByteArray())
+                }
             messages.filter { it.state.name != "NEW" && (sinceMillis == null || it.updatedAt > sinceMillis) }
                 .forEach { files += file("replies/${it.remoteId}.json", reply(it), ReplyFile.serializer()) }
             val snapshotDue = s.lastSnapshotPushAt == null || now.epochMillis - s.lastSnapshotPushAt >= DAY_MILLIS

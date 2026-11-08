@@ -67,6 +67,7 @@ fun ProgressRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
+    val weekly by viewModel.weeklyReview.collectAsStateWithLifecycle()
     val patterns by viewModel.patterns.collectAsStateWithLifecycle()
     var weighing by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPatterns() }
@@ -77,6 +78,7 @@ fun ProgressRoute(
         patterns = patterns,
         movement = movement,
         onDeleteWorkout = movementViewModel::deleteWorkout,
+        weekly = weekly,
     )
     if (weighing) {
         WeightDialog(initial = null, referenceKg = state.latestTrendKg, onDismiss = { weighing = false }) {
@@ -95,6 +97,7 @@ fun ProgressScreen(
     patterns: app.kalil.habits.PatternsUi? = null,
     movement: app.kalil.ui.movement.MovementUi? = null,
     onDeleteWorkout: (String) -> Unit = {},
+    weekly: Pair<app.kalil.core.coach.WeeklyStats, String?>? = null,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -146,6 +149,7 @@ fun ProgressScreen(
                     }
                 }
             }
+            weekly?.let { (stats, narrative) -> item { WeeklySummaryCard(stats, narrative) } }
             movement?.takeIf {
                 it.summary != null
             }?.let { item { app.kalil.ui.movement.WorkoutsCard(it, onDeleteWorkout) } }

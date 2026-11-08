@@ -310,12 +310,12 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
 
 ## Phase 10 — US7: In-app coach chat & weekly review (P3) → v0.7.0
 
-- [ ] T087 🧪 [P] [US7] `CoachContextBuilder` tests (deterministic, ≤ 2k tokens budget,
+- [x] T087 🧪 [P] [US7] `CoachContextBuilder` tests (deterministic, ≤ 2k tokens budget,
   includes coach-notes + food-knowledge) — `android/core/src/test/kotlin/app/kalil/core/coach/`
-- [ ] T088 [P] [US7] Implement `CoachContextBuilder`
-- [ ] T089 [US7] Coach chat screen via `AiProvider.chat` (cannot modify data; suggestions
+- [x] T088 [P] [US7] Implement `CoachContextBuilder`
+- [x] T089 [US7] Coach chat screen via `AiProvider.chat` (cannot modify data; suggestions
   only)
-- [ ] T090 [US7] `WeeklySummaryWorker` (Sunday 20:00): deterministic stats + optional AI
+- [x] T090 [US7] `WeeklySummaryWorker` (Sunday 20:00): deterministic stats + optional AI
   narrative; push to `summaries/weekly/`
 
 ✅ **Checkpoint v0.7.0**
