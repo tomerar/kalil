@@ -4,7 +4,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
@@ -13,7 +12,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.kalil.MainActivity
 import app.kalil.R
 import app.kalil.core.health.DailyChecks
 import app.kalil.data.repo.DayClock
@@ -84,6 +82,12 @@ class SelfChecks
 
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
         private fun post(id: Int, title: Int, text: String): Boolean {
+            // Each check opens the Settings section that fixes it (U-S-02, U-S-12).
+            val section = when (id) {
+                TOKEN_ID -> app.kalil.ui.navigation.SettingsSection.CLAUDE
+                RELIABILITY_ID -> app.kalil.ui.navigation.SettingsSection.REMINDERS
+                else -> app.kalil.ui.navigation.SettingsSection.BACKUP
+            }
             if (quiet || !canNotify(context)) return false
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(
@@ -95,9 +99,7 @@ class SelfChecks
             val open = PendingIntent.getActivity(
                 context,
                 id,
-                Intent(context, MainActivity::class.java).addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                ),
+                app.kalil.ui.navigation.SettingsLinks.intent(context, section),
                 PendingIntent.FLAG_IMMUTABLE,
             )
             val n = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_kalil)

@@ -243,19 +243,19 @@
     <string name="text_hint">מה אכלת? למשל 2 ביצים ופרוסת לחם</string>
     <string name="text_analyze">נתח</string>
 
-    <string name="settings_ai">AI (ניתוח תמונות וטקסט)</string>
-    <string name="ai_enabled">השתמש ב-AI לניתוח ארוחות</string>
+    <string name="settings_ai">זיהוי אוכל מתמונה</string>
+    <string name="ai_enabled">זיהוי אוכל מתמונה ומטקסט</string>
     <string name="ai_key_set">מפתח Gemini נשמר (מוצפן בטלפון)</string>
-    <string name="ai_key_missing">עוד אין מפתח Gemini — קבל מפתח חינמי ב-Google AI Studio</string>
-    <string name="ai_key_label">מפתח API של Gemini</string>
+    <string name="ai_key_missing">כדי שקליל יזהה אוכל מתמונה צריך מפתח חינמי מגוגל. לוקח 2 דקות.</string>
+    <string name="ai_key_label">מפתח מגוגל (מתחיל ב-AIza)</string>
     <string name="ai_model_label">מודל</string>
-    <string name="ai_test">בדוק חיבור</string>
+    <string name="ai_test">בדוק שזה עובד</string>
     <string name="ai_remove_key">הסר מפתח</string>
     <string name="ai_test_running">בודק…</string>
-    <string name="ai_test_ok">עובד — התמונות ינותחו</string>
-    <string name="ai_test_bad_key">המפתח או המודל נדחו — כדאי לבדוק</string>
-    <string name="ai_test_offline">אין חיבור או שהמכסה נגמרה — נסה שוב מאוחר יותר</string>
-    <string name="ai_test_off">ה-AI כבוי</string>
+    <string name="ai_test_ok">✓ עובד! צלם ארוחה כדי לנסות.</string>
+    <string name="ai_test_bad_key">גוגל לא קיבלה את המפתח. העתק אותו שוב מהדף של גוגל והדבק כאן.</string>
+    <string name="ai_test_offline">אין אינטרנט, או שהשימוש החינמי להיום נגמר. נסה שוב בעוד שעה — הארוחות נשמרות.</string>
+    <string name="ai_test_off">זיהוי האוכל כבוי (מתקדם › הפעל).</string>
     <string name="ai_privacy">תמונות ותיאורי ארוחות נשלחים ל-Google Gemini לניתוח. המפתח לעולם לא מגובה.</string>
 
     <string name="barcode_scanning">קורא את הברקוד…</string>
@@ -826,4 +826,21 @@
     <string name="handoff_oneplus_why">OnePlus סוגר אפליקציות ברקע גם כשהסוללה מותרת.</string>
     <string name="handoff_oneplus_step1">„שימוש בסוללה“ › „אפשר פעילות ברקע“.</string>
     <string name="handoff_oneplus_step2">במסך האפליקציות האחרונות — לחיצה ארוכה על קליל › נעילה.</string>
+    <string name="ai_wiz_step1">1. פתח את הדף של גוגל</string>
+    <string name="ai_wiz_step1_how">התחבר עם חשבון גוגל › „Create API key“ › העתק את המפתח.</string>
+    <string name="ai_wiz_open">פתח את הדף של גוגל</string>
+    <string name="ai_wiz_step2">2. חזור לכאן והדבק — נבדוק אותו לבד</string>
+    <string name="ai_wiz_paste">הדבק את המפתח</string>
+    <string name="ai_wiz_err_empty">אין כלום בהעתקה. העתק את המפתח בדף של גוגל ונסה שוב.</string>
+    <string name="ai_wiz_err_not_google">זה לא נראה כמו מפתח של גוגל (הוא מתחיל ב-AIza). העתק שוב מהדף.</string>
+    <string name="ai_wiz_err_short">המפתח נראה קצוץ. העתק אותו שוב, כולו.</string>
+    <string name="ai_status_on">✓ זיהוי אוכל מתמונה פעיל</string>
+    <string name="ai_advanced">מתקדם</string>
+    <string name="photo_setup_title">ניתוח תמונות עוד לא מופעל</string>
+    <string name="photo_setup_body">כדי שקליל יזהה מה יש בצלחת צריך הגדרה חד-פעמית של 2 דקות. אפשר גם לרשום עכשיו בלי תמונה.</string>
+    <string name="photo_setup_now">הפעל עכשיו – 2 דקות</string>
+    <string name="photo_setup_without">רשום בלי תמונה</string>
+    <string name="onb_photo_title">זיהוי אוכל מתמונה — 2 דקות</string>
+    <string name="onb_photo_body">מצלמים ארוחה, וקליל ממלא את הקלוריות לבד. צריך בשביל זה מפתח חינמי מגוגל — אפשר גם לדלג ולהגדיר אחר כך.</string>
+    <string name="onb_photo_skip">דלג — אפשר לרשום גם בלי תמונה</string>
 </resources>

@@ -23,7 +23,23 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ClaudeRoute
 
-@Serializable data object SettingsRoute
+/** Settings, opened at [section] (003 FR-E06: every "fix it" lands on the exact place). */
+@Serializable data class SettingsRoute(val section: String? = null)
+
+/** The Settings sections a banner, notification or button can open directly. */
+enum class SettingsSection { LANGUAGE, APPEARANCE, BACKUP, MY_DAY, WORKOUTS, REMINDERS, HEALTH, PHOTO_AI, CLAUDE }
+
+/** Deep links from notifications into Settings sections (FR-E06). */
+object SettingsLinks {
+    const val ACTION_OPEN_SETTINGS = "app.kalil.OPEN_SETTINGS"
+    const val EXTRA_SECTION = "settings_section"
+
+    fun intent(context: android.content.Context, section: SettingsSection): android.content.Intent =
+        android.content.Intent(context, app.kalil.MainActivity::class.java)
+            .setAction(ACTION_OPEN_SETTINGS)
+            .putExtra(EXTRA_SECTION, section.name)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+}
 
 /** Coach chat (T089), opened from the Claude tab. */
 @Serializable data object CoachDest
@@ -39,6 +55,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object OnboardingDayRoute
 
 @Serializable data object OnboardingRemindersRoute
+
+/** Optional step: photo food recognition key (003 FR-E08). */
+@Serializable data object OnboardingPhotoRoute
 
 /** Add Food hub; [slot] = MealSlot name or null for automatic. */
 @Serializable data class AddFoodDest(val slot: String? = null)

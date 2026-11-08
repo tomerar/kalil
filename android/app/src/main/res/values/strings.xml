@@ -252,19 +252,19 @@
     <string name="text_analyze">Analyze</string>
 
     <!-- Settings › AI (T046) -->
-    <string name="settings_ai">AI (photo and text analysis)</string>
-    <string name="ai_enabled">Use AI to analyze meals</string>
+    <string name="settings_ai">Photo food recognition</string>
+    <string name="ai_enabled">Recognise food from photos and text</string>
     <string name="ai_key_set">Gemini key saved (encrypted on this phone)</string>
-    <string name="ai_key_missing">No Gemini key yet — get a free one in Google AI Studio</string>
-    <string name="ai_key_label">Gemini API key</string>
+    <string name="ai_key_missing">To recognise food from a photo, Kalil needs a free key from Google. Takes 2 minutes.</string>
+    <string name="ai_key_label">Key from Google (starts with AIza)</string>
     <string name="ai_model_label">Model</string>
-    <string name="ai_test">Test connection</string>
+    <string name="ai_test">Check it works</string>
     <string name="ai_remove_key">Remove key</string>
     <string name="ai_test_running">Testing…</string>
-    <string name="ai_test_ok">Works — photos will be analyzed</string>
-    <string name="ai_test_bad_key">The key or model was rejected — check them</string>
-    <string name="ai_test_offline">No connection or quota reached — try again later</string>
-    <string name="ai_test_off">AI is turned off</string>
+    <string name="ai_test_ok">✓ Works! Snap a meal to try it.</string>
+    <string name="ai_test_bad_key">Google didn\'t accept the key. Copy it again from Google\'s page and paste it here.</string>
+    <string name="ai_test_offline">No internet, or today\'s free use is used up. Try again in an hour — meals are kept.</string>
+    <string name="ai_test_off">Food recognition is off (Advanced › turn on).</string>
     <string name="ai_privacy">Meal photos and descriptions are sent to Google Gemini for analysis. The key is never backed up.</string>
 
     <!-- Barcode (T045) -->
@@ -827,4 +827,21 @@
     <string name="handoff_oneplus_why">OnePlus closes background apps even when battery is allowed.</string>
     <string name="handoff_oneplus_step1">“Battery usage” › “Allow background activity”.</string>
     <string name="handoff_oneplus_step2">In the recent apps screen — long-press Kalil › Lock.</string>
+    <string name="ai_wiz_step1">1. Open Google\'s page</string>
+    <string name="ai_wiz_step1_how">Sign in with your Google account › “Create API key” › copy the key.</string>
+    <string name="ai_wiz_open">Open Google\'s page</string>
+    <string name="ai_wiz_step2">2. Come back and paste — we check it for you</string>
+    <string name="ai_wiz_paste">Paste the key</string>
+    <string name="ai_wiz_err_empty">Nothing is copied. Copy the key on Google\'s page and try again.</string>
+    <string name="ai_wiz_err_not_google">That doesn\'t look like a Google key (it starts with AIza). Copy it again from the page.</string>
+    <string name="ai_wiz_err_short">The key looks cut off. Copy all of it again.</string>
+    <string name="ai_status_on">✓ Photo food recognition is on</string>
+    <string name="ai_advanced">Advanced</string>
+    <string name="photo_setup_title">Photo recognition isn\'t on yet</string>
+    <string name="photo_setup_body">For Kalil to recognise what\'s on the plate it needs a one-time 2-minute setup. You can also log now without a photo.</string>
+    <string name="photo_setup_now">Turn it on – 2 min</string>
+    <string name="photo_setup_without">Log without a photo</string>
+    <string name="onb_photo_title">Photo food recognition — 2 minutes</string>
+    <string name="onb_photo_body">Snap a meal and Kalil fills in the calories. It needs a free key from Google — you can also skip and set it up later.</string>
+    <string name="onb_photo_skip">Skip — you can log without photos too</string>
 </resources>

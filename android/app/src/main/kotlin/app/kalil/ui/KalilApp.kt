@@ -8,10 +8,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -67,7 +69,14 @@ fun KalilApp(
     /** "📷 Snap" from a meal reminder: (request counter, meal) → camera for that meal. */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
     weightRequest: Int = 0,
+    /** A notification asked for a Settings section (counter, section). */
+    settingsRequest: Pair<Int, app.kalil.ui.navigation.SettingsSection?> = 0 to null,
 ) {
+    androidx.compose.runtime.LaunchedEffect(settingsRequest.first) {
+        if (settingsRequest.first > 0 && !startInOnboarding) {
+            navController.navigate(SettingsRoute(settingsRequest.second?.name)) { launchSingleTop = true }
+        }
+    }
     androidx.compose.runtime.LaunchedEffect(openFeedRequest) {
         if (openFeedRequest > 0 && !startInOnboarding) {
             navController.navigate(ClaudeRoute) { launchSingleTop = true }
@@ -89,8 +98,30 @@ fun KalilApp(
     val camera = rememberPhotoCapture(onEntry = { id ->
         navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) }
     }, viewModel = capture)
+    // US-E4: no key yet → offer the 2-minute setup or logging without a photo, never a stuck spinner.
+    val photoReady: app.kalil.ui.settings.PhotoReadyViewModel = hiltViewModel()
+    val ready by photoReady.ready.collectAsStateWithLifecycle()
+    var photoSetupFor by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf<String?>(null)
+    }
+    val guardedCamera = androidx.compose.runtime.remember(camera, ready) {
+        PhotoCaptureLauncher { slot -> if (ready) camera.launch(slot) else photoSetupFor = slot?.name ?: "" }
+    }
+    photoSetupFor?.let { slot ->
+        app.kalil.ui.settings.PhotoSetupDialog(
+            onSetup = {
+                photoSetupFor = null
+                navController.navigate(SettingsRoute(app.kalil.ui.navigation.SettingsSection.PHOTO_AI.name))
+            },
+            onWithoutPhoto = {
+                photoSetupFor = null
+                navController.navigate(ManualEntryDest(slot = slot.ifEmpty { null }))
+            },
+            onDismiss = { photoSetupFor = null },
+        )
+    }
     androidx.compose.runtime.LaunchedEffect(snapRequest.first) {
-        if (snapRequest.first > 0 && !startInOnboarding) camera.launch(snapRequest.second)
+        if (snapRequest.first > 0 && !startInOnboarding) guardedCamera.launch(snapRequest.second)
     }
     Scaffold(
         bottomBar = {
@@ -134,7 +165,8 @@ fun KalilApp(
                             TodayRoute(
                                 weightRequest = weightRequest,
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
-                                onOpenSettings = { navController.navigate(SettingsRoute) },
+                                onOpenSettings = { navController.navigate(SettingsRoute()) },
+                                onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
                                 onOpenProgress = {
                                     navController.navigate(ProgressRoute) {
                                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -142,7 +174,7 @@ fun KalilApp(
                                         restoreState = true
                                     }
                                 },
-                                onCapture = { method, slot -> navController.capture(method, slot, camera) },
+                                onCapture = { method, slot -> navController.capture(method, slot, guardedCamera) },
                                 onOpenEntry = { e ->
                                     navController.navigate(
                                         if (e.needsReview) ReviewDest(e.id) else ManualEntryDest(entryId = e.id),
@@ -210,7 +242,11 @@ fun KalilApp(
                     }
                     composable<ClaudeRoute> { ClaudeFeedRoute(onOpenCoach = { navController.navigate(CoachDest) }) }
                     composable<CoachDest> { app.kalil.ui.coach.CoachRoute(onBack = { navController.popBackStack() }) }
-                    composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
+                    composable<SettingsRoute> { entry ->
+                        val section = entry.toRoute<SettingsRoute>().section
+                            ?.let { s -> app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == s } }
+                        SettingsScreen(onBack = { navController.popBackStack() }, section = section)
+                    }
                     composable<OnboardingRestoreRoute> {
                         RestoreRoute(
                             onDone = { navController.navigate(OnboardingRemindersRoute) },
@@ -231,7 +267,14 @@ fun KalilApp(
                             navController.navigate(OnboardingRemindersRoute)
                         })
                     }
-                    composable<OnboardingRemindersRoute> { RemindersStepRoute(onDone = { navController.enterMain() }) }
+                    composable<OnboardingRemindersRoute> {
+                        RemindersStepRoute(onDone = {
+                            navController.navigate(app.kalil.ui.navigation.OnboardingPhotoRoute)
+                        })
+                    }
+                    composable<app.kalil.ui.navigation.OnboardingPhotoRoute> {
+                        app.kalil.ui.settings.PhotoKeyStepRoute(onDone = { navController.enterMain() })
+                    }
                 }
             }
         }

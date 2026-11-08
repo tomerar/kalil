@@ -3,9 +3,11 @@ package app.kalil.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -19,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -90,6 +93,15 @@ class AiSettingsViewModel
             runTest()
         }
 
+        /** The wizard's "paste" (FR-E08): checks it's a Google key, saves it and tests it at once. */
+        val pasteResult = MutableStateFlow<app.kalil.core.ai.ApiKeyFormat.Result?>(null)
+
+        fun pasteKey(raw: String) {
+            val r = app.kalil.core.ai.ApiKeyFormat.check(raw)
+            pasteResult.value = r
+            if (r is app.kalil.core.ai.ApiKeyFormat.Result.Ok) saveKey(r.key)
+        }
+
         fun removeKey() = viewModelScope.launch { secrets.clear(SecretKey.GEMINI_API_KEY) }
 
         fun setModel(model: String) = viewModelScope.launch {
@@ -127,93 +139,156 @@ class AiSettingsViewModel
 @Composable
 fun AiSettingsSection(viewModel: AiSettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AiSettingsContent(
-        state,
-        viewModel::saveKey,
-        viewModel::removeKey,
-        viewModel::setModel,
-        viewModel::setEnabled,
-        viewModel::runTest,
-    )
-}
-
-@Composable
-fun AiSettingsContent(
-    state: AiSettingsUiState,
-    onSaveKey: (String) -> Unit,
-    onRemoveKey: () -> Unit,
-    onModel: (String) -> Unit,
-    onEnabled: (Boolean) -> Unit,
-    onTest: () -> Unit,
-) {
-    var key by remember { mutableStateOf("") }
-    var model by remember(state.model) { mutableStateOf(state.model) }
+    val paste by viewModel.pasteResult.collectAsStateWithLifecycle()
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.settings_ai),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
-        LabeledSwitch(stringResource(R.string.ai_enabled), state.enabled, onEnabled)
-        val total = state.week.ok + state.week.failed
-        if (total > 0) {
-            // R03: a degrading free tier shows here before it hurts (the photo queue keeps meals safe).
+        PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest)
+        AiAdvanced(state, viewModel::removeKey, viewModel::setModel, viewModel::setEnabled)
+    }
+}
+
+/**
+ * 003 FR-E08 (U-S-04, U-O-20): the photo key in three steps — open Google's page, paste (checked), automatic
+ * test with a plain result. Used in Settings and in the optional onboarding step.
+ */
+@Composable
+fun PhotoKeyWizard(
+    state: AiSettingsUiState,
+    paste: app.kalil.core.ai.ApiKeyFormat.Result?,
+    onPaste: (String) -> Unit,
+    onTest: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val working = state.keySet && state.test != AiTest.BAD_KEY && state.test != AiTest.NO_KEY
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (working && state.test != AiTest.RUNNING) {
             Text(
-                stringResource(R.string.ai_week_stats, formatNumber(total), formatNumber(state.week.failed)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (state.week.failed * FAIL_SHARE_DIVISOR > total) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                stringResource(if (state.test == AiTest.OFFLINE) R.string.ai_test_offline else R.string.ai_status_on),
+                style = MaterialTheme.typography.bodyLarge,
             )
-        }
-        Text(
-            stringResource(if (state.keySet) R.string.ai_key_set else R.string.ai_key_missing),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedTextField(
-            value = key,
-            onValueChange = { key = it.trim() },
-            label = { Text(stringResource(R.string.ai_key_label)) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = model,
-            onValueChange = { model = it.trim() },
-            label = { Text(stringResource(R.string.ai_model_label)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    if (model != state.model) onModel(model)
-                    onSaveKey(key)
-                    key = ""
-                },
-                enabled = key.isNotBlank() || model != state.model,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.action_save)) }
             OutlinedButton(onClick = onTest, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.ai_test))
             }
-            if (state.keySet) {
-                OutlinedButton(onClick = onRemoveKey, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.ai_remove_key))
-                }
+            return@Column
+        }
+        Text(stringResource(R.string.ai_key_missing), style = MaterialTheme.typography.bodyMedium)
+        // 1. Google's page
+        Text(stringResource(R.string.ai_wiz_step1), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.ai_wiz_step1_how), style = MaterialTheme.typography.bodyMedium)
+        Button(
+            onClick = {
+                app.kalil.ui.handoff.SystemIntents.launch(context, app.kalil.ui.handoff.SystemIntents.aiKeyPage())
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.ai_wiz_open)) }
+        // 2. Paste — straight from the clipboard, or into the field
+        Text(stringResource(R.string.ai_wiz_step2), style = MaterialTheme.typography.titleSmall)
+        Button(
+            onClick = { onPaste(clipboard.getText()?.text.orEmpty()) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.ai_wiz_paste)) }
+        var typed by remember { mutableStateOf("") }
+        OutlinedTextField(
+            value = typed,
+            onValueChange = { typed = it },
+            label = { Text(stringResource(R.string.ai_key_label)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            isError = paste != null && paste !is app.kalil.core.ai.ApiKeyFormat.Result.Ok,
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onPaste(typed) }),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (typed.isNotBlank()) {
+            OutlinedButton(onClick = { onPaste(typed) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_save))
             }
         }
-        state.test?.let { Text(stringResource(testText(it)), style = MaterialTheme.typography.bodyMedium) }
+        pasteText(paste)?.let {
+            Text(
+                stringResource(it),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+            )
+        }
+        // 3. The automatic test's result, in plain words
+        state.test?.let {
+            Text(
+                stringResource(testText(it)),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+private fun pasteText(r: app.kalil.core.ai.ApiKeyFormat.Result?): Int? = when (r) {
+    app.kalil.core.ai.ApiKeyFormat.Result.Empty -> R.string.ai_wiz_err_empty
+    app.kalil.core.ai.ApiKeyFormat.Result.NotGoogle -> R.string.ai_wiz_err_not_google
+    app.kalil.core.ai.ApiKeyFormat.Result.TooShort -> R.string.ai_wiz_err_short
+    else -> null
+}
+
+/** Rarely needed, out of the way: on/off, model name, remove the key, this week's numbers. */
+@Composable
+private fun AiAdvanced(
+    state: AiSettingsUiState,
+    onRemoveKey: () -> Unit,
+    onModel: (String) -> Unit,
+    onEnabled: (Boolean) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    androidx.compose.material3.TextButton(onClick = { open = !open }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.ai_advanced))
+    }
+    if (!open) return
+    var model by remember(state.model) { mutableStateOf(state.model) }
+    LabeledSwitch(stringResource(R.string.ai_enabled), state.enabled, onEnabled)
+    val total = state.week.ok + state.week.failed
+    if (total > 0) {
+        // R03: a degrading free tier shows here before it hurts (the photo queue keeps meals safe).
         Text(
-            stringResource(R.string.ai_privacy),
+            stringResource(R.string.ai_week_stats, formatNumber(total), formatNumber(state.week.failed)),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (state.week.failed * FAIL_SHARE_DIVISOR > total) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
         )
     }
+    OutlinedTextField(
+        value = model,
+        onValueChange = { model = it.trim() },
+        label = { Text(stringResource(R.string.ai_model_label)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (model != state.model) {
+            Button(onClick = { onModel(model) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_save))
+            }
+        }
+        if (state.keySet) {
+            OutlinedButton(onClick = onRemoveKey, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.ai_remove_key))
+            }
+        }
+    }
+    Text(
+        stringResource(R.string.ai_privacy),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 private fun testText(t: AiTest) = when (t) {
@@ -227,3 +302,74 @@ private fun testText(t: AiTest) = when (t) {
 
 /** More than a third failing → shown in the error color. */
 private const val FAIL_SHARE_DIVISOR = 3
+
+/** 003 US-E4 / FR-E08: is the camera path ready (a key, and recognition on)? Checked before the camera opens. */
+@dagger.hilt.android.lifecycle.HiltViewModel
+class PhotoReadyViewModel
+    @javax.inject.Inject
+    constructor(secrets: SecretStore, settings: SettingsStore) : androidx.lifecycle.ViewModel() {
+        val ready: StateFlow<Boolean> = combine(
+            secrets.observeIsSet(SecretKey.GEMINI_API_KEY),
+            settings.settings,
+        ) { key, s -> key && s.aiEnabled }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    }
+
+/** "Photo recognition isn't on yet" — set it up (2 min) or log without a photo; never a stuck spinner (U-D-01). */
+@Composable
+fun PhotoSetupDialog(onSetup: () -> Unit, onWithoutPhoto: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.photo_setup_title)) },
+        text = { Text(stringResource(R.string.photo_setup_body)) },
+        confirmButton = {
+            Button(onClick = onSetup, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.photo_setup_now))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onWithoutPhoto, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.photo_setup_without))
+            }
+        },
+    )
+}
+
+/** Optional onboarding step "Photo food recognition — 2 minutes" (FR-E08); skippable, camera asks again later. */
+@Composable
+fun PhotoKeyStepRoute(onDone: () -> Unit, viewModel: AiSettingsViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val paste by viewModel.pasteResult.collectAsStateWithLifecycle()
+    androidx.compose.material3.Surface(
+        Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            Modifier.verticalScroll(
+                androidx.compose.foundation.rememberScrollState(),
+            ).padding(horizontal = 16.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                stringResource(R.string.onb_photo_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(stringResource(R.string.onb_photo_body), style = MaterialTheme.typography.bodyLarge)
+            PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest)
+            val ok = state.keySet && state.test == AiTest.OK
+            if (ok) {
+                Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.action_continue))
+                }
+            } else {
+                androidx.compose.material3.TextButton(
+                    onClick = onDone,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.onb_photo_skip))
+                }
+            }
+        }
+    }
+}

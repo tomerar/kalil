@@ -87,6 +87,8 @@ import java.time.format.FormatStyle
 @Composable
 fun TodayRoute(
     onOpenSettings: () -> Unit,
+    /** Every "fix it" opens the exact Settings section (003 FR-E06). */
+    onOpenSection: (app.kalil.ui.navigation.SettingsSection) -> Unit = { onOpenSettings() },
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onOpenProgress: () -> Unit = {},
@@ -206,6 +208,7 @@ fun TodayRoute(
         onCoachNext = { viewModel.coachNext() },
         onCoachSkip = { viewModel.coachSkip() },
         onOpenSettings = onOpenSettings,
+        onOpenSection = onOpenSection,
         onOpenLifeMode = { lifeSheet = true },
         newStory = newStory,
         onOpenStory = onOpenStory,
@@ -288,6 +291,7 @@ fun TodayRoute(
 fun TodayScreen(
     state: TodayUiState,
     onOpenSettings: () -> Unit,
+    onOpenSection: (app.kalil.ui.navigation.SettingsSection) -> Unit = { onOpenSettings() },
     movement: app.kalil.ui.movement.MovementUi = app.kalil.ui.movement.MovementUi(),
     onMicroDone: () -> Unit = {},
     onKeysPrompt: () -> Unit = {},
@@ -334,13 +338,17 @@ fun TodayScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item { Header(state, onOpenSettings, onOpenLifeMode) }
-                if (state.backupBroken) item { BackupBanner(onFix = onOpenSettings) }
+                if (state.backupBroken) {
+                    item {
+                        BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
+                    }
+                }
                 if (state.syncTokenRejected) {
                     item {
                         app.kalil.ui.components.NoticeBanner(
                             stringResource(R.string.sync_token_banner),
                             stringResource(R.string.action_fix),
-                            onAction = onOpenSettings,
+                            onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.CLAUDE) },
                         )
                     }
                 }
@@ -351,7 +359,7 @@ fun TodayScreen(
                             stringResource(R.string.keys_prompt_action),
                         ) {
                             onKeysPrompt()
-                            onOpenSettings()
+                            onOpenSection(app.kalil.ui.navigation.SettingsSection.PHOTO_AI)
                         }
                     }
                 }
@@ -371,7 +379,7 @@ fun TodayScreen(
                         onOpenWater,
                         onCapture,
                         onMicroDone,
-                        onOpenSettings,
+                        { onOpenSection(app.kalil.ui.navigation.SettingsSection.HEALTH) },
                         onOpenProgress,
                     )
                 }

@@ -29,7 +29,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -40,9 +43,23 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, section: app.kalil.ui.navigation.SettingsSection? = null) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val scroll = rememberScrollState()
+    // 003 FR-E06 / U-S-01: open at the section that fixes the problem, not at the top (Language).
+    val tops = remember { androidx.compose.runtime.mutableStateMapOf<app.kalil.ui.navigation.SettingsSection, Int>() }
+    val target = section?.let { tops[it] }
+    androidx.compose.runtime.LaunchedEffect(section, target) { target?.let { scroll.animateScrollTo(it) } }
+
+    @Composable
+    fun Anchor(s: app.kalil.ui.navigation.SettingsSection, content: @Composable () -> Unit) {
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .onGloballyPositioned { tops[s] = it.positionInParent().y.toInt() }
+                .testTag("settings_${s.name}"),
+        ) { content() }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -59,16 +76,18 @@ fun SettingsScreen(onBack: () -> Unit) {
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
-            LanguageSection()
-            AppearanceSection()
-            BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
-            HabitSettingsSection()
-            MovementSettingsSection()
-            ReminderSettingsSection()
-            HealthSettingsSection()
-            AiSettingsSection()
-            ClaudeSyncSection()
+        Column(Modifier.padding(padding).verticalScroll(scroll)) {
+            Anchor(app.kalil.ui.navigation.SettingsSection.LANGUAGE) { LanguageSection() }
+            Anchor(app.kalil.ui.navigation.SettingsSection.APPEARANCE) { AppearanceSection() }
+            Anchor(app.kalil.ui.navigation.SettingsSection.BACKUP) {
+                BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+            }
+            Anchor(app.kalil.ui.navigation.SettingsSection.MY_DAY) { HabitSettingsSection() }
+            Anchor(app.kalil.ui.navigation.SettingsSection.WORKOUTS) { MovementSettingsSection() }
+            Anchor(app.kalil.ui.navigation.SettingsSection.REMINDERS) { ReminderSettingsSection() }
+            Anchor(app.kalil.ui.navigation.SettingsSection.HEALTH) { HealthSettingsSection() }
+            Anchor(app.kalil.ui.navigation.SettingsSection.PHOTO_AI) { AiSettingsSection() }
+            Anchor(app.kalil.ui.navigation.SettingsSection.CLAUDE) { ClaudeSyncSection() }
             AboutSection()
         }
     }
