@@ -35,3 +35,16 @@ one looks wrong, write it in `ops/questions.md` and follow it anyway.
 | D-27 | **Prevention first**: risk register R01–R19 with prevention + detection + test, reviewed every release | Owner: "prevention is better than cure" | `docs/risks.md` |
 | D-28 | Roadmap gates: 001 → Phase 12 QA (stable) → **002 design refresh immediately** (prep in parallel) → Kalil 1.0 → live use | Owner: don't live with a half-nice product; stability gate still required before 002 | `docs/roadmap.md` |
 | D-29 | 002 decisions: wait for material3 1.5 **stable**; **no companion**; themes = Kalil + Forest/Ocean/Sunset/Mono; top priorities bento Today, motion/haptics/transitions, fasting Live Update, Weekly Story + Life modes | Owner answers 2026-11-08 | `specs/002-design-refresh/spec.md` |
+| D-30 | 002 approved; mockups reviewed by an independent reviewer and fixed | Owner approval 2026-11-08 | `specs/002-design-refresh/` |
+| D-31 | Lock screen: P1 = ongoing countdown notification (owner's OnePlus 10T stays on Android 15); Android 16 Live Update is a bonus | Device won't get Android 16 (reported) | 002 spec US-D6, FR-D07 |
+| D-32 | Bento with **fixed anchors** (hero, NextActionCard, water, FAB, nav) + one spotlight; re-layout on resume only | Muscle memory, ≤ 1.5 s to log water | 002 FR-D05 |
+| D-33 | Data colors fixed (not harmonized) + ΔE distinctness and contrast tests; theme seeds Forest=moss, Ocean=teal, Sunset=plum | Meaning must never blur across themes | design-system-v2 §A–B |
+| D-34 | Rings never mirror in RTL; bidi-isolated signs; localized compact numbers | Correct Hebrew reading | design-system-v2 §G |
+| D-35 | Value spring (no overshoot) for numbers; CONFIRM haptic on commit; KalilHaptics API table | Data integrity in motion; responsiveness | design-system-v2 §C–D |
+| D-36 | Life modes change logic in a small, tested way (exclude non-normal days from adaptive TDEE, pause streaks) | Kindness without corrupting the algorithm | 002 FR-D09 |
+| D-37 | Builder flow: 001 → Phase 12 stable → 002 Phases 13–16 → v1.0.0 in one continuous plan | Owner: no waiting period | `ops/finish-all-prompt.md` |
+| D-38 | Weekly summary Sunday 21:00; daily summary 22:00 (outside quiet hours); 23:00 run = bookkeeping | Owner choice + quiet-hours conflict found in QA | `ops/architect-answers-2026-11-08.md` A1–A2 |
+| D-39 | Claude corrections carry `basedOn.entryUpdatedAt`; exact staleness, time-window fallback | Never apply a correction to a meal the owner already changed | `contracts/data-repo-layout.md` |
+| D-40 | Tombstones and photos kept forever by default | Old backups must never resurrect deleted data; storage is cheap | `data-model.md` |
+| D-41 | R17 owner = monthly maintenance builder session | Library/platform drift needs a named owner | `ops/monthly-maintenance-prompt.md` |
+| D-42 | 001 QA carry-overs run as 002 Phase 12.5 (v0.7.2) before design work | Fix known S4s before adding UI surface | `specs/002-design-refresh/tasks.md` |

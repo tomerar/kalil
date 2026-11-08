@@ -117,3 +117,22 @@ after `001-mvp-core` is complete.*
 - https://screensdesign.com/showcase/finch-self-care-pet
 - https://ixd.prattsi.org/2025/09/design-critique-finch-ios-app-2/
 - https://rive.app/blog/rive-as-a-lottie-alternative
+
+## 4. Independent design review (2026-11-08) — accepted findings
+A separate reviewer rendered all mockups and checked them against the spec, the design
+system and Android constraints. Accepted and applied (details in spec › Clarifications):
+- OnePlus 10T is listed among devices not getting OxygenOS 16 / Android 16 (Gizmochina,
+  2025-05-16) → fallback ongoing notification is P1; Live Update is a bonus with explicit
+  promotion requirements.
+- Bento muscle memory → fixed anchors + single spotlight, re-layout on resume only.
+- Data colors must not be harmonized; distinctness (ΔE) test; theme seeds re-chosen.
+- Contrast fixes (strong light-theme data tones, no white text on #2E86DE/#E35D6A),
+  graphics ≥ 3:1, outlined switches, radio semantics.
+- RTL: rings never mirror; bidi-isolated signs; localized compact numbers.
+- Motion: value spring without overshoot; CONFIRM on commit; tween tokens; animator-scale 0 =
+  instant; haptic API fallback table; per-type rate limits.
+- Capture: camera icon; container transform from the FAB (system camera is an external
+  activity, so no shared element from it); Confirm disabled while analyzing.
+- Scope: removed the unspecified "Save plan" meal-plan idea; Life modes specified as a small,
+  tested logic change.
+Source: https://www.gizmochina.com/2025/05/16/oneplus-oxygenos-16-android-16-update-ineligible-devices/

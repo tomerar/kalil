@@ -31,7 +31,7 @@ Supporting research: [`docs/market-research.md`](../../docs/market-research.md)
   app) + Claude (via the owner's subscription, a scheduled task reading/writing the
   private data repo)**. → new US8 "Claude companion".
 - Q: How often does Claude review? → A: **Every hour, 07:00–23:00** (incl. a daily summary
-  at 23:00). Claude reviews everything — food, water, fasting, workouts, weight — and
+  at 22:00 — moved from 23:00 on 2026-11-08 to stay outside quiet hours). Claude reviews everything — food, water, fasting, workouts, weight — and
   sends notes, alerts, summaries and opinions according to the configured goals.
 - Q: Where are Claude's messages delivered? → A: **Only inside Kalil**, as push
   notifications + in-app feed. Priority on UX: accurate information, at the right time,
@@ -75,6 +75,18 @@ All builder assumptions from Phase 0–4 are **approved** as written:
 - Deferred to later tasks: AI flag persistence, "proposal ready" notification (US3),
   "same as last time" chip, R8/resource shrinking with a release smoke test (T092 — keep
   priority: APK 81 MB vs 30 MB budget).
+
+### Session 2026-11-08 (Phase 12 questions — `ops/architect-answers-2026-11-08.md`)
+
+- Q: When does the weekly summary run? → A: **Sunday 21:00** (owner), before quiet hours.
+- Q: Daily Claude summary at 23:00 falls inside quiet hours (22:30) → A: daily summary at
+  **22:00** (or 30 min before quiet-hours start if earlier); the 23:00 run is bookkeeping only.
+- Q: Exact staleness of Claude corrections? → A: optional `basedOn.entryUpdatedAt` in outbox
+  messages; day files carry each meal's `updatedAt`; time-window rule is the fallback.
+- Q: Tombstones? → A: kept forever (no purge). Photo retention default: keep forever.
+- Q: R17 owner? → A: monthly maintenance builder session (`ops/monthly-maintenance-prompt.md`).
+- Onboarding day-setup + coach-marks, restore safety-copy list, and the S4 review items move
+  to 002 Phase 12.5 (T250–T259).
 
 ---
 
@@ -278,7 +290,7 @@ photo AI (spec research) at zero extra cost.
 
 **Independent Test**: Log a photo meal at 13:00 → by ~14:05 a Claude correction proposal
 (e.g., "Added ~1 tbsp oil: +120 kcal") appears in Kalil; accept with one tap; totals
-update. At 23:00 a daily summary notification arrives with a structured card.
+update. At 22:00 a daily summary notification arrives with a structured card.
 
 **Acceptance Scenarios**:
 
@@ -298,7 +310,7 @@ update. At 23:00 a daily summary notification arrives with a structured card.
    (shorter, different angle, a concrete one-tap action) instead of repeating itself.
 5. **Given** quiet hours, **Then** no Claude notification is shown; messages wait for
    morning or expire per `expiresAt`.
-6. **Given** 23:00, **Then** a daily summary arrives: a structured card (calories vs
+6. **Given** 22:00 (or 30 min before quiet hours start), **Then** a daily summary arrives: a structured card (calories vs
    target, protein, water, fasting, workouts/micro-workouts, steps, weight trend) + 2–3
    sentences: one win, one thing to improve tomorrow, one concrete plan.
 7. **Given** the data repo is unreachable or Claude didn't run, **Then** Kalil works
@@ -323,7 +335,7 @@ the repo and see the note in the app after sync.
 
 **Acceptance Scenarios**:
 
-1. **Given** Sunday 20:00, **Then** a weekly summary is generated: deterministic numbers
+1. **Given** Sunday 21:00, **Then** a weekly summary is generated: deterministic numbers
    (avg intake, adherence, weight trend change, water, workouts, steps) plus an AI-written
    narrative of what worked, where it slipped, and one focus for next week.
 2. **Given** I ask the coach a question, **Then** the AI receives a compact, deterministic

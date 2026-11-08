@@ -33,7 +33,8 @@ Builder progress: [`ops/build-log.md`](ops/build-log.md).
 | [`docs/roadmap.md`](docs/roadmap.md) | Stages & gates: 001 → QA stable → live use → 002 → 1.0 |
 | [`docs/qa-strategy.md`](docs/qa-strategy.md) · [`qa-flows.md`](specs/001-mvp-core/qa-flows.md) | QA method (six flow shapes) and flow case catalog |
 | [`docs/risks.md`](docs/risks.md) | Risk register with prevention & detection |
-| [`specs/002-design-refresh/`](specs/002-design-refresh/) | Next: design refresh (after 001 is stable) |
+| [`specs/002-design-refresh/`](specs/002-design-refresh/) | Design refresh (approved): spec, design-system-v2, plan, QA flows, tasks T201–T242 |
+| [`ops/finish-all-prompt.md`](ops/finish-all-prompt.md) | **Builder prompt: finish 001 → stable → 002 → v1.0.0** |
 | [`ops/kickoff-prompt.md`](ops/kickoff-prompt.md) | **The prompt to start a builder session** |
 | [`ops/builder-prompt.md`](ops/builder-prompt.md) | Autonomous builder operating manual |
 | [`ops/build-log.md`](ops/build-log.md) · [`ops/questions.md`](ops/questions.md) | Builder progress & open questions |

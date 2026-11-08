@@ -44,7 +44,7 @@ than 14 days after importing them.
 {
   "day": "2026-11-07",
   "targetKcal": 1950, "eatenKcal": 1820, "proteinG": 120,
-  "meals": [{ "entryId": "uuid", "time": "13:05", "slot": "LUNCH", "kcal": 640,
+  "meals": [{ "entryId": "uuid", "updatedAt": 1794100000000, "time": "13:05", "slot": "LUNCH", "kcal": 640,
               "source": "PHOTO", "photo": "photos/2026/11/uuid.jpg",
               "items": [{"id": "item-uuid", "name": "אורז", "grams": 200, "kcal": 260}],
               "offSchedule": false, "checkIn": null, "claudeReviewed": false }],
@@ -75,6 +75,7 @@ than 14 days after importing them.
     "op": "ADD_ITEM", "entryId": "uuid",
     "item": { "name": "שמן (הערכה)", "grams": 14, "kcal": 120, "proteinG": 0, "carbsG": 0, "fatG": 14 }
   },
+  "basedOn": { "entryId": "uuid", "entryUpdatedAt": 1794100000000 },
   "actions": ["ACCEPT", "EDIT", "DISMISS"],
   "quickReplies": ["בלי שמן", "יותר שמן"]
 }
@@ -85,6 +86,9 @@ than 14 days after importing them.
 - `proposedChange.op`: ADD_ITEM (`entryId` + `item`) | UPDATE_ITEM (`entryId`, `itemId` from
   the day file, `item` with the new values) | UPDATE_LIBRARY_FOOD (`item`, matched by name) — validated by the
   app with the same sanity bounds as AI analysis; nothing applied without owner tap.
+- `basedOn` (optional, added 2026-11-08, A3): the `updatedAt` of the entry Claude read (from
+  the day file). The app treats a proposal as stale iff the entry's current `updatedAt`
+  differs; without `basedOn` it falls back to the time-window rule.
 - `card.kind`: `diff` | `progress` (label, value, goal) | `table` | `checklist` — rendered
   natively, so summaries are scannable.
 
@@ -93,8 +97,9 @@ than 14 days after importing them.
 2. Quiet hours: hold until quiet hours end (unless `ALERT` + `HIGH`… still held; nothing
    wakes the owner at night).
 3. Hourly limit: max 6 Claude notifications per hour (configurable 1–10, no daily cap);
-   overflow in the same hour → bundled into one notification. SUMMARY at 23:00 is always
-   pushed. Habit reminders are not counted.
+   overflow in the same hour → bundled into one notification. The daily SUMMARY is sent at
+   22:00 (or 30 min before quiet hours start, if earlier) and is always pushed. Habit
+   reminders are not counted.
 4. Same `dedupeKey` within 24 h → keep newest only.
 5. Bundle: if ≥ 2 messages become due within 5 min, show one grouped notification.
 

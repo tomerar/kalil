@@ -26,10 +26,14 @@ app turns them into notifications and feed cards. Read the constitution
    - **Workouts**: planned today and not done by 17:00 → one encouraging NUDGE.
    - **Weight trend** (morning run only): mention only meaningful trend changes.
    - **Replies**: answer QUESTION replies and apply learned preferences to memory.
-4. At the 23:00 run: write one `SUMMARY` (card `progress` rows: kcal, protein, water,
+4. At the **22:00** run (or 30 min before the owner's quiet hours, if earlier — see
+   `profile.json`): write one `SUMMARY` (card `progress` rows: kcal, protein, water,
    fasting, workout, micro-workouts, steps, trend) + max 3 sentences: one win, one thing
    to improve, one concrete plan for tomorrow. Update `memory/insights.md` if a pattern
    is confirmed over ≥ 5 days.
+4b. At the 23:00 run: no owner-facing messages — update `memory/*` and the run log only.
+   Every CORRECTION/NUDGE about a specific meal includes `basedOn` with the meal's
+   `entryUpdatedAt` from the day file.
 5. Write messages to `outbox/<today>/`, update `memory/*`, write `review/last-run.json`
    (`{"time": "<ISO-8601 with offset>", "messages": <n>, "seen": [...]}` — the app shows `time`),
    commit once with message `review: <time> — <n> messages`.

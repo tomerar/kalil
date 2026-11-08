@@ -24,6 +24,9 @@ a **preventive control** (stop it happening), a **detective control** (notice ea
 | R16 | **APK too large / slow** | Med · Minor | R8 + resource shrinking with smoke test (T092), baseline profiles | CI APK size check fails > 40 MB; Macrobenchmark | Polish |
 | R17 | **Library/platform churn** (material3 1.5, Android 16/17, Glance) | High · Minor | Pin versions, upgrade in dedicated PRs with screenshot diffs | Renovate-style monthly check task | Screenshot suite |
 | R18 | **Scope creep before stability** (002 started too early) | Med · Major | Roadmap gate: 002 starts only after Phase 12 QA green + owner sign-off | Architect review | Roadmap |
+| R20 | **Design refresh breaks muscle memory or readability** (moving tiles, hidden text, low contrast) | Med · Major | Fixed bento anchors, re-layout on resume only, occlusion + contrast + ΔE tests (FR-D04, FR-D13) | Screenshot matrix in CI; owner side-by-side rating | F14, F15 |
+| R21 | **Lock-screen feature invisible on owner's device** (no Android 16) | High · Major | P1 fallback ongoing notification; Live Update only as bonus | F19 on Android 15 device script | F19 G1/B1 |
+| R22 | **Animation hurts data trust** (overshoot shows wrong values) or performance | Med · Minor | Value spring (no overshoot), Macrobenchmark jank < 1%, reduce-motion paths | Benchmarks in CI | F14 E2, F16 G2 |
 | R19 | **Single device dependency** (phone lost/broken) | Low · Critical | 4 backup layers incl. GitHub snapshot; restore tested | Monthly "restore drill" reminder | F02 G2 |
 
 ## Standing preventive habits
