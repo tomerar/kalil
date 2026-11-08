@@ -95,3 +95,10 @@ answers in spec.md › Clarifications and marks the item answered. -->
   tests can't catch. → Assumed: ship v0.1.0 unshrunk; enable `isMinifyEnabled` +
   `isShrinkResources` with a release smoke test in T092. Verified: the owner's key signs the
   release APK (SHA-256 49:72:32:EE…D4:32). — status: answered (approved 2026-11-08, see spec.md › Clarifications)
+
+## 2026-11-08 — T050 sync (builder assumptions)
+- `review/last-run.json` had no defined schema; the app reads `time` (ISO-8601 with offset,
+  `runAt` also accepted) and the prompt now says so. Conservative: an unreadable file only
+  hides "last Claude review", it never blocks sync.
+- Push debounce is 5 min (contract: "≤ 10 min"); changes between 23:00–07:00 are held until 07:00.
+- Localized dates in Settings are no longer wrapped in LTR isolation (it scrambled Hebrew dates).

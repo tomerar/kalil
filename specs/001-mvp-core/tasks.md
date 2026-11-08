@@ -203,7 +203,7 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
   `photos/` (opt-in), `summaries/latest.md`, `snapshot/latest.json`, `replies/` (incl.
   per-message outcome acted/ignored + timestamps, FR-086) —
   `android/app/src/main/kotlin/app/kalil/sync/DataRepoExporter.kt`
-- [ ] T050 [US8] `SyncWorker`: push debounced ≤ 10 min 07:00–23:00, `state/now.json` at :50,
+- [x] T050 [US8] `SyncWorker`: push debounced ≤ 10 min 07:00–23:00, `state/now.json` at :50,
   pull every 15 min + on app open; Settings: repo name, token, "share photos with
   Claude", last push/pull/Claude-run times — `android/app/src/main/kotlin/app/kalil/work/SyncWorker.kt`
 - [ ] T051 [US8] Restore from GitHub (`snapshot/latest.json`) enabled in onboarding —

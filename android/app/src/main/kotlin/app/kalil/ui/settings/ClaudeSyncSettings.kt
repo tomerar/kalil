@@ -1,0 +1,220 @@
+package app.kalil.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.kalil.R
+import app.kalil.data.secrets.SecretKey
+import app.kalil.data.secrets.SecretStore
+import app.kalil.data.settings.SettingsStore
+import app.kalil.sync.SyncService
+import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.ltr
+import app.kalil.ui.theme.KalilTheme
+import app.kalil.work.SyncScheduler
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ClaudeSyncUiState(
+    val repo: String = "",
+    val tokenSet: Boolean = false,
+    val sharePhotos: Boolean = true,
+    val lastPush: Long? = null,
+    val lastPull: Long? = null,
+    val lastClaudeRun: Long? = null,
+    val error: String? = null,
+)
+
+/** Settings › Claude sync (T050): data repo, token (encrypted), share photos, sync times. */
+@HiltViewModel
+class ClaudeSyncViewModel
+    @Inject
+    constructor(
+        private val settings: SettingsStore,
+        private val secrets: SecretStore,
+        private val scheduler: SyncScheduler,
+    ) : ViewModel() {
+        val state: StateFlow<ClaudeSyncUiState> = combine(
+            settings.settings,
+            secrets.observeIsSet(SecretKey.GITHUB_TOKEN),
+        ) {
+            s,
+            t,
+            ->
+            ClaudeSyncUiState(
+                s.dataRepo.orEmpty(),
+                t,
+                s.sharePhotosWithClaude,
+                s.lastPushAt,
+                s.lastPullAt,
+                s.lastClaudeRunAt,
+                s.syncError,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeSyncUiState())
+
+        fun save(repo: String, token: String) = viewModelScope.launch {
+            settings.setDataRepo(repo.trim().removePrefix("https://github.com/").trimEnd('/').ifBlank { null })
+            if (token.isNotBlank()) secrets.set(SecretKey.GITHUB_TOKEN, token)
+            scheduler.syncNow()
+        }
+
+        fun removeToken() = viewModelScope.launch { secrets.clear(SecretKey.GITHUB_TOKEN) }
+
+        fun setSharePhotos(on: Boolean) = viewModelScope.launch { settings.setSharePhotos(on) }
+
+        fun syncNow() = scheduler.syncNow()
+
+        companion object {
+            private const val STOP_TIMEOUT = 5_000L
+        }
+    }
+
+@Composable
+fun ClaudeSyncSection(viewModel: ClaudeSyncViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    ClaudeSyncContent(state, viewModel::save, viewModel::removeToken, viewModel::setSharePhotos, viewModel::syncNow)
+}
+
+@Composable
+fun ClaudeSyncContent(
+    state: ClaudeSyncUiState,
+    onSave: (repo: String, token: String) -> Unit,
+    onRemoveToken: () -> Unit,
+    onSharePhotos: (Boolean) -> Unit,
+    onSyncNow: () -> Unit,
+) {
+    var repo by remember(state.repo) { mutableStateOf(state.repo) }
+    var token by remember { mutableStateOf("") }
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.settings_claude_sync),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.sync_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = repo,
+            onValueChange = { repo = it.trim() },
+            label = { Text(stringResource(R.string.sync_repo_label)) },
+            placeholder = { Text(ltr("owner/kalil-data")) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            stringResource(if (state.tokenSet) R.string.sync_token_set else R.string.sync_token_missing),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it.trim() },
+            label = { Text(stringResource(R.string.sync_token_label)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.sync_share_photos), modifier = Modifier.weight(1f))
+            Switch(checked = state.sharePhotos, onCheckedChange = onSharePhotos)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    onSave(repo, token)
+                    token = ""
+                },
+                enabled = token.isNotBlank() || repo != state.repo,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.action_save)) }
+            OutlinedButton(
+                onClick = onSyncNow,
+                enabled = state.tokenSet && state.repo.isNotBlank(),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.sync_now)) }
+            if (state.tokenSet) {
+                OutlinedButton(onClick = onRemoveToken, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sync_remove_token))
+                }
+            }
+        }
+        state.error?.let {
+            Text(
+                stringResource(
+                    if (it ==
+                        SyncService.ERROR_UNAUTHORIZED
+                    ) {
+                        R.string.sync_error_token
+                    } else {
+                        R.string.sync_error_offline
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        SyncTime(R.string.sync_last_push, state.lastPush)
+        SyncTime(R.string.sync_last_pull, state.lastPull)
+        SyncTime(R.string.sync_last_claude, state.lastClaudeRun)
+    }
+}
+
+@Composable
+private fun SyncTime(label: Int, at: Long?) {
+    Text(
+        stringResource(label, at?.let { formatTime(it) } ?: stringResource(R.string.sync_never)),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@KalilPreviews
+@Composable
+private fun ClaudeSyncPreview() = KalilTheme {
+    ClaudeSyncContent(
+        ClaudeSyncUiState(
+            repo = "tomerar/kalil-data",
+            tokenSet = true,
+            lastPush = 1_762_495_200_000,
+            lastPull = 1_762_495_200_000,
+        ),
+        { _, _ -> },
+        {},
+        {},
+        {},
+    )
+}

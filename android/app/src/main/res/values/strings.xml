@@ -112,7 +112,7 @@
     <string name="backup_last_success">%1$s · last backup %2$s</string>
     <string name="backup_never">%1$s · no backup yet</string>
     <string name="backup_auto_status">Managed by Android, about once a day on Wi-Fi while charging</string>
-    <string name="backup_github_soon">Coming in v0.2 (Claude sync)</string>
+    <string name="backup_github_soon">Set up under Claude sync below</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_export">Export everything</string>
     <string name="backup_import">Import</string>
@@ -282,4 +282,19 @@
     <string name="barcode_100g">100 g</string>
     <string name="barcode_log">Log it</string>
     <string name="action_retry">Retry</string>
+    <string name="settings_claude_sync">Claude sync</string>
+    <string name="sync_intro">Kalil shares your log with a private GitHub repo that your hourly Claude review reads. Claude\'s messages come back here.</string>
+    <string name="sync_repo_label">Data repo (owner/name)</string>
+    <string name="sync_token_label">GitHub token (this repo only)</string>
+    <string name="sync_token_set">Token saved (encrypted, never backed up)</string>
+    <string name="sync_token_missing">No token yet</string>
+    <string name="sync_remove_token">Remove token</string>
+    <string name="sync_share_photos">Share meal photos with Claude</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_last_push">Last upload: %1$s</string>
+    <string name="sync_last_pull">Last check for messages: %1$s</string>
+    <string name="sync_last_claude">Last Claude review: %1$s</string>
+    <string name="sync_never">not yet</string>
+    <string name="sync_error_token">GitHub didn\'t accept the token — check it has access to this repo</string>
+    <string name="sync_error_offline">Couldn\'t reach GitHub — will try again</string>
 </resources>

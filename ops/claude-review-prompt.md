@@ -30,7 +30,8 @@ app turns them into notifications and feed cards. Read the constitution
    fasting, workout, micro-workouts, steps, trend) + max 3 sentences: one win, one thing
    to improve, one concrete plan for tomorrow. Update `memory/insights.md` if a pattern
    is confirmed over ≥ 5 days.
-5. Write messages to `outbox/<today>/`, update `memory/*`, write `review/last-run.json`,
+5. Write messages to `outbox/<today>/`, update `memory/*`, write `review/last-run.json`
+   (`{"time": "<ISO-8601 with offset>", "messages": <n>, "seen": [...]}` — the app shows `time`),
    commit once with message `review: <time> — <n> messages`.
 
 ## Message quality rules

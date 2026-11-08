@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import app.kalil.data.settings.SettingsStore
 import app.kalil.ui.KalilApp
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.work.SyncScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -24,6 +25,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject lateinit var settings: SettingsStore
+
+    @Inject lateinit var syncScheduler: SyncScheduler
 
     /**
      * Android Auto Backup can restore the settings (onboarding done + folder URI) but never the
@@ -54,5 +57,10 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
     }
 }

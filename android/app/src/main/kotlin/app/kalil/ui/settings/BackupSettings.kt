@@ -32,7 +32,6 @@ import app.kalil.backup.BackupErrorCode
 import app.kalil.backup.RestoreMode
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
-import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -102,7 +101,7 @@ fun BackupSettingsContent(
                     stringResource(
                         R.string.backup_last_success,
                         state.folderName,
-                        ltr(formatTime(state.lastFolderBackup)),
+                        formatTime(state.lastFolderBackup), // localized date: already reads right in RTL
                     )
                 else -> stringResource(R.string.backup_never, state.folderName)
             },
@@ -151,7 +150,7 @@ fun BackupSettingsContent(
                         pluralStringResource(
                             R.plurals.backup_import_body,
                             pending.records,
-                            ltr(formatIso(pending.exportedAt)),
+                            formatIso(pending.exportedAt),
                             formatNumber(pending.records),
                         ),
                     )
@@ -204,7 +203,7 @@ private fun messageText(message: BackupMessage): String = stringResource(
 )
 
 @Composable
-private fun formatTime(epochMillis: Long): String {
+internal fun formatTime(epochMillis: Long): String {
     val locale = LocalConfiguration.current.locales[0]
     return Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale))

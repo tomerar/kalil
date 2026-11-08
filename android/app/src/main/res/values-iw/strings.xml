@@ -107,7 +107,7 @@
     <string name="backup_last_success">%1$s · גיבוי אחרון %2$s</string>
     <string name="backup_never">%1$s · עוד אין גיבוי</string>
     <string name="backup_auto_status">מנוהל על ידי אנדרואיד, בערך פעם ביום ב-Wi-Fi בזמן טעינה</string>
-    <string name="backup_github_soon">בגרסה 0.2 (סנכרון Claude)</string>
+    <string name="backup_github_soon">מוגדר בסנכרון עם Claude למטה</string>
     <string name="backup_now">גבה עכשיו</string>
     <string name="backup_export">ייצא הכול</string>
     <string name="backup_import">ייבא</string>
@@ -272,4 +272,19 @@
     <string name="barcode_100g">100 גרם</string>
     <string name="barcode_log">רשום</string>
     <string name="action_retry">נסה שוב</string>
+    <string name="settings_claude_sync">סנכרון עם Claude</string>
+    <string name="sync_intro">כליל משתף את היומן שלך עם מאגר GitHub פרטי, ש-Claude קורא בסקירה השעתית. ההודעות של Claude חוזרות לכאן.</string>
+    <string name="sync_repo_label">מאגר נתונים (owner/name)</string>
+    <string name="sync_token_label">טוקן GitHub (למאגר הזה בלבד)</string>
+    <string name="sync_token_set">הטוקן שמור (מוצפן, לעולם לא מגובה)</string>
+    <string name="sync_token_missing">עדיין אין טוקן</string>
+    <string name="sync_remove_token">הסר טוקן</string>
+    <string name="sync_share_photos">שתף תמונות ארוחות עם Claude</string>
+    <string name="sync_now">סנכרן עכשיו</string>
+    <string name="sync_last_push">העלאה אחרונה: %1$s</string>
+    <string name="sync_last_pull">בדיקת הודעות אחרונה: %1$s</string>
+    <string name="sync_last_claude">סקירת Claude אחרונה: %1$s</string>
+    <string name="sync_never">עדיין לא</string>
+    <string name="sync_error_token">GitHub לא קיבל את הטוקן — בדוק שיש לו גישה למאגר הזה</string>
+    <string name="sync_error_offline">אין חיבור ל-GitHub — ננסה שוב</string>
 </resources>

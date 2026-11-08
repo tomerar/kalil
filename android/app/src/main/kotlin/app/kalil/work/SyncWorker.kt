@@ -1,0 +1,132 @@
+package app.kalil.work
+
+import android.content.Context
+import android.util.Log
+import androidx.hilt.work.HiltWorker
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.sync.SyncWindow
+import app.kalil.data.KalilDatabase
+import app.kalil.data.repo.DayClock
+import app.kalil.sync.SyncOutcome
+import app.kalil.sync.SyncService
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Push (then pull) or pull only, against kalil-data (T050). */
+@HiltWorker
+class SyncWorker
+    @AssistedInject
+    constructor(
+        @Assisted context: Context,
+        @Assisted params: WorkerParameters,
+        private val sync: SyncService,
+        private val scheduler: SyncScheduler,
+    ) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result {
+            val mode = inputData.getString(MODE) ?: MODE_PULL
+            if (mode == MODE_STATE) scheduler.scheduleStatePush() // keep the :50 chain alive whatever happens
+            val pushed = if (mode == MODE_PULL) SyncOutcome.Done else sync.push()
+            val outcome = if (pushed == SyncOutcome.Done) sync.pull() else pushed
+            return when (outcome) {
+                SyncOutcome.Done, SyncOutcome.NotConfigured, SyncOutcome.Unauthorized -> Result.success()
+                SyncOutcome.Retry -> if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+            }
+        }
+
+        companion object {
+            const val MODE = "mode"
+            const val MODE_PUSH = "push"
+            const val MODE_STATE = "state"
+            const val MODE_PULL = "pull"
+            const val MAX_RETRIES = 5
+        }
+    }
+
+/**
+ * Sync triggers (contracts/data-repo-layout.md › Sync schedule): push debounced after any change
+ * (held to 07:00 at night), `state/now.json` at :50, pull every 15 min, on app open and after each
+ * push. Workers no-op until Settings › Claude sync has a repo and token.
+ */
+@Singleton
+class SyncScheduler
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+        private val db: KalilDatabase,
+        private val clock: DayClock,
+    ) {
+        private val workManager get() = WorkManager.getInstance(context)
+        private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        fun start(scope: CoroutineScope) {
+            val periodic = PeriodicWorkRequestBuilder<SyncWorker>(PULL_MINUTES, TimeUnit.MINUTES)
+                .setConstraints(online).setInputData(workDataOf(SyncWorker.MODE to SyncWorker.MODE_PULL)).build()
+            workManager.enqueueUniquePeriodicWork(PULL, ExistingPeriodicWorkPolicy.KEEP, periodic)
+            scope.launch {
+                runCatching { scheduleStatePush(ExistingWorkPolicy.KEEP) }
+                db.invalidationTracker.createFlow(*BackupScheduler.TABLES).drop(1).collect {
+                    runCatching { onDataChanged() }.onFailure { Log.w(TAG, "Could not schedule sync", it) }
+                }
+            }
+        }
+
+        suspend fun onDataChanged() {
+            val state = workManager.getWorkInfosForUniqueWork(PUSH).get().firstOrNull()?.state
+            if (state == WorkInfo.State.ENQUEUED || state == WorkInfo.State.BLOCKED) return // already covered
+            val delay = SyncWindow.pushDelayMinutes(minuteNow())
+            enqueue(PUSH, SyncWorker.MODE_PUSH, delay.toLong(), ExistingWorkPolicy.APPEND_OR_REPLACE)
+        }
+
+        suspend fun scheduleStatePush(policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+            enqueue(STATE, SyncWorker.MODE_STATE, SyncWindow.minutesUntilStatePush(minuteNow()).toLong(), policy)
+        }
+
+        /** App open → fresh messages. */
+        fun pullNow() = enqueue(OPEN, SyncWorker.MODE_PULL, 0, ExistingWorkPolicy.KEEP)
+
+        /** Settings › "Sync now". */
+        fun syncNow() = enqueue(NOW, SyncWorker.MODE_PUSH, 0, ExistingWorkPolicy.REPLACE)
+
+        private suspend fun minuteNow(): Int = clock.stamp().let {
+            LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin)
+        }
+
+        private fun enqueue(name: String, mode: String, delayMinutes: Long, policy: ExistingWorkPolicy) {
+            val request = OneTimeWorkRequestBuilder<SyncWorker>()
+                .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
+                .setConstraints(online)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+                .setInputData(workDataOf(SyncWorker.MODE to mode))
+                .build()
+            workManager.enqueueUniqueWork(name, policy, request)
+        }
+
+        companion object {
+            private const val TAG = "KalilSync"
+            const val PUSH = "sync-push"
+            const val STATE = "sync-state"
+            const val PULL = "sync-pull"
+            const val OPEN = "sync-open"
+            const val NOW = "sync-now"
+            const val PULL_MINUTES = 15L
+        }
+    }
