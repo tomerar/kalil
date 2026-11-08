@@ -351,3 +351,8 @@ shake fire once per refused Save (attempt counter, not set equality); the reveal
 colours (contrast, true black) and doesn't replay for the current theme. **Logged (LOW):** "System"
 contrast is read when the root recomposes (no live listener — applies on next open); one frame of
 the default theme can show at a cold start before DataStore loads (splash covers it on device).
+- **T218/T219**: shared elements implemented for FAB → Review, ring → Progress target, weight tile → weight
+  chart, meal row → entry; there is no Claude card detail screen yet (the feed shows the full card) → that
+  pair is skipped. Sheet scrim blur: not applied — M3 1.4 bottom sheets have no blur API and RenderEffect
+  blur costs frames on the OnePlus; the scrim dims only (spec allows "blur only when supported"). Predictive
+  back: enabled in the manifest; Navigation animates it with the same fade-through/shared bounds.

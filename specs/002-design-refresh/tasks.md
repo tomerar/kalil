@@ -77,10 +77,10 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 - [x] T217 Review v2 [Review]: `KalilLoadingIndicator`, staggered items, `ConfidenceBadge`
   (shape + text), `KalilFloatingToolbar` above keyboard, Confirm disabled until done —
   `ui/add/ReviewProposalScreen.kt`
-- [ ] T218 `SharedTransitionLayout` + container transform FAB→Review, entry→slot with fade
+- [x] T218 `SharedTransitionLayout` + container transform FAB→Review, entry→slot with fade
   fallback; ring→Target, weight→chart, meal→detail, Claude card→detail; predictive back —
   `ui/navigation/`
-- [ ] T219 Fade-through tab transitions; autoMirror directional icons; sheet scrim blur
+- [x] T219 Fade-through tab transitions; autoMirror directional icons; sheet scrim blur
   only when supported — `ui/`
 - [ ] T220 Macrobenchmark + Baseline Profile for Today and Review (jank < 1%) — `android/benchmark/`
 - [ ] T221 QA F15 + F16 six shapes; ✅ checkpoint + release v0.9.0

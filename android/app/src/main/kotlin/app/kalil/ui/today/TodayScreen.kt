@@ -1,5 +1,6 @@
 package app.kalil.ui.today
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,6 +73,7 @@ import app.kalil.ui.components.NextActionCard
 import app.kalil.ui.components.TripleRings
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.KalilTheme
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
@@ -86,6 +88,7 @@ fun TodayRoute(
     onOpenSettings: () -> Unit,
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
+    onOpenProgress: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
 ) {
@@ -156,6 +159,7 @@ fun TodayRoute(
         state = state.copy(moveRing = movement.ring),
         movement = movement,
         layout = frozen,
+        onOpenProgress = onOpenProgress,
         onMicroDone = movementViewModel::microDone,
         onKeysPrompt = viewModel::keysPromptSeen,
         onCoachNext = { viewModel.coachNext() },
@@ -250,6 +254,7 @@ fun TodayScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     /** Frozen at resume by [TodayRoute] (US-D3 #3); computed now when absent (previews, tests). */
     layout: app.kalil.core.layout.TodayLayout? = null,
+    onOpenProgress: () -> Unit = {},
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -289,7 +294,7 @@ fun TodayScreen(
                 if (state.coachMark == 0 || state.coachMark == 2) {
                     item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
-                item(key = "hero") { HeroSlot(plan.hero, state) }
+                item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress) }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
                 item(key = "next") { NextAction(state.nextAction, onCapture) }
                 item(key = "anchors") {
@@ -302,6 +307,7 @@ fun TodayScreen(
                         onCapture,
                         onMicroDone,
                         onOpenSettings,
+                        onOpenProgress,
                     )
                 }
                 plan.spotlight?.let { spot ->
@@ -316,7 +322,8 @@ fun TodayScreen(
                 onExpandedChange = { fabExpanded = it },
                 onPrimary = { onCapture(CaptureMethod.CAMERA, null) },
                 items = captureActions(onCapture),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+                    .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
             )
         }
     }
@@ -430,17 +437,21 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
 }
 
 @Composable
-private fun HeroSlot(hero: app.kalil.core.layout.Hero, state: TodayUiState) {
+private fun HeroSlot(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOpenProgress: () -> Unit) {
     // One hero height for every variant: the anchors below never move between states (US-D3 #2, F15 G2).
     Box(Modifier.fillMaxWidth().heightIn(min = HERO_MIN_HEIGHT), contentAlignment = Alignment.Center) {
-        HeroContent(hero, state)
+        HeroContent(hero, state, onOpenProgress)
     }
 }
 
 @Composable
-private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState) {
+private fun HeroContent(hero: app.kalil.core.layout.Hero, state: TodayUiState, onOpenProgress: () -> Unit) {
     when (hero) {
-        app.kalil.core.layout.Hero.RING -> Hero(state)
+        // Ring → Progress › target (shared element, US-D5 #1).
+        app.kalil.core.layout.Hero.RING -> Box(
+            Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
+                .clickable(onClickLabel = stringResource(R.string.cd_open_progress), onClick = onOpenProgress),
+        ) { Hero(state) }
         // The fasting hero: the fast is the main thing now, the ring waits below the window.
         app.kalil.core.layout.Hero.FASTING -> FastingCard(
             state.fasting,
@@ -470,6 +481,7 @@ private fun Anchors(
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
     onMicroDone: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenProgress: () -> Unit,
 ) {
     val ml = stringResource(R.string.unit_ml)
     val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
@@ -501,8 +513,11 @@ private fun Anchors(
                         stringResource(R.string.capture_weight),
                         state.weightKg?.let { "${formatKg(it)} ${stringResource(R.string.unit_kg)}" } ?: "—",
                         KalilTheme.data.weightTrend,
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onCapture(CaptureMethod.WEIGHT, null) },
+                        // Tap → the weight chart (shared element, US-D5 #1); "Log" adds today's weight.
+                        modifier = Modifier.fillMaxWidth().kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT),
+                        actionLabel = stringResource(R.string.tile_log),
+                        onAction = { onCapture(CaptureMethod.WEIGHT, null) },
+                        onClick = onOpenProgress,
                     )
                     MetricTile(
                         Icons.AutoMirrored.Rounded.DirectionsRun,
@@ -637,6 +652,14 @@ private fun Meal(
                 photo = e.photoPath?.let { rememberAsyncImagePainter(File(context.filesDir, it)) },
                 badge = e.badge,
                 onClick = { onOpenEntry(e) },
+                // Meal row → entry detail (shared element; reviews use the capture transform).
+                modifier = if (e.needsReview) {
+                    Modifier
+                } else {
+                    Modifier.kalilShared(
+                        app.kalil.ui.navigation.SharedKeys.entry(e.id),
+                    )
+                },
             )
         }
     }

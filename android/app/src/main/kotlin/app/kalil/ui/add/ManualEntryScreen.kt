@@ -41,11 +41,17 @@ import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 
 @Composable
-fun ManualEntryRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: ManualEntryViewModel = hiltViewModel()) {
+fun ManualEntryRoute(
+    onDone: () -> Unit,
+    onBack: () -> Unit,
+    sharedKey: String? = null,
+    viewModel: ManualEntryViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ManualEntryScreen(
         state = state,
@@ -60,6 +66,7 @@ fun ManualEntryRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: ManualEn
         onKeepMine = { viewModel.keepMine() },
         onUseLatest = { viewModel.useLatest() },
         onFinished = onDone,
+        modifier = sharedKey?.let { Modifier.kalilShared(it) } ?: Modifier,
     )
 }
 
@@ -79,11 +86,13 @@ fun ManualEntryScreen(
     onKeepMine: () -> Unit = {},
     onUseLatest: () -> Unit = {},
     onFinished: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     RejectOnInvalid(state.rejects)
     // Left without saving (delete, or a meal deleted meanwhile + "Use latest"): no "Saved" morph.
     androidx.compose.runtime.LaunchedEffect(state.done, state.saved) { if (state.done && !state.saved) onFinished() }
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = {

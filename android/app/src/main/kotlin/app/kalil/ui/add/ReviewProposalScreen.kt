@@ -56,6 +56,7 @@ import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.slotName
@@ -103,6 +104,7 @@ fun ReviewProposalScreen(
     onAdd: (NutritionItem) -> Unit = {},
 ) {
     Scaffold(
+        modifier = Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // from the FAB
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.review_title)) },

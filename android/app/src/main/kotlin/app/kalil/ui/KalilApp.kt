@@ -44,6 +44,7 @@ import app.kalil.ui.navigation.OnboardingRemindersRoute
 import app.kalil.ui.navigation.OnboardingRestoreRoute
 import app.kalil.ui.navigation.OnboardingSetupRoute
 import app.kalil.ui.navigation.ProgressRoute
+import app.kalil.ui.navigation.ProvideNavScope
 import app.kalil.ui.navigation.ReviewDest
 import app.kalil.ui.navigation.SettingsRoute
 import app.kalil.ui.navigation.TextEntryDest
@@ -105,78 +106,111 @@ fun KalilApp(
             }
         },
     ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = if (startInOnboarding) OnboardingRestoreRoute else TodayRoute,
-            modifier = Modifier.padding(padding),
-        ) {
-            composable<TodayRoute> {
-                TodayRoute(
-                    onOpenSettings = { navController.navigate(SettingsRoute) },
-                    onCapture = { method, slot -> navController.capture(method, slot, camera) },
-                    onOpenEntry = { e ->
-                        navController.navigate(if (e.needsReview) ReviewDest(e.id) else ManualEntryDest(entryId = e.id))
-                    },
-                )
-            }
-            composable<AddFoodDest> {
-                AddFoodRoute(
-                    onBack = { navController.popBackStack() },
-                    onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
-                    onMethod = { method, slot -> navController.capture(method, slot, camera) },
-                )
-            }
-            composable<ReviewDest> { entry ->
-                val entryId = entry.toRoute<ReviewDest>().entryId
-                ReviewProposalRoute(
-                    onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
-                    onBack = { navController.popBackStack(TodayRoute, inclusive = false) },
-                    onManual = { navController.navigate(ManualEntryDest(entryId = entryId)) },
-                )
-            }
-            composable<BarcodeDest> {
-                BarcodeRoute(onDone = {
-                    navController.popBackStack(TodayRoute, inclusive = false)
-                }, onBack = { navController.popBackStack() })
-            }
-            composable<TextEntryDest> { entry ->
-                val slot = entry.toRoute<TextEntryDest>().slot?.let { s ->
-                    MealSlot.entries.firstOrNull { it.name == s }
+        val reduced = app.kalil.ui.theme.rememberReduceMotion()
+        androidx.compose.animation.SharedTransitionLayout {
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
+            ) {
+                NavHost(
+                    navController = navController,
+                    startDestination = if (startInOnboarding) OnboardingRestoreRoute else TodayRoute,
+                    modifier = Modifier.padding(padding),
+                    enterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
+                    exitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
+                    popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
+                    popExitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
+                ) {
+                    composable<TodayRoute> {
+                        ProvideNavScope {
+                            TodayRoute(
+                                onOpenSettings = { navController.navigate(SettingsRoute) },
+                                onOpenProgress = {
+                                    navController.navigate(ProgressRoute) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                onCapture = { method, slot -> navController.capture(method, slot, camera) },
+                                onOpenEntry = { e ->
+                                    navController.navigate(
+                                        if (e.needsReview) ReviewDest(e.id) else ManualEntryDest(entryId = e.id),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    composable<AddFoodDest> {
+                        AddFoodRoute(
+                            onBack = { navController.popBackStack() },
+                            onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
+                            onMethod = { method, slot -> navController.capture(method, slot, camera) },
+                        )
+                    }
+                    composable<ReviewDest> { entry ->
+                        val entryId = entry.toRoute<ReviewDest>().entryId
+                        ProvideNavScope {
+                            ReviewProposalRoute(
+                                onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                                onBack = { navController.popBackStack(TodayRoute, inclusive = false) },
+                                onManual = { navController.navigate(ManualEntryDest(entryId = entryId)) },
+                            )
+                        }
+                    }
+                    composable<BarcodeDest> {
+                        BarcodeRoute(onDone = {
+                            navController.popBackStack(TodayRoute, inclusive = false)
+                        }, onBack = { navController.popBackStack() })
+                    }
+                    composable<TextEntryDest> { entry ->
+                        val slot = entry.toRoute<TextEntryDest>().slot?.let { s ->
+                            MealSlot.entries.firstOrNull { it.name == s }
+                        }
+                        TextEntryScreen(slot, onBack = { navController.popBackStack() }) { text, chosen ->
+                            capture.text(text, chosen) { id ->
+                                navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) }
+                            }
+                        }
+                    }
+                    composable<ManualEntryDest> { entry ->
+                        ProvideNavScope {
+                            ManualEntryRoute(
+                                onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                                onBack = { navController.popBackStack() },
+                                sharedKey = entry.toRoute<ManualEntryDest>().entryId?.let {
+                                    app.kalil.ui.navigation.SharedKeys.entry(it)
+                                },
+                            )
+                        }
+                    }
+                    composable<DiaryRoute> { DiaryScreen() }
+                    composable<ProgressRoute> { ProvideNavScope { ProgressRoute() } }
+                    composable<ClaudeRoute> { ClaudeFeedRoute(onOpenCoach = { navController.navigate(CoachDest) }) }
+                    composable<CoachDest> { app.kalil.ui.coach.CoachRoute(onBack = { navController.popBackStack() }) }
+                    composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
+                    composable<OnboardingRestoreRoute> {
+                        RestoreRoute(
+                            onDone = { navController.navigate(OnboardingRemindersRoute) },
+                            onStartFresh = { navController.navigate(OnboardingFolderRoute) },
+                        )
+                    }
+                    composable<OnboardingFolderRoute> {
+                        BackupFolderRoute(
+                            onContinue = { navController.navigate(OnboardingSetupRoute) },
+                            onAlreadySetUp = { navController.navigate(OnboardingRemindersRoute) },
+                        )
+                    }
+                    composable<OnboardingSetupRoute> {
+                        SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
+                    }
+                    composable<OnboardingDayRoute> {
+                        app.kalil.ui.onboarding.DaySetupRoute(onDone = {
+                            navController.navigate(OnboardingRemindersRoute)
+                        })
+                    }
+                    composable<OnboardingRemindersRoute> { RemindersStepRoute(onDone = { navController.enterMain() }) }
                 }
-                TextEntryScreen(slot, onBack = { navController.popBackStack() }) { text, chosen ->
-                    capture.text(text, chosen) { id -> navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) } }
-                }
             }
-            composable<ManualEntryDest> {
-                ManualEntryRoute(
-                    onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
-                    onBack = { navController.popBackStack() },
-                )
-            }
-            composable<DiaryRoute> { DiaryScreen() }
-            composable<ProgressRoute> { ProgressRoute() }
-            composable<ClaudeRoute> { ClaudeFeedRoute(onOpenCoach = { navController.navigate(CoachDest) }) }
-            composable<CoachDest> { app.kalil.ui.coach.CoachRoute(onBack = { navController.popBackStack() }) }
-            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack() }) }
-            composable<OnboardingRestoreRoute> {
-                RestoreRoute(
-                    onDone = { navController.navigate(OnboardingRemindersRoute) },
-                    onStartFresh = { navController.navigate(OnboardingFolderRoute) },
-                )
-            }
-            composable<OnboardingFolderRoute> {
-                BackupFolderRoute(
-                    onContinue = { navController.navigate(OnboardingSetupRoute) },
-                    onAlreadySetUp = { navController.navigate(OnboardingRemindersRoute) },
-                )
-            }
-            composable<OnboardingSetupRoute> {
-                SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
-            }
-            composable<OnboardingDayRoute> {
-                app.kalil.ui.onboarding.DaySetupRoute(onDone = { navController.navigate(OnboardingRemindersRoute) })
-            }
-            composable<OnboardingRemindersRoute> { RemindersStepRoute(onDone = { navController.enterMain() }) }
         }
     }
 }
