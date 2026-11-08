@@ -95,7 +95,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   fallback — `notify/FastingLiveUpdate.kt`
 - [x] T225 Widgets on canonical layouts: Expressive toolbar, Checklist, Text; theme-aware —
   `widget/`
-- [ ] T226 Notification polish: channel accents, meal photo large icon on corrections,
+- [x] T226 Notification polish: channel accents, meal photo large icon on corrections,
   water progress text — `notify/`
 - [ ] T227 Charts v2: scrub indicator + bubble + `SEGMENT_FREQUENT_TICK`, range chips with
   animated rescale, trend band + goal + milestones, RTL direction, labels never overlap —

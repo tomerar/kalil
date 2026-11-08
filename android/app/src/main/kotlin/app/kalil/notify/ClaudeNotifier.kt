@@ -152,16 +152,19 @@ class ClaudeNotifier
                 )
 
         @android.annotation.SuppressLint("MissingPermission") // checked in canNotify()
-        private fun post(messages: List<ClaudeMessageEntity>) {
+        private suspend fun post(messages: List<ClaudeMessageEntity>) {
             val single = messages.singleOrNull()
             val summary = single?.type == MessageType.SUMMARY
             val builder = NotificationCompat.Builder(context, if (summary) CHANNEL_SUMMARY else CHANNEL_NORMAL)
                 .setSmallIcon(R.drawable.ic_stat_kalil)
+                .setColor(context.getColor(R.color.data_claude)) // 002 T226: Claude's accent
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setContentIntent(openIntent(single?.id))
             if (single != null) {
+                // A correction shows the meal's photo, so the owner knows which meal it means (T226).
+                mealPhoto(single)?.let { builder.setLargeIcon(it) }
                 builder.setContentTitle(single.title).setContentText(plain(single.bodyMd))
                     .setStyle(NotificationCompat.BigTextStyle().bigText(plain(single.bodyMd)))
                 if (single.proposedChangeJson != null &&
@@ -277,6 +280,14 @@ class ClaudeNotifier
             return itemId != null && db.foodItemDao().forEntry(entryId).none { it.id == itemId }
         }
 
+        private suspend fun mealPhoto(m: ClaudeMessageEntity): android.graphics.Bitmap? = runCatching {
+            val entryId = ClaudeActions.parseProposal(m.proposedChangeJson)?.entryIdOrNull ?: return null
+            val path = db.foodEntryDao().get(entryId)?.photoPath ?: return null
+            val file = java.io.File(context.filesDir, path).takeIf { it.isFile } ?: return null
+            val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = PHOTO_SAMPLE }
+            android.graphics.BitmapFactory.decodeFile(file.path, opts)
+        }.getOrNull()
+
         private fun ClaudeMessageEntity.isOpenState() =
             state == MessageState.NEW || state == MessageState.NOTIFIED || state == MessageState.READ
 
@@ -291,6 +302,7 @@ class ClaudeNotifier
 
         companion object {
             const val CHANNEL_NORMAL = "claude"
+            private const val PHOTO_SAMPLE = 4 // a large icon needs ~1/4 of a compressed meal photo
             const val CHANNEL_SUMMARY = "summary" // ids per design-system §10 (fixed once created on a device)
             const val ACTION_OPEN_FEED = "app.kalil.OPEN_CLAUDE_FEED"
             const val ACTION_DELIVER = "app.kalil.CLAUDE_DELIVER"
