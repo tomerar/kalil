@@ -19,6 +19,13 @@ class RedactionTest {
     }
 
     @Test
+    fun `Google's newer AQ dot auth keys are masked too`() {
+        val out = Redaction.redact("Gemini 403 for AQ.Ab8" + "x".repeat(40) + "_-Hlg on request")
+        assertThat(out).doesNotContain("AQ.Ab8")
+        assertThat(out).contains("Gemini 403 for")
+    }
+
+    @Test
     fun `known secret values are masked even without a pattern`() {
         assertThat(
             Redaction.redact("value is hunter2-token here", listOf("hunter2-token")),

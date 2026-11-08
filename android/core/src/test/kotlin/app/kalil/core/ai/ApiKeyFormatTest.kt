@@ -21,4 +21,19 @@ class ApiKeyFormatTest {
         assertThat(ApiKeyFormat.check("AIzaSyD123")).isEqualTo(ApiKeyFormat.Result.TooShort)
         assertThat(ApiKeyFormat.check("AIza Sy D" + "a".repeat(32))).isEqualTo(ApiKeyFormat.Result.NotGoogle)
     }
+
+    @Test
+    fun `new AQ dot auth keys are accepted (owner report 2026-11-09)`() {
+        val aq = "AQ.Ab8" + "x".repeat(40) + "_-Hlg" // synthetic, same shape as AI Studio's new keys
+        assertThat(ApiKeyFormat.check(aq)).isEqualTo(ApiKeyFormat.Result.Ok(aq))
+        assertThat(ApiKeyFormat.check(" '$aq' ")).isEqualTo(ApiKeyFormat.Result.Ok(aq))
+        assertThat(ApiKeyFormat.check("AQ.short")).isEqualTo(ApiKeyFormat.Result.TooShort)
+    }
+
+    @Test
+    fun `other services' tokens are not taken for a Google key`() {
+        listOf("github_pat_", "ghp_", "nvapi-", "gsk_").forEach {
+            assertThat(ApiKeyFormat.check(it + "a".repeat(40))).isEqualTo(ApiKeyFormat.Result.NotGoogle)
+        }
+    }
 }

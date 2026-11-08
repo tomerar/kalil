@@ -5,6 +5,13 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.2.1] — 2026-11-09 — hotfix
+### Fixed
+- **Google's new photo keys work.** AI Studio now issues keys starting with "AQ."; the setup rejected
+  them because it expected "AIza". It now accepts any real-looking key and lets the automatic test
+  decide. The new keys are also hidden in crash reports and logs.
+- עברית: מפתחות הצילום החדשים של גוגל (מתחילים ב-AQ.) מתקבלים עכשיו.
+
 ## [1.2.0] — 2026-11-08 (in testing) — Easy Mode, part 2
 Daily comforts and one clear place for everything (003 Phase 18).
 ### Changed
