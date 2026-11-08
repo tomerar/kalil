@@ -221,3 +221,12 @@
   coverage 164/164 (F17–F18 planned). Ponytail plugin not installed — manual YAGNI pass (no new abstractions;
   the fast-log observer reuses the Room flow; widget refresh reuses `Widgets.updateAll`).
 - 2026-11-08 PR #9 (v0.10.0) merged after green CI (push + pull_request) → d2c4a4d. Phase 16 started: T229–T235 (life modes, DB v2 migration, Weekly Story).
+- 2026-11-08 002 Phase 16 (T229–T241): life modes (LifeModeRules test-first; reminders, fasting, workouts, streak,
+  adaptive target, Today, widgets, story, profile.json), DB v2 (MIGRATION_1_2, CREATE only), Weekly Story
+  (WeeklyStoryBuilder test-first, Monday 06:00, rest/rough variants), earned celebrations (Milestones), ring
+  timeline, review prompt v1.1, risks R23–R25, 1.0 manual script. Independent review: 1 HIGH + 6 MEDIUM + 7 LOW —
+  all HIGH/MEDIUM and 6 LOW fixed with tests, 1 LOW accepted.
+- ✅ Final checkpoint Phase 16 / v1.0.0 (kalil-checkpoint + kalil-qa across the whole app): gate green (362 app
+  tests, :core, lint, detekt, screenshot matrix incl. 5 themes, assembleDebug); coverage 176/176 (F01–F19, six
+  shapes); QA report ops/qa/report-v1.0.0.md. Ponytail plugin not installed — manual YAGNI pass (one hidden
+  delight instead of five; celebration keys in DataStore, no new table; story reuses weekly-summary stats).
