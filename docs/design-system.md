@@ -1,10 +1,133 @@
-# Kalil Design System (v1)
+# Kalil Design System (v2)
 
 The look and feel of Kalil. Binding for all UI work (referenced by the constitution's
 Principle V and by `plan.md`). Screen-by-screen behavior lives in
-[`specs/001-mvp-core/ux-flows.md`](../specs/001-mvp-core/ux-flows.md).
+[`specs/001-mvp-core/ux-flows.md`](../specs/001-mvp-core/ux-flows.md) and, for the refresh,
+[`specs/002-design-refresh/spec.md`](../specs/002-design-refresh/spec.md).
+Visual reference (approved 2026-11-08): https://claude.ai/artifact/B85XBbDGqU3ub3ef6En9dw —
+this document wins where a mockup differs.
 
-## 1. Design principles
+**How to read**: Part A (v2, design refresh 002) overrides Part B (v1 base) wherever they
+differ; everything in Part B that Part A doesn't change stays binding.
+
+## Part A — v2 (002 design refresh, merged by T201 on 2026-11-08)
+
+### A. Themes (FR-D04)
+
+| Theme | Seed / primary (light) | Light surface | Dark surface | Character |
+|---|---|---|---|---|
+| **Kalil** (default) | `#2F8F6B` / buttons & text `#23704F` | `#F6F9F7` | `#101513` | brand green |
+| **Forest** | `#4F6B2A` (moss) | `#F6F8F2` | `#12160E` | earthy, distinct from Kalil |
+| **Ocean** | `#0F6E73` (teal) | `#F4F9F9` | `#0E1717` | cool, distinct from water blue |
+| **Sunset** | `#8E3B6A` (plum dusk) | `#FBF6F9` | `#171015` | warm, distinct from calories/Claude |
+| **Mono** | `#4A4F55` | `#F6F7F8` | `#121417` | neutral |
+
+- Schemes generated per theme × light/dark × contrast (standard/medium/high) with
+  material-color-utilities (script from P0-10); committed as code.
+- Mode: System (default) / Light / Dark. Contrast: follow system (API 34+) or override.
+- **Data colors are fixed, not harmonized.** Distinctness test (FR-D04): CIEDE2000 ΔE ≥ 12
+  between every pair of data colors and between each data color and the theme primary, in
+  every scheme. If a seed fails, adjust the seed, never the data colors.
+
+### B. Data colors — v2 "strong" tones for light theme
+Graphics must reach ≥ 3:1 against the card surface (WCAG 1.4.11).
+
+| Metric | Light (v2) | Dark | Track (light) |
+|---|---|---|---|
+| Calories | `#C8742A` | `#F2A766` | `#F3E4D6` |
+| Protein | `#7A5AF8` | `#A48BFF` | `#ECE6FE` |
+| Carbs | `#2B86B3` | `#74C3E6` | `#DDEEF6` |
+| Fat | `#A87E00` | `#F0C64A` | `#F6EDCF` |
+| Water | `#2E86DE` (fill) / `#1F63A8` (buttons, text) | `#62A8F0` | `#E1EEFB` |
+| Fasting | `#4C5FD5` | `#8291F0` | `#E3E6FA` |
+| Movement | `#E35D6A` (shapes only) / `#A3303E` (icon/text) | `#F08A94` | `#FBE1E4` |
+| Claude | `#C46A43` | `#E39470` | — |
+
+- Text on data-colored buttons must be AA (e.g., white on `#1F63A8` = 6.2:1). White on
+  `#2E86DE` (3.8:1) or `#E35D6A` (3.5:1) is **not allowed** for text.
+- "Planned" or "pending" states never use red/coral text; coral is for the icon only.
+
+### C. Motion tokens (FR-D02)
+
+| Token | Spec | Use |
+|---|---|---|
+| `spatial.fast` | spring damping 0.6, stiffness 800 | press feedback |
+| `spatial.default` | spring 0.8 / 380 | shape morphs, sheets, FAB menu, tile reflow |
+| `spatial.slow` | spring 0.8 / 200 | container transforms, shared elements |
+| `effects.fast` | spring 1.0 / 3800 | color/opacity on press, label fades |
+| `effects.default` | spring 1.0 / 1600 | fades |
+| `effects.slow` | spring 1.0 / 800 | theme reveal |
+| **`value`** | spring 1.0 / 380 | **rings, bars, numbers — never overshoot** |
+| `tween.check` | 160 ms, emphasized decelerate | check-mark draw |
+| `tween.fade` | 150 ms, standard | reduce-motion replacement |
+| `tween.reveal` | 400 ms, emphasized | theme circular reveal |
+| `stagger` | 40 ms, max 6 items | first open of the day only |
+
+- System animator scale 0 → everything instant (Compose snaps). In-app "Reduce motion" →
+  spatial animations become `tween.fade`; numbers update without roll.
+- Values equal to M3 Expressive's expressive scheme → swapping to `MotionScheme.expressive()`
+  later causes no visual change.
+
+### D. Haptic vocabulary (FR-D03)
+
+| Kalil event | Constant | Min API | Fallback below |
+|---|---|---|---|
+| Saved / completed (on commit) | `CONFIRM` | 30 | `CONTEXT_CLICK` |
+| Invalid / impossible | `REJECT` | 30 | `LONG_PRESS` |
+| Stepper step | `SEGMENT_TICK` | 34 | `CLOCK_TICK` |
+| Chart scrub per day | `SEGMENT_FREQUENT_TICK` | 34 | `TEXT_HANDLE_MOVE` |
+| Time picker / fasting edit | `CLOCK_TICK` | 21 | — |
+| Capture menu, ring timeline | `LONG_PRESS` | 3 | — |
+| Sheet settle, swipe end | `GESTURE_END` | 30 | none |
+
+- Always `View.performHapticFeedback` (Compose `HapticFeedbackType` lacks several).
+- Rate limit per type (CONFIRM/REJECT 300 ms; ticks never debounced); respects the system
+  setting. Owner's phone (Android 15) supports every primary constant.
+
+### E. Bento layout (FR-D05)
+- 2 columns, 16 dp margins, 12 dp gaps; radii from the shape scale (§F).
+- **Fixed anchors**: header (with avatar), hero (kcal or fasting variant), NextActionCard,
+  anchor row (water tile at the start side, weight + steps stacked at the end side),
+  capture FAB (bottom end), bottom nav.
+- **One spotlight slot** below the anchor row: workout due, micro-workout, open meal
+  window, or latest Claude note — chosen by `TodayLayoutPolicy`.
+- Re-layout only on resume (`ON_RESUME`), never while visible or scrolling; animate with
+  `animateItem` / `LookaheadScope` using `spatial.default`.
+- Bottom content padding = nav + FAB + 16 dp. **No text under floating elements** (FR-D13).
+- Font scale ≥ 1.5 → one column, same order (policy input).
+- One filled primary button per region (NextActionCard); tiles use tonal or outlined actions.
+
+### F. Shape scale (replaces ad-hoc radii)
+`extraSmall 8 · small 12 · medium 16 · large 24 · largeIncreased 28 · extraLarge 32 ·
+full (pill)`. Tiles = large (24); hero & NextActionCard = largeIncreased (28); sheets top =
+extraLarge (32); chips 12; FAB 24.
+Expressive shapes only with meaning: confidence badges (circle / soft-burst / outline +
+text), confirm morph (pill → circle). Built with `androidx.graphics:graphics-shapes`.
+
+### G. RTL rules (additions to v1 §11)
+- **Rings never mirror** (progress runs clockwise in both directions; matches Compose).
+- Time-series charts follow reading direction; story tap zones mirror.
+- Signs and numbers are bidi-isolated: `+250`, `−0.6`, `1,310/1,950`; compact numbers are
+  localized ("8 אלף" in Hebrew, "8k" in English).
+- Directional icons use `autoMirror`.
+
+### H. Typography additions
+Bento hero number = displayMedium (45/52); greeting = headlineSmall (24/32); tiles' values
+= titleLarge (22/28) or headlineSmall for the anchor water value.
+
+### I. New components
+`BentoGrid`, `SpotlightTile`, `FastingHero`, `WaterAnchorTile`, `KalilFabMenu`,
+`KalilFloatingToolbar`, `KalilLoadingIndicator`, `ConfirmMorphButton`, `ConfidenceBadge`,
+`ThemeSwatch`, `LifeModeSheet`, `StoryPager` + `StoryCard`, `FastingOngoingNotification`
+(+ `FastingLiveUpdate` on API 36+), `KalilHaptics`.
+
+### J. Copy additions
+Time-of-day greeting; Life-mode copy states exactly what pauses; Weekly Story headline in
+plain language first, numbers second; rough-week story is kind and forward-looking.
+
+## Part B — v1 base (001; still binding unless Part A overrides it)
+
+### 1. Design principles
 
 1. **Remaining-centric, glanceable.** The first screen answers "what do I have left and
    what should I do now?" in < 2 seconds, with no scrolling.
@@ -19,7 +142,7 @@ Principle V and by `plan.md`). Screen-by-screen behavior lives in
 6. **Native, not novel.** Material 3 (Expressive where it adds delight) on Android;
    English default, Hebrew RTL equally polished. Familiar patterns beat clever ones.
 
-## 2. Inspiration — only the good parts
+### 2. Inspiration — only the good parts
 
 | From | Take | Leave |
 |---|---|---|
@@ -36,12 +159,12 @@ Anti-patterns banned in Kalil: scroll-heavy home screen, logging hidden in menus
 automatic entries without review, red error styling for eating more, modal walls of
 permissions on first launch, more than one primary action per screen.
 
-## 3. Color
+### 3. Color
 
 Brand color is fixed (no Material You dynamic color by default — the data colors must be
 stable to be learnable). Optional setting: "Use wallpaper colors" for surfaces only.
 
-### 3.1 Brand & scheme seeds
+#### 3.1 Brand & scheme seeds
 Generate full light/dark M3 tonal schemes with **Material Theme Builder** from these seeds
 and commit the generated `Color.kt`:
 
@@ -60,7 +183,7 @@ Claude feed, fasting (dark theme), progress, palette —
 https://claude.ai/artifact/FaPWn9vjtPJmDL5MHP6Ute. When the canvas and this document
 disagree, this document wins until the owner approves a change.
 
-### 3.2 Data-viz colors (semantic, identical meaning everywhere)
+#### 3.2 Data-viz colors (semantic, identical meaning everywhere)
 
 | Metric | Light | Dark | Notes |
 |---|---|---|---|
@@ -80,11 +203,11 @@ disagree, this document wins until the owner approves a change.
   shapes, with labels in `onSurface`. Validate both themes in CI screenshot tests.
 - Never rely on color alone: every ring/bar has a number and a label.
 
-### 3.3 Theme
+#### 3.3 Theme
 Light and dark, default **follow system**. Dark theme uses M3 dark surfaces (not pure
 black) for comfortable night use; OLED "true black" is an optional toggle.
 
-## 4. Typography
+### 4. Typography
 
 - **Family: Rubik** (Hebrew + Latin in one design, rounded and friendly, 5 weights),
   **bundled in the APK** (not downloadable fonts — must work offline and render
@@ -106,21 +229,21 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 
 - Must stay usable at 200% font scale (cards grow, nothing truncates critical numbers).
 
-## 5. Shape, spacing, elevation
+### 5. Shape, spacing, elevation
 
 - 8 dp spacing grid (4 dp for tight internal gaps). Screen side margin 16 dp.
 - Corner radius: cards 24 dp, buttons full-pill, chips 12 dp, bottom sheets 28 dp top.
 - Elevation: flat tonal surfaces (M3 surface containers) — no heavy shadows.
 - Touch targets ≥ 48 dp.
 
-## 6. Iconography & imagery
+### 6. Iconography & imagery
 
 - Material Symbols **Rounded**, weight 400, filled for selected nav items.
 - Directional icons mirror in RTL (back, next, progress arrows); clocks, play/pause,
   checkmarks, and the camera never mirror.
 - Meal photos shown as rounded 16 dp thumbnails; no stock imagery, no mascots in MVP.
 
-## 7. Motion & haptics
+### 7. Motion & haptics
 
 - M3 Expressive spring motion for rings, progress, FAB menu and sheet transitions.
 - Ring fills animate 600 ms spring after any log; counters roll to the new number.
@@ -130,7 +253,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 - Haptics: light tick on log, success pattern on milestones, none on errors.
 - Respect "Remove animations" system setting (reduce to fades).
 
-## 8. Components (build once in `ui/components/`)
+### 8. Components (build once in `ui/components/`)
 
 | Component | Description |
 |---|---|
@@ -148,7 +271,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 | `CaptureFab` | Expressive FAB: tap = camera; expand = Favorite, Barcode, Text, Water, Weight, Workout |
 | `EmptyState` | Friendly illustration-free empty states with one clear action |
 
-## 9. Voice & copy (English default, Hebrew)
+### 9. Voice & copy (English default, Hebrew)
 
 - Examples in this document are in Hebrew for the owner; every string ships in
   **English (default) and Hebrew**. English: second person, warm, short, sentence case.
@@ -159,7 +282,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 - Emojis: max one, at the start of notification titles only; none in data screens.
 - Detailed rules: `docs/copy-guidelines.md`.
 
-## 10. Notifications design
+### 10. Notifications design
 
 | Channel (id) | Importance | Actions | Style |
 |---|---|---|---|
@@ -177,7 +300,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 - Every notification is actionable without opening the app when possible.
 - Tapping opens the exact relevant screen (deep link), not just Today.
 
-## 11. Internationalization & bidirectional layout
+### 11. Internationalization & bidirectional layout
 
 - Languages: `en` (default, `values/`) and `he` (`values-iw/` — Android's legacy Hebrew
   qualifier works on all API levels). `res/xml/locales_config.xml` lists both so Android
@@ -196,7 +319,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
   `nameEn` for matching.
 - Debug builds enable pseudo-locales (`en-XA`, `ar-XB`) to catch clipping and mirroring bugs.
 
-## 12. Research sources
+### 12. Research sources
 
 - Calorie tracker UI patterns (screensdesign showcases: Lean, Calyra, CalScan, Cal AI) —
   https://screensdesign.com/articles/calorie-tracker-app-design/
@@ -207,7 +330,13 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 - Android notifications (channels, actions, templates) — https://developer.android.com/distribute/best-practices/engage/rich-notifications.html
 - Material 3 / Expressive references — https://m3.material.io
 
-## 13. Accessibility checklist (per screen)
+### 13. Accessibility checklist (per screen)
 
 TalkBack labels for every ring/tile ("נשארו 820 קילוקלוריות מתוך 1,950"), focus order,
 contrast AA, 200% font scale, no information by color only, reduce-motion support.
+
+## History
+- **v1** (2026-11-07): 001 MVP design system — Part B, unchanged text.
+- **v2** (2026-11-08): 002 design refresh delta (`specs/002-design-refresh/design-system-v2.md`,
+  approved) merged as Part A by T201. Themes, strong data tones, motion/haptic tokens, bento
+  layout, shape scale, RTL/typography/component/copy additions.

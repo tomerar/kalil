@@ -40,7 +40,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 ## Phase 13 — Foundation: tokens, haptics, themes (US-D1, US-D2) → v0.8.0
 
-- [ ] T201 Merge `design-system-v2.md` into `docs/design-system.md` (v2), keep v1 history
+- [x] T201 Merge `design-system-v2.md` into `docs/design-system.md` (v2), keep v1 history
   section; update CLAUDE.md "Required reading" — `docs/design-system.md`
 - [ ] T202 Version check: if material3 1.5.0 is stable now, record decision in
   `ops/questions.md` and plan T249 earlier; otherwise continue with wrappers — `android/gradle/libs.versions.toml`

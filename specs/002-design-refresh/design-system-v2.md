@@ -1,7 +1,7 @@
 # Design System v2 — Delta for 002
 
-Merged into `docs/design-system.md` by task T201 when 002 starts. Until then
-`docs/design-system.md` (v1) stays binding. Visual reference (approved 2026-11-08):
+**Merged into `docs/design-system.md` (Part A) by T201 on 2026-11-08** — that file is now the
+binding source; this delta is kept for history. Visual reference (approved 2026-11-08):
 https://claude.ai/artifact/B85XBbDGqU3ub3ef6En9dw
 
 ## A. Themes (FR-D04)
