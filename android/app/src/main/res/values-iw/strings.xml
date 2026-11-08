@@ -620,4 +620,8 @@
     <string name="backup_error_integrity">בנתונים שלך יש הרבה פחות רשומות מאשר בגיבוי האחרון, ולכן הגיבויים האוטומטיים מושהים כדי לשמור על העותק הזה. מחקת בכוונה? לחץ \"גבה עכשיו\". אחרת, שחזר מתיקיית הגיבוי.</string>
     <string name="feed_review_late">Claude לא בדק כבר יותר מ-3 שעות. כדאי לבדוק את המשימה המתוזמנת (ops/claude-scheduled-task.md) — הנתונים שלך בטוחים וממשיכים להסתנכרן.</string>
     <string name="ai_week_stats">ב-7 הימים האחרונים: %1$s ניתוחים, %2$s לא הצליחו.</string>
+    <string name="photos_storage">תמונות ארוחות בטלפון: %1$s MB</string>
+    <string name="photos_keep_forever">לשמור תמיד</string>
+    <string name="photos_keep_days">לשמור %1$s ימים</string>
+    <string name="photos_keep_note">תמונות ישנות יוצאות מהטלפון רק אחרי שגיבוי לתיקייה העתיק אותן. הארוחות והמספרים שלך נשמרים תמיד.</string>
 </resources>

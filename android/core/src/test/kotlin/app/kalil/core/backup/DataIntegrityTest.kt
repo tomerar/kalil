@@ -32,4 +32,15 @@ class DataIntegrityTest {
         assertThat(BackupAge.stale(now - 25 * 60 * 60_000L, now)).isTrue()
         assertThat(BackupAge.stale(null, now)).isFalse()
     }
+
+    @Test
+    fun `R07 photos - kept forever by default, a limit removes only older ones, warning at 1 GB`() {
+        val day = 24 * 60 * 60_000L
+        val now = 1000 * day
+        assertThat(PhotoRetention.expired(now - 400 * day, now, keepDays = null)).isFalse()
+        assertThat(PhotoRetention.expired(now - 181 * day, now, keepDays = 180)).isTrue()
+        assertThat(PhotoRetention.expired(now - 179 * day, now, keepDays = 180)).isFalse()
+        assertThat(PhotoRetention.warn(900L * 1024 * 1024)).isFalse()
+        assertThat(PhotoRetention.warn(1024L * 1024 * 1024)).isTrue()
+    }
 }

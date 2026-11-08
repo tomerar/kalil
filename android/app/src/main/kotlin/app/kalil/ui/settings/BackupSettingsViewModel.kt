@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,6 +51,9 @@ data class BackupSettingsUiState(
     /** A backup parsed OK and waits for Merge / Replace / Cancel. */
     val pendingImport: PendingImport? = null,
     val message: BackupMessage? = null,
+    /** R07: meal photos on this phone and how long they're kept (null = forever). */
+    val photoBytes: Long = 0,
+    val photoKeepDays: Int? = null,
 )
 
 data class PendingImport(val exportedAt: String, val records: Int)
@@ -68,13 +72,18 @@ class BackupSettingsViewModel
         private var importFolder: String? = null
 
         val state: StateFlow<BackupSettingsUiState> = combine(settings.settings, transient) { s, t -> t.from(s) }
+            .flowOn(kotlinx.coroutines.Dispatchers.IO) // photo sizes walk the files
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), BackupSettingsUiState())
 
         private fun BackupSettingsUiState.from(s: AppSettings) = copy(
             folderName = s.backupFolderUri?.let { Uri.parse(it).lastPathSegment?.substringAfterLast(':') ?: it },
             lastFolderBackup = s.lastBackupAt[BackupLayer.FOLDER],
             lastError = s.lastBackupError?.let { code -> BackupErrorCode.entries.firstOrNull { it.name == code } },
+            photoBytes = backup.photoBytes(),
+            photoKeepDays = s.photoKeepDays,
         )
+
+        fun setPhotoKeepDays(days: Int?) = viewModelScope.launch { settings.setPhotoKeepDays(days) }
 
         fun backUpNow() = launchBusy {
             show(

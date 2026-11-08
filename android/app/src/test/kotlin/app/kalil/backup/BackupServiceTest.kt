@@ -131,4 +131,30 @@ class BackupServiceTest {
         assertThat(svc.backUpToFolder(ownerConfirmed = true)).isInstanceOf(BackupOutcome.Written::class.java)
         assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
     }
+
+    @Test
+    fun `R07 old photos leave the phone only after a backup copied them, never the meals`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://fake")
+        val photos = svc.photosRoot()
+        val old = File(photos, "2025/01/old.jpg").apply {
+            parentFile!!.mkdirs()
+            writeText("old")
+        }
+        old.setLastModified(t.clock.millis() - 400L * 24 * 60 * 60_000)
+        val fresh = File(photos, "2026/11/new.jpg").apply {
+            parentFile!!.mkdirs()
+            writeText("new")
+        }
+        fresh.setLastModified(t.clock.millis())
+
+        svc.backUpToFolder() // keep forever (default): nothing removed
+        assertThat(old.exists()).isTrue()
+        settings.setPhotoKeepDays(180)
+        svc.backUpToFolder()
+        assertThat(old.exists()).isFalse()
+        assertThat(fresh.exists()).isTrue()
+        assertThat(File(root, "photos/2025/01/old.jpg").exists()).isTrue() // the copy in the folder stays
+    }
 }

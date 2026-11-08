@@ -25,3 +25,18 @@ object BackupAge {
     fun stale(lastBackupAt: Long?, nowMillis: Long): Boolean =
         lastBackupAt != null && nowMillis - lastBackupAt > MAX_AGE_MILLIS
 }
+
+/**
+ * R07: meal photos on the phone. Kept forever unless the owner picks a limit; old photos are only
+ * removed after a folder backup that mirrors photos succeeded (so a copy exists). Data is never removed.
+ */
+object PhotoRetention {
+    const val WARN_BYTES = 1024L * 1024 * 1024
+    val CHOICES: List<Int?> = listOf(null, 365, 180)
+    private const val DAY_MILLIS = 24 * 60 * 60_000L
+
+    fun expired(lastModified: Long, nowMillis: Long, keepDays: Int?): Boolean =
+        keepDays != null && nowMillis - lastModified > keepDays * DAY_MILLIS
+
+    fun warn(usedBytes: Long): Boolean = usedBytes >= WARN_BYTES
+}

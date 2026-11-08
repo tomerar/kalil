@@ -624,4 +624,8 @@
     <string name="backup_error_integrity">Your data has far fewer entries than your last backup, so automatic backups are paused to keep that copy safe. Deleted things on purpose? Tap Back up now. Otherwise restore from your backup folder.</string>
     <string name="feed_review_late">Claude hasn\'t reviewed for over 3 hours. Check the scheduled task (ops/claude-scheduled-task.md) — your data is safe and still syncing.</string>
     <string name="ai_week_stats">Last 7 days: %1$s analyses, %2$s didn\'t work.</string>
+    <string name="photos_storage">Meal photos on this phone: %1$s MB</string>
+    <string name="photos_keep_forever">Keep forever</string>
+    <string name="photos_keep_days">Keep %1$s days</string>
+    <string name="photos_keep_note">Older photos leave the phone only after a folder backup copied them. Your meals and numbers are always kept.</string>
 </resources>

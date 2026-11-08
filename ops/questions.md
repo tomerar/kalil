@@ -277,3 +277,14 @@ Suggestion for the architect (not changed by the builder): add "update `whats_ne
 `whats_new_version` (en/he)" to the kalil-release skill checklist; the builder does it at each release.
 Deferred (logged): L6 disabled switch label not dimmed; L7 `runCatching` around suspend calls in the
 schedulers also catches cancellation (pre-existing, harmless there).
+
+## 2026-11-08 — Phase 12 T110 builder choices (risk controls)
+- R07 photo retention: risks.md suggests "keep photos 180 days by default". Question → Assumed the
+  conservative default **Keep forever** (deleting the owner's photos is data loss); the owner can pick
+  1 year or 180 days in Settings › Backups. Photos are removed only after a folder backup that mirrors
+  photos succeeded (the folder copy stays). Meals and numbers are never removed. Storage meter turns
+  red at 1 GB.
+- R05 integrity: automatic backups pause when a table that had ≥ 10 rows is empty or the total of the
+  key tables (meals, weights, water, favorites, workouts) fell below half of the last backup; the owner's
+  "Back up now" counts as confirmation.
+- R03 AI health counts are kept on the phone only (no-backup storage), 7 days.

@@ -72,6 +72,7 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
         onConfirmImport = viewModel::confirmImport,
         onChooseFolder = { folderPicker.launch(null) },
         onRestoreFolder = { restorePicker.launch(null) },
+        onPhotoKeep = viewModel::setPhotoKeepDays,
     )
 }
 
@@ -84,6 +85,7 @@ fun BackupSettingsContent(
     onConfirmImport: (RestoreMode?) -> Unit,
     onChooseFolder: () -> Unit = {},
     onRestoreFolder: () -> Unit = {},
+    onPhotoKeep: (Int?) -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -139,6 +141,7 @@ fun BackupSettingsContent(
                 Text(stringResource(R.string.backup_import))
             }
         }
+        PhotoStorage(state, onPhotoKeep)
     }
     state.pendingImport?.let { pending ->
         AlertDialog(
@@ -235,3 +238,42 @@ private fun BackupSettingsPreview() = KalilTheme {
         {},
     )
 }
+
+/** R07: how much space meal photos use, and how long they stay on the phone (data is never removed). */
+@Composable
+private fun PhotoStorage(state: BackupSettingsUiState, onPhotoKeep: (Int?) -> Unit) {
+    val mb = (state.photoBytes / BYTES_PER_MB).toInt()
+    Text(
+        stringResource(R.string.photos_storage, app.kalil.ui.components.formatNumber(mb)),
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (app.kalil.core.backup.PhotoRetention.warn(state.photoBytes)) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        app.kalil.core.backup.PhotoRetention.CHOICES.forEach { days ->
+            androidx.compose.material3.FilterChip(
+                selected = state.photoKeepDays == days,
+                onClick = { onPhotoKeep(days) },
+                label = {
+                    Text(
+                        if (days == null) {
+                            stringResource(R.string.photos_keep_forever)
+                        } else {
+                            stringResource(R.string.photos_keep_days, app.kalil.ui.components.formatNumber(days))
+                        },
+                    )
+                },
+            )
+        }
+    }
+    Text(
+        stringResource(R.string.photos_keep_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private const val BYTES_PER_MB = 1024L * 1024

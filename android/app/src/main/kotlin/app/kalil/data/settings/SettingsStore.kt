@@ -60,6 +60,8 @@ data class AppSettings(
     val healthConnectWeight: Boolean = false,
     /** Steps from Health Connect (T086, device-local like the weight import). */
     val healthConnectSteps: Boolean = false,
+    /** R07: keep meal photos on the phone this many days; null = forever (default). */
+    val photoKeepDays: Int? = null,
     /** Live row counts at the last good folder backup (R05 integrity check), "table=n,…". */
     val lastBackupCounts: Map<String, Int> = emptyMap(),
     /** Base version whose "What's new" the owner has seen (T093); null before the first run. */
@@ -99,6 +101,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             healthConnectWeight = p[HC_WEIGHT] ?: false,
             healthConnectSteps = p[HC_STEPS] ?: false,
             whatsNewSeen = p[WHATS_NEW_SEEN],
+            photoKeepDays = p[PHOTO_KEEP_DAYS]?.takeIf { it > 0 },
             lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
                 it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
             }.toMap(),
@@ -167,6 +170,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setHealthConnectSteps(on: Boolean) = dataStore.edit { it[HC_STEPS] = on }
 
+    suspend fun setPhotoKeepDays(days: Int?) = dataStore.edit { it[PHOTO_KEEP_DAYS] = days ?: 0 }
+
     suspend fun setWhatsNewSeen(version: String) = dataStore.edit { it[WHATS_NEW_SEEN] = version }
 
     suspend fun setLastBackupCounts(counts: Map<String, Int>) =
@@ -221,5 +226,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
         private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
+        private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")
     }
 }
