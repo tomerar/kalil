@@ -551,3 +551,7 @@ Latin Kalil and "סנכרון" in Hebrew).
   - Stage 8 (intermediate zoom-out): 0 BLOCKER; 4 MAJOR applied: WriteClock owner (T439/T440/T436), `writeSeq` = write-clock
     high-water mark, `fastBreakKcal` owners (T433b, T445), T454 = dry run only until T419.
 
+- **T454 (2026-11-09):** the session proxy accepts REST JSON calls but refuses binary bodies to uploads.github.com (415).
+  Assumption: keep `beta-1.1.0.8` as Latest instead of publishing an asset-less release (which would 404 the README
+  link); the README states the newest beta version/date and that it arrives as a chat file. Script + dry run kept for
+  when uploads work.

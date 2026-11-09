@@ -82,10 +82,12 @@ EGM artifacts = `docs/reviews/`.
     Settings wording · L13 zone offset for "yesterday" · flaky F12_G1 ✓ (root cause: waitUntil + runBlocking starved the
     main looper; shared `eventually`) · Phase 19c superseded.
   - Obsolete by D-52 (feature removed): N-03, N-04, N-05, A-06 (coach copy), Phase 19 LOWs (403/SSL/picker/thinking).
-- [ ] T454 Distribution (B3: no schema-3 APK before T419 → here only the script and a dry run; the first real publish is
+- [x] T454 Distribution (B3: no schema-3 APK before T419 → here only the script and a dry run; the first real publish is
   T419's v1.4.0): publish each local beta as the GitHub **Latest** release through the REST API with the session's
   GitHub credentials (never written to the repo, B21); if the proxy blocks uploads, say so in `ops/local-release.md`, keep
   the chat-file fallback, and the README states the current beta version and date.
+  ✓ `android/scripts/publish_release.py` + dry run: REST OK, binary uploads refused by the proxy (415) → chat file; the
+  README line with version/date is written at T419 (logged in `ops/local-release.md` and `ops/questions.md`).
 - [ ] T455 The owner's 3 real meals (T357) and `ops/feedback.md` items received **before T417 starts** become fixes in
   1.4.0; later items go to 1.4.1 (B3).
 

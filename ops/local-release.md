@@ -22,6 +22,13 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
    - Upload assets to `https://uploads.github.com/repos/tomerar/kalil/releases/<id>/assets?name=…`:
      `kalil-beta.apk` (fixed name — the README link), `kalil-beta-<version>.<n>.apk`, and the mapping file.
    - Verify: `GET /releases/latest` shows the tag and `kalil-beta.apk`.
+   Script: `python3 scripts/publish_release.py --version <v> --run <n> --sha <main sha> --notes-file <notes>` (T454).
+   It uses the session's authenticated proxy (or a caller-set `GITHUB_TOKEN`) — no credential is ever written to the
+   repo or to ops (B21). `--dry-run` checks the API and the upload host without publishing.
+   **Dry run 2026-11-09 (T454):** API OK (Latest = `beta-1.1.0.8`), but the session proxy refuses binary uploads
+   ("Request bodies must declare Content-Type: application/json", 415) → exit 2. We do **not** create an asset-less
+   Latest release: that would turn the README download link into a 404. Latest stays `beta-1.1.0.8` until uploads work,
+   and the README states the newest beta's version and date and that it arrives as a chat file.
 5. **If uploads are blocked** by the session proxy: send `kalil-beta.apk` to the owner as a chat file
    (he downloads it on the phone and installs over the existing app), and say so in the build log.
 6. Alpha (`dev-build`) is skipped while Actions is down. Log everything in `ops/build-log.md`.
