@@ -34,3 +34,20 @@
 - [x] T321 Onboarding progress "שלב X מתוך Y"; GitHub restore under "דרכים נוספות"; coach-marks after restore [U-O-15, U-O-17, U-O-21, U-S-19]
 - [x] T322 S3 polish: rings legend or removal, steps tile copy, meal chips FlowRow in time order, RTL number+unit isolation, photo-save failure snackbar, live barcode scanner [U-D-11, U-D-13, U-D-14, U-D-16, U-D-17, U-D-19]
 - [x] T323 Independent re-audit (first-time shape, all flows) → 0 S1/S2; owner fresh-install acceptance; ✅ checkpoint + release v1.2.0
+
+## Phase 19 — Gemini reliability (hotfix) → v1.2.2
+
+Source: [gemini-review.md](./gemini-review.md) (owner report 2026-11-09: valid key, test ends in
+"no internet or quota" on every model). Test-first; MockWebServer for every HTTP shape; contract
+fixtures for 2.5 and 3.x response shapes (thought parts). Local release per `ops/local-release.md`
+while Actions is unavailable.
+
+- [ ] T330 🧪 `AiFailure` classification in `call()` (G1) + `AiDiagnostics` ring file and "פרטים" line (G9); redaction tests
+- [ ] T331 🧪 Per-model-family `thinkingConfig` for food and coach, one retry without it on a thinking 400 (G2, G3)
+- [ ] T332 🧪 `parse()` joins all non-thought text parts; `maxOutputTokens`; finish/block reasons mapped (G4, G5)
+- [ ] T333 🧪 Settings test: 25 s timeout, single run, elapsed seconds, specific Hebrew copy per kind (G6, copy in gemini-review.md)
+- [ ] T334 🧪 Stable default model + tested fallback list remembered on NOT_FOUND / NOT_IN_FREE_TIER; Advanced model picker from `GET /v1beta/models` (G7)
+- [ ] T335 🧪 `AnalysisService`: fatal vs retryable per kind; Today banner with a fix button for fatal kinds (G8)
+- [ ] T336 OkHttp: connect 15 s; Gemini photo call 45 s (G10)
+- [ ] T337 QA F05 (photo AI) and F20 (photo key) in seven shapes with every failure kind; independent review of the AI diff
+- [ ] T338 ✅ Checkpoint + local release v1.2.2 (APK to the owner as a chat file if publishing is blocked); ask the owner to run the test once and send the "פרטים" line if it still fails
