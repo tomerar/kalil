@@ -32,7 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** T419 fixes B in the edit sheet: FT-04 (the ×½/×2 label), FT-05 (Save pinned; dismiss keeps the changes, with Undo). */
+/** T419 fixes B in the edit sheet: FT-04 (the ×½/×2 label), FT-05 (Save pinned; dismiss keeps changes, Undo). */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class EditT419FixesTest {
@@ -54,7 +54,12 @@ class EditT419FixesTest {
     private suspend fun <T> real(block: suspend () -> T): T =
         withContext(Dispatchers.Default) { withTimeout(10_000) { block() } }
 
-    private suspend fun sheet(id: String) = EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), food, undo, t.dayClock)
+    private suspend fun sheet(id: String) = EditEntryViewModel(
+        SavedStateHandle(mapOf("entryId" to id)),
+        food,
+        undo,
+        t.dayClock,
+    )
         .also { vm -> real { vm.state.first { it.form != null } } }
 
     /** Typed one character at a time, as a finger does (1.0.1 lesson). */

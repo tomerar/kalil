@@ -124,7 +124,7 @@ fun KalilRing(
                 ),
                 maxLines = 2,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                    minFontSize = captionStyle.fontSize * MIN_HERO_SHRINK,
+                    minFontSize = captionStyle.fontSize * MIN_CAPTION_SHRINK,
                     maxFontSize = captionStyle.fontSize,
                 ),
             )
@@ -134,9 +134,13 @@ fun KalilRing(
 
 private const val MAX_RING_FONT_SCALE = 1.3f
 private const val MIN_HERO_SHRINK = 0.6f
+private const val MIN_CAPTION_SHRINK = 0.45f
 
-/** FT-19: (1 − 1/√2) / 2 — the margin of the square inscribed in the ring. */
-private const val INSCRIBED_INSET = 0.1465f
+/**
+ * FT-19: the text block's margin — the inscribed square's (1 − 1/√2) / 2 ≈ 0.146 plus room for the stroke, so the
+ * caption's lower line (where the ring curves in most) never touches it.
+ */
+private const val INSCRIBED_INSET = 0.16f
 private const val FULL_CIRCLE = 360f
 private const val TOP_ANGLE = -90f
 

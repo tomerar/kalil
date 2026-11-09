@@ -125,7 +125,10 @@ class DeletedT419FixesTest {
         val row = DeletedRow(DeletedKind.WATER, "w1", "2026-11-07", 1L, ml = 250, drink = "coffee_milk")
         compose.setContent {
             KalilTheme {
-                RecentlyDeletedScreen(RecentlyDeletedUiState(false, listOf(row)), onBack = {}, onRestore = { restored = it })
+                RecentlyDeletedScreen(RecentlyDeletedUiState(false, listOf(row)), onBack = {}, onRestore = {
+                    restored =
+                        it
+                })
             }
         }
         val title = "קפה עם חלב · ${ltrRun("250")} מ״ל"

@@ -48,7 +48,9 @@ class ClaudeT419FixesTest {
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val settings = SettingsStore(
-        PreferenceDataStoreFactory.create(scope = scope) { File(ctx.cacheDir, "c419-${System.nanoTime()}.preferences_pb") },
+        PreferenceDataStoreFactory.create(scope = scope) {
+            File(ctx.cacheDir, "c419-${System.nanoTime()}.preferences_pb")
+        },
     )
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -90,13 +92,14 @@ class ClaudeT419FixesTest {
 
         var opened: String? = null
         var addedAgain = false
+        val shown = again.state.value
         compose.setContent {
             KalilTheme {
                 ClaudeMealScreen(
-                    again.state.value,
+                    shown,
                     ClaudeMealActions(
                         onAddAnyway = { addedAgain = true },
-                        onOpenExisting = again.state.value.existingEntryId?.let { id -> { opened = id } },
+                        onOpenExisting = shown.existingEntryId?.let { id -> { opened = id } },
                     ),
                 )
             }
@@ -113,7 +116,11 @@ class ClaudeT419FixesTest {
         compose.setContent {
             KalilTheme {
                 ClaudeMealScreen(
-                    ClaudeMealUiState(loading = false, problem = ClaudeMealProblem.ALREADY_ADDED, existingEntryId = "e1"),
+                    ClaudeMealUiState(
+                        loading = false,
+                        problem = ClaudeMealProblem.ALREADY_ADDED,
+                        existingEntryId = "e1",
+                    ),
                     ClaudeMealActions(onOpenExisting = {}),
                 )
             }

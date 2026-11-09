@@ -234,7 +234,7 @@ class T416HistoryTest {
     }
 
     @Test
-    fun `T416 L9 a day picked from History stays, arrows walk from it, today means today, CR-07 a future day up to +7`() {
+    fun `T416 L9 a day picked from History stays, arrows walk from it, today = today, CR-07 up to +7`() {
         val selected = SelectedDay(rig.t.dayClock)
         selected.jumpTo(today.minusDays(40), today)
         assertThat(selected.shown(today)).isEqualTo(today.minusDays(40))

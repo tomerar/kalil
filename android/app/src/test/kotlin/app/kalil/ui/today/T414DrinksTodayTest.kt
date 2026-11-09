@@ -118,7 +118,7 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `F26_G1 T414a L7 P10 FT-06 the tile logs his usual cup in 1 tap - the same drink again logs at once with Undo`() {
+    fun `F26_G1 T414a L7 P10 FT-06 tile logs his cup in 1 tap - the same drink again logs at once with Undo`() {
         compose.setContent { Drinks() }
         compose.scrollTo("Drinks")
         with(rig) { cd("Log again: Water").tap() }

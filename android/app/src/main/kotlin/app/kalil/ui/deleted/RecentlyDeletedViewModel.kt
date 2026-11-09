@@ -95,7 +95,8 @@ class RecentlyDeletedViewModel
             }.toSet()
             // A bigger meal deleted with its drink stays the meal row: its restore brings the drink back too.
             val mealDrinks = deletedDrinks.filter { w ->
-                w.foodEntryId != null && w.foodEntryId !in drinkFoods &&
+                w.foodEntryId != null &&
+                    w.foodEntryId !in drinkFoods &&
                     deletedMeals.any { it.entry.id == w.foodEntryId && it.entry.deletedAt == w.deletedAt }
             }.map { it.id }.toSet()
             val meals = deletedMeals.filter { it.entry.id !in drinkFoods }.map { e ->

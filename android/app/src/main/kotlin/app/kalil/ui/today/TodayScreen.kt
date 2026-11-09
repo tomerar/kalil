@@ -256,7 +256,9 @@ fun TodayRoute(
                 } ?: moved
                 is UndoEvent.Copied -> copied
                 is UndoEvent.Replaced -> replaced // T420b: a Claude correction updated the meal (G10)
-                is UndoEvent.DeletedMany -> viewModel.deletedItemCount(event.entryIds).coerceAtLeast(event.entryIds.size)
+                is UndoEvent.DeletedMany -> viewModel.deletedItemCount(
+                    event.entryIds,
+                ).coerceAtLeast(event.entryIds.size)
                     .let { n -> resources.getQuantityString(R.plurals.snack_deleted_many, n, n) }
             }
             // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).

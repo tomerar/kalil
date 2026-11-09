@@ -351,13 +351,20 @@ fun KalilApp(
                                 },
                                 // D4-03: "Open it" edits the meal it was already added as, in Today's sheet.
                                 onOpenMeal = { entryId ->
-                                    val today = runCatching { navController.getBackStackEntry<TodayRoute>() }.getOrNull()
+                                    val today = runCatching {
+                                        navController.getBackStackEntry<TodayRoute>()
+                                    }.getOrNull()
                                     if (today != null) {
                                         today.savedStateHandle[EDIT_REQUEST] = entryId
                                         navController.popBackStack(TodayRoute, inclusive = false)
                                     } else { // opened from a share: Today isn't under it yet
-                                        navController.navigate(TodayRoute) { popUpTo<ClaudeMealDest> { inclusive = true } }
-                                        navController.currentBackStackEntry?.savedStateHandle?.set(EDIT_REQUEST, entryId)
+                                        navController.navigate(TodayRoute) {
+                                            popUpTo<ClaudeMealDest> { inclusive = true }
+                                        }
+                                        navController.currentBackStackEntry?.savedStateHandle?.set(
+                                            EDIT_REQUEST,
+                                            entryId,
+                                        )
                                     }
                                 },
                             )

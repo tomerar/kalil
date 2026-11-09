@@ -446,13 +446,14 @@ class TodayViewModel
         private fun takeSelection(): List<String> =
             (picked.value.ids intersect dayIds()).toList().also { clearSelection() }
 
-        /** Bottom bar Delete: every selected meal, one Undo for the batch ("נמחקו N פריטים · בטל"). */
         /**
          * CR-13 / D4-06 (G11): the food items deleted with [ids] just now — the snackbar says "Meal deleted · 3
          * items". 0 = not known (then the copy counts the meals).
          */
         suspend fun deletedItemCount(ids: List<String>): Int = runCatching {
-            food.deletedSince(clock.nowMillis() - DELETED_LOOKBACK_MS).filter { it.entry.id in ids }.sumOf { it.items.size }
+            food.deletedSince(clock.nowMillis() - DELETED_LOOKBACK_MS).filter {
+                it.entry.id in ids
+            }.sumOf { it.items.size }
         }.getOrDefault(0)
 
         /** FT-21: where a move put the meal — its meal and day now; null = gone meanwhile. */
@@ -460,6 +461,7 @@ class TodayViewModel
             runCatching { food.get(event.entryId)?.entry?.takeIf { it.deletedAt == null } }.getOrNull()
                 ?.let { it.mealSlot to it.logicalDay }
 
+        /** Bottom bar Delete: every selected meal, one Undo for the batch ("נמחקו N פריטים · בטל"). */
         fun deleteSelected() = viewModelScope.launch {
             val ids = takeSelection().ifEmpty { return@launch }
             food.softDeleteMany(ids)?.let(undoEvents::emit)
@@ -709,6 +711,7 @@ class TodayViewModel
             // CR-09: a caloric drink's own food (from the drinks diary) counts its calories, but it isn't a meal — it
             // never marks a meal logged (meal states, the log ring, the next action).
             val drinkFoods = d.water.filter { it.foodItemId == null }.mapNotNull { it.foodEntryId }.toSet()
+
             fun List<EntryWithItems>.meals() = filter { it.entry.id !in drinkFoods }
             val again = sameAsYesterday(d)
             val sections = windows.sortedBy { it.startMin }.map { w ->

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -283,11 +284,12 @@ class TodayT419FixesTest {
 
     @Test
     fun `CR-12 a meal logged today moves to yesterday from the dialog in 3 taps`() {
-        val id = rig.log("Rice", 260.0, MealSlot.LUNCH)
+        val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
-        compose.scrollTo("Rice")
+        compose.scrollTo("Toast")
         with(rig) {
-            compose.onNodeWithContentDescription("More options: Rice").performScrollTo().tap()
+            compose.onNodeWithContentDescription("More options: Toast").tap()
+            until { compose.onAllNodesWithText("Move").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Move").tap()
             compose.onNode(hasText("Yesterday · 6.11") and hasAnyAncestor(isDialog())).tap()
             compose.onNode(hasText("Same meal") and hasAnyAncestor(isDialog())).tap()
@@ -310,7 +312,15 @@ class TodayT419FixesTest {
                 app.kalil.data.repo.LogRequest(
                     app.kalil.core.model.FoodSource.MANUAL,
                     listOf("Rice", "Chicken", "Salad").map {
-                        app.kalil.data.repo.NewItem(it, 100.0, 100.0, 5.0, 5.0, 5.0, app.kalil.core.model.ItemOrigin.MANUAL)
+                        app.kalil.data.repo.NewItem(
+                            it,
+                            100.0,
+                            100.0,
+                            5.0,
+                            5.0,
+                            5.0,
+                            app.kalil.core.model.ItemOrigin.MANUAL,
+                        )
                     },
                     MealSlot.LUNCH,
                 ),
@@ -343,7 +353,15 @@ class TodayT419FixesTest {
                 app.kalil.data.repo.LogRequest(
                     app.kalil.core.model.FoodSource.MANUAL,
                     listOf("Rice", "Chicken").map {
-                        app.kalil.data.repo.NewItem(it, 100.0, 100.0, 5.0, 5.0, 5.0, app.kalil.core.model.ItemOrigin.MANUAL)
+                        app.kalil.data.repo.NewItem(
+                            it,
+                            100.0,
+                            100.0,
+                            5.0,
+                            5.0,
+                            5.0,
+                            app.kalil.core.model.ItemOrigin.MANUAL,
+                        )
                     },
                     MealSlot.LUNCH,
                 ),
@@ -366,6 +384,7 @@ class TodayT419FixesTest {
         runBlocking { lunchesAt14() }
         val vm = rig.vm
         compose.setContent { rig.Today() }
+
         fun lunch() = runBlocking { rig.t.db.mealWindowDao().all().single { it.mealSlot == MealSlot.LUNCH } }
         var offered: app.kalil.data.entity.MealWindowEntity? = null
         val bg = kotlinx.coroutines.CoroutineScope(Dispatchers.Default)
@@ -376,10 +395,11 @@ class TodayT419FixesTest {
             val before = lunch()
             vm.answerMealMove(true)
             until { offered != null }
-            assertThat(offered!!.startMin).isEqualTo(before.startMin)
+            val undoTo = checkNotNull(offered)
+            assertThat(undoTo.startMin).isEqualTo(before.startMin)
             val moved = lunch()
             assertThat(moved.startMin).isEqualTo(14 * 60)
-            vm.undoMealMove(offered!!)
+            vm.undoMealMove(undoTo)
             until { lunch().startMin == before.startMin }
             val back = lunch()
             assertThat(back.startMin to back.endMin).isEqualTo(before.startMin to before.endMin)
@@ -434,10 +454,29 @@ class TodayT419FixesTest {
     }
 
     @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `FT-11 at 200 percent the next-action card button sits under its text, Claude on one line`() {
+        compose.setContent {
+            KalilTheme {
+                app.kalil.ui.components.NextActionCard("ארוחת צהריים — צלם עכשיו ב-Claude", "צלם ב-Claude", {})
+            }
+        }
+        val text = compose.onNodeWithText("ארוחת צהריים — צלם עכשיו ב-Claude").fetchSemanticsNode()
+        val button = compose.onNode(hasText("צלם ב-Claude") and hasClickAction()).fetchSemanticsNode()
+        assertThat(button.boundsInRoot.top).isAtLeast(text.boundsInRoot.bottom)
+        val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        text.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+        val words = layout.single()
+        val claude = words.layoutInput.text.text.indexOf("Claude")
+        assertThat(words.getLineForOffset(claude)).isEqualTo(words.getLineForOffset(claude + "Claude".length - 1))
+    }
+
+    @Test
     fun `FT-11 at normal text the spotlight button stays beside its text`() {
         compose.setContent {
             KalilTheme {
-                SpotlightTile(Icons.Rounded.Star, "Claude", "Protein is on track.", KalilTheme.data.calories, "Open", {})
+                SpotlightTile(Icons.Rounded.Star, "Claude", "Protein is on track.", KalilTheme.data.calories, "Open", {
+                })
             }
         }
         val title = compose.onNodeWithText("Claude").fetchSemanticsNode()
@@ -450,8 +489,10 @@ class TodayT419FixesTest {
     /** Seven lunches logged while eating, at 14:00, Oct 31 – Nov 6; now = Nov 7 15:00 (as T418's). */
     private suspend fun lunchesAt14() {
         val zone = java.time.ZoneId.of("Asia/Bangkok")
+
         fun at(month: Int, day: Int, h: Int) =
             java.time.LocalDateTime.of(2026, month, day, h, 0).atZone(zone).toInstant().toEpochMilli()
+
         fun clockTo(millis: Long) = rig.t.advance(millis - rig.t.clock.millis())
         val days = listOf(10 to 31) + (1..6).map { 11 to it }
         days.forEach { (m, d) ->

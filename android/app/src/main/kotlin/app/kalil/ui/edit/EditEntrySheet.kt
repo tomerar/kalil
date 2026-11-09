@@ -159,7 +159,12 @@ fun EditEntryContent(state: EditEntryUiState, actions: EditEntryActions, modifie
 }
 
 @Composable
-private fun EditFields(state: EditEntryUiState, form: EditForm, actions: EditEntryActions, firstAmount: FocusRequester) {
+private fun EditFields(
+    state: EditEntryUiState,
+    form: EditForm,
+    actions: EditEntryActions,
+    firstAmount: FocusRequester,
+) {
     Text(
         stringResource(R.string.edit_sheet_title, state.kcal),
         style = MaterialTheme.typography.titleLarge,

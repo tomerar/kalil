@@ -76,10 +76,13 @@ class F04TodayDaysTest {
     }
 
     @Test
-    fun `F04_U1 on today there is no forward arrow to the future, and back only as far as History reaches (T416)`() {
+    fun `F04_U1 CR-07 forward reaches a week ahead, and back only as far as History reaches (T416)`() {
         var s by androidx.compose.runtime.mutableStateOf(TodaySamples.lunchtime)
         compose.setContent { KalilTheme { TodayScreen(s, {}) } }
         compose.onNodeWithContentDescription("Previous day").assertIsEnabled()
+        // CR-07: › reaches planned meals up to a week ahead, and stops there.
+        compose.onNodeWithContentDescription("Next day").assertIsEnabled()
+        s = TodaySamples.lunchtime.copy(dayOffset = -7)
         compose.onNodeWithContentDescription("Next day").assertDoesNotExistOrNotEnabled()
         s = TodaySamples.lunchtime.copy(dayOffset = app.kalil.ui.today.TodayViewModel.MAX_DAYS_BACK)
         compose.onNodeWithContentDescription("Previous day").assertIsNotEnabled()
