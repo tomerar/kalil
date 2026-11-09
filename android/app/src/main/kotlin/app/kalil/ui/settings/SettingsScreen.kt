@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -152,6 +153,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     section: app.kalil.ui.navigation.SettingsSection? = null,
     onPasteFromClaude: () -> Unit = {},
+    onOpenRecentlyDeleted: () -> Unit = {},
 ) {
     // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
@@ -167,6 +169,7 @@ fun SettingsScreen(
             onBack = { if (fromLink) onBack() else place = null },
             onOpenPlace = { place = it },
             onPasteFromClaude = onPasteFromClaude,
+            onOpenRecentlyDeleted = onOpenRecentlyDeleted,
         )
     }
 }
@@ -253,6 +256,7 @@ private fun SettingsPlaceScreen(
     onBack: () -> Unit,
     onOpenPlace: (SettingsPlace) -> Unit = {},
     onPasteFromClaude: () -> Unit = {},
+    onOpenRecentlyDeleted: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -319,8 +323,17 @@ private fun SettingsPlaceScreen(
         }
         Column(Modifier.padding(padding).verticalScroll(scroll).padding(bottom = 24.dp)) {
             when (place) {
-                SettingsPlace.BACKUP -> Anchor(S.BACKUP) {
-                    BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+                SettingsPlace.BACKUP -> {
+                    Anchor(S.BACKUP) {
+                        BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+                    }
+                    // DR-04 (FR-008): what he deleted in the last 30 days, with Restore.
+                    HubRow(
+                        Icons.Rounded.RestoreFromTrash,
+                        R.string.recently_deleted_title,
+                        stringResource(R.string.recently_deleted_sub),
+                        onClick = onOpenRecentlyDeleted,
+                    )
                 }
                 SettingsPlace.REMINDERS -> Anchor(S.REMINDERS) {
                     ReminderSettingsSection(onOpenMyDay = { onOpenPlace(SettingsPlace.MY_DAY) })

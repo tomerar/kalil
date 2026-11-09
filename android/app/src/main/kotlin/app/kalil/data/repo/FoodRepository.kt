@@ -197,7 +197,15 @@ class FoodRepository
         /** Soft delete (recoverable for 30 days). Returns false when the entry does not exist. */
         suspend fun softDelete(entryId: String): Boolean = setDeleted(entryId, deleted = true)
 
-        /** Undo of [softDelete] (snackbar). */
+        /**
+         * DR-04 "Recently deleted": entries deleted since [since], newest first, each with the items that
+         * were deleted together with it (the ones [restore] brings back).
+         */
+        suspend fun deletedSince(since: Long): List<EntryWithItems> = entries.deletedSince(since).map { e ->
+            EntryWithItems(e, items.allForEntry(e.id).filter { it.deletedAt == e.deletedAt })
+        }
+
+        /** Undo of [softDelete] (snackbar, Recently deleted): updatedAt is newer than the tombstone's (G20). */
         suspend fun restore(entryId: String): Boolean = setDeleted(entryId, deleted = false)
 
         private suspend fun setDeleted(entryId: String, deleted: Boolean): Boolean {
@@ -207,7 +215,10 @@ class FoodRepository
                 // Idempotent: deleting twice must not move deletedAt (undo would lose the items).
                 if ((entry.deletedAt != null) == deleted) return@withTransaction true
                 val stamp = if (deleted) now else null
-                entries.upsert(entry.copy(deletedAt = stamp, updatedAt = now))
+
+                // G20 / DR-04: a restore is newer than the tombstone, even if the clock went back.
+                fun at(updatedAt: Long) = if (deleted) now else restoredAt(now, updatedAt)
+                entries.upsert(entry.copy(deletedAt = stamp, updatedAt = at(entry.updatedAt)))
                 val all = items.all().filter { it.entryId == entryId }
                 // On restore, revive only items deleted together with the entry (not ones removed earlier by an edit).
                 val target = if (deleted) {
@@ -218,7 +229,7 @@ class FoodRepository
                             entry.deletedAt
                     }
                 }
-                items.upsertAll(target.map { it.copy(deletedAt = stamp, updatedAt = now) })
+                items.upsertAll(target.map { it.copy(deletedAt = stamp, updatedAt = at(it.updatedAt)) })
                 true
             }
         }

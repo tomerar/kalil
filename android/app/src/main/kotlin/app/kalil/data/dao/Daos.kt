@@ -69,6 +69,10 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query("SELECT * FROM food_entry WHERE aiStatus = 'PENDING' AND deletedAt IS NULL ORDER BY loggedAt")
     suspend fun pending(): List<FoodEntryEntity>
 
+    /** DR-04: tombstones since [since] (Recently deleted), newest first. */
+    @Query("SELECT * FROM food_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
+    suspend fun deletedSince(since: Long): List<FoodEntryEntity>
+
     @Query("SELECT * FROM food_entry")
     suspend fun all(): List<FoodEntryEntity>
 
@@ -89,6 +93,10 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
 
     @Query("SELECT * FROM food_item WHERE entryId = :entryId AND deletedAt IS NULL")
     fun observeForEntry(entryId: String): Flow<List<FoodItemEntity>>
+
+    /** DR-04: every item of an entry, tombstones included. */
+    @Query("SELECT * FROM food_item WHERE entryId = :entryId")
+    suspend fun allForEntry(entryId: String): List<FoodItemEntity>
 
     @Query("SELECT * FROM food_item")
     suspend fun all(): List<FoodItemEntity>
@@ -143,6 +151,10 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
     @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
     fun observeDay(day: String): Flow<List<WaterEntryEntity>>
 
+    /** DR-04: tombstones since [since], newest first. */
+    @Query("SELECT * FROM water_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
+    suspend fun deletedSince(since: Long): List<WaterEntryEntity>
+
     @Query("SELECT * FROM water_entry")
     suspend fun all(): List<WaterEntryEntity>
 
@@ -163,6 +175,10 @@ interface WeightEntryDao : BaseDao<WeightEntryEntity> {
 
     @Query("SELECT * FROM weight_entry WHERE id = :id")
     suspend fun get(id: String): WeightEntryEntity?
+
+    /** DR-04: tombstones since [since], newest first. */
+    @Query("SELECT * FROM weight_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
+    suspend fun deletedSince(since: Long): List<WeightEntryEntity>
 
     @Query("SELECT * FROM weight_entry")
     suspend fun all(): List<WeightEntryEntity>
@@ -208,6 +224,13 @@ interface WorkoutPlanDao : BaseDao<WorkoutPlanEntity> {
 interface WorkoutLogDao : BaseDao<WorkoutLogEntity> {
     @Query("SELECT * FROM workout_log WHERE logicalDay = :day AND deletedAt IS NULL")
     fun observeDay(day: String): Flow<List<WorkoutLogEntity>>
+
+    @Query("SELECT * FROM workout_log WHERE id = :id")
+    suspend fun get(id: String): WorkoutLogEntity?
+
+    /** DR-04: tombstones since [since], newest first. */
+    @Query("SELECT * FROM workout_log WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
+    suspend fun deletedSince(since: Long): List<WorkoutLogEntity>
 
     @Query("SELECT * FROM workout_log")
     suspend fun all(): List<WorkoutLogEntity>

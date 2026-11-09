@@ -55,7 +55,7 @@ EGM artifacts = `docs/reviews/`.
   retry), 003 Phase 19c (T343–T347) marked superseded by D-52. C-13 and L11 close in T420b and T436.
   **T453 checklist (B10)** — `[ ]` until fixed; each has a test or a doc diff:
   - Drift S2: DR-01 day file fasting/trend/check-ins + contract test · DR-02 notification intensity (Calm/Normal/Intense,
-    `:core` rule, Settings › Reminders, onboarding step DR-35) · DR-03 Claude's focus card (coach notes) · DR-04 "Recently
+    `:core` rule, Settings › Reminders, onboarding step DR-35) · DR-03 Claude's focus card (coach notes) · DR-04 ✓ "Recently
     deleted" (30 days, Restore via G20) · DR-05 fast history + fasting streak · DR-20 ✓ parser test · DR-21/DR-22 → T420b, T414b.
   - Drift S3: DR-06 walk reminder pace rule (`:core`) · DR-07 → T446c · DR-08 → T433b · DR-09 target resolution + day
     `complete` from `:core` · DR-10 clock bypasses → DayClock · DR-11 contract narrowed · DR-12 cleanup (gemini fixtures,
@@ -73,7 +73,7 @@ EGM artifacts = `docs/reviews/`.
   - 003 kept items: R-17 + A-09 gear icon ✓ · R-20 30-day tile text ✓ · L2 Back inside Settings (test) · L4 → T444 · L6
     hub subtitles on API ≤ 31 (test) · E-07 weekly notifications open Progress ✓ · A-03/N-01 → T443 · A-04 monthly drill
     "check the backup" button · A-05 Claude wizard create-repo step + plain words, weigh-in jump confirm in the
-    notification + edit/delete past weigh-ins · A-06 steps permission hand-off · A-07 Undo 6 s (G20) + DR-04, life-mode
+    notification + edit/delete past weigh-ins ✓ (WeighInsTest) · A-06 steps permission hand-off · A-07 Undo 6 s (G20) + DR-04, life-mode
     Save button ✓ · A-08 sheet scrolls ✓, Welcome GitHub restore under "more ways" · N-02 battery/missed banner on
     Today · N-06 past-day note · N-07 "weight from scale" link + plainer Claude copy · N-08 remembered HC "no" · N-09 units
     in labels + article · N-10 folder permission check · N-11 LTR minus (device check, test) · N-12 ring text at 200 % ·

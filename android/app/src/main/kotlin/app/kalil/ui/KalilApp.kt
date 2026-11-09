@@ -220,6 +220,9 @@ fun KalilApp(
                                             navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
                                         },
                                         onOpenSettings = { navController.navigate(SettingsRoute()) },
+                                        onOpenRecentlyDeleted = {
+                                            navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+                                        },
                                         onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
                                         onOpenProgress = {
                                             navController.navigate(ProgressRoute) {
@@ -331,7 +334,13 @@ fun KalilApp(
                             onBack = { navController.popBackStack() },
                             section = section,
                             onPasteFromClaude = { pasteFromClaude(null) },
+                            onOpenRecentlyDeleted = {
+                                navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+                            },
                         )
+                    }
+                    composable<app.kalil.ui.navigation.RecentlyDeletedDest> {
+                        app.kalil.ui.deleted.RecentlyDeletedRoute(onBack = { navController.popBackStack() })
                     }
                     composable<OnboardingRestoreRoute> { entry ->
                         val folderToRestore by entry.savedStateHandle.getStateFlow<String?>(RESTORE_FOLDER, null)

@@ -109,6 +109,8 @@ fun TodayRoute(
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
     /** Re-audit E-04: the coach, from the avatar menu and the snack sheet. */
     onOpenCoach: () -> Unit = {},
+    /** DR-04: Recently deleted, from the avatar menu. */
+    onOpenRecentlyDeleted: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
@@ -257,6 +259,7 @@ fun TodayRoute(
         onCraving = { snackSheet = true },
         onToday = viewModel::toToday,
         onOpenCoach = onOpenCoach,
+        onOpenRecentlyDeleted = onOpenRecentlyDeleted,
         remindersBlocked = remindersBlocked || remindersLimited,
         remindersLimited = remindersLimited,
         onStartFast = viewModel::startFast,
@@ -386,6 +389,7 @@ fun TodayScreen(
     onOpenStory: (String) -> Unit = {},
     onToday: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
+    onOpenRecentlyDeleted: () -> Unit = {},
     remindersBlocked: Boolean = false,
     remindersLimited: Boolean = false,
 ) {
@@ -435,7 +439,17 @@ fun TodayScreen(
                 contentPadding = PaddingValues(bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item { Header(state, onOpenSettings, onOpenLifeMode, onPreviousDay, onNextDay, onOpenCoach) }
+                item {
+                    Header(
+                        state,
+                        onOpenSettings,
+                        onOpenLifeMode,
+                        onPreviousDay,
+                        onNextDay,
+                        onOpenCoach,
+                        onOpenRecentlyDeleted,
+                    )
+                }
                 if (state.backupBroken) {
                     item {
                         BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
@@ -585,6 +599,7 @@ private fun Header(
     onPreviousDay: () -> Unit = {},
     onNextDay: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
+    onOpenRecentlyDeleted: () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // ‹ day › (T318, U-D-06): look back up to a week to fix a forgotten meal.
@@ -657,6 +672,14 @@ private fun Header(
                     onClick = {
                         menu = false
                         onOpenCoach()
+                    },
+                )
+                // DR-04: deleted meals, water, weights and workouts come back from here (30 days).
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.recently_deleted_title)) },
+                    onClick = {
+                        menu = false
+                        onOpenRecentlyDeleted()
                     },
                 )
             }
