@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kalil.core.habits.FastHistory
 import app.kalil.core.habits.WindowSpec
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.AiStatus
@@ -91,6 +92,12 @@ data class TodayUiState(
     val dayComplete: Boolean = false,
     /** Fasting / cut-off state for the live card (T079); Off when no plan. */
     val fasting: app.kalil.core.habits.FastState = app.kalil.core.habits.FastState.Off,
+    /** DR-33: the running fast's times for the split hero (today only); null = none. */
+    val fastTimes: FastTimesUi? = null,
+    /** DR-05: completed fasts in a row (broken early fasts never count against it, D-57). */
+    val fastStreak: Int = 0,
+    /** DR-05: the fast history, newest first. */
+    val fastHistory: List<FastHistoryRow> = emptyList(),
     /** FR-035: still under the floor after eating time → the fast is off for today. */
     val fastLiftedToday: Boolean = false,
     /** 003 T319: "Craving something?" in the Snack section (afternoon/evening). */
@@ -257,8 +264,28 @@ class TodayViewModel
 
         /** 003 T319: end the fast early — recorded neutrally, like "End fast" on the lock screen. */
         fun endFast() = viewModelScope.launch {
-            habits.breakFastNow()
+            habits.endFastNow()
             runCatching { fastingAlarms.onOngoing(null) }
+        }
+
+        private val fastEditRefusedFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+        /** DR-33: the last start/end edit was impossible (in the future, or end before start). */
+        val fastEditRefused: StateFlow<Boolean> = fastEditRefusedFlow
+
+        /** DR-33: the running fast started at [minuteOfDay] (the latest such time, at or before now). */
+        fun editFastStart(minuteOfDay: Int) = editFast(minuteOfDay, start = true)
+
+        /** DR-33: the running fast ended at [minuteOfDay] — a hand end there. */
+        fun editFastEnd(minuteOfDay: Int) = editFast(minuteOfDay, start = false)
+
+        private fun editFast(minuteOfDay: Int, start: Boolean) = viewModelScope.launch {
+            val id = state.value.fastTimes?.id ?: return@launch
+            val now = java.time.ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(clock.nowMillis()), clock.zone())
+            val at = app.kalil.core.habits.FastControls.latestAt(minuteOfDay, now)
+            val ok = if (start) habits.editFastTimes(id, at, null) else habits.editFastTimes(id, null, at)
+            fastEditRefusedFlow.value = !ok
+            if (ok) runCatching { fastingAlarms.onOngoing(null) }
         }
 
         /** Swipe-to-delete on Today (U-D-07): soft delete + the usual Undo. */
@@ -329,7 +356,7 @@ class TodayViewModel
             val nudges = app.kalil.core.lifemode.LifeModeRules.effects(life.mode).mealNudges
             // "Start fast" / "End fast" on the card (003 T319) change the current fast; a past day shows the plan.
             val manual = if (d.offset == 0) {
-                app.kalil.habits.HabitsRepository.manualFrom(fastLog, clock.nowMillis())
+                app.kalil.habits.HabitsRepository.manualOf(fastLog, plan, clock.nowMillis(), clock.zone())
             } else {
                 null
             }
@@ -358,6 +385,9 @@ class TodayViewModel
                 keysPrompt = s.keysPrompt,
                 claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
                 coachMark = s.coachMark,
+                fastTimes = if (d.offset == 0) fastTimes(fastLog) else null,
+                fastStreak = FastHistory.streak(app.kalil.habits.HabitsRepository.rows(fastLog)),
+                fastHistory = fastHistory(plan, fastLog),
                 syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
                 fastLiftedToday = d.offset == 0 &&
                     app.kalil.core.habits.FloorSafety.liftToday(
@@ -367,6 +397,30 @@ class TodayViewModel
                     ),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), TodayUiState())
+
+        /** DR-33: the running fast, as minutes of the day in the phone's zone. */
+        private fun fastTimes(logs: List<app.kalil.data.entity.FastLogEntity>): FastTimesUi? {
+            val now = clock.nowMillis()
+            val running = app.kalil.habits.HabitsRepository.rows(logs)
+                .firstOrNull { it.status == app.kalil.core.model.FastStatus.ACTIVE && it.startAt <= now } ?: return null
+            return FastTimesUi(running.id, minuteOf(running.startAt), minuteOf(running.plannedEndAt))
+        }
+
+        /** DR-05: planned vs actual, newest first, each with the local day it started on. */
+        private fun fastHistory(
+            plan: app.kalil.core.habits.FastingPlan,
+            logs: List<app.kalil.data.entity.FastLogEntity>,
+        ): List<FastHistoryRow> {
+            val zone = clock.zone()
+            return FastHistory.of(app.kalil.habits.HabitsRepository.rows(logs), plan, zone, clock.nowMillis()).map {
+                FastHistoryRow(java.time.Instant.ofEpochMilli(it.startAt).atZone(zone).toLocalDate(), it)
+            }
+        }
+
+        private fun minuteOf(ms: Long): Int = app.kalil.core.logicalday.LogicalDay.minuteOfDay(
+            ms,
+            app.kalil.core.logicalday.LogicalDay.offsetMinutes(ms, clock.zone()),
+        )
 
         private data class DayData(
             val day: String,

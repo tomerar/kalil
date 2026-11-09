@@ -614,6 +614,26 @@
     <!-- Phase 20.5 logging -->
     <string name="review_changed">This meal changed meanwhile — here is the latest version. Check it and tap Confirm again.</string>
     <string name="review_gone">This meal was deleted meanwhile, so nothing was saved.</string>
+    <!-- Phase 20.5 fasting -->
+    <string name="fast_break_title">Small things during a fast</string>
+    <string name="fast_break_note">Food and drinks under this amount don\'t end your fast — like black coffee or tea.</string>
+    <string name="fast_break_strict">Anything ends it</string>
+    <string name="fast_break_under">Under %1$s kcal</string>
+    <string name="fast_history_title">Your fasts</string>
+    <string name="fast_history_empty">Your fasts will show here.</string>
+    <string name="fast_history_row">%1$s of %2$s planned</string>
+    <string name="fast_result_running">Going now</string>
+    <string name="fast_result_completed">Completed</string>
+    <string name="fast_result_broken">Ended with a meal</string>
+    <string name="fast_result_ended">Ended early</string>
+    <string name="fast_kind_early">Started early</string>
+    <plurals name="fast_streak_cd">
+        <item quantity="one">%1$d completed fast in a row</item>
+        <item quantity="other">%1$d completed fasts in a row</item>
+    </plurals>
+    <string name="fast_edit_start">Change when the fast started</string>
+    <string name="fast_edit_end">Change when the fast ended</string>
+    <string name="fast_edit_refused">Pick a time between the start and now.</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

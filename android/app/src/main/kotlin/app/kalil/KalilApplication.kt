@@ -80,6 +80,8 @@ class KalilApplication :
         appScope.launch { runCatching { movementAlarms.rescheduleAll() } }
         appScope.launch {
             runCatching {
+                // T445: 1.3's hand-ended fasts are re-encoded once, before any recompute could reopen them.
+                runCatching { habits.markLegacyFastsOnce(settings) }
                 habits.syncFastLog()
                 fastingAlarms.rescheduleAll()
             }

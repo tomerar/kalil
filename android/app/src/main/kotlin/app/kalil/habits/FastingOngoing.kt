@@ -27,7 +27,8 @@ import javax.inject.Singleton
 /**
  * The ongoing fasting notification (002 US-D6, T223–T224). P1 (Android ≤ 15, the owner's phone): a silent
  * ongoing notification with a countdown chronometer, a progress bar, public on the lock screen, actions
- * End fast · +250 ml; re-posted at phase edges and at most every 15 min. Android 16+: the same content
+ * End fast · +250 ml; the system chronometer counts and it is re-posted only at phase edges (SM-T-13: no
+ * 15-minute wake-ups). Android 16+: the same content
  * as a promoted Live Update when the system allows it — otherwise the P1 notification (automatic fallback).
  */
 @Singleton
@@ -83,7 +84,7 @@ class FastingOngoing
             val wakeAt = if (content != null && canNotify(context)) {
                 createChannel()
                 NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(content))
-                FastingNotificationModel.nextUpdateAt(content, stamp.epochMillis)
+                FastingNotificationModel.nextUpdateAt(content)
             } else {
                 NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
                 // Still wake at the next edge: a cut-off kitchen closing posts the notification on time (review).

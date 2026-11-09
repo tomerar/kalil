@@ -25,9 +25,15 @@ import app.kalil.ui.theme.KalilTheme
 
 /** Flame + count + freeze indicator (design-system §8). Streaks forgive misses (grace/freeze). */
 @Composable
-fun StreakChip(days: Int, freezeAvailable: Boolean, modifier: Modifier = Modifier) {
+fun StreakChip(
+    days: Int,
+    freezeAvailable: Boolean,
+    modifier: Modifier = Modifier,
+    /** What the count is, for TalkBack (DR-05: the fasting streak counts fasts, not days). */
+    label: String? = null,
+) {
     val cd = buildString {
-        append(pluralStringResource(R.plurals.streak_days, days, days))
+        append(label ?: pluralStringResource(R.plurals.streak_days, days, days))
         if (freezeAvailable) append(". ").append(stringResource(R.string.streak_freeze_cd))
     }
     Surface(

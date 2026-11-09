@@ -57,17 +57,21 @@ class F19FastingLiveTest : FlowTest() {
     }
 
     @Test
-    fun `F19_E1 refresh at most every 15 min - and exactly at the window edge`() = runTest {
+    fun `SM-T-13 F19_E1 the ongoing notification wakes only at the window edge - the chronometer counts`() = runTest {
         fastingUntil14()
         ongoing.update()
-        assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 15 * 60_000L)
+        // No 15-minute refresh (~64 wake-ups a fast): one wake at the phase edge, the system chronometer counts.
+        assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 60 * 60_000L)
+        val n = posted()!!
+        assertThat(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)).isTrue()
+        assertThat(n.`when`).isEqualTo(t.clock.millis() + 60 * 60_000L)
     }
 
     @Test
     fun `F19_M1 End fast - the fast is recorded as ended and the notification leaves`() = runTest {
         fastingUntil14()
         ongoing.update()
-        plans.breakFastNow()
+        plans.endFastNow()
         ongoing.update() // the plan still says "fasting" until 14:00 — the ended fast wins (review HIGH 1)
         assertThat(posted()).isNull()
         assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 60 * 60_000L)

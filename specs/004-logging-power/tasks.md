@@ -175,7 +175,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   in the repository. Files: ui/today/TodayViewModel.kt, TodayScreen.kt, lifemode/LifeModeRepository.kt [SM-F-03, F-04, F-12]
 
 ### Time
-- [ ] T445 Fast log wiring: recompute (T430) inside the food-write transaction (B5); early vs planned per D-55/G15;
+- [x] T445 Fast log wiring: recompute (T430) inside the food-write transaction (B5); early vs planned per D-55/G15;
   "window closes soon" skipped while a manual fast is active; the ongoing notification uses a system Chronometer and is
   updated only at phase edges; `fastBreakKcal` DataStore key + Settings › Habits row (B9). Files: habits/HabitsRepository.kt,
   FastingAlarms.kt, FastingOngoing.kt, data/settings/SettingsStore.kt, ui/settings/HabitSettings.kt [SM-T-01, T-08, T-09, T-13]

@@ -300,6 +300,21 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setWhatsNewSeen(version: String) = dataStore.edit { it[WHATS_NEW_SEEN] = version }
 
+    /**
+     * B9 / D-57: food and drinks under this many kcal don't break a fast (0 = strict, default 20). Device setting;
+     * PortableSettings carries it in backups (T433b).
+     */
+    val fastBreakKcal: Flow<Int> = dataStore.data.map { it[FAST_BREAK_KCAL]?.coerceAtLeast(0) ?: DEFAULT_FAST_BREAK }
+
+    suspend fun fastBreakKcal(): Int = fastBreakKcal.first()
+
+    suspend fun setFastBreakKcal(kcal: Int) = dataStore.edit { it[FAST_BREAK_KCAL] = kcal.coerceAtLeast(0) }
+
+    /** T445: 1.3's hand-ended fasts were re-encoded once (FastLog.markLegacyHandEnds); never again. */
+    suspend fun legacyFastsMarked(): Boolean = dataStore.data.first()[LEGACY_FASTS_MARKED] == true
+
+    suspend fun setLegacyFastsMarked() = dataStore.edit { it[LEGACY_FASTS_MARKED] = true }
+
     /** Milestones already celebrated (002 US-D8 #3: each once). Device-local; the newest few are kept. */
     suspend fun celebrated(): Set<String> = dataStore.data.first()[CELEBRATED].orEmpty()
 
@@ -429,5 +444,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         const val COACH_MARKS = 3
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")
         private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")
+        private val FAST_BREAK_KCAL = intPreferencesKey("fast_break_kcal")
+        const val DEFAULT_FAST_BREAK = app.kalil.core.habits.FastLog.DEFAULT_BREAK_KCAL
+        private val LEGACY_FASTS_MARKED = booleanPreferencesKey("legacy_fasts_marked")
     }
 }

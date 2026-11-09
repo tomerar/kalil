@@ -52,7 +52,6 @@ class FoodWriteArchitectureTest {
     private val legacy = setOf(
         "claude/ClaudeActions.kt",
         "coach/WeeklyStories.kt",
-        "habits/HabitsRepository.kt",
         "lifemode/LifeModeRepository.kt",
         "movement/MovementRepository.kt",
         "notify/ClaudeNotifier.kt",

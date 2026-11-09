@@ -172,7 +172,9 @@ class FoodWritePathTest {
         t.advance(9 * 3_600_000L)
         food.log(FoodSource.MANUAL, listOf(rice.copy(name = "Tea", kcal = 0.0))) // opens tonight's fast
         t.advance(60_000)
-        app.kalil.habits.HabitsRepository(t.db, t.dayClock).breakFastNow() // "End fast", stored the 1.3 way
+        // "End fast", stored the 1.3 way: BROKEN_EARLY at that moment, planned end kept, no food there.
+        val active = t.db.fastLogDao().all().single()
+        t.db.fastLogDao().upsert(active.copy(actualEndAt = t.clock.millis(), status = FastStatus.BROKEN_EARLY))
         val ended = t.db.fastLogDao().all().single()
         t.advance(60_000)
         food.log(FoodSource.MANUAL, listOf(rice.copy(name = "Water", kcal = 0.0)))

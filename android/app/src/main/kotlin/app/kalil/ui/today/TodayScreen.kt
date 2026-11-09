@@ -120,6 +120,7 @@ fun TodayRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
+    val fastEditRefused by viewModel.fastEditRefused.collectAsStateWithLifecycle()
     // US-D3 #3: the layout is decided when the data first arrives and then only on resume — never while
     // the owner is looking (a fast ending, a window opening don't move anything until the next visit).
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -275,6 +276,9 @@ fun TodayRoute(
         remindersLimited = remindersLimited,
         onStartFast = viewModel::startFast,
         onEndFast = viewModel::endFast,
+        onEditFastStart = viewModel::editFastStart,
+        onEditFastEnd = viewModel::editFastEnd,
+        fastEditRefused = fastEditRefused,
         newStory = newStory,
         onOpenStory = onOpenStory,
         onCapture = { method, slot ->
@@ -395,6 +399,10 @@ fun TodayScreen(
     onCraving: () -> Unit = {},
     onStartFast: () -> Unit = {},
     onEndFast: () -> Unit = {},
+    /** DR-33: the fasting hero's edited start / end (minute of the day) and whether the last edit was refused. */
+    onEditFastStart: (Int) -> Unit = {},
+    onEditFastEnd: (Int) -> Unit = {},
+    fastEditRefused: Boolean = false,
     /** An unseen Weekly Story (Monday): a calm card under the next step. */
     newStory: String? = null,
     onOpenStory: (String) -> Unit = {},
@@ -510,7 +518,14 @@ fun TodayScreen(
                 if (state.coachMark == 0 || state.coachMark == 2) {
                     item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
-                item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress, FastActions(onStartFast, onEndFast)) }
+                item(key = "hero") {
+                    HeroSlot(
+                        plan.hero,
+                        state,
+                        onOpenProgress,
+                        FastActions(onStartFast, onEndFast, onEditFastStart, onEditFastEnd, fastEditRefused),
+                    )
+                }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
                 if (state.dayOffset > 0) {
                     item(key = "past") {
@@ -801,6 +816,27 @@ private fun Hero(state: TodayUiState) {
     }
 }
 
+/** DR-33: the kcal ring on the end side of the fasting split hero (no protein bar: there is no room). */
+@Composable
+private fun CompactRing(state: TodayUiState) {
+    val e = state.energy
+    val over = e.overKcal > 0
+    val value = formatNumber(if (over) e.overKcal else e.remainingKcal).let { if (over) "+$it" else it }
+    val cd = if (over) {
+        stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
+    } else {
+        stringResource(R.string.today_ring_cd, formatNumber(e.remainingKcal), formatNumber(e.targetKcal))
+    }
+    KalilRing(
+        progress = e.progress,
+        value = value,
+        unit = stringResource(R.string.unit_kcal),
+        caption = stringResource(if (over) R.string.today_over_caption else R.string.today_left_caption),
+        contentDescription = cd,
+        size = 120.dp,
+    )
+}
+
 /** The NextActionCard's non-capture buttons (DR-B02). */
 private class NextActions(val onOpenLifeMode: () -> Unit, val onAddWater: (Int) -> Unit, val onOpenClaude: () -> Unit)
 
@@ -957,19 +993,24 @@ private fun HeroContent(
             }
         }
         // The fasting hero while fasting; if the fast ended while Today was open, the ring (never an empty box).
-        app.kalil.core.layout.Hero.FASTING ->
-            if (state.fasting is app.kalil.core.habits.FastState.Fasting ||
-                state.fasting is app.kalil.core.habits.FastState.KitchenClosed
-            ) {
+        app.kalil.core.layout.Hero.FASTING -> when (val fasting = state.fasting) {
+            // DR-33: the split hero — the fasting timer (start side) and the kcal ring (end side).
+            is app.kalil.core.habits.FastState.Fasting -> FastingSplitHero(
+                fasting,
+                state.fastTimes,
+                state.fastStreak,
+                state.fastHistory,
+                fast.takeIf { state.dayOffset == 0 },
+            ) { CompactRing(state) }
+            is app.kalil.core.habits.FastState.KitchenClosed ->
                 FastingCard(
                     state.fasting,
                     state.fastLiftedToday,
                     Modifier.padding(horizontal = 16.dp),
                     fast.takeIf { state.dayOffset == 0 },
                 )
-            } else {
-                Hero(state)
-            }
+            else -> Hero(state)
+        }
         app.kalil.core.layout.Hero.CALM -> app.kalil.ui.components.SpotlightTile(
             icon = Icons.Rounded.SelfImprovement,
             title = stringResource(R.string.calm_title),

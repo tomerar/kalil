@@ -84,7 +84,7 @@ class F09DailyComfortsTest : FlowTest() {
         eatingUntil20()
         habits.startFastNow()
         hours(1)
-        habits.breakFastNow()
+        habits.endFastNow()
         assertThat(t.db.fastLogDao().all().maxBy { it.startAt }.status).isEqualTo(FastStatus.BROKEN_EARLY)
         // 14:00 → the window closes at 20:00 as usual.
         assertThat(habits.currentState()).isEqualTo(FastState.Eating(closesInMin = 6 * 60))
@@ -97,7 +97,7 @@ class F09DailyComfortsTest : FlowTest() {
             hours(5) // 18:00 — inside the window: start early
             habits.startFastNow()
             hours(3) // 21:00 — the plan's fast would have started at 20:00
-            habits.breakFastNow()
+            habits.endFastNow()
             habits.syncFastLog() // what the lock screen / the card refresh run right after
             assertThat(habits.hasActiveFast()).isFalse()
             assertThat(
@@ -115,7 +115,7 @@ class F09DailyComfortsTest : FlowTest() {
         eatingUntil20()
         hours(19) // 08:00 next day — the plan says fasting until 12:00
         habits.syncFastLog()
-        habits.breakFastNow()
+        habits.endFastNow()
         assertThat(habits.currentState()).isInstanceOf(FastState.Eating::class.java) // the card offers Start
         assertThat(habits.startFastNow()).isTrue()
         assertThat(habits.currentState()).isInstanceOf(FastState.Fasting::class.java)

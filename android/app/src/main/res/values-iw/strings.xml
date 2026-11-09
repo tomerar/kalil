@@ -580,6 +580,27 @@
     <!-- Phase 20.5 logging -->
     <string name="review_changed">הארוחה השתנתה בינתיים — זו הגרסה העדכנית. בדוק אותה ולחץ שוב על אשר.</string>
     <string name="review_gone">הארוחה נמחקה בינתיים, ולכן לא נשמר כלום.</string>
+    <!-- Phase 20.5 fasting -->
+    <string name="fast_break_title">דברים קטנים בזמן צום</string>
+    <string name="fast_break_note">אוכל ושתייה מתחת לכמות הזו לא מסיימים את הצום — כמו קפה שחור או תה.</string>
+    <string name="fast_break_strict">כל דבר מסיים אותו</string>
+    <string name="fast_break_under">פחות מ-%1$s קק״ל</string>
+    <string name="fast_history_title">הצומות שלך</string>
+    <string name="fast_history_empty">הצומות שלך יופיעו כאן.</string>
+    <string name="fast_history_row">%1$s מתוך %2$s מתוכננות</string>
+    <string name="fast_result_running">עכשיו</string>
+    <string name="fast_result_completed">הושלם</string>
+    <string name="fast_result_broken">הסתיים בארוחה</string>
+    <string name="fast_result_ended">הסתיים מוקדם</string>
+    <string name="fast_kind_early">התחלת מוקדם</string>
+    <plurals name="fast_streak_cd">
+        <item quantity="one">צום אחד שהושלם ברצף</item>
+        <item quantity="two">שני צומות שהושלמו ברצף</item>
+        <item quantity="other">%1$d צומות שהושלמו ברצף</item>
+    </plurals>
+    <string name="fast_edit_start">שנה מתי הצום התחיל</string>
+    <string name="fast_edit_end">שנה מתי הצום הסתיים</string>
+    <string name="fast_edit_refused">בחר שעה בין ההתחלה לעכשיו.</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

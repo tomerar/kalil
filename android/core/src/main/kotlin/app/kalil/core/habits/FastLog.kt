@@ -143,6 +143,27 @@ object FastLog {
         return active.copy(plannedEndAt = end, actualEndAt = end, status = FastStatus.BROKEN_EARLY)
     }
 
+    /**
+     * DR-33: the owner corrects when a fast started ([startAt]) or ended ([endAt], a hand end there). Both must lie
+     * in the past and keep start < end. Null when the row is unknown, the edit is impossible or changes nothing.
+     * Call [recompute] after writing it (food may break or reopen the fast at its new times).
+     */
+    fun editTimes(rows: List<FastRow>, id: String, startAt: Long?, endAt: Long?, now: Long): FastRow? {
+        val row = rows.firstOrNull { it.id == id } ?: return null
+        val start = startAt ?: row.startAt
+        val ended = endAt ?: row.actualEndAt?.takeIf { row.status != FastStatus.ACTIVE }
+        val valid = start <= now &&
+            (ended == null || ended in (start + 1)..now) &&
+            (ended != null || start < row.plannedEndAt)
+        if (!valid) return null
+        val edited = if (endAt == null) {
+            row.copy(startAt = start)
+        } else {
+            row.copy(startAt = start, plannedEndAt = endAt, actualEndAt = endAt, status = FastStatus.BROKEN_EARLY)
+        }
+        return edited.takeIf { it != row }
+    }
+
     /** D-57 / G15: only a planned fast that was broken or ended early counts as a failure, never an EARLY one. */
     fun countsAsFailure(row: FastRow): Boolean = row.kind == FastKind.PLANNED &&
         (row.state is FastLogState.BrokenByFood || row.state is FastLogState.EndedByHand)

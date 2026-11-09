@@ -1,5 +1,7 @@
 package app.kalil.core.habits
 
+import app.kalil.core.model.FastKind
+import app.kalil.core.model.FastStatus
 import app.kalil.core.model.FastingMode
 
 /**
@@ -31,6 +33,45 @@ object FastControls {
             else -> planned
         }
     }
+
+    /**
+     * What the owner did to the current fast, from the saved fast log (T445; SM-T-08: real instants, never
+     * "now − minutes"): a running fast counts from its stored start; a fast that ended (food or End fast) inside
+     * tonight's planned window means that window shows as eating again. Null = the plan decides.
+     */
+    fun manualOf(rows: List<FastRow>, plan: FastingPlan, now: java.time.ZonedDateTime): Manual? {
+        val nowMs = now.toInstant().toEpochMilli()
+        rows.firstOrNull { it.state == FastLogState.Active && it.startAt <= nowMs }?.let {
+            return Manual.StartedEarly(((nowMs - it.startAt) / MINUTE_MS).toInt())
+        }
+        val window = FastLog.plannedWindow(plan, now)?.takeIf { nowMs < it.endAt } ?: return null
+        val ended = rows.any {
+            val end = it.actualEndAt ?: return@any false
+            val stopped = it.state is FastLogState.BrokenByFood || it.state is FastLogState.EndedByHand
+            stopped && it.startAt < window.endAt && end > window.startAt && end <= nowMs
+        }
+        return if (ended) Manual.EndedEarly else null
+    }
+
+    /** SM-T-13: a fast he started by hand (EARLY) is running → "window closes soon" has nothing to say. */
+    fun earlyFastRunning(rows: List<FastRow>): Boolean =
+        rows.any { it.kind == FastKind.EARLY && it.status == FastStatus.ACTIVE }
+
+    /** DR-33: a picked clock time as the latest instant at or before [now] (today, else yesterday), zoned (B18). */
+    fun latestAt(minuteOfDay: Int, now: java.time.ZonedDateTime): Long {
+        val minute = Math.floorMod(minuteOfDay, DAY)
+
+        fun on(day: java.time.LocalDate) = java.time.ZonedDateTime.ofLocal(
+            day.atTime(minute / HOUR, minute % HOUR),
+            now.zone,
+            null,
+        ).toInstant().toEpochMilli()
+        val today = on(now.toLocalDate())
+        return if (today <= now.toInstant().toEpochMilli()) today else on(now.toLocalDate().minusDays(1))
+    }
+
+    private const val MINUTE_MS = 60_000L
+    private const val HOUR = 60
 
     /** Minutes from [minuteOfDay] to the next eating-window opening (always ahead, never 0). */
     fun minutesUntilOpen(plan: FastingPlan, minuteOfDay: Int): Int {
