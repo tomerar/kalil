@@ -565,6 +565,22 @@
     <string name="whats_new_open">What\'s new</string>
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
+    <!-- DR-04 recently deleted -->
+    <string name="recently_deleted_title">Recently deleted</string>
+    <string name="recently_deleted_sub">Bring back anything you deleted in the last 30 days</string>
+    <string name="recently_deleted_intro">What you delete stays here for 30 days. Restore puts it back on its day.</string>
+    <string name="recently_deleted_empty_title">Nothing here</string>
+    <string name="recently_deleted_empty_body">Anything you delete stays here for 30 days, so you can always bring it back.</string>
+    <string name="recently_deleted_restore">Restore</string>
+    <string name="recently_deleted_restore_cd">Restore %1$s</string>
+    <string name="recently_deleted_restored">Restored — it\'s back on its day.</string>
+    <string name="recently_deleted_failed">Couldn\'t restore it this time. Please try again.</string>
+    <string name="recently_deleted_food">%1$s · %2$s kcal</string>
+    <string name="recently_deleted_meal">Meal</string>
+    <string name="recently_deleted_water">Water · %1$s ml</string>
+    <string name="recently_deleted_weight">Weight · %1$s kg</string>
+    <string name="recently_deleted_workout">%1$s · %2$s min</string>
+    <string name="recently_deleted_day">For %1$s</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

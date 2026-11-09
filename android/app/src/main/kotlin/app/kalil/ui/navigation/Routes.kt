@@ -76,6 +76,9 @@ object SettingsLinks {
 /** 002 T235: one stored Weekly Story. */
 @Serializable data class StoryDest(val id: String)
 
+/** DR-04: meals, water, weights and workouts deleted in the last 30 days, with Restore. */
+@Serializable data object RecentlyDeletedDest
+
 /** Barcode scan + lookup. */
 @Serializable data class BarcodeDest(val slot: String? = null)
 

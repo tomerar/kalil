@@ -52,12 +52,15 @@ class WaterRepository
             dao.upsert(row.copy(deletedAt = now, updatedAt = now))
         }
 
-        /** Undo of [softDelete]. */
+        /** Undo of [softDelete] (snackbar, Recently deleted): updatedAt is newer than the tombstone's (G20). */
         suspend fun restore(id: String) {
             val row = dao.get(id) ?: return
             if (row.deletedAt == null) return
-            dao.upsert(row.copy(deletedAt = null, updatedAt = clock.nowMillis()))
+            dao.upsert(row.copy(deletedAt = null, updatedAt = restoredAt(clock.nowMillis(), row.updatedAt)))
         }
+
+        /** DR-04: water deleted since [since], newest first. */
+        suspend fun deletedSince(since: Long): List<WaterEntryEntity> = dao.deletedSince(since)
 
         companion object {
             const val MAX_ML_PER_ENTRY = 5000
@@ -95,6 +98,24 @@ class WeightRepository
         }
 
         suspend fun logToday(kg: Double): WeightEntryEntity = logForDay(clock.today(), kg)
+
+        /** DR-04: weights deleted since [since], newest first. */
+        suspend fun deletedSince(since: Long): List<WeightEntryEntity> = dao.deletedSince(since)
+
+        /**
+         * DR-04: brings a deleted weight back to its day. One live weight per day (P0-08): a weight logged
+         * there since is set aside as a tombstone — it shows in Recently deleted, so nothing is lost.
+         */
+        suspend fun restore(id: String): Boolean = writeLock.withLock {
+            val row = dao.get(id) ?: return@withLock false
+            if (row.deletedAt == null) return@withLock true
+            val now = clock.nowMillis()
+            dao.forDay(row.logicalDay)?.let { live ->
+                dao.upsert(live.copy(deletedAt = now, updatedAt = restoredAt(now, live.updatedAt)))
+            }
+            dao.upsert(row.copy(deletedAt = null, updatedAt = restoredAt(now, row.updatedAt)))
+            true
+        }
     }
 
 @Singleton

@@ -453,6 +453,22 @@
     <string name="patterns_week">מחוץ לזמנים ביום — ימי חול %1$s, סוף שבוע %2$s.</string>
     <string name="patterns_busiest">השעה העמוסה: %1$s.</string>
     <string name="patterns_fasts">צומות: %1$d מתוך %2$d הגיעו לתוכנית.</string>
+    <!-- DR-04 recently deleted -->
+    <string name="recently_deleted_title">נמחקו לאחרונה</string>
+    <string name="recently_deleted_sub">החזר כל דבר שמחקת ב-30 הימים האחרונים</string>
+    <string name="recently_deleted_intro">מה שאתה מוחק נשמר כאן 30 יום. „שחזר“ מחזיר אותו ליום שלו.</string>
+    <string name="recently_deleted_empty_title">אין כאן כלום</string>
+    <string name="recently_deleted_empty_body">כל מה שתמחק נשמר כאן 30 יום, כך שתמיד תוכל להחזיר אותו.</string>
+    <string name="recently_deleted_restore">שחזר</string>
+    <string name="recently_deleted_restore_cd">שחזר: %1$s</string>
+    <string name="recently_deleted_restored">שוחזר — זה חזר ליום שלו.</string>
+    <string name="recently_deleted_failed">לא הצלחנו לשחזר הפעם. נסה שוב.</string>
+    <string name="recently_deleted_food">%1$s · %2$s קק״ל</string>
+    <string name="recently_deleted_meal">ארוחה</string>
+    <string name="recently_deleted_water">מים · %1$s מ״ל</string>
+    <string name="recently_deleted_weight">משקל · %1$s ק״ג</string>
+    <string name="recently_deleted_workout">%1$s · %2$s דק׳</string>
+    <string name="recently_deleted_day">ליום %1$s</string>
     <!-- US6 אימונים, תרגילים קצרים, צעדים (T083–T086) -->
     <string name="channel_movement">תנועה</string>
     <string name="workout_run">ריצה</string>

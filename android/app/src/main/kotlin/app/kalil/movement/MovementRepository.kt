@@ -241,6 +241,19 @@ class MovementRepository
             db.workoutLogDao().upsert(row.copy(deletedAt = now, updatedAt = now))
         }
 
+        /** DR-04: workouts deleted since [since], newest first. */
+        suspend fun deletedWorkoutsSince(since: Long): List<WorkoutLogEntity> = db.workoutLogDao().deletedSince(since)
+
+        /** DR-04: brings a deleted workout back to its day; updatedAt is newer than the tombstone's (G20). */
+        suspend fun restoreWorkout(id: String): Boolean {
+            val row = db.workoutLogDao().get(id) ?: return false
+            if (row.deletedAt == null) return true
+            val now = clock.nowMillis()
+            val at = app.kalil.data.repo.restoredAt(now, row.updatedAt)
+            db.workoutLogDao().upsert(row.copy(deletedAt = null, updatedAt = at))
+            return true
+        }
+
         suspend fun deleteMicro(id: String) {
             val row = db.microWorkoutLogDao().all().firstOrNull { it.id == id && it.deletedAt == null } ?: return
             val now = clock.nowMillis()
