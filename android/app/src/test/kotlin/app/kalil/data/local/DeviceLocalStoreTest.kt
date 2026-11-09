@@ -1,6 +1,8 @@
 package app.kalil.data.local
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -76,5 +78,25 @@ class DeviceLocalStoreTest {
         store.clearPushCursors() // a restore while the upload ran
         assertThat(store.advancePushCursor(expected = 10, to = 20, snapshot = false)).isFalse()
         assertThat(store.pushCursor()).isNull()
+    }
+
+    @Test
+    fun `NEW-05 no coroutine Mutex - the store is safe to call inside a Room transaction (B5)`() {
+        val mutexes = DeviceLocalStore::class.java.declaredFields
+            .filter { kotlinx.coroutines.sync.Mutex::class.java.isAssignableFrom(it.type) }
+            .map { it.name }
+        assertThat(mutexes).isEmpty()
+    }
+
+    @Test
+    fun `NEW-05 guard - many first readers at once still make one install and copy the 1_3 values once`() = runTest {
+        val legacy = Legacy(old, update = true)
+        val store = DeviceLocalStore(tmp.newFolder(), legacy)
+        val ids = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            List(16) { async { store.installId() } }.awaitAll()
+        }
+        assertThat(ids.toSet()).hasSize(1)
+        assertThat(store.adoptedFolder()).isEqualTo("content://kalil")
+        assertThat(store.realUpgrade()).isTrue()
     }
 }

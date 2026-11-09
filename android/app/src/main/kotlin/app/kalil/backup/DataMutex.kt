@@ -20,43 +20,49 @@ class DataMutexTimeout(owner: String) : IllegalStateException("DataMutex busy: $
  * - Lock order: DataMutex → (Room transaction) → AlarmCoordinator mutex (after commit only).
  */
 @Singleton
-class DataMutex
+class DataMutex(
+    /** How long a caller waits for the lock (B20); tests pass a short one. */
+    private val timeoutMs: Long,
+) {
     @Inject
-    constructor() {
-        private val mutex = Mutex()
+    constructor() : this(TIMEOUT_MS)
 
-        val isLocked: Boolean get() = mutex.isLocked
+    private val mutex = Mutex()
 
-        suspend fun <T> withLock(owner: String, timeoutMs: Long = TIMEOUT_MS, block: suspend () -> T): T {
-            var locked = false
-            try {
-                // Real time (Default dispatcher), whatever the caller's dispatcher: a lock wait is never "virtual".
-                withContext(Dispatchers.Default) {
-                    withTimeout(timeoutMs) {
-                        mutex.lock()
-                        locked = true
-                    }
+    val isLocked: Boolean get() = mutex.isLocked
+
+    suspend fun <T> withLock(owner: String, block: suspend () -> T): T = withLock(owner, timeoutMs, block)
+
+    suspend fun <T> withLock(owner: String, timeoutMs: Long, block: suspend () -> T): T {
+        var locked = false
+        try {
+            // Real time (Default dispatcher), whatever the caller's dispatcher: a lock wait is never "virtual".
+            withContext(Dispatchers.Default) {
+                withTimeout(timeoutMs) {
+                    mutex.lock()
+                    locked = true
                 }
-            } catch (e: TimeoutCancellationException) {
-                if (!locked) {
-                    app.kalil.util.KLog.w(TAG, "DataMutex timeout after $timeoutMs ms: $owner", e)
-                    throw DataMutexTimeout(owner)
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                if (locked) mutex.unlock() // got it just as the caller was cancelled: never leak the lock
-                throw e
             }
-            return try {
-                block()
-            } finally {
-                mutex.unlock()
+        } catch (e: TimeoutCancellationException) {
+            if (!locked) {
+                app.kalil.util.KLog.w(TAG, "DataMutex timeout after $timeoutMs ms: $owner", e)
+                throw DataMutexTimeout(owner)
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            if (locked) mutex.unlock() // got it just as the caller was cancelled: never leak the lock
+            throw e
         }
-
-        companion object {
-            private const val TAG = "KalilData"
-
-            /** G7: a logged failure after 30 s instead of waiting forever. */
-            const val TIMEOUT_MS = 30_000L
+        return try {
+            block()
+        } finally {
+            mutex.unlock()
         }
     }
+
+    companion object {
+        private const val TAG = "KalilData"
+
+        /** G7: a logged failure after 30 s instead of waiting forever. */
+        const val TIMEOUT_MS = 30_000L
+    }
+}

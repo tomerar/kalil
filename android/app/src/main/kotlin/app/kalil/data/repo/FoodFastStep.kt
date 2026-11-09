@@ -21,14 +21,24 @@ import kotlin.math.roundToInt
  * B9: food and drinks under this many kcal don't break a fast — the `fastBreakKcal` DataStore key (T445; default
  * [FastLog.DEFAULT_BREAK_KCAL], 0 = strict). Read before a food-write transaction starts (B5).
  */
-open class FastBreakThreshold(private val read: suspend () -> Int) {
+open class FastBreakThreshold(
+    private val read: suspend () -> Int,
+    /** NEW-04: fast-log rows stamped before this are 1.3 rows (see [legacyBefore]). */
+    private val legacy: suspend () -> Long = { Long.MIN_VALUE },
+) {
     @Inject
-    constructor(settings: SettingsStore) : this({ settings.fastBreakKcal() })
+    constructor(settings: SettingsStore) : this({ settings.fastBreakKcal() }, { settings.legacyFastsCutoff() })
 
-    /** No settings at hand (a repository built by hand in a test): the default. */
+    /** No settings at hand (a repository built by hand in a test): the default, and no 1.3 rows. */
     constructor() : this({ FastLog.DEFAULT_BREAK_KCAL })
 
     open suspend fun kcal(): Int = read()
+
+    /**
+     * NEW-04: the WriteClock stamp taken when T445's one-time re-encoding ran — rows written before it (by 1.3, or a
+     * 1.3 backup restored later) may hold a hand end stored like a meal; every later row says what it is.
+     */
+    open suspend fun legacyBefore(): Long = legacy()
 }
 
 /** A button or edit on the fast log (T445): from the recomputed rows, the row to write, or null for nothing. */
@@ -48,8 +58,11 @@ internal class FoodFastStep(
     private val clock: DayClock,
     private val stamps: WriteClock,
 ) {
-    /** True when [action] produced a row (without one: always true once the recompute is written). */
-    suspend fun run(fastBreakKcal: Int, action: FastAction? = null): Boolean {
+    /**
+     * True when [action] produced a row (without one: always true once the recompute is written). [legacyBefore] =
+     * [FastBreakThreshold.legacyBefore], read before the transaction like the threshold (B5).
+     */
+    suspend fun run(fastBreakKcal: Int, action: FastAction? = null, legacyBefore: Long = Long.MIN_VALUE): Boolean {
         val nowMs = clock.nowMillis()
         val plan = plan()
         // Only fasts that may still change: history stays as it was decided (no food query reaches that far back).
@@ -60,13 +73,16 @@ internal class FoodFastStep(
         val since = minOf(live.minOfOrNull { it.startAt } ?: nowMs, nowMs - KEEP)
         val foods = db.foodEntryDao().kcalSince(since).map { FastFood(it.loggedAt, it.kcal.roundToInt()) }
         val now = ZonedDateTime.ofInstant(Instant.ofEpochMilli(nowMs), clock.zone())
-        // 1.3 stored "End fast" like a meal (BROKEN_EARLY at that moment). A food-broken fast ends where some entry —
-        // live or deleted — was eaten; one that ends where none was is a hand end and is passed as one, so it is never
-        // reopened (a guard for 1.3 rows restored after the one-time re-encoding, T445).
+        // 1.3 stored "End fast" like a meal (BROKEN_EARLY at that moment). A 1.3 food-broken fast ends where some
+        // entry — live or deleted — was eaten; one that ends where none was is a hand end and is passed as one, so it
+        // is never reopened (a guard for 1.3 rows restored after the one-time re-encoding, T445). NEW-04: only rows
+        // stamped before that re-encoding — a later row whose breaking meal moved away is reopened.
         val eaten = db.foodEntryDao().loggedTimesSince(since).toSet()
-        val rows = live.map { it.toRow() }.map { r ->
+        val rows = live.map { e ->
+            val r = e.toRow()
             val end = r.actualEndAt
-            if (r.state is FastLogState.BrokenByFood && end != null && end !in eaten) r.copy(plannedEndAt = end) else r
+            val legacyHandEnd = e.updatedAt < legacyBefore && r.state is FastLogState.BrokenByFood
+            if (legacyHandEnd && end != null && end !in eaten) r.copy(plannedEndAt = end) else r
         }
         val input = FastLogInput(rows, foods, plan, fastBreakKcal)
         var result = FastLog.recompute(input, now).applyTo(rows)

@@ -424,8 +424,9 @@ class FoodRepository
          */
         private suspend fun <R> write(block: suspend () -> R): R {
             val threshold = fastBreak.kcal()
+            val legacyBefore = fastBreak.legacyBefore()
             return withContext(NonCancellable) {
-                db.withTransaction { block().also { fast.run(threshold) } }
+                db.withTransaction { block().also { fast.run(threshold, legacyBefore = legacyBefore) } }
             }
         }
 

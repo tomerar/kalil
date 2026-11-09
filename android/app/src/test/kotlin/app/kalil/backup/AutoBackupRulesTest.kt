@@ -17,6 +17,8 @@ class AutoBackupRulesTest {
         "sharedpref:reminder_log.xml",
         // G26 / SM-D-18 (T438): crash reports stay on the phone (shared by the owner, never auto-backed-up).
         "file:crash/",
+        // NEW-01 (T449): a restore's own copy (files/restore-pending/) never travels to another install.
+        "file:${RestoreService.PENDING_DIR}/",
     )
 
     private fun excludes(file: String, section: String?): Set<String> {

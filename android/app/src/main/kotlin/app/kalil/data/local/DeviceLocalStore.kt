@@ -2,8 +2,6 @@ package app.kalil.data.local
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.Properties
 import java.util.UUID
@@ -51,8 +49,6 @@ interface LegacySource {
  */
 @Suppress("TooManyFunctions") // one small key/value store; splitting it would scatter install-specific state
 class DeviceLocalStore(private val dir: File, private val legacy: LegacySource = LegacySource.None) {
-    private val initLock = Mutex()
-
     @Volatile private var initialised = false
 
     private val version = MutableStateFlow(0)
@@ -60,31 +56,37 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     /** Bumps on every write, so a UI can re-derive state (e.g. SyncState) that depends on this store. */
     val changes: StateFlow<Int> = version
 
-    /** Runs the one-time init/migration; every reader calls it first. */
+    /**
+     * Runs the one-time init/migration; every reader calls it first. NEW-05 (B5): no coroutine Mutex — the legacy
+     * values are read outside any lock and the one decision (create installId, copy on a real upgrade) is taken under
+     * the JVM lock, so concurrent first readers make one install and a caller inside a transaction can't deadlock.
+     */
     suspend fun ready() {
         if (initialised) return
-        initLock.withLock {
-            if (initialised) return
-            if (load().getProperty(INSTALL_ID) != null) {
-                legacy.clear(fresh = false) // leftovers an Auto Backup restored: never trusted
-            } else {
-                val old = legacy.read()
-                val upgrade = old.present && legacy.isPackageUpdate()
-                edit { p ->
-                    if (upgrade) {
-                        old.adoptedFolder?.let { p[ADOPTED_FOLDER] = it }
-                        old.lastPush?.let { p[PUSH_CURSOR] = it.toString() }
-                        old.lastSnapshotPush?.let { p[SNAPSHOT_CURSOR] = it.toString() }
-                        if (old.backupCounts.isNotEmpty()) p[BACKUP_COUNTS] = counts(old.backupCounts)
-                        p[REAL_UPGRADE] = "1"
-                    }
-                    p[DEVICE_ID] = (if (upgrade) old.deviceId else null) ?: UUID.randomUUID().toString()
-                    p[INSTALL_ID] = UUID.randomUUID().toString()
-                }
-                legacy.clear(fresh = !upgrade)
-            }
+        if (synchronized(this) { load().getProperty(INSTALL_ID) != null }) {
+            legacy.clear(fresh = false) // leftovers an Auto Backup restored: never trusted
             initialised = true
+            return
         }
+        val old = legacy.read()
+        val upgrade = old.present && legacy.isPackageUpdate()
+        val created = synchronized(this) {
+            if (load().getProperty(INSTALL_ID) != null) return@synchronized false // another first reader won
+            edit { p ->
+                if (upgrade) {
+                    old.adoptedFolder?.let { p[ADOPTED_FOLDER] = it }
+                    old.lastPush?.let { p[PUSH_CURSOR] = it.toString() }
+                    old.lastSnapshotPush?.let { p[SNAPSHOT_CURSOR] = it.toString() }
+                    if (old.backupCounts.isNotEmpty()) p[BACKUP_COUNTS] = counts(old.backupCounts)
+                    p[REAL_UPGRADE] = "1"
+                }
+                p[DEVICE_ID] = (if (upgrade) old.deviceId else null) ?: UUID.randomUUID().toString()
+                p[INSTALL_ID] = UUID.randomUUID().toString()
+            }
+            true
+        }
+        legacy.clear(fresh = created && !upgrade)
+        initialised = true
     }
 
     suspend fun installId(): String = get(INSTALL_ID)!!
@@ -123,6 +125,35 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     }
 
     suspend fun setAdoptedFolder(uri: String) = set { it[ADOPTED_FOLDER] = uri }
+
+    /**
+     * NEW-02 (T449): a restore from a file other than this app's own latest in [uri] — the next write into [uri] keeps
+     * this app's file there as a kalil-previous copy first ([mustPreserve]), even though the folder is adopted.
+     */
+    suspend fun forcePreserve(uri: String) = set { it[FORCE_PRESERVE] = uri }
+
+    suspend fun mustPreserve(uri: String): Boolean = get(FORCE_PRESERVE) == uri
+
+    /** After a successful write into the folder: nothing more to keep. */
+    suspend fun preserveDone() = set { it.remove(FORCE_PRESERVE) }
+
+    /**
+     * NEW-12: the folder file F already copied to kalil-previous, as "<uri>|<checksum(F)>" — a retry after a failed
+     * first write never copies the same file again.
+     */
+    suspend fun preservedCopy(): String? = get(PRESERVED)
+
+    suspend fun setPreservedCopy(key: String) = set { it[PRESERVED] = key }
+
+    /**
+     * NEW-03: counts the restores. A backup that read its snapshot before a restore compares it after the folder write
+     * and never commits its success or counts over the restored data (like [pushEpoch] for a push).
+     */
+    suspend fun restoreEpoch(): Long = get(RESTORE_EPOCH)?.toLongOrNull() ?: 0L
+
+    suspend fun bumpRestoreEpoch() = set {
+        it[RESTORE_EPOCH] = ((it.getProperty(RESTORE_EPOCH)?.toLongOrNull() ?: 0L) + 1).toString()
+    }
 
     /** "Keep separate" (G3): this install writes installId-suffixed files in [uri]. */
     suspend fun separateIn(uri: String): Boolean = get(SEPARATE_FOLDER) == uri
@@ -216,5 +247,8 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val SNAPSHOT_CURSOR = "snapshotCursor"
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"
+        const val FORCE_PRESERVE = "forcePreserve"
+        const val PRESERVED = "preservedCopy"
+        const val RESTORE_EPOCH = "restoreEpoch"
     }
 }

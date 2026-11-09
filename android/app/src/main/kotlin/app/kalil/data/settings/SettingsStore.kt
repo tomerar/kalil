@@ -365,7 +365,18 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
     /** T445: 1.3's hand-ended fasts were re-encoded once (FastLog.markLegacyHandEnds); never again. */
     suspend fun legacyFastsMarked(): Boolean = dataStore.data.first()[LEGACY_FASTS_MARKED] == true
 
-    suspend fun setLegacyFastsMarked() = dataStore.edit { it[LEGACY_FASTS_MARKED] = true }
+    /**
+     * NEW-04: the cut-off recorded with the flag (a WriteClock stamp): fast-log rows stamped before it are 1.3 rows.
+     * Before the re-encoding ran, every row is one (Long.MAX_VALUE).
+     */
+    suspend fun legacyFastsMarkedAt(): Long? = dataStore.data.first()[LEGACY_FASTS_MARKED_AT]
+
+    suspend fun legacyFastsCutoff(): Long = legacyFastsMarkedAt() ?: Long.MAX_VALUE
+
+    suspend fun setLegacyFastsMarked(cutoff: Long) = dataStore.edit {
+        it[LEGACY_FASTS_MARKED] = true
+        it[LEGACY_FASTS_MARKED_AT] = cutoff
+    }
 
     /** Milestones already celebrated (002 US-D8 #3: each once). Device-local; the newest few are kept. */
     suspend fun celebrated(): Set<String> = dataStore.data.first()[CELEBRATED].orEmpty()
@@ -502,6 +513,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         const val DEFAULT_FAST_BREAK = app.kalil.core.habits.FastLog.DEFAULT_BREAK_KCAL
         private const val MAX_FAST_BREAK_KCAL = 200
         private val LEGACY_FASTS_MARKED = booleanPreferencesKey("legacy_fasts_marked")
+        private val LEGACY_FASTS_MARKED_AT = longPreferencesKey("legacy_fasts_marked_at")
         private val NOTIFICATION_INTENSITY = stringPreferencesKey("notification_intensity")
     }
 }

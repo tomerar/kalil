@@ -177,7 +177,10 @@ class FoodWritePathTest {
         t.db.fastLogDao().upsert(active.copy(actualEndAt = t.clock.millis(), status = FastStatus.BROKEN_EARLY))
         val ended = t.db.fastLogDao().all().single()
         t.advance(60_000)
-        food.log(FoodSource.MANUAL, listOf(rice.copy(name = "Water", kcal = 0.0)))
+        // NEW-04: the guard is for 1.3 rows — before the one-time re-encoding has run, every row counts as one.
+        val beforeReEncoding = app.kalil.data.repo.FastBreakThreshold({ 20 }, { Long.MAX_VALUE })
+        FoodRepository(t.db, t.dayClock, fastBreak = beforeReEncoding)
+            .log(FoodSource.MANUAL, listOf(rice.copy(name = "Water", kcal = 0.0)))
         assertThat(t.db.fastLogDao().all().single()).isEqualTo(ended)
     }
 

@@ -34,6 +34,11 @@ class FolderBackupWriter(
     val tmp = "$latest.tmp"
     private val dailyName = Regex(Regex.escape(base) + """-\d{4}-\d{2}-\d{2}\.json""")
 
+    /** NEW-12: `kalil-previous-<appId>[-<installId8>]-`; the ≤ 1.3 writer keeps the legacy `kalil-previous-`. */
+    private val previousStem =
+        if (base == LEGACY_BASE) PREVIOUS_PREFIX else PREVIOUS_PREFIX + base.removePrefix("$LEGACY_BASE-") + "-"
+    private val previousName = Regex(Regex.escape(previousStem) + """\d{8}-\d{6}\.json""")
+
     /** Writes one backup. Throws on any failure; never leaves the folder without a valid latest/tmp. */
     fun write(json: String, logicalDay: String, photos: List<PhotoFile> = emptyList()) {
         folder.read(latest)?.let { if (inspect(it) == Inspection.NewerFormat) throw NewerFormatInFolderException() }
@@ -95,13 +100,14 @@ class FolderBackupWriter(
 
     /**
      * Before the first write into a folder this install did not create, keep whatever backup is
-     * already there as kalil-previous-<stamp>.json (the newest [KEEP_PREVIOUS] are kept) — no folder backup is lost.
+     * already there as `kalil-previous-<appId>-<stamp>.json` (NEW-12: the app id is in the name; the newest
+     * [KEEP_PREVIOUS] of this app are kept) — no folder backup is lost.
      */
     fun preserveExisting(stamp: String): Boolean {
         val source =
             listOf(latest, tmp).firstOrNull { path -> folder.read(path)?.let { inspect(it) } is Inspection.Valid }
                 ?: return false
-        folder.write("$PREVIOUS_PREFIX$stamp.json", folder.read(source)!!)
+        folder.write("$previousStem$stamp.json", folder.read(source)!!)
         prunePrevious()
         return true
     }
@@ -115,13 +121,15 @@ class FolderBackupWriter(
             .forEach { folder.delete("$DAILY_DIR/$it") }
     }
 
-    /** backup-format v2: the newest [KEEP_PREVIOUS] kalil-previous-<yyyyMMdd-HHmmss>.json are kept (D-56). */
+    /**
+     * backup-format v2: the newest [KEEP_PREVIOUS] previous copies of THIS app are kept (D-56, NEW-12); another app's
+     * copies are never touched. Legacy `kalil-previous-<stamp>.json` names are pruned only among themselves.
+     */
     private fun prunePrevious() {
-        folder.list("")
-            .filter { PREVIOUS_NAME.matches(it) }
-            .sortedDescending()
-            .drop(KEEP_PREVIOUS)
-            .forEach { folder.delete(it) }
+        val names = folder.list("")
+        listOf(previousName, LEGACY_PREVIOUS_NAME).forEach { group ->
+            names.filter { group.matches(it) }.sortedDescending().drop(KEEP_PREVIOUS).forEach { folder.delete(it) }
+        }
     }
 
     /** A restorable file in the folder, with what its envelope says (DR-08: appId, version, exportedAt). */
@@ -196,7 +204,9 @@ class FolderBackupWriter(
         private const val DATE_AND_EXT = "yyyy-MM-dd.json".length
         private val LATEST_NAME = Regex("""kalil(-.+)?-latest\.json(\.tmp)?""")
         private val DAILY_ANY = Regex("""kalil(-.+)?-\d{4}-\d{2}-\d{2}\.json""")
-        private val PREVIOUS_NAME = Regex("""kalil-previous-\d{8}-\d{6}\.json""")
+
+        /** ≤ 1.3 previous copies (no app id in the name): pruned only among themselves (NEW-12). */
+        private val LEGACY_PREVIOUS_NAME = Regex("""kalil-previous-\d{8}-\d{6}\.json""")
 
         /** This app's own file stem (G2): kalil-<appId>. */
         fun baseFor(appId: String): String = "$LEGACY_BASE-$appId"

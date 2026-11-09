@@ -7,12 +7,18 @@ import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.time.Clock
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -65,6 +71,12 @@ class RestoreService
                 db.foodEntryDao().all().isNotEmpty() ||
                 db.weightEntryDao().all().isNotEmpty()
 
+        /** NEW-01: anything a Replace would wipe (water alone counts too) → a safety copy is kept first. */
+        private suspend fun hasAnyData(): Boolean = hasLocalData() || backup.liveCounts().values.any { it > 0 }
+
+        /** NEW-11: one restore job at a time (the startup resume, a restore from the UI, the owner's answer). */
+        private val jobs = Mutex()
+
         /** Every app's files in the folder; the newest is suggested, or [pick] (a path from `others`). */
         suspend fun scanFolder(uri: String, pick: String? = null): ScanResult = withContext(Dispatchers.IO) {
             try {
@@ -101,60 +113,127 @@ class RestoreService
             fromFolderUri: String? = null,
             /** GitHub restore (T051): this repo is saved and adopted as part of the same restore (SM-D-11). */
             adoptRepo: String? = null,
-        ): RestoreReport {
-            val job = PendingRestore(mode, fromFolderUri, adoptRepo)
+        ): RestoreReport = jobs.withLock {
+            // NEW-11: one job at a time — a restore from the UI waits for the startup resume to finish.
+            val job = PendingRestore(UUID.randomUUID().toString(), mode, fromFolderUri, adoptRepo, mark = highWater())
             // G7 / SM-D-11: work from our own copy, so a restore cut short resumes at the next start.
             savePending(parsed.raw.ifEmpty { null }, job)
-            return run(parsed, job, keepSafety = true)
+            mutableHeld.value = false // a new restore replaces one that waited for him
+            run(parsed, job, keepSafety = true, reported = true)
         }
 
-        /** App start: a restore that was cut short (process death, B20 lock timeout) finishes from its copy. */
-        suspend fun resumePending(): RestoreReport? {
-            val job = readPending() ?: return null
-            val parsed = runCatching { parseFile(job.second) }.getOrElse {
-                clearPending() // unreadable copy: nothing can be resumed
-                return null
+        /**
+         * App start: a restore that was cut short (process death, the screen closed) finishes from its copy — but only
+         * over the data it was started on (NEW-01). If anything was written since, a Merge still resumes (newer edits
+         * win), while a Replace never wipes it: his current data is kept as a safety copy and the job waits for his
+         * answer ([held], [finishHeld] / [discardHeld]).
+         */
+        suspend fun resumePending(): RestoreReport? = jobs.withLock {
+            val (job, raw) = readPending() ?: return@withLock null.also { mutableHeld.value = false }
+            val parsed = runCatching { parseFile(raw) }.getOrElse {
+                clearPending(job.id) // unreadable copy: nothing can be resumed
+                mutableHeld.value = false
+                return@withLock null
             }
-            // The safety copy was taken before the first attempt; the DB may already hold the restored data.
-            return run(parsed, job.first, keepSafety = false)
+            val now = highWater()
+            when {
+                job.held -> null.also { mutableHeld.value = true }
+                // The data went in before the cut: only the steps after the lock are left.
+                job.applied != null -> null.also { finish(job, safetyJson = null) }
+                job.mode == RestoreMode.MERGE || now == job.mark ->
+                    run(parsed, job, keepSafety = job.mode == RestoreMode.REPLACE && !job.safety, reported = false)
+                else -> null.also { hold(job) }
+            }
         }
 
-        private suspend fun run(parsed: ParsedBackup, job: PendingRestore, keepSafety: Boolean): RestoreReport {
+        /** The owner answered "Finish the restore": a fresh safety copy of today's data first, then the Replace. */
+        suspend fun finishHeld(): RestoreReport? = jobs.withLock {
+            val (job, raw) = readPending()?.takeIf { it.first.held } ?: return@withLock null
+            val parsed = runCatching { parseFile(raw) }.getOrElse {
+                clearPending(job.id)
+                mutableHeld.value = false
+                return@withLock null
+            }
+            run(parsed, job.copy(held = false), keepSafety = true, reported = true)
+        }
+
+        /** The owner answered "Keep my current data" (a user cancel): the job is gone for good. */
+        suspend fun discardHeld() = jobs.withLock {
+            readPending()?.let { clearPending(it.first.id) }
+            mutableHeld.value = false
+        }
+
+        /** NEW-01: the database changed since the job was saved — keep his data, then wait for his answer. */
+        private suspend fun hold(job: PendingRestore) {
+            var json: String? = null
+            try {
+                backup.dataMutex.withLock("restore-hold") {
+                    if (hasAnyData()) json = backup.exportJson().also { keepSafetySnapshot(it) }
+                }
+            } catch (_: DataMutexTimeout) {
+                return // busy: the next start tries again; nothing was applied
+            }
+            json?.let { copySafetyToFolder(it) }
+            updatePending(job.copy(held = true, safety = true))
+            mutableHeld.value = true
+        }
+
+        private suspend fun run(
+            parsed: ParsedBackup,
+            job: PendingRestore,
+            keepSafety: Boolean,
+            /** The owner sees this attempt's failure: then the job is dropped, never applied later (NEW-01). */
+            reported: Boolean,
+        ): RestoreReport {
             val folder = job.fromFolderUri ?: settings.current().backupFolderUri
             // SAF reads before the lock (G7): the folder file this restore adopts.
             val folderChecksum = folder?.let { backup.folderChecksum(it) }
             var safetyJson: String? = null
             val report = try {
                 backup.dataMutex.withLock("restore") {
-                    if (keepSafety && job.mode == RestoreMode.REPLACE && hasLocalData()) {
+                    var current = job
+                    if (keepSafety && job.mode == RestoreMode.REPLACE && hasAnyData()) {
                         safetyJson = backup.exportJson().also { keepSafetySnapshot(it) }
+                        current = job.copy(safety = true).also { updatePending(it) }
                     }
                     val r = backup.serializer().restore(parsed, job.mode)
                     afterRestoreLocked(parsed, job, folder, folderChecksum)
+                    updatePending(current.copy(applied = highWater()))
                     r
                 }
             } catch (e: DataMutexTimeout) {
-                throw e // B20: the copy stays in restore-pending; the next start resumes it
+                // B20 + NEW-01: the screen says it failed → dropped; at a cold start it stays and is tried again.
+                if (reported) clearPending(job.id)
+                throw e
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                // Cut short (screen closed, process dying): the copy stays and the next start resumes it. Any other
-                // failure rolled the transaction back: nothing to resume.
-                if (kotlin.coroutines.coroutineContext.isActive) clearPending()
+                // Cut short (screen closed, process dying): the copy stays and the next start resumes it — over the
+                // same data only (NEW-01). Any other failure rolled the transaction back: nothing to resume.
+                if (kotlin.coroutines.coroutineContext.isActive) clearPending(job.id)
                 throw e
             }
+            finish(job, safetyJson)
+            return report
+        }
+
+        /** After the lock: SAF and UI work, then the job is done. */
+        private suspend fun finish(job: PendingRestore, safetyJson: String?) {
             try {
-                // After the lock: SAF and UI work.
                 safetyJson?.let { json -> copySafetyToFolder(json) }
                 job.fromFolderUri?.let { restorePhotos(it) }
                 applyLanguage()
             } finally {
-                clearPending()
+                clearPending(job.id)
+                mutableHeld.value = false
                 // The data is restored: the app re-arms every alarm from it, even if a later step failed (QA C2-1).
                 restoredEvents.tryEmit(Unit)
             }
-            return report
         }
+
+        /** NEW-01: the database's write high-water mark (B1) — any later write moves it. */
+        private suspend fun highWater(): Long =
+            app.kalil.data.repo.WriteClock.databaseHighWater(db).read()
 
         /** Every settings step of a restore, idempotent, while DataMutex is held (no network or SAF I/O). */
         private suspend fun afterRestoreLocked(
@@ -165,9 +244,17 @@ class RestoreService
         ) {
             parsed.data.settings?.let { settings.applyPortable(it) }
             parsed.data.appearance?.let { settings.applyAppearance(it) }
-            // G3: after any restore the folder's own file is adopted (adoptedFromChecksum), so the next backup
-            // may write; restoring from that very folder also makes it this install's folder.
-            if (folder != null) backup.local.adoptFolder(job.fromFolderUri, folderChecksum)
+            // G3: restoring this app's own folder file adopts it (adoptedFromChecksum), so the next backup may write;
+            // restoring from that very folder also makes it this install's folder. NEW-02: any other source (another
+            // app's or a daily file, an import, GitHub) adopts nothing — the first write keeps this app's file as a
+            // kalil-previous copy (or asks, G3).
+            if (folder != null) {
+                val own = folderChecksum != null && parsed.meta.checksum == folderChecksum
+                backup.local.adoptFolder(job.fromFolderUri, folderChecksum.takeIf { own })
+                if (!own && folderChecksum != null) backup.local.forcePreserve(folder)
+            }
+            // NEW-03: a backup that read its snapshot before this restore never commits after it.
+            backup.local.bumpRestoreEpoch()
             job.fromFolderUri?.let { settings.setBackupFolder(it) }
             job.adoptRepo?.let { repo ->
                 settings.setDataRepo(repo)
@@ -211,37 +298,92 @@ class RestoreService
             withContext(Dispatchers.Main.immediate) { app.kalil.i18n.AppLanguage.apply(lang) }
         }
 
-        /** What a restore needs to resume: the mode and where it came from; the backup text is beside it. */
-        private data class PendingRestore(val mode: RestoreMode, val fromFolderUri: String?, val adoptRepo: String?)
+        /**
+         * What a restore needs to resume: the mode and where it came from; the backup text is beside it
+         * (`backup-<id>.json`). NEW-11: each job has an [id], so a job only ever clears its own files.
+         */
+        private data class PendingRestore(
+            val id: String,
+            val mode: RestoreMode,
+            val fromFolderUri: String?,
+            val adoptRepo: String?,
+            /** NEW-01: the database's write high-water mark when the job was saved; null = unknown (older job). */
+            val mark: Long?,
+            /** The high-water mark the restored data left: the data is in, only the steps after the lock are left. */
+            val applied: Long? = null,
+            /** A safety copy of the data before it was kept for this job. */
+            val safety: Boolean = false,
+            /** NEW-01: the data changed since; the job waits for the owner's answer. */
+            val held: Boolean = false,
+        )
 
         private fun pendingDir() = File(backup.photosRoot().parentFile, PENDING_DIR)
+
+        private fun jsonFile(dir: File, id: String) = File(dir, if (id.isEmpty()) PENDING_JSON else "backup-$id.json")
 
         private suspend fun savePending(raw: String?, job: PendingRestore) = withContext(Dispatchers.IO) {
             if (raw == null) return@withContext // built in code (tests): nothing to resume from
             val dir = pendingDir().apply { mkdirs() }
-            File(dir, "$PENDING_JSON.tmp").apply { writeText(raw) }.renameTo(File(dir, PENDING_JSON))
+            val json = jsonFile(dir, job.id)
+            File(json.path + ".tmp").apply { writeText(raw) }.renameTo(json)
+            writeJob(dir, job)
+            // An older job's text (replaced by this one) is not needed any more.
+            dir.listFiles().orEmpty().filter {
+                it.name.endsWith(".json") && it.name != json.name
+            }.forEach { it.delete() }
+        }
+
+        /** Rewrites the job file — only while it is still this job's (NEW-11). */
+        private suspend fun updatePending(job: PendingRestore) = withContext(Dispatchers.IO) {
+            val dir = pendingDir()
+            if (readJobId(dir) == job.id) writeJob(dir, job)
+        }
+
+        private fun writeJob(dir: File, job: PendingRestore) {
             val props = java.util.Properties().apply {
+                setProperty("id", job.id)
                 setProperty("mode", job.mode.name)
                 job.fromFolderUri?.let { setProperty("folder", it) }
                 job.adoptRepo?.let { setProperty("repo", it) }
+                job.mark?.let { setProperty("mark", it.toString()) }
+                job.applied?.let { setProperty("applied", it.toString()) }
+                if (job.safety) setProperty("safety", "1")
+                if (job.held) setProperty("held", "1")
             }
             val tmp = File(dir, "$PENDING_JOB.tmp")
             tmp.outputStream().use { props.store(it, null) }
             tmp.renameTo(File(dir, PENDING_JOB))
         }
 
+        private fun loadJob(dir: File): java.util.Properties? = File(dir, PENDING_JOB).takeIf { it.isFile }
+            ?.let { f -> java.util.Properties().apply { f.inputStream().use { load(it) } } }
+
+        private fun readJobId(dir: File): String? = loadJob(dir)?.let { it.getProperty("id").orEmpty() }
+
         private suspend fun readPending(): Pair<PendingRestore, String>? = withContext(Dispatchers.IO) {
             val dir = pendingDir()
-            val jobFile = File(dir, PENDING_JOB).takeIf { it.isFile } ?: return@withContext null
-            val raw = File(dir, PENDING_JSON).takeIf { it.isFile }?.readText() ?: return@withContext null
-            val p = java.util.Properties().apply { jobFile.inputStream().use { load(it) } }
+            val p = loadJob(dir) ?: return@withContext null
+            val id = p.getProperty("id").orEmpty()
+            val raw = jsonFile(dir, id).takeIf { it.isFile }?.readText() ?: return@withContext null
             val mode = RestoreMode.entries.firstOrNull { it.name == p.getProperty("mode") } ?: return@withContext null
-            PendingRestore(mode, p.getProperty("folder"), p.getProperty("repo")) to raw
+            PendingRestore(
+                id = id,
+                mode = mode,
+                fromFolderUri = p.getProperty("folder"),
+                adoptRepo = p.getProperty("repo"),
+                mark = p.getProperty("mark")?.toLongOrNull(),
+                applied = p.getProperty("applied")?.toLongOrNull(),
+                safety = p.getProperty("safety") == "1",
+                held = p.getProperty("held") == "1",
+            ) to raw
         }
 
-        private suspend fun clearPending() = withContext(Dispatchers.IO) {
-            File(pendingDir(), PENDING_JOB).delete()
-            File(pendingDir(), PENDING_JSON).delete()
+        /** NEW-11: deletes the pending job only when it is [id]'s — never a newer restore's copy. */
+        private suspend fun clearPending(id: String) = withContext(Dispatchers.IO) {
+            val dir = pendingDir()
+            if (readJobId(dir) != id) return@withContext
+            File(dir, PENDING_JOB).delete()
+            jsonFile(dir, id).delete()
         }
 
         /** Also in the backup folder: an uninstall deletes the app's own files (U-S-17). SAF: never under the lock. */
@@ -325,6 +467,11 @@ class RestoreService
         companion object {
             /** Fired after every restore; KalilApplication re-arms reminders, fasting, movement and Claude alarms. */
             val restoredEvents = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+            private val mutableHeld = MutableStateFlow(false)
+
+            /** NEW-01: true while a cut-short Replace waits for his answer (Today banner, Settings › Backups). */
+            val held: StateFlow<Boolean> = mutableHeld.asStateFlow()
             const val SAFETY_DIR = "restore-safety"
 
             /** files/restore-pending/: the source of a restore in progress (G7, SM-D-11). */

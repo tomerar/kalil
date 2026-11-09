@@ -79,6 +79,7 @@ class HabitsRepository
         /** A plan change and the fast log that follows it, in one transaction (T445: the plan-change path). */
         suspend fun savePlan(plan: FastingPlan, preset: String? = null) {
             val threshold = fastBreak.kcal()
+            val legacyBefore = fastBreak.legacyBefore()
             inTransaction {
                 val existing = db.fastingConfigDao().all().firstOrNull()
                 val at = writeClock.stamp(existing?.updatedAt ?: Long.MIN_VALUE)
@@ -93,7 +94,7 @@ class HabitsRepository
                         preset = preset,
                     ),
                 )
-                fastStep.run(threshold)
+                fastStep.run(threshold, legacyBefore = legacyBefore)
             }
         }
 
@@ -147,9 +148,15 @@ class HabitsRepository
          * never reopens them ([FastLog.markLegacyHandEnds]). Guarded by a DataStore flag.
          */
         suspend fun markLegacyFastsOnce(settings: SettingsStore): Int {
-            if (settings.legacyFastsMarked()) return 0
+            if (settings.legacyFastsMarked()) {
+                // NEW-04: a flag from before the cut-off was recorded gets one now (rows up to here count as 1.3).
+                if (settings.legacyFastsMarkedAt() == null) settings.setLegacyFastsMarked(writeClock.stamp())
+                return 0
+            }
+            // NEW-04: every row stamped after this cut-off was written by 1.4 and says what it is.
+            val cutoff = writeClock.stamp()
             val marked = inTransaction { fastStep.markLegacyHandEnds() }
-            settings.setLegacyFastsMarked()
+            settings.setLegacyFastsMarked(cutoff)
             return marked
         }
 
@@ -158,7 +165,8 @@ class HabitsRepository
 
         private suspend fun fastWrite(action: FastAction?): Boolean {
             val threshold = fastBreak.kcal() // read before the transaction (B5)
-            return inTransaction { fastStep.run(threshold, action) }
+            val legacyBefore = fastBreak.legacyBefore()
+            return inTransaction { fastStep.run(threshold, action, legacyBefore) }
         }
 
         private suspend fun <R> inTransaction(block: suspend () -> R): R =

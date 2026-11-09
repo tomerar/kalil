@@ -136,6 +136,8 @@ class SyncService
             val now = clock.stamp()
             // G7 (SM-D-09): cursor + export read together, one read transaction, under DataMutex; the upload
             // runs after it is released.
+            // NEW-05 (B5): the device-local store is made ready before the transaction, never inside it.
+            adoption.ready()
             val read = try {
                 dataMutex.withLock("push") { db.withTransaction { readForPush() } }
             } catch (_: DataMutexTimeout) {

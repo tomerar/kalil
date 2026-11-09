@@ -20,7 +20,7 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 <chosen folder>/
 ├── kalil-<appId>-latest.json              # this app's newest (e.g. kalil-app.kalil.beta-latest.json)
 ├── daily/kalil-<appId>-2026-11-07.json    # this app's last 14 kept
-├── kalil-previous-<yyyyMMdd-HHmmss>.json  # safety copies, newest 10 kept
+├── kalil-previous-<appId>-<yyyyMMdd-HHmmss>.json  # copies of F before an overwrite, newest 10 per app
 ├── kalil-latest.json                      # legacy (≤ 1.3) — still read, never written by 1.4
 ├── daily/kalil-2026-11-07.json            # legacy daily — still read
 ├── restore-safety/kalil-before-restore-<stamp>.json  # copy of the data before a Replace restore, never pruned
@@ -137,16 +137,24 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
 | F has no installId, **and** this is a real upgrade: no `installId` exists yet **and** a legacy (≤ 1.3) DataStore key is present (B6) | Adopt F as ours and stamp it, once. This is the normal 1.3 → 1.4 path. |
 | Anything else (fresh install or reinstall that finds data) | Don't write. Show **one** blocking choice: **Restore** (Merge, the default) · **Replace with this phone** (copies F to `kalil-previous-<stamp>` first) · **Keep separate** (this install gets its own installId-suffixed files). The answer is persisted; no retries until he answers. |
 
-- After any restore or adopt: `adoptedFromChecksum = checksum(F)`, and the push cursor (`lastPushed*`)
-  resets.
+- After an adopt, or a restore **of F itself** (the restored file's checksum is F's): `adoptedFromChecksum =
+  checksum(F)`. After any other restore (another app's file, a daily file, an import, GitHub, a safety copy)
+  nothing is adopted and the first write into the folder copies F to `kalil-previous-…` first, or asks (row
+  above) when F is another install's (T449 NEW-02). Every restore and adopt resets the push cursor
+  (`lastPushed*`) and bumps the device-local restore count, so a backup that read its snapshot before a
+  restore never commits its success or counts after it (it is made again from the restored data, NEW-03).
 - `lastUpdateTime > firstInstallTime` alone is **not** a real upgrade (it also matches later updates of a
   fresh 1.4 install). F28: fresh 1.4 install → Keep separate → update → still separate.
 
 ## Folder safety rules
 - A backup written by a **newer** app (`formatVersion` or schema > supported) is never overwritten; the
   app says "update Kalil".
-- Before Kalil writes over a file it did not write (Replace with this phone, first write into a folder), the
-  existing file is copied to `kalil-previous-<yyyyMMdd-HHmmss>.json`; the **newest 10** are kept.
+- Before Kalil writes over a file it did not write (Replace with this phone, first write into a folder, the first
+  write after a restore from another file), the existing file is copied to
+  `kalil-previous-<appId>-<yyyyMMdd-HHmmss>.json` (Keep separate: `kalil-previous-<appId>-<installId8>-…`). Each app
+  keeps its own **newest 10** and never prunes another app's copies; the older name
+  `kalil-previous-<yyyyMMdd-HHmmss>.json` (≤ 1.3) is left in place and pruned only among itself. A copy is made **once per
+  (folder, checksum(F))**: a retry after a failed first write never copies the same file again (T449 NEW-12).
 - Before a **Replace** restore over existing data, the current data is saved to
   `files/restore-safety/kalil-before-restore-<stamp>[-n].json`. It is also copied into the backup folder as
   `<folder>/restore-safety/<name>`, because an uninstall deletes the app's own files. Safety copies are
@@ -156,11 +164,22 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
 
 ## Restore procedure
 1. Copy the source file to `files/restore-pending/` and work from that copy (resumes after process death, G7).
+   The job carries an id (it only ever clears its own copy; one job runs at a time, so a restore from the UI
+   waits for the startup resume) and the database's write high-water mark when it was saved (T449 NEW-01,
+   NEW-11). `restore-pending/` is excluded from Auto Backup and device transfer.
+   - At the next start the job resumes only over the same data: a Merge always resumes; a Replace resumes only
+     if the high-water mark is unchanged, with a safety copy first. If anything was written since, the current
+     data is copied to `restore-safety/` and the job waits for the owner (Today banner → Settings › Backups:
+     **Finish the restore** — a fresh safety copy, then the Replace — or **Keep my current data**, which drops
+     the job). It is never applied by itself.
+   - A failure the owner was shown (including the 30 s lock timeout from the restore screen) drops the job, so it
+     is never applied later behind his back.
 2. Validate envelope, `app == "kalil"`, checksum.
 3. Convert `formatVersion` n → current with chained converters (1 → 2 fills defaults).
 4. Choose **Replace** (wipe + insert) or **Merge** (per id, newer max(`updatedAt`, `deletedAt`) wins,
    tombstone wins over older edit), in one DB transaction.
-5. Set `adoptedFromChecksum`, reset push cursors, reload the write-clock high-water mark; release
+5. Set `adoptedFromChecksum` (only for F itself, see above), reset push cursors, bump the restore count, reload
+   the write-clock high-water mark; release
    `DataMutex`, then reschedule reminders (`AlarmCoordinator.recompute()`); ask the owner to re-enter secrets.
 
 ## Tests (required)

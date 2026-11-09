@@ -10,6 +10,7 @@
     <exclude domain="file" path="photos/" />
     <!-- G4: install-specific state (alarm ledger) never travels. -->
     <exclude domain="sharedpref" path="reminder_log.xml" />
-    <!-- G26: crash reports never travel. -->
+    <!-- G26: crash reports never travel. NEW-01 (T449): nor does a restore's own copy (restore-pending/). -->
     <exclude domain="file" path="crash/" />
+    <exclude domain="file" path="restore-pending/" />
 </full-backup-content>

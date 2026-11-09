@@ -8,6 +8,7 @@ import app.kalil.core.backup.FolderOverwrite
 import app.kalil.data.KalilDatabase
 import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.DayClock
+import app.kalil.data.settings.AppSettings
 import app.kalil.data.settings.BackupLayer
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -99,48 +100,87 @@ class BackupService
          * backups pause when the data suddenly shrank (R05) so a broken DB never replaces the good copy.
          */
         suspend fun backUpToFolder(ownerConfirmed: Boolean = false): BackupOutcome = lock.withLock {
-            val current = settings.current()
-            val uri = current.backupFolderUri ?: return@withLock BackupOutcome.NoFolder
+            // NEW-03: a restore between the snapshot and the commit wins — the backup is made again from the restored
+            // data (a few times at most; a restore is rare and owner-driven).
+            repeat(MAX_RESTORE_RETRIES) {
+                val current = settings.current()
+                val uri = current.backupFolderUri ?: return@withLock BackupOutcome.NoFolder
+                backUpOnce(current, uri, ownerConfirmed)?.let { return@withLock it }
+            }
+            failed(BackupErrorCode.BUSY)
+        }
+
+        private suspend fun failed(code: BackupErrorCode): BackupOutcome.Failed {
+            settings.recordBackupError(code.name)
+            return BackupOutcome.Failed(code)
+        }
+
+        /** One attempt; null = a restore ran meanwhile, so nothing was committed and it must run again (NEW-03). */
+        private suspend fun backUpOnce(current: AppSettings, uri: String, ownerConfirmed: Boolean): BackupOutcome? {
             val serializer = serializer()
             // G7 (SM-D-09): one read transaction under DataMutex; the folder is written after it is released.
             val snapshot = try {
-                dataMutex.withLock("backup") { serializer.snapshot() to local.lastBackupCounts() }
-            } catch (_: DataMutexTimeout) {
-                settings.recordBackupError(BackupErrorCode.BUSY.name)
-                return@withLock BackupOutcome.Failed(BackupErrorCode.BUSY)
-            }
-            val counts = countsOf(snapshot.first)
-            if (!ownerConfirmed && DataIntegrity.suspicious(snapshot.second, counts)) {
-                settings.recordBackupError(BackupErrorCode.INTEGRITY_PAUSED.name)
-                return@withLock BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED)
-            }
-            val code = try {
-                val json = serializer.export(snapshot.first)
-                withContext(Dispatchers.IO) {
-                    writeFolder(uri, json, serializer, current.includePhotosInFolderBackup)
+                dataMutex.withLock("backup") {
+                    Snapshot(serializer.snapshot(), local.lastBackupCounts(), local.restoreEpoch())
                 }
-            } catch (_: NewerFormatInFolderException) {
-                BackupErrorCode.NEWER_FORMAT_IN_FOLDER
-            } catch (_: IOException) {
-                BackupErrorCode.FOLDER_UNAVAILABLE
-            } catch (_: SecurityException) {
-                // Folder permission revoked or folder deleted (spec edge case) → banner, app keeps working.
-                BackupErrorCode.FOLDER_UNAVAILABLE
-            } catch (_: IllegalStateException) {
-                BackupErrorCode.VERIFY_FAILED
+            } catch (_: DataMutexTimeout) {
+                return failed(BackupErrorCode.BUSY)
             }
-            if (code != null) {
-                settings.recordBackupError(code.name)
-                return@withLock BackupOutcome.Failed(code)
+            val counts = countsOf(snapshot.data)
+            if (!ownerConfirmed && DataIntegrity.suspicious(snapshot.lastCounts, counts)) {
+                return failed(BackupErrorCode.INTEGRITY_PAUSED)
             }
-            if (local.adoptedFolder() != uri) local.setAdoptedFolder(uri)
+            writeOrError(uri, serializer, snapshot.data, current.includePhotosInFolderBackup)?.let { return failed(it) }
+            return commit(current, uri, snapshot.epoch, counts)
+        }
+
+        /** The folder write; null = written, else why not. */
+        private suspend fun writeOrError(
+            uri: String,
+            serializer: BackupSerializer,
+            data: BackupData,
+            includePhotos: Boolean,
+        ): BackupErrorCode? = try {
+            val json = serializer.export(data)
+            withContext(Dispatchers.IO) { writeFolder(uri, json, serializer, includePhotos) }
+        } catch (_: NewerFormatInFolderException) {
+            BackupErrorCode.NEWER_FORMAT_IN_FOLDER
+        } catch (_: IOException) {
+            BackupErrorCode.FOLDER_UNAVAILABLE
+        } catch (_: SecurityException) {
+            // Folder permission revoked or folder deleted (spec edge case) → banner, app keeps working.
+            BackupErrorCode.FOLDER_UNAVAILABLE
+        } catch (_: IllegalStateException) {
+            BackupErrorCode.VERIFY_FAILED
+        }
+
+        /** NEW-03: re-lock and compare-and-set — only a snapshot no restore has replaced is committed (null = redo). */
+        private suspend fun commit(
+            current: AppSettings,
+            uri: String,
+            epoch: Long,
+            counts: Map<String, Int>,
+        ): BackupOutcome? {
             val now = clock.millis()
+            val committed = try {
+                dataMutex.withLock("backup-commit") {
+                    if (local.restoreEpoch() != epoch) return@withLock false
+                    if (local.adoptedFolder() != uri) local.setAdoptedFolder(uri)
+                    local.setLastBackupCounts(counts)
+                    true
+                }
+            } catch (_: DataMutexTimeout) {
+                return failed(BackupErrorCode.BUSY)
+            }
+            if (!committed) return null
             settings.recordBackupSuccess(BackupLayer.FOLDER, now)
-            local.setLastBackupCounts(counts)
             // R07: old photos leave the phone only after this backup mirrored them into the folder.
             if (current.includePhotosInFolderBackup) removeOldPhotos(uri, current.photoKeepDays, now)
-            BackupOutcome.Written(now)
+            return BackupOutcome.Written(now)
         }
+
+        /** What one backup read under DataMutex: the data, the R05 baseline and the restore count (NEW-03). */
+        private class Snapshot(val data: BackupData, val lastCounts: Map<String, Int>, val epoch: Long)
 
         /** G3 decision first (SM-D-01): a file this install may not overwrite is left alone. Null = written. */
         private suspend fun writeFolder(
@@ -160,10 +200,20 @@ class BackupService
                 FolderOverwrite.Decision.ADOPT_AND_WRITE -> local.adoptFolder(uri, existing?.checksum)
                 FolderOverwrite.Decision.WRITE -> Unit
             }
-            // First write into this folder: keep any backup already there (review US2 #2).
-            if (local.adoptedFolder() != uri) writer.preserveExisting(stamp())
+            // First write into this folder: keep any backup already there (review US2 #2); after a restore from another
+            // file, keep this app's own file too (NEW-02). Once per (folder, checksum of F): never copied twice.
+            val force = local.mustPreserve(uri)
+            if (local.adoptedFolder() != uri || force) preserveOnce(uri, writer, existing)
             writer.write(json, dayClock.today(), if (includePhotos) photoFiles() else emptyList())
+            if (force) local.preserveDone()
             return null
+        }
+
+        /** NEW-12: F is copied to kalil-previous once; the copy is remembered by (folder, checksum(F)). */
+        private suspend fun preserveOnce(uri: String, writer: FolderBackupWriter, existing: FolderOverwrite.Existing?) {
+            val key = existing?.checksum?.let { "$uri|$it" }
+            if (key != null && local.preservedCopy() == key) return
+            if (writer.preserveExisting(stamp()) && key != null) local.setPreservedCopy(key)
         }
 
         /**
@@ -178,7 +228,7 @@ class BackupService
                     val writer = writer(uri, serializer)
                     val existing = existing(uri, writer, serializer)
                     if (existing?.newerFormat != true) {
-                        writer.preserveExisting(stamp())
+                        preserveOnce(uri, writer, existing)
                         local.adoptFolder(uri, existing?.checksum)
                     }
                     true
@@ -294,6 +344,9 @@ class BackupService
             /** G2: this app's own file names, kalil-<appId>-latest.json (alpha and beta share a folder safely). */
             private val BASE = FolderBackupWriter.baseFor(BuildConfig.APPLICATION_ID)
             private const val SEPARATE_ID = 8
+
+            /** NEW-03: backups made again after restores ran during their folder write, before giving up (BUSY). */
+            private const val MAX_RESTORE_RETRIES = 3
             private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
 
             fun safFactory(context: Context) = BackupFolderFactory { SafBackupFolder(context, Uri.parse(it)) }

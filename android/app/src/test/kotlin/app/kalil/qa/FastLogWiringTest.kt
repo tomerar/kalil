@@ -177,6 +177,43 @@ class FastLogWiringTest : FlowTest() {
         assertThat(live().single { it.id == "legacy" }.status).isEqualTo(FastStatus.BROKEN_EARLY)
     }
 
+    // ---- NEW-04 (T449): the 1.3 hand-end guard is for 1.3 rows only ---------------------------------------------
+
+    @Test
+    fun `NEW-04 a moved breaking meal reopens the fast - it never turns into a hand end`() = runTest {
+        plan(open = 14, close = 22) // 13:00 = inside the planned fast, since 22:00 yesterday
+        habits.syncFastLog()
+        val id = meal(400.0) // breaks it at 13:00
+        assertThat(live().single().status).isEqualTo(FastStatus.BROKEN_EARLY)
+        val e = food.get(id)!!
+        // He moves the meal to 21:00 yesterday, before the fast began (T401 move / an edited time).
+        food.save(e.entry.copy(loggedAt = t.clock.millis() - 16 * 60 * minute), e.items)
+        assertThat(live().single().status).isEqualTo(FastStatus.ACTIVE)
+    }
+
+    @Test
+    fun `NEW-04 guard - a 1_3 hand end restored after the re-encoding is still never reopened`() = runTest {
+        plan(open = 14, close = 22)
+        t.db.fastLogDao().clear()
+        val settings = settings(backgroundScope)
+        habits.markLegacyFastsOnce(settings) // the one-time re-encoding ran (nothing to mark yet)
+        val now = t.clock.millis()
+        // A 1.3 backup restored later: "End fast" at 12:00 stored like a meal, stamped by 1.3 long ago.
+        val legacy = FastLogEntity(
+            "legacy",
+            now - 20 * 60 * minute,
+            now - 60 * minute,
+            null,
+            now - 14 * 60 * minute,
+            now + 60 * minute,
+            now - 60 * minute,
+            FastStatus.BROKEN_EARLY,
+        )
+        t.db.fastLogDao().upsert(legacy)
+        meal(0.0, FoodRepository(t.db, t.dayClock, fastBreak = FastBreakThreshold(settings)))
+        assertThat(live().single { it.id == "legacy" }.status).isEqualTo(FastStatus.BROKEN_EARLY)
+    }
+
     // ---- B9: the threshold setting -------------------------------------------------------------------------------
 
     @Test
