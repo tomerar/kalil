@@ -24,9 +24,9 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -288,7 +288,7 @@ fun TodayRoute(
             onLogOther = {
                 snackSheet = false
                 viewModel.snackClosed()
-                onCapture(CaptureMethod.CAMERA, MealSlot.SNACK)
+                onCapture(CaptureMethod.FAVORITE, MealSlot.SNACK) // C-08: all the ways to log, for a snack
             },
             onDismiss = {
                 snackSheet = false
@@ -450,37 +450,15 @@ fun TodayScreen(
                         )
                     }
                 }
-                state.aiProblem?.let { problem ->
+                if (state.keysPrompt && state.claudeRepoRestored) { // D-52: only the GitHub key is left
                     item {
+                        // Re-audit R-05: a restored Claude connection needs its GitHub key again — say so.
                         app.kalil.ui.components.NoticeBanner(
-                            stringResource(
-                                when (problem) {
-                                    "BAD_KEY" -> R.string.ai_problem_key
-                                    "NOT_IN_FREE_TIER" -> R.string.ai_problem_not_free // G8: fatal, the owner fixes it
-                                    "MODEL_NOT_FOUND" -> R.string.ai_problem_model_gone
-                                    else -> R.string.ai_problem_service
-                                },
-                            ),
-                            stringResource(R.string.action_fix),
-                            onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.PHOTO_AI) },
-                        )
-                    }
-                }
-                if (state.keysPrompt) {
-                    item {
-                        // Re-audit R-05: a restored Claude connection needs its GitHub key again too — say so.
-                        app.kalil.ui.components.NoticeBanner(
-                            stringResource(
-                                if (state.claudeRepoRestored) R.string.keys_prompt_both else R.string.keys_prompt,
-                            ),
+                            stringResource(R.string.keys_prompt_both),
                             stringResource(R.string.keys_prompt_action),
                         ) {
                             onKeysPrompt()
-                            if (state.claudeRepoRestored) {
-                                onOpenSettings() // the list of places shows both keys' status
-                            } else {
-                                onOpenSection(app.kalil.ui.navigation.SettingsSection.PHOTO_AI)
-                            }
+                            onOpenSection(app.kalil.ui.navigation.SettingsSection.CLAUDE)
                         }
                     }
                 }
@@ -541,7 +519,7 @@ fun TodayScreen(
             app.kalil.ui.components.KalilFabMenu(
                 expanded = fabExpanded,
                 onExpandedChange = { fabExpanded = it },
-                onPrimary = { capture(CaptureMethod.CAMERA, null) },
+                onPrimary = { capture(CaptureMethod.CLAUDE, null) }, // long-press: straight to Claude (D-52)
                 items = captureActions(capture),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
                     .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
@@ -552,18 +530,19 @@ fun TodayScreen(
 
 @Composable
 private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<CaptureAction> = listOf(
-    // FR-E09 order: photo · recents · barcode · write it · manual · craving, then water, weight, workout.
-    CaptureAction(Icons.Rounded.PhotoCamera, stringResource(R.string.capture_camera)) {
-        onCapture(CaptureMethod.CAMERA, null)
+    // T353 order: Snap in Claude · Paste from Claude · recents · barcode · manual · craving,
+    // then water, weight, workout.
+    CaptureAction(Icons.Rounded.PhotoCamera, stringResource(R.string.capture_claude)) {
+        onCapture(CaptureMethod.CLAUDE, null)
+    },
+    CaptureAction(Icons.Rounded.ContentPaste, stringResource(R.string.capture_paste_claude)) {
+        onCapture(CaptureMethod.PASTE, null)
     },
     CaptureAction(Icons.Rounded.Star, stringResource(R.string.capture_favorite)) {
         onCapture(CaptureMethod.FAVORITE, null)
     },
     CaptureAction(Icons.Rounded.QrCodeScanner, stringResource(R.string.capture_barcode)) {
         onCapture(CaptureMethod.BARCODE, null)
-    },
-    CaptureAction(Icons.Rounded.EditNote, stringResource(R.string.capture_text)) {
-        onCapture(CaptureMethod.TEXT, null)
     },
     CaptureAction(Icons.Rounded.Edit, stringResource(R.string.capture_manual)) {
         onCapture(CaptureMethod.MANUAL, null)
@@ -740,7 +719,7 @@ private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?)
     NextActionCard(
         text = text,
         actionLabel = stringResource(R.string.action_snap),
-        onAction = { onCapture(CaptureMethod.CAMERA, slot) },
+        onAction = { onCapture(CaptureMethod.CLAUDE, slot) },
         modifier = Modifier.padding(horizontal = 16.dp),
     )
 }
@@ -755,8 +734,7 @@ private fun itemsBeforeMeals(
     state.backupBroken,
     remindersBlocked,
     state.syncTokenRejected,
-    state.aiProblem != null, // re-audit A-10: every banner above the meals counts
-    state.keysPrompt,
+    state.keysPrompt && state.claudeRepoRestored, // re-audit A-10: every banner above the meals counts
     state.coachMark == 0 || state.coachMark == 2,
     true, // hero
     state.coachMark == 1,
@@ -985,7 +963,7 @@ private fun Spotlight(
             stringResource(R.string.spot_meal_body),
             KalilTheme.data.calories,
             stringResource(R.string.action_snap),
-            { onCapture(CaptureMethod.CAMERA, spot.slot) },
+            { onCapture(CaptureMethod.CLAUDE, spot.slot) },
             m,
         )
         app.kalil.core.layout.Spotlight.Workout -> {
@@ -1044,7 +1022,7 @@ private fun Meal(
             SlotState.NOW -> MealSlotState.MISSED
             SlotState.UPCOMING -> MealSlotState.UPCOMING
         },
-        onSnap = { onCapture(CaptureMethod.CAMERA, section.slot) },
+        onSnap = { onCapture(CaptureMethod.CLAUDE, section.slot) },
         // Re-audit E-10: on an earlier day the button adds a meal to that day — it says so.
         snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
         footer = onCraving?.let { open ->
@@ -1136,10 +1114,10 @@ private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
 private const val WATER_STEP_ML = 250
 private const val PERCENT = 100
 private val PAST_DAY_FOOD = setOf(
-    CaptureMethod.CAMERA,
+    CaptureMethod.CLAUDE,
+    CaptureMethod.PASTE,
     CaptureMethod.FAVORITE,
     CaptureMethod.BARCODE,
-    CaptureMethod.TEXT,
     CaptureMethod.MANUAL,
     CaptureMethod.SNACK,
 )

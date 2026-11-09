@@ -31,8 +31,9 @@ as `ai-food-analysis.md`; nothing is saved until the owner confirms (Constitutio
 | `items[].drink`, `items[].ml` | Optional (added 2026-11-09, still `v` 1). Drink type (`water` `sparkling` `tea` `coffee` `milk` `juice` `soda` `diet_soda` `beer` `other`) and volume; Kalil also logs the fluid (004 US-L7). |
 | totals | Never sent; the app computes them. |
 
-Parsing (pure `:core`, test-first): take the first fenced ```` ```kalil ```` block, else the first JSON
-object containing `"kalil":"meal"`; tolerate surrounding text, smart quotes and trailing commas.
+Parsing (pure `:core`, test-first): take the **last** fenced ```` ```kalil ```` block, else the last JSON
+object containing `"kalil":"meal"`; tolerate surrounding text, smart quotes, trailing commas, numbers sent as
+strings and the JSON on the tag's line. A broken last block is reported, never replaced by an older one.
 Validation = `NutritionValidator` (ai-food-analysis.md › Validation). Several blocks in one share →
 the last one wins (Claude's correction).
 

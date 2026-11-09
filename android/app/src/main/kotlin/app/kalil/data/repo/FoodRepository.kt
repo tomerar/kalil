@@ -94,12 +94,13 @@ class FoodRepository
             aiStatus: AiStatus = AiStatus.NONE,
             /** 003 T318: a forgotten meal added to an earlier day (from Today's ‹ day › view); null = now. */
             day: String? = null,
+            /** 003 T351: when he ate (a Claude meal with "time"); null = now. */
+            eatenAt: Long? = null,
+            note: String? = null,
         ): String {
-            val s = clock.stamp()
-            val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
-                .map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
+            val s = clock.stamp(eatenAt ?: clock.nowMillis())
             val minute = LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin)
-            val timing = MealTiming.classify(windows, minute)
+            val timing = MealTiming.classify(windows(), minute)
             // After an enabled cut-off, food is off-schedule too (US4 #4) → the check-in asks why.
             // The state machine handles cut-offs at/after midnight (review H3).
             val afterCutoff = db.fastingConfigDao().all().firstOrNull { it.deletedAt == null }
@@ -112,8 +113,9 @@ class FoodRepository
                 } == true
             val entry = FoodEntryEntity(
                 id = DayClock.newId(),
-                createdAt = s.epochMillis,
-                updatedAt = s.epochMillis,
+                // Review M4: created now, even when eaten earlier — "edited after logging" checks compare to this.
+                createdAt = clock.nowMillis(),
+                updatedAt = clock.nowMillis(),
                 // A back-filled meal sits at noon of its own day: never inside tonight's fast (review M1).
                 loggedAt = day?.let { backfillAt(it, s.tzOffsetMin) } ?: s.epochMillis,
                 tzOffsetMin = s.tzOffsetMin,
@@ -122,12 +124,22 @@ class FoodRepository
                 source = source,
                 photoPath = photoPath,
                 aiStatus = aiStatus,
+                note = note,
                 // A back-filled meal isn't "off-schedule now" and never breaks today's fast.
                 offSchedule = day == null && (timing.offSchedule || afterCutoff),
             )
             save(entry, items.map { it.toEntity(entry.id, s.epochMillis) })
             if (day == null) app.kalil.habits.HabitsRepository.breakFastAt(db, s.epochMillis)
             return entry.id
+        }
+
+        private suspend fun windows() = db.mealWindowDao().all().filter { it.deletedAt == null }
+            .map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
+
+        /** 003 T351: the meal a moment belongs to (its meal window), as [log] would pick it; OTHER outside them. */
+        suspend fun slotAt(epochMillis: Long): MealSlot {
+            val s = clock.stamp(epochMillis)
+            return MealTiming.classify(windows(), LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin)).slot
         }
 
         private fun backfillAt(day: String, tzOffsetMin: Int): Long =

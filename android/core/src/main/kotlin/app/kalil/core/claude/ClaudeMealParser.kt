@@ -1,0 +1,186 @@
+package app.kalil.core.claude
+
+import app.kalil.core.food.DroppedItem
+import app.kalil.core.food.ItemFlag
+import app.kalil.core.food.NutritionItem
+import app.kalil.core.food.NutritionValidator
+import app.kalil.core.food.ValidationResult
+import app.kalil.core.model.MealSlot
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.security.MessageDigest
+
+/** What a shared or copied Claude answer holds (contracts/claude-meal-share.md). */
+sealed interface ClaudeMealParse {
+    /** No `kalil` block at all — e.g. Claude asked a question first, or this isn't a Claude meal. */
+    data object NoBlock : ClaudeMealParse
+
+    /** A block from a newer skill version (`v` > 1): Kalil must be updated. */
+    data object NewerVersion : ClaudeMealParse
+
+    data class Invalid(val problem: Problem) : ClaudeMealParse
+
+    enum class Problem {
+        /** The block is cut off or isn't JSON even after the usual repairs. */
+        NOT_JSON,
+
+        /** No usable item (empty list, or every item failed validation). */
+        NO_ITEMS,
+    }
+
+    data class Meal(
+        /** null = Kalil picks by time. */
+        val slot: MealSlot?,
+        /** Minutes after midnight, local; null = now. */
+        val minuteOfDay: Int?,
+        val items: List<ClaudeMealItem>,
+        /** Items that failed validation — shown as a warning, never saved. */
+        val dropped: List<DroppedItem>,
+        val hiddenFatLikely: Boolean,
+        val notes: String,
+        /** Same block shared or copied again → same value (no duplicate import, T352). */
+        val fingerprint: String,
+    ) : ClaudeMealParse {
+        /** Totals are always the app's own sum, never Claude's. */
+        val totalKcal: Double get() = items.sumOf { it.item.kcal }
+    }
+}
+
+data class ClaudeMealItem(
+    val item: NutritionItem,
+    val nameEn: String?,
+    val qty: Double?,
+    val unit: String?,
+    val flags: Set<ItemFlag>,
+) {
+    /** Highlighted on review: low confidence or kcal that don't match the macros. */
+    val lowConfidence: Boolean get() = flags.isNotEmpty()
+}
+
+/**
+ * 003 T350: a Claude answer (one message, a whole shared chat, or a copy) → the meal in its `kalil` block.
+ * The last block wins (Claude's correction); surrounding text, smart quotes, trailing commas, numbers sent as
+ * strings and a missing fence are tolerated. Every item goes through [NutritionValidator]. Pure and
+ * deterministic — nothing here guesses a value.
+ */
+object ClaudeMealParser {
+    private const val VERSION = 1
+    private const val HOURS = 24
+    private const val MINUTES = 60
+    private const val FINGERPRINT_CHARS = 16
+
+    private val FENCE = Regex(
+        "```[ \\t]*kalil\\b[ \\t]*\\n?(.*?)(?:```|$)", // the JSON may follow the tag on the same line
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
+    private val KALIL_MEAL = Regex("[\"“”]kalil[\"“”]\\s*:\\s*[\"“”]meal[\"“”]", RegexOption.IGNORE_CASE)
+    private val TRAILING_COMMA = Regex(",\\s*([}\\]])")
+    private val TIME = Regex("(\\d{1,2}):(\\d{2})")
+    private val json = Json { isLenient = false }
+
+    /** Cheap check before the clipboard banner reads the whole text. */
+    fun mayContain(text: String): Boolean =
+        text.contains("```kalil", ignoreCase = true) || KALIL_MEAL.containsMatchIn(text)
+
+    fun parse(text: String): ClaudeMealParse {
+        val fenced = FENCE.findAll(text).map { it.groupValues[1] }.toList()
+        val candidate = fenced.lastOrNull() ?: KALIL_MEAL.findAll(text).toList().asReversed()
+            .firstNotNullOfOrNull { objectAround(text, it.range.first) }
+            ?: return ClaudeMealParse.NoBlock
+        val obj = decode(candidate) ?: return ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NOT_JSON)
+        return when {
+            !obj.string("kalil").equals("meal", ignoreCase = true) -> ClaudeMealParse.NoBlock
+            (obj.number("v")?.toInt() ?: VERSION) > VERSION -> ClaudeMealParse.NewerVersion // v missing: tolerated
+            else -> meal(obj)
+        }
+    }
+
+    private fun meal(obj: JsonObject): ClaudeMealParse {
+        val kept = mutableListOf<ClaudeMealItem>()
+        val dropped = mutableListOf<DroppedItem>()
+        (obj["items"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().forEach { o ->
+            val item = NutritionItem(
+                name = o.string("name").orEmpty().trim(),
+                grams = o.number("grams"),
+                kcal = o.number("kcal") ?: Double.NaN, // required: missing → dropped, never guessed
+                proteinG = o.number("proteinG") ?: Double.NaN,
+                carbsG = o.number("carbsG") ?: Double.NaN,
+                fatG = o.number("fatG") ?: Double.NaN,
+                confidence = o.number("confidence"),
+            )
+            when (val v = NutritionValidator.validate(listOf(item), notFood = false)) {
+                is ValidationResult.Items -> {
+                    dropped += v.dropped
+                    v.items.forEach {
+                        kept += ClaudeMealItem(it.item, o.string("nameEn"), o.number("qty"), o.string("unit"), it.flags)
+                    }
+                }
+                ValidationResult.NoFood -> Unit
+            }
+        }
+        if (kept.isEmpty()) return ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NO_ITEMS)
+        return ClaudeMealParse.Meal(
+            slot = obj.string("slot")?.let { s ->
+                MealSlot.entries.firstOrNull { it != MealSlot.OTHER && it.name.equals(s.trim(), ignoreCase = true) }
+            },
+            minuteOfDay = obj.string("time")?.let(::minuteOfDay),
+            items = kept,
+            dropped = dropped,
+            hiddenFatLikely = obj.string("hiddenFatLikely") == "true",
+            notes = obj.string("notes").orEmpty().trim(),
+            fingerprint = fingerprint(obj),
+        )
+    }
+
+    /** Straight JSON first; then smart quotes / invisible marks repaired; then trailing commas removed. */
+    private fun decode(text: String): JsonObject? {
+        val repaired = text
+            .replace('“', '"').replace('”', '"').replace('„', '"').replace('″', '"')
+            .replace(' ', ' ').replace("‎", "").replace("‏", "")
+        return sequenceOf(text, repaired, TRAILING_COMMA.replace(repaired, "$1"))
+            .firstNotNullOfOrNull { runCatching { json.parseToJsonElement(it.trim()) as? JsonObject }.getOrNull() }
+    }
+
+    /**
+     * The `{…}` holding the `"kalil":"meal"` at [at] (no fence): scanning starts at the nearest `{` before it, so a
+     * Hebrew gershayim `"` earlier in the answer (סה"כ, קק"ל) can't throw the string tracking off (review L7).
+     */
+    private fun objectAround(text: String, at: Int): String? {
+        val start = text.lastIndexOf('{', at).takeIf { it >= 0 } ?: return null
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (i in start until text.length) {
+            val c = text[i]
+            when {
+                escaped -> escaped = false
+                inString && c == '\\' -> escaped = true
+                c == '"' -> inString = !inString
+                inString -> Unit
+                c == '{' -> depth++
+                c == '}' -> if (--depth == 0) return text.substring(start, i + 1)
+            }
+        }
+        return null
+    }
+
+    private fun minuteOfDay(s: String): Int? = TIME.matchEntire(s.trim())?.destructured?.let { (h, m) ->
+        val hour = h.toInt()
+        val minute = m.toInt()
+        if (hour < HOURS && minute < MINUTES) hour * MINUTES + minute else null
+    }
+
+    private fun fingerprint(obj: JsonObject): String = MessageDigest.getInstance("SHA-256")
+        .digest(obj.toString().toByteArray())
+        .joinToString("") { "%02x".format(it) }
+        .take(FINGERPRINT_CHARS)
+
+    private fun JsonObject.primitive(key: String): JsonPrimitive? = get(key) as? JsonPrimitive
+
+    private fun JsonObject.string(key: String): String? =
+        primitive(key)?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.content
+
+    private fun JsonObject.number(key: String): Double? = string(key)?.trim()?.toDoubleOrNull()
+}

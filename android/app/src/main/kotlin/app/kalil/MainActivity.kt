@@ -34,6 +34,11 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var claudeActions: app.kalil.claude.ClaudeActions
 
+    @Inject lateinit var claudeMeals: app.kalil.claude.ClaudeMealInbox
+
+    /** Bumped by Share → Kalil with a Claude answer (003 T351). */
+    private val claudeMeal = androidx.compose.runtime.mutableIntStateOf(0)
+
     /** Bumped by a tap on a Claude notification (cold start or onNewIntent). */
     private val openFeed = androidx.compose.runtime.mutableIntStateOf(0)
     private val weight = androidx.compose.runtime.mutableIntStateOf(0)
@@ -47,27 +52,32 @@ class MainActivity : AppCompatActivity() {
     )
 
     private fun handle(intent: android.content.Intent?) {
-        if (intent?.action == app.kalil.ui.navigation.SettingsLinks.ACTION_OPEN_SETTINGS) {
-            val name = intent.getStringExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_SECTION)
-            val section = app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == name }
-            settingsSection.value = (settingsSection.value.first + 1) to section
-            return
+        when (intent?.action) {
+            // 003 T351: whatever was shared goes to the review screen; it says plainly if it isn't a Claude meal.
+            android.content.Intent.ACTION_SEND -> {
+                // Review L12: a malformed share from another app must not crash Kalil — it reads as "nothing shared".
+                val text = runCatching { intent.getCharSequenceExtra(android.content.Intent.EXTRA_TEXT)?.toString() }
+                claudeMeals.put(text.getOrNull().orEmpty())
+                claudeMeal.intValue += 1
+            }
+            app.kalil.ui.navigation.SettingsLinks.ACTION_OPEN_SETTINGS -> {
+                val name = intent.getStringExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_SECTION)
+                val section = app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == name }
+                settingsSection.value = (settingsSection.value.first + 1) to section
+            }
+            app.kalil.widget.ACTION_LOG_WEIGHT -> weight.intValue += 1 // Today opens the weight dialog (widgets)
+            app.kalil.notify.ReminderScheduler.ACTION_SNAP -> {
+                val slot = intent.getStringExtra(app.kalil.notify.ReminderScheduler.EXTRA_SLOT)
+                    ?.let { s -> app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == s } }
+                snap.value = (snap.value.first + 1) to slot
+            }
+            app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED -> {
+                intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
+                    lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
+                }
+                openFeed.intValue += 1
+            }
         }
-        if (intent?.action == app.kalil.widget.ACTION_LOG_WEIGHT) {
-            weight.intValue += 1 // Today opens the weight dialog (widgets)
-            return
-        }
-        if (intent?.action == app.kalil.notify.ReminderScheduler.ACTION_SNAP) {
-            val slot = intent.getStringExtra(app.kalil.notify.ReminderScheduler.EXTRA_SLOT)
-                ?.let { s -> app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == s } }
-            snap.value = (snap.value.first + 1) to slot
-            return
-        }
-        if (intent?.action != app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED) return
-        intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
-            lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
-        }
-        openFeed.intValue += 1
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -124,6 +134,7 @@ class MainActivity : AppCompatActivity() {
                                 startInOnboarding = !done,
                                 openFeedRequest = openFeed.intValue,
                                 snapRequest = snap.value,
+                                claudeMealRequest = claudeMeal.intValue,
                                 weightRequest = weight.intValue,
                                 settingsRequest = settingsSection.value,
                             )

@@ -6,9 +6,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
-import app.kalil.ai.AiProvider
-import app.kalil.ai.AiResult
-import app.kalil.core.ai.AiRateLimiter
 import app.kalil.core.food.HiddenFat
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.model.AiStatus
@@ -17,9 +14,7 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
-import app.kalil.food.AnalysisService
 import app.kalil.food.LibraryRepository
-import app.kalil.food.PhotoStore
 import app.kalil.food.UndoEvents
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -41,21 +36,6 @@ class ReviewProposalViewModelTest {
     private val t = TestDb()
     private val food = FoodRepository(t.db, t.dayClock)
     private val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
-    private val noAi = object : AiProvider {
-        override suspend fun analyzeFood(request: app.kalil.ai.FoodRequest) = AiResult.Retryable("unused")
-    }
-    private val analysis by lazy {
-        AnalysisService(
-            context,
-            food,
-            PhotoStore(context, t.dayClock),
-            library,
-            noAi,
-            AiRateLimiter(),
-            t.db.profileDao(),
-            t.dayClock,
-        )
-    }
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -77,7 +57,8 @@ class ReviewProposalViewModelTest {
             listOf(NewItem("Rice", 150.0, 195.0, 4.0, 42.0, 0.5, ItemOrigin.AI, 0.4)),
             aiStatus = AiStatus.PROPOSED,
         )
-        val vm = ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to id)), food, analysis, UndoEvents())
+        val vm =
+            ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to id)), food, library, t.dayClock, UndoEvents())
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.items.isNotEmpty() } } }
 
         vm.update(0, vm.state.value.items[0].item.copy(grams = 250.0)) // grams only → scaled

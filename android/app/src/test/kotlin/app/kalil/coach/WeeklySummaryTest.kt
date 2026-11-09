@@ -3,14 +3,7 @@ package app.kalil.coach
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.kalil.ai.AiProvider
-import app.kalil.ai.AiResult
-import app.kalil.ai.ChatTurn
-import app.kalil.ai.FatalReason
-import app.kalil.ai.FoodAnalysis
-import app.kalil.ai.FoodRequest
 import app.kalil.backup.BackupSeed
-import app.kalil.core.ai.AiRateLimiter
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.habits.HabitsRepository
@@ -30,20 +23,7 @@ class WeeklySummaryTest {
 
     @After fun close() = t.close()
 
-    private class Ai(val answer: AiResult<String>) : AiProvider {
-        var calls = 0
-
-        override suspend fun analyzeFood(request: FoodRequest): AiResult<FoodAnalysis> = AiResult.Fatal(
-            FatalReason.AI_OFF,
-        )
-
-        override suspend fun chat(system: String, context: String, history: List<ChatTurn>): AiResult<String> {
-            calls++
-            return answer
-        }
-    }
-
-    private fun summary(ai: AiProvider) = WeeklySummary(
+    private fun summary() = WeeklySummary(
         t.db,
         CoachContextLoader(
             t.db,
@@ -54,8 +34,6 @@ class WeeklySummaryTest {
             FoodKnowledge(ctx),
             t.dayClock,
         ),
-        ai,
-        AiRateLimiter(),
         t.dayClock,
     )
 
@@ -82,9 +60,9 @@ class WeeklySummaryTest {
     }
 
     @Test
-    fun `F11_G2 not before Sunday 21 00, then once for Sun-Sat, with the narrative`() = runTest {
+    fun `F11_G2 F11_B1 not before Sunday 21 00, then once for Sun-Sat - numbers, no narrative`() = runTest {
         seed()
-        val s = summary(Ai(AiResult.Ok("Good week: you logged lunch.")))
+        val s = summary()
         assertThat(s.runIfDue()).isNull() // Saturday — the week isn't over
         t.advance(26 * hour) // Sun 11-08 15:00
         assertThat(s.runIfDue()).isNull()
@@ -93,41 +71,19 @@ class WeeklySummaryTest {
         t.advance(30 * 60_000L) // Sun 21:00
         val row = s.runIfDue()!!
         assertThat(row.weekStart).isEqualTo("2026-11-01")
-        assertThat(row.narrative).isEqualTo("Good week: you logged lunch.")
+        assertThat(row.narrative).isNull()
         assertThat(WeeklySummary.parse(row)!!.daysLogged).isEqualTo(1)
         assertThat(s.runIfDue()).isNull() // once
         assertThat(t.db.weeklySummaryDao().all()).hasSize(1)
     }
 
     @Test
-    fun `F11_B1 AI unavailable - the numbers still arrive, without a narrative`() = runTest {
-        seed()
-        t.advance(32 * hour)
-        val row = summary(Ai(AiResult.Retryable("offline"))).runIfDue()!!
-        assertThat(row.narrative).isNull()
-        assertThat(WeeklySummary.parse(row)!!.avgKcal).isNotNull()
-    }
-
-    @Test
     fun `a missed Sunday is caught up on Monday, and a week with nothing logged is skipped`() = runTest {
         seed()
         t.advance(44 * hour) // Mon 11-09 09:00
-        assertThat(summary(Ai(AiResult.Ok("x"))).runIfDue()?.weekStart).isEqualTo("2026-11-01")
+        assertThat(summary().runIfDue()?.weekStart).isEqualTo("2026-11-01")
         t.advance(7 * 24 * hour) // a week later: nothing logged Nov 8–14
-        assertThat(summary(Ai(AiResult.Ok("x"))).runIfDue()).isNull()
-    }
-
-    @Test
-    fun `F11_R1 AI down on Sunday - the narrative is added on a later run, the numbers stay (review M3)`() = runTest {
-        seed()
-        t.advance(32 * hour)
-        val ai = Ai(AiResult.Retryable("offline"))
-        val s = summary(ai)
-        assertThat(s.runIfDue()!!.narrative).isNull()
-        val later = summary(Ai(AiResult.Ok("Back online: good week.")))
-        t.advance(3 * hour)
-        assertThat(later.runIfDue()).isNull() // nothing new to notify
-        assertThat(t.db.weeklySummaryDao().all().single().narrative).isEqualTo("Back online: good week.")
+        assertThat(summary().runIfDue()).isNull()
     }
 
     @Test
@@ -149,7 +105,7 @@ class WeeklySummaryTest {
             ),
         )
         t.advance(2 * 24 * hour) // Mon 11-16: no run happened for the week of 11-01 nor 11-08
-        val newest = summary(Ai(AiResult.Ok("x"))).runIfDue()!!
+        val newest = summary().runIfDue()!!
         assertThat(newest.weekStart).isEqualTo("2026-11-08")
         assertThat(t.db.weeklySummaryDao().all().map { it.weekStart }).containsExactly("2026-11-01", "2026-11-08")
     }

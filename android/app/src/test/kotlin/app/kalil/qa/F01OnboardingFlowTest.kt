@@ -131,8 +131,8 @@ class F01OnboardingFlowTest {
         tap("Continue")
         waitFor("Reminders that actually arrive")
         tap("Skip — reminders might not arrive")
-        waitFor("Photo food recognition — 2 minutes") // optional step (003 FR-E08)
-        tap("Skip — you can log without photos too")
+        waitFor("Claude recognizes food for you") // last step (D-52): how food gets in, nothing to set up
+        tap("Continue")
         compose.waitUntilAtLeastOneExists(
             hasContentDescription("$target kilocalories left of $target"),
             timeoutMillis = WAIT_MS,
@@ -239,8 +239,8 @@ class F01OnboardingFlowTest {
         tap("Continue")
         waitFor("Reminders that actually arrive")
         tap("Skip — reminders might not arrive")
-        waitFor("Photo food recognition — 2 minutes") // optional step (003 FR-E08)
-        tap("Skip — you can log without photos too")
+        waitFor("Claude recognizes food for you") // last step (D-52): how food gets in, nothing to set up
+        tap("Continue")
         compose.waitUntilAtLeastOneExists(
             hasContentDescription("1,500 kilocalories left of 1,500"),
             timeoutMillis = WAIT_MS,
@@ -262,8 +262,8 @@ class F01OnboardingFlowTest {
         compose.onNodeWithText("So water and meal reminders show up on your screen.").assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").assertIsDisplayed()
         tap("Skip — reminders might not arrive")
-        waitFor("Photo food recognition — 2 minutes") // optional step (003 FR-E08)
-        tap("Skip — you can log without photos too")
+        waitFor("Claude recognizes food for you") // last step (D-52): how food gets in, nothing to set up
+        tap("Continue")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Settings and life mode"), timeoutMillis = WAIT_MS)
         compose.onNodeWithContentDescription("Settings and life mode").performClick() // avatar → menu
         compose.onNodeWithText("Settings").performClick()

@@ -102,12 +102,15 @@ fun ReviewProposalScreen(
     onFinished: () -> Unit = {},
     onUpdate: (Int, NutritionItem) -> Unit = { _, _ -> },
     onAdd: (NutritionItem) -> Unit = {},
+    /** 003 T351: "Meal from Claude" uses the same screen with its own title and a line about time / dropped items. */
+    title: Int = R.string.review_title,
+    header: @Composable () -> Unit = {},
 ) {
     Scaffold(
         modifier = Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // from the FAB
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.review_title)) },
+                title = { Text(stringResource(title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
@@ -164,6 +167,7 @@ fun ReviewProposalScreen(
             state.description?.takeIf { state.photoPath == null }?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp))
             }
+            header()
             when (state.phase) {
                 ReviewPhase.WAITING -> Column(
                     Modifier.padding(horizontal = 16.dp),
@@ -262,6 +266,23 @@ private fun ItemRow(r: ReviewItem, onGrams: (Double) -> Unit, onEdit: () -> Unit
                     Icon(Icons.Rounded.Close, stringResource(R.string.manual_remove_item))
                 }
             }
+            r.amount?.let { a ->
+                Text(
+                    amountText(a),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                stringResource(
+                    R.string.macros_short,
+                    formatNumber(i.proteinG.toInt()),
+                    formatNumber(i.carbsG.toInt()),
+                    formatNumber(i.fatG.toInt()),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             i.grams?.let { g ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = {
@@ -285,6 +306,26 @@ private fun ItemRow(r: ReviewItem, onGrams: (Double) -> Unit, onEdit: () -> Unit
         }
     }
 }
+
+/** "4 יחידות", "2 פרוסות", "1.5 כפות" — Claude's count of the item (003 T351). */
+@Composable
+private fun amountText(a: ItemAmount): String {
+    val whole = a.qty % 1.0 == 0.0
+    val number = if (whole) formatNumber(a.qty.toInt()) else "%.1f".format(a.qty)
+    val count = if (whole) a.qty.toInt() else OTHER_COUNT
+    val plural = when (a.unit) {
+        "g" -> R.plurals.amount_g
+        "ml" -> R.plurals.amount_ml
+        "cup" -> R.plurals.amount_cup
+        "tbsp" -> R.plurals.amount_tbsp
+        "slice" -> R.plurals.amount_slice
+        "serving" -> R.plurals.amount_serving
+        else -> R.plurals.amount_piece
+    }
+    return androidx.compose.ui.res.pluralStringResource(plural, count, number)
+}
+
+private const val OTHER_COUNT = 5 // a fraction reads as "other" (1.5 כפות)
 
 private fun fatLabel(f: HiddenFat) = when (f) {
     HiddenFat.NONE -> R.string.fat_none

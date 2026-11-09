@@ -318,3 +318,18 @@ clearing data — never uninstall the daily app.
     שהעתקת" → write the repository name → שמור → the result shows right there. *(GitHub honouring the pre-fill
     parameters: suspected — otherwise the plain new-key page opens.)*
 12. **F08 (chart)** — Progress in Hebrew: the newest day is on the right; a falling weight draws a falling line.
+
+## v1.3.0 — food with Claude (owner, OnePlus 10T, Hebrew, ~10 min)
+Install the 1.3 beta **over** the current one. Once: add the skill `kalil-meal` to Claude
+(`skills/kalil-meal/README.md`). Kalil asks for nothing here.
+1. **F05 G2** — In Claude: photo of a meal → Claude answers one Hebrew line + a block → Share → **קליל** →
+   "ארוחה מ-Claude" shows the items, Claude's count and note → אשר → the meal is on Today, once.
+2. **F05 G4** — In Claude: long-press the answer → העתק → open Kalil → "העתקת ארוחה מ-Claude — להוסיף אותה?" →
+   הוסף → review → אשר. Copy the same answer again → no banner.
+3. **F20 I1** — Snap in Claude, then swipe Kalil away in recents; share the answer → Kalil opens on the review.
+4. **F20 G1 / F20 U1** — on a second profile, fresh install, Hebrew: onboarding ends with "Claude מזהה בשבילך"
+   → המשך → Today; the first "צלם ב-Claude" opens Claude directly. Log 3 real meals this way (T357).
+5. **F20 R1** — restore path (second profile): Welcome → "שחזר מגיבוי" → … → reminders and the Claude step,
+   then Today with your data.
+6. A photo that was waiting from 1.2 (if any) now says "הזן ידנית" and still has its photo.
+

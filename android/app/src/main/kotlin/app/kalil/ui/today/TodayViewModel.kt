@@ -94,7 +94,6 @@ data class TodayUiState(
     /** After a restore that brought the Claude repo back: the keys banner names both keys (re-audit R-05). */
     val claudeRepoRestored: Boolean = false,
     /** Photo recognition refused the key / the request (re-audit E-02): "BAD_KEY", "BAD_REQUEST" or null. */
-    val aiProblem: String? = null,
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
@@ -301,7 +300,6 @@ class TodayViewModel
                 nextAction = if (d.offset > 0) NextAction.None else base.nextAction,
                 keysPrompt = s.keysPrompt,
                 claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
-                aiProblem = s.aiProblem,
                 coachMark = s.coachMark,
                 syncTokenRejected = s.dataRepo != null && s.syncError == app.kalil.sync.SyncService.ERROR_UNAUTHORIZED,
                 fastLiftedToday = d.offset == 0 &&
@@ -419,7 +417,10 @@ class TodayViewModel
                     "%02d:%02d".format(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
                 },
                 badge = when {
-                    e.entry.aiStatus != AiStatus.NONE && e.entry.aiStatus != AiStatus.CONFIRMED -> EntryBadge.PENDING
+                    // Re-audit C-03 (D-52): nothing is analysed any more — say what each old state needs now.
+                    e.entry.aiStatus == AiStatus.PENDING -> EntryBadge.PENDING
+                    e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.REVIEW
+                    e.entry.aiStatus == AiStatus.FAILED -> EntryBadge.MANUAL
                     e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI
                     else -> EntryBadge.NONE
                 },

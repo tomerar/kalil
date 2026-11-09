@@ -57,7 +57,7 @@ while Actions is unavailable.
 - [x] T339 🧪 Fallback list = explicit 3.x models measured on the owner's key: `gemini-3.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-3.8-flash`; no 2.5 models. On a 404 whose message says "use models/X", try X next and remember it
 - [x] T340 🧪 Default model: the fastest one that passes the test (Flash-Lite 3.x with `thinkingLevel: "low"`); verify the thinking setting is actually sent for `*-latest` and 3.x names (request-body test per model name)
 - [x] T341 🧪 Settings test on TIMEOUT: try the next faster model once before showing the error; photo analysis keeps a 45 s budget; log every attempt in AiDiagnostics
-- [ ] T342 ✅ Local release v1.2.3 → APK to the owner; owner runs "בדוק" + one photo and sends the diagnostics lines
+- [x] T342 ✅ Local release v1.2.3 → APK to the owner; owner runs "בדוק" + one photo and sends the diagnostics lines
 
 ## Phase 19c — photo recognition quality → v1.2.4
 
@@ -77,11 +77,11 @@ skill `skills/kalil-meal/SKILL.md`; Kalil imports the `kalil` block. Contract:
 `specs/001-mvp-core/contracts/claude-meal-share.md`. Supersedes Phase 19b/19c and D-49.
 Easy Mode P1–P7 apply to every screen below.
 
-- [ ] T350 🧪 `:core` `ClaudeMealParser`: fenced ```kalil block or raw JSON with `"kalil":"meal"`; tolerate smart quotes, trailing commas, text around it; last block wins; `v` > 1 → "update Kalil"; validation via `NutritionValidator`. Fixtures = the examples in `skills/kalil-meal/SKILL.md` + malformed cases
-- [ ] T351 Share target: Kalil appears in the Android share sheet for text (`ACTION_SEND` text/plain) → **"ארוחה מ-Claude"** review screen: items (name, amount, kcal, macros) editable, slot and time prefilled (null → by time/now), totals computed by the app, low-confidence items highlighted, Confirm with the existing CONFIRM haptic; parse failure → plain Hebrew + [הזנה ידנית] [פתח את Claude]
-- [ ] T352 Clipboard fallback: on resume, a not-yet-imported `kalil` block on the clipboard → banner "יש ארוחה מ-Claude בלוח — לייבא?" [ייבא] [לא]; never auto-saves; imported blocks remembered by hash (no duplicates); also a "הדבק מ-Claude" item in the logging sheet
-- [ ] T353 Logging sheet: first item **"צלם ב-Claude"** opens the Claude app (package launch; Play Store page if missing). One-time guide card (3 steps with pictures-in-words: open the Kalil chat/skill → photo → Share → קליל), reachable again from Settings › "זיהוי אוכל"
-- [ ] T354 Remove in-app recognition: camera/text analysis paths, `GeminiProvider`, AI key storage and settings, the photo-key onboarding step (replace with an optional "Claude מזהה בשבילך" step that explains the flow and links to the skill install guide), AI diagnostics UI. Existing PENDING photo entries become "הזן ידנית" with their photo kept. Backups stay compatible (old AI fields ignored; nothing deleted from history)
-- [ ] T355 Coach chat: moves to the Claude tab (Claude companion) or is hidden until Claude is connected; no Gemini anywhere; copy lint forbids "Gemini" in Hebrew UI
-- [ ] T356 QA F05 rewritten for the share/clipboard flow in seven shapes (good, malformed block, two shares, copy instead of share, Claude app missing, Hebrew, first-time with no instructions); independent first-time re-audit of the logging flows → 0 S1/S2
+- [x] T350 🧪 `:core` `ClaudeMealParser`: fenced ```kalil block or raw JSON with `"kalil":"meal"`; tolerate smart quotes, trailing commas, text around it; last block wins; `v` > 1 → "update Kalil"; validation via `NutritionValidator`. Fixtures = the examples in `skills/kalil-meal/SKILL.md` + malformed cases
+- [x] T351 Share target: Kalil appears in the Android share sheet for text (`ACTION_SEND` text/plain) → **"ארוחה מ-Claude"** review screen: items (name, amount, kcal, macros) editable, slot and time prefilled (null → by time/now), totals computed by the app, low-confidence items highlighted, Confirm with the existing CONFIRM haptic; parse failure → plain Hebrew + [הזנה ידנית] [פתח את Claude]
+- [x] T352 Clipboard fallback: on resume, a not-yet-imported `kalil` block on the clipboard → banner "יש ארוחה מ-Claude בלוח — לייבא?" [ייבא] [לא]; never auto-saves; imported blocks remembered by hash (no duplicates); also a "הדבק מ-Claude" item in the logging sheet
+- [x] T353 Logging sheet: first item **"צלם ב-Claude"** opens the Claude app (package launch; Play Store page if missing). One-time guide card (3 steps with pictures-in-words: open the Kalil chat/skill → photo → Share → קליל), reachable again from Settings › "זיהוי אוכל"
+- [x] T354 Remove in-app recognition: camera/text analysis paths, `GeminiProvider`, AI key storage and settings, the photo-key onboarding step (replace with an optional "Claude מזהה בשבילך" step that explains the flow and links to the skill install guide), AI diagnostics UI. Existing PENDING photo entries become "הזן ידנית" with their photo kept. Backups stay compatible (old AI fields ignored; nothing deleted from history)
+- [x] T355 Coach chat: moves to the Claude tab (Claude companion) or is hidden until Claude is connected; no Gemini anywhere; copy lint forbids "Gemini" in Hebrew UI
+- [x] T356 QA F05 rewritten for the share/clipboard flow in seven shapes (good, malformed block, two shares, copy instead of share, Claude app missing, Hebrew, first-time with no instructions); independent first-time re-audit of the logging flows → 0 S1/S2
 - [ ] T357 ✅ Checkpoint + local release v1.3.0 (APK to the owner); owner logs 3 real meals via the skill; README › "How to log food" updated

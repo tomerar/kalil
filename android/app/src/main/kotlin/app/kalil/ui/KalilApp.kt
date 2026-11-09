@@ -27,17 +27,13 @@ import app.kalil.ui.add.AddFoodRoute
 import app.kalil.ui.add.BarcodeRoute
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.add.ManualEntryRoute
-import app.kalil.ui.add.PhotoCaptureLauncher
-import app.kalil.ui.add.PhotoCaptureViewModel
 import app.kalil.ui.add.ReviewProposalRoute
-import app.kalil.ui.add.TextEntryScreen
-import app.kalil.ui.add.rememberPhotoCapture
 import app.kalil.ui.claude.ClaudeFeedRoute
 import app.kalil.ui.diary.DiaryScreen
 import app.kalil.ui.navigation.AddFoodDest
 import app.kalil.ui.navigation.BarcodeDest
+import app.kalil.ui.navigation.ClaudeMealDest
 import app.kalil.ui.navigation.ClaudeRoute
-import app.kalil.ui.navigation.CoachDest
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
 import app.kalil.ui.navigation.OnboardingDayRoute
@@ -49,7 +45,6 @@ import app.kalil.ui.navigation.ProgressRoute
 import app.kalil.ui.navigation.ProvideNavScope
 import app.kalil.ui.navigation.ReviewDest
 import app.kalil.ui.navigation.SettingsRoute
-import app.kalil.ui.navigation.TextEntryDest
 import app.kalil.ui.navigation.TodayRoute
 import app.kalil.ui.navigation.TopLevelDestination
 import app.kalil.ui.onboarding.BackupFolderRoute
@@ -59,6 +54,7 @@ import app.kalil.ui.onboarding.SetupRoute
 import app.kalil.ui.progress.ProgressRoute
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.today.TodayRoute
+import kotlinx.coroutines.launch
 
 @Composable
 fun KalilApp(
@@ -66,8 +62,10 @@ fun KalilApp(
     navController: NavHostController = rememberNavController(),
     /** Incremented when a Claude notification was tapped → show the feed. */
     openFeedRequest: Int = 0,
-    /** "📷 Snap" from a meal reminder: (request counter, meal) → camera for that meal. */
+    /** "📷 Snap" from a meal reminder (counter) → the Claude app, where food is recognised (D-52). */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
+    /** Share → Kalil with a Claude answer (counter; the text waits in ClaudeMealInbox) → "Meal from Claude". */
+    claudeMealRequest: Int = 0,
     weightRequest: Int = 0,
     /** A notification asked for a Settings section (counter, section). */
     settingsRequest: Pair<Int, app.kalil.ui.navigation.SettingsSection?> = 0 to null,
@@ -94,55 +92,58 @@ fun KalilApp(
             }
         }
     }
-    val claudeVisible by hiltViewModel<app.kalil.ui.settings.PhotoReadyViewModel>().claudeConnected
-        .collectAsStateWithLifecycle()
+    val claudeFood: app.kalil.ui.claudemeal.ClaudeFoodViewModel = hiltViewModel()
+    val claudeVisible by claudeFood.claudeConnected.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
 
-    val capture: PhotoCaptureViewModel = hiltViewModel()
     val appSnackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
-    // 003 U-D-19: a photo that couldn't be saved is said out loud, with "Try again" (the slot it was for).
-    var photoRetry by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf<Pair<Int, MealSlot?>?>(null)
+    // D-52: food is recognised in the Claude app. The first time, the 3 steps; then Claude opens at once (T353).
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val guideSeen by claudeFood.guideSeen.collectAsStateWithLifecycle()
+    var showGuide by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(false)
     }
-    val camera = rememberPhotoCapture(
-        onEntry = { id -> navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) } },
-        viewModel = capture,
-        onFailed = { slot -> photoRetry = ((photoRetry?.first ?: 0) + 1) to slot },
-    )
-    val photoFailed = stringResource(app.kalil.R.string.photo_save_failed)
-    val tryAgain = stringResource(app.kalil.R.string.action_try_again)
-    androidx.compose.runtime.LaunchedEffect(photoRetry) {
-        val (_, slot) = photoRetry ?: return@LaunchedEffect
-        val r = appSnackbar.showSnackbar(photoFailed, tryAgain, withDismissAction = true)
-        if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) camera.launch(slot)
+    val cantOpen = stringResource(app.kalil.R.string.claude_guide_open_failed)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val launchClaude = app.kalil.claude.LocalOpenClaude.current
+    val openClaude: (MealSlot?) -> Unit = { slot ->
+        claudeFood.mealHint(slot?.name)
+        if (guideSeen != true) {
+            showGuide = true
+        } else if (!launchClaude(context)) {
+            scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
+        }
     }
-    // US-E4: no key yet → offer the 2-minute setup or logging without a photo, never a stuck spinner.
-    val photoReady: app.kalil.ui.settings.PhotoReadyViewModel = hiltViewModel()
-    val ready by photoReady.ready.collectAsStateWithLifecycle()
-    var photoSetupFor by androidx.compose.runtime.saveable.rememberSaveable {
-        androidx.compose.runtime.mutableStateOf<String?>(null)
+    // C-12: asking Claude a question isn't food logging — no food guide in between.
+    val coachClaude: () -> Unit = {
+        if (!launchClaude(context)) scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
     }
-    val guardedCamera = androidx.compose.runtime.remember(camera, ready) {
-        PhotoCaptureLauncher { slot -> if (ready == true) camera.launch(slot) else photoSetupFor = slot?.name ?: "" }
-    }
-    photoSetupFor?.let { slot ->
-        app.kalil.ui.settings.PhotoSetupDialog(
-            onSetup = {
-                photoSetupFor = null
-                navController.navigate(SettingsRoute(app.kalil.ui.navigation.SettingsSection.PHOTO_AI.name))
+    if (showGuide) {
+        app.kalil.ui.claudemeal.ClaudeGuideDialog(
+            onGo = {
+                showGuide = false
+                claudeFood.guideDone()
+                if (!launchClaude(context)) {
+                    scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
+                }
             },
-            onWithoutPhoto = {
-                photoSetupFor = null
-                navController.navigate(ManualEntryDest(slot = slot.ifEmpty { null }))
-            },
-            onDismiss = { photoSetupFor = null },
+            onDismiss = { showGuide = false },
         )
     }
-    // A "Snap" notification on a cold start waits until we know whether the key is there (review M10).
-    androidx.compose.runtime.LaunchedEffect(snapRequest.first, ready != null, inOnboarding) {
-        if (snapRequest.first > 0 && !inOnboarding && ready != null) guardedCamera.launch(snapRequest.second)
+    val pasteFromClaude: (MealSlot?) -> Unit = { slot ->
+        claudeFood.mealHint(slot?.name)
+        claudeFood.paste()
+        navController.openClaudeMeal()
+    }
+    // A "Snap" notification opens Claude once onboarding is over (review M10: nothing before that).
+    androidx.compose.runtime.LaunchedEffect(snapRequest.first, inOnboarding, guideSeen != null) {
+        if (snapRequest.first > 0 && !inOnboarding && guideSeen != null) openClaude(snapRequest.second)
+    }
+    // Share → Kalil (T351): the review opens over whatever he was doing; after onboarding if it's still running.
+    androidx.compose.runtime.LaunchedEffect(claudeMealRequest, inOnboarding) {
+        if (claudeMealRequest > 0 && !inOnboarding) navController.openClaudeMeal()
     }
     Scaffold(
         snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
@@ -193,36 +194,50 @@ fun KalilApp(
                 ) {
                     composable<TodayRoute> {
                         ProvideNavScope {
-                            TodayRoute(
-                                weightRequest = weightRequest,
-                                onOpenCoach = { navController.navigate(CoachDest) },
-                                onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
-                                onAddToDay = {
-                                    day,
-                                    slot,
-                                    ->
-                                    navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
-                                },
-                                onOpenSettings = { navController.navigate(SettingsRoute()) },
-                                onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
-                                onOpenProgress = {
-                                    navController.navigate(ProgressRoute) {
-                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                onCapture = { method, slot ->
-                                    navController.capture(method, slot, guardedCamera, ready == true) {
-                                        photoSetupFor = slot?.name ?: ""
-                                    }
-                                },
-                                onOpenEntry = { e ->
-                                    navController.navigate(
-                                        if (e.needsReview) ReviewDest(e.id) else ManualEntryDest(entryId = e.id),
+                            androidx.compose.foundation.layout.Column {
+                                app.kalil.ui.claudemeal.ClaudeClipboardBanner(onImport = {
+                                    navController.openClaudeMeal()
+                                })
+                                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                                    TodayRoute(
+                                        weightRequest = weightRequest,
+                                        onOpenCoach = { coachClaude() }, // T355: the coach is Claude, in the Claude app
+                                        onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
+                                        onAddToDay = {
+                                            day,
+                                            slot,
+                                            ->
+                                            navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
+                                        },
+                                        onOpenSettings = { navController.navigate(SettingsRoute()) },
+                                        onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
+                                        onOpenProgress = {
+                                            navController.navigate(ProgressRoute) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState =
+                                                        true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        onCapture = { method, slot ->
+                                            navController.capture(method, slot, openClaude, pasteFromClaude)
+                                        },
+                                        onOpenEntry = { e ->
+                                            navController.navigate(
+                                                if (e.needsReview) {
+                                                    ReviewDest(
+                                                        e.id,
+                                                    )
+                                                } else {
+                                                    ManualEntryDest(entryId = e.id)
+                                                },
+                                            )
+                                        },
                                     )
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                     composable<AddFoodDest> {
@@ -230,14 +245,7 @@ fun KalilApp(
                             onBack = { navController.popBackStack() },
                             onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
                             onMethod = { method, slot ->
-                                navController.capture(
-                                    method,
-                                    slot,
-                                    guardedCamera,
-                                    ready == true,
-                                ) {
-                                    photoSetupFor = slot?.name ?: ""
-                                }
+                                navController.capture(method, slot, openClaude, pasteFromClaude)
                             },
                         )
                     }
@@ -256,14 +264,19 @@ fun KalilApp(
                             navController.popBackStack(TodayRoute, inclusive = false)
                         }, onBack = { navController.popBackStack() })
                     }
-                    composable<TextEntryDest> { entry ->
-                        val slot = entry.toRoute<TextEntryDest>().slot?.let { s ->
-                            MealSlot.entries.firstOrNull { it.name == s }
-                        }
-                        TextEntryScreen(slot, onBack = { navController.popBackStack() }) { text, chosen ->
-                            capture.text(text, chosen) { id ->
-                                navController.navigate(ReviewDest(id)) { popUpTo(TodayRoute) }
-                            }
+                    composable<ClaudeMealDest> {
+                        ProvideNavScope {
+                            app.kalil.ui.claudemeal.ClaudeMealRoute(
+                                onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                                onBack = {
+                                    if (!navController.popBackStack()) navController.navigate(TodayRoute)
+                                },
+                                onManual = {
+                                    navController.navigate(ManualEntryDest()) {
+                                        popUpTo<ClaudeMealDest> { inclusive = true }
+                                    }
+                                },
+                            )
                         }
                     }
                     composable<ManualEntryDest> { entry ->
@@ -293,7 +306,7 @@ fun KalilApp(
                     }
                     composable<ClaudeRoute> {
                         ClaudeFeedRoute(
-                            onOpenCoach = { navController.navigate(CoachDest) },
+                            onOpenCoach = { coachClaude() }, // T355
                             onSetUp = {
                                 navController.navigate(
                                     SettingsRoute(app.kalil.ui.navigation.SettingsSection.CLAUDE.name),
@@ -301,20 +314,14 @@ fun KalilApp(
                             },
                         )
                     }
-                    composable<CoachDest> {
-                        app.kalil.ui.coach.CoachRoute(
-                            onBack = { navController.popBackStack() },
-                            onSetUp = {
-                                navController.navigate(
-                                    SettingsRoute(app.kalil.ui.navigation.SettingsSection.PHOTO_AI.name),
-                                )
-                            },
-                        )
-                    }
                     composable<SettingsRoute> { entry ->
                         val section = entry.toRoute<SettingsRoute>().section
                             ?.let { s -> app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == s } }
-                        SettingsScreen(onBack = { navController.popBackStack() }, section = section)
+                        SettingsScreen(
+                            onBack = { navController.popBackStack() },
+                            section = section,
+                            onPasteFromClaude = { pasteFromClaude(null) },
+                        )
                     }
                     composable<OnboardingRestoreRoute> { entry ->
                         val folderToRestore by entry.savedStateHandle.getStateFlow<String?>(RESTORE_FOLDER, null)
@@ -376,7 +383,7 @@ fun KalilApp(
                     }
                     composable<app.kalil.ui.navigation.OnboardingPhotoRoute> {
                         app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.PHOTO, path) {
-                            app.kalil.ui.settings.PhotoKeyStepRoute(onDone = { navController.enterMain() })
+                            app.kalil.ui.claudemeal.ClaudeFoodStep(onDone = { navController.enterMain() })
                         }
                     }
                 }
@@ -385,23 +392,26 @@ fun KalilApp(
     }
 }
 
+/** A new answer always gets a fresh review: one already open is replaced (the newest block wins, T351). */
+private fun NavHostController.openClaudeMeal() = navigate(ClaudeMealDest) {
+    popUpTo<ClaudeMealDest> { inclusive = true }
+}
+
 /** Leaves onboarding for Today, clearing the onboarding back stack. */
 private fun NavHostController.enterMain() = navigate(TodayRoute) {
     popUpTo(graph.id) { inclusive = true }
 }
 
-/** Where each logging method goes. */
+/** Where each logging method goes (D-52: photos and descriptions go to Claude). */
 private fun NavHostController.capture(
     method: CaptureMethod,
     slot: MealSlot?,
-    camera: PhotoCaptureLauncher,
-    aiReady: Boolean = true,
-    needsSetup: () -> Unit = {},
+    openClaude: (MealSlot?) -> Unit,
+    pasteFromClaude: (MealSlot?) -> Unit,
 ) {
     when (method) {
-        CaptureMethod.CAMERA -> camera.launch(slot)
-        // "Write what you ate" needs recognition too (review H2): offer the setup or manual entry first.
-        CaptureMethod.TEXT -> if (aiReady) navigate(TextEntryDest(slot = slot?.name)) else needsSetup()
+        CaptureMethod.CLAUDE -> openClaude(slot)
+        CaptureMethod.PASTE -> pasteFromClaude(slot)
         CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name))
         CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name))
         else -> navigate(AddFoodDest(slot = slot?.name))

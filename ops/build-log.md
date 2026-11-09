@@ -1,8 +1,14 @@
 # Build Log
 
-## Status: v1.2.2 merged (PR #16, 3495752), beta-1.2.2.101 built locally and sent to the owner as a file (D-50/D-51) — previously: v1.2.1 merged (PR #15, e1d3a75), beta-1.2.1.100 sent as a file; v1.2.0 merged (PR #14, e37ab4e); Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
+## Status: v1.2.3 merged (PR #17, 3299cb1), beta-1.2.3.102 built locally and sent as a file — previously: v1.2.2 merged (PR #16, 3495752), beta-1.2.2.101 built locally and sent to the owner as a file (D-50/D-51) — previously: v1.2.1 merged (PR #15, e1d3a75), beta-1.2.1.100 sent as a file; v1.2.0 merged (PR #14, e37ab4e); Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **v1.2.3 — Gemini 3 models (003 Phase 19b, T339–T342)**, from the owner's 1.2.2 diagnostics (2.5 → 404 for new
+  keys; `gemini-flash-latest` 24 s timeout). PR #17 merged (`3299cb1`) after the fresh local gate at cf50799 (83/83,
+  + Roborazzi + assembleDebug, coverage 268/268); CI unavailable. Beta from main: `app.kalil.beta` 1.2.3-beta.102,
+  versionCode 10203102, 17.5 MB, fixed key (3f247ba3…3d11684), smoke OK, APK SHA-256
+  15e57caf7e5a4ff6c4866e1a957f7d0a17ac71ca02a64e0c5738ec45070c2d2f — sent to the owner as a chat file.
+  **Owner:** install over the beta, tap "בדוק" + log one photo, send the "פרטים" lines. Next local run number: 103.
 - **v1.2.2 — Gemini reliability (003 Phase 19, T330–T338).** PR #16 merged (`3495752`) after the full fresh local
   gate at f500e23 (83/83 tasks, + Roborazzi + assembleDebug); CI unavailable. Beta from main: `app.kalil.beta`
   1.2.2-beta.101, versionCode 10202101, 17.5 MB, fixed key (3f247ba3…3d11684), smoke OK, APK SHA-256
@@ -283,3 +289,7 @@
 - 2026-11-09 Phase 19 (T330–T338): Gemini failures classified, thinking per family, stable default + fallback,
   25 s test with details, diagnostics, fatal vs retry. Independent review 1 HIGH + 6 MEDIUM fixed. PR #16 merged,
   beta 1.2.2.101 built locally and delivered as a file.
+- 2026-11-09 Phase 19b (T339–T342): 3.x default + fallbacks, Google's "use models/X" followed, thinking level
+  verified per name, one faster model on a test timeout. Review 2 MEDIUM + 1 LOW fixed. PR #17 merged, beta
+  1.2.3.102 built locally and delivered as a file.
+

@@ -102,12 +102,13 @@ class BackupServiceTest {
     fun `settings travel in the backup`() = runTest {
         val root = tmp.newFolder("S")
         val (svc, settings) = service { FileBackupFolder(root) }
-        settings.setGeminiModel("gemini-x")
         settings.setTheme(app.kalil.data.settings.ThemeMode.DARK)
         settings.setBackupFolder("content://s")
         svc.backUpToFolder()
         val parsed = svc.serializer().parse(File(root, "kalil-latest.json").readText())
-        assertThat(parsed.data.settings!!.geminiModel).isEqualTo("gemini-x")
+        // D-52: the retired AI fields stay in the shape (older Kalils read the file), with their defaults.
+        assertThat(parsed.data.settings!!.geminiModel)
+            .isEqualTo(app.kalil.data.settings.AppSettings.DEFAULT_GEMINI_MODEL)
         assertThat(parsed.data.settings!!.theme).isEqualTo("DARK")
     }
 

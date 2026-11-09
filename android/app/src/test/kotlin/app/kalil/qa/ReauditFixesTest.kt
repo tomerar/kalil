@@ -146,11 +146,11 @@ class ReauditFixesTest {
     }
 
     @Test
-    fun `F02_R4 after such a restore the banner names both keys`() {
+    fun `F02_R4 after such a restore the banner names the GitHub key (D-52 - no Google key any more)`() {
         compose.setContent {
             KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(keysPrompt = true, claudeRepoRestored = true), {}) }
         }
-        compose.onNodeWithText("Google (photo recognition) and GitHub (Claude)", substring = true).assertExists()
+        compose.onNodeWithText("paste your GitHub key for Claude again", substring = true).assertExists()
         compose.onNodeWithContentDescription("Previous day").assertExists()
     }
 
@@ -179,35 +179,22 @@ class ReauditFixesTest {
     }
 
     @Test
-    fun `F05_B7 Google refused the key - Today says so with a Fix that opens photo recognition`() {
-        var opened: app.kalil.ui.navigation.SettingsSection? = null
-        compose.setContent {
-            KalilTheme {
-                TodayScreen(TodaySamples.lunchtime.copy(aiProblem = "BAD_KEY"), {}, onOpenSection = { opened = it })
-            }
-        }
-        compose.onNodeWithText("Google isn't accepting your photo key", substring = true).assertExists()
-        compose.onNodeWithText("Fix").performClick()
-        assertThat(opened).isEqualTo(app.kalil.ui.navigation.SettingsSection.PHOTO_AI)
-    }
-
-    @Test
-    fun `F07_U2 the coach is in Today's menu - no Claude connection needed`() {
+    fun `F07_U2 F11_G1 Ask Claude is in Today's menu - no Claude connection needed`() {
         var coach = 0
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, onOpenCoach = { coach++ }) } }
         compose.onNodeWithContentDescription("Settings and life mode", substring = true, useUnmergedTree = true)
             .performClick()
-        compose.onNodeWithText("Ask the coach").performClick()
+        compose.onNodeWithText("Ask Claude").performClick()
         assertThat(coach).isEqualTo(1)
     }
 
     @Test
-    fun `F07_U2 the craving sheet offers ideas from the coach`() {
+    fun `F07_U2 F11_G1 the craving sheet offers ideas from Claude`() {
         var coach = 0
         compose.setContent {
             KalilTheme { app.kalil.ui.today.SnackContent(500, emptyList(), {}, {}, {}, {}, onAskCoach = { coach++ }) }
         }
-        compose.onNodeWithText("Ideas from the coach").performClick()
+        compose.onNodeWithText("Ideas from Claude").performClick()
         assertThat(coach).isEqualTo(1)
     }
 
