@@ -341,17 +341,24 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 
 ### 10. Notifications design
 
-| Channel (id) | Importance | Actions | Style |
-|---|---|---|---|
-| Water (`water`) | Default | +250 · +500 | Standard; progress text "1,250/2,500" |
-| Meals (`meals`) | Default | 📷 Snap · Log favorite | Standard |
-| Fasting (`fasting`) | High at window open/close | End fast · Snooze 30m | Chronometer (live countdown) |
-| Workouts (`workouts`) | Default | Done · Later | Standard |
-| Micro-workouts (`micro`) | Default | Done · Later · Skip | Standard |
-| Weigh-in (`weigh`) | Low | Log weight (inline reply number) | Standard |
-| Claude coach (`claude`) | Default | Per message (Accept, quick replies) | BigText / meal BigPicture |
-| Claude summary (`summary`) | Default | Open | Inbox style (rows per metric) |
-| System (`system`) | Low | Fix | Backup/sync problems |
+The ids below are the real ones in the code (DR-B09, 2026-11-09). An id is fixed once created on a device —
+renaming one would reset the owner's settings for it — so new needs get a new id.
+
+| Channel (id) | Name (EN) | Importance | Actions | Style |
+|---|---|---|---|---|
+| `water` | Water | Default | +250 · +500 | Standard; progress text "1,250/2,500" |
+| `meals` | Meals | Default | 📷 Snap · Later | Standard |
+| `weigh` | Weigh-in | Low | Log weight (inline reply number) | Standard |
+| `fasting` | Fasting | High at window open/close | — (tap opens Kalil) | Standard |
+| `fasting_live` | Fast in progress | Low (ongoing) | End fast · +water | Chronometer (live countdown) / Live Update |
+| `craving` | Snack timer | High | — (tap opens Kalil) | Standard (the 10-minute craving timer) |
+| `movement` | Workouts and walks | Default | Done · Later | Standard — planned workout, 19:00 nudge, walk reminder (only when behind the step pace, DR-06) |
+| `micro` | Quick exercises | Default (a first-time `micro` copies the owner's `movement` setting) | Done · Later · Skip | Standard |
+| `claude` | Claude messages | Default | Per message (Accept, quick replies) | BigText / meal BigPicture |
+| `summary` | Claude daily summary | Default | Open | Inbox style (rows per metric) |
+| `weekly` | Weekly review | Default | — (tap opens Kalil) | Standard (Sunday review / Weekly Story) |
+| `target` | Weekly target | Default | — (tap opens Kalil) | Standard (the new weekly calorie target) |
+| `checks` | App health | Default | — (tap opens Kalil) | Backup/sync and reminder problems (Part B called this `system`) |
 
 - Grouped per channel; Claude messages due within 5 min are bundled.
 - Every notification is actionable without opening the app when possible.

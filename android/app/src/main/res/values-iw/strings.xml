@@ -470,7 +470,8 @@
     <string name="recently_deleted_workout">%1$s · %2$s דק׳</string>
     <string name="recently_deleted_day">ליום %1$s</string>
     <!-- US6 אימונים, תרגילים קצרים, צעדים (T083–T086) -->
-    <string name="channel_movement">תנועה</string>
+    <string name="channel_movement">אימונים והליכות</string>
+    <string name="channel_micro">תרגילים קצרים</string>
     <string name="workout_run">ריצה</string>
     <string name="workout_gym">חדר כושר</string>
     <string name="workout_home">אימון בבית</string>
@@ -547,7 +548,7 @@
     <string name="movement_steps">צעדים</string>
     <string name="health_import_steps">צעדים מ-Health Connect</string>
     <string name="movement_step_goal">יעד צעדים יומי: %1$s</string>
-    <string name="movement_walk">תזכורת להליכה אם אני מתחת ליעד</string>
+    <string name="movement_walk">תזכורת להליכה אם אני מאחור בצעדים</string>
     <string name="movement_note">קלוריות של אימונים לא מתווספות לתקציב האכילה — היעד השבועי כבר לומד מהפעילות שלך.</string>
     <string name="cd_less">פחות: %1$s</string>
     <string name="cd_more">יותר: %1$s</string>
@@ -557,6 +558,16 @@
     <string name="progress_run_line">%1$s ק״מ · %2$s לק״מ · %3$s דק׳</string>
     <string name="progress_workout_line">%1$s דק׳</string>
     <string name="progress_micro_week">תרגילים קצרים השבוע: %1$s</string>
+    <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
+    <string name="progress_days_7">7 ימים</string>
+    <string name="progress_days_30">30 ימים</string>
+    <string name="progress_steps_title">צעדים ביום</string>
+    <string name="progress_steps_off">הצעדים יופיעו כאן אחרי שתפעיל „צעדים מ-Health Connect“ בהגדרות.</string>
+    <string name="progress_steps_none">עוד לא נספרו צעדים בימים האלה. הם יופיעו כאן ברגע שהטלפון יספור.</string>
+    <string name="progress_steps_cd">צעדים ביום, %1$s הימים האחרונים: בממוצע %2$s ביום. היעד שלך %3$s.</string>
+    <string name="progress_micro_days_title">תרגילים קצרים ביום</string>
+    <string name="progress_micro_days_none">עוד לא עשית תרגילים קצרים בימים האלה. כל תרגיל שתסיים יופיע כאן כעמודה.</string>
+    <string name="progress_micro_days_cd">תרגילים קצרים ביום, %1$s הימים האחרונים: %2$s בוצעו.</string>
     <string name="snack_workout_logged">האימון נרשם</string>
     <string name="snack_micro_logged">התרגיל הקצר נרשם</string>
     <string name="workout_delete_title">למחוק את האימון?</string>

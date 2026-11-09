@@ -36,6 +36,8 @@ data class MovementUi(
     /** Newest first, last 30 days. */
     val recent: List<WorkoutLogEntity> = emptyList(),
     val microThisWeek: Int = 0,
+    /** DR-B03: the last 30 days of steps and micro-workouts done, oldest first. */
+    val history: List<app.kalil.core.habits.DayMovement> = emptyList(),
 )
 
 sealed interface MovementUndo {
@@ -86,6 +88,7 @@ class MovementViewModel
                 microThisWeek = db.microWorkoutLogDao().all().count {
                     it.deletedAt == null && it.status == MicroStatus.DONE && it.logicalDay >= weekStart
                 },
+                history = movement.history(HISTORY_DAYS),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MovementUi())
 
@@ -122,5 +125,6 @@ class MovementViewModel
         companion object {
             private const val STOP_TIMEOUT = 5_000L
             private const val RECENT_DAYS = 30L
+            const val HISTORY_DAYS = 30
         }
     }

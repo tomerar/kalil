@@ -30,7 +30,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Progress › Workouts (FR-051): this week vs plan, week streak, micro-workouts, recent workouts. */
+/**
+ * Progress › Workouts (FR-051, ux-flows §5): this week vs plan, week streak, micro-workouts, steps and
+ * micro-workouts per day (DR-B03), recent workouts.
+ */
 @Composable
 fun WorkoutsCard(m: MovementUi, onDelete: (String) -> Unit = {}) {
     val sum = m.summary ?: return
@@ -63,6 +66,7 @@ fun WorkoutsCard(m: MovementUi, onDelete: (String) -> Unit = {}) {
                 stringResource(R.string.progress_micro_week, formatNumber(m.microThisWeek)),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            MovementHistory(m)
             if (m.recent.isEmpty()) {
                 Text(
                     stringResource(R.string.progress_workouts_none),

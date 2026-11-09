@@ -462,7 +462,8 @@
     <string name="patterns_busiest">Busiest time: %1$s.</string>
     <string name="patterns_fasts">Fasts: %1$d of %2$d reached the plan.</string>
     <!-- US6 workouts, micro-workouts, steps (T083–T086) -->
-    <string name="channel_movement">Movement</string>
+    <string name="channel_movement">Workouts and walks</string>
+    <string name="channel_micro">Quick exercises</string>
     <string name="workout_run">Run</string>
     <string name="workout_gym">Gym</string>
     <string name="workout_home">Home workout</string>
@@ -533,7 +534,7 @@
     <string name="movement_steps">Steps</string>
     <string name="health_import_steps">Steps from Health Connect</string>
     <string name="movement_step_goal">Daily step goal: %1$s</string>
-    <string name="movement_walk">Walk reminder if under the goal</string>
+    <string name="movement_walk">Walk reminder if I\'m behind on steps</string>
     <string name="movement_note">Workout calories are not added to your eating budget — your weekly target already learns from your activity.</string>
     <string name="cd_less">Less: %1$s</string>
     <string name="cd_more">More: %1$s</string>
@@ -543,6 +544,16 @@
     <string name="progress_run_line">%1$s km · %2$s /km · %3$s min</string>
     <string name="progress_workout_line">%1$s min</string>
     <string name="progress_micro_week">Quick exercises this week: %1$s</string>
+    <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
+    <string name="progress_days_7">7 days</string>
+    <string name="progress_days_30">30 days</string>
+    <string name="progress_steps_title">Steps per day</string>
+    <string name="progress_steps_off">Steps show here once you turn on “Steps from Health Connect” in Settings.</string>
+    <string name="progress_steps_none">No steps counted in these days yet. They show here as soon as your phone counts some.</string>
+    <string name="progress_steps_cd">Steps per day, last %1$s days: %2$s a day on average. Your goal is %3$s.</string>
+    <string name="progress_micro_days_title">Quick exercises per day</string>
+    <string name="progress_micro_days_none">No quick exercises done in these days yet. Each one you finish shows here as a bar.</string>
+    <string name="progress_micro_days_cd">Quick exercises per day, last %1$s days: %2$s done.</string>
     <string name="snack_workout_logged">Workout logged</string>
     <string name="snack_micro_logged">Micro-workout logged</string>
     <string name="workout_delete_title">Delete this workout?</string>

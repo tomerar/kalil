@@ -260,6 +260,18 @@ class MovementRepository
             db.microWorkoutLogDao().upsert(row.copy(deletedAt = now, updatedAt = now))
         }
 
+        /** DR-B03: the last [days] days of steps and micro-workouts done, oldest first (Progress › Workouts). */
+        suspend fun history(days: Int): List<app.kalil.core.habits.DayMovement> {
+            val today = LocalDate.parse(clock.stamp().logicalDay)
+            val from = today.minusDays(days.toLong()).toString()
+            val steps = db.stepDayDao().all().filter { it.deletedAt == null && it.logicalDay > from }
+                .associate { LocalDate.parse(it.logicalDay) to it.steps }
+            val micro = db.microWorkoutLogDao().all()
+                .filter { it.deletedAt == null && it.status == MicroStatus.DONE && it.logicalDay > from }
+                .map { LocalDate.parse(it.logicalDay) }
+            return WorkoutStats.dailyMovement(today, days, steps, micro)
+        }
+
         /** Today's steps only if read in the last hour — a background reminder never quotes old numbers (review M3). */
         suspend fun freshSteps(): Int? {
             val day = clock.stamp().logicalDay

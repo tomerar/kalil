@@ -336,6 +336,12 @@ object MovementSamples {
             ),
         ),
         microThisWeek = 6,
+        // DR-B03: a fixed week of steps and quick exercises for the charts.
+        history = listOf(7400, 9100, 5200, 8300, 6600, 10200, 6240).zip(listOf(1, 2, 0, 3, 1, 2, 1))
+            .mapIndexed { i, (steps, micro) ->
+                val day = java.time.LocalDate.of(2026, 11, 1).plusDays(i.toLong())
+                app.kalil.core.habits.DayMovement(day, steps, micro)
+            },
     )
     val settings = app.kalil.ui.settings.MovementSettingsUi(
         plans = listOf(plan),

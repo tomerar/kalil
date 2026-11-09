@@ -18,6 +18,7 @@ import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.MicroStatus
 import app.kalil.core.model.ReminderType
 import app.kalil.core.model.WorkoutType
+import app.kalil.core.reminders.ReminderRules
 import app.kalil.data.repo.DayClock
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.canNotify
@@ -56,13 +57,28 @@ class MovementAlarms
         private val alarms get() = context.getSystemService(AlarmManager::class.java)
         private val lock = Mutex()
 
+        /**
+         * DR-B09: workouts (with the evening nudge and walks) keep the old `movement` id, so the owner's settings
+         * stay; micro-workouts get their own `micro` channel and can be silenced alone. A new `micro` channel
+         * starts as the owner had set `movement` (silenced stays silenced).
+         */
         fun createChannel() {
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            val nm = context.getSystemService(NotificationManager::class.java)
+            // Read before (re)creating `movement`: a first-time `micro` copies the owner's choice for it.
+            val micro = if (nm.getNotificationChannel(CHANNEL_MICRO) == null) {
+                nm.getNotificationChannel(CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_DEFAULT
+            } else {
+                NotificationManager.IMPORTANCE_DEFAULT // ignored for an existing channel: the owner's setting stays
+            }
+            nm.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL,
                     context.getString(R.string.channel_movement),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ),
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_MICRO, context.getString(R.string.channel_micro), micro),
             )
         }
 
@@ -117,7 +133,7 @@ class MovementAlarms
                 MovementKind.WORKOUT, MovementKind.WORKOUT_LATER -> workout()
                 MovementKind.NUDGE -> nudge()
                 MovementKind.MICRO, MovementKind.MICRO_LATER -> micro(minute)
-                MovementKind.WALK -> walk()
+                MovementKind.WALK -> walk(minute)
             } ?: return
             NotificationManagerCompat.from(context).notify(notificationId(kind), b.build())
         }
@@ -159,18 +175,22 @@ class MovementAlarms
             if (!s.microEnabled) return null
             val index = MicroWorkouts.promptTimes(s.microPerDay, s.microStartMin, s.microEndMin).count { it <= minute }
             val ex = movement.suggestion(index) ?: return null
-            return builder(context.getString(R.string.micro_title), exerciseLabel(context, ex.name, ex.amount, ex.unit))
+            return builder(
+                context.getString(R.string.micro_title),
+                exerciseLabel(context, ex.name, ex.amount, ex.unit),
+                CHANNEL_MICRO,
+            )
                 .addAction(0, context.getString(R.string.micro_done), micro(ACTION_MICRO_DONE, ex.id))
                 .addAction(0, context.getString(R.string.reminder_later), micro(ACTION_MICRO_LATER, ex.id))
                 .addAction(0, context.getString(R.string.micro_skip), micro(ACTION_MICRO_SKIP, ex.id))
         }
 
-        /** Only while under the step goal (or when steps aren't known). */
-        private suspend fun walk(): NotificationCompat.Builder? {
+        /** Only while behind the step goal's pace (DR-06), or when steps aren't known. */
+        private suspend fun walk(minute: Int): NotificationCompat.Builder? {
             steps.refresh() // may fail in the background; then only a reading from the last hour is quoted
             val now = movement.freshSteps()
             val goal = movement.stepGoal()
-            if (now != null && now >= goal) return null
+            if (now != null && ReminderRules.stepsOnTrack(now, goal, minute, reminders.quietHours())) return null
             val text =
                 now?.let {
                     context.getString(R.string.walk_text_steps, formatInt(context, it), formatInt(context, goal))
@@ -229,7 +249,7 @@ class MovementAlarms
         private suspend fun armIn(kind: MovementKind) {
             val stamp = clock.stamp()
             val minute = LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin)
-            val target = app.kalil.core.reminders.ReminderRules.snoozeUntil(
+            val target = ReminderRules.snoozeUntil(
                 minute,
                 ReminderRepository.SNOOZE_MIN,
                 reminders.quietHours(),
@@ -238,10 +258,11 @@ class MovementAlarms
             arm(kind, at(today.plusDays((target / MINUTES_PER_DAY).toLong()), target % MINUTES_PER_DAY))
         }
 
-        private fun builder(title: String, text: String) = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_kalil).setContentTitle(title).setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(open()).setAutoCancel(true).setOnlyAlertOnce(true)
+        private fun builder(title: String, text: String, channel: String = CHANNEL) =
+            NotificationCompat.Builder(context, channel)
+                .setSmallIcon(R.drawable.ic_stat_kalil).setContentTitle(title).setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open()).setAutoCancel(true).setOnlyAlertOnce(true)
 
         private fun daily(today: LocalDate, minute: Int, atMin: Int) = at(
             if (atMin >
@@ -308,7 +329,11 @@ class MovementAlarms
         )
 
         companion object {
+            /** Workouts, the evening nudge and walks (the id from before DR-B09, kept). */
             const val CHANNEL = "movement"
+
+            /** Micro-workout prompts (DR-B09). */
+            const val CHANNEL_MICRO = "micro"
             const val ACTION_FIRE = "app.kalil.MOVEMENT_ALARM"
             const val ACTION_MICRO_DONE = "app.kalil.MICRO_DONE"
             const val ACTION_MICRO_LATER = "app.kalil.MICRO_LATER"

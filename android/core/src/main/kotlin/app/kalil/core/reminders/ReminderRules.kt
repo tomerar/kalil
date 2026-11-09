@@ -64,6 +64,18 @@ object ReminderRules {
         ReminderType.WORKOUT, ReminderType.WALK -> true
     }
 
+    /**
+     * DR-06 (FR-020): are today's [steps] keeping pace with [goal] at [nowMin]? The goal is spread evenly over
+     * the waking day — from the end of [quiet] hours to their start (the whole day without quiet hours).
+     * Before the waking day nothing is expected yet; after it, the whole goal. On track → no walk reminder.
+     */
+    fun stepsOnTrack(steps: Int, goal: Int, nowMin: Int, quiet: QuietHours): Boolean {
+        if (steps >= goal) return true
+        val length = Math.floorMod(quiet.startMin - quiet.endMin, DAY).let { if (it == 0) DAY else it }
+        val elapsed = Math.floorMod(nowMin - quiet.endMin, DAY).coerceAtMost(length)
+        return steps.toLong() * length >= goal.toLong() * elapsed
+    }
+
     /** Snoozed reminder returns after [snoozeMin], or when quiet hours end. */
     fun snoozeUntil(nowMin: Int, snoozeMin: Int, quiet: QuietHours): Int {
         val at = nowMin + snoozeMin
