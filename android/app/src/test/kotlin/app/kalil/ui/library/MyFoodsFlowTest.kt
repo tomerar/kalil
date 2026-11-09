@@ -180,7 +180,7 @@ class MyFoodsFlowTest {
     }
 
     @Test
-    fun `T415 L13 recipe on screen - log a quarter of the pot from the share chips`() {
+    fun `T415 L13 recipe on screen - log half of the pot from the share chips`() {
         runBlocking {
             library.saveRecipe(
                 null,
