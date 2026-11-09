@@ -998,4 +998,8 @@
     <string name="backup_check">Check the backup</string>
     <string name="backup_check_ok">✓ The backup in your folder opens and is complete.</string>
     <string name="backup_check_failed">The backup in your folder couldn’t be opened. Tap “Back up now” to write a fresh one.</string>
+    <string name="claude_wiz_step0">0. Only once: a private place for your data on GitHub (skip if you already have kalil-data)</string>
+    <string name="claude_wiz_create_repo">Create kalil-data on GitHub</string>
+    <string name="weigh_unusual">Not saved yet: %1$s is far from your last weight (%2$s)</string>
+    <string name="weigh_unusual_text">Tap to check it in Kalil — save it, or fix a typo.</string>
 </resources>

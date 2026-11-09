@@ -46,4 +46,14 @@ class WeighInReplyTest {
     fun `a saved weight keeps one decimal`() {
         assertThat(WeighInReply.parse("92.46")).isEqualTo(WeighInReply.Result.Saved(92.5))
     }
+
+    @Test
+    fun `A-05 a reply far from the last weight is not saved silently - unusual, asked in the app`() {
+        val typo = WeighInReply.check(WeighInReply.parse("82.4"), previousKg = 92.4)
+        assertThat(typo).isEqualTo(WeighInReply.Result.Unusual(82.4, 92.4))
+        assertThat(WeighInReply.check(WeighInReply.parse("92.1"), previousKg = 92.4))
+            .isEqualTo(WeighInReply.Result.Saved(92.1))
+        assertThat(WeighInReply.check(WeighInReply.parse("80"), previousKg = null)).isEqualTo(WeighInReply.Result.Saved(80.0))
+        assertThat(WeighInReply.check(WeighInReply.Result.NotANumber, 92.4)).isEqualTo(WeighInReply.Result.NotANumber)
+    }
 }

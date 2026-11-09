@@ -14,6 +14,9 @@ object WeighInReply {
         data object NotANumber : Result
 
         data object OutOfRange : Result
+
+        /** A-05: far from the last weight (a typo like 82.4 for 92.4) — not saved; the app asks first, as its dialog does. */
+        data class Unusual(val kg: Double, val previousKg: Double) : Result
     }
 
     val MIN_KG = TargetCalculator.MIN_WEIGHT_KG.toInt()
@@ -27,6 +30,16 @@ object WeighInReply {
         if (kg !in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG) return Result.OutOfRange
         return Result.Saved((kg * TENTHS).roundToLong() / TENTHS)
     }
+
+    /** A-05: the in-app "unusual, save anyway?" rule applied to a notification reply. */
+    fun check(result: Result, previousKg: Double?): Result =
+        if (result is Result.Saved && previousKg != null &&
+            app.kalil.core.trend.WeightTrend.needsConfirmation(result.kg, previousKg)
+        ) {
+            Result.Unusual(result.kg, previousKg)
+        } else {
+            result
+        }
 
     private const val TENTHS = 10.0
 }

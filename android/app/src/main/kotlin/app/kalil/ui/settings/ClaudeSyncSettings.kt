@@ -347,6 +347,22 @@ private fun ClaudeKeySteps(onPaste: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // A-05: the private kalil-data repository may not exist yet — create it first, pre-filled.
+        Text(stringResource(R.string.claude_wiz_step0), style = MaterialTheme.typography.titleSmall)
+        OutlinedButton(
+            onClick = {
+                app.kalil.ui.handoff.SystemIntents.launch(
+                    context,
+                    listOf(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/new?name=kalil-data&visibility=private"),
+                        ),
+                    ),
+                )
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.claude_wiz_create_repo)) }
         Text(stringResource(R.string.claude_wiz_step1), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.claude_wiz_step1_how), style = MaterialTheme.typography.bodyMedium)
         Button(

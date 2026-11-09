@@ -1007,4 +1007,8 @@
     <string name="backup_check">בדוק את הגיבוי</string>
     <string name="backup_check_ok">✓ הגיבוי בתיקייה נפתח והוא שלם.</string>
     <string name="backup_check_failed">לא הצלחנו לפתוח את הגיבוי בתיקייה. לחץ ״גבה עכשיו״ כדי לכתוב גיבוי חדש.</string>
+    <string name="claude_wiz_step0">0. רק פעם אחת: מקום פרטי לנתונים שלך ב-GitHub (דלג אם כבר יש לך kalil-data)</string>
+    <string name="claude_wiz_create_repo">צור את kalil-data ב-GitHub</string>
+    <string name="weigh_unusual">עוד לא נשמר: %1$s רחוק מהמשקל האחרון (%2$s)</string>
+    <string name="weigh_unusual_text">לחץ כדי לבדוק בקליל — לשמור, או לתקן טעות הקלדה.</string>
 </resources>

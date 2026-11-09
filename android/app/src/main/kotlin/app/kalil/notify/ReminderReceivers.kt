@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
+import kotlinx.coroutines.flow.first
 import app.kalil.core.model.MealSlot
 import app.kalil.core.model.ReminderType
 import app.kalil.data.repo.WaterRepository
@@ -89,7 +90,12 @@ class ReminderActionReceiver : BroadcastReceiver() {
                     intent,
                 )?.getCharSequence(ReminderScheduler.EXTRA_WEIGHT)?.toString()
                 // Same bounds as the app's weight dialog; the notification says what happened (003 T320, U-D-08).
-                val reply = app.kalil.core.reminders.WeighInReply.parse(text)
+                // A-05: a big jump from the last weight is asked in the app first (as the in-app dialog does).
+                val previous = weights.observeLatest().first()?.kg
+                val reply = app.kalil.core.reminders.WeighInReply.check(
+                    app.kalil.core.reminders.WeighInReply.parse(text),
+                    previous,
+                )
                 if (reply is app.kalil.core.reminders.WeighInReply.Result.Saved) weights.logToday(reply.kg)
                 scheduler.answerWeighIn(reply)
             }

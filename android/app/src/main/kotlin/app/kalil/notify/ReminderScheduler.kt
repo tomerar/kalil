@@ -273,6 +273,17 @@ class ReminderScheduler
                         .setTimeoutAfter(ANSWER_TIMEOUT_MS)
                 app.kalil.core.reminders.WeighInReply.Result.NotANumber ->
                     weighIn().setContentText(context.getString(R.string.weigh_not_number))
+                is app.kalil.core.reminders.WeighInReply.Result.Unusual ->
+                    NotificationCompat.Builder(context, CHANNEL_WEIGH)
+                        .setContentTitle(
+                            context.getString(
+                                R.string.weigh_unusual,
+                                "\u2068${kg(reply.kg)}\u2069",
+                                "\u2068${kg(reply.previousKg)}\u2069",
+                            ),
+                        )
+                        .setContentText(context.getString(R.string.weigh_unusual_text))
+                        .setContentIntent(openWeightDialog())
                 app.kalil.core.reminders.WeighInReply.Result.OutOfRange ->
                     weighIn().setContentText(
                         context.getString(
@@ -338,6 +349,16 @@ class ReminderScheduler
             context,
             REQUEST_OPEN,
             Intent(context, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            ),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        /** A-05: an unusual weigh-in reply opens the app's weight dialog, where he confirms or fixes it. */
+        private fun openWeightDialog(): PendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_OPEN + 1,
+            Intent(context, MainActivity::class.java).setAction(app.kalil.widget.ACTION_LOG_WEIGHT).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
             ),
             PendingIntent.FLAG_IMMUTABLE,
