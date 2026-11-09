@@ -760,6 +760,30 @@
     <string name="hint_swipe">טיפ: החלק ארוחה הצידה כדי למחוק אותה, או הקש ⋮ לעוד אפשרויות. תמיד אפשר לבטל.</string>
     <string name="hint_long_press">טיפ: לחץ לחיצה ארוכה על ארוחה כדי לבחור כמה, ואז להעביר, להעתיק או למחוק אותן יחד.</string>
     <string name="hint_got_it">הבנתי</string>
+    <string name="select_exit">צא מהבחירה</string>
+    <plurals name="select_count">
+        <item quantity="one">%1$d נבחר</item>
+        <item quantity="two">%1$d נבחרו</item>
+        <item quantity="other">%1$d נבחרו</item>
+    </plurals>
+    <string name="select_all">בחר הכול</string>
+    <string name="select_meal_cd">בחר %1$s</string>
+    <string name="select_save_meal">שמור כארוחה</string>
+    <string name="select_save_meal_title">שמירה כארוחה</string>
+    <string name="select_save_meal_name">שם</string>
+    <string name="select_saved_meal">נשמר בארוחות שלך</string>
+    <string name="select_cleared">הבחירה נוקתה: עברת ליום אחר</string>
+    <plurals name="select_delete_all_title">
+        <item quantity="one">למחוק את הפריט היחיד של היום הזה?</item>
+        <item quantity="two">למחוק את כל %1$d הפריטים של היום הזה?</item>
+        <item quantity="other">למחוק את כל %1$d הפריטים של היום הזה?</item>
+    </plurals>
+    <plurals name="select_delete_n">
+        <item quantity="one">מחק פריט %1$d</item>
+        <item quantity="two">מחק %1$d פריטים</item>
+        <item quantity="other">מחק %1$d פריטים</item>
+    </plurals>
+    <string name="select_keep">השאר</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

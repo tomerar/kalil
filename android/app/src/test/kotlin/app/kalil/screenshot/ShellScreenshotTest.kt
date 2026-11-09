@@ -239,6 +239,12 @@ class ShellScreenshotTest {
         }
     }
 
+    /** T405: selection mode — contextual top bar ("1 selected", Select all) and the Move/Copy/Delete/Save bar. */
+    @Test
+    fun todaySelection() = captureMatrix("today_selection", MATRIX.filter { !it.dark }) {
+        TodayScreen(TodaySamples.lunchtime, {}, selection = setOf("e1"))
+    }
+
     @Test
     fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }

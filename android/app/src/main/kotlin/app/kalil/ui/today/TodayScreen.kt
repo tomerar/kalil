@@ -54,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -235,6 +236,16 @@ fun TodayRoute(
             if (undo) viewModel.undo(event)
         }
     }
+    // T405: selection mode lives in the view model (it survives rotation); its plain messages go to the snackbar.
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val allSelected by viewModel.allPicked.collectAsStateWithLifecycle()
+    val selectionCleared = stringResource(R.string.select_cleared)
+    val savedAsMeal = stringResource(R.string.select_saved_meal)
+    LaunchedEffect(Unit) {
+        viewModel.notices.collect { n ->
+            snackbar.showSnackbar(if (n == TodayNotice.SELECTION_CLEARED) selectionCleared else savedAsMeal)
+        }
+    }
     val workoutLogged = stringResource(R.string.snack_workout_logged)
     val microLogged = stringResource(R.string.snack_micro_logged)
     LaunchedEffect(Unit) {
@@ -332,6 +343,8 @@ fun TodayRoute(
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
         entryActions = remember(viewModel) { viewModel.entryActions() },
+        selection = selection,
+        allSelected = allSelected,
     )
     celebrate.playing?.let { m ->
         app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
@@ -452,6 +465,9 @@ fun TodayScreen(
     onOpenClaude: () -> Unit = {},
     /** 004 Phase 21: the rows' ⋮ menu, selection mode and move/copy targets. */
     entryActions: TodayEntryActions = TodayEntryActions(),
+    /** T405: the selected meals (empty = not in selection mode); [allSelected] = it came from "Select all". */
+    selection: Set<String> = emptySet(),
+    allSelected: Boolean = false,
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -492,6 +508,26 @@ fun TodayScreen(
             onDismiss = { picker = null },
         )
     }
+    val selecting = selection.isNotEmpty()
+    // T405: the contextual bars' heights (px), top to bottom; 0 when not selecting.
+    var bars by remember { mutableStateOf(0 to 0) }
+    if (!selecting && bars != (0 to 0)) bars = 0 to 0
+    var confirmDeleteAll by remember { mutableStateOf(false) }
+    var saveMeal by remember { mutableStateOf<String?>(null) }
+    // G22: Back leaves selection mode first.
+    androidx.activity.compose.BackHandler(enabled = selecting) { entryActions.onClearSelection() }
+    if (confirmDeleteAll && selecting) {
+        DeleteAllDialog(selection.size, onDelete = {
+            confirmDeleteAll = false
+            entryActions.onDeleteSelected()
+        }, onKeep = { confirmDeleteAll = false })
+    }
+    saveMeal?.let { name ->
+        SaveMealDialog(name, onSave = {
+            saveMeal = null
+            entryActions.onSaveSelected(it)
+        }, onDismiss = { saveMeal = null })
+    }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     val plan =
         // FALLBACK_MINUTE: only before the first freeze (empty state) and in previews/tests — deterministic.
@@ -508,7 +544,13 @@ fun TodayScreen(
                     onFocused()
                 }
             }
+            // T405: while selecting, the list sits between the contextual bars — no row hides behind them.
+            val density = androidx.compose.ui.platform.LocalDensity.current
             LazyColumn(
+                modifier = Modifier.padding(
+                    top = with(density) { bars.first.toDp() },
+                    bottom = with(density) { bars.second.toDp() },
+                ),
                 state = listState,
                 // Bottom padding = FAB (64) + its margin (16) + 16 dp: the last text never sits under it (US-D3 #5).
                 contentPadding = PaddingValues(bottom = 112.dp),
@@ -625,7 +667,7 @@ fun TodayScreen(
                 if (showGestureHint(state)) {
                     item(key = "gesture-hint") { GestureHint(state.gestureHint ?: 0, entryActions.onHintSeen) }
                 }
-                val rows = MealRows(onOpenEntry, onDeleteEntry, { picker = it }, entryActions.onDuplicate)
+                val rows = MealRows(onOpenEntry, onDeleteEntry, { picker = it }, entryActions, selection)
                 items(state.meals, key = {
                     it.slot.name
                 }) { section ->
@@ -653,14 +695,44 @@ fun TodayScreen(
                 item { DayFooter(state.dayComplete, onDayComplete) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
-            app.kalil.ui.components.KalilFabMenu(
-                expanded = fabExpanded,
-                onExpandedChange = { fabExpanded = it },
-                onPrimary = { capture(CaptureMethod.CLAUDE, null) }, // long-press: straight to Claude (D-52)
-                items = captureActions(capture),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-                    .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
-            )
+            if (selecting) {
+                SelectionTopBar(
+                    selection.size,
+                    onClose = entryActions.onClearSelection,
+                    onSelectAll = entryActions.onSelectAll,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                        .onSizeChanged { bars = it.height to bars.second },
+                )
+                val slots = state.meals.filter { m -> m.entries.any { it.id in selection } }.map { it.slot }.toSet()
+                SelectionBottomBar(
+                    onMove = { picker = MoveCopyRequest(selection.toList(), copy = false, slots) },
+                    onCopy = { picker = MoveCopyRequest(selection.toList(), copy = true, slots) },
+                    onDelete = {
+                        if (allSelected &&
+                            selection.size > 1
+                        ) {
+                            confirmDeleteAll = true
+                        } else {
+                            entryActions.onDeleteSelected()
+                        }
+                    },
+                    onSaveMeal = {
+                        saveMeal = state.meals.flatMap { it.entries }.filter { it.id in selection }
+                            .joinToString(" + ") { it.name }.take(SAVED_NAME_CHARS)
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .onSizeChanged { bars = bars.first to it.height },
+                )
+            } else {
+                app.kalil.ui.components.KalilFabMenu(
+                    expanded = fabExpanded,
+                    onExpandedChange = { fabExpanded = it },
+                    onPrimary = { capture(CaptureMethod.CLAUDE, null) }, // long-press: straight to Claude (D-52)
+                    items = captureActions(capture),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+                        .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
+                )
+            }
         }
     }
 }
@@ -1302,6 +1374,19 @@ private fun Meal(
                 )
             }
         },
+        headerStart = if (rows.selecting && section.entries.isNotEmpty()) {
+            {
+                val name = stringResource(slotName(section.slot))
+                val cd = stringResource(R.string.select_meal_cd, name)
+                androidx.compose.material3.TriStateCheckbox(
+                    state = rows.mealState(section),
+                    onClick = { rows.actions.onToggleMeal(section.slot) },
+                    modifier = Modifier.semantics { contentDescription = cd },
+                )
+            }
+        } else {
+            null
+        },
     ) {
         section.entries.forEach { e ->
             EntryRow(
@@ -1312,9 +1397,11 @@ private fun Meal(
                 fatG = e.fatG,
                 photo = e.photoPath?.let { rememberAsyncImagePainter(File(context.filesDir, it)) },
                 badge = e.badge,
-                onClick = { rows.onOpen(e) },
+                onClick = { rows.click(e) },
                 onDelete = { rows.onDelete(e.id) }, // swipe, ⋮ or TalkBack action; Undo in the snackbar (T404)
                 menu = rows.menuFor(e, section.slot),
+                onLongClick = { rows.actions.onSelect(e.id) }, // T405: long-press = selection mode only (G22)
+                selected = rows.selected(e),
                 // Meal row → entry detail (shared element; reviews use the capture transform).
                 modifier = if (e.needsReview) {
                     Modifier
@@ -1328,21 +1415,42 @@ private fun Meal(
     }
 }
 
-/** T404: what a meal row does — open (edit sheet), delete, the ⋮ Move/Copy picker and Duplicate. */
+/**
+ * T404/T405: what a meal row does — open (edit sheet), delete, the ⋮ Move/Copy picker and Duplicate; in selection mode
+ * a tap toggles it instead, and the meal header gets a checkbox.
+ */
 private class MealRows(
     val onOpen: (EntryUi) -> Unit,
     val onDelete: (String) -> Unit,
     val onPick: (MoveCopyRequest) -> Unit,
-    val onDuplicate: (String) -> Unit,
+    val actions: TodayEntryActions,
+    val selection: Set<String>,
 ) {
-    /** A meal still waiting for review only opens or deletes (it isn't counted, so it isn't copied). */
-    fun menuFor(e: EntryUi, slot: MealSlot): EntryRowMenu? = if (e.needsReview) {
-        null
+    val selecting: Boolean get() = selection.isNotEmpty()
+
+    fun click(e: EntryUi) = if (selecting) actions.onToggle(e.id) else onOpen(e)
+
+    fun selected(e: EntryUi): Boolean? = if (selecting) e.id in selection else null
+
+    /** The meal header's checkbox state: all, some or none of its rows selected. */
+    fun mealState(section: MealSectionUi): androidx.compose.ui.state.ToggleableState {
+        val n = section.entries.count { it.id in selection }
+        return when (n) {
+            0 -> androidx.compose.ui.state.ToggleableState.Off
+            section.entries.size -> androidx.compose.ui.state.ToggleableState.On
+            else -> androidx.compose.ui.state.ToggleableState.Indeterminate
+        }
+    }
+
+    /** A meal still waiting for review only opens, deletes or is selected (it isn't counted, so it isn't copied). */
+    fun menuFor(e: EntryUi, slot: MealSlot): EntryRowMenu = if (e.needsReview) {
+        EntryRowMenu(onSelect = { actions.onSelect(e.id) })
     } else {
         EntryRowMenu(
             onMove = { onPick(MoveCopyRequest(listOf(e.id), copy = false, setOf(slot))) },
             onCopy = { onPick(MoveCopyRequest(listOf(e.id), copy = true, setOf(slot))) },
-            onDuplicate = { onDuplicate(e.id) },
+            onDuplicate = { actions.onDuplicate(e.id) },
+            onSelect = { actions.onSelect(e.id) },
         )
     }
 }
@@ -1419,6 +1527,9 @@ private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 private const val WATER_STEP_ML = 250
+
+/** T405: the suggested name for "Save as meal" (the items' names joined) is cut here; he can edit it. */
+private const val SAVED_NAME_CHARS = 60
 private val BENTO_GAP = 12.dp
 private const val PERCENT = 100
 private val PAST_DAY_FOOD = setOf(

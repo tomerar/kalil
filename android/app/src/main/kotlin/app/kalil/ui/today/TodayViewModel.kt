@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -249,11 +250,20 @@ class TodayViewModel
         }.distinctUntilChanged()
 
         /** ‹ day › switcher (T318, up to a week back): an absolute date, null = today (SM-F-12, G18). */
-        fun previousDay() = viewModelScope.launch { selectedDay.previous(today()) }
+        fun previousDay() = viewModelScope.launch {
+            leaveSelection()
+            selectedDay.previous(today())
+        }
 
-        fun nextDay() = viewModelScope.launch { selectedDay.next(today()) }
+        fun nextDay() = viewModelScope.launch {
+            leaveSelection()
+            selectedDay.next(today())
+        }
 
-        fun toToday() = selectedDay.toToday()
+        fun toToday() {
+            leaveSelection()
+            selectedDay.toToday()
+        }
 
         private suspend fun today() = java.time.LocalDate.parse(clock.today())
 
@@ -308,6 +318,7 @@ class TodayViewModel
          */
         fun moveCopy(ids: List<String>, copy: Boolean, days: List<java.time.LocalDate>, slot: MealSlot?) =
             viewModelScope.launch {
+                clearSelection()
                 val targets = days.distinct().map { app.kalil.core.food.CopyPlan.Target(it, slot) }
                 val event = when {
                     targets.isEmpty() -> null
@@ -322,6 +333,70 @@ class TodayViewModel
 
         /** FR-L11: the gesture hint was read — the next one (swipe → long-press → none). */
         fun gestureHintSeen() = viewModelScope.launch { settings.advanceGestureHint() }
+
+        // ---- T405 selection mode (FR-L04, G22) -------------------------------------------------------------------
+
+        private val picked = kotlinx.coroutines.flow.MutableStateFlow(Selection())
+
+        /** The selected meals of the shown day (empty = not selecting); kept across rotation with the view model. */
+        val selection: StateFlow<Set<String>> by lazy {
+            // Lazy: [state] is declared further down. A meal gone meanwhile (Undo, sync) simply drops out.
+            combine(picked, state) { p, s -> p.ids intersect s.meals.flatMap { m -> m.entries.map { it.id } }.toSet() }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptySet())
+        }
+
+        /** G22: true while the selection came from "Select all" — only then Delete asks first (P9). */
+        val allPicked: StateFlow<Boolean> = picked.map { it.all }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+        private data class Selection(val ids: Set<String> = emptySet(), val all: Boolean = false)
+
+        private val _notices = kotlinx.coroutines.flow.MutableSharedFlow<TodayNotice>(extraBufferCapacity = 2)
+
+        /** Plain messages for Today's snackbar (no Undo): a cleared selection, a saved meal. */
+        val notices: kotlinx.coroutines.flow.SharedFlow<TodayNotice> = _notices
+
+        /** Long-press (or TalkBack "Select"): starts selection mode with [id], or adds it. */
+        fun select(id: String) = picked.update { Selection(it.ids + id) }
+
+        /** In selection mode a tap toggles the row. */
+        fun toggle(id: String) = picked.update { Selection(if (id in it.ids) it.ids - id else it.ids + id) }
+
+        /** The meal header's checkbox: the whole meal in, or (when it is all in already) out. */
+        fun toggleMeal(slot: MealSlot) {
+            val ids = state.value.meals.firstOrNull { it.slot == slot }?.entries?.map { it.id }.orEmpty().toSet()
+            picked.update { Selection(if (it.ids.containsAll(ids)) it.ids - ids else it.ids + ids) }
+        }
+
+        fun selectAll() = picked.update { Selection(dayIds(), all = true) }
+
+        fun clearSelection() = picked.update { Selection() }
+
+        private fun dayIds() = state.value.meals.flatMap { m -> m.entries.map { it.id } }.toSet()
+
+        private fun takeSelection(): List<String> =
+            (picked.value.ids intersect dayIds()).toList().also { clearSelection() }
+
+        /** Bottom bar Delete: every selected meal, one Undo for the batch ("נמחקו N פריטים · בטל"). */
+        fun deleteSelected() = viewModelScope.launch {
+            val ids = takeSelection().ifEmpty { return@launch }
+            food.softDeleteMany(ids)?.let(undoEvents::emit)
+        }
+
+        /** Bottom bar "Save as meal": the selected meals' items become one library meal named [name]. */
+        fun saveSelectedAsMeal(name: String) = viewModelScope.launch {
+            val entries = takeSelection().mapNotNull { food.get(it) }.filter { it.counts }
+            if (entries.isEmpty() || name.isBlank()) return@launch
+            library.saveAsFavorite(EntryWithItems(entries.first().entry, entries.flatMap { it.items }), name.trim())
+            _notices.tryEmit(TodayNotice.SAVED_AS_MEAL)
+        }
+
+        /** G22: switching the day ends selection mode — said in the snackbar. */
+        private fun leaveSelection() {
+            if (picked.value.ids.isEmpty()) return
+            clearSelection()
+            _notices.tryEmit(TodayNotice.SELECTION_CLEARED)
+        }
 
         private val viewed = combine(now, selectedDay.picks) { (day, minute), _ ->
             val today = java.time.LocalDate.parse(day)

@@ -157,7 +157,7 @@ private fun RowBody(
 ) {
     val selecting = selected != null
     // In selection mode a tap (spoken "Select"/"Unselect") is the only row action (G22).
-    val actions = rowActions(onClick, onDelete.takeIf { !selecting }, menu.takeIf { !selecting })
+    val actions = rowActions(onClick, onDelete, menu).takeIf { !selecting }.orEmpty()
     val clickLabel = stringResource(if (selected == true) R.string.select_unselect else R.string.select_select)
     val longLabel = stringResource(R.string.select_select)
     val stateText = stringResource(if (selected == true) R.string.select_selected else R.string.select_not_selected)
@@ -171,7 +171,9 @@ private fun RowBody(
             .combinedClickable(
                 onClickLabel = clickLabel.takeIf { selecting },
                 onLongClickLabel = longLabel.takeIf { onLongClick != null && !selecting },
-                onLongClick = onLongClick.takeIf { !selecting },
+                // Kept while selecting (it only adds the row): changing the gesture mid-press would turn the
+                // long-press that started selection mode into a tap on release.
+                onLongClick = onLongClick,
                 onClick = onClick,
             )
             .semantics {

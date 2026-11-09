@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import app.kalil.core.habits.DefaultSchedule
 import app.kalil.core.model.FoodSource
@@ -73,6 +74,7 @@ class TodayRig(dir: File) {
     val vm: TodayViewModel by lazy {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val habits = app.kalil.habits.HabitsRepository(t.db, t.dayClock)
+        vmMade = true
         TodayViewModel(
             t.dayClock,
             app.kalil.data.repo.ProfileRepository(t.db.profileDao(), t.dayClock),
@@ -123,6 +125,8 @@ class TodayRig(dir: File) {
         onOpenEntry: (EntryUi) -> Unit = {},
     ) {
         val state by vm.state.collectAsStateWithLifecycle()
+        val selection by vm.selection.collectAsStateWithLifecycle()
+        val allSelected by vm.allPicked.collectAsStateWithLifecycle()
         KalilTheme {
             TodayScreen(
                 state,
@@ -133,6 +137,8 @@ class TodayRig(dir: File) {
                 onPreviousDay = { vm.previousDay() },
                 onNextDay = { vm.nextDay() },
                 snackbar = snackbar,
+                selection = selection,
+                allSelected = allSelected,
                 entryActions = remember { vm.entryActions() },
             )
         }
@@ -156,7 +162,11 @@ class TodayRig(dir: File) {
         text.forEach { performTextInput(it.toString()) }
     }
 
+    private var vmMade = false
+
     fun close() {
+        // The view model's flows stop before the database closes (a late read would hit a closed connection).
+        if (vmMade) vm.viewModelScope.cancel()
         scope.cancel()
         t.close()
     }

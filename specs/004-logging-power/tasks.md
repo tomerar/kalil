@@ -225,7 +225,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   Undo for the edit [L2, L3, L12, L14, SM-F-10 edit part, F-11, F-13 slot edit]
 - [x] T404 Delete any way (US-L2, G22): full swipe (RTL Compose test, owner confirms on device at T419), Delete in the
   sheet, ⋮ row menu; one-time hint [P8, FR-L05, FR-L11]
-- [ ] T405 Selection mode (FR-L04, G22): long-press, contextual top bar "N נבחרו" (N selected), meal-header select, Select
+- [x] T405 Selection mode (FR-L04, G22): long-press, contextual top bar "N נבחרו" (N selected), meal-header select, Select
   all ("מחק N פריטים" / "השאר" = delete N items / keep), bottom bar Move / Copy / Delete / Save as meal, Back exits,
   swipe off, FAB hidden, TalkBack actions [L10]
 - [ ] T406 Move/Copy targets (G19): a meal, the shown day, the next day, chosen dates up to +7 (planned entries); the

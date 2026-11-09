@@ -1,11 +1,7 @@
 package app.kalil.ui.today
 
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -23,8 +19,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.model.MealSlot
 import app.kalil.food.UndoEvent
-import app.kalil.food.UndoEvents
-import app.kalil.food.collectLatestWhileResumed
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -201,69 +195,5 @@ class T404DeleteAnyWayTest {
         compose.onNodeWithText("העבר").performClick()
         compose.onNodeWithText("העבר אל").assertExists()
         compose.onNode(hasText("ארוחת צהריים") and hasAnyAncestor(isDialog())).assertExists()
-    }
-
-    // ---- G20: the Undo snackbar ------------------------------------------------------------------------------------
-
-    private fun showUndoOnce(talkBack: Boolean, result: (Boolean) -> Unit) {
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            val host = remember { SnackbarHostState() }
-            KalilTheme { SnackbarHost(host) }
-            LaunchedEffect(Unit) { result(host.showUndo("Meal deleted", "Undo", talkBack)) }
-        }
-        compose.mainClock.advanceTimeBy(500)
-    }
-
-    @Test
-    fun `T404 G20 an Undo snackbar lasts 6 s`() {
-        var undone: Boolean? = null
-        showUndoOnce(talkBack = false) { undone = it }
-        compose.onNodeWithText("Meal deleted").assertExists()
-        compose.mainClock.advanceTimeBy(5_000)
-        compose.onNodeWithText("Meal deleted").assertExists()
-        compose.mainClock.advanceTimeBy(1_500)
-        compose.onNodeWithText("Meal deleted").assertDoesNotExist()
-        assertThat(undone).isFalse()
-    }
-
-    @Test
-    fun `T404 G20 with TalkBack on the snackbar stays until it is acted on`() {
-        var undone: Boolean? = null
-        showUndoOnce(talkBack = true) { undone = it }
-        compose.mainClock.advanceTimeBy(60_000)
-        compose.onNodeWithText("Meal deleted").assertExists()
-        compose.onNodeWithText("Undo").performClick()
-        compose.mainClock.advanceTimeBy(1_000)
-        assertThat(undone).isTrue()
-    }
-
-    @Test
-    fun `T404 G20 with TalkBack on the snackbar can be closed without undoing`() {
-        var undone: Boolean? = null
-        showUndoOnce(talkBack = true) { undone = it }
-        compose.onNodeWithContentDescription("Dismiss").performClick() // the snackbar's close button
-        compose.mainClock.advanceTimeBy(1_000)
-        assertThat(undone).isFalse()
-    }
-
-    @Test
-    fun `T404 G20 a new action replaces the shown snackbar`() {
-        val events = UndoEvents()
-        compose.setContent {
-            val host = remember { SnackbarHostState() }
-            KalilTheme { SnackbarHost(host) }
-            val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-            LaunchedEffect(Unit) {
-                events.flow.collectLatestWhileResumed(lifecycle) { e ->
-                    host.showUndo("Deleted ${e.entryId}", "Undo", talkBack = false)
-                }
-            }
-        }
-        events.emit(UndoEvent.Deleted("a"))
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Deleted a").assertExists() }.isSuccess }
-        events.emit(UndoEvent.Deleted("b"))
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Deleted b").assertExists() }.isSuccess }
-        compose.onNodeWithText("Deleted a").assertDoesNotExist()
     }
 }

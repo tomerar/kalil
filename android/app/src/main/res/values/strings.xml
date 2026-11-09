@@ -792,6 +792,27 @@
     <string name="hint_swipe">Tip: swipe a meal toward the side to delete it, or tap ⋮ for more. You can always undo.</string>
     <string name="hint_long_press">Tip: press and hold a meal to select a few, then move, copy or delete them together.</string>
     <string name="hint_got_it">Got it</string>
+    <string name="select_exit">Exit selection</string>
+    <plurals name="select_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="select_all">Select all</string>
+    <string name="select_meal_cd">Select %1$s</string>
+    <string name="select_save_meal">Save as meal</string>
+    <string name="select_save_meal_title">Save as a meal</string>
+    <string name="select_save_meal_name">Name</string>
+    <string name="select_saved_meal">Saved in your meals</string>
+    <string name="select_cleared">Selection cleared: you moved to another day</string>
+    <plurals name="select_delete_all_title">
+        <item quantity="one">Delete the only item of this day?</item>
+        <item quantity="other">Delete all %1$d items of this day?</item>
+    </plurals>
+    <plurals name="select_delete_n">
+        <item quantity="one">Delete %1$d item</item>
+        <item quantity="other">Delete %1$d items</item>
+    </plurals>
+    <string name="select_keep">Keep</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">
