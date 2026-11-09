@@ -32,7 +32,10 @@ class AlarmTriggerReceiver : BroadcastReceiver() {
         // NEW-08: the firing is recorded first, before any async work — a recompute already running can't arm a
         // catch-up for this same firing (it would post twice).
         val dispatch = if (action == ACTION_ALARM) {
-            runCatching { intent.getStringExtra(EXTRA_KEY)?.let { coordinator.dispatching(it) } }
+            runCatching {
+                val due = intent.getLongExtra(EXTRA_DUE, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }
+                intent.getStringExtra(EXTRA_KEY)?.let { coordinator.dispatching(it, due) }
+            }
                 .onFailure { app.kalil.util.KLog.w("KalilAlarms", "alarm record failed", it) }.getOrNull()
         } else {
             null
@@ -56,6 +59,9 @@ class AlarmTriggerReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_ALARM = "app.kalil.ALARM"
         const val EXTRA_KEY = "requestKey"
+
+        /** R2-01: the due time this firing was armed for (a catch-up keeps its original one). */
+        const val EXTRA_DUE = "dueAt"
 
         /** Not in Build.VERSION_CODES before API 31; the literal is stable. */
         const val EXACT_ALARM_PERMISSION = "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"

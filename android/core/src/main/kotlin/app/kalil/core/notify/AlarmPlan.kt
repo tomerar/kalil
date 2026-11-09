@@ -91,6 +91,8 @@ data class AlarmState(
 /**
  * One alarm to arm. [requestKey] and [requestCode] are stable for the same request, so the coordinator can
  * replace in place and cancel whatever is missing from the plan. [catchUp] = a missed alarm fired now (G17).
+ * [dueAt] (R2-01) = the due time this firing stands for: [at] for a regular alarm, the original due time for a
+ * catch-up — delivery is idempotent per (request, due time), so the same firing never posts twice.
  */
 data class PlannedAlarm(
     val channel: AlarmChannel,
@@ -98,6 +100,7 @@ data class PlannedAlarm(
     val requestKey: String,
     val requestCode: Int,
     val catchUp: Boolean = false,
+    val dueAt: Long = at,
 )
 
 /** A regular schedule's next firing as an instant. */
@@ -120,6 +123,12 @@ object AlarmPlan {
     private const val MAX_STEPS = 4
     private const val HELD_NOTICE_TTL_MIN = 120
 
+    /**
+     * R2-01: a catch-up for an alarm due less than this ago waits until then — its own broadcast may still be on its
+     * way (two alarms due at the same instant are delivered one at a time), so a recompute never re-arms it at once.
+     */
+    const val CATCH_UP_GRACE_MS = 30_000L
+
     fun plan(state: AlarmState, now: Long, zone: ZoneId): List<PlannedAlarm> {
         val today = LogicalDay.of(now, zone, state.dayStartHour)
         val slots = state.channels.map { channelSlot(it, state.ledger, now, zone, today) } +
@@ -133,7 +142,9 @@ object AlarmPlan {
             .map { it.key }.toSet()
         return slots.mapNotNull { s ->
             when {
-                s.key in winners -> PlannedAlarm(s.channel, now, s.key, s.code, catchUp = true)
+                s.key in winners -> s.pastDue!!.let { due ->
+                    PlannedAlarm(s.channel, maxOf(now, due + CATCH_UP_GRACE_MS), s.key, s.code, true, due)
+                }
                 s.future != null -> PlannedAlarm(s.channel, s.future, s.key, s.code)
                 else -> null
             }

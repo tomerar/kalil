@@ -58,13 +58,30 @@ class AlarmPlanTest {
         )
         val now = at(10, 14, 0)
         val first = plan(state, now)
-        assertThat(first).containsExactly(PlannedAlarm(MEAL, now, "MEAL", AlarmPlan.requestCode(MEAL), catchUp = true))
+        // R2-01: the catch-up keeps the due time it stands for (13:45), so the same firing is delivered once.
+        assertThat(first).containsExactly(
+            PlannedAlarm(MEAL, now, "MEAL", AlarmPlan.requestCode(MEAL), catchUp = true, dueAt = at(10, 13, 45)),
+        )
 
         // Fired now, then re-armed: tomorrow's regular time, no second catch-up.
         val after = applyAndFire(state, first, now)
         assertThat(plan(after, now + min).of(MEAL)).isEqualTo(
             PlannedAlarm(MEAL, at(11, 13, 45), "MEAL", AlarmPlan.requestCode(MEAL)),
         )
+    }
+
+    @Test
+    fun `R2-01 an alarm due a moment ago is caught up only after the grace - its own broadcast may be on its way`() {
+        val state = AlarmState(
+            channels = listOf(ChannelInput(MEAL, next = local(11, 13, 45))),
+            ledger = mapOf("MEAL" to LedgerEntry(scheduledAt = at(10, 13, 45))),
+        )
+        val justDue = at(10, 13, 45) + 1_000
+        val alarm = plan(state, justDue).of(MEAL)
+        assertThat(alarm.catchUp).isTrue()
+        assertThat(alarm.at).isEqualTo(at(10, 13, 45) + AlarmPlan.CATCH_UP_GRACE_MS)
+        assertThat(alarm.dueAt).isEqualTo(at(10, 13, 45))
+        assertThat(plan(state, at(10, 13, 50)).of(MEAL).at).isEqualTo(at(10, 13, 50)) // long past: at once
     }
 
     @Test

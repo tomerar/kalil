@@ -29,8 +29,12 @@ data class SnoozeRecord(val until: Long, val day: String, val extra: String? = n
 @Serializable
 data class HeldNotice(val id: Int, val channelId: String, val title: String, val text: String, val open: String)
 
+/**
+ * [dispatchedAt] (R2-06, B17): its alarm went off and it is being posted — the record stays until the notice is
+ * posted, so a process death in between never loses it ([AlarmLedger.revive]).
+ */
 @Serializable
-data class HeldRecord(val until: Long, val notice: HeldNotice)
+data class HeldRecord(val until: Long, val notice: HeldNotice, val dispatchedAt: Long? = null)
 
 /** A due reminder that fired, or was due and never fired (OS kill, Doze) — the rolling reliability window. */
 @Serializable
@@ -122,13 +126,34 @@ class AlarmLedger(private val file: File) {
             val old = s.entries[key] ?: LedgerRecord()
             val due = old.scheduledAt ?: now
             val outcome = OutcomeRecord(channel.name, due, true).takeIf { counted(channel) }
+            // R2-06 (B17): a held notice is only marked; it goes once it was posted ([posted]).
+            val dispatched = held?.let { k -> s.held[k.name]?.let { k.name to it.copy(dispatchedAt = now) } }
             return s.copy(
                 entries = s.entries + (key to old.copy(firedAt = now)),
                 snoozes = s.snoozes.filterNot { (c, r) -> c == channel.name && r.until <= now },
-                held = if (held == null) s.held else s.held - held.name,
+                held = if (dispatched == null) s.held else s.held + dispatched,
                 outcomes = trim(s.outcomes + listOfNotNull(outcome), now),
             )
         }
+
+        /** R2-06: the held [kind] dispatched at [dispatchedAt] was posted (or dropped by the gate) — it is done. */
+        fun posted(s: LedgerState, kind: NotificationKind, dispatchedAt: Long): LedgerState {
+            if (s.held[kind.name]?.dispatchedAt != dispatchedAt) return s // held again meanwhile: it stays
+            return s.copy(held = s.held - kind.name)
+        }
+
+        /**
+         * R2-06 (B17): a held notice dispatched more than [STUCK_MILLIS] ago and never posted — the process died in
+         * between — is due again now (a new due time, so its catch-up is a new firing, delivered once).
+         */
+        fun revive(s: LedgerState, now: Long): LedgerState {
+            val stuck = s.held.filterValues { h -> h.dispatchedAt != null && h.dispatchedAt < now - STUCK_MILLIS }
+            if (stuck.isEmpty()) return s
+            return s.copy(held = s.held + stuck.mapValues { (_, h) -> h.copy(until = now, dispatchedAt = null) })
+        }
+
+        /** Longer than any delivery takes (a receiver's goAsync gets about 10 s). */
+        const val STUCK_MILLIS = 60_000L
 
         /** The reliability window is 7 days (ReminderReliability); keep one more for the boundary. */
         fun trim(outcomes: List<OutcomeRecord>, now: Long) = outcomes.filter { it.scheduledAt > now - WINDOW_MILLIS }

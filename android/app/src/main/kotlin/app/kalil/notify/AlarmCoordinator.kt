@@ -134,7 +134,9 @@ class AlarmCoordinator(
         val plannedEntries = db?.foodEntryDao()?.loggedTimesSince(now + 1).orEmpty()
         // NEW-08: planned and armed against the ledger as it is NOW, under its lock — an alarm whose firing was
         // recorded (AlarmTriggerReceiver, first thing) while the planners ran is never taken for a missed one.
-        return ledger.update { fresh ->
+        return ledger.update { saved ->
+            // R2-06: a held notice whose delivery died before it was posted is due again.
+            val fresh = AlarmLedger.revive(saved, now)
             val inputs = raw.map { input ->
                 input.copy(snooze = fresh.snoozes[input.channel.name]?.takeIf(lives)?.snooze())
             }
@@ -179,7 +181,8 @@ class AlarmCoordinator(
                 // A "Later" lives on the logical day it was asked on (G18): yesterday's is gone at 04:00.
                 channel !in r.managed || (snooze.until > r.now && r.lives(snooze)) || c in catchUpChannels
             },
-            held = s.held.filter { (k, h) -> h.until > r.now || k in heldCatchUps },
+            // R2-06: one being delivered stays until it is posted.
+            held = s.held.filter { (k, h) -> h.until > r.now || k in heldCatchUps || h.dispatchedAt != null },
         )
     }
 
@@ -212,7 +215,7 @@ class AlarmCoordinator(
     }
 
     private fun arm(a: PlannedAlarm) {
-        val pi = alarmIntent(a.requestKey, a.requestCode)
+        val pi = alarmIntent(a.requestKey, a.requestCode, a.dueAt)
         if (exactAllowed()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, a.at, pi)
         } else {
@@ -223,11 +226,13 @@ class AlarmCoordinator(
     /** API 31–32 can deny exact alarms (DR-07); inexact ones still arrive, only later. */
     fun exactAllowed(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
 
-    private fun alarmIntent(key: String, code: Int): PendingIntent = PendingIntent.getBroadcast(
+    /** [due] (R2-01): the due time the broadcast carries; null only to cancel (extras don't match intents). */
+    private fun alarmIntent(key: String, code: Int, due: Long? = null): PendingIntent = PendingIntent.getBroadcast(
         context,
         code,
         Intent(context, AlarmTriggerReceiver::class.java).setAction(AlarmTriggerReceiver.ACTION_ALARM)
-            .putExtra(AlarmTriggerReceiver.EXTRA_KEY, key),
+            .putExtra(AlarmTriggerReceiver.EXTRA_KEY, key)
+            .apply { due?.let { putExtra(AlarmTriggerReceiver.EXTRA_DUE, it) } },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -245,20 +250,25 @@ class AlarmCoordinator(
     /**
      * NEW-08: the firing of [key] is recorded at once — synchronously, first thing in the receiver's onReceive, before
      * any async work — so a recompute already running can't take this firing for a missed one and arm a catch-up
-     * (two posts). Null for an unknown key.
+     * (two posts). Null for an unknown key, and (R2-01) for a firing already delivered: idempotent per (key, [due]) —
+     * the due time the broadcast carries (the ledger's armed time for an intent from before it carried one).
      */
-    fun dispatching(key: String): Dispatch? {
+    fun dispatching(key: String, due: Long? = null): Dispatch? {
         val (channel, held) = channelOf(key) ?: return null
         val now = clock.nowMillis()
         var dispatch: Dispatch? = null
         ledger.update { before ->
+            val entry = before.entries[key]
+            val dueAt = due ?: entry?.scheduledAt
+            val fired = entry?.firedAt
+            if (dueAt != null && fired != null && fired >= dueAt) return@update before // already delivered
             val snooze = before.snoozes[channel.name]?.takeIf { it.until <= now }
             dispatch = Dispatch(
                 key,
                 channel,
                 held,
                 now,
-                before.entries[key]?.scheduledAt ?: now,
+                dueAt ?: now,
                 snooze?.extra,
                 held?.let { before.held[it.name]?.notice },
             )
@@ -279,7 +289,11 @@ class AlarmCoordinator(
     suspend fun deliver(d: Dispatch) {
         runCatching {
             when (d.channel) {
-                AlarmChannel.HELD -> d.held?.let { k -> d.heldNotice?.let { notice(k, it, release = true) } }
+                AlarmChannel.HELD -> d.held?.let { k ->
+                    d.heldNotice?.let { notice(k, it, release = true) }
+                    // R2-06 (B17): only now, once posted (or held again / dropped), is the record done.
+                    ledger.update { AlarmLedger.posted(it, k, d.now) }
+                }
                 AlarmChannel.PLANNED_ENTRY -> planners().forEach { it.onPlannedEntry() }
                 else -> planners().firstOrNull { d.channel in it.channels }
                     ?.fire(d.channel, FireContext(d.now, d.dueAt, d.snoozeExtra))
