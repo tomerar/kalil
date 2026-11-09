@@ -1,7 +1,9 @@
 package app.kalil.backup
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,15 +30,21 @@ class DataMutex
         suspend fun <T> withLock(owner: String, timeoutMs: Long = TIMEOUT_MS, block: suspend () -> T): T {
             var locked = false
             try {
-                withTimeout(timeoutMs) {
-                    mutex.lock()
-                    locked = true
+                // Real time (Default dispatcher), whatever the caller's dispatcher: a lock wait is never "virtual".
+                withContext(Dispatchers.Default) {
+                    withTimeout(timeoutMs) {
+                        mutex.lock()
+                        locked = true
+                    }
                 }
             } catch (e: TimeoutCancellationException) {
                 if (!locked) {
                     app.kalil.util.KLog.w(TAG, "DataMutex timeout after $timeoutMs ms: $owner", e)
                     throw DataMutexTimeout(owner)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                if (locked) mutex.unlock() // got it just as the caller was cancelled: never leak the lock
+                throw e
             }
             return try {
                 block()

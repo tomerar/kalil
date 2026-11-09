@@ -1,8 +1,13 @@
 package app.kalil.backup
 
+import androidx.room.withTransaction
+import app.kalil.core.food.AiStatusTransitions
 import app.kalil.data.KalilDatabase
+import app.kalil.data.secrets.SecretKey
+import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -49,6 +54,8 @@ class RestoreService
         private val settings: SettingsStore,
         private val folderFactory: BackupFolderFactory,
         private val clock: Clock,
+        /** SM-D-10: only to see whether the GitHub key is really missing after a restore. */
+        private val secrets: SecretStore? = null,
     ) {
         /** True when the DB already holds the owner's data (e.g. Auto Backup restored it) → ask Replace/Merge. */
         suspend fun hasLocalData(): Boolean =
@@ -129,7 +136,9 @@ class RestoreService
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                clearPending() // the transaction rolled back: nothing to resume
+                // Cut short (screen closed, process dying): the copy stays and the next start resumes it. Any other
+                // failure rolled the transaction back: nothing to resume.
+                if (kotlin.coroutines.coroutineContext.isActive) clearPending()
                 throw e
             }
             try {
@@ -163,8 +172,27 @@ class RestoreService
                 backup.local.adopt(repo) // this phone now holds GitHub's data → it may push
             }
             if (db.profileDao().get() != null) settings.setOnboardingDone(true)
-            // Secrets are never in backups (research D8): Today asks the owner to add the keys again.
-            settings.setKeysPrompt(true)
+            // SM-D-07 (G8): after every restore everything is pushed again; nothing old stays on GitHub.
+            backup.local.clearPushCursors()
+            // SM-D-08: the restored data is the new baseline — a smaller Replace never pauses backups.
+            backup.local.setLastBackupCounts(backup.liveCounts())
+            // SM-F-15 (L11): a ≤ 1.2 backup's PENDING meals become "enter manually" now, not at the next start.
+            sweepAiStatus()
+            // B1: WriteClock (T439) reloads its high-water mark here, after every restore and adopt.
+            // SM-D-10: secrets never travel (research D8) — Today asks only for a key that is really missing.
+            val repo = settings.current().dataRepo
+            settings.setKeysPrompt(repo != null && secrets?.get(SecretKey.GITHUB_TOKEN) == null)
+        }
+
+        /** AiStatusTransitions.sweep over the restored entries, in one transaction (restore may write entries, B4). */
+        private suspend fun sweepAiStatus() {
+            val now = clock.millis()
+            db.withTransaction {
+                db.foodEntryDao().pending().forEach { e ->
+                    val swept = AiStatusTransitions.sweep(e.aiStatus)
+                    if (swept != e.aiStatus) db.foodEntryDao().upsert(e.copy(aiStatus = swept, updatedAt = now))
+                }
+            }
         }
 
         /** F02 R1: the restored language applies at once. */

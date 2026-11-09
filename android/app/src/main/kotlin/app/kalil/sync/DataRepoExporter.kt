@@ -255,9 +255,11 @@ class DataRepoExporter
                 }
             ctx.messages.filter { it.state.name != "NEW" && (sinceMillis == null || it.updatedAt > sinceMillis) }
                 .forEach { files += file("replies/${it.remoteId}.json", reply(it), ReplyFile.serializer()) }
-            val lastSnapshot = backup.local.snapshotCursor()
-            val snapshotDue = lastSnapshot == null || now.epochMillis - lastSnapshot >= DAY_MILLIS
-            if (snapshotDue) files += RepoFile(SNAPSHOT, backup.exportJson().toByteArray())
+            // SM-D-04: the snapshot goes with every push that has changes (a GitHub restore never loses a day).
+            val data = backup.serializer().snapshot()
+            val snapshotDue =
+                sinceMillis == null || backup.local.snapshotCursor() == null || data.maxStamp() > sinceMillis
+            if (snapshotDue) files += RepoFile(SNAPSHOT, backup.serializer().export(data).toByteArray())
             return files.distinctBy { it.path } // one file per path per commit (review M2)
         }
 
@@ -565,7 +567,7 @@ class DataRepoExporter
             private const val KM_DECIMALS = 10.0
             private const val TREND_DECIMALS = 10.0
             private const val PLAIN_WATER = "water"
-            private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
+
             private const val MINUTES_PER_HOUR = 60
             private const val SECONDS_PER_MINUTE = 60
             private val json = Json {

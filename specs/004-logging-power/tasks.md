@@ -131,7 +131,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   `files/restore-pending/` and resumes idempotently; message writes are single-column UPDATEs; 30 s timeout outcome per
   B20. Files: Create backup/DataMutex.kt; Modify BackupService, RestoreService, SyncService, DataRepoExporter,
   ClaudeNotifier [SM-D-09, D-11, D-13]
-- [ ] T436 After every restore / adopt: the write-clock high-water mark reloaded (B1), push cursors cleared, lastBackupCounts = live counts, AiStatus sweep, keys
+- [x] T436 After every restore / adopt: the write-clock high-water mark reloaded (B1), push cursors cleared, lastBackupCounts = live counts, AiStatus sweep, keys
   prompt only for keys really missing; snapshot pushed with every push that has changes; BackupWorker doesn't retry
   INTEGRITY_PAUSED / NEWER_FORMAT [SM-D-04, D-07, D-08, D-10, F-15, L11]
 - [ ] T437 Sync wiring from `SyncState`: the Restore/Replace choice from `!isAdopted(repo)`; pull never clears

@@ -8,7 +8,6 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.data.testLocal
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -146,12 +145,15 @@ class RestoreServiceTest {
                 java.io.File(tmp.newFolder(), "s.preferences_pb")
             },
         )
+        lastSettings = settings
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val backup = BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings, testLocal()) {
             error("no folder")
         }
         return backup to RestoreService(newPhone.db, backup, settings, { error("no folder") }, newPhone.clock)
     }
+
+    private var lastSettings: SettingsStore? = null
 
     private suspend fun oldBackup(): ParsedBackup {
         BackupSeed.seed(oldPhone.db)
@@ -165,7 +167,7 @@ class RestoreServiceTest {
         val (backup, restore) = newPhone()
         val release = CompletableDeferred<Unit>()
         val reading = CompletableDeferred<Unit>()
-        val holder = launch(Dispatchers.Default) {
+        val holder = launch {
             backup.dataMutex.withLock("a backup reading its snapshot") {
                 reading.complete(Unit)
                 release.await()
@@ -188,11 +190,14 @@ class RestoreServiceTest {
         val (backup, restore) = newPhone()
         // The process dies while the restore waits: only the copy in restore-pending is left.
         val held = CompletableDeferred<Unit>()
-        val holder = launch(Dispatchers.Default) { backup.dataMutex.withLock("push") { held.await() } }
+        val holder = launch { backup.dataMutex.withLock("push") { held.await() } }
         while (!backup.dataMutex.isLocked) delay(1)
         val cut = async {
             restore.restore(parsed, RestoreMode.REPLACE, adoptRepo = "owner/kalil-data")
         }
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val pending = java.io.File(ctx.filesDir, "${RestoreService.PENDING_DIR}/job.properties")
+        while (!pending.exists()) delay(1) // the copy is saved; now it waits for the lock
         delay(WAIT_MS)
         cut.cancel()
         held.complete(Unit)
@@ -205,6 +210,47 @@ class RestoreServiceTest {
         assertThat(newPhone.db.profileDao().get()).isNotNull()
         assertThat(backup.local.isAdopted("owner/kalil-data")).isTrue()
         assertThat(restore.resumePending()).isNull() // done: nothing left to resume
+    }
+
+    @Test
+    fun `SM-D-07 every restore clears the push cursors`() = runTest {
+        val parsed = oldBackup()
+        val (backup, restore) = newPhone()
+        backup.local.advancePushCursor(null, 5L, snapshot = true)
+        restore.restore(parsed, RestoreMode.MERGE)
+        assertThat(backup.local.pushCursor()).isNull()
+        assertThat(backup.local.snapshotCursor()).isNull()
+    }
+
+    @Test
+    fun `SM-D-08 a smaller Replace restore is the new baseline - backups don't pause`() = runTest {
+        val parsed = oldBackup()
+        val (backup, restore) = newPhone()
+        backup.local.setLastBackupCounts(mapOf("food_entry" to 400, "weight_entry" to 90, "water_entry" to 900))
+        restore.restore(parsed, RestoreMode.REPLACE)
+        assertThat(backup.local.lastBackupCounts()).isEqualTo(backup.liveCounts())
+        assertThat(app.kalil.core.backup.DataIntegrity.suspicious(backup.local.lastBackupCounts(), backup.liveCounts()))
+            .isFalse()
+    }
+
+    @Test
+    fun `SM-F-15 a 1_2 backup restored after the startup sweep leaves no meal waiting`() = runTest {
+        BackupSeed.seed(oldPhone.db)
+        val e = oldPhone.db.foodEntryDao().get("e1")!!
+        oldPhone.db.foodEntryDao().upsert(e.copy(aiStatus = app.kalil.core.model.AiStatus.PENDING))
+        val s = BackupSerializer(oldPhone.db, oldPhone.clock, "1.2.0", "old")
+        val (_, restore) = newPhone()
+        restore.restore(s.parse(s.export()), RestoreMode.REPLACE)
+        assertThat(newPhone.db.foodEntryDao().get("e1")!!.aiStatus).isEqualTo(app.kalil.core.model.AiStatus.FAILED)
+    }
+
+    @Test
+    fun `SM-D-10 no Claude repo - no key to ask for after a restore`() = runTest {
+        val parsed = oldBackup() // no settings → no repo
+        val (backup, restore) = newPhone()
+        restore.restore(parsed, RestoreMode.REPLACE)
+        assertThat(lastSettings!!.current().keysPrompt).isFalse()
+        assertThat(backup.local.pushCursor()).isNull()
     }
 
     private companion object {

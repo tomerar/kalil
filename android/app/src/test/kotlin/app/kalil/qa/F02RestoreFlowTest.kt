@@ -412,6 +412,7 @@ class F02RestoreFlowTest : FlowTest() {
         BackupSeed.seed(oldPhone.db) // profile language HE, water reminder on
         oldPhoneBacksUp(root)
         val phone = Phone(backgroundScope, mapOf("content://k" to root))
+        phone.settings.setDataRepo("owner/kalil-data") // as a backup with the Claude repo brings it back
         val vm = phone.screen()
         vm.onEvent(RestoreEvent.FolderPicked(Uri.parse("content://k")))
         vm.await { it is RestorePhase.Found }

@@ -149,6 +149,8 @@ class SyncService
         /** Owner chose "Use this phone's data" after [SyncOutcome.NeedsChoice]. */
         suspend fun adoptAndReplace() {
             settings.current().dataRepo?.let { adoption.adopt(it) }
+            // SM-D-07: GitHub gets this phone's whole data again (deleted meals leave GitHub too).
+            adoption.clearPushCursors()
         }
 
         suspend fun pull(): SyncOutcome = lock.withLock {

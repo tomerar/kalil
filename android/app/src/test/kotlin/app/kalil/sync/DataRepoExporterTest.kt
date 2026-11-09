@@ -117,5 +117,14 @@ class DataRepoExporterTest {
         val again = exporter.export(sinceMillis = t.clock.millis()).map { it.path }
         assertThat(again).doesNotContain("snapshot/latest.json")
         assertThat(again).doesNotContain("replies/2026-11-07T14:02-lunch-oil.json")
+
+        // SM-D-04: any change after it → the snapshot goes with this push, not up to a day later.
+        val since = t.clock.millis()
+        t.advance(60_000)
+        val w = t.db.weightEntryDao().all().single()
+        t.db.weightEntryDao().upsert(w.copy(kg = 92.1, updatedAt = t.clock.millis()))
+        val changed = exporter.export(sinceMillis = since).associate { it.path to String(it.bytes!!) }
+        assertThat(changed.keys).contains("snapshot/latest.json")
+        assertThat(changed.getValue("snapshot/latest.json")).contains("92.1")
     }
 }

@@ -85,7 +85,8 @@ class GitHubRestoreTest {
             BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, newSettings, testLocal()) {
                 error("no folder")
             }
-        val restore = RestoreService(newPhone.db, newBackup, newSettings, { error("no folder") }, newPhone.clock)
+        val restore =
+            RestoreService(newPhone.db, newBackup, newSettings, { error("no folder") }, newPhone.clock, secrets)
         val factory = GitHubClientFactory {
             token,
             repo,
@@ -108,6 +109,8 @@ class GitHubRestoreTest {
         assertThat(newSettings.current().dataRepo).isEqualTo("o/r")
         assertThat(secrets.get(SecretKey.GITHUB_TOKEN)).isEqualTo("t0k")
         assertThat(adoption.isAdopted("o/r")).isTrue() // restored → this phone may push
+        // SM-D-10: the key he just typed is never asked for again.
+        assertThat(newSettings.current().keysPrompt).isFalse()
 
         fake.tokenOk = false
         assertThat(gh.scan("o/r", "bad")).isEqualTo(ScanResult.Unauthorized)

@@ -214,6 +214,18 @@ class F03BackupFlowTest : FlowTest() {
     }
 
     @Test
+    fun `SM-D-08 a paused or newer-format backup is not retried forever - he acts first`() = runTest {
+        val (service, _) = service { FileBackupFolder(root) }
+        app.kalil.qa.Personas.seed(t.db, app.kalil.qa.Personas.Persona.STEADY_30)
+        assertThat(service.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        t.db.foodItemDao().clear()
+        t.db.foodEntryDao().clear()
+        val worker = TestListenableWorkerBuilder<BackupWorker>(ctx).setWorkerFactory(workerFactory(service)).build()
+        assertThat(service.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED))
+        assertThat(worker.doWork()).isEqualTo(ListenableWorker.Result.success()) // no retry loop
+    }
+
+    @Test
     fun `F03_E1 day rollover at 04_00 - a new daily file, pruning keeps exactly 14`() = runTest {
         val (service, _) = service { FileBackupFolder(root) }
         t.advance(14 * HOUR + 59 * MINUTE) // 2026-11-08 03:59 Bangkok: still the logical day 11-07

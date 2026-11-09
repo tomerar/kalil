@@ -53,9 +53,10 @@ class GitHubRestore
         }
 
         suspend fun restore(parsed: ParsedBackup, mode: RestoreMode, repo: String, token: String) {
-            // The repo is saved and adopted inside the restore itself, so a restore cut short resumes it (SM-D-11).
-            restore.restore(parsed, mode, adoptRepo = normalizeRepo(repo))
+            // SM-D-10: the key he just typed is saved first, so the restore never asks for it again. It alone
+            // can't push: nothing is pushed before the repo is adopted, inside the restore (SM-D-11).
             secrets.set(SecretKey.GITHUB_TOKEN, token.trim())
+            restore.restore(parsed, mode, adoptRepo = normalizeRepo(repo))
             restorePhotos(parsed, clients.create(token.trim(), normalizeRepo(repo)))
         }
 

@@ -150,6 +150,18 @@ class SyncServiceTest {
     }
 
     @Test
+    fun `SM-D-07 Use this phone's data pushes everything again - nothing deleted stays on GitHub`() = runTest {
+        BackupSeed.seed(t.db)
+        val e = env()
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        val local = app.kalil.data.local.DeviceLocalStore(adoptionDir)
+        assertThat(local.pushCursor()).isNotNull()
+        e.sync.adoptAndReplace()
+        assertThat(local.pushCursor()).isNull()
+        assertThat(local.snapshotCursor()).isNull()
+    }
+
+    @Test
     fun `F12_B1 secrets never appear in any pushed file, the backup snapshot included (R12)`() = runTest {
         BackupSeed.seed(t.db)
         val e = env()
