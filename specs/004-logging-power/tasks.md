@@ -101,7 +101,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 (SM-F-08 singleTask, Review `saving` reset, the share + copy double save) get a guard test marked "fixed in ca132a7" (G27).
 
 ### `:core` first (🧪 test first, pure Kotlin)
-- [ ] T430 🧪 `FastLogState` = the persisted fast row's lifecycle (Create `core/habits/FastLog.kt`; `FastState`/
+- [x] T430 🧪 `FastLogState` = the persisted fast row's lifecycle (Create `core/habits/FastLog.kt`; `FastState`/
   `FastingStateMachine` stay the derived display state, B11): windows as zoned instants, never "now − minutes"; transitions
   plan start, manual early start, manual end, breaking food logged, breaking food removed → reopen, plan change; invariant
   ≤ 1 ACTIVE; G15 rules (threshold `fastBreakKcal`, reopen, early/planned merge, broken EARLY not a failure) [SM-T-01, T-02, T-08, T-09]
