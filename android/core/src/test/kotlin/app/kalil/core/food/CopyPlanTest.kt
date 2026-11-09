@@ -29,7 +29,7 @@ class CopyPlanTest {
     }
 
     @Test
-    fun `T401 G19 L4 to today - a time still ahead becomes now, an earlier one is kept`() {
+    fun `F24_E1 F24_G2 T401 G19 L4 to today - a time still ahead becomes now, an earlier one is kept`() {
         val dinner = CopyPlan.Source(at(8, 19, 30), 120, MealSlot.DINNER)
         val today = CopyPlan.place(dinner, CopyPlan.Target(LocalDate.of(2026, 11, 9)), now, zone)!!
         assertThat(today.epochMillis).isEqualTo(now)

@@ -72,10 +72,15 @@ class TodayRig(dir: File) {
     }
 
     val vm: TodayViewModel by lazy {
+        vmMade = true
+        newVm()
+    }
+
+    /** A new Today view model on the same data — what the app makes after a process death (cancel its scope). */
+    fun newVm(): TodayViewModel {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val habits = app.kalil.habits.HabitsRepository(t.db, t.dayClock)
-        vmMade = true
-        TodayViewModel(
+        return TodayViewModel(
             t.dayClock,
             app.kalil.data.repo.ProfileRepository(t.db.profileDao(), t.dayClock),
             food,

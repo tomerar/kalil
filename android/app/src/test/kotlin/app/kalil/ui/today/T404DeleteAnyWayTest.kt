@@ -55,7 +55,7 @@ class T404DeleteAnyWayTest {
     }
 
     @Test
-    fun `T404 L4 P10 a full swipe deletes one item in 1 action, with Undo and no confirm`() {
+    fun `F23_U1 T404 L4 P10 a full swipe deletes one item in 1 action, with Undo and no confirm`() {
         val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         rig.taps++ // the swipe is one action
@@ -68,7 +68,7 @@ class T404DeleteAnyWayTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `T404 FR-L05 RTL Hebrew - the swipe toward the start (right) deletes, toward the end does not`() {
+    fun `F23_U1 T404 FR-L05 RTL Hebrew - the swipe toward the start (right) deletes, toward the end does not`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         swipeTowardStart(rtl = false, "Toast") // toward the end in Hebrew: nothing happens
@@ -79,7 +79,7 @@ class T404DeleteAnyWayTest {
     }
 
     @Test
-    fun `T404 FR-L05 LayoutDirection Rtl - the row swipe follows the layout direction`() {
+    fun `F23_U1 T404 FR-L05 LayoutDirection Rtl - the row swipe follows the layout direction`() {
         var deleted = 0
         compose.setContent {
             CompositionLocalProvider(
@@ -99,7 +99,7 @@ class T404DeleteAnyWayTest {
     }
 
     @Test
-    fun `T404 P8 the row menu offers Edit, Move, Copy, Duplicate, Delete - Delete takes 2 actions with Undo`() {
+    fun `F23_U1 T404 P8 the row menu offers Edit, Move, Copy, Duplicate, Delete - Delete takes 2 actions with Undo`() {
         val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         var opened: String? = null
         compose.setContent { rig.Today(onOpenEntry = { opened = it.id }) }
@@ -114,7 +114,7 @@ class T404DeleteAnyWayTest {
     }
 
     @Test
-    fun `T404 G19 P10 move an item to another meal - more, Move, Lunch = 3 actions, one Undo puts it back`() {
+    fun `F24_G1 T404 G19 P10 move an item to another meal - more, Move, Lunch = 3 actions, one Undo puts it back`() {
         val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         row("Toast")
@@ -147,7 +147,7 @@ class T404DeleteAnyWayTest {
     }
 
     @Test
-    fun `T404 P8 TalkBack - every menu action and Delete are custom actions on the row`() {
+    fun `F23_U2 T404 P8 TalkBack - every menu action and Delete are custom actions on the row`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         row("Toast")
@@ -161,7 +161,7 @@ class T404DeleteAnyWayTest {
     }
 
     @Test
-    fun `T404 FR-L11 the swipe hint shows once, then the long-press hint, then none`() {
+    fun `F23_U1 F24_U1 T404 FR-L11 the swipe hint shows once, then the long-press hint, then none`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         val swipe = "Tip: swipe a meal toward the side to delete it, or tap ⋮ for more. You can always undo."
@@ -186,7 +186,7 @@ class T404DeleteAnyWayTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `T404 Hebrew at 200 percent - the menu, the hint and the picker read in Hebrew`() {
+    fun `F23_U1 T404 Hebrew at 200 percent - the menu, the hint and the picker read in Hebrew`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         compose.scrollTo("הבנתי")

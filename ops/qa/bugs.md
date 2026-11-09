@@ -2,6 +2,45 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-027 Edit sheet: a change made the moment the meal shows can be wiped by the load — S4 — status: verified
+Flow: F23 (shape: bad, B3)  ·  Build: 1.4.0-dev (Phase 21, found by the T409 full gate under load)
+Steps: open the sheet; type into it as soon as the meal appears; Save at once.
+Expected: the impossible amount is marked.        Actual (1 in a full-suite run): `invalid` came back empty.
+Cause: `load()` showed the form in one state change and reset the flags (invalid, conflict) in a second one; where the
+load resumes off the main thread (the unit tests' Unconfined dispatcher) a save in between was undone. On the phone the
+load resumes on the main thread, so this is a latent race, not seen by the owner.
+Fix: the form, its flags and the empty meal's new-item form are set in one `updateAndGet` (T409 checkpoint commit);
+regression test EditEntryViewModelTest.F23_B3 T403 P3 … (the one that flaked) + F05_R1 … (new item set atomically).
+
+### BUG-026 Hebrew at 200 %: the macro field labels in an item card are cut ("פחמי…") — S4 — status: open (backlog)
+Flow: F23 (shape: first-time, 200 % font)  ·  Build: 1.4.0-dev (Phase 21)
+Steps: Hebrew, font 200 % → Today › an old waiting photo › "הזן ידנית" (or Add › Manual).
+Expected: every label readable.        Actual: three macro fields share one row; "פחמימות" ends in "…" (the label is
+one line with an ellipsis by design since 1.0; the field still works and TalkBack reads the full name).
+Evidence: `android/app/src/test/screenshots/edit_entry_empty_dark_he_200pct.png`, `manual_entry_light_he_200pct.png`.
+Fix: none yet — backlog (S4, cosmetic, pre-existing in manual entry). Candidate: macros on two rows above 1.3× font.
+
+### BUG-025 An empty meal's edit sheet offered ×½ / ×2 and "+ Add another item" — S4 — status: verified
+Flow: F23 (shape: first-time)  ·  Build: 1.4.0-dev (Phase 21, found in the T409 screenshot pass)
+Steps: an old waiting photo → "Enter manually".
+Expected: only what makes sense for a meal with nothing in it.        Actual: ×½ / ×2 (nothing to scale) and
+"another" before any item existed.
+Fix: the scale chips show only when the meal has items; the button says "+ Add item" until one exists. Evidence:
+screenshot goldens `edit_entry_empty_*` (T409 checkpoint commit).
+
+### BUG-024 "Enter manually" on an old waiting photo opens an edit sheet that can't add an item — S2 — status: verified
+Flow: F05 (shape: recovery, R1) / F23 (good, G4)  ·  Build: 1.4.0-dev (Phase 21, T403 replaced the old Edit entry form)
+Steps: 1. A photo still waiting from ≤ 1.2 (no items, PENDING). 2. Today › the "Waiting for analysis" row › "Enter
+manually". 3. Try to type what you ate.
+Expected (F05 R1): the meal is filled in by hand and confirmed.        Actual: the sheet opened with no items and had
+no way to add one — a dead end; the waiting photo could only be deleted.
+Evidence: LoggingFlowTest.F05_R1 (restored end to end) failed before the fix: no "Food" field on the sheet.
+Fix: commit b65059f — the edit sheet gets "+ Add item" (name, amount, kcal, macros optional; manual entry's
+`itemProblem` / NutritionValidator rules; the card is manual entry's `ManualItemCard`); a meal with no items opens on
+it; a typed item is saved with the meal (the AI status becomes CONFIRMED, one Undo puts it back to waiting); the
+half-typed item survives process death. Regression tests: LoggingFlowTest.F05_R1 …, EditEntryViewModelTest.F05_R1 …,
+F23_B3 …, F23_G4 …, F23_I1 … (BUG-024), F23EditDeleteFlowTest.F23_G4 ….
+
 ### BUG-023 After the phone's clock is set back, workouts, life modes, Claude replies and setup edits never reach GitHub — S2 — status: verified
 Flow: F28 (shape: good, G2)  ·  Build: 1.4.0-dev (Phase 20.5)
 Steps: 1. Log something; sync. 2. Set the phone's clock back 2 h. 3. Log a workout (or change the life mode, answer a

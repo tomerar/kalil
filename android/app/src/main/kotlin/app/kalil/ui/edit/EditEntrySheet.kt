@@ -163,20 +163,8 @@ fun EditEntryContent(state: EditEntryUiState, actions: EditEntryActions, modifie
             )
         }
         NewItem(state, actions)
-        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val half = stringResource(R.string.edit_half_cd)
-            val double = stringResource(R.string.edit_double_cd)
-            AssistChip(
-                onClick = { actions.onScale(HALF) },
-                label = { Text(stringResource(R.string.edit_half), style = ltr()) },
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = half },
-            )
-            AssistChip(
-                onClick = { actions.onScale(2.0) },
-                label = { Text(stringResource(R.string.edit_double), style = ltr()) },
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = double },
-            )
-        }
+        // ×½ / ×2 have nothing to scale in an empty meal (T409).
+        if (form.items.isNotEmpty()) ScaleChips(actions)
         Label(R.string.edit_meal)
         SlotChips(form.slot, { it?.let(actions.onSlot) }, allowAuto = false, includeOther = true)
         DayAndTime(form, state.canGoLater, actions)
@@ -209,7 +197,7 @@ fun EditEntryContent(state: EditEntryUiState, actions: EditEntryActions, modifie
 }
 
 /**
- * T409 (BUG-T409-01): "+ Add item" and the new item's form (manual entry's card and rules). A meal with no items says
+ * T409 (BUG-024): "+ Add item" and the new item's form (manual entry's card and rules). A meal with no items says
  * so and opens with the form, so an old pending photo can be filled in here.
  */
 @Composable
@@ -243,7 +231,36 @@ private fun NewItem(state: EditEntryUiState, actions: EditEntryActions) {
         onClick = actions.onStartNewItem,
         modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp),
     ) {
-        Text(stringResource(if (item == null) R.string.edit_add_item else R.string.manual_add_item))
+        Text(
+            stringResource(
+                if (item == null ||
+                    form.items.isEmpty()
+                ) {
+                    R.string.edit_add_item
+                } else {
+                    R.string.manual_add_item
+                },
+            ),
+        )
+    }
+}
+
+/** Meal-level ×½ / ×2 (every item, amounts included). */
+@Composable
+private fun ScaleChips(actions: EditEntryActions) {
+    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val half = stringResource(R.string.edit_half_cd)
+        val double = stringResource(R.string.edit_double_cd)
+        AssistChip(
+            onClick = { actions.onScale(HALF) },
+            label = { Text(stringResource(R.string.edit_half), style = ltr()) },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = half },
+        )
+        AssistChip(
+            onClick = { actions.onScale(2.0) },
+            label = { Text(stringResource(R.string.edit_double), style = ltr()) },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = double },
+        )
     }
 }
 
@@ -568,6 +585,9 @@ object EditEntrySamples {
             today = "2026-11-07",
         ),
     )
+
+    /** T409: an old waiting photo with nothing in it — the sheet opens on the new item's form. */
+    val emptyMeal = lunch.copy(form = lunch.form!!.copy(items = emptyList()), newItem = ItemForm())
 }
 
 @KalilPreviews

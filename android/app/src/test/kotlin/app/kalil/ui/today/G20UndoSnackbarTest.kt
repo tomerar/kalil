@@ -31,7 +31,7 @@ class G20UndoSnackbarTest {
     @After fun reset() = kotlinx.coroutines.Dispatchers.resetMain()
 
     @Test
-    fun `T404 G20 an Undo snackbar lasts 6 s`() = runTest {
+    fun `F23_G2 T404 G20 an Undo snackbar lasts 6 s`() = runTest {
         val host = SnackbarHostState()
         val undone = async { host.showUndo("Meal deleted", "Undo", talkBack = false) }
         advanceTimeBy(5_900)
@@ -43,7 +43,7 @@ class G20UndoSnackbarTest {
     }
 
     @Test
-    fun `T404 G20 with TalkBack on it stays until Undo is tapped`() = runTest {
+    fun `F23_U2 T404 G20 with TalkBack on it stays until Undo is tapped`() = runTest {
         val host = SnackbarHostState()
         val undone = async { host.showUndo("Meal deleted", "Undo", talkBack = true) }
         advanceTimeBy(10 * 60_000)
@@ -54,7 +54,7 @@ class G20UndoSnackbarTest {
     }
 
     @Test
-    fun `T404 G20 with TalkBack on, closing it keeps the change`() = runTest {
+    fun `F23_U2 T404 G20 with TalkBack on, closing it keeps the change`() = runTest {
         val host = SnackbarHostState()
         val undone = async { host.showUndo("Meal deleted", "Undo", talkBack = true) }
         advanceTimeBy(60_000)
@@ -63,7 +63,7 @@ class G20UndoSnackbarTest {
     }
 
     @Test
-    fun `T404 G20 a new action replaces the shown snackbar`() = runTest {
+    fun `F23_M1 T404 G20 a new action replaces the shown snackbar`() = runTest {
         val owner = object : LifecycleOwner {
             val registry = LifecycleRegistry.createUnsafe(this)
             override val lifecycle: Lifecycle get() = registry

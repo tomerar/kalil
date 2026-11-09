@@ -246,8 +246,10 @@ Runs in Robolectric with real touches; `[D]` also on the OnePlus 10T. Tap budget
 - **G1** [A] Tap a meal row → the edit sheet; change one item's amount with the keypad → kcal and macros rescale live → Save → Today shows the new total; ≤ 3 actions from Today.
 - **G2** [A] Edit sheet ×½ / ×2 scales every item of the meal; Undo restores the old values (one snackbar, 6 s).
 - **G3** [A] Change the meal and the time/day in the sheet → the entry moves (logical day re-stamped, offSchedule recomputed).
+- **G4** [A] (T409, BUG-024) "+ Add item" in the sheet: name + amount + kcal (macros optional, manual entry's rules) → saved with the meal, one Undo; a meal with no items (an old waiting photo via "Enter manually") opens on this form and is CONFIRMED when saved.
 - **B1** [A] The meal changed elsewhere while the sheet was open (Claude correction, another device) → "Keep mine / Use theirs"; nothing is overwritten silently.
 - **B2** [A] Keep mine on a meal deleted meanwhile → it comes back on its original day.
+- **B3** [A] (T409) Invalid values in the sheet (an impossible amount; a new item with no name, kcal out of 0–2,500 or a negative macro; Save on a meal with no items) → the field is marked, nothing is written; macros may stay empty.
 - **M1** [A] Swipe one row, delete another from its ⋮ menu → two Undo snackbars, the latest replaces the first; each Undo restores exactly its own entry.
 - **E1** [A] Delete a meal that broke a fast → the fast reopens (G15); Undo of the delete → broken again.
 - **E2** [A] Double-tap Save in the sheet → one save (idempotent).

@@ -367,3 +367,38 @@ Backup › "גבה עכשיו" on the beta you use every day, and note today's m
      אשר → the meal is on Today once, with one "בטל" (Undo) snackbar on Today — not on the hidden manual form.
    3. Back to the manual form (if it is still in the back stack): your typed item is still there, nothing was saved
      from it.
+
+## QA pass 1.4 (F23/F24)
+OnePlus 10T, Hebrew, the 1.4.0 build at T419 (no schema-3 APK leaves the branch before, B3). ≈ 15 min. The automated
+half of every case is in `ops/qa/coverage.md` (F23, F24); these steps are what only a real phone can show.
+
+1. **F23 U1** — swipe direction and the hints (≈ 3 min).
+   1. Today with two meals logged. The first time you see Today with meals: a tip "טיפ: החלק ארוחה הצידה…" → "הבנתי".
+   2. Swipe one meal row **from left to right** (toward the start of the line in Hebrew).
+   - Expected: the row slides away, it is gone from the day, a snackbar "…נמחק · בטל" shows for about 6 s, no question.
+   3. Tap "בטל". - Expected: the meal is back with all its items and the day total is as before.
+   4. Swipe a row **from right to left**. - Expected: nothing is deleted (the row springs back).
+   5. Android's back gesture from the screen edge. - Expected: it goes back as usual, never deletes a row.
+   6. The next Today: the second tip "טיפ: לחץ לחיצה ארוכה…" once → "הבנתי"; after that no tips.
+2. **F23 U2** — TalkBack (≈ 5 min). Settings › Accessibility › TalkBack on.
+   1. Focus a meal row on Today. Swipe up then right (or the TalkBack menu) › Actions.
+   - Expected: "ערוך", "העבר", "העתק", "שכפל", "מחק", "בחר" are listed; "מחק" deletes that meal.
+   2. - Expected: the "בטל" snackbar stays until you act on it or close it (no 6 s timeout while TalkBack is on);
+     closing it keeps the delete, "בטל" brings the meal back.
+   3. Double-tap a row → the edit sheet. - Expected: TalkBack reads "כמות של …" on the amount and "עריכת ארוחה · N
+     קק״ל" as the heading; the values line is read again when you change the amount.
+   4. TalkBack off.
+3. **F23 G1** — the keypad (≈ 2 min). Tap a meal row.
+   - Expected: the sheet opens with the number keypad already up on the first amount, its digits selected; typing
+     "150" replaces them and the calories line changes while you type; the keypad's ✓ saves and closes the sheet; the
+     ring on Today shows the new total.
+4. **F23 G4 / F05 R1** — an old waiting photo (only if one from ≤ 1.2 is still on the phone, else skip).
+   1. Tap the "ממתין לניתוח" row → "הזן ידנית".
+   - Expected: the sheet says "אין עדיין כלום בארוחה הזו. כתוב מה אכלת ושמור." with empty מאכל / קלוריות / כמות fields.
+   2. Type a food and its calories → "שמור". - Expected: the row now counts in the day total; no "ממתין" badge.
+5. **F24 U1** — selection with real fingers (≈ 3 min).
+   1. Press and hold a meal row about half a second. - Expected: a short vibration, the top bar "1 נבחר", the bottom
+     bar העבר · העתק · מחק · שמור כארוחה, the round "+" button is gone.
+   2. Tap a second row. - Expected: "2 נבחרו".
+   3. Android back gesture. - Expected: selection ends, nothing changed, the "+" button is back.
+   4. Hold a row again → "העבר" → "ארוחת ערב". - Expected: it moves to Dinner with one "בטל" snackbar; "בטל" puts it back.

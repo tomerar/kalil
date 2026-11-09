@@ -103,7 +103,7 @@ class LoggingFlowTest {
         compose.waitUntilAtLeastOneExists(hasText("Enter manually"), timeoutMillis = 10_000)
         compose.onNodeWithText("Enter manually").performClick()
 
-        // T403 (G21): "Enter manually" opens Today's edit sheet for this meal. T409 (BUG-T409-01): a pending photo has
+        // T403 (G21): "Enter manually" opens Today's edit sheet for this meal. T409 (BUG-024): a pending photo has
         // no items, so the sheet opens on its "Add item" form; he types the food one character at a time and saves.
         compose.waitUntilAtLeastOneExists(hasText("Edit meal · 0 kcal"), timeoutMillis = 10_000)
         assertThat(runBlocking { food.get(id)!!.counts }).isFalse() // nothing confirmed by opening it

@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -97,7 +98,7 @@ data class EditEntryUiState(
     /** Bumped on every refused save: one REJECT + shake per attempt. */
     val rejects: Int = 0,
     /**
-     * T409 (BUG-T409-01): a new item being typed — name, amount, kcal, macros optional, as in manual entry. A meal
+     * T409 (BUG-024): a new item being typed — name, amount, kcal, macros optional, as in manual entry. A meal
      * with no items (an old pending photo) opens with it, so "Enter manually" is never a dead end.
      */
     val newItem: ItemForm? = null,
@@ -155,10 +156,20 @@ class EditEntryViewModel
                 return
             }
             val form = formOf(e)
-            setForm(form)
-            _state.update { it.copy(conflict = conflict, entryDeleted = false, invalid = emptySet()) }
-            // A meal with nothing in it opens on the new-item form (a typed one restored after process death stays).
-            if (form.items.isEmpty() && _state.value.newItem == null) setNewItem(ItemForm())
+            handle[FORM] = json.encodeToString(form)
+            // One state change (T409): the form never shows before its flags are reset, so a change made as soon as
+            // it shows is never undone by this load. A meal with nothing in it opens on the new-item form (a typed
+            // one restored after process death stays).
+            val next = _state.updateAndGet {
+                it.copy(
+                    form = form,
+                    conflict = conflict,
+                    entryDeleted = false,
+                    invalid = emptySet(),
+                    newItem = it.newItem ?: ItemForm().takeIf { form.items.isEmpty() },
+                )
+            }
+            handle[NEW_ITEM] = next.newItem?.let { json.encodeToString(it) }
         }
 
         private suspend fun formOf(e: EntryWithItems): EditForm {
@@ -288,16 +299,23 @@ class EditEntryViewModel
         private suspend fun saveNow(): Boolean {
             val s = _state.value
             val form = s.form ?: return false
-            if (s.saving || s.done) return false
-            // T409: a typed new item is saved with the meal; a meal can't be saved with no items at all.
-            val typed = s.newItem
-            val mustAdd = typed != null && (!typed.isEmpty() || form.items.isEmpty())
-            if (mustAdd && !commitNewItem()) {
-                _state.update { it.copy(rejects = it.rejects + 1) }
-                return false
-            }
-            if (!mustAdd && typed != null) setNewItem(null)
+            if (s.saving || s.done || !takeNewItem(form)) return false
             return saveForm(_state.value.form ?: return false)
+        }
+
+        /**
+         * T409: a typed new item is saved with the meal; a meal can't be saved with no items at all. False = the new
+         * item can't be added as typed (marked, one REJECT).
+         */
+        private fun takeNewItem(form: EditForm): Boolean {
+            val typed = _state.value.newItem ?: return true
+            if (typed.isEmpty() && form.items.isNotEmpty()) {
+                setNewItem(null) // an untouched form is not an item
+                return true
+            }
+            val added = commitNewItem()
+            if (!added) _state.update { it.copy(rejects = it.rejects + 1) }
+            return added
         }
 
         private suspend fun saveForm(form: EditForm): Boolean {

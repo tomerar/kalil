@@ -109,7 +109,7 @@ class EditEntrySheetTest {
     private fun item(name: String) = runBlocking { food.get("e1")!!.items.single { it.name == name } }
 
     @Test
-    fun `T403 P10 change the first item's amount - row, keypad = 2 actions, the keypad is pre-selected`() {
+    fun `F23_G1 T403 P10 change the first item's amount - row, keypad = 2 actions, the keypad is pre-selected`() {
         logLunch()
         open()
         val amount = amountOf("Shakshuka")
@@ -132,7 +132,7 @@ class EditEntrySheetTest {
     }
 
     @Test
-    fun `T403 the Save button - row, keypad, Save = 3 actions, and the live rescale shows before saving`() {
+    fun `F23_G1 T403 the Save button - row, keypad, Save = 3 actions, and the live rescale shows before saving`() {
         logLunch()
         open()
         val amount = amountOf("Shakshuka")
@@ -159,7 +159,7 @@ class EditEntrySheetTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `T403 RTL Hebrew - the sheet, Other and move this item read in Hebrew`() {
+    fun `F23_U1 T403 RTL Hebrew - the sheet, Other and move this item read in Hebrew`() {
         logLunch()
         open()
         compose.onNodeWithText("אחר").performScrollTo().assertExists()
@@ -170,7 +170,7 @@ class EditEntrySheetTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `T403 200 percent font - every control is still reachable`() {
+    fun `F23_U1 T403 200 percent font - every control is still reachable`() {
         compose.setContent { KalilTheme { EditEntryContent(EditEntrySamples.lunch, EditEntryActions()) } }
         listOf("Other", "Duplicate", "Delete", "Save").forEach {
             compose.onNodeWithText(it).performScrollTo().assertExists()

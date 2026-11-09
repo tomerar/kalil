@@ -102,7 +102,7 @@ class FoodUndoTest {
     }
 
     @Test
-    fun `F28_R1 SM-T-02 Undo of the meal that broke the fast reopens it`() = runTest {
+    fun `F28_R1 F23_E1 SM-T-02 Undo of the meal that broke the fast reopens it`() = runTest {
         t.db.fastingConfigDao().upsert(
             FastingConfigEntity(
                 createdAt = 0,
@@ -127,7 +127,7 @@ class FoodUndoTest {
     }
 
     @Test
-    fun `SM-F-11 Keep mine on a meal deleted meanwhile restores it on its own day, with Undo`() = runTest {
+    fun `F23_B2 SM-F-11 Keep mine on a meal deleted meanwhile restores it on its own day, with Undo`() = runTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice.copy(origin = ItemOrigin.MANUAL)))
         val day = food.get(id)!!.entry.logicalDay
         val events = UndoEvents()

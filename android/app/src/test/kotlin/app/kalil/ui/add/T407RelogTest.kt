@@ -91,7 +91,7 @@ class T407RelogTest {
     private fun count() = runBlocking { t.db.foodEntryDao().all().count { it.deletedAt == null } }
 
     @Test
-    fun `T407 L1 P10 G23 the row + logs the usual 2 slices in one tap - meal +, row + = 2 taps`() {
+    fun `F24_G4 T407 L1 P10 G23 the row + logs the usual 2 slices in one tap - meal +, row + = 2 taps`() {
         breadLoggedTwice()
         var logged = false
         show { logged = true }
@@ -111,7 +111,7 @@ class T407RelogTest {
         onAllNodes(androidx.compose.ui.test.hasContentDescription(cd)).let { it[0] }
 
     @Test
-    fun `T407 L1 a tap opens the amount step on 2 slices, x2 makes 4, Log logs 120 g`() {
+    fun `F24_G4 T407 L1 a tap opens the amount step on 2 slices, x2 makes 4, Log logs 120 g`() {
         breadLoggedTwice()
         var logged = false
         show { logged = true }
@@ -127,7 +127,7 @@ class T407RelogTest {
     }
 
     @Test
-    fun `T407 L1 quick calories - 250 typed one by one, Add, logged as kcal only and not saved as a food`() {
+    fun `F24_U1 T407 L1 quick calories - 250 typed one by one, Add, logged as kcal only and not saved as a food`() {
         var logged = false
         show { logged = true }
         val field = compose.onNode(hasSetTextAction() and hasText("Quick calories"))
@@ -155,7 +155,7 @@ class T407RelogTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `T407 Hebrew - quick calories and the quick-log label read in Hebrew`() {
+    fun `F24_U1 T407 Hebrew - quick calories and the quick-log label read in Hebrew`() {
         breadLoggedTwice()
         show()
         compose.onNode(hasSetTextAction() and hasText("קלוריות מהירות")).assertExists()

@@ -59,7 +59,7 @@ class FoodEditMoveCopyTest {
     private suspend fun tonightsFast() = t.db.fastLogDao().all().maxBy { it.startAt }.status
 
     @Test
-    fun `T402 L2 L3 an edit re-stamps a new day and time, and one Undo brings every old value back`() = runTest {
+    fun `F23_G3 T402 L2 L3 an edit re-stamps a new day and time, and one Undo brings every old value back`() = runTest {
         val id = meal(rice, chicken)
         val before = food.get(id)!!
         val out = food.saveIfUnchanged(
@@ -92,7 +92,7 @@ class FoodEditMoveCopyTest {
     }
 
     @Test
-    fun `T402 FR-L02 G21 a meal changed or deleted meanwhile is not written`() = runTest {
+    fun `F23_B1 T402 FR-L02 G21 a meal changed or deleted meanwhile is not written`() = runTest {
         val id = meal(rice)
         val loaded = food.get(id)!!
         food.save(loaded.entry, loaded.items.map { it.copy(kcal = 300.0) }) // a correction accepted meanwhile
@@ -118,7 +118,7 @@ class FoodEditMoveCopyTest {
     }
 
     @Test
-    fun `T402 SM-F-13 an AI meal he edits counts as confirmed, a new time recomputes off-schedule`() = runTest {
+    fun `F23_G3 T402 SM-F-13 an AI meal he edits counts as confirmed, a new time recomputes off-schedule`() = runTest {
         val id = food.log(FoodSource.PHOTO, listOf(rice), slot = MealSlot.LUNCH, aiStatus = AiStatus.FAILED)
         val e = food.get(id)!!
         food.saveIfUnchanged(id, e.entry.updatedAt, edit(e) { copy(time = LocalTime.of(13, 0)) })
@@ -126,7 +126,7 @@ class FoodEditMoveCopyTest {
     }
 
     @Test
-    fun `T402 L4 move keeps the fast consistent and one Undo brings it back`() = runTest {
+    fun `F24_R1 T402 L4 move keeps the fast consistent and one Undo brings it back`() = runTest {
         fastingTonight()
         t.advance(9 * 3_600_000L) // 22:00, inside tonight's fast
         val id = meal(rice, slot = MealSlot.SNACK)
@@ -186,7 +186,7 @@ class FoodEditMoveCopyTest {
     }
 
     @Test
-    fun `T402 L4 copy - new ids, re-stamped, copiedFromId, ref and fingerprint null, one Undo removes all`() =
+    fun `F24_G2 F24_R1 T402 L4 copy - new ids, re-stamped, copiedFromId, no ref or fingerprint, one Undo`() =
         runTest {
             val request = LogRequest(FoodSource.TEXT, listOf(rice), slot = MealSlot.BREAKFAST, fingerprint = "fp")
             val claude = (food.log(request) as LogOutcome.Logged).entryId
@@ -229,7 +229,7 @@ class FoodEditMoveCopyTest {
     }
 
     @Test
-    fun `T402 L10 softDeleteMany and one Undo restores the whole batch, never a meal deleted before`() = runTest {
+    fun `F24_R1 T402 L10 softDeleteMany, one Undo restores the batch, never a meal deleted before`() = runTest {
         val a = meal(rice)
         val b = meal(chicken)
         val old = meal(rice)

@@ -60,7 +60,7 @@ class T405SelectionModeTest {
     )
 
     @Test
-    fun `T405 L10 select three items, delete, one Undo restores all three`() {
+    fun `F24_R1 T405 L10 select three items, delete, one Undo restores all three`() {
         val ids = threeBreakfastItems()
         compose.setContent { rig.Today() }
         val sizes = mutableListOf<Int>()
@@ -100,7 +100,7 @@ class T405SelectionModeTest {
     }
 
     @Test
-    fun `T405 G22 in selection mode the FAB is hidden, swipe is off and a tap toggles`() {
+    fun `F24_U1 T405 G22 in selection mode the FAB is hidden, swipe is off and a tap toggles`() {
         threeBreakfastItems()
         compose.setContent { rig.Today() }
         compose.onNodeWithContentDescription("Log something").assertExists()
@@ -118,7 +118,7 @@ class T405SelectionModeTest {
     }
 
     @Test
-    fun `T405 G22 Select all then Delete asks - Keep keeps everything, Delete N items deletes`() {
+    fun `F24_B1 T405 G22 Select all then Delete asks - Keep keeps everything, Delete N items deletes`() {
         threeBreakfastItems()
         rig.log("Salad", 300.0, MealSlot.LUNCH)
         compose.setContent { rig.Today() }
@@ -137,7 +137,7 @@ class T405SelectionModeTest {
     }
 
     @Test
-    fun `T405 G22 Back exits selection mode`() {
+    fun `F24_U1 T405 G22 Back exits selection mode`() {
         threeBreakfastItems()
         compose.setContent { rig.Today() }
         with(rig) { row("Toast").hold() }
@@ -149,7 +149,7 @@ class T405SelectionModeTest {
     }
 
     @Test
-    fun `T405 G22 the close button exits, and switching the day clears the selection with a hint`() {
+    fun `F24_B2 T405 G22 the close button exits, and switching the day clears the selection with a hint`() {
         threeBreakfastItems()
         compose.setContent { rig.Today() }
         with(rig) { row("Toast").hold() }
@@ -167,7 +167,7 @@ class T405SelectionModeTest {
     }
 
     @Test
-    fun `T405 L4 move the selection to Dinner - one Undo puts both back`() {
+    fun `F24_G1 F24_R1 T405 L4 move the selection to Dinner - one Undo puts both back`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         rig.log("Egg", 80.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
@@ -208,7 +208,7 @@ class T405SelectionModeTest {
     }
 
     @Test
-    fun `T405 TalkBack - the Select action starts selection, rows say Selected, the meal box has a label`() {
+    fun `F24_U1 T405 TalkBack - the Select action starts selection, rows say Selected, the meal box has a label`() {
         threeBreakfastItems()
         compose.setContent { rig.Today() }
         row("Toast")
@@ -225,7 +225,7 @@ class T405SelectionModeTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `T405 Hebrew - N selected, delete N items and keep read in Hebrew`() {
+    fun `F24_U1 F24_B1 T405 Hebrew - N selected, delete N items and keep read in Hebrew`() {
         threeBreakfastItems()
         compose.setContent { rig.Today() }
         with(rig) {
@@ -242,7 +242,7 @@ class T405SelectionModeTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `T405 200 percent font - the bars keep every action`() {
+    fun `F24_U1 T405 200 percent font - the bars keep every action`() {
         threeBreakfastItems()
         compose.setContent { rig.Today() }
         with(rig) { row("Toast").hold() }

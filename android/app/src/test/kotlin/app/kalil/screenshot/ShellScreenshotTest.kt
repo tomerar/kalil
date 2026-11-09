@@ -239,9 +239,12 @@ class ShellScreenshotTest {
         }
     }
 
-    /** T405: selection mode — contextual top bar ("1 selected", Select all) and the Move/Copy/Delete/Save bar. */
+    /**
+     * T405: selection mode — contextual top bar ("1 selected", Select all) and the Move/Copy/Delete/Save bar. T409:
+     * light and dark (F24 cross-cutting pass).
+     */
     @Test
-    fun todaySelection() = captureMatrix("today_selection", MATRIX.filter { !it.dark }) {
+    fun `F24_U1 today selection in every theme`() = captureMatrix("today_selection") {
         TodayScreen(TodaySamples.lunchtime, {}, selection = setOf("e1"))
     }
 
@@ -273,6 +276,17 @@ class ShellScreenshotTest {
             {},
             {},
         )
+    }
+
+    /** T409 (BUG-024): an empty waiting photo opens on the new item's form — light/dark, en/he, 100/200 %. */
+    @Test
+    fun `F23_U1 edit sheet of an empty meal`() = captureMatrix("edit_entry_empty") {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.edit.EditEntryContent(
+                app.kalil.ui.edit.EditEntrySamples.emptyMeal,
+                app.kalil.ui.edit.EditEntryActions(),
+            )
+        }
     }
 
     /** T403: the edit sheet's content (US-L1). */

@@ -42,7 +42,7 @@ class T406MoveCopyTargetsTest {
     private fun inPicker(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
 
     @Test
-    fun `T406 G19 L4 copy to tomorrow and Tuesday - planned copies, one Undo removes both`() {
+    fun `F24_G3 F24_R1 T406 G19 L4 copy to tomorrow and Tuesday - planned copies, one Undo removes both`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         compose.scrollTo("Toast")
@@ -85,7 +85,7 @@ class T406MoveCopyTargetsTest {
     }
 
     @Test
-    fun `T406 L5 P10 same as yesterday copies yesterday's breakfast in 1 tap, then the chip hides`() {
+    fun `F24_G2 T406 L5 P10 same as yesterday copies yesterday's breakfast in 1 tap, then the chip hides`() {
         val oats = rig.log("Oats", 300.0, MealSlot.BREAKFAST, day = "2026-11-06")
         compose.setContent { rig.Today() }
         compose.scrollTo("Same as yesterday")
@@ -104,7 +104,7 @@ class T406MoveCopyTargetsTest {
     }
 
     @Test
-    fun `T406 L5 no same-as-yesterday chip when yesterday had no such meal`() {
+    fun `F24_G2 T406 L5 no same-as-yesterday chip when yesterday had no such meal`() {
         rig.log("Oats", 300.0, MealSlot.BREAKFAST, day = "2026-11-05")
         compose.setContent { rig.Today() }
         compose.scrollTo("Dinner")
@@ -127,7 +127,7 @@ class T406MoveCopyTargetsTest {
     }
 
     @Test
-    fun `T406 G19 a meal later than now on the shown day is marked planned`() {
+    fun `F24_G3 T406 G19 a meal later than now on the shown day is marked planned`() {
         val now = rig.t.clock.millis()
         runBlocking {
             val e = rig.food.get(rig.log("Soup", 200.0, MealSlot.DINNER))!!
@@ -140,7 +140,7 @@ class T406MoveCopyTargetsTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `T406 Hebrew - the chip and the dated targets read in Hebrew`() {
+    fun `F24_U1 T406 Hebrew - the chip and the dated targets read in Hebrew`() {
         rig.log("Oats", 300.0, MealSlot.BREAKFAST, day = "2026-11-06")
         compose.setContent { rig.Today() }
         compose.scrollTo("כמו אתמול")

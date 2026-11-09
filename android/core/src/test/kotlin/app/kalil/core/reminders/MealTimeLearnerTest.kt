@@ -63,7 +63,7 @@ class MealTimeLearnerTest {
     }
 
     @Test
-    fun `B8 planned entries are ignored`() {
+    fun `F24_G3 B8 planned entries are ignored`() {
         val planned = lateLunches.map { it.copy(createdAt = it.loggedAt - 3_600_000) }
         assertThat(MealTimeLearner.learns(planned.first(), now)).isFalse()
         assertThat(MealTimeLearner.suggestions(planned, listOf(lunch), now)).isEmpty()

@@ -60,7 +60,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `T403 L2 the amount rescales kcal and macros live as he types, one character at a time`() = runTest {
+    fun `F23_G1 T403 L2 the amount rescales kcal and macros live as he types, one character at a time`() = runTest {
         val vm = sheet(food.log(FoodSource.MANUAL, listOf(rice)))
         assertThat(vm.item().amount).isEqualTo("200")
         assertThat(vm.item().unit).isEqualTo(AmountUnit.GRAM)
@@ -78,7 +78,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `T403 L2 meal-level half and double scale every item, amounts included`() = runTest {
+    fun `F23_G2 T403 L2 meal-level half and double scale every item, amounts included`() = runTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice, chicken))
         val vm = sheet(id)
         vm.scale(0.5)
@@ -110,7 +110,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `T403 L3 L14 Other, a new day and time and a note are saved, and Undo brings the old meal back`() = runTest {
+    fun `F23_G3 T403 L3 L14 Other, a new day, time and note are saved, Undo brings the old meal back`() = runTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice), slot = MealSlot.LUNCH)
         val before = food.get(id)!!
         val vm = sheet(id)
@@ -138,7 +138,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `T403 SM-F-05 a double tap on Save writes once and offers one Undo`() = runTest {
+    fun `F23_E2 T403 SM-F-05 a double tap on Save writes once and offers one Undo`() = runTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice))
         val vm = sheet(id)
         vm.type(0, "100")
@@ -164,7 +164,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `T403 SM-F-10 the whole draft survives process death`() = runTest {
+    fun `F23_I1 T403 SM-F-10 the whole draft survives process death`() = runTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice))
         val handle = SavedStateHandle(mapOf("entryId" to id))
         sheet(id, handle).apply {
@@ -185,7 +185,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `T403 P3 an impossible amount is marked and nothing is written`() = runTest {
+    fun `F23_B3 T403 P3 an impossible amount is marked and nothing is written`() = runTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice))
         val vm = sheet(id)
         vm.type(0, "0")
@@ -255,7 +255,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `F05_R1 BUG-T409-01 an old pending photo with no items opens on Add item, saves and is confirmed`() = runTest {
+    fun `F05_R1 BUG-024 an old pending photo with no items opens on Add item, saves and is confirmed`() = runTest {
         val id = food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING)
         val vm = sheet(id)
         assertThat(vm.state.value.form!!.items).isEmpty()
@@ -276,7 +276,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `F23_B3 BUG-T409-01 a new item is checked like manual entry - nothing written until it is right`() = runTest {
+    fun `F23_B3 BUG-024 a new item is checked like manual entry - nothing written until it is right`() = runTest {
         val id = food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING)
         val vm = sheet(id)
         vm.save() // nothing typed: a meal can't be saved empty
@@ -298,7 +298,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `F23_G4 BUG-T409-01 Add item on a logged meal - two new items join it, one Undo takes both away`() = runTest {
+    fun `F23_G4 BUG-024 Add item on a logged meal - two new items join it, one Undo takes both away`() = runTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice), slot = MealSlot.LUNCH)
         val vm = sheet(id)
         assertThat(vm.state.value.newItem).isNull() // a meal with items opens without the form
@@ -316,7 +316,7 @@ class EditEntryViewModelTest {
     }
 
     @Test
-    fun `F23_I1 BUG-T409-01 a half-typed new item survives process death`() = runTest {
+    fun `F23_I1 BUG-024 a half-typed new item survives process death`() = runTest {
         val id = food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING)
         val handle = SavedStateHandle(mapOf("entryId" to id))
         val vm = sheet(id, handle)

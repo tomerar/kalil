@@ -96,7 +96,7 @@ class LogicalDayTest {
     }
 
     @Test
-    fun `T401 B18 F28c a time in the spring-forward gap moves forward, an overlap takes the earlier offset`() {
+    fun `F24_E1 T401 B18 F28c a time in the spring-forward gap moves forward, an overlap takes the earlier offset`() {
         // 2027-03-26 02:00 → 03:00 in Israel: 02:30 does not exist; picked for the logical day 25.3 (after midnight).
         val gap = LogicalDay.restamp(LocalDate.of(2027, 3, 25), java.time.LocalTime.of(2, 30), telAviv)
         assertThat(gap.epochMillis).isEqualTo(millis(telAviv, 2027, 3, 26, 3, 30))

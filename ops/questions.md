@@ -696,3 +696,15 @@ Latin Kalil and "סנכרון" in Hebrew).
   saved meal's parts by weight). A portion log remembers lastQty + lastGrams and re-logs in the unit of the last item
   (`LibraryRepository.usual` / `quickLog`). Display "2 slices · 60 g": codes slice/piece/serving/cup/tbsp (+ Hebrew
   names) get plurals, any other portion name shows as typed ("2 קערה"). No schema change; T420b reuses `NewItem.qty/unit`.
+- **T409 QA F23/F24 (2026-11-09) — builder notes, no owner question:**
+  - BUG-024 (S2) fixed: the edit sheet's "+ Add item" uses manual entry's rules (`itemProblem`: name, kcal 0–2,500,
+    grams optional ≤ 2,000, macros optional ≥ 0); the amount is in grams like manual entry. Save on a meal with no
+    items is refused with the field marked (never an empty "confirmed" meal). Catalog gained F23 G4 and F23 B3 (new IDs,
+    nothing renumbered).
+  - F24 M1 ("the photo stays until no live entry uses it"): no code deletes a photo when a meal is deleted; photos go
+    only by the retention setting after their folder copy is confirmed (SM-D-03, stricter). Tested as "a delete never
+    removes the photo a copy uses"; no reference counting added (YAGNI).
+  - F24 G3 "not teaching meal times": `:core` MealTimeLearner ignores planned entries (B8, tested); the learner is wired
+    in T418, whose test must re-check it with a planned copy.
+  - BUG-026 (S4, open): Hebrew 200 % cuts the "פחמימות" label in item cards (pre-existing since manual entry 1.0);
+    backlog, listed for the 1.4.0 changelog.

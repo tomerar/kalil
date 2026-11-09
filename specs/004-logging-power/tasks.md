@@ -233,7 +233,12 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T407 Re-log amount step + "+" quick-log (lastQty/lastGrams, G23) + quick calories in the add sheet; barcode slot
   picker [L1, L5]
 - [x] T408 Past days: barcode and Claude import target the selected day [L9 part]
-- [ ] T409 QA F23 + F24 in seven shapes with tap budgets; ✅ internal checkpoint (no release)
+- [x] T409 QA F23 + F24 in seven shapes with tap budgets; ✅ internal checkpoint (no release)
+  ✅ internal checkpoint 2026-11-09, 25 cases (F23 14 incl. new G4/B3, F24 11; all [A] automated, [D] in
+  `ops/manual-tests.md` › "QA pass 1.4 (F23/F24)"; coverage 299/299 + 27 planned F25–F28), bugs BUG-024 S2 (edit sheet
+  had no "+ Add item": an old waiting photo was a dead end; F05_R1 restored end to end), BUG-025 S4, BUG-027 S4 fixed;
+  BUG-026 S4 open (backlog). Tap budgets measured: amount 2–3/≤3, delete item 1/1, delete meal 3/≤3, move item 3/≤3,
+  repeat yesterday 1/≤2, re-log usual 2/≤2. Gate green: ktlint, detekt, lint, :core:test 481, :app 802, Roborazzi, APK.
 
 ## Phase 22 — My foods, drinks, smart reminders, Claude meals (run in this order)
 
