@@ -481,3 +481,22 @@ Latin Kalil and "סנכרון" in Hebrew).
   try on a timeout — the error is shown with its "פרטים"; keep() is check-then-set outside one DataStore edit
   (unchanged from 1.2.2, tiny window).
 
+## 2026-11-09 — 003 Phase 20 (T350–T357, D-52: recognition in Claude)
+- Question: the contract says "take the first fenced block" and also "several blocks → the last one wins"? →
+  Assumed: the **last** block wins (Claude's correction is always the newest); if that last block is broken, Kalil
+  says so instead of quietly using an older one.
+- Question: what source is a Claude meal saved as? → Assumed: `TEXT` with status CONFIRMED and Claude's note as the
+  entry note — no new enum value, so the backup format (v1) and older Kalils stay compatible.
+- Question: slot when Claude sends `null` and the time is outside every meal window? → Assumed: Snack (he can change
+  it with one tap before Confirm).
+- Question: a "time" later than now? → Assumed: up to 15 min ahead is clock skew (= now); more means yesterday
+  (he ate at 23:40, shares at 00:30).
+- Question: a new share while a Claude review is open? → Assumed: the new answer replaces the open review (newest wins).
+- Question: how to avoid Android's "pasted from your clipboard" toast on every return? → Assumed: only a *new* clip
+  (by its timestamp) is read, and only when Kalil has focus.
+- Question: the coach chat (Gemini) — move or hide? → Assumed: "Ask Claude" opens the Claude app everywhere the coach
+  was (Today menu, craving sheet, Claude tab); the weekly summary keeps its numbers, no in-app narrative.
+- Question: the stored Google key? → Assumed: deleted from the phone at the first 1.3 start (not just hidden).
+- Question: retired AI settings in backups (`aiEnabled`, `geminiModel`)? → Assumed: kept in the backup shape with
+  their defaults so older Kalils can still read a 1.3 backup; ignored by 1.3.
+

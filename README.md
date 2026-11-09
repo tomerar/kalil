@@ -1,6 +1,6 @@
 # Kalil (קליל)
 
-Personal Android weight-loss companion — AI photo calorie logging, smart reminders,
+Personal Android weight-loss companion — food logging with Claude, smart reminders,
 adaptive calorie targets, workouts and habits. Built for one person. Local-first, $0/month,
 developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com/github/spec-kit) conventions).
 
@@ -17,9 +17,20 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.2.0 in testing — Easy Mode, part 2.** Kalil 1.0's features now work from day one without guessing (1.1.0)
-and day to day without friction: Settings as a short list of places, a one-card backup status, swipe-to-delete
-and earlier days on Today, a craving timer that keeps going, fasting buttons, live barcode. QA: 234 flow cases.
+🧪 **v1.3.0 in testing — food recognition in Claude (D-52).** Kalil no longer recognises food itself (no Gemini, no
+key): the owner snaps or describes a meal in the Claude app, shares the answer to Kalil, checks it and confirms.
+Builds on Easy Mode (1.1–1.2). QA: 243 flow cases.
+
+## How to log food
+
+1. **Once:** add the skill [`skills/kalil-meal`](skills/kalil-meal/README.md) to Claude (claude.ai › Settings ›
+   Capabilities › Skills). Kalil itself needs no key and no setup.
+2. In Kalil tap **+ › צלם ב-Claude** (or long-press +). Claude opens; photograph the meal or write what you ate.
+3. Claude answers in one short Hebrew line with a block for Kalil. Tap **Share → קליל** on that answer.
+   Copied it instead? Kalil offers *"יש ארוחה מ-Claude בלוח — לייבא?"*, or tap **+ › הדבק מ-Claude**.
+4. Kalil shows **ארוחה מ-Claude**: the items, Claude's count and note. Fix anything, then **אשר**. Nothing is saved
+   before that. Corrections in Claude come as a new complete block — share the latest one.
+5. Barcode, recent foods and manual entry are still in the + menu.
 
 ## Where things are
 

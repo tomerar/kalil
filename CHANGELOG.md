@@ -5,6 +5,24 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-11-09 — food recognition moves to Claude (D-52)
+### Changed
+- **Snap and describe meals in the Claude app.** With the `kalil-meal` skill, Claude answers in one Hebrew line
+  plus a block for Kalil. Share → Kalil (or copy — Kalil offers to import it, or "Paste from Claude") opens
+  **Meal from Claude**: items, Claude's count and note, the meal and time prefilled, totals by the app, unsure
+  items marked. Nothing is saved before Confirm; the same meal twice is caught ("You already added this meal").
+- Every way it can go wrong says what happened and what to do: a question instead of a meal, a link instead of
+  the answer, a cut-off block, a newer skill version — with Enter manually / Open Claude.
+- The + menu starts with "Snap in Claude" and "Paste from Claude"; the first time it shows the three steps once.
+  Meal reminders, the next-step card and widgets say "Snap in Claude"; "Ask Claude" replaces the in-app coach.
+### Removed
+- In-app photo and text recognition (Gemini), its key, model settings, test and diagnostics, the photo-key
+  onboarding step (now "Claude recognizes food for you") and the in-app coach chat. The stored Google key is
+  deleted from the phone. Photos that were still waiting become "enter manually" with the photo kept; all meals,
+  old summaries and backups stay as they were (backup format unchanged).
+
+קליל 1.3.0: זיהוי האוכל עבר ל-Claude — מצלמים ב-Claude, משתפים לקליל, בודקים ומאשרים. בלי מפתחות ובלי Gemini.
+
 ## [1.2.3] — 2026-11-09 — hotfix: Gemini models that answer new keys
 ### Fixed
 - **Photo recognition works on new Google keys.** Google closed the 2.5 models to new keys (404 "no longer
