@@ -728,3 +728,8 @@ Latin Kalil and "סנכרון" in Hebrew).
   - Weeks follow the locale (`WeekFields`); a language-only Hebrew locale (the app's "iw") is treated as Israel →
     Sunday. Future days are shown greyed and do not open.
   - Switching the day from History while Today is in selection mode ends selection (G22), like ‹ ›.
+- **T420b assumptions:** the fingerprint leaves out `ref` (G9; 1.3 blocks have no ref so old fingerprints are
+  unchanged); Keep mine writes nothing; "Add as new" keeps the ref (the newest live meal with it is the next match);
+  "לקשר?" uses G13's ±30 min window, on by default; a water-only Claude block becomes one drinks-diary row (no food
+  row, so its re-share isn't recognised — backlog); rows show Claude's count with the unit plural ("4 יחידות ·
+  720 ג׳") next to the item name; a replace reverses earlier library learns by name.
