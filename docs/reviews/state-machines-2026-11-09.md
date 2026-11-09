@@ -139,6 +139,32 @@ everywhere — **one explicit sealed state type in `:core` (pure, test-first), o
 Remaining S3s (F-13…F-15, F-17…F-19, T-14, T-16, T-17, D-15, D-17…D-19) can ride along
 with the area they touch.
 
-## 4. Owner question
+## 4. Owner decisions (2026-11-09)
 
-- SM-T-09: after an early "Start fast", should the regular night fast still start on schedule? (Assumed yes.)
+- Fix **all 55** findings in v1.4.0 → `specs/004-logging-power/tasks.md` Phase 20.5 (D-54).
+- SM-T-09 → D-55: early fast and planned fast are separate; the planned night fast still starts on time.
+
+## 5. Coverage (finding → task)
+
+| Task | Findings |
+|---|---|
+| T430 | T-01, T-02, T-08, T-09 (`:core` FastLogState) |
+| T431 | T-03, T-05, T-06, T-12, T-15 (`:core` NotificationGate, snooze, wrap) |
+| T432 | D-05, D-06, D-19, F-15, F-01 (`:core` sealed states) |
+| T433 | D-01, D-02 |
+| T434 | D-03, D-14 |
+| T435 | D-09, D-11, D-13 |
+| T436 | D-04, D-07, D-08, D-10, F-15 |
+| T437 | D-05, D-06, D-15, D-16, D-17 |
+| T438 | D-18, D-19, T-17 |
+| T439 | F-05, F-09, F-10, F-16, D-12 |
+| T440 | F-06, F-08, F-11, T-02 |
+| T441 | F-13, F-14, F-19 |
+| T442 | F-07, F-17 |
+| T443 | F-01, F-02, F-18 |
+| T444 | F-03, F-04, F-12 |
+| T445 | T-01, T-08, T-09, T-13 |
+| T446 | T-07, T-10, T-11, T-16 |
+| T447 | T-03, T-04, T-05, T-06, T-12, T-14, T-15 |
+| T448 | F28 robustness suite (all areas) |
+| T449 | Coverage gate: builder appends the test name per finding here; fresh re-review → 0 S1/S2 |

@@ -120,6 +120,9 @@ Android project lives in `android/`.
 - 2026-11-09: 004 Logging like the best apps approved (D-53): one release v1.4.0 after v1.3.0.
   Research, gaps, spec (P8–P10, tap budgets), tasks T401–T419. Builder: `ops/logging-power-prompt.md`.
 
+- 2026-11-09: State-machine review of v1.3.0 (`docs/reviews/state-machines-2026-11-09.md`): 55 findings, 4 S1
+  (backup). Owner: fix all in v1.4.0 → 004 Phase 20.5 T430–T449 first (D-54 pattern, F28 suite); D-55 fasting.
+
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
 - Main struggles: consistency of tracking, snacking/cravings, motivation, basic habits,

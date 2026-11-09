@@ -30,6 +30,7 @@ a **preventive control** (stop it happening), a **detective control** (notice ea
 | R23 | **A life mode silently hides something important** (left on for weeks, reminders stay muted) | Med · Major | Planned end offered on every start; mode chip always visible on Today; mode ends automatically at its planned end; Claude knows the mode (`profile.json`) | Claude: a mode open > 14 days → one gentle check-in | F17 B1, G1 |
 | R24 | **First schema migration (1 → 2) on the owner's alpha** loses or blocks data | Low · Critical | CREATE-only migration, `MigrationTest` with v1 rows + tombstones, exported schema, backups before every update | Startup integrity check (R05); restore from folder backup | F17 R1, MigrationTest |
 | R25 | **Celebrations feel childish or nag** (too frequent, over a bad day) | Low · Minor | Earned milestones only, once each, ≤ 1 s, reduce-motion path, kind copy | Owner rating at 1.0; Claude notes if the owner mutes | T236 tests |
+| R26 | **Implicit state / concurrent writers** (duplicates, stuck flags, lost reminders, backups overwritten) | Med · Critical | D-54 pattern (sealed state in :core, one writer, idempotent re-arm, inverse Undo) | F28 fake-clock + lifecycle suite; state-machine re-review every release | `docs/reviews/state-machines-2026-11-09.md` |
 | R19 | **Single device dependency** (phone lost/broken) | Low · Critical | 4 backup layers incl. GitHub snapshot; restore tested | Monthly "restore drill" reminder | F02 G2 |
 
 ## Standing preventive habits

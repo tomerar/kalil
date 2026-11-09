@@ -98,9 +98,24 @@ time/day can't be fixed, no "My foods", water is +250/+500 only. The best apps m
   drink items to the drinks diary; parser accepts optional `ref`, `drink`, `ml` (`v` stays 1).
 - **FR-L11** One-time hints for each gesture (swipe, long-press), shown once, dismissible.
 
+## Stability: explicit state machines (D-54, Phase 20.5)
+The 2026-11-09 review ([docs/reviews/state-machines-2026-11-09.md](../../docs/reviews/state-machines-2026-11-09.md))
+found 55 issues in implicit state (4 S1, 26 S2, 25 S3, no crash). All are fixed in v1.4.0 before new features.
+- **FR-L14** Backups never overwrite newer data, another app's data or a newer schema; local photos are deleted
+  only after their folder copy is confirmed; install-specific state is never restored by Android Auto Backup.
+- **FR-L15** Restore, backup, push and message writes share one lock; every restore/adopt resets push cursors and
+  integrity counts and resumes safely after process death.
+- **FR-L16** Sync, onboarding, message lifecycle, AI status and fast log are explicit sealed states in `:core`.
+- **FR-L17** Logging is idempotent and atomic (no duplicate on double tap or process death); Undo reverses every
+  side effect of the action (fast, fingerprint, library, confirm).
+- **FR-L18** The selected day is an absolute date; "today" actions (celebrations, life modes) never use a past day.
+- **FR-L19** One `AlarmCoordinator` arms every alarm idempotently with catch-up; one `NotificationGate` (quiet
+  hours + life mode) is used by every notification; a new reminder always alerts.
+- **FR-L20** Time math uses instants/zoned times (DST and time-zone safe); a fake-clock suite (F28) guards it.
+
 ## QA
 - New flows **F23 Edit & delete**, **F24 Move/copy/repeat**, **F25 My foods**, **F26 Drinks**, **F27 Smart
-  reminders**, each in
+  reminders**, **F28 State & time robustness** (T448), each in
   the seven shapes; tap budgets measured in the first-time shape (UI test counts performed actions).
 - Gesture checklist (research §3): visible alternative, hint, no conflict with system/back gestures,
   RTL direction, TalkBack.
@@ -109,7 +124,8 @@ time/day can't be fixed, no "My foods", water is +250/+500 only. The best apps m
 ## Success criteria
 - SC-L1 All tap budgets met in tests. SC-L2 Every action in the "multiple ways" matrix has ≥ 2 working
   entry points. SC-L3 0 S1/S2 in the re-audit. SC-L4 No data loss across migration (MigrationTest +
-  backup round trip).
+  backup round trip). SC-L5 Every SM-* finding has a passing regression test; a fresh state-machine re-review
+  finds 0 S1/S2.
 
 ## Out of scope
 Weather-based fluid goals (paid APIs), hydration factors above 100 %, micronutrients, social features, meal plans.
@@ -121,6 +137,11 @@ Weather-based fluid goals (paid APIs), hydration factors above 100 %, micronutri
   app is an interactive diary for calories, drinks and more; reminders accurate and personal. → US-L7,
   US-L9 (every drink counts 100 %, caloric drinks also log calories).
 - Release order: **all in one release** (v1.4.0), with internal checkpoints.
+- State-machine review: **fix all 55 findings in v1.4.0**, organised, nothing missed — the goal is a stable app
+  the owner can use daily (he is still doing manual QA, not living on it). → Phase 20.5, FR-L14…L20, D-54.
+- Early "Start fast" (SM-T-09): owner asked the architect to decide → D-55: an early fast and the planned night
+  fast are separate; eating after an early start breaks only the early fast; the planned fast still starts on time
+  (if the early fast is still running then, it simply continues as one fast). Kind, predictable, never "punishes".
 
 Source for drink values: Maughan RJ et al. (2016) "A randomized trial to assess the potential of different
 beverages to affect hydration status: development of a beverage hydration index", Am J Clin Nutr
