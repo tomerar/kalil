@@ -380,7 +380,14 @@ class T419Round2DataFixesTest {
             )
             val soup =
                 FoodItemEntity("soup", at, at, null, entry.id, "Soup", 300.0, 150.0, 5.0, 20.0, 4.0, ItemOrigin.MANUAL)
-            food.save(entry, listOf(soup)) // no meal windows: any real moment would be off-schedule
+            // Only breakfast and dinner windows: a real 12:00 meal would be off-schedule (a check-in).
+            t.db.mealWindowDao().upsertAll(
+                listOf(
+                    app.kalil.data.entity.MealWindowEntity("b", 1, 1, null, "B", MealSlot.BREAKFAST, 7 * 60, 9 * 60),
+                    app.kalil.data.entity.MealWindowEntity("d", 1, 1, null, "D", MealSlot.DINNER, 19 * 60, 21 * 60),
+                ),
+            )
+            food.save(entry, listOf(soup))
             val e = food.get(entry.id)!!
             val out = food.saveIfUnchanged(
                 entry.id,
