@@ -45,7 +45,7 @@ EGM artifacts = `docs/reviews/`.
   deprecated, still written) · design-system.md Part A P8–P10 · data-repo-layout.md + ops/claude-review-prompt.md (fluids,
   drink type, qty/unit) · claude-meal-share.md Kalil behaviour G9–G13 · risks.md R27–R31 · spec.md (FR-L02 check =
   "updatedAt unchanged and not deleted", FR-L05 without "pager", FR-L09 = G5) · gaps.md (archivedAt per G23).
-- [ ] T447b QA cases first (G28): write F23–F28 in `specs/001-mvp-core/qa-flows.md`; each case: shape, steps, expected
+- [x] T447b QA cases first (G28): write F23–F28 in `specs/001-mvp-core/qa-flows.md`; each case: shape, steps, expected
   result, Robolectric or `[D]` (also on the OnePlus 10T).
 - [ ] T453 Fix all 1.3 leftovers. One line per ID is added below after T451 (B10): file · change · regression test, or
   "obsolete: D-52 (reason)". Sources: every code drift in `docs/reviews/*DRIFT_REPORT*.md` (DR-…), every doc drift (DD-…,
