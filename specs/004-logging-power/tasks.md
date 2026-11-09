@@ -56,13 +56,13 @@ EGM artifacts = `docs/reviews/`.
   **T453 checklist (B10)** — `[ ]` until fixed; each has a test or a doc diff:
   - Drift S2: DR-01 ✓ day file fasting/trend/check-ins + contract test · DR-02 notification intensity (Calm/Normal/Intense,
     `:core` rule, Settings › Reminders, onboarding step DR-35) · DR-03 ✓ Claude's focus card (coach notes) · DR-04 ✓ "Recently
-    deleted" (30 days, Restore via G20) · DR-05 fast history + fasting streak · DR-20 ✓ parser test · DR-21/DR-22 → T420b, T414b.
+    deleted" (30 days, Restore via G20) · DR-05 ✓ fast history + fasting streak (FastHistoryTest, FastingHeroTest) · DR-20 ✓ parser test · DR-21/DR-22 → T420b, T414b.
   - Drift S3: DR-06 ✓ walk reminder pace rule (`:core`) · DR-07 → T446c · DR-08 → T433b · DR-09 ✓ target resolution + day
     `complete` from `:core` · DR-10 ✓ clock bypasses → DayClock · DR-11 ✓ contract narrowed · DR-12 ✓ cleanup (gemini fixtures,
     stale comment) · DR-23 ✓ hidden fat already included note · DR-24 ✓ import validation (null confidence = LOW, unit list,
     P+C+F>0 guard) · DR-25 ✓ Claude tab only when token valid + a review synced (ClaudeTabVisibleTest) · DR-26 ✓ (1.3) guard test · DR-27 ✓ Gemini
     leftovers + 12 unused strings · DR-28 ✓ Claude note spotlight on Today · DR-29 ✓ haptics wiring · DR-30 ✓ value spring,
-    animated numbers, compact numbers · DR-31 tile detail sheets (with T414c) · DR-32 ✓ greeting + streak chip · DR-33
+    animated numbers, compact numbers · DR-31 tile detail sheets (with T414c) · DR-32 ✓ greeting + streak chip · DR-33 ✓
     fasting hero split + editable times · DR-34 ✓ baseline profile, Claude card shared element, remove true-black toggle ·
     DR-35 ✓ highlight after log, pull-to-refresh, segmented Progress tabs (ProgressTabsTest; intensity onboarding step → with DR-02) · DR-B01 Claude badge (→ T420b) · DR-B02 ✓
     NextAction water pace / fast event / NUDGE · DR-B03 ✓ steps chart + micro bars · DR-B09 ✓ workout vs micro channels ·

@@ -584,3 +584,7 @@ Latin Kalil and "סנכרון" in Hebrew).
   day it was chosen on (lapses at 04:00) and reset after ≥ 30 min in the background (G18).
 - **F02RestoreRearmTest** timed out twice under parallel-build load (passes alone) — on the flake watch list with
   F01_I3; root cause looked at in T448 if it recurs in a quiet full gate.
+- **T445/DR-05/DR-33 assumptions:** editing a fast's end = "ended at" (a past time between start and now; a future end
+  would need a column); a picked clock time = the latest such time ≤ now; the fasting streak counts completed fasts in a
+  row (broken EARLY never counts against it, D-57); fast history opens from the fasting hero (reachable while fasting —
+  also from Progress later if the owner asks); DR-33 Live Update segments (bonus) not built.
