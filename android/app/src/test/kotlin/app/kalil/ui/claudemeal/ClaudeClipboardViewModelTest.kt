@@ -80,7 +80,8 @@ class ClaudeClipboardViewModelTest {
         vm.check()
         vm.settle(expectOffer = true)
         vm.decline()
-        real { settings.claudeDismissed().size } // the "no" is stored
+        // Root cause of a load-only flake: decline() stores the "no" asynchronously; wait until it is stored.
+        real { while (settings.claudeDismissed().isEmpty()) kotlinx.coroutines.delay(10) }
         copy(meal) // a new clip with the same meal
         val again = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock)
         again.check()

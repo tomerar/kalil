@@ -51,7 +51,11 @@ fun isolate(text: String): String = if (text.isEmpty()) text else "\u2068$text\u
  */
 @Composable
 @ReadOnlyComposable
-fun ltr(text: String): String = ltrRun(text)
+fun ltr(text: String): String {
+    val rtl = android.text.TextUtils.getLayoutDirectionFromLocale(LocalConfiguration.current.locales[0]) ==
+        android.view.View.LAYOUT_DIRECTION_RTL
+    return if (rtl) ltrRun(text) else text
+}
 
 /**
  * T453 (bug since 1.0): the old BidiFormatter wrap kept each inner number's own marks (a trailing RLM in Hebrew),

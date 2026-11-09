@@ -168,7 +168,7 @@ class F01OnboardingFlowTest {
         // Numbers inside Hebrew sentences are wrapped LTR (U+202A … U+202C, BidiFormatter).
         val pace = compose.onNode(hasText("קצב:", substring = true)).fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.Text)!!.joinToString { it.text }
-        assertThat(pace).contains("\u202A0.5\u202C")
+        assertThat(pace).contains("\u20660.5\u2069")
     }
 
     @Test

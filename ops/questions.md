@@ -570,3 +570,10 @@ Latin Kalil and "סנכרון" in Hebrew).
   - DR-B09: micro-workouts get their own `micro` channel, created with the importance of `movement`.
   - DR-33 (fasting hero split + editable times) and DR-05 (fast history + streak) land with T445 (fast-log wiring);
     DR-02 (intensity) with T431/T447a.
+- **T453 Hebrew number runs (bug since 1.0):** `ltr()` kept each inner number's RLM, so "eaten / target" fractions
+  (ring, protein, water card) drew target-first in Hebrew. Now one LRI…PDI isolate with inner marks removed, RTL only
+  (English text is unchanged). Guard: `T453 a fraction keeps eaten before target in Hebrew`.
+- **Flakes seen once under memory pressure (2026-11-09):** F05_B2 (clipboard) — root cause: the test didn't wait
+  for `decline()`'s async write; fixed. F01_I3 (day setup draft after process death) — failed once while the
+  machine was swapping, passes alone and in two full runs; the code path (touched guard) looks correct. Watched in
+  every full gate until T419; if it recurs it is investigated, never retried.
