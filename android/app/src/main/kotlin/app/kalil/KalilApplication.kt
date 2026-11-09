@@ -66,9 +66,14 @@ class KalilApplication :
         // Hotfix 1.0.1: crash reports → Download/Kalil and <backup folder>/logs on the next start.
         app.kalil.diagnostics.CrashLog.install(this)
         exportCrashReports()
+        // R2-02: a restore cut short resumes FIRST; every startup writer below waits for it (the Replace re-checks
+        // under its own transaction anyway, so a writer that is not gated here is held, never wiped).
+        val resumed = checkDataOnStart()
         backupScheduler.start(appScope)
-        checkDataOnStart()
-        appScope.launch { runCatching { recognitionRetired.run() } } // D-52: no in-app recognition any more
+        appScope.launch {
+            resumed.join()
+            runCatching { recognitionRetired.run() } // D-52: no in-app recognition any more
+        }
         syncScheduler.start(appScope)
         claudeNotifier.createChannels()
         reminderScheduler.createChannels()
@@ -77,22 +82,16 @@ class KalilApplication :
         app.kalil.coach.WeeklySummaryNotice.createChannel(this)
         app.kalil.coach.WeeklySummaryWorker.schedule(this)
         app.kalil.health.DailyChecksWorker.schedule(this) // R02 token expiry, R04 reliability
-        appScope.launch { healthWeights.importIfEnabled() } // smart-scale weigh-ins since last time
+        appScope.launch {
+            resumed.join()
+            healthWeights.importIfEnabled() // smart-scale weigh-ins since last time
+        }
         fastingAlarms.createChannel()
         cravingTimer.createChannel()
         movementAlarms.createChannel()
         // T446b: data changes that can move a reminder re-arm after their commit (one coordinator, B5).
         alarms.start(appScope)
-        appScope.launch {
-            runCatching {
-                // T445: 1.3's hand-ended fasts are re-encoded once, before any recompute could reopen them.
-                runCatching { habits.markLegacyFastsOnce(settings) }
-                habits.syncFastLog()
-                fastingAlarms.rescheduleAll()
-            }
-            // Some OEMs drop alarms with the process: everything is re-armed from saved state on every start.
-            runCatching { claudeNotifier.deliver() }
-        }
+        rearmAfter(resumed)
         // Widgets follow the chosen theme and contrast at once, not at the next 30-min update (review).
         appScope.launch {
             settings.appearanceFlow.distinctUntilChanged().drop(1).collect {
@@ -122,13 +121,27 @@ class KalilApplication :
         }
     }
 
-    private fun checkDataOnStart() {
+    /** After the startup resume (R2-02): the fast log, then every alarm from saved state. */
+    private fun rearmAfter(resumed: kotlinx.coroutines.Job) {
+        appScope.launch {
+            resumed.join()
+            runCatching {
+                // T445: 1.3's hand-ended fasts are re-encoded once, before any recompute could reopen them.
+                runCatching { habits.markLegacyFastsOnce(settings) }
+                habits.syncFastLog()
+                fastingAlarms.rescheduleAll()
+            }
+            // Some OEMs drop alarms with the process: everything is re-armed from saved state on every start.
+            runCatching { claudeNotifier.deliver() }
+        }
+    }
+
+    private fun checkDataOnStart(): kotlinx.coroutines.Job =
         appScope.launch {
             // G7 / SM-D-11: a restore cut short (process death, lock timeout) finishes before anything else.
             runCatching { restoreService.resumePending() }
             runCatching { backupService.checkIntegrity() } // R05
         }
-    }
 
     private fun exportCrashReports() {
         appScope.launch {

@@ -165,6 +165,9 @@ class BackupService
             val committed = try {
                 dataMutex.withLock("backup-commit") {
                     if (local.restoreEpoch() != epoch) return@withLock false
+                    // R2-07: the keep-a-copy flag is cleared here, under the lock, only when no restore ran since this
+                    // snapshot — a newer restore's flag (set under the same lock) is never cleared by a stale write.
+                    if (local.mustPreserve(uri)) local.preserveDone()
                     if (local.adoptedFolder() != uri) local.setAdoptedFolder(uri)
                     local.setLastBackupCounts(counts)
                     true
@@ -202,11 +205,9 @@ class BackupService
             }
             // First write into this folder: keep any backup already there (review US2 #2); after a restore from another
             // file, keep this app's own file too (NEW-02). Once per (folder, checksum of F): never copied twice.
-            val force = local.mustPreserve(uri)
-            if (local.adoptedFolder() != uri || force) preserveOnce(uri, writer, existing)
+            if (local.adoptedFolder() != uri || local.mustPreserve(uri)) preserveOnce(uri, writer, existing)
             writer.write(json, dayClock.today(), if (includePhotos) photoFiles() else emptyList())
-            if (force) local.preserveDone()
-            return null
+            return null // the flag is cleared by commit(), under the lock (R2-07)
         }
 
         /** NEW-12: F is copied to kalil-previous once; the copy is remembered by (folder, checksum(F)). */
@@ -299,7 +300,8 @@ class BackupService
             base = if (local.separateIn(uri)) "$BASE-${local.installId().take(SEPARATE_ID)}" else BASE,
         )
 
-        private fun stamp(): String = STAMP.format(clock.instant().atZone(dayClock.zone()))
+        /** R2-09: UTC — a local stamp repeats in the DST fall-back hour; a second copy would overwrite the first. */
+        private fun stamp(): String = STAMP.format(clock.instant().atZone(java.time.ZoneOffset.UTC))
 
         /** Bytes of meal photos on this phone (Settings storage meter, R07). */
         fun photoBytes(): Long = photoFiles().sumOf { it.file.length() }

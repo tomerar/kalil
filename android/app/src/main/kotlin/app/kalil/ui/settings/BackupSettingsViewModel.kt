@@ -45,6 +45,9 @@ enum class BackupMessage {
     /** A-04: the monthly drill — the folder's backup opened and verified (read-only). */
     CHECK_OK,
     CHECK_FAILED,
+
+    /** R2-04: "Finish the restore" found no waiting restore (it was dropped meanwhile): nothing was changed. */
+    RESTORE_GONE,
 }
 
 data class BackupSettingsUiState(
@@ -119,15 +122,15 @@ class BackupSettingsViewModel
 
         /** NEW-01: "Finish the restore" — a fresh safety copy of today's data first, then the Replace. */
         fun finishHeldRestore() = launchBusy {
-            val ok = try {
-                restore.finishHeld()
-                true
+            val message = try {
+                // R2-04: null = no restore waits any more — never reported as a success.
+                if (restore.finishHeld() != null) BackupMessage.IMPORTED else BackupMessage.RESTORE_GONE
             } catch (
                 @Suppress("TooGenericExceptionCaught") _: Exception,
             ) {
-                false
+                BackupMessage.IMPORT_FAILED
             }
-            show(if (ok) BackupMessage.IMPORTED else BackupMessage.IMPORT_FAILED)
+            show(message)
             refreshSafetyCopies()
         }
 

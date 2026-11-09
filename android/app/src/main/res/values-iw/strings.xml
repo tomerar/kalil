@@ -631,6 +631,8 @@
     <string name="restore_held_body">רשמת דברים אחרי שהוא התחיל. הם שמורים, ועותק של הנתונים שלך נשמר בטלפון. אפשר לסיים את השחזור (קודם יישמר עותק חדש), או להשאיר את הנתונים כמו שהם.</string>
     <string name="restore_held_finish">סיים את השחזור</string>
     <string name="restore_held_keep">השאר את הנתונים שלי</string>
+    <!-- T449 fixes 2 -->
+    <string name="restore_held_gone">השחזור הזה כבר הופסק. הנתונים שלך נשארו כמו שהיו.</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

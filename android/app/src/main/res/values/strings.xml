@@ -664,6 +664,8 @@
     <string name="restore_held_body">You logged things after it started. They’re kept, and a copy of your data is saved on this phone. Finish the restore (a fresh copy is saved first), or keep your data as it is.</string>
     <string name="restore_held_finish">Finish the restore</string>
     <string name="restore_held_keep">Keep my current data</string>
+    <!-- T449 fixes 2 -->
+    <string name="restore_held_gone">That restore was already stopped. Your data is as it was.</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

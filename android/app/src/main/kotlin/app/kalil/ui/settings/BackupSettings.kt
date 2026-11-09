@@ -354,6 +354,7 @@ private fun messageText(message: BackupMessage): String = stringResource(
         BackupMessage.EXPORT_FAILED -> R.string.backup_msg_export_failed
         BackupMessage.IMPORTED -> R.string.backup_msg_imported
         BackupMessage.IMPORT_FAILED -> R.string.backup_msg_import_failed
+        BackupMessage.RESTORE_GONE -> R.string.restore_held_gone
         BackupMessage.NO_FOLDER -> R.string.backup_folder_missing
         BackupMessage.RESTORE_NONE -> R.string.backup_restore_none
         BackupMessage.NEWER_FORMAT -> R.string.onb_newer_format
