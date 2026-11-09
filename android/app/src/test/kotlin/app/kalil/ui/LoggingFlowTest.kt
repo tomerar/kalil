@@ -86,7 +86,7 @@ class LoggingFlowTest {
     }
 
     @Test
-    fun `F05_B1 offline photo stays pending and manual entry confirms it`() {
+    fun `F05_R1 a photo still waiting from 1_2 is confirmed by manual entry`() {
         val id = runBlocking { food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING) }
         start()
         // The bento Today (002) puts meals below the anchors: scroll to the pending entry first.

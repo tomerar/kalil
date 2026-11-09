@@ -47,10 +47,11 @@ object ClaudeApp {
 
     private fun view(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    private fun start(context: Context, intent: Intent?): Boolean = intent != null && try {
-        context.startActivity(intent)
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    }
+    private fun start(context: Context, intent: Intent?): Boolean = intent != null &&
+        try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
 }

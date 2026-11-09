@@ -79,9 +79,9 @@ class ClaudeMealParserTest {
 
     @Test
     fun `smart quotes and trailing commas are tolerated, quotes inside text stay`() {
-        val curly = """```kalil
-{“kalil”:“meal”,“v”:1,“slot”:“dinner”,“time”:“20:15”,“items”:[{“name”:“פיתה”,“kcal”:250,“proteinG”:8,“carbsG”:50,“fatG”:1,“confidence”:0.8,},],}
-```"""
+        val curly = "```kalil\n" +
+            "{“kalil”:“meal”,“v”:1,“slot”:“dinner”,“time”:“20:15”,“items”:[{“name”:“פיתה”,“kcal”:250," +
+            "“proteinG”:8,“carbsG”:50,“fatG”:1,“confidence”:0.8,},],}\n```"
         val m = meal(curly)
         assertThat(m.items.single().item.name).isEqualTo("פיתה")
         assertThat(m.slot).isEqualTo(MealSlot.DINNER)
@@ -124,7 +124,9 @@ class ClaudeMealParserTest {
         val allBad = """{"kalil":"meal","v":1,"items":[{"name":"x","kcal":-5,"proteinG":0,"carbsG":0,"fatG":0,""" +
             """"confidence":0.5}]}"""
         assertThat(ClaudeMealParser.parse(allBad)).isEqualTo(ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NO_ITEMS))
-        assertThat(ClaudeMealParser.parse("""{"kalil":"meal","v":2,"items":[]}""")).isEqualTo(ClaudeMealParse.NewerVersion)
+        assertThat(
+            ClaudeMealParser.parse("""{"kalil":"meal","v":2,"items":[]}"""),
+        ).isEqualTo(ClaudeMealParse.NewerVersion)
         val odd = meal(
             """{"kalil":"meal","items":[{"name":"תה","kcal":2,"proteinG":0,"carbsG":0,"fatG":0,"confidence":0.9}],""" +
                 """"slot":"brunch","time":"25:99"}""",

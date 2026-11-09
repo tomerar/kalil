@@ -94,7 +94,7 @@ class ComponentBehaviorTest {
     }
 
     @Test
-    fun `F16_G1 FAB - tap opens the labelled sheet, TalkBack action Snap a meal is the camera`() {
+    fun `F16_G1 FAB - tap opens the labelled sheet, TalkBack action Snap in Claude opens Claude`() {
         var camera = 0
         var expanded by mutableStateOf(false)
         compose.setContent {
@@ -106,7 +106,7 @@ class ComponentBehaviorTest {
         }
         val node = compose.onNodeWithContentDescription("Log something").fetchSemanticsNode()
         val action = node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].single()
-        assertThat(action.label).isEqualTo("Snap a meal")
+        assertThat(action.label).isEqualTo("Snap in Claude")
         compose.runOnIdle { action.action() }
         assertThat(camera).isEqualTo(1)
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }

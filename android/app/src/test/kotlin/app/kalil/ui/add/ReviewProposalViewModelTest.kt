@@ -36,6 +36,7 @@ class ReviewProposalViewModelTest {
     private val t = TestDb()
     private val food = FoodRepository(t.db, t.dayClock)
     private val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
+
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         WorkManagerTestInitHelper.initializeTestWorkManager(
@@ -56,7 +57,8 @@ class ReviewProposalViewModelTest {
             listOf(NewItem("Rice", 150.0, 195.0, 4.0, 42.0, 0.5, ItemOrigin.AI, 0.4)),
             aiStatus = AiStatus.PROPOSED,
         )
-        val vm = ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to id)), food, library, t.dayClock, UndoEvents())
+        val vm =
+            ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to id)), food, library, t.dayClock, UndoEvents())
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.items.isNotEmpty() } } }
 
         vm.update(0, vm.state.value.items[0].item.copy(grams = 250.0)) // grams only → scaled

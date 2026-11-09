@@ -179,22 +179,22 @@ class ReauditFixesTest {
     }
 
     @Test
-    fun `F07_U2 the coach is in Today's menu - no Claude connection needed`() {
+    fun `F07_U2 F11_G1 Ask Claude is in Today's menu - no Claude connection needed`() {
         var coach = 0
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, onOpenCoach = { coach++ }) } }
         compose.onNodeWithContentDescription("Settings and life mode", substring = true, useUnmergedTree = true)
             .performClick()
-        compose.onNodeWithText("Ask the coach").performClick()
+        compose.onNodeWithText("Ask Claude").performClick()
         assertThat(coach).isEqualTo(1)
     }
 
     @Test
-    fun `F07_U2 the craving sheet offers ideas from the coach`() {
+    fun `F07_U2 F11_G1 the craving sheet offers ideas from Claude`() {
         var coach = 0
         compose.setContent {
             KalilTheme { app.kalil.ui.today.SnackContent(500, emptyList(), {}, {}, {}, {}, onAskCoach = { coach++ }) }
         }
-        compose.onNodeWithText("Ideas from the coach").performClick()
+        compose.onNodeWithText("Ideas from Claude").performClick()
         assertThat(coach).isEqualTo(1)
     }
 

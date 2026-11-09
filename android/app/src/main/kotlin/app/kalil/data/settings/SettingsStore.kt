@@ -95,9 +95,8 @@ data class AppSettings(
     val tokenExpiresOn: String? = null,
     /** R02: the last reminder threshold sent (14, 3, 0 days left). */
     val tokenReminderSent: Int? = null,
-    /** F02 R1: after a restore, Today asks to add the Gemini key / GitHub token again (never in backups). */
+    /** F02 R1: after a restore, Today asks to add the GitHub token again (never in backups). */
     val keysPrompt: Boolean = false,
-    /** Photo recognition refused the last request: "BAD_KEY" / "BAD_REQUEST"; null = fine (re-audit E-02). */
     /** First-Today coach-marks (A8): 0..2 = the tip to show; null = none (done, or not a fresh setup). */
     val coachMark: Int? = null,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
@@ -175,7 +174,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             .takeLast(CLAUDE_MEMORY)
             .toSet()
 
-    private fun fingerprints(stored: Set<String>?): Set<String> = stored.orEmpty().map { it.substringAfter('|') }.toSet()
+    private fun fingerprints(stored: Set<String>?): Set<String> = stored.orEmpty().map {
+        it.substringAfter('|')
+    }.toSet()
 
     /** T353: the one-time "how to log with Claude" card was closed. */
     val claudeGuideSeen: Flow<Boolean> = dataStore.data.map { it[CLAUDE_GUIDE_SEEN] == true }
@@ -371,8 +372,12 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
         private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")
         private val KEYS_PROMPT = booleanPreferencesKey("keys_prompt")
-        private val CLAUDE_IMPORTED = androidx.datastore.preferences.core.stringSetPreferencesKey("claude_meals_imported")
-        private val CLAUDE_DISMISSED = androidx.datastore.preferences.core.stringSetPreferencesKey("claude_meals_dismissed")
+        private val CLAUDE_IMPORTED = androidx.datastore.preferences.core.stringSetPreferencesKey(
+            "claude_meals_imported",
+        )
+        private val CLAUDE_DISMISSED = androidx.datastore.preferences.core.stringSetPreferencesKey(
+            "claude_meals_dismissed",
+        )
         private val CLAUDE_GUIDE_SEEN = booleanPreferencesKey("claude_meal_guide_seen")
         private const val CLAUDE_MEMORY = 50
         private val COACH_MARK = intPreferencesKey("coach_mark")

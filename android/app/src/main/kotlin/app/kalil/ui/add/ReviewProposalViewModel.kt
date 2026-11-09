@@ -155,7 +155,15 @@ class ReviewProposalViewModel
 
 internal fun ReviewUiState.withGrams(index: Int, grams: Double) = copy(
     // A new weight means Claude's count ("4 pieces") no longer holds.
-    items = items.mapIndexed { i, r -> if (i == index) r.copy(item = PortionMath.scale(r.item, grams), amount = null) else r },
+    items = items.mapIndexed { i, r ->
+        if (i ==
+            index
+        ) {
+            r.copy(item = PortionMath.scale(r.item, grams), amount = null)
+        } else {
+            r
+        }
+    },
 )
 
 internal fun ReviewUiState.withEdit(index: Int, edited: NutritionItem) = copy(

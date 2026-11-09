@@ -37,7 +37,7 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **M1** [A] Confirm while the target meal slot is off-screen → fade fallback, Today scrolls to entry.
 - **E1** [A] 10 rapid +250 taps → 10 logs, ticks rate-limited per type.
 - **E2** [A] Predictive back mid-gesture cancel → state unchanged.
-- **I1** [A] Process death on Review → entry pending/proposed, never lost (001 F05 I1 still green).
+- **I1** [A] Process death on Review → nothing lost: the Claude meal comes back for review (001 F05 I1 still green).
 
 ## F17 Life modes (US-D8 · FR-D09)
 - **G1** [A] Each mode applies the FR-D09 table to reminders, targets, streaks, fasting/workouts.

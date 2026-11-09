@@ -136,7 +136,6 @@ class ShellScreenshotTest {
         androidx.compose.material3.Surface { app.kalil.ui.movement.WorkoutsCard(MovementSamples.week) }
     }
 
-
     @Test
     fun weeklySummary() = captureMatrix("progress_weekly", MATRIX.filter { it.fontScale == 1f }) {
         androidx.compose.material3.Surface {

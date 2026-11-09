@@ -8,6 +8,7 @@ import java.time.ZoneOffset
 /** 003 T351: the block's "HH:MM" → when he ate (today, or last night when that time is still ahead). */
 class ClaudeMealTimeTest {
     private val bangkok = 7 * 60
+
     private fun at(day: Int, h: Int, m: Int) =
         OffsetDateTime.of(2026, 11, day, h, m, 0, 0, ZoneOffset.ofHours(7)).toInstant().toEpochMilli()
 

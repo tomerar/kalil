@@ -89,10 +89,11 @@ object ClaudeMealParser {
         val candidate = fenced.lastOrNull() ?: jsonObjects(text).lastOrNull { KALIL_MEAL.containsMatchIn(it) }
             ?: return ClaudeMealParse.NoBlock
         val obj = decode(candidate) ?: return ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NOT_JSON)
-        if (obj.string("kalil") != "meal") return ClaudeMealParse.NoBlock
-        val version = obj.number("v")?.toInt() ?: VERSION // tolerated when missing
-        if (version > VERSION) return ClaudeMealParse.NewerVersion
-        return meal(obj)
+        return when {
+            obj.string("kalil") != "meal" -> ClaudeMealParse.NoBlock
+            (obj.number("v")?.toInt() ?: VERSION) > VERSION -> ClaudeMealParse.NewerVersion // v missing: tolerated
+            else -> meal(obj)
+        }
     }
 
     private fun meal(obj: JsonObject): ClaudeMealParse {

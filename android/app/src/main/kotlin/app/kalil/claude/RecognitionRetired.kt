@@ -27,7 +27,8 @@ class RecognitionRetired
             runCatching { WorkManager.getInstance(context).cancelAllWorkByTag(ANALYZE_WORKER) }
             food.pending().forEach { e ->
                 food.transaction {
-                    val now = food.get(e.entry.id)?.takeIf { it.entry.aiStatus == AiStatus.PENDING } ?: return@transaction
+                    val now =
+                        food.get(e.entry.id)?.takeIf { it.entry.aiStatus == AiStatus.PENDING } ?: return@transaction
                     food.save(now.entry.copy(aiStatus = AiStatus.FAILED), now.items)
                 }
             }

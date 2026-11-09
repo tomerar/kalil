@@ -14,12 +14,12 @@ import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvents
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -46,7 +46,8 @@ class ClaudeMealViewModelTest {
         "כ-380 קק״ל.\n```kalil\n{\"kalil\":\"meal\",\"v\":1$extra,\"items\":[$items],\"notes\":\"הנחה\"}\n```"
 
     private val apples = block(
-        """{"name":"תפוח","qty":4,"unit":"piece","grams":720,"kcal":380,"proteinG":2,"carbsG":100,"fatG":1,"confidence":0.85}""",
+        """{"name":"תפוח","qty":4,"unit":"piece","grams":720,"kcal":380,""" +
+            """"proteinG":2,"carbsG":100,"fatG":1,"confidence":0.85}""",
     )
 
     private fun TestScope.settings() = SettingsStore(
@@ -77,7 +78,7 @@ class ClaudeMealViewModelTest {
         withContext(Dispatchers.Default.limitedParallelism(1)) { withTimeout(5_000) { block() } }
 
     @Test
-    fun `F05_G2 review prefilled - slot by time, amount, note, totals by the app - Confirm saves once`() = runTest {
+    fun `F05_G2 F04_G2 review prefilled - slot by time, amount, note, totals by the app - Confirm saves once`() = runTest {
         val s = settings()
         val vm = vm(apples, s)
         val st = vm.state.value
@@ -129,12 +130,13 @@ class ClaudeMealViewModelTest {
     }
 
     @Test
-    fun `F05_M1 edits before Confirm - remove one item, change grams, add hidden fat - what is saved is what he saw`() =
+    fun `F05_M1 F05_B5 edits before Confirm - remove one item, change grams, add hidden fat - what is saved is what he saw`() =
         runTest {
             val text = block(
                 """{"name":"שקשוקה","grams":300,"kcal":300,"proteinG":15,"carbsG":14,"fatG":20,"confidence":0.7},""" +
-                    """{"name":"לחם","qty":2,"unit":"slice","grams":60,"kcal":150,"proteinG":5,"carbsG":28,"fatG":2,""" +
-                    """"confidence":0.8},{"name":"x","kcal":9000,"proteinG":1,"carbsG":1,"fatG":1,"confidence":0.5}""",
+                    """{"name":"לחם","qty":2,"unit":"slice","grams":60,"kcal":150,""" +
+                    """"proteinG":5,"carbsG":28,"fatG":2,"confidence":0.8},""" +
+                    """{"name":"x","kcal":9000,"proteinG":1,"carbsG":1,"fatG":1,"confidence":0.5}""",
             )
             val vm = vm(text, settings())
             assertThat(vm.state.value.droppedCount).isEqualTo(1) // 9000 kcal is left out and said
@@ -148,7 +150,7 @@ class ClaudeMealViewModelTest {
         }
 
     @Test
-    fun `F05_I1 process death - the answer comes back from the saved state, not the (empty) inbox`() = runTest {
+    fun `F05_I1 F16_I1 process death - the answer comes back from the saved state, not the (empty) inbox`() = runTest {
         val s = settings()
         val handle = SavedStateHandle()
         vm(apples, s, handle)

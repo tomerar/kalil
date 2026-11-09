@@ -1,0 +1,110 @@
+package app.kalil.ui.claudemeal
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.claude.ClaudeMealInbox
+import app.kalil.data.TestDb
+import app.kalil.data.settings.SettingsStore
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/** 003 T352: copy instead of share — when the clipboard banner offers a Claude meal, and when it never does. */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+class ClaudeClipboardViewModelTest {
+    private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+    private val t = TestDb()
+    private val clipboard = ctx.getSystemService(ClipboardManager::class.java)
+
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun close() {
+        Dispatchers.resetMain()
+        t.close()
+    }
+
+    private val meal = "4 תפוחים — כ-380 קק״ל.\n```kalil\n{\"kalil\":\"meal\",\"v\":1,\"items\":[{\"name\":\"תפוח\"," +
+        "\"kcal\":380,\"proteinG\":2,\"carbsG\":100,\"fatG\":1,\"confidence\":0.85}]}\n```"
+
+    private fun store() = SettingsStore(
+        PreferenceDataStoreFactory.create(scope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO)) {
+            File(ctx.cacheDir, "clip-${System.nanoTime()}.preferences_pb")
+        },
+    )
+
+    private fun copy(text: String) = clipboard.setPrimaryClip(ClipData.newPlainText("Claude", text))
+
+    private fun <T> real(block: suspend () -> T): T = runBlocking {
+        withContext(Dispatchers.Default) { withTimeout(5_000) { block() } }
+    }
+
+    private fun ClaudeClipboardViewModel.settle(expectOffer: Boolean) = real {
+        offer.first { (it != null) == expectOffer }
+    }
+
+    @Test
+    fun `F05_G4 copied instead of shared - offered once, Import hands it to the review, no auto-save`() {
+        val settings = store()
+        val inbox = ClaudeMealInbox()
+        val vm = ClaudeClipboardViewModel(ctx, settings, inbox, t.dayClock)
+        copy(meal)
+        vm.check()
+        vm.settle(expectOffer = true)
+        assertThat(vm.accept()).isTrue()
+        assertThat(inbox.take()).isEqualTo(meal)
+        assertThat(t.db.foodEntryDao().let { real { it.all() } }).isEmpty() // never saved by itself
+        vm.check() // same clip again (Kalil came back to the front): not offered twice
+        assertThat(vm.offer.value).isNull()
+    }
+
+    @Test
+    fun `F05_B2 No - never offered again for that meal, even when copied again later`() {
+        val settings = store()
+        val vm = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock)
+        copy(meal)
+        vm.check()
+        vm.settle(expectOffer = true)
+        vm.decline()
+        real { settings.claudeDismissed().size } // the "no" is stored
+        copy(meal) // a new clip with the same meal
+        val again = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock)
+        again.check()
+        Thread.sleep(300)
+        assertThat(again.offer.value).isNull()
+    }
+
+    @Test
+    fun `F05_E1 not a meal, a question, an already imported meal - no banner`() {
+        val settings = store()
+        listOf("buy milk", "רואה חומוס. מה יש מעל?").forEach { text ->
+            copy(text)
+            val vm = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock)
+            vm.check()
+            Thread.sleep(300)
+            assertThat(vm.offer.value).isNull()
+        }
+        val fp = (app.kalil.core.claude.ClaudeMealParser.parse(meal) as app.kalil.core.claude.ClaudeMealParse.Meal)
+            .fingerprint
+        real { settings.rememberClaudeImport(fp, 1L) }
+        copy(meal)
+        val vm = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock)
+        vm.check()
+        Thread.sleep(300)
+        assertThat(vm.offer.value).isNull()
+    }
+}

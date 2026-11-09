@@ -1,11 +1,15 @@
 package app.kalil.qa
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +22,7 @@ import app.kalil.ui.KalilApp
 import app.kalil.ui.createHiltComposeRule
 import app.kalil.ui.navigation.SettingsSection
 import app.kalil.ui.theme.KalilTheme
+import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -27,9 +32,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import com.google.common.truth.Truth.assertThat
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import org.robolectric.annotation.Config
 import javax.inject.Inject
 
@@ -103,12 +105,15 @@ class F20FirstRunAppTest {
         )
     }
 
+    /** The sheet's "Snap in Claude" (Today's next-step card has a button with the same words, composed first). */
+    private fun sheetSnap() = compose.onAllNodesWithText("Snap in Claude").onLast()
+
     private fun startedUrl() = org.robolectric.Shadows.shadowOf(
         androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>(),
     ).nextStartedActivity?.data?.toString()
 
     @Test
-    fun `F05_F1 first time - Snap in Claude shows the 3 steps once, then Claude opens straight away`() {
+    fun `F20_U8 F20_B1 F20_G1 first time - Snap in Claude shows the 3 steps once, then Claude opens straight away`() {
         playStore()
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
@@ -127,8 +132,9 @@ class F20FirstRunAppTest {
         }
         playStore()
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
-        waitFor("Snap in Claude")
-        compose.onNodeWithText("Snap in Claude").performTouchInput { click() }
+        waitFor("Paste from Claude")
+        compose.waitForIdle() // the sheet has finished sliding in
+        sheetSnap().performTouchInput { click() }
         compose.waitForIdle()
         compose.onNodeWithText("Log food with Claude").assertDoesNotExist()
         assertThat(startedUrl()).isEqualTo(STORE)
@@ -139,8 +145,8 @@ class F20FirstRunAppTest {
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
-        waitFor("Snap in Claude")
-        val top = compose.onNodeWithText("Snap in Claude").fetchSemanticsNode().boundsInRoot.top
+        waitFor("Paste from Claude")
+        val top = sheetSnap().fetchSemanticsNode().boundsInRoot.top
         val next = compose.onNodeWithText("Paste from Claude").fetchSemanticsNode().boundsInRoot.top
         assertThat(top).isLessThan(next)
         compose.onNodeWithText("Write what you ate").assertDoesNotExist()

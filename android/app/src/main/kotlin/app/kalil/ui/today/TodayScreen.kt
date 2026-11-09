@@ -24,9 +24,9 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -530,7 +530,8 @@ fun TodayScreen(
 
 @Composable
 private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<CaptureAction> = listOf(
-    // T353 order: Snap in Claude · Paste from Claude · recents · barcode · manual · craving, then water, weight, workout.
+    // T353 order: Snap in Claude · Paste from Claude · recents · barcode · manual · craving,
+    // then water, weight, workout.
     CaptureAction(Icons.Rounded.PhotoCamera, stringResource(R.string.capture_claude)) {
         onCapture(CaptureMethod.CLAUDE, null)
     },

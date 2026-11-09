@@ -11,7 +11,6 @@ import app.kalil.core.coach.WeeklyStats
 import app.kalil.core.coach.WeeklySummaryStats
 import app.kalil.core.habits.WorkoutStats
 import app.kalil.core.logicalday.LogicalDay
-import app.kalil.core.model.Language
 import app.kalil.core.trend.WeightPoint
 import app.kalil.core.trend.WeightTrend
 import app.kalil.data.KalilDatabase

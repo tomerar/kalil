@@ -61,7 +61,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 
 ## F04 Log food — favorites, text, manual, barcode (US1 · FR-001–FR-008)
 - **G1** [A] Favorite in ≤ 2 taps → Today updates, scroll to entry, ring animates.
-- **G2** [A] Text "2 eggs and a slice of bread" → proposal → confirm.
+- **G2** [A] (D-52) Text is described in Claude ("צלחת חומוס עם פיתה") → shared back → the same review → confirm.
 - **G3** [A+D] Barcode known product → amount → logged.
 - **B1** [A] Barcode not found / Open Food Facts offline → manual add, saved to library.
 - **B2** [A] Manual entry with kcal inconsistent with macros (>25%) → warning, can still save.
@@ -79,31 +79,24 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **M4** [A] (003 T323 H2/R-01) On an earlier day, a meal's camera goes to that day; water/weight first return to today — nothing lands on a day he isn't looking at.
 - **B5** [A] (003 T323 R-03) Manual entry: the message and red mark name the wrong field (name, calories, grams, macros), en + he.
 
-## F05 Photo → Gemini → review → confirm (US1 · FR-003–FR-006, FR-060–FR-061)
-- **G1** [A+D] Photo → items → oil "1 tbsp" → confirm → library updated.
-- **B1** [A] Offline → PENDING entry, manual kcal possible, auto-analysis when online.
-- **B2** [A] HTTP 429 → stays PENDING, backoff, user informed, no duplicate calls.
-- **B3** [A] Malformed JSON / missing fields → rejected, "couldn't analyze", manual path.
-- **B4** [A] `notFood` / blurry → "no food detected".
-- **B5** [A] Absurd item (9,000 kcal) → dropped/flagged by validator.
-- **B6** [A] No API key / AI off → camera still logs photo for manual entry.
-- **M1** [A] Photo meal during an active fast → "Break the fast?" → yes → fast ends correctly.
-- **M2** [A] Photo meal outside windows → off-schedule check-in after confirm.
-- **E1** [A] Rate limiter: 5th call within a minute queued, 61st call of the day blocked.
-- **I1** [A] App killed while analyzing → on reopen entry is PENDING/PROPOSED, never lost.
-- **R1** [A] Retry after quota reset processes queue once (idempotent per photo id).
-- **U1** [A] (003 T322) The camera said "saved" but no photo exists → "The photo wasn't saved" with Try again (never a silent return).
-- **B7** [A] (003 T323 E-02) Google refuses the key (or the request) → a Today banner says so with Fix → photo recognition; never "waiting for a connection" forever.
-- **G2** [A] (003 T332, G4) Gemini 3.x answer split over several parts with a thought part → the proposal is read (contract fixture).
-- **B8** [A] (003 T331, G2/G3; T340) Default is the 3.x Flash-Lite (`gemini-3.5-flash-lite`) with `thinkingLevel: "low"` inside `generationConfig` and `maxOutputTokens`; every 3.x / `*-latest` name gets the level (request-body test per name), 2.5 Flash a zero budget — food and coach.
-- **B9** [A] (003 T331) Google refuses the thinking setting (400) → one retry without it, remembered for that model.
-- **B10** [A] (003 T334, G7) Model gone (404) or not in the free tier (429 "limit: 0") → next model in the tested list, the first that works is kept; all refused → fatal, no loop.
-- **B11** [A] (003 T335, G8) Photo queue: TIMEOUT / NO_NETWORK / SERVER / QUOTA_TODAY / RATE_LIMIT retry; NOT_IN_FREE_TIER / MODEL_NOT_FOUND / BAD_KEY stop with a Today banner and a fix; the meal is kept.
-- **I2** [A] (003 T336, G10) No answer within the call budget → TIMEOUT (retry) with the seconds recorded; nothing listening → NO_NETWORK.
-- **E2** [A] (003 T330, G9) AI diagnostics keep the last 20 calls (kind, HTTP, Google status, ms), never the key or the photo.
-- **B12** [A] (003 T337 review H1) A fallback to an alias model sticks; the next meal goes straight to it.
-- **I3** [A] (003 T337 review M2) One time budget for the whole call — slow fallbacks never add up past it.
-- **B13** [A] (003 T339, 1.2.2 diagnostics) 404 "no longer available to new users … use models/X" → X is tried next and kept; a hint naming a model already tried → the list goes on; a stored 2.5 model reads as the 3.x default.
+## F05 Claude meal → Share / copy → review → confirm (D-52 · US1 · FR-003–FR-006 · contracts/claude-meal-share.md)
+Since 1.3.0 food is recognised in the owner's Claude app (skill `kalil-meal`); Kalil only imports and confirms.
+The ≤ 1.2 photo-analysis cases (Gemini, queue, model list, key test) were retired with that code (003 T354).
+- **G1** [A] Logging sheet: "Snap in Claude" first, "Paste from Claude" next; no in-app photo or text recognition.
+- **G2** [A+D] Share → Kalil → "Meal from Claude": items with Claude's count, the note, slot by time, totals by the app → Confirm saves once (CONFIRMED, note kept, library learns). Device: a real share from the Claude app.
+- **G3** [A] The block says when and which meal ("time":"08:15", "slot":"breakfast") → the entry is at that time and in that meal (last night when the time is still ahead).
+- **G4** [A] Copied instead of shared → on return, "There's a meal from Claude on the clipboard — import it?" → Import opens the review; never saved by itself; the same clip isn't offered twice.
+- **B1** [A] Every failure has its own plain reason and a way forward, nothing saved: nothing shared, no block (Claude asked a question), a chat link, a cut-off block, no usable items, a newer skill version.
+- **B2** [A] "No" on the banner → that meal is never offered again, even copied again later.
+- **B3** [A] Hebrew problem screens: each says what happened; Enter manually / Open Claude (Add again for a duplicate).
+- **B4** [A] `notFood` / empty list means no food (validator, shared with the parser).
+- **B5** [A] Absurd item (9,000 kcal) → left out, and the review says how many were left out.
+- **M1** [A] Edits before Confirm (remove an item, change grams, hidden fat) → what is saved is exactly what he saw.
+- **E1** [A] Not a meal, a question, or a meal already imported on the clipboard → no banner.
+- **I1** [A] Process death on the review → the answer comes back from the saved state (the inbox is empty by then).
+- **R1** [A] A photo still waiting from ≤ 1.2 → at the next start it becomes "enter manually" with its photo kept; queued analysis is cancelled and the Google key is removed from the phone; manual entry confirms it.
+- **U1** [A] Hebrew clipboard banner with its two buttons (ייבא / לא).
+- **U2** [A] Hebrew review: "ארוחה מ-Claude", Claude's count ("4 יחידות"), "נאכל ב-13:10", items left out said in words.
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.
@@ -187,15 +180,12 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E2** [A] Workout "Later" into quiet hours → moved to their end, never dropped. *(added T112 charter 4)*
 - **U1** [A] (003 T323 #4 A-02) Steps permission declined → explained with "Open permissions"; re-checked on return; a "connect steps" link shows the steps part first.
 
-## F11 Coach chat & weekly review (US7 · FR-060–FR-063)
-- **G1** [A] Question → answer consistent with remaining kcal; context ≤ 2k tokens.
-- **B1** [A] AI unavailable → weekly summary shows deterministic stats only.
-- **B2** [A] Coach suggests changing target → shown as suggestion, no data change.
+## F11 Coach & weekly review (US7 · FR-060–FR-063 · D-52: the coach is Claude, in the Claude app)
+- **G1** [A] "Ask Claude" (Today's menu, the craving sheet, the Claude tab) opens the Claude app; there is no in-app chat and no AI call from Kalil.
+- **B1** [A] The weekly summary is the numbers (no in-app AI narrative); old summaries keep the narrative they had.
 - **G2** [A+D] Sunday 21:00 → weekly summary of Sun–Sat once; missed Sunday caught up; pushed to `summaries/weekly/`. *(added v0.7.0 QA)*
 - **E1** [A] Coach context stays ≤ 2k tokens with huge notes; nothing invented for missing data. *(added v0.7.0 QA)*
-- **I1** [A] Rate limit / no key / AI off / before setup → kind message, the question stays. *(added v0.7.0 QA)*
 - **I2** [A] Weekly runs missed for 2 weeks → both summed up, the newest notified. *(added v0.7.0 QA)*
-- **R1** [A] AI down on Sunday → narrative added on a later run; numbers never lost. *(added v0.7.0 QA)*
 
 ## F12 Settings, language, appearance (FR-070–FR-072)
 - **G1** [A] Switch en ↔ he → whole app re-renders, `profile.language` saved and exported.
@@ -210,31 +200,18 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B1** [A] versionCode ordering test across dev/release scheme.
 - **E1** [D] Old v0.1.0 data → current version: migrations run, all screens OK.
 
-## F20 First run end-to-end (003 US-E1, US-E3, US-E4 · FR-E05–E08, FR-E10)
-- **G1** [A+D] Photo key saved → the camera opens directly; the Claude tab stays hidden until Claude is connected. Device: fresh install → photo, reminders and backup all verified working.
-- **G2** [A] Key wizard: Google's page, then "paste" takes the copied key from the clipboard.
-- **G3** [A] After the automatic test: a plain "works — snap a meal", no more steps.
-- **B1** [A] Camera without a key → "set up (2 min)" or "log without a photo", never a stuck spinner.
-- **B2** [A] Pasted text isn't a Google key → plain message, field marked.
-- **B3** [A] "Write what you ate" without a key → the same setup offer (added by the builder, Phase 17 review).
-- **M1** [A] Photo step skipped in onboarding → the camera asks later and "log without a photo" works.
+## F20 First run end-to-end (003 US-E1, US-E3, US-E4 · FR-E05–E08, FR-E10 · D-52: no key to set up)
+- **G1** [A+D] Nothing to set up for food: the Claude tab stays hidden until Claude is connected. Device: fresh install → Snap in Claude → share → confirm, a reminder arrives, Settings › Backup shows a backup.
+- **B1** [A] Claude isn't installed → "Snap in Claude" opens its Play Store page (never a dead button); if neither opens, a plain message.
 - **E1** [A] A notification's fix opens the exact Settings section (not the top of Settings).
-- **I1** [D] Leave to Google's key page mid-wizard and come back (incl. the app being killed) → still on the wizard, nothing lost.
-- **R1** [D] Restore path (folder backup) → Reminders + photo steps still offered, then Today.
-- **R2** [A] Key saved but recognition switched off → says "off" and turns on in one tap, never "✓ on" (review).
+- **I1** [D] Mid-way: Snap in Claude, photograph, Share → Kalil while Kalil was killed → the meal opens for review, nothing lost.
+- **R1** [D] Restore path (folder backup) → reminders and the Claude step are offered, then Today with the data.
 - **U1** [D] First-time, Hebrew, fresh install, no help: onboarding in ≤ 5 min, zero dead ends (owner acceptance).
-- **U2** [A] Hebrew wizard says what to do on Google's page, step by step.
 - **U3** [A] Claude not connected → a setup card with a button; no "next review" time; no developer paths.
-- **U4** [A] Coach without a key → says so before typing, offers the fix, send stays off.
-- **U5** [A] Settings: six places + Advanced, each with its state in words (FR-E11).
+- **U5** [A] Settings: six places + Advanced, each with its state in words (FR-E11) — food recognition says "With Claude".
 - **U6** [A] (003 T323 R-04) Connecting Claude: GitHub's key page opens pre-filled, Paste takes the copied key, Save checks at once; plain words ("Update now").
 - **U7** [A] (003 T323 A-01) Right after onboarding, in the same app session, a notification's Fix / Snap / weight still opens its place.
-- **G4** [A] (003 T334) Advanced › model: a picker from Google's list (generateContent Flash models only), not free text.
-- **G5** [A] (003 T334) A fallback model took over during the test → "✓ Works — now using …".
-- **B5** [A] (003 T333, G1) Every failure kind has its own test result — never "no internet" for a quota or a timeout.
-- **B6** [A] (003 T333) Quota today (he) → the plain reason, "נסה שוב", and "פרטים: QUOTA_TODAY · HTTP 429 · RESOURCE_EXHAUSTED · 2 שנ׳".
-- **I3** [A] (003 T333, G6) While the test runs: "בודק… 7 שנ׳", the button waits; at most 25 s, then TIMEOUT.
-- **B7** [A] (003 T341) The test times out on a slow model → one faster model inside the same 25 s (the slow one gets 60 %), kept when it passes ("now using …"); only once; a model the owner picked keeps the whole 25 s and is never swapped; photos keep their full 45 s on one model.
+- **U8** [A] (T353) First "Snap in Claude": the 3 steps (photo → Share → קליל → Confirm) and the skill link once, then Claude opens; later taps open Claude at once. The onboarding step explains the same and counts as seen.
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").

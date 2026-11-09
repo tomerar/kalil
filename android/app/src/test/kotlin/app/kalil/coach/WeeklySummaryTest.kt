@@ -60,7 +60,7 @@ class WeeklySummaryTest {
     }
 
     @Test
-    fun `F11_G2 not before Sunday 21 00, then once for Sun-Sat - the numbers, no in-app narrative (D-52)`() = runTest {
+    fun `F11_G2 F11_B1 not before Sunday 21 00, then once for Sun-Sat - the numbers, no in-app narrative (D-52)`() = runTest {
         seed()
         val s = summary()
         assertThat(s.runIfDue()).isNull() // Saturday — the week isn't over

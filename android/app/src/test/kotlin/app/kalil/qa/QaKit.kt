@@ -31,8 +31,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * - FakeGitHub: `app.kalil.sync.FakeGitHub` (MockWebServer dispatcher, Git Data API subset).
  * - [FakeHealthConnect]: writes what an import would (scale weigh-ins, steps) through the real repos.
  * - [FakeAlarms]: what is armed, per receiver, from Robolectric's AlarmManager.
+ *
+ * [FakeHealthConnect] writes what an import would, without Health Connect (not available under Robolectric).
  */
-/** What a Health Connect import writes, without Health Connect (not available under Robolectric). */
 class FakeHealthConnect(private val t: TestDb) {
     suspend fun scaleWeighIn(day: String, kg: Double) =
         WeightRepository(t.db.weightEntryDao(), t.dayClock).logForDay(day, kg, MeasureSource.HEALTH_CONNECT)

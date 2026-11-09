@@ -49,7 +49,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.i18n.AppLanguage
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import app.kalil.ui.navigation.SettingsSection as S
 

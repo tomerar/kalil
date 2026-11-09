@@ -131,7 +131,14 @@ class ClaudeMealViewModel
                         description = m.notes.ifBlank { null },
                         slot = slot,
                         items = m.items.map { i ->
-                            ReviewItem(i.item, i.lowConfidence, matchedLibraryId = null, i.qty?.let { ItemAmount(it, i.unit) })
+                            ReviewItem(
+                                i.item,
+                                i.lowConfidence,
+                                matchedLibraryId = null,
+                                i.qty?.let {
+                                    ItemAmount(it, i.unit)
+                                },
+                            )
                         },
                     ),
                 )
@@ -153,7 +160,9 @@ class ClaudeMealViewModel
 
         fun slot(slot: MealSlot) = edit { it.copy(slot = slot) }
 
-        private fun edit(change: (ReviewUiState) -> ReviewUiState) = _state.update { it.copy(review = change(it.review)) }
+        private fun edit(change: (ReviewUiState) -> ReviewUiState) = _state.update {
+            it.copy(review = change(it.review))
+        }
 
         fun confirm(oilName: String) = viewModelScope.launch {
             val s = _state.value.review
@@ -163,7 +172,16 @@ class ClaudeMealViewModel
             if (items.isEmpty()) return@launch
             edit { it.copy(saving = true) }
             // Claude's assumption ("הנחתי כף שמן") stays with the meal as its note.
-            val id = food.log(FoodSource.TEXT, items, s.slot, aiStatus = AiStatus.CONFIRMED, eatenAt = eatenAt, note = m.notes.ifBlank { null })
+            val id = food.log(
+                FoodSource.TEXT,
+                items,
+                s.slot,
+                aiStatus = AiStatus.CONFIRMED,
+                eatenAt = eatenAt,
+                note = m.notes.ifBlank {
+                    null
+                },
+            )
             items.forEach { library.learn(it) }
             settings.rememberClaudeImport(m.fingerprint, clock.nowMillis())
             undo.emit(UndoEvent.Logged(id))

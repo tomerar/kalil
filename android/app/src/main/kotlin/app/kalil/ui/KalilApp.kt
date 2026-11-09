@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import kotlinx.coroutines.launch
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -55,6 +54,7 @@ import app.kalil.ui.onboarding.SetupRoute
 import app.kalil.ui.progress.ProgressRoute
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.today.TodayRoute
+import kotlinx.coroutines.launch
 
 @Composable
 fun KalilApp(
@@ -102,7 +102,9 @@ fun KalilApp(
     // D-52: food is recognised in the Claude app. The first time, the 3 steps; then Claude opens at once (T353).
     val context = androidx.compose.ui.platform.LocalContext.current
     val guideSeen by claudeFood.guideSeen.collectAsStateWithLifecycle()
-    var showGuide by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var showGuide by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
     val cantOpen = stringResource(app.kalil.R.string.claude_guide_open_failed)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val openClaude: () -> Unit = {
@@ -190,34 +192,43 @@ fun KalilApp(
                                     navController.openClaudeMeal()
                                 })
                                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                            TodayRoute(
-                                weightRequest = weightRequest,
-                                onOpenCoach = openClaude, // T355: the coach is Claude, in the Claude app
-                                onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
-                                onAddToDay = {
-                                    day,
-                                    slot,
-                                    ->
-                                    navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
-                                },
-                                onOpenSettings = { navController.navigate(SettingsRoute()) },
-                                onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
-                                onOpenProgress = {
-                                    navController.navigate(ProgressRoute) {
-                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                onCapture = { method, slot ->
-                                    navController.capture(method, slot, openClaude, pasteFromClaude)
-                                },
-                                onOpenEntry = { e ->
-                                    navController.navigate(
-                                        if (e.needsReview) ReviewDest(e.id) else ManualEntryDest(entryId = e.id),
+                                    TodayRoute(
+                                        weightRequest = weightRequest,
+                                        onOpenCoach = openClaude, // T355: the coach is Claude, in the Claude app
+                                        onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
+                                        onAddToDay = {
+                                            day,
+                                            slot,
+                                            ->
+                                            navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
+                                        },
+                                        onOpenSettings = { navController.navigate(SettingsRoute()) },
+                                        onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
+                                        onOpenProgress = {
+                                            navController.navigate(ProgressRoute) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState =
+                                                        true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        onCapture = { method, slot ->
+                                            navController.capture(method, slot, openClaude, pasteFromClaude)
+                                        },
+                                        onOpenEntry = { e ->
+                                            navController.navigate(
+                                                if (e.needsReview) {
+                                                    ReviewDest(
+                                                        e.id,
+                                                    )
+                                                } else {
+                                                    ManualEntryDest(entryId = e.id)
+                                                },
+                                            )
+                                        },
                                     )
-                                },
-                            )
                                 }
                             }
                         }
