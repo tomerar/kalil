@@ -181,6 +181,10 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
     @Query("SELECT * FROM water_entry WHERE id = :id")
     suspend fun get(id: String): WaterEntryEntity?
 
+    /** NEW-13: a row whose id already exists is left as it is (-1); one notification tap adds water once. */
+    @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(row: WaterEntryEntity): Long
+
     @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
     fun observeDay(day: String): Flow<List<WaterEntryEntity>>
 
@@ -380,6 +384,47 @@ interface ClaudeMessageDao : BaseDao<ClaudeMessageEntity> {
     /** FR-086 outcome, written once. */
     @Query("UPDATE claude_message SET outcome = :outcome, updatedAt = :now WHERE id = :id AND outcome IS NULL")
     suspend fun recordOutcome(id: String, outcome: String, now: Long): Int
+
+    /*
+     * T449 (SM-D-13, SM-D-19, NEW-07): owner reactions are single-column UPDATEs too. A state moves only from the
+     * states MessageLifecycle.canMove allows ([from]); closed states are final; a row that is gone stays gone.
+     */
+
+    /** Accept / dismiss / open: the new state, the FR-086 outcome and the first actedAt. */
+    @Query(
+        "UPDATE claude_message SET state = :to, outcome = :outcome, actedAt = COALESCE(actedAt, :now), " +
+            "updatedAt = :stamp WHERE id = :id AND state IN (:from)",
+    )
+    suspend fun react(id: String, from: List<String>, to: String, outcome: String, now: Long, stamp: Long): Int
+
+    /** An accept, with the proposal as accepted (`acceptedEdited`, G24). */
+    @Query(
+        "UPDATE claude_message SET state = 'ACCEPTED', outcome = 'ACTED', actedAt = COALESCE(actedAt, :now), " +
+            "proposedChangeJson = :json, updatedAt = :stamp WHERE id = :id AND state IN (:from)",
+    )
+    suspend fun accept(id: String, from: List<String>, json: String?, now: Long, stamp: Long): Int
+
+    /** Seen in the feed: NEW / NOTIFIED → READ, no outcome by itself (review M4). */
+    @Query(
+        "UPDATE claude_message SET state = 'READ', updatedAt = :stamp WHERE id = :id AND state IN ('NEW', 'NOTIFIED')",
+    )
+    suspend fun markRead(id: String, stamp: Long): Int
+
+    /** A reply: an action; NEW / NOTIFIED become READ, any other state stays (closed states are final). */
+    @Query(
+        "UPDATE claude_message SET replyText = :text, outcome = 'ACTED', actedAt = COALESCE(actedAt, :now), " +
+            "state = CASE WHEN state IN ('NEW', 'NOTIFIED') THEN 'READ' ELSE state END, updatedAt = :stamp " +
+            "WHERE id = :id",
+    )
+    suspend fun reply(id: String, text: String, now: Long, stamp: Long): Int
+
+    /** 👍 / 👎: an action; NEW / NOTIFIED become READ, any other state stays. */
+    @Query(
+        "UPDATE claude_message SET feedback = :feedback, outcome = 'ACTED', actedAt = COALESCE(actedAt, :now), " +
+            "state = CASE WHEN state IN ('NEW', 'NOTIFIED') THEN 'READ' ELSE state END, updatedAt = :stamp " +
+            "WHERE id = :id",
+    )
+    suspend fun feedback(id: String, feedback: String, now: Long, stamp: Long): Int
 }
 
 @Dao
