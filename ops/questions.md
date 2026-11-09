@@ -683,3 +683,7 @@ Latin Kalil and "סנכרון" in Hebrew).
   R3-07: once the restore holds the data lock it runs to the end (NonCancellable); a kill between a held notice's
   notify() and posted() re-posts it once under the same id (at-least-once). R3-06: an Undo "showing" is one emit
   (a token per emit), not data-class equality. — status: open (assumption)
+- **T412/T413/T415 assumptions:** label order = energy, protein, carbs, fat (Israeli label); My foods filters add
+  "All" (default); My foods opens from the add sheet and Settings; a barcode food must have a weight; the barcode miss
+  form is replaced by "Create from the label" (offline keeps the inline form); a recipe starts at a quarter share, pot
+  ≤ 10 kg; a meal with the same name updates the existing one; named portions log as grams (no qty/unit on NewItem yet).
