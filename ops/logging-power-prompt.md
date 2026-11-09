@@ -13,7 +13,7 @@ without stopping and without asking me anything. Log every assumption in ops/que
 READ FIRST
 - CLAUDE.md, including the new EGM lines and "EGM artifact directory: docs/reviews".
 - .specify/memory/constitution.md
-- docs/decisions.md, D-01 to D-55. D-54 is the stability pattern; D-55 is the fasting rule.
+- docs/decisions.md, D-01 to D-59. D-54 stability pattern; D-55 + D-57 fasting; D-56 backups; D-58 migrations; D-59 Claude ref.
 - specs/004-logging-power/:
   - tasks.md: Phase 20.4 (T450–T455), Phase 20.5 (T430–T449), Phase 21, Phase 22 (T401–T420).
   - spec.md: P8 two ways, P9 undo don't ask, P10 tap budgets, US-L1 to US-L10, FR-L01 to FR-L20, F28.
@@ -39,7 +39,7 @@ ORDER
    1.3.0 code. Save the report as docs/reviews/<date>_DRIFT_REPORT.md. Merge it with the architect's drift reports;
    where they disagree, the architect's report wins.
 3. T452: run /egm:egm-review on specs/004-logging-power/tasks.md in the "uninterrupted" preset. Apply the
-   architect's Goldfish reports first. Resolve every BLOCKER and MAJOR inside the constitution and D-01 to D-55,
+   architect's Goldfish reports first. Resolve every BLOCKER and MAJOR inside the constitution and D-01 to D-59,
    and log each resolution in ops/questions.md.
 4. T410: migration 2→3, additive, with exactly the columns in docs/reviews/004-goldfish-2026-11-09.md G5, then
    T410b (docs). A schema is frozen once a build leaves the branch; later columns = 3→4 (D-58). Write a MigrationTest and run a backup round trip on an old backup. Use the skill kalil-migration.
