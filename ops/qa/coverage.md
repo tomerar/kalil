@@ -118,7 +118,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **E1** [A] Not a meal, a question, or a meal already imported on the clipboard → no banner. — ClaudeClipboardViewModelTest.F05_E1
 - ✅ **I1** [A] Process death on the review → the answer comes back from the saved state (the inbox is empty by then). — ClaudeMealViewModelTest.F05_I1
 - ✅ **R1** [A] A photo still waiting from ≤ 1.2 → at the next start it becomes "enter manually" with its photo kept; queued analysis is cancelled and the Google key is removed from the phone; manual entry confirms it. — LoggingFlowTest.F05_R1; RecognitionRetiredTest.F05_R1
-- ✅ **U1** [A] Hebrew clipboard banner with its two buttons (ייבא / לא). — ClaudeClipboardTest.F05_U1
+- ✅ **U1** [A] Hebrew clipboard banner with its two buttons (הוסף / לא, תודה). — ClaudeClipboardTest.F05_U1
 - ✅ **U2** [A] Hebrew review: "ארוחה מ-Claude", Claude's count ("4 יחידות"), "נאכל ב-13:10", items left out said in words. — ClaudeClipboardTest.F05_U2
 
 ### F06 Water & habit reminders (US3 · FR-020–FR-024)
@@ -225,7 +225,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 
 ### F20 First run end-to-end (003 US-E1, US-E3, US-E4 · FR-E05–E08, FR-E10 · D-52: no key to set up)
 - ✅ **G1** [A+D] Nothing to set up for food: the Claude tab stays hidden until Claude is connected. Device: fresh install → Snap in Claude → share → confirm, a reminder arrives, Settings › Backup shows a backup. — F20FirstRunAppTest.F20_U8; manual script
-- ✅ **B1** [A] Claude isn't installed → "Snap in Claude" opens its Play Store page (never a dead button); if neither opens, a plain message. — F20FirstRunAppTest.F20_U8
+- ✅ **B1** [A] Claude isn't installed → "Snap in Claude" opens its Play Store page (never a dead button); if neither opens, a plain message. — ClaudeAppTest.F20_B1
 - ✅ **E1** [A] A notification's fix opens the exact Settings section (not the top of Settings). — F20FirstRunAppTest.F20_E1
 - ✅ **I1** [D] Mid-way: Snap in Claude, photograph, Share → Kalil while Kalil was killed → the meal opens for review, nothing lost. — manual script
 - ✅ **R1** [D] Restore path (folder backup) → reminders and the Claude step are offered, then Today with the data. — manual script
