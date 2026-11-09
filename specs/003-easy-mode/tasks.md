@@ -69,3 +69,16 @@ with **no items, "אשר · 0 קק״ל" disabled, and no explanation** (P3 viola
 - [ ] T345 🧪 Prompt v2 (contracts/ai-food-analysis.md): count units ("4 apples" → 4 items or quantity), packaged whole foods are food, read visible labels/brands, estimate per piece; when the photo is a packaged product with a barcode, add a note suggesting a barcode scan. Contract fixtures for: packaged fruit, plated meal, drink, non-food
 - [ ] T346 "נתח שוב" on any review (re-runs with the accurate model); keeps the owner's edits if he made any
 - [ ] T347 ✅ Local release v1.2.4 → APK; owner re-tests the apples photo and one plated meal
+
+## Phase 20 — Claude does the recognition, Kalil logs (D-52) → v1.3.0
+
+Owner 2026-11-09: no Gemini; photograph in the Claude app with the `kalil-meal` skill, hand the result to
+Kalil. Contract: `specs/001-mvp-core/contracts/claude-meal-share.md`. Supersedes Phase 19c.
+
+- [ ] T350 🧪 `:core` `ClaudeMealParser` (fenced block / raw JSON, smart quotes, trailing commas, last block wins, version check) + validation via `NutritionValidator`; fixtures incl. Hebrew text around the block
+- [ ] T351 Kalil as a share target (`ACTION_SEND` text/plain) → review screen with the parsed meal (edit, slot, time) → Confirm; failures in plain Hebrew with "הזנה ידנית"
+- [ ] T352 Clipboard fallback: on resume, if the clipboard holds a `kalil` block not yet imported → one-tap banner "לייבא את הארוחה מ-Claude?"; never auto-save; remember imported block hashes (no duplicates)
+- [ ] T353 Main sheet: "צלם ב-Claude" opens the Claude app (package launch; Play Store link if missing) with a one-time tip on using the skill; remove in-app photo analysis, the photo-key onboarding step and Gemini settings (keep data; old PENDING photo entries become "הזן ידנית")
+- [ ] T354 Coach chat moves to the Claude tab (Claude companion); remove `GeminiProvider` and its key from the app; backup/settings stay compatible (unknown old fields ignored)
+- [ ] T355 QA F05 rewritten for the share flow in seven shapes (incl. malformed block, two shares, copy instead of share, Claude app missing); first-time walkthrough
+- [ ] T356 ✅ Checkpoint + local release v1.3.0; owner logs 3 real meals via the skill
