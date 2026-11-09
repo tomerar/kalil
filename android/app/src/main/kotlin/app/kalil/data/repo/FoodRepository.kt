@@ -298,6 +298,51 @@ class FoodRepository
             return UndoEvent.Logged(before.id, fx)
         }
 
+        /**
+         * G20 Undo = the inverse, in one transaction, every row stamped by the WriteClock (never the old updatedAt):
+         * a new log is deleted (its fingerprint stops counting, so a re-import is new), a Review Confirm goes back to
+         * the proposal, library deltas are reverted, and the fast is recomputed (a fast that meal broke reopens,
+         * SM-T-02). Idempotent: a second Undo of the same event changes nothing. False = not a food event / gone.
+         */
+        suspend fun undo(event: UndoEvent): Boolean = when (event) {
+            is UndoEvent.Logged -> write { undoLogged(event) }
+            is UndoEvent.Deleted -> restore(event.entryId)
+            is UndoEvent.WaterLogged, is UndoEvent.WaterDeleted -> false
+        }
+
+        private suspend fun undoLogged(event: UndoEvent.Logged): Boolean {
+            val fx = event.sideEffects
+            val entry = entries.get(event.entryId)?.takeIf { it.deletedAt == null } ?: return false
+            val before = fx.aiStatusBefore
+            if (before == null) {
+                setDeleted(entry.id, deleted = true)
+            } else {
+                if (entry.aiStatus != AiStatus.CONFIRMED) return false
+                unconfirm(entry, before, fx)
+            }
+            fx.libraryDeltas.asReversed().forEach { library.revert(it) }
+            return true
+        }
+
+        /** Review Confirm undone: the proposal's own items and status come back; the confirmed items are tombstoned. */
+        private suspend fun unconfirm(entry: FoodEntryEntity, before: AiStatus, fx: SideEffects) {
+            val all = items.allForEntry(entry.id)
+            val proposal = all.filter { it.id in fx.itemIdsBefore }
+            val revived = proposal.map { it.copy(deletedAt = null) }
+            saveRows(entry.copy(aiStatus = before, mealSlot = fx.slotBefore ?: entry.mealSlot), revived)
+        }
+
+        /**
+         * SM-F-11 "Keep mine" on a meal deleted while the edit form was open: the tombstone comes back with his draft,
+         * on its own day and time (never re-logged today, now). Returns its Undo (delete again); null = no such meal.
+         */
+        suspend fun restoreWithDraft(entryId: String, slot: MealSlot?, draft: List<FoodItemEntity>): UndoEvent.Logged? =
+            write {
+                val entry = entries.get(entryId) ?: return@write null
+                saveRows(entry.copy(deletedAt = null, mealSlot = slot ?: entry.mealSlot), draft)
+                UndoEvent.Logged(entryId)
+            }
+
         /** Inserts or replaces an entry and its live items atomically; removed items become tombstones. */
         suspend fun save(entry: FoodEntryEntity, newItems: List<FoodItemEntity>) {
             write { saveRows(entry, newItems) }

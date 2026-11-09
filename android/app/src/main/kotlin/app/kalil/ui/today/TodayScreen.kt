@@ -70,6 +70,7 @@ import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.SlotState
 import app.kalil.food.UndoEvent
+import app.kalil.food.collectWhileResumed
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction
@@ -183,8 +184,9 @@ fun TodayRoute(
             highlightEntry = null
         }
     }
-    LaunchedEffect(Unit) {
-        viewModel.undo.collect { event ->
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        viewModel.undo.collectWhileResumed(lifecycle) { event ->
             viewModel.undoShown()
             if (event is UndoEvent.Logged) {
                 viewModel.onLogged(event.entryId) // off-schedule → check-in

@@ -1,5 +1,6 @@
 package app.kalil.food
 
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -59,3 +60,14 @@ class UndoEvents
         @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
         fun consumed() = events.resetReplayCache()
     }
+
+/**
+ * SM-F-08: a screen takes Undo events only while it is RESUMED, so a hidden or second instance never consumes one
+ * (the replay keeps it for the screen the owner sees).
+ */
+suspend fun kotlinx.coroutines.flow.Flow<UndoEvent>.collectWhileResumed(
+    lifecycle: androidx.lifecycle.Lifecycle,
+    block: suspend (UndoEvent) -> Unit,
+) = lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+    collect { block(it) }
+}

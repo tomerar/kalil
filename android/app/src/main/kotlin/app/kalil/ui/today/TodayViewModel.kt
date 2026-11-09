@@ -215,8 +215,8 @@ class TodayViewModel
 
         fun undo(event: UndoEvent) = viewModelScope.launch {
             when (event) {
-                is UndoEvent.Logged -> food.softDelete(event.entryId)
-                is UndoEvent.Deleted -> food.restore(event.entryId)
+                // G20: the inverse of everything the write did (fast, fingerprint, library, Review Confirm).
+                is UndoEvent.Logged, is UndoEvent.Deleted -> food.undo(event)
                 is UndoEvent.WaterLogged -> water.softDelete(event.entryId)
                 is UndoEvent.WaterDeleted -> water.restore(event.entryId)
             }

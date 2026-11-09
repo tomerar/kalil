@@ -192,7 +192,7 @@ class F07ConcurrentEditTest : FlowTest() {
     }
 
     @Test
-    fun `F07_M5 meal deleted while editing - Keep mine saves the draft as a new meal`() = runTest {
+    fun `F07_M5 meal deleted while editing - Keep mine brings it back with the draft (SM-F-11)`() = runTest {
         val id = lunch()
         val form = editor(id)
         form.awaitLoaded()
@@ -203,8 +203,7 @@ class F07ConcurrentEditTest : FlowTest() {
         form.keepMine()
         form.awaitDone()
         val live = t.db.foodEntryDao().all().filter { it.deletedAt == null }
-        assertThat(live).hasSize(1)
-        assertThat(food.get(live.single().id)!!.items.single().kcal).isEqualTo(195.0)
-        assertThat(food.get(id)!!.entry.deletedAt).isNotNull() // the delete stands
+        assertThat(live.map { it.id }).containsExactly(id) // the same meal, on its own day — not a new one
+        assertThat(food.get(id)!!.items.single().kcal).isEqualTo(195.0)
     }
 }

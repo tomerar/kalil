@@ -154,7 +154,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   **WriteClock** (B1): one injected stamper for every repository `updatedAt`, `max(now, hwm + 1, row.updatedAt + 1)`, plus an
   architecture test banning raw `updatedAt = clock…` stamps. Files: data/repo/*, food/LibraryRepository.kt, ui/add/*,
   ui/claudemeal/ClaudeMealViewModel.kt [SM-F-05, F-09, F-10, F-16, D-12]
-- [ ] T440 Undo = inverse (G20; Modify the sealed `UndoEvent` in food/UndoEvents.kt, keep replay/consume): `FoodRepository.undo(event)`
+- [x] T440 Undo = inverse (G20; Modify the sealed `UndoEvent` in food/UndoEvents.kt, keep replay/consume): `FoodRepository.undo(event)`
   reverses entry, broken fast (reopen), fingerprint, library deltas, Review confirm (back to PROPOSED) in one transaction,
   writing updatedAt from the WriteClock (B1); UI events collected only while RESUMED; singleTask guard test (fixed in ca132a7)
   [SM-F-06, F-08, F-11, T-02]

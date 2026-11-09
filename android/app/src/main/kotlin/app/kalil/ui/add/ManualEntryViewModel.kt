@@ -232,9 +232,12 @@ class ManualEntryViewModel
         fun keepMine() = viewModelScope.launch {
             val id = entryId ?: return@launch
             if (_state.value.entryDeleted) {
-                // The meal was deleted meanwhile: his draft is kept as a new meal, never lost.
-                val items = _state.value.items.mapNotNull { it.parse() }
-                if (items.isNotEmpty()) food.log(FoodSource.MANUAL, items, _state.value.slot)
+                // SM-F-11: the meal was deleted meanwhile — it comes back with his draft, on its own day, with Undo.
+                val st = _state.value
+                val draft = st.items.zip(st.items.map { it.parse() }).mapNotNull { (form, item) ->
+                    item?.toEntity(id, clock.nowMillis())?.let { e -> form.id?.let { e.copy(id = it) } ?: e }
+                }
+                if (draft.isNotEmpty()) food.restoreWithDraft(id, st.slot, draft)?.let(undo::emit)
                 _state.update { it.copy(done = true, saved = true) }
                 return@launch
             }
