@@ -15,6 +15,7 @@ import app.kalil.food.UndoEvents
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -209,6 +210,27 @@ class EditEntryViewModelTest {
         val copied = undo.flow.first() as UndoEvent.Copied
         food.undo(copied)
         assertThat(food.observeDay("2026-11-07").first().map { it.entry.id }).containsExactly(id)
+    }
+
+    // Guard for the T403 flake's root cause (done flickered true between the pending-edit save and the copy).
+    // StateFlow conflation hides the flicker from a collector, so this guards the end state; the fix is by inspection.
+    @Test
+    fun `T419 flake root cause - Duplicate never signals done before the copy exists`() = runTest {
+        val id = food.log(FoodSource.MANUAL, listOf(rice))
+        val vm = sheet(id)
+        vm.type(0, "100")
+        val early = java.util.concurrent.atomic.AtomicBoolean(false)
+        val watcher = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.collect { st ->
+                // "done" while the newest Undo is still the edit's = the sheet would close before Duplicate ran.
+                if (st.done && undo.flow.replayCache.lastOrNull() !is UndoEvent.Copied) early.set(true)
+            }
+        }
+        vm.duplicate()
+        vm.awaitDone()
+        watcher.cancel()
+        assertThat(early.get()).isFalse()
+        assertThat(undo.flow.replayCache.last()).isInstanceOf(UndoEvent.Copied::class.java)
     }
 
     @Test

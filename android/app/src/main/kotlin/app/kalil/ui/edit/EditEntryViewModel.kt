@@ -339,11 +339,12 @@ class EditEntryViewModel
             }
         }
 
-        private suspend fun saveNow(): Boolean {
+        /** [close] false: a save on the way to Duplicate/Move; "done" is signalled by that action, never before. */
+        private suspend fun saveNow(close: Boolean = true): Boolean {
             val s = _state.value
             val form = s.form ?: return false
             if (s.saving || s.done || !takeNewItem(form)) return false
-            return saveForm(_state.value.form ?: return false)
+            return saveForm(_state.value.form ?: return false, close)
         }
 
         /**
@@ -361,7 +362,7 @@ class EditEntryViewModel
             return added
         }
 
-        private suspend fun saveForm(form: EditForm): Boolean {
+        private suspend fun saveForm(form: EditForm, close: Boolean = true): Boolean {
             val invalid = form.items.indices.filter { form.items[it].toEntity(form.entryId) == null }.toSet()
             if (invalid.isNotEmpty()) {
                 _state.update { it.copy(invalid = invalid, rejects = it.rejects + 1) }
@@ -369,21 +370,21 @@ class EditEntryViewModel
             }
             _state.update { it.copy(saving = true) }
             try {
-                return persist(form)
+                return persist(form, close)
             } finally {
                 _state.update { it.copy(saving = false) }
             }
         }
 
-        private suspend fun persist(form: EditForm): Boolean {
+        private suspend fun persist(form: EditForm, close: Boolean = true): Boolean {
             if (!dirty(form)) {
-                _state.update { it.copy(done = true) }
+                if (close) _state.update { it.copy(done = true) }
                 return true
             }
             return when (val out = food.saveIfUnchanged(form.entryId, form.expectedUpdatedAt, entryEdit(form))) {
                 is EditOutcome.Saved -> {
                     undo.emit(out.undo)
-                    _state.update { it.copy(done = true) }
+                    if (close) _state.update { it.copy(done = true) }
                     true
                 }
                 is EditOutcome.Changed -> conflict(deleted = false)
@@ -469,9 +470,9 @@ class EditEntryViewModel
         private suspend fun saveFirst(form: EditForm): Boolean {
             if (_state.value.saving || _state.value.done) return false
             if (!dirty(form)) return true
-            val saved = saveNow()
-            if (saved) _state.update { it.copy(done = false) }
-            return saved
+            // Root cause of the T403 Duplicate flake: saveNow() used to set done = true and this reset it, so "done"
+            // flickered before the copy was written (a test, or the sheet, could close on the edit alone).
+            return saveNow(close = false)
         }
 
         /** A checked new item ([itemProblem] is null) as a sheet item: grams when given, origin MANUAL. */
