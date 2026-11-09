@@ -11,6 +11,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -148,7 +149,18 @@ class F23EditDeleteFlowTest {
         until { rig.live().map { it.entry.id } == listOf(egg) }
         until { rig.lastUndo() == UndoEvent.Deleted(toast) }
         compose.scrollTo("Egg")
-        compose.onNodeWithContentDescription("More options: Egg").performScrollTo().let { with(rig) { it.tap() } }
+        // The swiped row leaves with an animation and the rows below slide up: a tap aimed at the ⋮ while it still
+        // moves can land beside it (the menu never opens — the gate's F23_M1 flake). Tap it once it stands still.
+        until { compose.onAllNodesWithText("Toast").fetchSemanticsNodes().isEmpty() }
+        val more = compose.onNodeWithContentDescription("More options: Egg").performScrollTo()
+        until {
+            val a = more.fetchSemanticsNode().boundsInRoot
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            a == more.fetchSemanticsNode().boundsInRoot
+        }
+        with(rig) { more.tap() }
+        until { compose.onAllNodesWithText("Delete").fetchSemanticsNodes().isNotEmpty() } // the menu is a popup
         compose.onNodeWithText("Delete").let { with(rig) { it.tap() } }
         until { rig.live().isEmpty() }
         // The second snackbar replaces the first (G20UndoSnackbarTest.F23_M1 …): the newest Undo is the egg's.

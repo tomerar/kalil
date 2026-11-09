@@ -876,3 +876,7 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   quick `nextDay()` calls each suspend on `clock.today()` (a Room read) and, resuming on different threads, both read
   the same shown day before either wrote it, landing on +1 instead of +2 — `SelectedDay` steps are now one atomic
   read-and-write (`MutableStateFlow.update`).
+- **F23_M1 (gate flake, seen again in this round's first full run):** the test tapped "Delete" in the same instant it
+  tapped the row's ⋮ — the menu is a popup window that, under a loaded full run, is composed a frame later (and the rows
+  below a swiped one may still be settling). The test now waits for the ⋮ to stand still and for the menu to exist
+  before tapping, as CR-12's test does. No retry, no weaker assertion; not an app bug (a finger waits for the menu).
