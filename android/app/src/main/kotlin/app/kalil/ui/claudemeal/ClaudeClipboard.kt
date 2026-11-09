@@ -73,11 +73,17 @@ class ClaudeClipboardViewModel
             val stamp = description.timestamp
             if (stamp == lastClip) return@launch
             lastClip = stamp
+            // Review M5: only plain text, never a clip another app marked sensitive (passwords, codes).
+            if (!description.hasMimeType("text/*") || description.extras?.getBoolean(SENSITIVE) == true) return@launch
             val text = runCatching { clip.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
                 ?.takeIf { ClaudeMealParser.mayContain(it) } ?: return@launch
             val meal = ClaudeMealParser.parse(text) as? ClaudeMealParse.Meal ?: return@launch
             val known = settings.claudeImported() + settings.claudeDismissed()
             _offer.value = if (meal.fingerprint in known) null else Offer(text, meal.fingerprint)
+        }
+
+        private companion object {
+            const val SENSITIVE = "android.content.extra.IS_SENSITIVE" // ClipDescription.EXTRA_IS_SENSITIVE (API 33)
         }
 
         /** "ייבא": hands the answer to the review screen. */

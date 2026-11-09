@@ -27,7 +27,7 @@ Builds on Easy Mode (1.1–1.2). QA: 243 flow cases.
    Capabilities › Skills). Kalil itself needs no key and no setup.
 2. In Kalil tap **+ › צלם ב-Claude** (or long-press +). Claude opens; photograph the meal or write what you ate.
 3. Claude answers in one short Hebrew line with a block for Kalil. Tap **Share → קליל** on that answer.
-   Copied it instead? Kalil offers *"יש ארוחה מ-Claude בלוח — לייבא?"*, or tap **+ › הדבק מ-Claude**.
+   Copied it instead? Kalil offers *"העתקת ארוחה מ-Claude — להוסיף אותה?"*, or tap **+ › הדבק מ-Claude**.
 4. Kalil shows **ארוחה מ-Claude**: the items, Claude's count and note. Fix anything, then **אשר**. Nothing is saved
    before that. Corrections in Claude come as a new complete block — share the latest one.
 5. Barcode, recent foods and manual entry are still in the + menu.

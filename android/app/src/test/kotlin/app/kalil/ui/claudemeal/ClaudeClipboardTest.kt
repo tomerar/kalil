@@ -1,7 +1,5 @@
 package app.kalil.ui.claudemeal
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -10,60 +8,23 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.kalil.data.TestDb
-import app.kalil.data.settings.SettingsStore
 import app.kalil.ui.add.ItemAmount
 import app.kalil.ui.add.ReviewItem
 import app.kalil.ui.add.ReviewPhase
 import app.kalil.ui.add.ReviewUiState
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.io.File
 
-/** 003 T352/T356: copy instead of share (the clipboard banner), and the Claude meal screens in Hebrew. */
+/** 003 T352/T356: the clipboard banner and the Claude meal screens, in Hebrew. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class ClaudeClipboardTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
-
-    private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private val t = TestDb()
-    private val clipboard = ctx.getSystemService(ClipboardManager::class.java)
-
-    @After fun close() = t.close()
-
-    private val meal = "4 תפוחים — כ-380 קק״ל.\n```kalil\n{\"kalil\":\"meal\",\"v\":1,\"items\":[{\"name\":\"תפוח\"," +
-        "\"kcal\":380,\"proteinG\":2,\"carbsG\":100,\"fatG\":1,\"confidence\":0.85}]}\n```"
-
-    private fun store() = SettingsStore(
-        PreferenceDataStoreFactory.create(scope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO)) {
-            File(ctx.cacheDir, "clip-${System.nanoTime()}.preferences_pb")
-        },
-    )
-
-    private fun copy(text: String) = clipboard.setPrimaryClip(ClipData.newPlainText("Claude", text))
-
-    private fun <T> real(block: suspend () -> T): T = runBlocking {
-        withContext(Dispatchers.Default) { withTimeout(5_000) { block() } }
-    }
-
-    /** Waits for [check]'s offer state (the read runs on the view model's scope). */
-    private fun ClaudeClipboardViewModel.settle(expectOffer: Boolean) = real {
-        offer.first { (it != null) == expectOffer }
-    }
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
@@ -71,9 +32,9 @@ class ClaudeClipboardTest {
         var imported = 0
         var declined = 0
         compose.setContent { KalilTheme { ClipboardOffer(onImport = { imported++ }, onDecline = { declined++ }) } }
-        compose.onNodeWithText("יש ארוחה מ-Claude בלוח — לייבא?").assertIsDisplayed()
-        compose.onNodeWithText("ייבא").performTouchInput { click() }
-        compose.onNodeWithText("לא").performTouchInput { click() }
+        compose.onNodeWithText("העתקת ארוחה מ-Claude — להוסיף אותה?").assertIsDisplayed()
+        compose.onNodeWithText("הוסף").performTouchInput { click() }
+        compose.onNodeWithText("לא, תודה").performTouchInput { click() }
         assertThat(imported to declined).isEqualTo(1 to 1)
     }
 

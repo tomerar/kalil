@@ -55,7 +55,9 @@ class MainActivity : AppCompatActivity() {
         when (intent?.action) {
             // 003 T351: whatever was shared goes to the review screen; it says plainly if it isn't a Claude meal.
             android.content.Intent.ACTION_SEND -> {
-                claudeMeals.put(intent.getCharSequenceExtra(android.content.Intent.EXTRA_TEXT)?.toString().orEmpty())
+                // Review L12: a malformed share from another app must not crash Kalil — it reads as "nothing shared".
+                val text = runCatching { intent.getCharSequenceExtra(android.content.Intent.EXTRA_TEXT)?.toString() }
+                claudeMeals.put(text.getOrNull().orEmpty())
                 claudeMeal.intValue += 1
             }
             app.kalil.ui.navigation.SettingsLinks.ACTION_OPEN_SETTINGS -> {

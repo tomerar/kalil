@@ -65,8 +65,12 @@ data class ClaudeMealUiState(
     val review: ReviewUiState = ReviewUiState(phase = ReviewPhase.PROPOSED),
     /** "13:10" when Claude said when he ate; null = now. */
     val eatenAtMinute: Int? = null,
+    /** That time was yesterday (he shares after midnight) — said in words, with "it was now" (review M3). */
+    val eatenYesterday: Boolean = false,
     /** Items Claude listed with numbers that don't make sense — left out, said on the screen. */
     val droppedCount: Int = 0,
+    /** Their names, so he can add them himself (re-audit C-09). */
+    val droppedNames: List<String> = emptyList(),
 )
 
 /**
@@ -79,7 +83,7 @@ class ClaudeMealViewModel
     @Inject
     constructor(
         private val handle: SavedStateHandle,
-        inbox: ClaudeMealInbox,
+        private val inbox: ClaudeMealInbox,
         private val food: FoodRepository,
         private val library: LibraryRepository,
         private val settings: SettingsStore,
@@ -93,7 +97,8 @@ class ClaudeMealViewModel
 
         init {
             // Saved with the screen: the answer survives process death; the inbox hands it over only once.
-            val text = handle.get<String>(TEXT) ?: inbox.take()?.also { handle[TEXT] = it }
+            // Review M6: only the end is kept (the last block wins, and a whole shared chat could exceed a Bundle).
+            val text = handle.get<String>(TEXT) ?: inbox.take()?.takeLast(MAX_SAVED_CHARS)?.also { handle[TEXT] = it }
             viewModelScope.launch { load(text.orEmpty()) }
         }
 
@@ -121,11 +126,16 @@ class ClaudeMealViewModel
         private suspend fun show(m: ClaudeMealParse.Meal) {
             val now = clock.nowMillis()
             eatenAt = ClaudeMealTime.eatenAt(m.minuteOfDay, now, clock.stamp(now).tzOffsetMin)
-            val slot = m.slot ?: food.slotAt(eatenAt).takeUnless { it == MealSlot.OTHER } ?: MealSlot.SNACK
+            val yesterday = clock.stamp(eatenAt).logicalDay != clock.stamp(now).logicalDay
+            // Claude's slot → the meal he picked before going to Claude (C-06) → the meal window → snack.
+            val hinted = inbox.takeMealHint(now)?.let { h -> MealSlot.entries.firstOrNull { it.name == h } }
+            val slot = m.slot ?: hinted ?: food.slotAt(eatenAt).takeUnless { it == MealSlot.OTHER } ?: MealSlot.SNACK
             _state.update {
                 it.copy(
                     eatenAtMinute = m.minuteOfDay,
+                    eatenYesterday = yesterday,
                     droppedCount = m.dropped.size,
+                    droppedNames = m.dropped.map { it.item.name }.filter { it.isNotBlank() },
                     review = ReviewUiState(
                         phase = ReviewPhase.PROPOSED,
                         description = m.notes.ifBlank { null },
@@ -145,8 +155,19 @@ class ClaudeMealViewModel
             }
         }
 
+        private var duplicateOk = false
+
         /** "Add again" on ALREADY_ADDED — he really ate it twice. */
-        fun addAnyway() = _state.update { it.copy(problem = null) }
+        fun addAnyway() {
+            duplicateOk = true
+            _state.update { it.copy(problem = null) }
+        }
+
+        /** Review M3: Claude's time was wrong (or meant yesterday by mistake) — he ate it now. */
+        fun eatenNow() {
+            eatenAt = clock.nowMillis()
+            _state.update { it.copy(eatenAtMinute = null, eatenYesterday = false) }
+        }
 
         fun changeGrams(index: Int, grams: Double) = edit { it.withGrams(index, grams) }
 
@@ -171,6 +192,13 @@ class ClaudeMealViewModel
             val items = s.toNewItems(oilName)
             if (items.isEmpty()) return@launch
             edit { it.copy(saving = true) }
+            // Review M2: claim the meal first, in one step — a share and a copy of the same answer can't both save it.
+            val now = clock.nowMillis()
+            if (!settings.claimClaudeImport(m.fingerprint, now) && !duplicateOk) {
+                edit { it.copy(saving = false) }
+                _state.update { it.copy(problem = ClaudeMealProblem.ALREADY_ADDED) }
+                return@launch
+            }
             // Claude's assumption ("הנחתי כף שמן") stays with the meal as its note.
             val id = food.log(
                 FoodSource.TEXT,
@@ -183,13 +211,13 @@ class ClaudeMealViewModel
                 },
             )
             items.forEach { library.learn(it) }
-            settings.rememberClaudeImport(m.fingerprint, clock.nowMillis())
             undo.emit(UndoEvent.Logged(id))
             edit { it.copy(saving = false, done = true) }
         }
 
         private companion object {
             const val TEXT = "claude_answer"
+            const val MAX_SAVED_CHARS = 100_000
             val LINK = Regex("https?://\\S+")
         }
     }

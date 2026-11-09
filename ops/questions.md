@@ -499,4 +499,21 @@ Latin Kalil and "סנכרון" in Hebrew).
 - Question: the stored Google key? → Assumed: deleted from the phone at the first 1.3 start (not just hidden).
 - Question: retired AI settings in backups (`aiEnabled`, `geminiModel`)? → Assumed: kept in the backup shape with
   their defaults so older Kalils can still read a 1.3 backup; ignored by 1.3.
+- First-time re-audit of the logging flows (1.3.0): 0 S1, 3 S2, 7 S3, 5 S4. Fixed: C-01 (onboarding says Claude is or
+  isn't on the phone, "install" button; no "nothing to set up" next to a setup step), C-02 (Hebrew in-app skill
+  check instead of the GitHub page), C-03 (old entries say "להזנה ידנית" / "מחכה לאישור שלך", never "waiting for
+  analysis"), C-04 (skill check on "no meal in this answer"), C-05 ("עדכן את קליל" button), C-06 (the meal he picked
+  before going to Claude is kept, 3 h), C-07 (banner: "העתקת ארוחה מ-Claude — להוסיף אותה?" / הוסף / לא, תודה),
+  C-08 (craving "log something else" → all ways to log, for a snack), C-09 (left-out items named), C-12 ("Ask
+  Claude" skips the food guide), C-14 (copy). Kept: C-10 (send an old photo to Claude — rare, ≤ 1.2 leftovers only),
+  C-11 (old review flashes "waiting" for a frame — unreachable for new meals), C-13 (Claude badge: no way to tell
+  a Claude meal from an old text meal without a format change), C-15 (Settings wording, S4).
+- Independent code review of Phase 20: 6 MEDIUM fixed with tests — M1 Share opened a second Kalil inside Claude's
+  task (MainActivity is singleTask now), M2 a share and a copy of one answer could both be saved (atomic claim at
+  Confirm; "Add again" still possible), M3 a time still ahead silently went to yesterday (said in words + "אכלתי את
+  זה עכשיו"), M4 back-dated meals looked edited (created = now), M5 the clipboard check read any clip (text only,
+  never a sensitive clip), M6 a huge shared chat in the saved state (last 100k chars). LOW fixed: L7 Hebrew `"` before
+  raw JSON, L8 one-line fence and "Meal" case, L9 contract wording, L10 legacy Confirm spinner, L12 malformed share.
+  Kept (LOW): L11 a ≤ 1.2 backup restored mid-session shows "waiting" until the next start; L13 the yesterday time
+  uses today's UTC offset (an hour off only across a DST change — Bangkok has none).
 

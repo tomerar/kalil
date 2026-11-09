@@ -416,7 +416,7 @@
     <string name="fasting_note">אופציונלי. ביום שבו אתה עדיין מתחת לרצפת הקלוריות, קליל לעולם לא יבקש ממך להפסיק לאכול.</string>
     <string name="channel_fasting">צום</string>
     <string name="fasting_opens_title">חלון האכילה נפתח</string>
-    <string name="fasting_opens_text">בתיאבון — צלם כשאתה אוכל.</string>
+    <string name="fasting_opens_text">בתיאבון — צלם ב-Claude כשאתה אוכל.</string>
     <string name="fasting_closes_title">חלון האכילה נסגר בעוד 30 דק׳</string>
     <string name="fasting_closes_text">נשאר משהו לאכול? בדוק ב\'היום\' כמה נשאר.</string>
     <string name="fasting_cutoff_title">המטבח נסגר בעוד 30 דק׳</string>
@@ -926,20 +926,20 @@
     <string name="claude_problem_newer_body">הארוחה נשלחה מגרסה חדשה של הכישור. עדכן את קליל ושתף שוב; בינתיים אפשר להזין ידנית.</string>
     <string name="claude_problem_already">כבר הוספת את הארוחה הזו</string>
     <string name="claude_problem_already_body">הארוחה הזו בדיוק כבר נשמרה. אכלת אותה שוב? אפשר להוסיף אותה עוד פעם.</string>
-    <string name="claude_clip_banner">יש ארוחה מ-Claude בלוח — לייבא?</string>
-    <string name="claude_clip_import">ייבא</string>
-    <string name="claude_clip_no">לא</string>
+    <string name="claude_clip_banner">העתקת ארוחה מ-Claude — להוסיף אותה?</string>
+    <string name="claude_clip_import">הוסף</string>
+    <string name="claude_clip_no">לא, תודה</string>
     <string name="claude_guide_title">רישום אוכל עם Claude</string>
     <string name="claude_guide_step1">1. ב-Claude צלם את האוכל או כתוב מה אכלת. Claude עונה בשורה קצרה.</string>
     <string name="claude_guide_step2">2. בתשובה של Claude לחץ ״שיתוף״ ובחר קליל. (או ״העתק״ — קליל יציע לייבא.)</string>
     <string name="claude_guide_step3">3. בקליל בדוק את הפריטים ולחץ ״אשר״. רק אז הארוחה נשמרת.</string>
-    <string name="claude_guide_skill">פעם ראשונה? הוסף ל-Claude את הכישור kalil-meal — כך Claude יודע לשלוח את הארוחה לקליל.</string>
-    <string name="claude_guide_skill_button">איך מוסיפים את הכישור</string>
+    <string name="claude_guide_skill">פעם ראשונה? בדוק פעם אחת שהכישור kalil-meal פועל ב-Claude (דקה).</string>
+    <string name="claude_guide_skill_button">איך בודקים את הכישור</string>
     <string name="claude_guide_go">הבנתי — פתח את Claude</string>
     <string name="claude_guide_open_failed">לא הצלחנו לפתוח את Claude או את חנות Play בטלפון הזה.</string>
     <string name="settings_claude_food_status">עם Claude</string>
     <string name="onb_claude_title">Claude מזהה בשבילך</string>
-    <string name="onb_claude_body">מצלמים אוכל באפליקציית Claude, משתפים לקליל ומאשרים. בלי מפתחות ובלי הגדרות כאן.</string>
+    <string name="onb_claude_body">מצלמים אוכל באפליקציית Claude, משתפים לקליל ומאשרים. בקליל עצמו אין מה להגדיר.</string>
     <plurals name="amount_piece">
         <item quantity="one">%s יחידה</item>
         <item quantity="two">%s יחידות</item>
@@ -981,4 +981,17 @@
         <item quantity="other">%d פריטים לא נכללו — המספרים שלהם לא הגיוניים. אפשר להוסיף אותם ידנית.</item>
     </plurals>
     <string name="share_target_label">קליל</string>
+    <string name="badge_review">מחכה לאישור שלך</string>
+    <string name="badge_manual">להזנה ידנית</string>
+    <string name="claude_installed">✓ Claude מותקן בטלפון.</string>
+    <string name="claude_not_installed">Claude עוד לא מותקן בטלפון.</string>
+    <string name="claude_install">התקן את Claude</string>
+    <string name="claude_skill_title">הכישור kalil-meal ב-Claude</string>
+    <string name="claude_skill_step1">1. הכישור אמור להיות כבר בחשבון ה-Claude שלך. לבדיקה, כתוב ב-Claude ״אכלתי תפוח״.</string>
+    <string name="claude_skill_step2">2. אם התשובה מסתיימת בבלוק kalil — הכל מוכן.</string>
+    <string name="claude_skill_step3">3. אם לא: ב-Claude ‹ הגדרות ‹ יכולות ‹ כישורים — הפעל את kalil-meal. חסר? שמור אותו מכרטיס הכישור בשיחה עם Claude שבה נבנה קליל.</string>
+    <string name="claude_update_kalil">עדכן את קליל</string>
+    <string name="claude_meal_dropped_named">לא נכלל — המספרים לא הגיוניים: %1$s. אפשר להוסיף ידנית.</string>
+    <string name="claude_meal_time_yesterday">נאכל אתמול ב-%1$s</string>
+    <string name="claude_meal_time_now">אכלתי את זה עכשיו</string>
 </resources>

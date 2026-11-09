@@ -288,7 +288,7 @@ fun TodayRoute(
             onLogOther = {
                 snackSheet = false
                 viewModel.snackClosed()
-                onCapture(CaptureMethod.CLAUDE, MealSlot.SNACK)
+                onCapture(CaptureMethod.FAVORITE, MealSlot.SNACK) // C-08: all the ways to log, for a snack
             },
             onDismiss = {
                 snackSheet = false

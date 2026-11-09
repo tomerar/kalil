@@ -108,12 +108,17 @@ fun KalilApp(
     val cantOpen = stringResource(app.kalil.R.string.claude_guide_open_failed)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val launchClaude = app.kalil.claude.LocalOpenClaude.current
-    val openClaude: () -> Unit = {
+    val openClaude: (MealSlot?) -> Unit = { slot ->
+        claudeFood.mealHint(slot?.name)
         if (guideSeen != true) {
             showGuide = true
         } else if (!launchClaude(context)) {
             scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
         }
+    }
+    // C-12: asking Claude a question isn't food logging — no food guide in between.
+    val coachClaude: () -> Unit = {
+        if (!launchClaude(context)) scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
     }
     if (showGuide) {
         app.kalil.ui.claudemeal.ClaudeGuideDialog(
@@ -127,13 +132,14 @@ fun KalilApp(
             onDismiss = { showGuide = false },
         )
     }
-    val pasteFromClaude: () -> Unit = {
+    val pasteFromClaude: (MealSlot?) -> Unit = { slot ->
+        claudeFood.mealHint(slot?.name)
         claudeFood.paste()
         navController.openClaudeMeal()
     }
     // A "Snap" notification opens Claude once onboarding is over (review M10: nothing before that).
     androidx.compose.runtime.LaunchedEffect(snapRequest.first, inOnboarding, guideSeen != null) {
-        if (snapRequest.first > 0 && !inOnboarding && guideSeen != null) openClaude()
+        if (snapRequest.first > 0 && !inOnboarding && guideSeen != null) openClaude(snapRequest.second)
     }
     // Share → Kalil (T351): the review opens over whatever he was doing; after onboarding if it's still running.
     androidx.compose.runtime.LaunchedEffect(claudeMealRequest, inOnboarding) {
@@ -195,7 +201,7 @@ fun KalilApp(
                                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                                     TodayRoute(
                                         weightRequest = weightRequest,
-                                        onOpenCoach = openClaude, // T355: the coach is Claude, in the Claude app
+                                        onOpenCoach = { coachClaude() }, // T355: the coach is Claude, in the Claude app
                                         onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
                                         onAddToDay = {
                                             day,
@@ -300,7 +306,7 @@ fun KalilApp(
                     }
                     composable<ClaudeRoute> {
                         ClaudeFeedRoute(
-                            onOpenCoach = openClaude, // T355
+                            onOpenCoach = { coachClaude() }, // T355
                             onSetUp = {
                                 navController.navigate(
                                     SettingsRoute(app.kalil.ui.navigation.SettingsSection.CLAUDE.name),
@@ -314,7 +320,7 @@ fun KalilApp(
                         SettingsScreen(
                             onBack = { navController.popBackStack() },
                             section = section,
-                            onPasteFromClaude = pasteFromClaude,
+                            onPasteFromClaude = { pasteFromClaude(null) },
                         )
                     }
                     composable<OnboardingRestoreRoute> { entry ->
@@ -400,12 +406,12 @@ private fun NavHostController.enterMain() = navigate(TodayRoute) {
 private fun NavHostController.capture(
     method: CaptureMethod,
     slot: MealSlot?,
-    openClaude: () -> Unit,
-    pasteFromClaude: () -> Unit,
+    openClaude: (MealSlot?) -> Unit,
+    pasteFromClaude: (MealSlot?) -> Unit,
 ) {
     when (method) {
-        CaptureMethod.CLAUDE -> openClaude()
-        CaptureMethod.PASTE -> pasteFromClaude()
+        CaptureMethod.CLAUDE -> openClaude(slot)
+        CaptureMethod.PASTE -> pasteFromClaude(slot)
         CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name))
         CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name))
         else -> navigate(AddFoodDest(slot = slot?.name))

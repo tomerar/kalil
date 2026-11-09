@@ -136,11 +136,11 @@ class ReviewProposalViewModel
         fun confirm(oilName: String) = viewModelScope.launch {
             val s = _state.value
             if (s.saving || s.done) return@launch // double tap
-            _state.update { it.copy(saving = true) }
             val items = s.toNewItems(oilName)
             if (items.isEmpty()) return@launch
+            _state.update { it.copy(saving = true) }
             // Owner tapped Confirm: final items replace the proposal; all are remembered (FR-005).
-            val e = food.get(entryId) ?: return@launch
+            val e = food.get(entryId) ?: return@launch _state.update { it.copy(saving = false) }
             food.save(
                 e.entry.copy(aiStatus = AiStatus.CONFIRMED, mealSlot = s.slot),
                 items.map { it.toEntity(entryId, clock.nowMillis()) },

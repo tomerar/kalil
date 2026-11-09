@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -51,6 +52,7 @@ fun ClaudeMealRoute(
             onManual = onManual,
             onOpenClaude = { ClaudeApp.open(context) },
             onAddAnyway = viewModel::addAnyway,
+            onEatenNow = viewModel::eatenNow,
             onGrams = viewModel::changeGrams,
             onRemove = viewModel::remove,
             onUpdate = viewModel::update,
@@ -68,6 +70,7 @@ data class ClaudeMealActions(
     val onManual: () -> Unit = {},
     val onOpenClaude: () -> Unit = {},
     val onAddAnyway: () -> Unit = {},
+    val onEatenNow: () -> Unit = {},
     val onGrams: (Int, Double) -> Unit = { _, _ -> },
     val onRemove: (Int) -> Unit = {},
     val onUpdate: (Int, app.kalil.core.food.NutritionItem) -> Unit = { _, _ -> },
@@ -97,18 +100,24 @@ fun ClaudeMealScreen(state: ClaudeMealUiState, actions: ClaudeMealActions) {
             onUpdate = actions.onUpdate,
             onAdd = actions.onAdd,
             title = R.string.claude_meal_title,
-            header = { Header(state) },
+            header = { Header(state, actions.onEatenNow) },
         )
     }
 }
 
 @Composable
-private fun Header(state: ClaudeMealUiState) {
+private fun Header(state: ClaudeMealUiState, onEatenNow: () -> Unit) {
     val lines = listOfNotNull(
         state.eatenAtMinute?.let {
-            stringResource(R.string.claude_meal_time, "%02d:%02d".format(it / MINUTES, it % MINUTES))
+            val hhmm = "%02d:%02d".format(it / MINUTES, it % MINUTES)
+            stringResource(
+                if (state.eatenYesterday) R.string.claude_meal_time_yesterday else R.string.claude_meal_time,
+                hhmm,
+            )
         },
-        state.droppedCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.claude_meal_dropped, it, it) },
+        state.droppedNames.takeIf { it.isNotEmpty() }?.let {
+            stringResource(R.string.claude_meal_dropped_named, it.joinToString(", "))
+        } ?: state.droppedCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.claude_meal_dropped, it, it) },
     )
     lines.forEach {
         Text(
@@ -118,12 +127,21 @@ private fun Header(state: ClaudeMealUiState) {
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
+    if (state.eatenAtMinute != null) {
+        androidx.compose.material3.TextButton(
+            onClick = onEatenNow,
+            modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.claude_meal_time_now)) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions) {
     val (title, body) = copy(problem)
+    val context = LocalContext.current
+    var skillHelp by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (skillHelp) ClaudeSkillHelpDialog(onDismiss = { skillHelp = false })
     Scaffold(
         topBar = {
             TopAppBar(
@@ -156,8 +174,14 @@ private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions
                         Text(stringResource(R.string.claude_meal_close))
                     }
                 }
-                ClaudeMealProblem.NEWER_VERSION -> Button(onClick = actions.onManual, modifier = wide) {
-                    Text(stringResource(R.string.review_manual))
+                ClaudeMealProblem.NEWER_VERSION -> {
+                    // C-05: the update itself is one tap away.
+                    Button(onClick = { ClaudeApp.openUpdate(context) }, modifier = wide) {
+                        Text(stringResource(R.string.claude_update_kalil))
+                    }
+                    OutlinedButton(onClick = actions.onManual, modifier = wide) {
+                        Text(stringResource(R.string.review_manual))
+                    }
                 }
                 else -> {
                     Button(onClick = actions.onOpenClaude, modifier = wide) {
@@ -165,6 +189,12 @@ private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions
                     }
                     OutlinedButton(onClick = actions.onManual, modifier = wide) {
                         Text(stringResource(R.string.review_manual))
+                    }
+                    // C-04: "no meal in this answer" may mean the skill isn't on — say how to check.
+                    if (problem == ClaudeMealProblem.NO_BLOCK) {
+                        androidx.compose.material3.TextButton(onClick = { skillHelp = true }, modifier = wide) {
+                            Text(stringResource(R.string.claude_guide_skill_button))
+                        }
                     }
                 }
             }

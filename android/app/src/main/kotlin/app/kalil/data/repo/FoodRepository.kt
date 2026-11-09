@@ -113,8 +113,9 @@ class FoodRepository
                 } == true
             val entry = FoodEntryEntity(
                 id = DayClock.newId(),
-                createdAt = s.epochMillis,
-                updatedAt = s.epochMillis,
+                // Review M4: created now, even when eaten earlier — "edited after logging" checks compare to this.
+                createdAt = clock.nowMillis(),
+                updatedAt = clock.nowMillis(),
                 // A back-filled meal sits at noon of its own day: never inside tonight's fast (review M1).
                 loggedAt = day?.let { backfillAt(it, s.tzOffsetMin) } ?: s.epochMillis,
                 tzOffsetMin = s.tzOffsetMin,

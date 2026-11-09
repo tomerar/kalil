@@ -36,7 +36,7 @@ class RecognitionRetiredTest {
     @After fun close() = t.close()
 
     @Test
-    fun `F05_R1 a waiting photo becomes enter-manually with its photo, the Google key goes, the rest stays`() = runTest {
+    fun `F05_R1 a waiting photo becomes enter-manually with its photo, the Google key goes`() = runTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(
             ctx,
             Configuration.Builder().setExecutor(SynchronousExecutor()).build(),

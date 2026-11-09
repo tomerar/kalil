@@ -95,7 +95,7 @@ The ≤ 1.2 photo-analysis cases (Gemini, queue, model list, key test) were reti
 - **E1** [A] Not a meal, a question, or a meal already imported on the clipboard → no banner.
 - **I1** [A] Process death on the review → the answer comes back from the saved state (the inbox is empty by then).
 - **R1** [A] A photo still waiting from ≤ 1.2 → at the next start it becomes "enter manually" with its photo kept; queued analysis is cancelled and the Google key is removed from the phone; manual entry confirms it.
-- **U1** [A] Hebrew clipboard banner with its two buttons (ייבא / לא).
+- **U1** [A] Hebrew clipboard banner with its two buttons (הוסף / לא, תודה).
 - **U2** [A] Hebrew review: "ארוחה מ-Claude", Claude's count ("4 יחידות"), "נאכל ב-13:10", items left out said in words.
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)

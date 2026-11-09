@@ -424,7 +424,7 @@
     <string name="fasting_note">Optional. On a day you\'re still under your calorie floor, Kalil never asks you to stop eating.</string>
     <string name="channel_fasting">Fasting</string>
     <string name="fasting_opens_title">Your eating window is open</string>
-    <string name="fasting_opens_text">Enjoy your meal — snap it when you eat.</string>
+    <string name="fasting_opens_text">Enjoy — snap it in Claude when you eat.</string>
     <string name="fasting_closes_title">Eating window closes in 30 min</string>
     <string name="fasting_closes_text">Anything left to eat? Check Today for what\'s left.</string>
     <string name="fasting_cutoff_title">Kitchen closes in 30 min</string>
@@ -925,20 +925,20 @@
     <string name="claude_problem_newer_body">This meal comes from a newer version of the skill. Update Kalil and share again; meanwhile you can enter it yourself.</string>
     <string name="claude_problem_already">You already added this meal</string>
     <string name="claude_problem_already_body">This exact meal is already saved. Ate it again? You can add it once more.</string>
-    <string name="claude_clip_banner">There’s a meal from Claude on the clipboard — import it?</string>
-    <string name="claude_clip_import">Import</string>
-    <string name="claude_clip_no">No</string>
+    <string name="claude_clip_banner">You copied a meal from Claude — add it?</string>
+    <string name="claude_clip_import">Add</string>
+    <string name="claude_clip_no">No, thanks</string>
     <string name="claude_guide_title">Log food with Claude</string>
     <string name="claude_guide_step1">1. In Claude, take a photo of the food or write what you ate. Claude answers in one short line.</string>
     <string name="claude_guide_step2">2. On Claude’s answer, tap Share and choose Kalil. (Or Copy — Kalil offers to import it.)</string>
     <string name="claude_guide_step3">3. In Kalil, check the items and tap Confirm. Only then is the meal saved.</string>
-    <string name="claude_guide_skill">First time? Add the kalil-meal skill to Claude — that’s how Claude knows to send the meal to Kalil.</string>
-    <string name="claude_guide_skill_button">How to add the skill</string>
+    <string name="claude_guide_skill">First time? Check once that the kalil-meal skill is on in Claude (one minute).</string>
+    <string name="claude_guide_skill_button">How to check the skill</string>
     <string name="claude_guide_go">Got it — open Claude</string>
     <string name="claude_guide_open_failed">Couldn’t open Claude or the Play Store on this phone.</string>
     <string name="settings_claude_food_status">With Claude</string>
     <string name="onb_claude_title">Claude recognizes food for you</string>
-    <string name="onb_claude_body">Snap your food in the Claude app, share it to Kalil and confirm. No keys, nothing to set up here.</string>
+    <string name="onb_claude_body">Snap your food in the Claude app, share it to Kalil and confirm. There’s nothing to set up in Kalil itself.</string>
     <plurals name="amount_piece">
         <item quantity="one">%s piece</item>
         <item quantity="other">%s pieces</item>
@@ -972,4 +972,17 @@
         <item quantity="other">%d items were left out — their numbers didn’t make sense. You can add them yourself.</item>
     </plurals>
     <string name="share_target_label">Kalil</string>
+    <string name="badge_review">Waiting for your OK</string>
+    <string name="badge_manual">Enter manually</string>
+    <string name="claude_installed">✓ Claude is on this phone.</string>
+    <string name="claude_not_installed">Claude isn’t on this phone yet.</string>
+    <string name="claude_install">Install Claude</string>
+    <string name="claude_skill_title">The kalil-meal skill in Claude</string>
+    <string name="claude_skill_step1">1. The skill should already be on your Claude account. To check, write “I ate an apple” in Claude.</string>
+    <string name="claude_skill_step2">2. If the answer ends with a kalil block — you’re all set.</string>
+    <string name="claude_skill_step3">3. If not: in Claude, Settings › Capabilities › Skills — turn on kalil-meal. Missing? Save it from its skill card in the Claude chat where Kalil is built.</string>
+    <string name="claude_update_kalil">Update Kalil</string>
+    <string name="claude_meal_dropped_named">Left out — its numbers didn’t make sense: %1$s. You can add it yourself.</string>
+    <string name="claude_meal_time_yesterday">Eaten yesterday at %1$s</string>
+    <string name="claude_meal_time_now">I ate it just now</string>
 </resources>

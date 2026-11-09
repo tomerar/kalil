@@ -72,10 +72,10 @@ object ClaudeMealParser {
     private const val FINGERPRINT_CHARS = 16
 
     private val FENCE = Regex(
-        "```[ \\t]*kalil\\b[^\\n]*\\n(.*?)(?:```|$)",
+        "```[ \\t]*kalil\\b[ \\t]*\\n?(.*?)(?:```|$)", // the JSON may follow the tag on the same line
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
-    private val KALIL_MEAL = Regex("[\"“”]kalil[\"“”]\\s*:\\s*[\"“”]meal[\"“”]")
+    private val KALIL_MEAL = Regex("[\"“”]kalil[\"“”]\\s*:\\s*[\"“”]meal[\"“”]", RegexOption.IGNORE_CASE)
     private val TRAILING_COMMA = Regex(",\\s*([}\\]])")
     private val TIME = Regex("(\\d{1,2}):(\\d{2})")
     private val json = Json { isLenient = false }
@@ -86,11 +86,12 @@ object ClaudeMealParser {
 
     fun parse(text: String): ClaudeMealParse {
         val fenced = FENCE.findAll(text).map { it.groupValues[1] }.toList()
-        val candidate = fenced.lastOrNull() ?: jsonObjects(text).lastOrNull { KALIL_MEAL.containsMatchIn(it) }
+        val candidate = fenced.lastOrNull() ?: KALIL_MEAL.findAll(text).toList().asReversed()
+            .firstNotNullOfOrNull { objectAround(text, it.range.first) }
             ?: return ClaudeMealParse.NoBlock
         val obj = decode(candidate) ?: return ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NOT_JSON)
         return when {
-            obj.string("kalil") != "meal" -> ClaudeMealParse.NoBlock
+            !obj.string("kalil").equals("meal", ignoreCase = true) -> ClaudeMealParse.NoBlock
             (obj.number("v")?.toInt() ?: VERSION) > VERSION -> ClaudeMealParse.NewerVersion // v missing: tolerated
             else -> meal(obj)
         }
@@ -142,24 +143,27 @@ object ClaudeMealParser {
             .firstNotNullOfOrNull { runCatching { json.parseToJsonElement(it.trim()) as? JsonObject }.getOrNull() }
     }
 
-    /** Top-level `{…}` spans in free text (braces inside strings skipped). */
-    private fun jsonObjects(text: String): List<String> {
-        val found = mutableListOf<String>()
+    /**
+     * The `{…}` holding the `"kalil":"meal"` at [at] (no fence): scanning starts at the nearest `{` before it, so a
+     * Hebrew gershayim `"` earlier in the answer (סה"כ, קק"ל) can't throw the string tracking off (review L7).
+     */
+    private fun objectAround(text: String, at: Int): String? {
+        val start = text.lastIndexOf('{', at).takeIf { it >= 0 } ?: return null
         var depth = 0
-        var start = -1
         var inString = false
         var escaped = false
-        text.forEachIndexed { i, c ->
+        for (i in start until text.length) {
+            val c = text[i]
             when {
                 escaped -> escaped = false
                 inString && c == '\\' -> escaped = true
                 c == '"' -> inString = !inString
                 inString -> Unit
-                c == '{' -> if (depth++ == 0) start = i
-                c == '}' && depth > 0 -> if (--depth == 0) found += text.substring(start, i + 1)
+                c == '{' -> depth++
+                c == '}' -> if (--depth == 0) return text.substring(start, i + 1)
             }
         }
-        return found
+        return null
     }
 
     private fun minuteOfDay(s: String): Int? = TIME.matchEntire(s.trim())?.destructured?.let { (h, m) ->

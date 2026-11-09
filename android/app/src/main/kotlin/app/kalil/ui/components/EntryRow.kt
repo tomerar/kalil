@@ -42,7 +42,8 @@ import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.theme.ThumbShape
 import kotlinx.coroutines.launch
 
-enum class EntryBadge { NONE, AI, CLAUDE, PENDING }
+/** [MANUAL]: a photo from ≤ 1.2 that now waits for manual entry; [REVIEW]: an old proposal waiting for Confirm. */
+enum class EntryBadge { NONE, AI, CLAUDE, PENDING, REVIEW, MANUAL }
 
 /**
  * Logged food entry: photo thumb, name, kcal, macro dots, badge; swipe end→start to delete,
@@ -168,6 +169,8 @@ private fun Badge(badge: EntryBadge) {
         EntryBadge.AI -> stringResource(R.string.badge_ai) to MaterialTheme.colorScheme.secondaryContainer
         EntryBadge.CLAUDE -> stringResource(R.string.badge_claude) to KalilTheme.data.claude.copy(alpha = 0.18f)
         EntryBadge.PENDING -> stringResource(R.string.badge_pending) to MaterialTheme.colorScheme.tertiaryContainer
+        EntryBadge.REVIEW -> stringResource(R.string.badge_review) to MaterialTheme.colorScheme.tertiaryContainer
+        EntryBadge.MANUAL -> stringResource(R.string.badge_manual) to MaterialTheme.colorScheme.tertiaryContainer
         EntryBadge.NONE -> return
     }
     Surface(shape = ChipShape, color = color, modifier = Modifier.padding(top = 4.dp)) {

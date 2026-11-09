@@ -18,11 +18,27 @@ class ClaudeMealInbox
     constructor() {
         @Volatile private var text: String? = null
 
+        @Volatile private var meal: Pair<String, Long>? = null
+
         fun put(answer: String) {
             text = answer
         }
 
         fun take(): String? = text.also { text = null }
+
+        /**
+         * Re-audit C-06: the meal he chose before going to Claude (Add food chips, a meal card, a reminder). Used when
+         * Claude's block has no slot; forgotten after [HINT_MS] (a later snack must not land in this dinner).
+         */
+        fun mealHint(slot: String?, now: Long) {
+            meal = slot?.let { it to now }
+        }
+
+        fun takeMealHint(now: Long): String? = meal?.takeIf { now - it.second < HINT_MS }?.first.also { meal = null }
+
+        private companion object {
+            const val HINT_MS = 3 * 60 * 60_000L
+        }
     }
 
 /** How the app opens Claude; tests provide their own (an activity start can't be observed reliably there). */
@@ -32,8 +48,8 @@ val LocalOpenClaude = androidx.compose.runtime.staticCompositionLocalOf<(Context
 object ClaudeApp {
     const val PACKAGE = "com.anthropic.claude"
 
-    /** How to add the skill to Claude (skills/kalil-meal/README.md). */
-    const val SKILL_GUIDE_URL = "https://github.com/tomerar/kalil/blob/main/skills/kalil-meal/README.md"
+    /** Re-audit C-05: where a newer Kalil is (the beta release). */
+    const val UPDATE_URL = "https://github.com/tomerar/kalil/releases/latest"
 
     fun installed(context: Context): Boolean = context.packageManager.getLaunchIntentForPackage(PACKAGE) != null
 
@@ -46,7 +62,7 @@ object ClaudeApp {
             start(context, view("https://play.google.com/store/apps/details?id=$PACKAGE"))
     }
 
-    fun openSkillGuide(context: Context): Boolean = start(context, view(SKILL_GUIDE_URL))
+    fun openUpdate(context: Context): Boolean = start(context, view(UPDATE_URL))
 
     private fun view(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 

@@ -324,8 +324,8 @@ Install the 1.3 beta **over** the current one. Once: add the skill `kalil-meal` 
 (`skills/kalil-meal/README.md`). Kalil asks for nothing here.
 1. **F05 G2** — In Claude: photo of a meal → Claude answers one Hebrew line + a block → Share → **קליל** →
    "ארוחה מ-Claude" shows the items, Claude's count and note → אשר → the meal is on Today, once.
-2. **F05 G4** — In Claude: long-press the answer → העתק → open Kalil → "יש ארוחה מ-Claude בלוח — לייבא?" →
-   ייבא → review → אשר. Copy the same answer again → no banner.
+2. **F05 G4** — In Claude: long-press the answer → העתק → open Kalil → "העתקת ארוחה מ-Claude — להוסיף אותה?" →
+   הוסף → review → אשר. Copy the same answer again → no banner.
 3. **F20 I1** — Snap in Claude, then swipe Kalil away in recents; share the answer → Kalil opens on the review.
 4. **F20 G1 / F20 U1** — on a second profile, fresh install, Hebrew: onboarding ends with "Claude מזהה בשבילך"
    → המשך → Today; the first "צלם ב-Claude" opens Claude directly. Log 3 real meals this way (T357).

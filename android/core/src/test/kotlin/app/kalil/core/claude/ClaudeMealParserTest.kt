@@ -157,4 +157,14 @@ class ClaudeMealParserTest {
         assertThat(ClaudeMealParser.mayContain("""blah {"kalil": "meal"}""")).isTrue()
         assertThat(ClaudeMealParser.mayContain("buy milk")).isFalse()
     }
+
+    @Test
+    fun `review L7 L8 - Hebrew gershayim before raw JSON, a one-line fence, Meal in another case`() {
+        val item = """{"name":"פיתה","kcal":250,"proteinG":8,"carbsG":50,"fatG":1,"confidence":0.8}"""
+        val raw = "סה\"כ כ-250 קק\"ל.\n{\"kalil\":\"meal\",\"v\":1,\"items\":[$item]}"
+        assertThat(meal(raw).items.single().item.name).isEqualTo("פיתה")
+        val oneLine = "```kalil {\"kalil\":\"meal\",\"v\":1,\"items\":[$item]}```"
+        assertThat(meal(oneLine).items).hasSize(1)
+        assertThat(meal("""{"kalil":"Meal","v":1,"items":[$item]}""").items).hasSize(1)
+    }
 }

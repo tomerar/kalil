@@ -78,7 +78,7 @@ class ClaudeMealViewModelTest {
         withContext(Dispatchers.Default.limitedParallelism(1)) { withTimeout(5_000) { block() } }
 
     @Test
-    fun `F05_G2 F04_G2 review prefilled - slot by time, amount, note, totals by the app - Confirm saves once`() = runTest {
+    fun `F05_G2 F04_G2 review prefilled - slot, amount, note, totals by the app - Confirm saves once`() = runTest {
         val s = settings()
         val vm = vm(apples, s)
         val st = vm.state.value
@@ -130,7 +130,7 @@ class ClaudeMealViewModelTest {
     }
 
     @Test
-    fun `F05_M1 F05_B5 edits before Confirm - remove one item, change grams, add hidden fat - what is saved is what he saw`() =
+    fun `F05_M1 F05_B5 edits before Confirm - remove, grams, hidden fat - what is saved is what he saw`() =
         runTest {
             val text = block(
                 """{"name":"שקשוקה","grams":300,"kcal":300,"proteinG":15,"carbsG":14,"fatG":20,"confidence":0.7},""" +
@@ -157,5 +157,38 @@ class ClaudeMealViewModelTest {
         val again = vm(null, s, handle) // new process: the inbox is empty
         assertThat(again.state.value.problem).isNull()
         assertThat(again.state.value.review.items).hasSize(1)
+    }
+
+    @Test
+    fun `review M2 a share and a copy of one answer, both confirmed - saved once, the second says so`() = runTest {
+        val s = settings()
+        val shared = vm(apples, s)
+        val copied = vm(apples, s) // opened before the first was confirmed
+        shared.confirmAndWait()
+        copied.confirm("Oil")
+        real { copied.state.first { it.problem == ClaudeMealProblem.ALREADY_ADDED } }
+        assertThat(t.db.foodEntryDao().all()).hasSize(1)
+        copied.addAnyway() // he really ate it twice
+        copied.confirmAndWait()
+        assertThat(t.db.foodEntryDao().all()).hasSize(2)
+    }
+
+    @Test
+    fun `review M3 M4 a time still ahead is yesterday - said, can be set to now, created now either way`() = runTest {
+        val text = block(
+            """{"name":"ביצה","kcal":72,"proteinG":6,"carbsG":0.4,"fatG":5,"confidence":0.9}""",
+            extra = ""","time":"20:00"""", // it's 13:00 now
+        )
+        val vm = vm(text, settings())
+        assertThat(vm.state.value.eatenYesterday).isTrue()
+        vm.confirmAndWait()
+        val e = t.db.foodEntryDao().all().single()
+        assertThat(e.logicalDay).isEqualTo("2026-11-06")
+        assertThat(e.createdAt).isEqualTo(t.dayClock.nowMillis()) // not 20:00 yesterday
+        val again = vm(text.replace("ביצה", "ביצה קשה"), settings())
+        again.eatenNow()
+        assertThat(again.state.value.eatenAtMinute).isNull()
+        again.confirmAndWait()
+        assertThat(t.db.foodEntryDao().all().map { it.logicalDay }).contains("2026-11-07")
     }
 }

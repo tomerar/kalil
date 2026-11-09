@@ -163,6 +163,19 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         it[CLAUDE_IMPORTED] = remember(it[CLAUDE_IMPORTED], fingerprint, at)
     }
 
+    /**
+     * Review M2: records [fingerprint] and says whether it was new — in one DataStore edit, so two reviews of the
+     * same meal (a share and a copy) can't both save it.
+     */
+    suspend fun claimClaudeImport(fingerprint: String, at: Long): Boolean {
+        var fresh = false
+        dataStore.edit {
+            fresh = fingerprint !in fingerprints(it[CLAUDE_IMPORTED])
+            it[CLAUDE_IMPORTED] = remember(it[CLAUDE_IMPORTED], fingerprint, at)
+        }
+        return fresh
+    }
+
     suspend fun dismissClaudeMeal(fingerprint: String, at: Long) = dataStore.edit {
         it[CLAUDE_DISMISSED] = remember(it[CLAUDE_DISMISSED], fingerprint, at)
     }

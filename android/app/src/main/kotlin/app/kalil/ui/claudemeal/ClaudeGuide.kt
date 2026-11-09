@@ -26,11 +26,12 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.claude.ClaudeApp
 
-/** 003 T353: the three steps (open Claude → photo → Share → קליל → Confirm) and the skill link. */
+/** 003 T353: the three steps (open Claude → photo → Share → קליל → Confirm), whether Claude is here, the skill. */
 @Composable
 fun ClaudeSteps(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+    var skillHelp by remember { mutableStateOf(false) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ClaudeInstalledLine()
         listOf(R.string.claude_guide_step1, R.string.claude_guide_step2, R.string.claude_guide_step3).forEach {
             Text(stringResource(it), style = MaterialTheme.typography.bodyLarge)
         }
@@ -39,10 +40,53 @@ fun ClaudeSteps(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = { ClaudeApp.openSkillGuide(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(onClick = { skillHelp = true }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.claude_guide_skill_button))
         }
     }
+    if (skillHelp) ClaudeSkillHelpDialog(onDismiss = { skillHelp = false })
+}
+
+/** Re-audit C-01: is Claude on this phone? Checked again each time he comes back (e.g. from the Play Store). */
+@Composable
+fun ClaudeInstalledLine() {
+    val context = LocalContext.current
+    var installed by remember { mutableStateOf(ClaudeApp.installed(context)) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        installed = ClaudeApp.installed(context)
+    }
+    if (installed) {
+        Text(stringResource(R.string.claude_installed), style = MaterialTheme.typography.bodyLarge)
+    } else {
+        Text(stringResource(R.string.claude_not_installed), style = MaterialTheme.typography.bodyLarge)
+        OutlinedButton(onClick = { ClaudeApp.open(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.claude_install))
+        }
+    }
+}
+
+/** Re-audit C-02: how to check / turn on the skill — in Hebrew, on the phone, no developer page. */
+@Composable
+fun ClaudeSkillHelpDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.claude_skill_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(R.string.claude_skill_step1, R.string.claude_skill_step2, R.string.claude_skill_step3).forEach {
+                    Text(stringResource(it), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onDismiss()
+                ClaudeApp.open(context)
+            }) { Text(stringResource(R.string.claude_open)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.claude_meal_close)) } },
+    )
 }
 
 /** First tap on "צלם ב-Claude": the steps once, then Claude opens (later taps open Claude at once). */

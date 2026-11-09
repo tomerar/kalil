@@ -34,6 +34,9 @@ class ClaudeFoodViewModel
 
         fun guideDone() = viewModelScope.launch { settings.setClaudeGuideSeen() }
 
+        /** C-06: the meal he chose before leaving for Claude (null = by time). */
+        fun mealHint(slot: String?) = inbox.mealHint(slot, System.currentTimeMillis())
+
         /** "הדבק מ-Claude": whatever is on the clipboard goes to the review screen, which says if it isn't a meal. */
         fun paste() {
             val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
