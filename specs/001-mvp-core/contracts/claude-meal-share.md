@@ -9,6 +9,7 @@ as `ai-food-analysis.md`; nothing is saved until the owner confirms (Constitutio
 {
   "kalil": "meal",
   "v": 1,
+  "ref": "apples-7k2q",
   "slot": "lunch",
   "time": "13:10",
   "items": [
@@ -23,12 +24,26 @@ as `ai-food-analysis.md`; nothing is saved until the owner confirms (Constitutio
 | Field | Rule |
 |---|---|
 | `kalil`, `v` | Must be `"meal"`, `1`. Unknown higher `v` → "update Kalil" message. |
+| `ref` | Optional (added 2026-11-09, still `v` 1). Claude's id for one meal in one chat; a correction keeps the same `ref`. |
 | `slot` | `breakfast` · `lunch` · `dinner` · `snack` · `null` (app picks by time). |
 | `time` | `HH:MM` local or `null` (= now). |
 | `items[]` | ≥ 1. `name` (Hebrew), `kcal`, `proteinG`, `carbsG`, `fatG`, `confidence` required; `nameEn`, `qty`, `unit` (`piece`/`g`/`ml`/`cup`/`tbsp`/`slice`/`serving`), `grams` optional. |
+| `items[].drink`, `items[].ml` | Optional (added 2026-11-09, still `v` 1). Drink type (`water` `sparkling` `tea` `coffee` `milk` `juice` `soda` `diet_soda` `beer` `other`) and volume; Kalil also logs the fluid (004 US-L7). |
 | totals | Never sent; the app computes them. |
 
 Parsing (pure `:core`, test-first): take the first fenced ```` ```kalil ```` block, else the first JSON
 object containing `"kalil":"meal"`; tolerate surrounding text, smart quotes and trailing commas.
 Validation = `NutritionValidator` (ai-food-analysis.md › Validation). Several blocks in one share →
 the last one wins (Claude's correction).
+
+## Kalil behaviour (004, v1.4.0)
+- Imported meals are stored with `source = CLAUDE` and `claudeRef = ref`; they are ordinary entries: the
+  edit sheet, move/copy/duplicate, delete, "כמו אתמול" and "שמור כמאכל שלי" all work on them.
+- Import of a block whose `ref` matches a meal imported in the last 24 h → the review screen says
+  "עדכון לארוחה מ-13:10" and the default action **replaces** that meal's items (one Undo); "הוסף כחדשה" is
+  the secondary choice. Without `ref`: identical fingerprint within 24 h → "כבר ייבאת את הארוחה הזו" with
+  [פתח אותה] [ייבא שוב].
+- `qty`/`unit` are saved (004 migration) and shown ("4 יח׳ · 720 ג׳"); editing the quantity rescales.
+- Items with `drink` + `ml` also create a drink in the drinks diary linked to the meal (editing/deleting the
+  meal updates the drink).
+- Unknown fields are ignored (forward compatible within `v` 1).

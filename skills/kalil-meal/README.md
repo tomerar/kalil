@@ -26,6 +26,11 @@ What makes ours different: Hebrew answers, Israeli and Thai baseline foods, one 
 with choices only when it changes the result a lot, a strict machine-readable block with a version,
 complete re-issued blocks on corrections, and no record-keeping in Claude.
 
+## Versions
+- 2026-11-09 a: first version (v 1 block).
+- 2026-11-09 b: optional `ref` (corrections update the same meal in Kalil) and drink fields `drink` + `ml`
+  (still `v` 1; older Kalil ignores them). Update the saved skill when this file changes.
+
 ## Fixtures
-The five examples at the end of `SKILL.md` are the parser fixtures for `ClaudeMealParser` (T350):
+The examples at the end of `SKILL.md` are the parser fixtures for `ClaudeMealParser` (T350):
 packaged fruit, plated meal with assumption, question-then-block, correction, and (no block) not food.

@@ -20,14 +20,15 @@ while Actions is unavailable, `ops/local-release.md`). IDs in brackets = gaps.md
 
 ## Phase 22 — My foods, drinks, smart reminders
 
-- [ ] T410 Migration 2 → 3 (additive): food_item.qty/unit, library_food.basis/servingsJson/archivedAt/totalGrams, water_entry.drink/foodEntryId; MigrationTest; backup optional fields + fixtures; exporter (skill kalil-migration) [L8, L11]
+- [ ] T410 Migration 2 → 3 (additive): food_item.qty/unit, library_food.basis/servingsJson/archivedAt/totalGrams, water_entry.drink/foodEntryId, food_entry.claudeRef; MigrationTest; backup optional fields + fixtures; exporter (skill kalil-migration) [L8, L11]
 - [ ] T411 🧪 `:core` FoodDefinition math: per 100 g ↔ per portion, named portions, recipe share by grams [L6, L13]
 - [ ] T412 My foods screen (filters מועדפים/שלי/ארוחות/מתכונים) + create/edit form (label order, per 100 g default, portions), rename, favorite, Duplicate & edit, archive; manual items can be saved [L6]
 - [ ] T413 Barcode miss → "צור מהתווית" pre-filled; Claude import keeps qty/unit [L6, L8]
 - [ ] T414a 🧪 `:core` DrinkCatalog (types, 100 % toward goal, kcal/macros per 100 ml) + FluidPace + MealTimeLearner [US-L7, US-L9]
 - [ ] T414 Drinks (US-L7): "שתייה" with editable cups, "+ אחרון", "אחר…", "−", drink types, caloric drinks auto-log linked food (edit/delete follow), timeline edit/swipe/undo, past days, goal in "היום שלי", notification + widget usual cups with "נשמר · בטל" [L7, L11]
 - [ ] T418 Smart reminders (US-L9): pace-based drink reminders, meal-time learning with "להזיז?" suggestion, notification actions (usual cup, כמו אתמול, צלם ב-Claude, snooze, mute today)
+- [ ] T420 🧪 Claude meals first-class (US-L10, FR-L13): parser accepts `ref`/`drink`/`ml`; FoodSource.CLAUDE; update-by-ref (default replace, one Undo) and duplicate detection; qty/unit saved and editable; drink items into the drinks diary; imported meals use the edit sheet, move/copy, delete, כמו אתמול, save as My food; fixtures = all examples in skills/kalil-meal/SKILL.md [L15]
 - [ ] T415 Recipes: ingredients + total cooked weight, log by grams/share [L13]
 - [ ] T416 History: calendar to any past day; Diary tab = day list [L9]
-- [ ] T417 QA F25 + F26 + F27 in seven shapes with tap budgets; migration + backup round trip on an old backup; ✅ internal checkpoint
+- [ ] T417 QA F25 + F26 + F27 + F05 (Claude import: correction re-share, duplicate, drink block) in seven shapes with tap budgets; migration + backup round trip on an old backup; ✅ internal checkpoint
 - [ ] T419 Independent first-time re-audit of all logging, drinks and reminders → 0 S1/S2; ✅ checkpoint + local release **v1.4.0** (APK to the owner); README "How to log" + What's new

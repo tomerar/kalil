@@ -62,6 +62,12 @@ time/day can't be fixed, no "My foods", water is +250/+500 only. The best apps m
   (median of the last 14 days) and offer to move the meal windows ("אתה בדרך כלל אוכל צהריים ב-14:00 —
   להזיז?"). Meal reminder actions: "רשום כמו אתמול" and "צלם ב-Claude". Every reminder type can be
   snoozed, muted for today, or tuned from the notification itself.
+- **US-L10 Claude meals are first-class (P1).** A meal imported from the `kalil-meal` skill behaves like
+  any meal: one edit sheet, move/copy/duplicate, delete any way, "כמו אתמול", save its items as My foods.
+  When he corrects Claude and shares again (same `ref`), Kalil **updates** the imported meal instead of
+  adding a second one (one Undo). Quantities from Claude ("4 יח׳") are kept and editable; drinks in a
+  block (latte, juice) also count toward fluids. Contract: `contracts/claude-meal-share.md` › Kalil
+  behaviour.
 - **US-L8 History (P3).** Any past day reachable (calendar), with all add methods (barcode, Claude
   import for that day); Diary tab becomes the day list.
 
@@ -87,6 +93,9 @@ time/day can't be fixed, no "My foods", water is +250/+500 only. The best apps m
 - **FR-L12** Smart reminders (US-L9): `:core` FluidPace (expected intake by time between wake and sleep;
   remind only when behind) and MealTimeLearner (median of 14 days, suggestion threshold ≥ 45 min shift);
   notification actions: usual cup, "כמו אתמול", "צלם ב-Claude", snooze, mute today.
+- **FR-L13** Claude meal integration (US-L10): `FoodSource.CLAUDE` (existing TEXT imports stay TEXT),
+  `food_entry.claudeRef` (migration 2→3), update-by-ref and duplicate detection on import, qty/unit kept,
+  drink items to the drinks diary; parser accepts optional `ref`, `drink`, `ml` (`v` stays 1).
 - **FR-L11** One-time hints for each gesture (swipe, long-press), shown once, dismissible.
 
 ## QA

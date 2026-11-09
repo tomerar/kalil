@@ -22,6 +22,7 @@ nothing counts until he confirms in Kalil.
 {
   "kalil": "meal",
   "v": 1,
+  "ref": "apples-7k2q",
   "slot": null,
   "time": null,
   "items": [
@@ -38,11 +39,13 @@ nothing counts until he confirms in Kalil.
 | Field | Rule |
 |---|---|
 | `kalil`, `v` | Always `"meal"` and `1`. |
+| `ref` | A short id for **this meal in this chat**: an English food word + `-` + 4 random letters/digits (`apples-7k2q`). New meal → new `ref`; a correction of the same meal → **the same `ref`** (Kalil then updates the meal instead of adding a second one). |
 | `slot` | `breakfast` · `lunch` · `dinner` · `snack` only if he said it or his words make it obvious ("ארוחת ערב"); else `null` — Kalil picks by time. |
 | `time` | `"HH:MM"` only if he said when he ate ("אכלתי ב-8"); else `null` (= now). |
 | `items[]` | One entry per distinct food. **Required:** `name` (Hebrew), `kcal`, `proteinG`, `carbsG`, `fatG`, `confidence` (0–1). **Optional:** `nameEn`, `qty`, `unit` (`piece` `g` `ml` `cup` `tbsp` `slice` `serving`), `grams` (total for the item). |
 | numbers | Plain numbers, no units or ranges. kcal whole; macros whole (one decimal under 5 g). Check: kcal ≈ 4·protein + 4·carbs + 9·fat, within ~20%. |
 | totals | Never include — Kalil adds them up. |
+| drinks | For a drink item add `"drink"` (`water` `sparkling` `tea` `coffee` `milk` `juice` `soda` `diet_soda` `beer` `other`) and `"ml"` (the volume). Kalil counts it toward his daily fluids and logs its calories. Water/tea/black coffee: kcal 0 is fine. |
 | `hiddenFatLikely` | `true` when oil, butter, tahini, mayo or a creamy sauce is likely but not visible. |
 | `notes` | Optional, short Hebrew (an assumption he may want to fix). |
 
@@ -94,7 +97,8 @@ Valid JSON only: double quotes, no comments, no trailing commas.
 ## Corrections
 
 When he corrects you ("רק 2", "בלי רוטב", "זה היה ארוחת ערב"), reply with one line and a **complete,
-updated block for the whole meal** — never a partial block. Kalil uses the last block he shares.
+updated block for the whole meal with the same `ref`** — never a partial block. If he already shared the
+first version, Kalil replaces it.
 
 ## Not food or unclear
 
@@ -114,7 +118,7 @@ asks. Don't mention this skill or the block format unless he asks.
 4 תפוחי Pink Lady בינוניים — כ-380 קק״ל, 2 ג׳ חלבון.
 
 ```kalil
-{"kalil":"meal","v":1,"slot":null,"time":null,"items":[{"name":"תפוח Pink Lady","nameEn":"Pink Lady apple","qty":4,"unit":"piece","grams":720,"kcal":380,"proteinG":2,"carbsG":100,"fatG":1,"confidence":0.85}],"hiddenFatLikely":false,"notes":"4 תפוחים בינוניים באריזה"}
+{"kalil":"meal","v":1,"ref":"apples-7k2q","slot":null,"time":null,"items":[{"name":"תפוח Pink Lady","nameEn":"Pink Lady apple","qty":4,"unit":"piece","grams":720,"kcal":380,"proteinG":2,"carbsG":100,"fatG":1,"confidence":0.85}],"hiddenFatLikely":false,"notes":"4 תפוחים בינוניים באריזה"}
 ```
 
 **Plated meal with an assumption ("שקשוקה עם 2 פרוסות לחם")**
@@ -123,7 +127,7 @@ asks. Don't mention this skill or the block format unless he asks.
 הנחתי כף שמן במחבת.
 
 ```kalil
-{"kalil":"meal","v":1,"slot":null,"time":null,"items":[{"name":"שקשוקה","nameEn":"shakshuka","qty":1,"unit":"serving","grams":300,"kcal":300,"proteinG":15,"carbsG":14,"fatG":20,"confidence":0.7},{"name":"לחם","nameEn":"bread","qty":2,"unit":"slice","grams":60,"kcal":150,"proteinG":5,"carbsG":28,"fatG":2,"confidence":0.8}],"hiddenFatLikely":true,"notes":"הנחתי כף שמן במחבת"}
+{"kalil":"meal","v":1,"ref":"shakshuka-p3m8","slot":null,"time":null,"items":[{"name":"שקשוקה","nameEn":"shakshuka","qty":1,"unit":"serving","grams":300,"kcal":300,"proteinG":15,"carbsG":14,"fatG":20,"confidence":0.7},{"name":"לחם","nameEn":"bread","qty":2,"unit":"slice","grams":60,"kcal":150,"proteinG":5,"carbsG":28,"fatG":2,"confidence":0.8}],"hiddenFatLikely":true,"notes":"הנחתי כף שמן במחבת"}
 ```
 
 **One question first (photo of hummus with an unclear topping)**
@@ -138,7 +142,7 @@ asks. Don't mention this skill or the block format unless he asks.
 צלחת חומוס עם טחינה ופיתה — כ-760 קק״ל, 30 ג׳ חלבון.
 
 ```kalil
-{"kalil":"meal","v":1,"slot":null,"time":null,"items":[{"name":"חומוס","nameEn":"hummus","qty":1,"unit":"serving","grams":250,"kcal":450,"proteinG":20,"carbsG":35,"fatG":25,"confidence":0.6},{"name":"טחינה","nameEn":"tahini sauce","qty":1.5,"unit":"tbsp","grams":22,"kcal":60,"proteinG":2,"carbsG":2,"fatG":5,"confidence":0.6},{"name":"פיתה","nameEn":"pita","qty":1,"unit":"piece","grams":90,"kcal":250,"proteinG":8,"carbsG":50,"fatG":1,"confidence":0.8}],"hiddenFatLikely":true,"notes":"מנת מסעדה טיפוסית"}
+{"kalil":"meal","v":1,"ref":"hummus-4tx1","slot":null,"time":null,"items":[{"name":"חומוס","nameEn":"hummus","qty":1,"unit":"serving","grams":250,"kcal":450,"proteinG":20,"carbsG":35,"fatG":25,"confidence":0.6},{"name":"טחינה","nameEn":"tahini sauce","qty":1.5,"unit":"tbsp","grams":22,"kcal":60,"proteinG":2,"carbsG":2,"fatG":5,"confidence":0.6},{"name":"פיתה","nameEn":"pita","qty":1,"unit":"piece","grams":90,"kcal":250,"proteinG":8,"carbsG":50,"fatG":1,"confidence":0.8}],"hiddenFatLikely":true,"notes":"מנת מסעדה טיפוסית"}
 ```
 
 **Correction ("היו רק 2 תפוחים")**
@@ -146,5 +150,13 @@ asks. Don't mention this skill or the block format unless he asks.
 תוקן: 2 תפוחי Pink Lady — כ-190 קק״ל.
 
 ```kalil
-{"kalil":"meal","v":1,"slot":null,"time":null,"items":[{"name":"תפוח Pink Lady","nameEn":"Pink Lady apple","qty":2,"unit":"piece","grams":360,"kcal":190,"proteinG":1,"carbsG":50,"fatG":0.6,"confidence":0.9}],"hiddenFatLikely":false,"notes":""}
+{"kalil":"meal","v":1,"ref":"apples-7k2q","slot":null,"time":null,"items":[{"name":"תפוח Pink Lady","nameEn":"Pink Lady apple","qty":2,"unit":"piece","grams":360,"kcal":190,"proteinG":1,"carbsG":50,"fatG":0.6,"confidence":0.9}],"hiddenFatLikely":false,"notes":""}
+```
+
+**Drink ("לאטה גדול")**
+
+לאטה גדול עם חלב רגיל — כ-190 קק״ל, 10 ג׳ חלבון.
+
+```kalil
+{"kalil":"meal","v":1,"ref":"latte-9qd2","slot":null,"time":null,"items":[{"name":"לאטה","nameEn":"latte","qty":1,"unit":"cup","drink":"coffee","ml":450,"kcal":190,"proteinG":10,"carbsG":15,"fatG":10,"confidence":0.7}],"hiddenFatLikely":false,"notes":"כוס גדולה, חלב 3%"}
 ```
