@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -52,12 +53,21 @@ fun AddFoodRoute(
     onBack: () -> Unit,
     onLogged: () -> Unit,
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
+    onMyFoods: (MealSlot?) -> Unit = {},
     viewModel: AddFoodViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logged by viewModel.logged.collectAsStateWithLifecycle()
     LaunchedEffect(logged) { if (logged) onLogged() }
-    AddFoodScreen(state, onBack, viewModel::onQuery, viewModel::onSlot, viewModel::log, onMethod)
+    AddFoodScreen(
+        state,
+        onBack,
+        viewModel::onQuery,
+        viewModel::onSlot,
+        viewModel::log,
+        onMyFoods = onMyFoods,
+        onMethod = onMethod,
+    )
 }
 
 /** Add Food hub (T037, ux-flows §3): one tap on a favorite/recent logs it. */
@@ -69,6 +79,7 @@ fun AddFoodScreen(
     onQuery: (String) -> Unit,
     onSlot: (MealSlot?) -> Unit,
     onLog: (String) -> Unit,
+    onMyFoods: (MealSlot?) -> Unit = {},
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
 ) {
     Scaffold(
@@ -99,6 +110,8 @@ fun AddFoodScreen(
                     Method(Icons.Rounded.Keyboard, R.string.method_manual) {
                         onMethod(CaptureMethod.MANUAL, state.slot)
                     }
+                    // T412: foods, meals and recipes he made — log with an amount, create from a label.
+                    Method(Icons.Rounded.Restaurant, R.string.my_foods_title) { onMyFoods(state.slot) }
                 }
             }
             item {

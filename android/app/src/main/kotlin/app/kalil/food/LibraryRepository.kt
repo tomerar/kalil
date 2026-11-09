@@ -1,9 +1,15 @@
 package app.kalil.food
 
+import app.kalil.core.food.FoodBasis
+import app.kalil.core.food.FoodDefinition
+import app.kalil.core.food.Nutrients
+import app.kalil.core.food.NutritionItem
+import app.kalil.core.model.FoodOrigin
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.dao.LibraryFoodDao
+import app.kalil.data.entity.FoodItemEntity
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.EntryWithItems
@@ -27,7 +33,17 @@ data class LibraryComponent(
     val proteinG: Double,
     val carbsG: Double,
     val fatG: Double,
-)
+) {
+    fun toItem() = NutritionItem(name, grams, kcal, proteinG, carbsG, fatG, null)
+
+    fun negative() = kcal < 0 || proteinG < 0 || carbsG < 0 || fatG < 0 || (grams ?: 0.0) < 0
+
+    companion object {
+        /** A logged item as a meal or recipe part (selection mode "Save as meal", T405). */
+        fun of(item: FoodItemEntity) =
+            LibraryComponent(item.name, item.grams, item.kcal, item.proteinG, item.carbsG, item.fatG)
+    }
+}
 
 /**
  * One library change made by a food write (G20 `libraryDeltas`): the row before ([before] null = created) and the
@@ -41,6 +57,7 @@ data class LibraryDelta(val foodId: String, val before: LibraryFoodEntity?, val 
  * `useCount + 1` are atomic with the entry (SM-F-16) and every change comes back as a [LibraryDelta] for Undo.
  * With [LibraryRepository] and restore, the only writer of `library_food` (architecture test).
  */
+@Suppress("TooManyFunctions") // with LibraryRepository, the one writer of library_food (B4)
 class LibraryWrites(
     private val dao: LibraryFoodDao,
     private val stamps: WriteClock,
@@ -54,6 +71,10 @@ class LibraryWrites(
         // Never overwrite a packaged product (barcode rows are per 100 g) — review P4 #2.
         val existing = dao.all().firstOrNull {
             it.deletedAt == null && !it.isMeal && it.barcode == null && it.name.equals(item.name, ignoreCase = true)
+        }
+        // T412: the owner's own food (My foods) is his definition — a log only counts as a use, never rewrites it.
+        if (existing?.origin == FoodOrigin.OWNER) {
+            return markUsed(existing.id) ?: LibraryDelta(existing.id, existing, existing)
         }
         val now = clock.nowMillis()
         val row = (existing ?: blank(item.name, now)).copy(
@@ -70,11 +91,21 @@ class LibraryWrites(
         return LibraryDelta(row.id, existing, row)
     }
 
-    /** `useCount + 1` of a live library food (a tombstone is never revived); null when it is gone. */
-    suspend fun markUsed(foodId: String): LibraryDelta? {
+    /**
+     * `useCount + 1` of a live library food (a tombstone is never revived); null when it is gone. A log with an
+     * amount also remembers it ([qty] servings or [grams], G23) for the next amount step and quick-log.
+     */
+    suspend fun markUsed(foodId: String, qty: Double? = null, grams: Double? = null): LibraryDelta? {
         val f = dao.get(foodId)?.takeIf { it.deletedAt == null } ?: return null
         val at = stamps.stamp(f.updatedAt)
-        val row = f.copy(useCount = f.useCount + 1, lastUsedAt = clock.nowMillis(), updatedAt = at)
+        val remembered = qty != null || grams != null
+        val row = f.copy(
+            useCount = f.useCount + 1,
+            lastUsedAt = clock.nowMillis(),
+            updatedAt = at,
+            lastQty = if (remembered) qty else f.lastQty,
+            lastGrams = if (remembered) grams else f.lastGrams,
+        )
         dao.upsert(row)
         return LibraryDelta(row.id, f, row)
     }
@@ -107,6 +138,13 @@ class LibraryWrites(
             favorite = true,
             lastUsedAt = now,
             useCount = (existing?.useCount ?: 0) + 1,
+            // T412: a saved manual item or meal is a My food (שלי), per one serving as logged.
+            origin = FoodOrigin.OWNER,
+            basis = FoodBasis.PER_SERVING.stored,
+            totalGrams = null,
+            archivedAt = null,
+            lastQty = null,
+            lastGrams = null,
         )
         dao.upsert(row)
         return row
@@ -124,6 +162,9 @@ class LibraryWrites(
             proteinG = per100.proteinG,
             carbsG = per100.carbsG,
             fatG = per100.fatG,
+            basis = FoodBasis.PER_100G.stored,
+            totalGrams = null,
+            archivedAt = null, // scanned and logged again: he uses it
         )
         dao.upsert(row)
         return row
@@ -132,6 +173,54 @@ class LibraryWrites(
     suspend fun setFavorite(id: String, favorite: Boolean) {
         val f = dao.get(id) ?: return
         dao.upsert(f.copy(favorite = favorite, updatedAt = stamps.stamp(f.updatedAt)))
+    }
+
+    /**
+     * T412: creates or updates the owner's food (origin OWNER). [id] null = new; an id that is gone = null. Use
+     * count, last use and (unless [favorite] is given) the star stay.
+     */
+    suspend fun ownerFood(
+        id: String?,
+        def: FoodDefinition,
+        favorite: Boolean?,
+        shape: LibraryFoodEntity.() -> LibraryFoodEntity,
+    ): LibraryFoodEntity? {
+        val existing = id?.let { dao.get(it)?.takeIf { f -> f.deletedAt == null } ?: return null }
+        val row = (existing ?: blank(def.name, clock.nowMillis())).copy(
+            updatedAt = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE),
+            name = def.name.trim(),
+            servingGrams = def.servingGrams,
+            kcalPerServing = def.values.kcal,
+            proteinG = def.values.proteinG,
+            carbsG = def.values.carbsG,
+            fatG = def.values.fatG,
+            basis = def.basis.stored,
+            servingsJson = MyFoods.portionsJson(def.portions),
+            totalGrams = def.totalGrams,
+            origin = FoodOrigin.OWNER,
+            favorite = favorite ?: existing?.favorite ?: false,
+        ).shape()
+        dao.upsert(row)
+        return row
+    }
+
+    /** The live meal (not a recipe) with this name, for "the same name updates it". */
+    suspend fun mealNamed(name: String): LibraryFoodEntity? = dao.all().firstOrNull {
+        it.deletedAt == null && it.isMeal && it.totalGrams == null && it.name.equals(name.trim(), ignoreCase = true)
+    }
+
+    suspend fun rename(id: String, name: String): Boolean {
+        val f = dao.get(id)?.takeIf { it.deletedAt == null } ?: return false
+        dao.upsert(f.copy(name = name.trim(), updatedAt = stamps.stamp(f.updatedAt)))
+        return true
+    }
+
+    /** Archive ≠ delete (G23): hidden from recents, search and My foods; past entries keep their values. */
+    suspend fun setArchived(id: String, archived: Boolean): Boolean {
+        val f = dao.get(id)?.takeIf { it.deletedAt == null } ?: return false
+        val at = stamps.stamp(f.updatedAt)
+        dao.upsert(f.copy(archivedAt = if (archived) clock.nowMillis() else null, updatedAt = at))
+        return true
     }
 
     private fun blank(name: String, now: Long) = LibraryFoodEntity(
@@ -152,6 +241,7 @@ class LibraryWrites(
  * (SC-001), use counts that order suggestions, and corrected values preferred next time. Every log goes through
  * [FoodRepository] (B4): the entry, `useCount + 1` and the Undo snapshot are one transaction.
  */
+@Suppress("TooManyFunctions") // the My foods API (T412/T413/T415) lives with the library's one write path (B4)
 @Singleton
 class LibraryRepository
     @Inject
@@ -175,6 +265,8 @@ class LibraryRepository
          */
         suspend fun log(foodId: String, slot: MealSlot? = null, entryId: String = DayClock.newId()): LogOutcome? {
             val f = dao.get(foodId)?.takeIf { it.deletedAt == null } ?: return null
+            // T415: a recipe's values are the whole pot — one tap logs its usual amount, never the pot.
+            if (f.totalGrams != null) return logMyFood(f.id, MyFoods.usual(f), slot, entryId)
             val items = components(f).ifEmpty {
                 listOf(LibraryComponent(f.name, f.servingGrams, f.kcalPerServing, f.proteinG, f.carbsG, f.fatG))
             }.map {
@@ -235,6 +327,138 @@ class LibraryRepository
         }
 
         suspend fun setFavorite(id: String, favorite: Boolean) = food.transaction { writes.setFavorite(id, favorite) }
+
+        /** T412 My foods: every live food, archived ones too; the screen filters with [MyFoodFilter]. */
+        fun observeMyFoods(): Flow<List<LibraryFoodEntity>> = dao.observeLive()
+
+        /** A live (not deleted) food; archived ones too. */
+        suspend fun get(id: String): LibraryFoodEntity? = dao.get(id)?.takeIf { it.deletedAt == null }
+
+        /**
+         * T412/T413: saves the owner's food from the form (per 100 g or per portion, named portions, a barcode from
+         * the label). Null = nothing saved: invalid values ([FoodDefinition.check]), a blank name, a barcode without
+         * a weight (the scan shows it per 100 g), or [MyFoodDraft.id] is gone.
+         */
+        suspend fun saveFood(draft: MyFoodDraft): LibraryFoodEntity? {
+            val def = draft.definition.let {
+                if (it.basis == FoodBasis.PER_100G) it.copy(servingGrams = PER_100) else it
+            }
+            val barcode = draft.barcode?.trim()?.takeIf { it.isNotEmpty() }
+            val weightless = barcode != null && def.referenceGrams == null
+            if (!def.valid() || def.isRecipe || weightless) return null
+            return food.transaction {
+                writes.ownerFood(draft.id, def, draft.favorite) {
+                    copy(isMeal = false, componentsJson = null, barcode = barcode ?: this.barcode)
+                }
+            }
+        }
+
+        /**
+         * T415: a recipe from its ingredients and the total cooked weight (G23, [FoodDefinition.recipe]); values are
+         * for the whole pot, logged by grams or by share. [id] null = new. Null = nothing saved.
+         */
+        suspend fun saveRecipe(
+            id: String?,
+            name: String,
+            ingredients: List<LibraryComponent>,
+            totalCookedGrams: Double,
+            favorite: Boolean? = null,
+        ): LibraryFoodEntity? {
+            val def = FoodDefinition.recipe(name.trim(), ingredients.map { it.toItem() }, totalCookedGrams)
+                ?.takeIf { it.valid() && ingredients.none(LibraryComponent::negative) } ?: return null
+            return food.transaction {
+                writes.ownerFood(id, def, favorite) {
+                    copy(isMeal = true, componentsJson = json.encodeToString(ingredients), barcode = null)
+                }
+            }
+        }
+
+        /**
+         * A named meal of several items (US-L3 "Save as meal" in selection mode, T405; the My foods form): logs back
+         * as its parts. The same name updates that meal (as favorites always did); [id] edits a given meal. Starred,
+         * so it is one tap away in the add sheet. Null = a blank name, no items, or a negative value.
+         */
+        suspend fun saveMeal(
+            name: String,
+            items: List<LibraryComponent>,
+            id: String? = null,
+            favorite: Boolean = true,
+        ): LibraryFoodEntity? {
+            if (name.isBlank() || items.isEmpty() || items.any(LibraryComponent::negative)) return null
+            val sum = items.fold(Nutrients.ZERO) { acc, i -> acc + Nutrients.of(i.toItem()) }
+            val grams = items.mapNotNull { it.grams }.takeIf { it.size == items.size }?.sum()
+            val def = FoodDefinition(name.trim(), FoodBasis.PER_SERVING, grams, sum)
+            return food.transaction {
+                val target = id ?: writes.mealNamed(name)?.id
+                writes.ownerFood(target, def, favorite) {
+                    copy(isMeal = true, componentsJson = json.encodeToString(items), barcode = null)
+                }
+            }
+        }
+
+        /** Renames a food; false when the name is blank or the food is gone. */
+        suspend fun rename(id: String, name: String): Boolean =
+            name.isNotBlank() && food.transaction { writes.rename(id, name) }
+
+        /** Archive / restore (G23). False when the food is gone. */
+        suspend fun setArchived(id: String, archived: Boolean): Boolean =
+            food.transaction { writes.setArchived(id, archived) }
+
+        /**
+         * T412 amount step: logs [amount] of a My food (grams, servings, a named portion, a recipe share; a meal ×
+         * servings) as a new entry, with `useCount + 1` and the remembered amount (G23) in the same transaction.
+         * [entryId] is made once by the screen (SM-F-05). Null when the food is gone or the amount can't be computed.
+         */
+        suspend fun logMyFood(
+            foodId: String,
+            amount: FoodAmount,
+            slot: MealSlot? = null,
+            entryId: String = DayClock.newId(),
+            day: String? = null,
+        ): LogOutcome? {
+            val f = get(foodId) ?: return null
+            val items = if (f.isMeal && f.totalGrams == null) {
+                mealItems(f, amount)
+            } else {
+                MyFoods.item(MyFoods.definition(f), amount)?.let { listOf(it) }
+            }?.takeIf { it.isNotEmpty() } ?: return null
+            val grams = items.mapNotNull { it.grams }.takeIf { it.size == items.size }?.sum()
+            val (qty, lastGrams) = MyFoods.remembered(amount, grams)
+            val newItems = items.map {
+                NewItem(it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG, ItemOrigin.LIBRARY, null, f.id)
+            }
+            val request = LogRequest(
+                FoodSource.LIBRARY,
+                newItems,
+                slot,
+                day = day,
+                entryId = entryId,
+                usedFoodId = f.id,
+                usedQty = qty,
+                usedGrams = lastGrams,
+            )
+            return food.log(request)
+        }
+
+        /** A saved meal × servings (or a share): every part scaled; grams scale by the meal's total weight. */
+        private fun mealItems(f: LibraryFoodEntity, amount: FoodAmount): List<NutritionItem>? {
+            val parts = components(f).ifEmpty {
+                listOf(LibraryComponent(f.name, f.servingGrams, f.kcalPerServing, f.proteinG, f.carbsG, f.fatG))
+            }
+            val total = parts.mapNotNull { it.grams }.takeIf { it.size == parts.size }?.sum()
+            val k = when (amount) {
+                is FoodAmount.Servings -> amount.count
+                is FoodAmount.Share -> amount.fraction
+                is FoodAmount.Grams -> total?.takeIf { it > 0 }?.let { amount.grams / it }
+                is FoodAmount.Portion -> null
+            }?.takeIf { it.isFinite() && it > 0 } ?: return null
+            return parts.map {
+                val v = Nutrients.of(it.toItem()) * k
+                NutritionItem(it.name, it.grams?.times(k), v.kcal, v.proteinG, v.carbsG, v.fatG, null)
+            }
+        }
+
+        private fun FoodDefinition.valid() = name.isNotBlank() && check().ok
 
         /**
          * Remembers an item exactly as the owner confirmed/corrected it (FR-005). Food writes learn inside their own

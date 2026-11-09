@@ -39,6 +39,8 @@ import app.kalil.ui.navigation.ClaudeMealDest
 import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
+import app.kalil.ui.navigation.MyFoodEditDest
+import app.kalil.ui.navigation.MyFoodsDest
 import app.kalil.ui.navigation.OnboardingDayRoute
 import app.kalil.ui.navigation.OnboardingFolderRoute
 import app.kalil.ui.navigation.OnboardingRemindersRoute
@@ -279,6 +281,27 @@ fun KalilApp(
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude)
                             },
+                            onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name)) },
+                        )
+                    }
+                    composable<MyFoodsDest> {
+                        app.kalil.ui.library.MyFoodsRoute(
+                            onBack = { navController.popBackStack() },
+                            onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
+                            onEdit = { id, kind, copy -> navController.navigate(MyFoodEditDest(id, kind.name, copy)) },
+                        )
+                    }
+                    composable<MyFoodEditDest> {
+                        app.kalil.ui.library.MyFoodEditRoute(
+                            onBack = { navController.popBackStack() },
+                            // T413: a food from the label is logged too → Today shows its Undo.
+                            onSaved = { logged ->
+                                if (logged) {
+                                    navController.popBackStack(TodayRoute, inclusive = false)
+                                } else {
+                                    navController.popBackStack()
+                                }
+                            },
                         )
                     }
                     composable<ReviewDest> { entry ->
@@ -358,6 +381,7 @@ fun KalilApp(
                             onOpenRecentlyDeleted = {
                                 navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
                             },
+                            onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
                         )
                     }
                     composable<app.kalil.ui.navigation.RecentlyDeletedDest> {

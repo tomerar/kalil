@@ -97,6 +97,9 @@ data class LogRequest(
     val learn: Boolean = false,
     /** The library food that was re-logged: `useCount + 1` inside the same transaction. */
     val usedFoodId: String? = null,
+    /** G23: the amount [usedFoodId] remembers for its next log (servings / grams), in the same transaction. */
+    val usedQty: Double? = null,
+    val usedGrams: Double? = null,
 )
 
 /** What [FoodRepository.log] did. */
@@ -239,7 +242,7 @@ class FoodRepository
             items.upsertAll(request.items.map { it.toEntity(entry.id, s.epochMillis).copy(updatedAt = at) })
             val deltas = buildList {
                 if (request.learn) request.items.forEach { add(library.learn(it)) }
-                request.usedFoodId?.let { library.markUsed(it) }?.let(::add)
+                request.usedFoodId?.let { library.markUsed(it, request.usedQty, request.usedGrams) }?.let(::add)
             }
             return LogOutcome.Logged(UndoEvent.Logged(entry.id, SideEffects(request.fingerprint, deltas)))
         }

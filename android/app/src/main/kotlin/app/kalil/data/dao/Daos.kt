@@ -144,21 +144,26 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
 @Dao
 interface LibraryFoodDao : BaseDao<LibraryFoodEntity> {
     @Query(
-        "SELECT * FROM library_food WHERE favorite = 1 AND deletedAt IS NULL ORDER BY lastUsedAt DESC, useCount DESC",
+        "SELECT * FROM library_food WHERE favorite = 1 AND deletedAt IS NULL AND archivedAt IS NULL " +
+            "ORDER BY lastUsedAt DESC, useCount DESC",
     )
     fun observeFavorites(): Flow<List<LibraryFoodEntity>>
 
     @Query(
-        "SELECT * FROM library_food WHERE deletedAt IS NULL AND lastUsedAt IS NOT NULL " +
+        "SELECT * FROM library_food WHERE deletedAt IS NULL AND archivedAt IS NULL AND lastUsedAt IS NOT NULL " +
             "ORDER BY lastUsedAt DESC LIMIT :limit",
     )
     fun observeRecents(limit: Int): Flow<List<LibraryFoodEntity>>
 
     @Query(
-        "SELECT * FROM library_food WHERE deletedAt IS NULL AND (name LIKE '%' || :q || '%' " +
+        "SELECT * FROM library_food WHERE deletedAt IS NULL AND archivedAt IS NULL AND (name LIKE '%' || :q || '%' " +
             "OR aliasesJson LIKE '%' || :q || '%') ORDER BY useCount DESC LIMIT 50",
     )
     fun search(q: String): Flow<List<LibraryFoodEntity>>
+
+    /** T412 My foods: every live food, archived ones too (the screen filters, G23). */
+    @Query("SELECT * FROM library_food WHERE deletedAt IS NULL ORDER BY favorite DESC, lastUsedAt DESC, name")
+    fun observeLive(): Flow<List<LibraryFoodEntity>>
 
     @Query("SELECT * FROM library_food WHERE barcode = :barcode AND deletedAt IS NULL LIMIT 1")
     suspend fun byBarcode(barcode: String): LibraryFoodEntity?

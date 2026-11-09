@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WbTwilight
@@ -154,6 +155,7 @@ fun SettingsScreen(
     section: app.kalil.ui.navigation.SettingsSection? = null,
     onPasteFromClaude: () -> Unit = {},
     onOpenRecentlyDeleted: () -> Unit = {},
+    onOpenMyFoods: () -> Unit = {},
 ) {
     // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
@@ -161,7 +163,7 @@ fun SettingsScreen(
     androidx.activity.compose.BackHandler(enabled = place != null && !fromLink) { place = null }
     val current = place
     if (current == null) {
-        SettingsHub(onBack = onBack, onOpen = { place = it })
+        SettingsHub(onBack = onBack, onOpen = { place = it }, onOpenMyFoods = onOpenMyFoods)
     } else {
         SettingsPlaceScreen(
             current,
@@ -179,6 +181,7 @@ fun SettingsScreen(
 private fun SettingsHub(
     onBack: () -> Unit,
     onOpen: (SettingsPlace) -> Unit,
+    onOpenMyFoods: () -> Unit = {},
     viewModel: SettingsHubViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     val hub by viewModel.state.collectAsStateWithLifecycle()
@@ -197,6 +200,13 @@ private fun SettingsHub(
             HubRow(Icons.Rounded.FitnessCenter, R.string.hub_workouts_title, hub.workouts) {
                 onOpen(SettingsPlace.WORKOUTS)
             }
+            // T412: My foods — foods, meals and recipes (also from the add sheet).
+            HubRow(
+                Icons.Rounded.Restaurant,
+                R.string.my_foods_title,
+                stringResource(R.string.my_foods_sub),
+                onClick = onOpenMyFoods,
+            )
             HubRow(Icons.Rounded.PhotoCamera, R.string.settings_ai, hub.photo) { onOpen(SettingsPlace.PHOTO_AI) }
             HubRow(Icons.Rounded.Palette, R.string.hub_appearance, hub.appearance) { onOpen(SettingsPlace.APPEARANCE) }
             HubRow(Icons.Rounded.Tune, R.string.hub_advanced, stringResource(R.string.hub_advanced_sub)) {

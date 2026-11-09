@@ -85,6 +85,22 @@ object SettingsLinks {
 /** 003 T351 "Meal from Claude": the answer waits in ClaudeMealInbox (Share, clipboard banner, paste). */
 @Serializable data object ClaudeMealDest
 
+/** T412 My foods; [slot] = the meal to log into (MealSlot name), null = by the time. */
+@Serializable data class MyFoodsDest(val slot: String? = null)
+
+/**
+ * T412/T413/T415 My food form: [id] to edit ([copy] = Duplicate & edit), [kind] = MyFoodKind name, [barcode] = T413
+ * create from the label (saved, then logged into [slot]).
+ */
+@Serializable
+data class MyFoodEditDest(
+    val id: String? = null,
+    val kind: String = "FOOD",
+    val copy: Boolean = false,
+    val barcode: String? = null,
+    val slot: String? = null,
+)
+
 /** Manual entry of a new meal (editing a logged one is Today's edit sheet, T403). */
 @Serializable data class ManualEntryDest(val slot: String? = null, val day: String? = null)
 
