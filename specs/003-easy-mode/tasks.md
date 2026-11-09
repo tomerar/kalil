@@ -72,13 +72,16 @@ with **no items, "אשר · 0 קק״ל" disabled, and no explanation** (P3 viola
 
 ## Phase 20 — Claude does the recognition, Kalil logs (D-52) → v1.3.0
 
-Owner 2026-11-09: no Gemini; photograph in the Claude app with the `kalil-meal` skill, hand the result to
-Kalil. Contract: `specs/001-mvp-core/contracts/claude-meal-share.md`. Supersedes Phase 19c.
+Owner 2026-11-09: no Gemini and no in-app photo analysis. He photographs in the Claude app with the
+skill `skills/kalil-meal/SKILL.md`; Kalil imports the `kalil` block. Contract:
+`specs/001-mvp-core/contracts/claude-meal-share.md`. Supersedes Phase 19b/19c and D-49.
+Easy Mode P1–P7 apply to every screen below.
 
-- [ ] T350 🧪 `:core` `ClaudeMealParser` (fenced block / raw JSON, smart quotes, trailing commas, last block wins, version check) + validation via `NutritionValidator`; fixtures incl. Hebrew text around the block
-- [ ] T351 Kalil as a share target (`ACTION_SEND` text/plain) → review screen with the parsed meal (edit, slot, time) → Confirm; failures in plain Hebrew with "הזנה ידנית"
-- [ ] T352 Clipboard fallback: on resume, if the clipboard holds a `kalil` block not yet imported → one-tap banner "לייבא את הארוחה מ-Claude?"; never auto-save; remember imported block hashes (no duplicates)
-- [ ] T353 Main sheet: "צלם ב-Claude" opens the Claude app (package launch; Play Store link if missing) with a one-time tip on using the skill; remove in-app photo analysis, the photo-key onboarding step and Gemini settings (keep data; old PENDING photo entries become "הזן ידנית")
-- [ ] T354 Coach chat moves to the Claude tab (Claude companion); remove `GeminiProvider` and its key from the app; backup/settings stay compatible (unknown old fields ignored)
-- [ ] T355 QA F05 rewritten for the share flow in seven shapes (incl. malformed block, two shares, copy instead of share, Claude app missing); first-time walkthrough
-- [ ] T356 ✅ Checkpoint + local release v1.3.0; owner logs 3 real meals via the skill
+- [ ] T350 🧪 `:core` `ClaudeMealParser`: fenced ```kalil block or raw JSON with `"kalil":"meal"`; tolerate smart quotes, trailing commas, text around it; last block wins; `v` > 1 → "update Kalil"; validation via `NutritionValidator`. Fixtures = the examples in `skills/kalil-meal/SKILL.md` + malformed cases
+- [ ] T351 Share target: Kalil appears in the Android share sheet for text (`ACTION_SEND` text/plain) → **"ארוחה מ-Claude"** review screen: items (name, amount, kcal, macros) editable, slot and time prefilled (null → by time/now), totals computed by the app, low-confidence items highlighted, Confirm with the existing CONFIRM haptic; parse failure → plain Hebrew + [הזנה ידנית] [פתח את Claude]
+- [ ] T352 Clipboard fallback: on resume, a not-yet-imported `kalil` block on the clipboard → banner "יש ארוחה מ-Claude בלוח — לייבא?" [ייבא] [לא]; never auto-saves; imported blocks remembered by hash (no duplicates); also a "הדבק מ-Claude" item in the logging sheet
+- [ ] T353 Logging sheet: first item **"צלם ב-Claude"** opens the Claude app (package launch; Play Store page if missing). One-time guide card (3 steps with pictures-in-words: open the Kalil chat/skill → photo → Share → קליל), reachable again from Settings › "זיהוי אוכל"
+- [ ] T354 Remove in-app recognition: camera/text analysis paths, `GeminiProvider`, AI key storage and settings, the photo-key onboarding step (replace with an optional "Claude מזהה בשבילך" step that explains the flow and links to the skill install guide), AI diagnostics UI. Existing PENDING photo entries become "הזן ידנית" with their photo kept. Backups stay compatible (old AI fields ignored; nothing deleted from history)
+- [ ] T355 Coach chat: moves to the Claude tab (Claude companion) or is hidden until Claude is connected; no Gemini anywhere; copy lint forbids "Gemini" in Hebrew UI
+- [ ] T356 QA F05 rewritten for the share/clipboard flow in seven shapes (good, malformed block, two shares, copy instead of share, Claude app missing, Hebrew, first-time with no instructions); independent first-time re-audit of the logging flows → 0 S1/S2
+- [ ] T357 ✅ Checkpoint + local release v1.3.0 (APK to the owner); owner logs 3 real meals via the skill; README › "How to log food" updated
