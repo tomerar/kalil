@@ -308,7 +308,7 @@ class AlarmCoordinatorTest : FlowTest() {
     }
 
     @Test
-    fun `T447a life-mode rule - Sick keeps the weigh-in (G16), Travel drops only meal nags (FR-D09)`() = runTest {
+    fun `F27_M1 life-mode rule - Sick keeps the weigh-in (G16), Travel drops only meal nags (FR-D09)`() = runTest {
         BackupSeed.seed(t.db) // lunch logged, water below goal
         t.db.weightEntryDao().all().forEach { t.db.weightEntryDao().upsert(it.copy(deletedAt = it.updatedAt + 1)) }
         val s = scheduler()

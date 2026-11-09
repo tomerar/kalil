@@ -753,9 +753,12 @@ class TodayViewModel
             food.deleteDrink(id)?.let(undoEvents::emit)
         }
 
-        /** T414a "−": removes the shown day's newest drink, with Undo. */
+        /**
+         * T414a "−": removes the shown day's newest drink (the top of the timeline), with Undo. The rows come ordered by
+         * time; the minute of day can't order them — 00:30 is after 23:00 on the same logical day (BUG-028).
+         */
         fun removeLastDrink() {
-            state.value.waterEntries.maxByOrNull { it.minute }?.let { removeWater(it.id) }
+            state.value.waterEntries.lastOrNull()?.let { removeWater(it.id) }
         }
 
         /** T414c: the timeline editor's save — type, amount, time (null = kept); its linked food follows (G13). */

@@ -676,7 +676,12 @@
     <string name="my_foods_filter_recipes">מתכונים</string>
     <string name="my_foods_filter_archived">בארכיון</string>
     <string name="my_foods_empty">עוד אין כאן כלום. צור מאכל מהתווית, מתכון או ארוחה — ואז הוא נרשם מכאן בשתי נגיעות.</string>
-    <string name="my_foods_filter_empty">עוד אין כלום ברשימה הזו.</string>
+    <string name="my_foods_filter_empty">אין כאן מאכל שמתאים למה שהקלדת.</string>
+    <string name="my_foods_empty_favorites">עוד אין מועדפים. הקש על הכוכב ליד מאכל והוא יחכה כאן.</string>
+    <string name="my_foods_empty_mine">עוד אין כאן משלך. הקש חדש כדי ליצור מאכל מהתווית, מתכון או ארוחה.</string>
+    <string name="my_foods_empty_meals">עוד אין ארוחות שמורות. הקש חדש ← ארוחה, או בחר מאכלים במסך היום והקש שמור כארוחה.</string>
+    <string name="my_foods_empty_recipes">עוד אין מתכונים. הקש חדש ← מתכון: המרכיבים ומשקל הסיר המבושל.</string>
+    <string name="my_foods_empty_archived">אין כלום בארכיון. מאכל שתעביר לארכיון (מהתפריט ⋮ שלו) יוצא מהחיפוש ומהאחרונים ומחכה כאן.</string>
     <string name="my_foods_new">חדש</string>
     <string name="my_foods_new_food">מאכל מתווית</string>
     <string name="my_foods_new_recipe">מתכון</string>
@@ -899,8 +904,8 @@
     <string name="history_empty_body">כל יום שתרשום יופיע כאן, החדש ביותר למעלה. הקש על יום כדי לראות אותו או להוסיף ארוחה ששכחת.</string>
     <!-- Phase 22 claude meals -->
     <string name="snack_claude_updated">הארוחה עודכנה</string>
-    <string name="claude_update_diff">היה %1$s → עכשיו %2$s קק״ל</string>
-    <string name="claude_update_diff_day">ב-%1$s: היה %2$s → עכשיו %3$s קק״ל</string>
+    <string name="claude_update_diff">היה %1$s ← עכשיו %2$s קק״ל</string>
+    <string name="claude_update_diff_day">ב-%1$s: היה %2$s ← עכשיו %3$s קק״ל</string>
     <string name="claude_update_replace">עדכן את הארוחה</string>
     <string name="claude_update_add_new">הוסף כארוחה חדשה</string>
     <string name="claude_update_from">לעדכן את הארוחה מ-%1$s?</string>

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -119,7 +120,7 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `T414a L7 P10 the tile logs his usual cup in 1 tap - the same drink a moment later asks log again`() {
+    fun `F26_G1 T414a L7 P10 the tile logs his usual cup in 1 tap - the same drink a moment later asks log again`() {
         compose.setContent { Drinks() }
         compose.scrollTo("Drinks")
         with(rig) { cd("Log again: Water").tap() }
@@ -140,7 +141,7 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `T414a cups - a coffee cup, + last and the minus each take 1 tap in the sheet, minus has Undo`() {
+    fun `F26_G1 T414a cups - a coffee cup, + last and the minus each take 1 tap in the sheet, minus has Undo`() {
         compose.setContent { Drinks() }
         openSheet()
         with(rig) { cd("Log Coffee · 200 ml").tap() }
@@ -175,7 +176,7 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `T414c P10 edit a drink in 3 actions - open, row, amount with its check - kcal follow, Undo restores`() {
+    fun `F26_M1 T414c P10 edit a drink in 3 actions - open, row, amount with its check - kcal follow, Undo restores`() {
         logDrink("coffee_milk", 250, "Coffee with milk")
         compose.setContent { Drinks() }
         openSheet()
@@ -212,7 +213,7 @@ class T414DrinksTodayTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `T414c FR-L05 RTL Hebrew - the drink swipe toward the start (right) deletes, toward the end does not`() {
+    fun `F26_U1 T414c FR-L05 RTL Hebrew - the drink swipe toward the start (right) deletes, toward the end does not`() {
         logDrink("tea", 250, "תה")
         compose.setContent { Drinks() }
         openSheet("שתייה")
@@ -225,7 +226,7 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `T414c TalkBack - each drink row says what it edits and has a Delete action`() {
+    fun `F26_U1 T414c TalkBack - each drink row says what it edits and has a Delete action`() {
         logDrink("water", 500, "Water")
         compose.setContent { Drinks() }
         openSheet()
@@ -239,7 +240,7 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `T414c past days - on yesterday the sheet logs onto yesterday and lists that day`() {
+    fun `F26_R1 T414c past days - on yesterday the sheet logs onto yesterday and lists that day`() {
         logDrink("water", 250, "Water")
         compose.setContent { Drinks() }
         rig.vm.previousDay()
@@ -252,7 +253,7 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `T414a G14 his cups - a hidden cup leaves the card, a renamed one shows its name`() {
+    fun `F26_U1 T414a G14 his cups - a hidden cup leaves the card, a renamed one shows its name`() {
         compose.setContent { Drinks() }
         openSheet()
         compose.onNode(hasText("Edit cups") and hasClickAction()).performScrollTo().performClick()
@@ -271,7 +272,7 @@ class T414DrinksTodayTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `T414a 200 percent font - every cup, + last, other and minus stay reachable`() {
+    fun `F26_U1 T414a 200 percent font - every cup, + last, other and minus stay reachable`() {
         compose.setContent {
             KalilTheme {
                 Box(Modifier.verticalScroll(rememberScrollState())) {
@@ -289,6 +290,53 @@ class T414DrinksTodayTest {
             "Remove the last drink",
         ).forEach { cd(it).performScrollTo().assertHasClickAction() }
         compose.onNode(hasText("Other…") and hasClickAction()).performScrollTo().assertHasClickAction()
+    }
+
+    @Test
+    fun `F26_E1 minus removes the newest drink - after midnight too - with its calories, and is off on an empty day`() {
+        rig.t.advance(10 * 3_600_000L) // 23:00
+        logDrink("water", 250, "Water")
+        rig.t.advance(90 * 60_000L) // 00:30 — still the same logical day (it ends at 04:00)
+        logDrink("coffee_milk", 250, "Coffee with milk")
+        compose.setContent { Drinks() }
+        openSheet()
+        until { drinks().size == 2 && kcal() == 100.0 }
+        with(rig) { cd("Remove the last drink").performScrollTo().tap() }
+        until { drinks().map { it.drink } == listOf("water") } // the 00:30 coffee, the top of the timeline
+        until { kcal() == 0.0 } // and its calories
+        with(rig) { cd("Remove the last drink").performScrollTo().tap() }
+        until { drinks().isEmpty() }
+        until { runCatching { cd("Remove the last drink").performScrollTo().assertIsNotEnabled() }.isSuccess }
+    }
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F26_U1 Hebrew - the cups editor - name, size, drink, order and hide, each in plain Hebrew`() {
+        compose.setContent { Drinks() }
+        openSheet("שתייה")
+        compose.onNode(hasText("ערוך כוסות") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("הכוסות שלך").performScrollTo().assertExists()
+        // Order: the coffee moves up one place.
+        cd("הזז את קפה למעלה").performScrollTo().performClick()
+        until { runBlocking { rig.settings.cups() }.map { it.drink } == listOf("water", "coffee", "water", "tea") }
+
+        cd("ערוך את הכוס תה").performScrollTo().performClick()
+        val name = compose.onNode(hasSetTextAction() and hasText("שם (לא חובה)"))
+        "נענע".forEach { name.performTextInput("$it") }
+        val size = compose.onNode(hasSetTextAction() and hasText("כמות (מ״ל)"))
+        size.performTextClearance()
+        "300".forEach { size.performTextInput("$it") }
+        listOf("מים", "קפה עם חלב", "מיץ", "בירה").forEach {
+            compose.onNode(hasText(it) and hasClickAction()).performScrollTo().assertExists()
+        }
+        compose.onNode(hasText("הצג בכרטיס") and hasClickAction()).performScrollTo().performClick() // hide
+        compose.onNode(hasText("שמור") and hasClickAction()).performScrollTo().performClick()
+        until {
+            runBlocking { rig.settings.cups() }.single { it.drink == "tea" }.let {
+                it.name == "נענע" && it.ml == 300 && it.hidden
+            }
+        }
+        compose.onNodeWithText("מוסתרת", substring = true).performScrollTo().assertExists()
     }
 
     private val extra = listOf(Cup("j", "", "juice", 330, order = 9))

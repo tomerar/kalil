@@ -36,7 +36,7 @@ class MealTimeLearnerTest {
     private val lateLunches = (2..8).map { sample(it, 14) }
 
     @Test
-    fun `G14 seven lunches at 14 00 suggest moving a 12 00 window`() {
+    fun `F27_G2 G14 seven lunches at 14 00 suggest moving a 12 00 window`() {
         val s = MealTimeLearner.suggestions(lateLunches, listOf(lunch, dinner), now).single()
         assertThat(s.slot).isEqualTo(MealSlot.LUNCH)
         assertThat(s.usualMin).isEqualTo(14 * 60)
@@ -114,7 +114,7 @@ class MealTimeLearnerTest {
     }
 
     @Test
-    fun `G14 after no the slot is not asked again for 14 days`() {
+    fun `F27_R1 G14 after no the slot is not asked again for 14 days`() {
         val declined = mapOf(MealSlot.LUNCH to now - 13L * 24 * 3_600_000)
         assertThat(MealTimeLearner.suggestions(lateLunches, listOf(lunch), now, declined)).isEmpty()
         val longAgo = mapOf(MealSlot.LUNCH to now - 14L * 24 * 3_600_000)

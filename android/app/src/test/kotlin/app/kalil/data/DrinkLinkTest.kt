@@ -42,7 +42,7 @@ class DrinkLinkTest {
     private suspend fun dayMl(day: String = today) = t.db.waterEntryDao().observeTotal(day).first()
 
     @Test
-    fun `T414b L7 a coffee with milk adds 250 ml and its calories, delete removes both, Undo brings both`() = runTest {
+    fun `F26_G2 T414b coffee with milk adds 250 ml and its calories, delete takes both, Undo brings both`() = runTest {
         val out = log("coffee_milk", 250, "Coffee with milk")
         assertThat(dayMl()).isEqualTo(250)
         assertThat(dayKcal()).isWithin(1e-6).of(100.0) // G12: 40 kcal / 100 ml
@@ -148,7 +148,7 @@ class DrinkLinkTest {
     }
 
     @Test
-    fun `T414c a new amount rescales the calories, a new time moves the drink and its food`() = runTest {
+    fun `F26_M1 T414c a new amount rescales the calories, a new time moves the drink and its food`() = runTest {
         val out = log("milk", 250)
         food.editDrink(out.undo.entryId, DrinkEdit("milk", 500, "Milk", LocalTime.of(9, 30)))!!
         assertThat(dayKcal()).isWithin(1e-6).of(300.0)
@@ -160,7 +160,7 @@ class DrinkLinkTest {
     }
 
     @Test
-    fun `T414b G13 moving the linked food to yesterday moves the drink with it`() = runTest {
+    fun `F26_M1 T414b G13 moving the linked food to yesterday moves the drink with it`() = runTest {
         val out = log("soda", 330)
         food.move(
             listOf(out.foodEntryId!!),
@@ -171,10 +171,43 @@ class DrinkLinkTest {
     }
 
     @Test
-    fun `T414c past days - a drink added to an earlier day lands on that day`() = runTest {
+    fun `F26_R1 T414c past days - a drink added to an earlier day lands on that day`() = runTest {
         log("water", 500, day = "2026-11-05")
         assertThat(dayMl("2026-11-05")).isEqualTo(500)
         assertThat(dayMl()).isEqualTo(0)
+    }
+
+    @Test
+    fun `F26_G2 coffee with milk 200 ml - fluids +200 and an 80 kcal linked food, delete takes both, Undo both`() =
+        runTest {
+            val out = log("coffee_milk", 200, "Coffee with milk")
+            assertThat(dayMl()).isEqualTo(200)
+            val linked = food.get(out.foodEntryId!!)!!
+            assertThat(linked.kcal).isWithin(1e-9).of(80.0) // G12: 40 kcal / 100 ml
+            assertThat(water(out.undo.entryId).foodEntryId).isEqualTo(linked.entry.id)
+            val deleted = food.deleteDrink(out.undo.entryId)!!
+            assertThat(dayMl()).isEqualTo(0)
+            assertThat(dayKcal()).isEqualTo(0.0)
+            assertThat(food.undo(deleted)).isTrue()
+            assertThat(dayMl()).isEqualTo(200)
+            assertThat(dayKcal()).isWithin(1e-9).of(80.0)
+        }
+
+    @Test
+    fun `F26_R1 yesterday - a drink added and then edited there changes yesterday's totals only`() = runTest {
+        log("water", 500, "Water") // today
+        val y = log("juice", 200, "Juice", day = "2026-11-06")
+        assertThat(dayMl("2026-11-06")).isEqualTo(200)
+        assertThat(dayKcal("2026-11-06")).isWithin(1e-9).of(90.0)
+        val undo = food.editDrink(y.undo.entryId, DrinkEdit("juice", 300, "Juice"))!!
+        assertThat(water(y.undo.entryId).logicalDay).isEqualTo("2026-11-06") // stays on its day
+        assertThat(dayMl("2026-11-06")).isEqualTo(300)
+        assertThat(dayKcal("2026-11-06")).isWithin(1e-9).of(135.0)
+        assertThat(dayMl()).isEqualTo(500) // today untouched
+        assertThat(dayKcal()).isEqualTo(0.0)
+        assertThat(food.undo(undo)).isTrue()
+        assertThat(dayMl("2026-11-06")).isEqualTo(200)
+        assertThat(dayKcal("2026-11-06")).isWithin(1e-9).of(90.0)
     }
 
     @Test

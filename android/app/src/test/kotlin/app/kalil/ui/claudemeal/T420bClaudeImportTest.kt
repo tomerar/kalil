@@ -81,7 +81,7 @@ class T420bClaudeImportTest {
     private val applesFixed = SkillFixtures.answer(SkillFixtures.applesFixed)
 
     @Test
-    fun `T420b F05 phone checklist - import, correct it in Claude, share again - it updates, no duplicate`() =
+    fun `F05_G5 T420b F05 phone checklist - import, correct it in Claude, share again - it updates, no duplicate`() =
         runTest {
             val s = settings()
             vm(apples, s).confirmAndWait()
@@ -113,7 +113,7 @@ class T420bClaudeImportTest {
         }
 
     @Test
-    fun `T420b G10 an identical re-share says nothing changed and writes nothing`() = runTest {
+    fun `F05_E2 T420b G10 an identical re-share says nothing changed and writes nothing`() = runTest {
         val s = settings()
         vm(apples, s).confirmAndWait()
         val before = entries().single()
@@ -124,7 +124,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b G9 the same meal under a different ref within 24 h asks already added`() = runTest {
+    fun `F05_B6 T420b G9 the same meal under a different ref within 24 h asks already added`() = runTest {
         val s = settings()
         vm(apples, s).confirmAndWait()
         val other = vm(SkillFixtures.answer(SkillFixtures.apples, "apples-zz9911"), s)
@@ -136,7 +136,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b G10 edited after import - Keep mine is the default and keeps his meal, Replace replaces`() = runTest {
+    fun `F05_M2 G10 edited after import - Keep mine is the default and keeps his meal, Replace replaces`() = runTest {
         val s = settings()
         vm(apples, s).confirmAndWait()
         val e = food.get(entries().single().id)!!
@@ -156,7 +156,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b G10 another meal under the same ref - add as new is the default, update is one tap away`() = runTest {
+    fun `F05_E3 G10 another meal under the same ref - add as new is the default, update is one tap away`() = runTest {
         val s = settings()
         vm(apples, s).confirmAndWait()
         val hummus = SkillFixtures.answer(SkillFixtures.hummus, "apples-k7q2xz") // Claude reused the ref by mistake
@@ -169,7 +169,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b G10 the earlier version was deleted - added as new, and the review says so`() = runTest {
+    fun `F05_E3 T420b G10 the earlier version was deleted - added as new, and the review says so`() = runTest {
         val s = settings()
         vm(apples, s).confirmAndWait()
         food.softDelete(entries().single().id)
@@ -181,7 +181,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b G10 a meal he moved to another day - the diff names that day and Replace keeps it there`() = runTest {
+    fun `F05_E4 G10 a meal he moved to another day - the diff names that day and Replace keeps it there`() = runTest {
         val s = settings()
         vm(apples, s).confirmAndWait()
         val id = entries().single().id
@@ -196,7 +196,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b G13 F26_B1 a coffee he logged by hand - link is offered and on by default`() = runTest {
+    fun `F05_B7 T420b G13 F26_B1 a coffee he logged by hand - link is offered and on by default`() = runTest {
         val s = settings()
         food.logDrink(DrinkRequest("coffee_milk", 250, "קפה עם חלב")) as DrinkOutcome.Logged
         t.advance(10 * 60_000)
@@ -210,7 +210,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b G13 it is another drink - both are logged`() = runTest {
+    fun `F05_B7 T420b G13 it is another drink - both are logged`() = runTest {
         val s = settings()
         food.logDrink(DrinkRequest("coffee_milk", 250, "קפה עם חלב")) as DrinkOutcome.Logged
         val latte = vm(SkillFixtures.answer(SkillFixtures.latte, "latte-q8w2e1"), s)
@@ -221,7 +221,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b DR-22 a block of water only goes to the drinks diary, not to food`() = runTest {
+    fun `F05_G6 T420b DR-22 a block of water only goes to the drinks diary, not to food`() = runTest {
         val water = "```kalil\n{\"kalil\":\"meal\",\"v\":1,\"ref\":\"water-k1k1k1\",\"items\":[{\"name\":\"כוס מים\"," +
             "\"qty\":1,\"unit\":\"cup\",\"drink\":\"water\",\"ml\":300,\"kcal\":0,\"proteinG\":0,\"carbsG\":0," +
             "\"fatG\":0,\"confidence\":0.9}]}\n```"
@@ -234,7 +234,7 @@ class T420bClaudeImportTest {
     }
 
     @Test
-    fun `T420b SM-F-10 his Replace or Keep choice survives a trip to Claude (process death)`() = runTest {
+    fun `F05_I2 T420b SM-F-10 his Replace or Keep choice survives a trip to Claude (process death)`() = runTest {
         val s = settings()
         vm(apples, s).confirmAndWait()
         val handle = SavedStateHandle()

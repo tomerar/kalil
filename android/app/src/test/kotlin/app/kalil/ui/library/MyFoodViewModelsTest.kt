@@ -71,7 +71,7 @@ class MyFoodViewModelsTest {
     }
 
     @Test
-    fun `T412 L6 G23 filter chips and search narrow the list`() {
+    fun `F25_U1 T412 L6 G23 filter chips and search narrow the list`() {
         runBlocking {
             library.saveFood(MyFoodDraft(rice, favorite = true))
             library.saveFood(MyFoodDraft(bread))
@@ -94,7 +94,7 @@ class MyFoodViewModelsTest {
     }
 
     @Test
-    fun `T412 P9 archive offers Undo - Undo puts it back`() {
+    fun `F25_M1 T412 P9 archive offers Undo - Undo puts it back`() {
         val r = runBlocking { library.saveFood(MyFoodDraft(rice))!! }
         val vm = list()
         settle({ vm.state.value.foods }) { it.isNotEmpty() }
@@ -178,7 +178,7 @@ class MyFoodViewModelsTest {
     }
 
     @Test
-    fun `T412 L6 a blank name or too many calories is refused with a reason`() {
+    fun `F25_B1 T412 L6 a blank name or too many calories is refused with a reason`() {
         val vm = form()
         vm.edit { copy(kcal = "100") }
         vm.save()
@@ -191,7 +191,7 @@ class MyFoodViewModelsTest {
     }
 
     @Test
-    fun `T412 L6 Duplicate and edit saves a new food - the original stays`() {
+    fun `F25_E1 T412 L6 Duplicate and edit saves a new food - the original stays`() {
         val r = runBlocking { library.saveFood(MyFoodDraft(rice))!! }
         val vm = form("id" to r.id, "copy" to true)
         vm.start { "$it (copy)" }
@@ -205,7 +205,7 @@ class MyFoodViewModelsTest {
     }
 
     @Test
-    fun `T412 interruption - what was typed survives process death`() {
+    fun `F25_I1 T412 interruption - what was typed survives process death`() {
         val handle = SavedStateHandle(mapOf("kind" to "FOOD"))
         val vm = MyFoodEditViewModel(handle, library, undo)
         vm.edit { copy(name = "Hummus", kcal = "250") }

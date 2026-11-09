@@ -117,7 +117,7 @@ class T420bClaudeImportUiTest {
     private val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 
     @Test
-    fun `T420b P10 F05 import is 1 tap and a correction updates in 1 tap - no duplicate`() {
+    fun `F05_G5 T420b P10 F05 import is 1 tap and a correction updates in 1 tap - no duplicate`() {
         val next = review(SkillFixtures.answer(SkillFixtures.apples))
         until { compose.onNodeWithText("Confirm · 380 kcal").assertExists() }
         compose.onNodeWithText("Confirm · 380 kcal").tap()
@@ -135,7 +135,7 @@ class T420bClaudeImportUiTest {
     }
 
     @Test
-    fun `T420b G10 TalkBack - the other choice is one tap, and Confirm says what it does`() {
+    fun `F05_U3 T420b G10 TalkBack - the other choice is one tap, and Confirm says what it does`() {
         runBlocking {
             val m = SkillFixtures.meal(SkillFixtures.apples)
             rig.food.log(
@@ -154,7 +154,7 @@ class T420bClaudeImportUiTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `T420b F05_U2 Hebrew RTL at 200 percent - the diff, the choice and the drink link read in Hebrew`() {
+    fun `F05_U3 T420b F05_U2 Hebrew RTL at 200 percent - the diff, the choice and the drink link read in Hebrew`() {
         runBlocking {
             val m = SkillFixtures.meal(SkillFixtures.apples)
             rig.food.log(
@@ -163,7 +163,8 @@ class T420bClaudeImportUiTest {
         }
         val next = review(SkillFixtures.answer(SkillFixtures.applesFixed))
         until { compose.onNode(shows("עדכן · 190 קק״ל")).assertExists() }
-        scrollTo("היה 380 → עכשיו 190 קק״ל")
+        // BUG-031: in Hebrew the arrow points from "was" (right) to "now" (left).
+        scrollTo("היה 380 ← עכשיו 190 קק״ל")
         scrollTo("עדכן את הארוחה")
         compose.onNode(shows("עדכן את הארוחה") and radio).assertIsSelected()
         scrollTo("הוסף כארוחה חדשה")

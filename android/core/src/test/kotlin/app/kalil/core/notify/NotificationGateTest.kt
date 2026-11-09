@@ -91,7 +91,7 @@ class NotificationGateTest {
     }
 
     @Test
-    fun `G16 matrix - every kind in every situation`() {
+    fun `F27_B1 G16 matrix - every kind in every situation`() {
         for ((kind, expected) in matrix) {
             situations.forEachIndexed { i, (name, case) ->
                 val (now, mode) = case
@@ -101,7 +101,7 @@ class NotificationGateTest {
     }
 
     @Test
-    fun `T447a life-mode rule - Travel drops only meal nags (FR-D09), Sick and Break follow G16`() {
+    fun `F27_M1 T447a life-mode rule - Travel drops only meal nags (FR-D09), Sick and Break follow G16`() {
         val travel = NotificationKind.entries.filter { decide(it, noon, settings(LifeMode.TRAVEL)) == Drop }
         assertThat(travel).containsExactly(MEAL)
         val sick = NotificationKind.entries.filter { decide(it, noon, settings(LifeMode.SICK)) == Drop }

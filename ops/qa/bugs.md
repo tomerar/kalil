@@ -2,6 +2,41 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-031 Hebrew: the Claude correction diff arrow points backwards ("היה 820 → עכשיו 570") — S3 — status: verified
+Flow: F05 (shape: first-time, U3 · RTL)  ·  Build: 1.4.0-dev (Phase 22, found by the T417 screenshot pass)
+Steps: Hebrew → import a Claude meal → correct it in Claude and share again → the review's one-line diff.
+Expected: the arrow leads from "was" (right) to "now" (left), like every other Hebrew string ("←").
+Actual: "→" — a neutral character bidi does not mirror, so in RTL it points from "now" back to "was".
+Evidence: `android/app/src/test/screenshots/claude_meal_update_*_he_*.png` (new goldens, T417).
+Fix: `claude_update_diff` / `claude_update_diff_day` in values-iw use "←"; regression test
+T420bClaudeImportUiTest.F05_U3 … Hebrew RTL at 200 percent (asserts the exact Hebrew line) + the new screenshot
+ClaudeScreenshotTest.claudeMealUpdate (8 variants, light/dark × en/he × 100/200 %).
+
+### BUG-030 My foods: an empty filter said only "Nothing in this list yet" — S3 — status: verified
+Flow: F25 (shape: first-time, U1)  ·  Build: 1.4.0-dev (Phase 22)
+Steps: Hebrew → My foods with one food of his own → tap מועדפים / ארוחות / מתכונים / בארכיון.
+Expected (F25 U1, P5): an empty state that explains how to add to that list.        Actual: "עוד אין כלום ברשימה
+הזו." for every filter — no way forward.
+Fix: one line per filter (star a food; New → Meal or Save as meal on Today; New → Recipe; archive from ⋮), the
+generic line only for a search with no match; regression test F25MyFoodsQaTest.F25_U1 … (failed before the fix).
+
+### BUG-029 My food form: a refused macro was not marked on its field — S4 — status: verified
+Flow: F25 (shape: bad, B1)  ·  Build: 1.4.0-dev (Phase 22)
+Steps: New → Food from a label → Protein "1..2" (a typo) → Save.
+Expected (F25 B1): the field is marked, nothing is written.        Actual: the message under the form appeared and
+nothing was written, but no field was red (only a calories problem marked fields).
+Fix: the macro fields are marked on FormProblem.MACROS when their own text is not a number ≥ 0
+(MyFoodEditScreen.macroOk); regression test F25MyFoodsQaTest.F25_B1 a broken macro … (failed before the fix).
+
+### BUG-028 Drinks "−" removed the 23:00 drink instead of the one at 00:30 — S3 — status: verified
+Flow: F26 (shape: edge, E1)  ·  Build: 1.4.0-dev (Phase 22)
+Steps: water at 23:00, a latte at 00:30 (same logical day, it ends at 04:00) → Drinks → "−".
+Expected: the newest drink (the top of the timeline) and its linked calories go, with Undo.
+Actual: the 23:00 water went — "last" was chosen by minute of day (00:30 = 30 < 23:00 = 1380); the latte and
+its 100 kcal stayed. Undo restored it, so nothing was lost.
+Fix: `TodayViewModel.removeLastDrink` takes the last row (rows are ordered by time); regression test
+T414DrinksTodayTest.F26_E1 … (failed before the fix).
+
 ### BUG-027 Edit sheet: a change made the moment the meal shows can be wiped by the load — S4 — status: verified
 Flow: F23 (shape: bad, B3)  ·  Build: 1.4.0-dev (Phase 21, found by the T409 full gate under load)
 Steps: open the sheet; type into it as soon as the meal appears; Save at once.

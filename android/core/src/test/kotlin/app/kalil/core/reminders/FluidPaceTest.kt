@@ -65,7 +65,7 @@ class FluidPaceTest {
     }
 
     @Test
-    fun `G14 on track the next nudge is t_behind, behind it is now`() {
+    fun `F27_G1 G14 on track the next nudge is t_behind, behind it is now`() {
         assertThat(FluidPace.nextNudge(input(1000, at(12)))).isEqualTo(at(15, 20))
         assertThat(FluidPace.nextNudge(input(500, at(15)))).isEqualTo(at(15))
         assertThat(FluidPace.shouldNudgeNow(input(500, at(15)))).isTrue()
@@ -73,19 +73,19 @@ class FluidPaceTest {
     }
 
     @Test
-    fun `G14 at least 90 minutes between reminders`() {
+    fun `F27_E1 G14 at least 90 minutes between reminders`() {
         assertThat(FluidPace.nextNudge(input(500, at(15), last = at(14, 30)))).isEqualTo(at(16))
         assertThat(FluidPace.nextNudge(input(500, at(15), last = at(13)))).isEqualTo(at(15))
     }
 
     @Test
-    fun `G14 at most 6 reminders a day`() {
+    fun `F27_E1 G14 at most 6 reminders a day`() {
         assertThat(FluidPace.nextNudge(input(500, at(15), count = 5))).isEqualTo(at(15))
         assertThat(FluidPace.nextNudge(input(500, at(15), count = 6))).isNull()
     }
 
     @Test
-    fun `G14 none in the last 60 minutes before sleep`() {
+    fun `F27_E1 G14 none in the last 60 minutes before sleep`() {
         // 2000 + 250 = 2250 → 15 h after wake = 22:00 = sleep − 60 min: still allowed.
         assertThat(FluidPace.nextNudge(input(2000, at(21)))).isEqualTo(at(22))
         // 2050 + 250 = 2300 → 22:20: too late.

@@ -138,7 +138,7 @@ class SmartRemindersTest {
     }
 
     @Test
-    fun `T418 DR-B10 G25 meal actions - at most three, Later always, Snap only with Claude`() {
+    fun `F27_G3 T418 DR-B10 G25 meal actions - at most three, Later always, Snap only with Claude`() {
         assertThat(SmartReminders.mealActions(yesterday = true, favorite = true, claude = true))
             .containsExactly(MealAction.SAME_AS_YESTERDAY, MealAction.SNAP_IN_CLAUDE, MealAction.LATER).inOrder()
         assertThat(SmartReminders.mealActions(yesterday = false, favorite = true, claude = true))

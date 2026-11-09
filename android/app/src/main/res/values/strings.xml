@@ -708,7 +708,12 @@
     <string name="my_foods_filter_recipes">Recipes</string>
     <string name="my_foods_filter_archived">Archived</string>
     <string name="my_foods_empty">Nothing here yet. Create a food from its label, a recipe, or a meal — then it logs here in two taps.</string>
-    <string name="my_foods_filter_empty">Nothing in this list yet.</string>
+    <string name="my_foods_filter_empty">No food here matches what you typed.</string>
+    <string name="my_foods_empty_favorites">No favorites yet. Tap the star next to a food and it waits here.</string>
+    <string name="my_foods_empty_mine">Nothing of your own yet. Tap New to create a food from its label, a recipe or a meal.</string>
+    <string name="my_foods_empty_meals">No saved meals yet. Tap New → Meal, or select foods on Today and tap Save as meal.</string>
+    <string name="my_foods_empty_recipes">No recipes yet. Tap New → Recipe: the ingredients and the weight of the cooked pot.</string>
+    <string name="my_foods_empty_archived">Nothing archived. A food you archive (from its ⋮ menu) leaves search and recents and waits here.</string>
     <string name="my_foods_new">New</string>
     <string name="my_foods_new_food">Food from a label</string>
     <string name="my_foods_new_recipe">Recipe</string>

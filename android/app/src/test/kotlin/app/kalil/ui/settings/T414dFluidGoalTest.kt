@@ -71,7 +71,7 @@ class T414dFluidGoalTest {
     }
 
     @Test
-    fun `T414d on screen - the goal, the steps for TalkBack and how drinks count`() {
+    fun `F26_U1 T414d on screen - the goal, the steps for TalkBack and how drinks count`() {
         compose.setContent {
             var goal by remember { mutableIntStateOf(FluidGoalViewModel.MAX_ML - FluidGoalViewModel.STEP_ML) }
             KalilTheme { FluidGoalContent(goal) { goal = FluidGoalViewModel.clamp(goal + it) } }
@@ -87,7 +87,7 @@ class T414dFluidGoalTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `T414d Hebrew RTL at 200 percent font - the explanation and both steps stay reachable`() {
+    fun `F26_U1 T414d Hebrew RTL at 200 percent font - the explanation and both steps stay reachable`() {
         compose.setContent {
             KalilTheme { Column(Modifier.verticalScroll(rememberScrollState())) { FluidGoalContent(2500) {} } }
         }

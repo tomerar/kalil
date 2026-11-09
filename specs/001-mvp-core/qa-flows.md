@@ -101,6 +101,19 @@ The ≤ 1.2 photo-analysis cases (Gemini, queue, model list, key test) were reti
 - **U1** [A] Hebrew clipboard banner with its two buttons (הוסף / לא, תודה).
 - **U2** [A] Hebrew review: "ארוחה מ-Claude", Claude's count ("4 יחידות"), "נאכל ב-13:10", items left out said in words.
 
+Added at T417 (1.4 · US-L10, FR-L13, G9, G10, G13 · contracts/claude-meal-share.md › Kalil behaviour):
+- **G5** [A+D] Correction re-share: he corrects Claude ("only 2") and shares again (same `ref`) → the review shows the one-line kcal diff and "Update the meal"; one tap updates the meal in place (no second meal); explicit slot/time in the correction win. Device: a real correction in the Claude app.
+- **G6** [A] Drink block: a latte (`drink` coffee_milk, 450 ml) → its item goes to the drinks diary, linked, with Claude's kcal; a block of water only goes to drinks, not food (DR-22).
+- **B6** [A] Duplicate: the same meal shared again under another ref within 24 h → "already added" with Add again; nothing saved by itself (G9).
+- **B7** [A] A drink of the same type logged by hand within ±30 min → "כבר רשום בשתייה — לקשר?" with link on by default; one coffee, not two; "another drink" logs both.
+- **M2** [A] He edited (or moved) the meal after import, then a correction comes → Keep mine is the default; Replace replaces; nothing is written over a version changed while the review was open (G21).
+- **E2** [A] An identical re-share → "nothing changed", nothing written.
+- **E3** [A] The earlier version was deleted → added as new and the review says so; another meal under the same ref (Jaccard < 0.5) → add as new by default, update one tap away; a ref older than 24 h matches nothing.
+- **E4** [A] The meal was moved to another day → the diff names that day and Replace keeps it there.
+- **I2** [A] Process death on the Replace / Keep choice (a trip to Claude) → the choice comes back (SM-F-10).
+- **R2** [A] Undo of a Replace → the earlier version, its drink and its library learn come back; a second Undo does nothing.
+- **U3** [A] Hebrew RTL at 200 %: the diff, the choice and "לקשר?" read in Hebrew; TalkBack: radio rows, the other choice is one tap, Confirm says what it does.
+
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.
 - **B1** [D] Exact-alarm permission denied → inexact fallback + notice.

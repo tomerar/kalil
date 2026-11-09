@@ -97,7 +97,7 @@ class T414eDrinkNotificationTest {
     }
 
     @Test
-    fun `T414e L7 the water reminder offers his two usual cups - a latte tap saves 250 ml and its calories once`() {
+    fun `F27_G1 T414e the water reminder offers his two usual cups - a latte tap saves 250 ml and its calories once`() {
         fireWaterReminder()
         val actions = notifications().single().actions.map { it.title.toString() }
         assertThat(actions).containsExactly("Coffee with milk +250 ml", "Bottle +750 ml", "Later").inOrder()
@@ -119,7 +119,7 @@ class T414eDrinkNotificationTest {
     }
 
     @Test
-    fun `T414e B7 the Undo removes that drink and its linked food, even twice, with nothing in memory`() {
+    fun `F26_I1 T414e B7 the Undo removes that drink and its linked food, even twice, with nothing in memory`() {
         fireWaterReminder()
         notifications().single().actions.first().actionIntent.send()
         awaitTrue { notifications().singleOrNull()?.actions?.any { it.title.toString() == "Undo" } == true }

@@ -115,7 +115,7 @@ class T418MealReminderActionsTest {
     }
 
     @Test
-    fun `T418 B7 double tap on Same as yesterday copies yesterday's lunch once - tap budget 1`() {
+    fun `F27_G3 T418 B7 double tap on Same as yesterday copies yesterday's lunch once - tap budget 1`() {
         val source = yesterdayLunch()
         fireLunch()
         // G25: no Claude app here → no Snap; his favorite takes the free place (DR-B10).
@@ -173,7 +173,7 @@ class T418MealReminderActionsTest {
     }
 
     @Test
-    fun `T418 G25 Snap in Claude shows only when the Claude app is installed`() {
+    fun `F27_G3 T418 G25 Snap in Claude shows only when the Claude app is installed`() {
         yesterdayLunch()
         val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(ClaudeApp.PACKAGE)
         shadowOf(ctx.packageManager).addResolveInfoForIntent(
@@ -191,7 +191,7 @@ class T418MealReminderActionsTest {
     }
 
     @Test
-    fun `T418 mute today from the meal reminder - persisted in the ledger, no more meal reminders today`() {
+    fun `F27_G3 T418 mute today from the meal reminder - persisted in the ledger, no more meal reminders today`() {
         fireLunch() // nothing yesterday, no favorite: Later + Mute today
         assertThat(actions()).containsExactly("Later", "Mute today").inOrder()
         action("Mute today").send()

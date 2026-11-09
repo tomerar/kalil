@@ -90,7 +90,7 @@ class MyFoodsLibraryTest {
     }
 
     @Test
-    fun `T412 L6 an invalid food is never saved`() = runTest {
+    fun `F25_B1 T412 L6 an invalid food is never saved`() = runTest {
         val tooDense = rice100.copy(values = Nutrients(1200.0, 0.0, 0.0, 0.0))
         assertThat(library.saveFood(MyFoodDraft(tooDense))).isNull()
         val badPortion = bread.copy(portions = listOf(NamedPortion("", 30.0)))
@@ -100,7 +100,7 @@ class MyFoodsLibraryTest {
     }
 
     @Test
-    fun `T412 L6 edit keeps the row - rename, favorite and values`() = runTest {
+    fun `F25_E1 T412 L6 edit keeps the row - rename, favorite and values`() = runTest {
         val r = library.saveFood(MyFoodDraft(rice100))!!
         library.logMyFood(r.id, FoodAmount.Grams(100.0))
         val edited = library.saveFood(MyFoodDraft(rice100.copy(values = Nutrients(120.0, 2.5, 26.0, 0.2)), id = r.id))!!
@@ -116,7 +116,7 @@ class MyFoodsLibraryTest {
     }
 
     @Test
-    fun `T412 L6 G23 archive hides a food from recents, search, favorites and My foods - past entries keep values`() =
+    fun `F25_M1 G23 archive hides a food from recents, search, favorites and My foods - past entries keep values`() =
         runTest {
             val r = library.saveFood(MyFoodDraft(rice100, favorite = true))!!
             val past = entry(library.logMyFood(r.id, FoodAmount.Grams(200.0)))
@@ -134,7 +134,7 @@ class MyFoodsLibraryTest {
         }
 
     @Test
-    fun `T412 L6 G23 filters - favorites, mine, meals, recipes`() = runTest {
+    fun `F25_U1 T412 L6 G23 filters - favorites, mine, meals, recipes`() = runTest {
         val mine = library.saveFood(MyFoodDraft(rice100))!!
         library.learn(NewItem("Hummus", 100.0, 250.0, 8.0, 14.0, 18.0, ItemOrigin.AI)) // learned, not "mine"
         val meal = library.saveMeal("Breakfast", listOf(LibraryComponent("Egg", 50.0, 70.0, 6.0, 0.5, 5.0)))!!
@@ -202,7 +202,7 @@ class MyFoodsLibraryTest {
     )
 
     @Test
-    fun `T413 L6 a food created from the label is found by its barcode next time, per 100 g`() = runTest {
+    fun `F25_G3 T413 L6 a food created from the label is found by its barcode next time, per 100 g`() = runTest {
         val f = library.saveFood(MyFoodDraft(rice100.copy(name = "Crackers"), barcode = "7290001"))!!
         assertThat(library.byBarcode("7290001")!!.id).isEqualTo(f.id)
         // Per portion with a weight works too: the scan shows it per 100 g.

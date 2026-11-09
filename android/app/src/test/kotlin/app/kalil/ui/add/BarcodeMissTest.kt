@@ -32,7 +32,7 @@ class BarcodeMissTest {
     }
 
     @Test
-    fun `T413 L6 G30 barcode miss - one tap on Create from the label passes the barcode only`() {
+    fun `F25_G3 T413 L6 G30 barcode miss - one tap on Create from the label passes the barcode only`() {
         var asked: String? = null
         show { asked = it }
         compose.onNodeWithText("Create from the label").performClick()

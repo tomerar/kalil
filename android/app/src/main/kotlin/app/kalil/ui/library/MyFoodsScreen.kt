@@ -196,7 +196,7 @@ fun MyFoodsScreen(
                         EmptyState(stringResource(R.string.my_foods_title), stringResource(R.string.my_foods_empty))
                     } else {
                         Text(
-                            stringResource(R.string.my_foods_filter_empty),
+                            stringResource(emptyText(state.filter, state.query)),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp),
                         )
@@ -228,6 +228,19 @@ private fun Filters(selected: MyFoodFilter, onFilter: (MyFoodFilter) -> Unit) {
         MyFoodFilter.entries.forEach { f ->
             FilterChip(selected == f, { onFilter(f) }, { Text(stringResource(filterLabel(f))) })
         }
+    }
+}
+
+/** F25 U1 (BUG-030): an empty filter says how something gets into it; a search with no match says just that. */
+private fun emptyText(f: MyFoodFilter, query: String) = when {
+    query.isNotBlank() -> R.string.my_foods_filter_empty
+    else -> when (f) {
+        MyFoodFilter.ALL -> R.string.my_foods_empty
+        MyFoodFilter.FAVORITES -> R.string.my_foods_empty_favorites
+        MyFoodFilter.MINE -> R.string.my_foods_empty_mine
+        MyFoodFilter.MEALS -> R.string.my_foods_empty_meals
+        MyFoodFilter.RECIPES -> R.string.my_foods_empty_recipes
+        MyFoodFilter.ARCHIVED -> R.string.my_foods_empty_archived
     }
 }
 

@@ -65,7 +65,7 @@ class T418MealMoveTest : FlowTest() {
     }
 
     @Test
-    fun `T418 G14 he eats lunch at 14-00 - move it moves the window and its reminder in one tap`() = runTest {
+    fun `F27_G2 T418 G14 he eats lunch at 14-00 - move it moves the window and its reminder in one tap`() = runTest {
         lunchesAt14()
         val m = moves(backgroundScope)
         val s = m.suggestion()!!
@@ -84,7 +84,7 @@ class T418MealMoveTest : FlowTest() {
     }
 
     @Test
-    fun `T418 G14 keep it - not asked about lunch again for 14 days`() = runTest {
+    fun `F27_R1 T418 G14 keep it - not asked about lunch again for 14 days`() = runTest {
         lunchesAt14()
         val settings = settings(backgroundScope)
         val m = MealMoves(t.db, t.dayClock, settings, habits)

@@ -103,7 +103,7 @@ class MyFoodsFlowTest {
     private fun entries() = runBlocking { t.db.foodEntryDao().all().filter { it.deletedAt == null } }
 
     @Test
-    fun `T412 P10 L6 log a My food at its usual amount - food, Log = 2 taps`() {
+    fun `F25_G1 T412 P10 L6 log a My food at its usual amount - food, Log = 2 taps`() {
         val id = saveRice(lastGrams = 150.0)
         val before = entries().map { it.id }
         var logged = false
@@ -135,7 +135,7 @@ class MyFoodsFlowTest {
     }
 
     @Test
-    fun `T412 P10 L6 create a food - at most 8 fields + save, per 100 g by default`() {
+    fun `F25_G1 T412 P10 L6 create a food - at most 8 fields + save, per 100 g by default`() {
         var saved: Boolean? = null
         showForm(mapOf("kind" to "FOOD")) { saved = it }
         field("Name").type("Cottage 5%")
@@ -156,7 +156,7 @@ class MyFoodsFlowTest {
     }
 
     @Test
-    fun `T413 P10 L6 G30 the label form - barcode only, 5 fields + Save and log, then it logs`() {
+    fun `F25_G3 T413 P10 L6 G30 the label form - barcode only, 5 fields + Save and log, then it logs`() {
         var saved: Boolean? = null
         val vm = showForm(mapOf("barcode" to "7290001234567")) { saved = it }
         until { assertThat(vm.state.value.form.barcode).isEqualTo("7290001234567") }
@@ -180,7 +180,7 @@ class MyFoodsFlowTest {
     }
 
     @Test
-    fun `T415 L13 recipe on screen - log half of the pot from the share chips`() {
+    fun `F25_G2 T415 L13 recipe on screen - log half of the pot from the share chips`() {
         runBlocking {
             library.saveRecipe(
                 null,
@@ -200,7 +200,7 @@ class MyFoodsFlowTest {
     }
 
     @Test
-    fun `T412 TalkBack - the star is a full sentence and each row offers Edit, Rename, Duplicate and Archive`() {
+    fun `F25_U1 T412 TalkBack - the star is a full sentence and each row offers Edit, Rename, Duplicate and Archive`() {
         saveRice()
         showList()
         compose.onNode(hasContentDescription("Add Rice to favorites")).assertExists()
@@ -211,7 +211,7 @@ class MyFoodsFlowTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `T412 Hebrew RTL - the filters in Hebrew, right to left`() {
+    fun `F25_U1 T412 Hebrew RTL - the filters in Hebrew, right to left`() {
         saveRice()
         var direction: LayoutDirection? = null
         val vm = MyFoodsViewModel(SavedStateHandle(), library, undo)
@@ -226,7 +226,7 @@ class MyFoodsFlowTest {
     }
 
     @Test
-    fun `T412 200 percent font - every field and Save stay reachable`() {
+    fun `F25_U1 T412 200 percent font - every field and Save stay reachable`() {
         RuntimeEnvironment.setFontScale(2f)
         var saved: Boolean? = null
         showForm(mapOf("kind" to "FOOD")) { saved = it }

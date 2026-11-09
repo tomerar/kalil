@@ -5,12 +5,23 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.kalil.backup.BackupSerializer
+import app.kalil.backup.RestoreMode
+import app.kalil.core.food.CopyPlan
+import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.DrinkRequest
+import app.kalil.data.repo.EntryEdit
+import app.kalil.data.repo.FoodRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Migration harness (T022, Constitution I). Runs under Robolectric (no emulator in CI, P0-09).
@@ -180,6 +191,81 @@ class MigrationTest {
             assertThat(summary.noticePostedAt).isNull()
         } finally {
             room.close()
+        }
+    }
+
+    @Test
+    fun `T417 a 1_3 database file - v2 to v3, then the 1_4 features, backup v2 and restore keep every row`() = runTest {
+        helper.createDatabase(dbName, 2).use { db ->
+            // As 1.3.0 wrote it: a Claude import (TEXT, no ref), a manual meal, a tombstone, water, a learned food.
+            db.execSQL(
+                "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
+                    "mealSlot, source, photoPath, aiStatus, offSchedule, note) VALUES " +
+                    "('e1', 1, 2, NULL, 1794034800000, 420, '2026-11-07', 'LUNCH', 'TEXT', NULL, 'CONFIRMED', 0, " +
+                    "'Claude'), " +
+                    "('e2', 3, 4, NULL, 1793948400000, 420, '2026-11-06', 'DINNER', 'MANUAL', NULL, 'NONE', 0, " +
+                    "NULL), " +
+                    "('e3', 5, 6, 7, 1793948400000, 420, '2026-11-06', 'SNACK', 'MANUAL', NULL, 'NONE', 0, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO food_item (id, createdAt, updatedAt, deletedAt, entryId, name, grams, kcal, proteinG, " +
+                    "carbsG, fatG, origin, aiConfidence, libraryFoodId) VALUES " +
+                    "('i1', 1, 2, NULL, 'e1', 'חומוס', 200.0, 330.0, 16.0, 28.0, 18.0, 'AI', 0.8, NULL), " +
+                    "('i2', 3, 4, NULL, 'e2', 'Pasta', 300.0, 480.0, 16.0, 90.0, 6.0, 'MANUAL', NULL, NULL), " +
+                    "('i3', 5, 6, 7, 'e3', 'Cookie', 30.0, 140.0, 2.0, 20.0, 6.0, 'MANUAL', NULL, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO library_food (id, createdAt, updatedAt, deletedAt, name, aliasesJson, servingGrams, " +
+                    "kcalPerServing, proteinG, carbsG, fatG, barcode, isMeal, componentsJson, useCount, lastUsedAt, " +
+                    "favorite) VALUES ('lib1', 1, 2, NULL, 'חומוס', '[]', 200.0, 330.0, 16.0, 28.0, 18.0, NULL, 0, " +
+                    "NULL, 2, 5, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO water_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, " +
+                    "logicalDay, ml) VALUES ('w1', 1, 2, NULL, 1794020400000, 420, '2026-11-07', 500)",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3).close()
+
+        val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), KalilDatabase::class.java, dbName)
+            .apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }
+            .allowMainThreadQueries()
+            .build()
+        val zone = ZoneId.of("Asia/Bangkok")
+        val clock = Clock.fixed(Instant.parse("2026-11-07T06:00:00Z"), zone)
+        val target = TestDb()
+        try {
+            val food = FoodRepository(room, DayClock(clock, room.profileDao()) { zone })
+            // The 1.4 features on the migrated file: a latte (drink + linked food), the 1.3 meal edited and moved.
+            food.logDrink(DrinkRequest("coffee_milk", 250, "Latte"))
+            val e2 = food.get("e2")!!
+            food.saveIfUnchanged(
+                "e2",
+                e2.entry.updatedAt,
+                EntryEdit(e2.entry.mealSlot, e2.items.map { it.copy(grams = 150.0, kcal = 240.0) }),
+            )
+            food.move(listOf("e2"), CopyPlan.Target(LocalDate.of(2026, 11, 7)))
+            assertThat(food.claudeMatch("e1").live).isNull() // a 1.3 import has no ref (B13)
+
+            val source = BackupSerializer(room, clock, "1.4.0", "t417")
+            val v2 = source.export()
+            val snapshot = source.snapshot()
+            val into = BackupSerializer(target.db, target.clock, "1.4.0", "t417b")
+            into.restore(into.parse(v2), RestoreMode.REPLACE)
+            val again = into.snapshot()
+            assertThat(again.foodEntries.sortedBy { it.id }).isEqualTo(snapshot.foodEntries.sortedBy { it.id })
+            assertThat(again.foodItems.sortedBy { it.id }).isEqualTo(snapshot.foodItems.sortedBy { it.id })
+            assertThat(again.waterEntries.sortedBy { it.id }).isEqualTo(snapshot.waterEntries.sortedBy { it.id })
+            assertThat(again.libraryFoods.sortedBy { it.id }).isEqualTo(snapshot.libraryFoods.sortedBy { it.id })
+            assertThat(again.foodEntries).hasSize(4) // e1, e2, the tombstone e3, the latte's food
+            assertThat(again.foodEntries.single { it.id == "e3" }.deletedAt).isEqualTo(7L) // tombstones travel (D-40)
+            assertThat(again.foodEntries.single { it.id == "e2" }.logicalDay).isEqualTo("2026-11-07")
+            assertThat(again.foodItems.single { it.id == "i2" }.kcal).isEqualTo(240.0)
+            assertThat(again.waterEntries.map { it.drink }).containsExactly("water", "coffee_milk")
+            assertThat(again.libraryFoods.single().favorite).isTrue()
+        } finally {
+            room.close()
+            target.close()
         }
     }
 

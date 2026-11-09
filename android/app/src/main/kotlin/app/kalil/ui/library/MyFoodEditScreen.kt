@@ -185,6 +185,8 @@ private fun title(kind: MyFoodKind, editing: Boolean) = when (kind) {
 private fun FoodFields(state: MyFoodEditUiState, actions: MyFoodEditActions) {
     val form = state.form
     val valuesBad = state.problem == FormProblem.KCAL
+    // BUG-029: a macro the form refused is marked on its own field, not only in the message.
+    val macroBad = { v: String -> valuesBad || (state.problem == FormProblem.MACROS && !macroOk(v)) }
     FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(form.per100, { actions.onEdit { copy(per100 = true) } }, {
             Text(stringResource(R.string.my_food_basis_100))
@@ -213,15 +215,15 @@ private fun FoodFields(state: MyFoodEditUiState, actions: MyFoodEditActions) {
         Num(form.kcal, R.string.manual_kcal, R.string.unit_kcal, valuesBad, Modifier.weight(1f)) { v ->
             actions.onEdit { copy(kcal = v) }
         }
-        Num(form.protein, R.string.manual_protein, R.string.unit_g, valuesBad, Modifier.weight(1f)) { v ->
+        Num(form.protein, R.string.manual_protein, R.string.unit_g, macroBad(form.protein), Modifier.weight(1f)) { v ->
             actions.onEdit { copy(protein = v) }
         }
     }
     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Num(form.carbs, R.string.manual_carbs, R.string.unit_g, valuesBad, Modifier.weight(1f)) { v ->
+        Num(form.carbs, R.string.manual_carbs, R.string.unit_g, macroBad(form.carbs), Modifier.weight(1f)) { v ->
             actions.onEdit { copy(carbs = v) }
         }
-        Num(form.fat, R.string.manual_fat, R.string.unit_g, valuesBad, Modifier.weight(1f)) { v ->
+        Num(form.fat, R.string.manual_fat, R.string.unit_g, macroBad(form.fat), Modifier.weight(1f)) { v ->
             actions.onEdit { copy(fat = v) }
         }
     }
@@ -440,6 +442,10 @@ private fun Num(
 }
 
 private const val MAX_CHARS = 7
+
+/** A macro as typed: empty, or a number of grams ≥ 0 ("," is a decimal separator) — the form's own rule. */
+private fun macroOk(v: String) =
+    v.isBlank() || v.replace(',', '.').trim().toDoubleOrNull()?.let { it.isFinite() && it >= 0 } == true
 
 @KalilPreviews
 @Composable

@@ -61,7 +61,7 @@ class T418SmartRemindersTest : FlowTest() {
     }
 
     @Test
-    fun `T418 G14 behind on fluid by 15-00 - one nudge, none when on pace`() = runTest {
+    fun `F27_G1 T418 G14 behind on fluid by 15-00 - one nudge, none when on pace`() = runTest {
         BackupSeed.seed(t.db)
         hours(2) // 15:00: expected 1250 ml, 250 drunk
         val s = scheduler()
@@ -89,7 +89,7 @@ class T418SmartRemindersTest : FlowTest() {
     }
 
     @Test
-    fun `T418 G14 G16 quiet hours - no nudge inside them, the alarm waits for tomorrow's pace`() = runTest {
+    fun `F27_B1 T418 G14 G16 quiet hours - no nudge inside them, the alarm waits for tomorrow's pace`() = runTest {
         BackupSeed.seed(t.db)
         hours(9.75) // 22:45, far behind, inside quiet hours
         val s = scheduler()
@@ -154,7 +154,7 @@ class T418SmartRemindersTest : FlowTest() {
     }
 
     @Test
-    fun `T418 G14 his Later comes back after 30 min inside the pace spacing, and offers mute today`() = runTest {
+    fun `F27_G3 T418 G14 his Later comes back after 30 min inside the pace spacing, and offers mute today`() = runTest {
         BackupSeed.seed(t.db)
         val s = scheduler()
         s.fire(ReminderType.WATER, null) // 13:00 nudge
@@ -188,7 +188,7 @@ class T418SmartRemindersTest : FlowTest() {
     }
 
     @Test
-    fun `T418 G14 pace off - the fixed interval stays, one setting in the water row`() = runTest {
+    fun `F27_U1 T418 G14 pace off - the fixed interval stays, one setting in the water row`() = runTest {
         BackupSeed.seed(t.db)
         val water = reminders.all().first { it.type == ReminderType.WATER }
         reminders.save(water.copy(pace = false))

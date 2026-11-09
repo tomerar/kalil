@@ -402,3 +402,46 @@ half of every case is in `ops/qa/coverage.md` (F23, F24); these steps are what o
    2. Tap a second row. - Expected: "2 נבחרו".
    3. Android back gesture. - Expected: selection ends, nothing changed, the "+" button is back.
    4. Hold a row again → "העבר" → "ארוחת ערב". - Expected: it moves to Dinner with one "בטל" snackbar; "בטל" puts it back.
+
+## QA pass 1.4 (F25–F27, F05)
+OnePlus 10T, Hebrew, the 1.4.0 build at T419 (B3: no schema-3 APK before). ≈ 20 min. Every case of F25, F26, F27 and
+the new F05 cases is automated (`ops/qa/coverage.md`); these steps are what only the phone, the Claude app and the
+notification shade can show. Write down anything that surprised you, even if it "worked".
+
+1. **F05 G5** — a correction from the real Claude app (≈ 4 min).
+   1. In the Claude app (skill kalil-meal): photograph or describe 4 apples → share the answer to Kalil → "הוסף".
+   - Expected: one row on Today with the "Claude" badge and "4 יחידות".
+   2. In the same Claude chat write "היו רק 2" → share the new answer to Kalil.
+   - Expected: the review shows "היה 380 ← עכשיו 190 קק״ל" (the arrow points left, from "was" to "now") and
+     "עדכן את הארוחה" selected; the button says "עדכן · 190 קק״ל".
+   3. Tap it. - Expected: still ONE apples row on Today, now 190 kcal and "2 יחידות"; a "בטל" snackbar; "בטל" brings
+     back 4 apples / 380.
+2. **F05 B7 / F26 B1** — a latte you already logged by hand (≈ 3 min).
+   1. Today › שתייה › the coffee-with-milk cup (or "אחר…" → קפה עם חלב, 250).
+   2. Within half an hour, ask Claude about "לאטה גדול" and share the answer to Kalil.
+   - Expected: "קפה עם חלב כבר רשום בשתייה — לקשר?" with "לקשר" chosen. Confirm.
+   - Expected: the drinks timeline still has ONE coffee; its calories are Claude's (not the cup's 100 on top).
+3. **F26 G1 / E1** — the drinks card with real taps (≈ 3 min).
+   1. Tap your usual cup on the Today tile once. - Expected: +250 ml at once, "✓ נשמרו…" with "בטל".
+   2. Open שתייה, tap "+ אחרון". - Expected: the same drink again.
+   3. Tap "−" twice. - Expected: the newest drink goes first (the top of the timeline), then the next; a caloric drink
+     takes its calories with it; on an empty day "−" is greyed out.
+4. **F26 U1** — your cups in Hebrew (≈ 3 min). שתייה › "ערוך כוסות".
+   1. Rename a cup, change its size, pick another drink, move it up with ↑, turn off "הצג בכרטיס", "שמור".
+   - Expected: every label is Hebrew and readable at your font size; the hidden cup leaves the Today tile and shows
+     "מוסתרת" in the editor; the renamed cup shows its new name on the tile.
+5. **F26 I1** — Undo from the notification after the app was swiped away (≈ 2 min).
+   1. Wait for (or trigger from Settings › תזכורות) a water reminder; tap a cup action in the notification.
+   2. Swipe Kalil away from Recents. 3. Tap "בטל" on the "✓ נשמר" notification.
+   - Expected: the drink and (for a caloric drink) its calories are gone from Today; tapping "בטל" again changes nothing.
+6. **F27 G1 / G3 / U1** — reminders on a real day (passive, over one afternoon).
+   1. Settings › תזכורות › מים: "לפי הקצב שלי" is on and explained in one sentence; the fixed times are hidden.
+   2. Drink little until mid-afternoon. - Expected: one water reminder with your two usual cups; none while you keep
+     pace; none in quiet hours; at least 90 min between them.
+   3. On a meal reminder: "כמו אתמול" logs yesterday's meal once (tapping twice still logs once); "צלם ב-Claude" shows
+     only when the Claude app is installed; "אחר כך" comes back in 30 min; "השתק להיום" silences that kind until 04:00.
+7. **F27 I1** — restart the phone mid-day (≈ 2 min). - Expected: the next water reminder still comes at its time; a
+   "אחר כך" from before the restart still comes back.
+8. **F25 G3** — a real package (≈ 3 min). Add › barcode › scan a product Kalil doesn't know → "צור מהתווית".
+   - Expected: only the barcode is filled in; type the label (per 100 g) and how much you ate → "שמור ורשום"; it is on
+     Today; scanning it again finds it.

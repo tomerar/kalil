@@ -31,7 +31,7 @@ class RecipeLibraryTest {
     )
 
     @Test
-    fun `T415 L13 recipe - ingredients plus total cooked weight, log 300 g of a 2000 g pot`() = runTest {
+    fun `F25_G2 T415 L13 recipe - ingredients plus total cooked weight, log 300 g of a 2000 g pot`() = runTest {
         val soup = library.saveRecipe(null, "Lentil soup", lentils, 2000.0)!!
         assertThat(soup.totalGrams).isEqualTo(2000.0)
         assertThat(soup.kcalPerServing).isEqualTo(2100.0)

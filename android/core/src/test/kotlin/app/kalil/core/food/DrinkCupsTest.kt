@@ -51,7 +51,7 @@ class DrinkCupsTest {
     }
 
     @Test
-    fun `T414a + last repeats the newest drink, else his first cup`() {
+    fun `F26_G1 T414a + last repeats the newest drink, else his first cup`() {
         val logs = listOf(DrinkLogRef("tea", 250, 10 * min), DrinkLogRef("coffee_milk", 180, 20 * min))
         assertThat(DrinkCups.last(logs, DrinkCups.DEFAULTS)).isEqualTo(DrinkLogRef("coffee_milk", 180, 20 * min))
         assertThat(DrinkCups.last(emptyList(), DrinkCups.DEFAULTS)!!.let { it.drink to it.ml })

@@ -149,7 +149,7 @@ class ClaudeMealsFirstClassTest {
     }
 
     @Test
-    fun `T420b G10 a re-share with the same ref updates the meal with one Undo`() = runTest {
+    fun `F05_G5 F05_R2 T420b G10 a re-share with the same ref updates the meal with one Undo`() = runTest {
         val id = import(SkillFixtures.apples)
         val before = food.get(id)!!
         assertThat(food.claudeMatch("apples-k7q2xz").live!!.entry.id).isEqualTo(id)
@@ -181,7 +181,7 @@ class ClaudeMealsFirstClassTest {
     }
 
     @Test
-    fun `T420b G10 replace takes explicit slot and time from the correction`() = runTest {
+    fun `F05_G5 T420b G10 replace takes explicit slot and time from the correction`() = runTest {
         val id = import(SkillFixtures.apples)
         val m = SkillFixtures.meal(SkillFixtures.applesFixed)
         val e = food.get(id)!!
@@ -197,7 +197,7 @@ class ClaudeMealsFirstClassTest {
     }
 
     @Test
-    fun `T420b G10 G21 replace writes nothing over a meal changed or deleted since the review loaded it`() = runTest {
+    fun `F05_M2 G10 G21 replace writes nothing over a meal changed or deleted since the review loaded it`() = runTest {
         val id = import(SkillFixtures.apples)
         val loaded = food.get(id)!!.entry.updatedAt
         val m = SkillFixtures.meal(SkillFixtures.applesFixed)
@@ -215,7 +215,7 @@ class ClaudeMealsFirstClassTest {
     }
 
     @Test
-    fun `T420b G10 a ref matches a live meal from the last 24 h, a deleted one is said, an older one is none`() =
+    fun `F05_E3 T420b G10 a ref matches a live meal from the last 24 h, a deleted one is said, an older one is none`() =
         runTest {
             val id = import(SkillFixtures.apples)
             assertThat(food.claudeMatch("other-123456").live).isNull()
@@ -233,7 +233,7 @@ class ClaudeMealsFirstClassTest {
         }
 
     @Test
-    fun `T420b G13 a Claude latte goes to the drinks diary linked to its item - Claude's kcal win`() = runTest {
+    fun `F26_G3 T420b G13 a Claude latte goes to the drinks diary linked to its item - Claude's kcal win`() = runTest {
         val id = import(SkillFixtures.latte, "latte-q8w2e1")
         val e = food.get(id)!!
         val item = e.items.single()
@@ -251,7 +251,7 @@ class ClaudeMealsFirstClassTest {
     }
 
     @Test
-    fun `T420b G13 phone checklist - add a coffee then delete it, its calories disappear too`() = runTest {
+    fun `F05_G6 T420b G13 phone checklist - add a coffee then delete it, its calories disappear too`() = runTest {
         // From the drinks diary (T414b): a coffee with milk.
         val coffee = food.logDrink(DrinkRequest("coffee_milk", 250, "קפה עם חלב")) as DrinkOutcome.Logged
         assertThat(dayKcal()).isEqualTo(100.0)
@@ -308,7 +308,7 @@ class ClaudeMealsFirstClassTest {
     }
 
     @Test
-    fun `T420b G13 F26_B1 a coffee he already logged by hand is linked, not doubled - Undo unlinks it`() = runTest {
+    fun `F05_B7 G13 F26_B1 a coffee he already logged by hand is linked, not doubled - Undo unlinks it`() = runTest {
         val hand = food.logDrink(DrinkRequest("coffee_milk", 250, "קפה עם חלב")) as DrinkOutcome.Logged
         assertThat(dayKcal()).isEqualTo(100.0) // catalog kcal for the hand-logged one
         t.advance(10 * 60_000)
@@ -395,7 +395,7 @@ class ClaudeMealsFirstClassTest {
     }
 
     @Test
-    fun `T420b G10 G13 replacing a meal with a drink swaps its drink - Undo swaps back`() = runTest {
+    fun `F05_R2 T420b G10 G13 replacing a meal with a drink swaps its drink - Undo swaps back`() = runTest {
         val id = import(SkillFixtures.latte, "latte-q8w2e1")
         val first = drinks().single()
         // Claude's correction: a smaller latte.

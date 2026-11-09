@@ -1,14 +1,20 @@
 package app.kalil.screenshot
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.claude.ClaudeUpdate
 import app.kalil.sync.OutboxImporter
 import app.kalil.sync.OutboxImporterTest
+import app.kalil.ui.add.ReviewSamples
 import app.kalil.ui.claude.ClaudeFeedScreen
 import app.kalil.ui.claude.ClaudeFeedUiState
 import app.kalil.ui.claude.ClaudeFeedViewModel
 import app.kalil.ui.claude.FeedActions
 import app.kalil.ui.claude.FeedDay
 import app.kalil.ui.claude.FeedSamples
+import app.kalil.ui.claudemeal.ClaudeMealActions
+import app.kalil.ui.claudemeal.ClaudeMealScreen
+import app.kalil.ui.claudemeal.ClaudeMealUiState
+import app.kalil.ui.claudemeal.ClaudeUpdateUi
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -44,5 +50,20 @@ class ClaudeScreenshotTest {
     @Test
     fun feedEmpty() = captureMatrix("claude_feed_empty", MATRIX.filter { it.fontScale == 1f }) {
         ClaudeFeedScreen(ClaudeFeedUiState(nextRun = "15:00"), FeedActions())
+    }
+
+    /** T417 F05 G5/B7 (T420b, G10, G13): a correction of an imported meal — the diff, the choice and "לקשר?". */
+    @Test
+    fun claudeMealUpdate() = captureMatrix("claude_meal_update") {
+        ClaudeMealScreen(
+            ClaudeMealUiState(
+                loading = false,
+                review = ReviewSamples.proposed,
+                eatenAtMinute = 13 * 60 + 10,
+                update = ClaudeUpdateUi("e1", 0L, 820, "13:10", null, ClaudeUpdate.Action.REPLACE),
+                drinkLinks = mapOf("coffee_milk" to "w1"),
+            ),
+            ClaudeMealActions(),
+        )
     }
 }
