@@ -3,6 +3,7 @@ package app.kalil.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -16,6 +17,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -36,9 +40,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
+import app.kalil.core.model.NotificationIntensity
 import app.kalil.core.model.ReminderType
 import app.kalil.core.reminders.ReminderRules
 import app.kalil.core.reminders.ReminderSchedule
+import app.kalil.data.settings.SettingsStore
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
 import app.kalil.notify.ReminderSetting
@@ -49,19 +55,37 @@ import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.slotName
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Settings › Reminders (T064, FR-020…FR-022): per type on/off, schedule, shared quiet hours. */
+/**
+ * Settings › Reminders (T064, FR-020…FR-022): per type on/off, schedule, shared quiet hours, and how often
+ * (DR-02: Calm / Normal / Intense). Every change re-arms through the AlarmCoordinator at once (T446c).
+ */
 @HiltViewModel
 class ReminderSettingsViewModel
     @Inject
     constructor(
         private val repo: ReminderRepository,
         private val scheduler: ReminderScheduler,
+        private val settings: SettingsStore,
     ) : ViewModel() {
+        val intensity: StateFlow<NotificationIntensity> =
+            settings.notificationIntensity.stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                NotificationIntensity.INTENSE,
+            )
+
+        fun setIntensity(level: NotificationIntensity) = viewModelScope.launch {
+            settings.setNotificationIntensity(level)
+            scheduler.rescheduleAll()
+        }
+
         private val _state = MutableStateFlow<List<ReminderSetting>>(emptyList())
         val state: StateFlow<List<ReminderSetting>> = _state.asStateFlow()
 
@@ -91,7 +115,15 @@ class ReminderSettingsViewModel
 fun ReminderSettingsSection(onOpenMyDay: () -> Unit = {}, viewModel: ReminderSettingsViewModel = hiltViewModel()) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
     val meals by viewModel.meals.collectAsStateWithLifecycle()
-    ReminderSettingsContent(settings, viewModel::update, meals = meals, onOpenMyDay = onOpenMyDay)
+    val intensity by viewModel.intensity.collectAsStateWithLifecycle()
+    ReminderSettingsContent(
+        settings,
+        viewModel::update,
+        meals = meals,
+        onOpenMyDay = onOpenMyDay,
+        intensity = intensity,
+        onIntensity = viewModel::setIntensity,
+    )
     // Reminder reliability (T065, U-S-12): a titled card — "so reminders arrive".
     Text(
         stringResource(R.string.reminders_arrive_title),
@@ -112,6 +144,8 @@ fun ReminderSettingsContent(
     onUpdate: (ReminderSetting) -> Unit,
     meals: List<app.kalil.core.reminders.MealWindow> = emptyList(),
     onOpenMyDay: () -> Unit = {},
+    intensity: NotificationIntensity = NotificationIntensity.INTENSE,
+    onIntensity: (NotificationIntensity) -> Unit = {},
 ) {
     var picking by remember { mutableStateOf<TimeTarget?>(null) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,6 +154,7 @@ fun ReminderSettingsContent(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
+        IntensityRow(intensity, onIntensity)
         settings.forEach { s ->
             ToggleRow(stringResource(label(s.type)), s.enabled) { onUpdate(s.copy(enabled = it)) }
             if (!s.enabled) return@forEach
@@ -205,6 +240,41 @@ fun ReminderSettingsContent(
 }
 
 private class TimeTarget(val minute: Int, val onPick: (Int) -> Unit)
+
+/** DR-02 (FR-086): one choice for how often reminders come — radio semantics with a check (FR-D11). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun IntensityRow(selected: NotificationIntensity, onSelect: (NotificationIntensity) -> Unit) {
+    val levels = listOf(NotificationIntensity.CALM, NotificationIntensity.NORMAL, NotificationIntensity.INTENSE)
+    Text(stringResource(R.string.reminder_intensity_title), style = MaterialTheme.typography.bodyLarge)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        levels.forEachIndexed { i, level ->
+            SegmentedButton(
+                selected = level == selected,
+                onClick = { onSelect(level) },
+                shape = SegmentedButtonDefaults.itemShape(i, levels.size),
+                label = { Text(stringResource(intensityLabel(level)), maxLines = 1) },
+            )
+        }
+    }
+    Text(
+        stringResource(intensityNote(selected)),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private fun intensityLabel(level: NotificationIntensity) = when (level) {
+    NotificationIntensity.CALM -> R.string.reminder_intensity_calm
+    NotificationIntensity.NORMAL -> R.string.reminder_intensity_normal
+    NotificationIntensity.INTENSE -> R.string.reminder_intensity_intense
+}
+
+private fun intensityNote(level: NotificationIntensity) = when (level) {
+    NotificationIntensity.CALM -> R.string.reminder_intensity_calm_note
+    NotificationIntensity.NORMAL -> R.string.reminder_intensity_normal_note
+    NotificationIntensity.INTENSE -> R.string.reminder_intensity_intense_note
+}
 
 @Composable
 private fun ToggleRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {

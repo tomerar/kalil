@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.kalil.core.messages.DeliveryConfig
+import app.kalil.core.model.NotificationIntensity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -34,7 +35,19 @@ data class PortableSettings(
     val cups: List<CupSetting>? = null,
     /** v2 (G12): the owner's drink catalog changes, drink code → per 100 ml (stored by T414core). */
     val drinkOverrides: Map<String, DrinkNutrition>? = null,
+    /** v2 (DR-02): CALM | NORMAL | INTENSE; absent or unknown = the phone keeps its own. */
+    val notificationIntensity: String? = null,
 )
+
+/** DR-02: where the planners read Calm / Normal / Intense (SettingsStore in the app; a fixed value in tests). */
+fun interface IntensitySource {
+    suspend fun intensity(): NotificationIntensity
+
+    companion object {
+        /** Intense = the owner's own reminder settings, unscaled (the default). */
+        val DEFAULT = IntensitySource { NotificationIntensity.INTENSE }
+    }
+}
 
 /** One drink cup (backup-format v2 `settings.cups`). */
 @kotlinx.serialization.Serializable
@@ -134,7 +147,7 @@ data class AppSettings(
 }
 
 @Suppress("TooManyFunctions") // one cohesive key/value store; splitting it would only scatter keys
-class SettingsStore(private val dataStore: DataStore<Preferences>) {
+class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySource {
     val settings: Flow<AppSettings> = dataStore.data.map { p ->
         AppSettings(
             onboardingDone = p[ONBOARDING_DONE] ?: false,
@@ -337,6 +350,18 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setFastBreakKcal(kcal: Int) = dataStore.edit { it[FAST_BREAK_KCAL] = kcal.coerceAtLeast(0) }
 
+    /** DR-02 (FR-086): Calm / Normal / Intense scale how often reminders come; Intense (the default) = unscaled. */
+    val notificationIntensity: Flow<NotificationIntensity> =
+        dataStore.data.map { intensityOf(it[NOTIFICATION_INTENSITY]) ?: NotificationIntensity.INTENSE }
+
+    override suspend fun intensity(): NotificationIntensity = notificationIntensity.first()
+
+    suspend fun setNotificationIntensity(value: NotificationIntensity) =
+        dataStore.edit { it[NOTIFICATION_INTENSITY] = value.name }
+
+    private fun intensityOf(name: String?) =
+        NotificationIntensity.entries.firstOrNull { it.name == name }
+
     /** T445: 1.3's hand-ended fasts were re-encoded once (FastLog.markLegacyHandEnds); never again. */
     suspend fun legacyFastsMarked(): Boolean = dataStore.data.first()[LEGACY_FASTS_MARKED] == true
 
@@ -400,6 +425,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             healthConnectSteps = it.healthConnectSteps,
             dataRepo = it.dataRepo,
             fastBreakKcal = dataStore.data.first()[FAST_BREAK_KCAL],
+            notificationIntensity = dataStore.data.first()[NOTIFICATION_INTENSITY],
         )
     }
 
@@ -414,6 +440,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         p.healthConnectSteps?.let { on -> it[HC_STEPS] = on }
         p.dataRepo?.takeIf { r -> r.contains('/') }?.let { repo -> it[DATA_REPO] = repo }
         p.fastBreakKcal?.let { kcal -> it[FAST_BREAK_KCAL] = kcal.coerceIn(0, MAX_FAST_BREAK_KCAL) }
+        intensityOf(p.notificationIntensity)?.let { level -> it[NOTIFICATION_INTENSITY] = level.name }
     }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")
@@ -475,5 +502,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         const val DEFAULT_FAST_BREAK = app.kalil.core.habits.FastLog.DEFAULT_BREAK_KCAL
         private const val MAX_FAST_BREAK_KCAL = 200
         private val LEGACY_FASTS_MARKED = booleanPreferencesKey("legacy_fasts_marked")
+        private val NOTIFICATION_INTENSITY = stringPreferencesKey("notification_intensity")
     }
 }

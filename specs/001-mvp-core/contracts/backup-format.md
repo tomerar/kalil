@@ -89,6 +89,9 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
       coffee 200, tea 250 (G14).
     - `drinkOverrides` (object, drink code → `{kcal, proteinG, carbsG, fatG}` per 100 ml): the owner's
       changes to the drink catalog (G12).
+    - `notificationIntensity` (String `CALM|NORMAL|INTENSE`, DR-02): how often reminders come (Settings ›
+      Reminders); absent or unknown = the restoring phone keeps its own (default INTENSE). The older
+      `profile.notificationIntensity` column is no longer read.
 - `appearance` (optional object **inside `data`**, added by 002 T207; DD-07): `{"theme":
   "KALIL|FOREST|OCEAN|SUNSET|MONO", "mode": "SYSTEM|LIGHT|DARK", "contrast": "SYSTEM|STANDARD|MEDIUM|HIGH",
   "reduceMotion": bool}`. Absent in older files → the restoring phone keeps its own; unknown names → defaults.

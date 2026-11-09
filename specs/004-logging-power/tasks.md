@@ -54,10 +54,10 @@ EGM artifacts = `docs/reviews/`.
   `ops/questions.md` from the 003 re-audits (Phases 17–20), the flaky Settings language-switch test (root cause, no
   retry), 003 Phase 19c (T343–T347) marked superseded by D-52. C-13 and L11 close in T420b and T436.
   **T453 checklist (B10)** — `[ ]` until fixed; each has a test or a doc diff:
-  - Drift S2: DR-01 ✓ day file fasting/trend/check-ins + contract test · DR-02 notification intensity (Calm/Normal/Intense,
-    `:core` rule, Settings › Reminders, onboarding step DR-35) · DR-03 ✓ Claude's focus card (coach notes) · DR-04 ✓ "Recently
+  - Drift S2: DR-01 ✓ day file fasting/trend/check-ins + contract test · DR-02 ✓ notification intensity (Calm/Normal/Intense,
+    `:core` rule, Settings › Reminders; onboarding step not added — see ops/questions) · DR-03 ✓ Claude's focus card (coach notes) · DR-04 ✓ "Recently
     deleted" (30 days, Restore via G20) · DR-05 ✓ fast history + fasting streak (FastHistoryTest, FastingHeroTest) · DR-20 ✓ parser test · DR-21/DR-22 → T420b, T414b.
-  - Drift S3: DR-06 ✓ walk reminder pace rule (`:core`) · DR-07 → T446c · DR-08 → T433b · DR-09 ✓ target resolution + day
+  - Drift S3: DR-06 ✓ walk reminder pace rule (`:core`) · DR-07 ✓ (T446c) · DR-08 → T433b · DR-09 ✓ target resolution + day
     `complete` from `:core` · DR-10 ✓ clock bypasses → DayClock · DR-11 ✓ contract narrowed · DR-12 ✓ cleanup (gemini fixtures,
     stale comment) · DR-23 ✓ hidden fat already included note · DR-24 ✓ import validation (null confidence = LOW, unit list,
     P+C+F>0 guard) · DR-25 ✓ Claude tab only when token valid + a review synced (ClaudeTabVisibleTest) · DR-26 ✓ (1.3) guard test · DR-27 ✓ Gemini
@@ -181,17 +181,17 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   FastingAlarms.kt, FastingOngoing.kt, data/settings/SettingsStore.kt, ui/settings/HabitSettings.kt [SM-T-01, T-08, T-09, T-13]
 - [x] T446a 🧪 `:core` AlarmPlan: next alarm per channel from saved state + catch-up rule (G17 TTLs; at most one per kind;
   the condition must still hold), channels incl. PLANNED_ENTRY (B8) and held notifications (B17)
-- [ ] T446b `AlarmCoordinator` owns AlarmManager (one mutex, idempotent recompute); existing schedulers
+- [x] T446b `AlarmCoordinator` owns AlarmManager (one mutex, idempotent recompute); existing schedulers
   (ReminderScheduler, FastingAlarms, MovementAlarms, ClaudeNotifier, CravingTimer) become pure planners; AlarmLedger =
   ReminderLog generalised, device-local (B11); snoozes persisted; legacy request codes cancelled once on MY_PACKAGE_REPLACED
   [SM-T-07, T-10]
-- [ ] T446c One receiver for every trigger (boot, update, TIME_SET, TIMEZONE_CHANGED, settings, quiet-hours edit,
+- [x] T446c One receiver for every trigger (boot, update, TIME_SET, TIMEZONE_CHANGED, settings, quiet-hours edit,
   restore) + the API 31–32 exact-alarm permission receiver; exact-alarm-denied notice with a fix (DR-07). Files: Create
   notify/AlarmTriggers.kt; Modify AndroidManifest.xml, notify/ReminderReceivers.kt [SM-T-11, T-16]
-- [ ] T447a Every poster goes through `NotificationGate` (reminders, WeeklyTarget, DailyChecks, weekly summary, Claude,
+- [x] T447a Every poster goes through `NotificationGate` (reminders, WeeklyTarget, DailyChecks, weekly summary, Claude,
   fasting). Files: notify/*, target/WeeklyTargetWorker.kt, health/DailyChecksWorker.kt, coach/WeeklySummaryNotice.kt,
   habits/FastingAlarms.kt [SM-T-03, T-05, T-06, T-12]
-- [ ] T447c Notification ids and alerting: new firings alert (OnlyAlertOnce only for in-place updates); per-slot meal
+- [x] T447c Notification ids and alerting: new firings alert (OnlyAlertOnce only for in-place updates); per-slot meal
   ids; unique Claude bundle ids; reliability counters reset only after posting; widgets also update at day start and
   meal-window edges. Files: notify/ReminderScheduler.kt, ClaudeNotifier.kt, widget/* [SM-T-04, T-12, T-14, T-15]
 

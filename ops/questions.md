@@ -598,3 +598,31 @@ Latin Kalil and "סנכרון" in Hebrew).
   take DataMutex (rows a Replace wipes come back on the next pull — outbox kept 14 days). DR-08's "other backups in
   this folder" list is on the onboarding restore screen only. After every restore the WriteClock re-reads its
   high-water mark (B1 test: `B1 after a restore the write clock stamps newer than every restored row`).
+- **T446b–T447c + DR-02 assumptions (alarms and notifications):**
+  - Life-mode rule (one rule, in `NotificationGate`): G16 is binding for Sick/Break (drop MEAL, MOVEMENT, CRAVING,
+    WEEKLY_TARGET; water, weigh-in, fasting, Claude, weekly summary and daily checks post as in Normal). G16 is silent on
+    Travel and no D-xx decides reminders, so the owner-approved FR-D09 rule stays for Travel: only MEAL is dropped.
+    `LifeModeEffects.allows` is no longer used for notifications. Sick/Break still *pause fasting* (FR-D09 domain state):
+    no fast runs, so the fasting planner plans nothing — that is the fast, not notification gating.
+  - Planners attach to the coordinator in `init` (hand-built in tests) and come from a Hilt `@IntoSet` multibinding read
+    through a `Provider` (no graph cycle). A planner whose inputs fail keeps its alarms (never cancelled by an error).
+  - A channel that is off returns no input: its alarm, any "Later" and its reliability record go (off ≠ "didn't arrive").
+  - A "Later" that would land on the next logical day (e.g. moved past quiet hours to 07:00) is never armed and is dropped
+    at once (SM-T-03, G18) — the old "Later at 22:15 → 07:00" now lapses.
+  - Held notices (weekly target, weekly summary, daily checks) are stored rendered (title, text, tap Intent URI) in the
+    ledger and re-posted as they were; Claude needs no hold record — its own planner re-arms from the messages table.
+    The gate's Claude hourly counter isn't used: MessageDeliveryPolicy keeps owning the limit (one counter).
+  - Reliability: rolling 7 days in the ledger for every counted channel (not Claude, not the ongoing fast); an alert at
+    most once a week, any day (not only Sunday), recorded only after it was posted.
+  - Data changes re-arm through one debounced (1 s) invalidation observer after commit (B5); an explicit recompute still
+    follows each settings/quiet-hours edit and restore.
+  - B7: the notification Undo is on the "+250 saved" answer (water only — the drink/food link is T414b); it keeps the 8 s
+    timeout of R-08.
+  - DR-02: DataStore key `notification_intensity` (default INTENSE = unscaled), in PortableSettings (v2 optional field,
+    contract updated) and exported to Claude; the old `profile.notificationIntensity` column is no longer read (no schema
+    change). No onboarding step: the Reminders step is the permissions hand-off (one job per screen, P1); Intense keeps
+    today's behaviour, so the choice lives in Settings › Reminders only.
+  - DR-07: the exact-alarm notice is a hand-off card in Settings › Reminders (and the Today "reminders limited" banner)
+    shown only on API 31–32 when denied; API 33+ holds USE_EXACT_ALARM. Tests pin API 31 via `exactAlarmSdk`.
+  - ReminderReceivers.kt / ClaudeReceivers.kt were renamed to their single class (ktlint filename rule) after the alarm
+    receivers moved to `AlarmTriggers.kt`.

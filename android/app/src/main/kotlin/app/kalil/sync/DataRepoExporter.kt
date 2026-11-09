@@ -317,7 +317,7 @@ class DataRepoExporter
                 proteinTargetG = profile.proteinTargetG,
                 waterGoalMl = profile.waterGoalMl,
                 stepGoal = profile.stepGoal,
-                notificationIntensity = profile.notificationIntensity.name,
+                notificationIntensity = settings.intensity().name, // DR-02: the Settings › Reminders choice
                 dayStartHour = profile.dayStartHour,
                 timezone = clock.zone().id,
                 mealWindows = windows.map { WindowDto(it.mealSlot.name, hhmm(it.startMin), hhmm(it.endMin)) },
