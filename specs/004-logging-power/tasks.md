@@ -237,7 +237,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 
 ## Phase 22 — My foods, drinks, smart reminders, Claude meals (run in this order)
 
-- [ ] T411 🧪 `:core` FoodDefinition on top of PortionMath: per 100 g ↔ per portion, named portions, recipe share by
+- [x] T411 🧪 `:core` FoodDefinition on top of PortionMath: per 100 g ↔ per portion, named portions, recipe share by
   grams (G23) [L6, L13]
 - [ ] T412 My foods screen (filters מועדפים / שלי / ארוחות / מתכונים = favorites / mine / meals / recipes, G23) +
   create/edit form (label order, per 100 g default, portions), rename, favorite, Duplicate & edit, archive (+ archived
