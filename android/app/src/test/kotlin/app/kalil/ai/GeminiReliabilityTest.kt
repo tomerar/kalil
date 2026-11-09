@@ -45,6 +45,7 @@ class GeminiReliabilityTest {
 
     private suspend fun TestScope.provider(
         model: String? = null,
+        picked: Boolean = true,
         baseUrl: String = server.url(
             "/",
         ).toString(),
@@ -63,7 +64,7 @@ class GeminiReliabilityTest {
         secrets.set(SecretKey.GEMINI_API_KEY, key)
         settings =
             SettingsStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { File(dir, "s.preferences_pb") })
-        model?.let { settings.setGeminiModel(it) }
+        model?.let { settings.setGeminiModel(it, picked) }
         diagnostics = AiDiagnostics(File(dir, "ai-diagnostics.jsonl"))
         return GeminiProvider(OkHttpClient(), secrets, settings, baseUrl, diagnostics)
     }
@@ -155,7 +156,7 @@ class GeminiReliabilityTest {
     fun `F20_B7 T341 test timeout on a slow model - one faster model inside the same budget, kept`() = runTest {
         server.enqueue(ok().newBuilder().headersDelay(5, TimeUnit.SECONDS).build())
         server.enqueue(ok())
-        val p = provider(model = "gemini-3.8-flash")
+        val p = provider(model = "gemini-3.8-flash", picked = false) // a fallback kept earlier
         val started = System.currentTimeMillis()
         val r = p.analyzeFood(photo.copy(timeoutMs = 2_000, fasterOnTimeout = true))
         assertThat(System.currentTimeMillis() - started).isLessThan(3_000L)
@@ -168,9 +169,20 @@ class GeminiReliabilityTest {
     }
 
     @Test
+    fun `F20_B7 a model the owner picked keeps the whole test budget and is never swapped (review M1)`() = runTest {
+        server.enqueue(ok().newBuilder().headersDelay(1_200, TimeUnit.MILLISECONDS).build())
+        val p = provider(model = "gemini-3.8-flash", picked = true)
+        val r = p.analyzeFood(photo.copy(timeoutMs = 2_000, fasterOnTimeout = true))
+        assertThat(r).isInstanceOf(AiResult.Ok::class.java) // 1.2 s > 60 % of 2 s: no slicing for a pick
+        assertThat(server.requestCount).isEqualTo(1)
+        assertThat(settings.current().geminiModel).isEqualTo("gemini-3.8-flash")
+        assertThat(settings.current().geminiModelPicked).isTrue()
+    }
+
+    @Test
     fun `F20_B7 T341 faster once only, and photos keep their whole budget (no switch)`() = runTest {
         repeat(2) { server.enqueue(ok().newBuilder().headersDelay(5, TimeUnit.SECONDS).build()) }
-        val p = provider(model = "gemini-3.8-flash")
+        val p = provider(model = "gemini-3.8-flash", picked = false)
         val test = p.analyzeFood(photo.copy(timeoutMs = 1_500, fasterOnTimeout = true))
         assertThat(test.failure()!!.kind).isEqualTo(AiFailureKind.TIMEOUT)
         assertThat(server.requestCount).isEqualTo(2)
@@ -359,9 +371,10 @@ class GeminiReliabilityTest {
         p.analyzeFood(photo) // the next meal goes straight to the model that works
         repeat(2) { server.takeRequest() }
         assertThat(server.takeRequest().url.encodedPath).contains("/gemini-flash-lite-latest:")
-        // The ≤ 1.2.1 alias, once picked on purpose, is kept as well.
+        assertThat(settings.current().geminiModelPicked).isFalse() // a fallback, not the owner's pick (review M2)
+        // The slow ≤ 1.2.1 alias, even marked "chosen" by a 1.2.2 fallback, reads as the 3.x default.
         settings.setGeminiModel("gemini-flash-latest")
-        assertThat(settings.current().geminiModel).isEqualTo("gemini-flash-latest")
+        assertThat(settings.current().geminiModel).isEqualTo(GeminiModels.DEFAULT)
     }
 
     @Test

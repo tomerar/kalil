@@ -234,7 +234,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B5** [A] (003 T333, G1) Every failure kind has its own test result — never "no internet" for a quota or a timeout.
 - **B6** [A] (003 T333) Quota today (he) → the plain reason, "נסה שוב", and "פרטים: QUOTA_TODAY · HTTP 429 · RESOURCE_EXHAUSTED · 2 שנ׳".
 - **I3** [A] (003 T333, G6) While the test runs: "בודק… 7 שנ׳", the button waits; at most 25 s, then TIMEOUT.
-- **B7** [A] (003 T341) The test times out on a slow model → one faster model inside the same 25 s (the slow one gets 60 %), kept when it passes ("now using …"); only once; photos keep their full 45 s on one model.
+- **B7** [A] (003 T341) The test times out on a slow model → one faster model inside the same 25 s (the slow one gets 60 %), kept when it passes ("now using …"); only once; a model the owner picked keeps the whole 25 s and is never swapped; photos keep their full 45 s on one model.
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").

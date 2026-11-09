@@ -94,7 +94,8 @@ class GeminiProvider(
         val s = settings.current()
         if (!s.aiEnabled) return AiResult.Fatal(FatalReason.AI_OFF)
         val key = secrets.get(SecretKey.GEMINI_API_KEY) ?: return AiResult.Fatal(FatalReason.NO_KEY)
-        return withFallback(s.geminiModel, key, Budget(timeoutMs, fasterOnTimeout), body)
+        // Review M1: a model the owner picked is never cut short or swapped on a timeout.
+        return withFallback(s.geminiModel, key, Budget(timeoutMs, fasterOnTimeout && !s.geminiModelPicked), body)
     }
 
     /** One deadline for the whole logical call (review M2); with [faster], one faster model after a timeout (T341). */
@@ -172,7 +173,9 @@ class GeminiProvider(
 
     /** "משתמש ב-…" (G7) — but never over a model the owner picked while this call ran (review M6). */
     private suspend fun keep(model: String, previous: String) {
-        runCatching { if (settings.current().geminiModel == previous) settings.setGeminiModel(model) }
+        runCatching {
+            if (settings.current().geminiModel == previous) settings.setGeminiModel(model, picked = false)
+        }
     }
 
     private suspend fun once(model: String, key: String, timeoutMs: Long, body: JsonObject): AiResult<String> {

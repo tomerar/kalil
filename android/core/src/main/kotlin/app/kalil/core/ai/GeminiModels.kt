@@ -43,7 +43,9 @@ object GeminiModels {
     fun next(tried: Set<String>): String? = FALLBACKS.firstOrNull { it !in tried }
 
     /** T339: Google's own advice in a 404 ("… Please update your code to use models/X …"), or null. */
-    fun hint(message: String?): String? = message?.let { HINT.find(it)?.groupValues?.get(1)?.trimEnd('.', '-') }
+    fun hint(message: String?): String? = message?.let { HINT.find(it)?.groupValues?.get(1) }
+        ?.lowercase()?.trimEnd('.', '-')
+        ?.takeUnless { n -> retired(n) || EXCLUDED.any { it in n } } // review L3: never a closed or preview model
 
     /**
      * T341: after a timeout in the settings test, one faster model: an untried one earlier in [FALLBACKS]
@@ -66,12 +68,12 @@ object GeminiModels {
         .distinct()
 
     /**
-     * The stored model as used now: blank, the ≤ 1.2.1 alias (when not picked on purpose — review H1) and the closed
-     * 2.x models (T339, even when picked: Google answers 404 for them) read as [DEFAULT].
+     * The stored model as used now: blank, the slow ≤ 1.2.1 alias and the closed 2.x models (T339) read as [DEFAULT].
+     * The alias counts as never picked on purpose: the picker doesn't list aliases, so only a 1.2.2 fallback (which
+     * also set "chosen") can have stored it (Phase 19b review M2).
      */
-    fun migrate(stored: String?, chosen: Boolean): String = when {
-        stored.isNullOrBlank() || retired(stored) -> DEFAULT
-        !chosen && stored == LEGACY_DEFAULT -> DEFAULT
+    fun migrate(stored: String?): String = when {
+        stored.isNullOrBlank() || retired(stored) || stored == LEGACY_DEFAULT -> DEFAULT
         else -> stored
     }
 
@@ -79,7 +81,7 @@ object GeminiModels {
     private fun retired(model: String): Boolean = RETIRED.matches(model.removePrefix("models/"))
 
     private val RETIRED = Regex("gemini-[12](\\.\\d+)?-.*")
-    private val HINT = Regex("use models/(gemini-[a-z0-9.-]+)")
+    private val HINT = Regex("use models/(gemini-[a-z0-9.-]+)", RegexOption.IGNORE_CASE)
 
     private val EXCLUDED = listOf("preview", "exp", "tts", "image", "live", "audio", "embedding", "thinking")
 }

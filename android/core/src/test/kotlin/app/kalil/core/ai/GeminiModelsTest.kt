@@ -77,14 +77,20 @@ class GeminiModelsTest {
     }
 
     @Test
-    fun `migrate - old defaults and the closed 2_5 models read as the new default, chosen 3_x is kept`() {
-        assertThat(GeminiModels.migrate("gemini-flash-latest", chosen = false)).isEqualTo(GeminiModels.DEFAULT)
-        assertThat(GeminiModels.migrate(null, chosen = false)).isEqualTo(GeminiModels.DEFAULT)
-        assertThat(GeminiModels.migrate("gemini-2.5-flash", chosen = false)).isEqualTo(GeminiModels.DEFAULT)
-        // 1.2.2 default / picker: 2.5 is closed to new keys — even a chosen one moves on.
-        assertThat(GeminiModels.migrate("gemini-2.5-flash-lite", chosen = true)).isEqualTo(GeminiModels.DEFAULT)
-        assertThat(GeminiModels.migrate("gemini-flash-latest", chosen = true)).isEqualTo("gemini-flash-latest")
-        assertThat(GeminiModels.migrate("gemini-3.8-flash", chosen = true)).isEqualTo("gemini-3.8-flash")
-        assertThat(GeminiModels.migrate("gemini-3.8-flash", chosen = false)).isEqualTo("gemini-3.8-flash")
+    fun `migrate - old alias and closed 2_5 models read as the new default, 3_x is kept`() {
+        assertThat(GeminiModels.migrate("gemini-flash-latest")).isEqualTo(GeminiModels.DEFAULT)
+        assertThat(GeminiModels.migrate(null)).isEqualTo(GeminiModels.DEFAULT)
+        assertThat(GeminiModels.migrate(" ")).isEqualTo(GeminiModels.DEFAULT)
+        assertThat(GeminiModels.migrate("gemini-2.5-flash")).isEqualTo(GeminiModels.DEFAULT)
+        assertThat(GeminiModels.migrate("gemini-2.5-flash-lite")).isEqualTo(GeminiModels.DEFAULT)
+        assertThat(GeminiModels.migrate("gemini-flash-lite-latest")).isEqualTo("gemini-flash-lite-latest")
+        assertThat(GeminiModels.migrate("gemini-3.8-flash")).isEqualTo("gemini-3.8-flash")
+    }
+
+    @Test
+    fun `hint - any case, never a closed 2_x or a preview model (review L3)`() {
+        assertThat(GeminiModels.hint("Please Use models/Gemini-3.8-Flash now")).isEqualTo("gemini-3.8-flash")
+        assertThat(GeminiModels.hint("use models/gemini-2.5-flash-lite")).isNull()
+        assertThat(GeminiModels.hint("use models/gemini-3.9-flash-preview")).isNull()
     }
 }

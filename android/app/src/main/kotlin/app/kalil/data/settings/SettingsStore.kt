@@ -63,6 +63,8 @@ data class AppSettings(
     val backupFolderUri: String? = null,
     val aiEnabled: Boolean = true,
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
+    /** T341 review M1: picked in Advanced (vs. the default or a fallback) — the test never switches it on a timeout. */
+    val geminiModelPicked: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
@@ -123,9 +125,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             onboardingDone = p[ONBOARDING_DONE] ?: false,
             backupFolderUri = p[BACKUP_FOLDER],
             aiEnabled = p[AI_ENABLED] ?: true,
-            // The ≤ 1.2.1 default alias (also stored by backups) reads as the stable default (G7) unless set on
-            // purpose (review H1); the closed 2.x models always do (T339).
-            geminiModel = app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL], chosen = p[MODEL_CHOSEN] == true),
+            // The slow ≤ 1.2.1 alias (also stored by backups and 1.2.2 fallbacks) and the closed 2.x models read as
+            // the default (G7, T339); a fallback that worked is stored as not picked (Phase 19b review M2).
+            geminiModel = app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL]),
+            geminiModelPicked = p[MODEL_CHOSEN] == true &&
+                p[GEMINI_MODEL] == app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL]),
             theme = p[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             trueBlack = p[TRUE_BLACK] ?: false,
             includePhotosInFolderBackup = p[FOLDER_PHOTOS] ?: true,
@@ -176,9 +180,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setAiEnabled(enabled: Boolean) = dataStore.edit { it[AI_ENABLED] = enabled }
 
-    suspend fun setGeminiModel(model: String) = dataStore.edit {
+    /** [picked] = chosen in Advanced; a fallback that worked is stored with `picked = false` (review M2). */
+    suspend fun setGeminiModel(model: String, picked: Boolean = true) = dataStore.edit {
         it[GEMINI_MODEL] = model.trim()
-        it[MODEL_CHOSEN] = true
+        it[MODEL_CHOSEN] = picked
     }
 
     suspend fun setTheme(theme: ThemeMode) = dataStore.edit { it[THEME] = theme.name }
