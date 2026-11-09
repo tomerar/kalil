@@ -137,6 +137,13 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
     @Query("SELECT * FROM food_item")
     suspend fun all(): List<FoodItemEntity>
 
+    /** T407: the unit of the newest live item logged from library food [foodId] ("slice"), for its re-log. */
+    @Query(
+        "SELECT unit FROM food_item WHERE libraryFoodId = :foodId AND deletedAt IS NULL " +
+            "ORDER BY createdAt DESC LIMIT 1",
+    )
+    suspend fun lastUnit(foodId: String): String?
+
     @Query("DELETE FROM food_item")
     suspend fun clear()
 }

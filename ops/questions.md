@@ -691,3 +691,8 @@ Latin Kalil and "סנכרון" in Hebrew).
   qty/unit; My foods portions, recipes, barcode portions, re-log/quick-log, ×½/×2 scale both); rows show
   "2 פרוסות · 60 ג׳". Claude imports (T420b) reuse the same path. My foods also opens from Today's menu (P8). Folded
   into T407.
+- **T407 done (qty/unit):** `NewItem.qty/unit` → `food_item.qty/unit` on every log path (`logMyFood` portions = qty +
+  portion name, servings = "serving"; barcode serving chip = "1 serving"; recipe shares and grams stay by weight; a
+  saved meal's parts by weight). A portion log remembers lastQty + lastGrams and re-logs in the unit of the last item
+  (`LibraryRepository.usual` / `quickLog`). Display "2 slices · 60 g": codes slice/piece/serving/cup/tbsp (+ Hebrew
+  names) get plurals, any other portion name shows as typed ("2 קערה"). No schema change; T420b reuses `NewItem.qty/unit`.

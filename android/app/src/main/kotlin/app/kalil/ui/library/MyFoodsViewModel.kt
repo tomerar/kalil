@@ -70,6 +70,8 @@ data class AmountStep(
     /** What [draft] logs; null = not a valid amount yet (Log disabled). */
     val preview: Nutrients?,
     val previewGrams: Double?,
+    /** T407: the usual amount it opened with (the ×½ / ×1 / ×2 chips scale it). */
+    val usual: AmountDraft = draft,
 )
 
 data class MyFoodsUiState(
@@ -165,7 +167,12 @@ class MyFoodsViewModel
 
         /** A tap on a food opens the amount step with its usual amount (G23). */
         fun open(f: LibraryFoodEntity) {
-            step.value = stepFor(f, AmountDraft.of(MyFoods.usual(f)))
+            step.value = usualStep(f, MyFoods.usual(f))
+            // T407: then in the unit he used last ("2 slices"), read from his last item of this food.
+            viewModelScope.launch {
+                val usual = library.usual(f)
+                step.update { s -> if (s?.food?.id == f.id && s.draft == s.usual) usualStep(f, usual) else s }
+            }
         }
 
         fun onDraft(draft: AmountDraft) = step.update { it?.let { s -> stepFor(s.food, draft) } }
@@ -197,33 +204,8 @@ class MyFoodsViewModel
             }
         }
 
-        private fun stepFor(f: LibraryFoodEntity, draft: AmountDraft): AmountStep {
-            val def = MyFoods.definition(f)
-            val units = buildList {
-                if (f.totalGrams != null) add(AmountUnit.Share)
-                if (def.referenceGrams != null) add(AmountUnit.Grams)
-                if (f.totalGrams == null && (f.isMeal || FoodBasis.fromStored(f.basis) == FoodBasis.PER_SERVING)) {
-                    add(AmountUnit.Servings)
-                }
-                def.portions.forEach { add(AmountUnit.Portion(it.name)) }
-            }
-            val amount = draft.amount()
-            val item = amount?.let { a ->
-                if (f.isMeal && f.totalGrams == null) {
-                    mealPreview(f, a)
-                } else {
-                    MyFoods.item(def, a)?.let { i -> i.grams to Nutrients.of(i) }
-                }
-            }
-            return AmountStep(f, draft, units, item?.second, item?.first)
-        }
-
-        /** A meal × servings (same math as [LibraryRepository.logMyFood]). */
-        private fun mealPreview(f: LibraryFoodEntity, amount: FoodAmount): Pair<Double?, Nutrients>? {
-            val k = (amount as? FoodAmount.Servings)?.count ?: return null
-            val v = Nutrients(f.kcalPerServing, f.proteinG, f.carbsG, f.fatG) * k
-            return f.servingGrams?.times(k) to v
-        }
+        private fun stepFor(f: LibraryFoodEntity, draft: AmountDraft): AmountStep =
+            amountStep(f, draft, usual = step.value?.takeIf { it.food.id == f.id }?.usual ?: draft)
 
         private companion object {
             const val ENTRY_ID = "new_entry_id"
@@ -231,3 +213,45 @@ class MyFoodsViewModel
             const val STOP_TIMEOUT = 5_000L
         }
     }
+
+/**
+ * The amount step for [f] at [draft] (T412; reused by the add sheet's re-log, T407): the units this food offers and
+ * what [draft] would log. [usual] = the amount it opened with — the ×½ / ×1 / ×2 chips are relative to it.
+ */
+fun amountStep(f: LibraryFoodEntity, draft: AmountDraft, usual: AmountDraft = draft): AmountStep {
+    val def = MyFoods.definition(f)
+    val units = buildList {
+        if (f.totalGrams != null) add(AmountUnit.Share)
+        if (def.referenceGrams != null) add(AmountUnit.Grams)
+        if (f.totalGrams == null && (f.isMeal || FoodBasis.fromStored(f.basis) == FoodBasis.PER_SERVING)) {
+            add(AmountUnit.Servings)
+        }
+        def.portions.forEach { add(AmountUnit.Portion(it.name)) }
+    }
+    val item = draft.amount()?.let { a ->
+        if (f.isMeal && f.totalGrams == null) {
+            mealPreview(f, a)
+        } else {
+            MyFoods.item(def, a)?.let { i -> i.grams to Nutrients.of(i) }
+        }
+    }
+    return AmountStep(f, draft, units, item?.second, item?.first, usual)
+}
+
+/** The amount step opened at [usual] (the ×½ / ×1 / ×2 chips scale it). */
+fun usualStep(f: LibraryFoodEntity, usual: FoodAmount): AmountStep =
+    AmountDraft.of(usual).let { amountStep(f, it, it) }
+
+/** A meal × servings (same math as [LibraryRepository.logMyFood]). */
+private fun mealPreview(f: LibraryFoodEntity, amount: FoodAmount): Pair<Double?, Nutrients>? {
+    val k = (amount as? FoodAmount.Servings)?.count ?: return null
+    val v = Nutrients(f.kcalPerServing, f.proteinG, f.carbsG, f.fatG) * k
+    return f.servingGrams?.times(k) to v
+}
+
+/** T407 (US-L4): ×½ / ×1 / ×2 of the usual amount, in its unit (a recipe: of its share). */
+fun AmountDraft.times(k: Double): AmountDraft = if (unit == AmountUnit.Share) {
+    copy(share = share * k)
+} else {
+    text.replace(',', '.').toDoubleOrNull()?.let { copy(text = AmountDraft.fmt(it * k)) } ?: this
+}

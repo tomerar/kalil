@@ -94,10 +94,12 @@ fun EntryRow(
     menu: EntryRowMenu? = null,
     onLongClick: (() -> Unit)? = null,
     selected: Boolean? = null,
+    /** T407: the amount as logged ("2 slices · 60 g"), under the name; null = not shown. */
+    amount: String? = null,
 ) {
     val row = @Composable {
         RowBody(
-            RowData(name, kcal, proteinG, carbsG, fatG, photo, badge),
+            RowData(name, kcal, proteinG, carbsG, fatG, photo, badge, amount),
             onClick,
             onDelete,
             menu,
@@ -143,6 +145,7 @@ private class RowData(
     val fatG: Int,
     val photo: Painter?,
     val badge: EntryBadge,
+    val amount: String?,
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -200,6 +203,13 @@ private fun RowBody(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                d.amount?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 MacroLine(d.proteinG, d.carbsG, d.fatG)
                 if (d.badge != EntryBadge.NONE) Badge(d.badge)
             }

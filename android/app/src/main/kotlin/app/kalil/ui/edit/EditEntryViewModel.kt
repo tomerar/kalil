@@ -448,6 +448,10 @@ class EditEntryViewModel
 
 private const val MAX_COUNT = 1000.0
 
+/** T407: the item's count and grams at the typed amount ("2 slices · 60 g" scales together as he types). */
+fun EditItem.shownPortion(): Portion =
+    amount.replace(',', '.').trim().toDoubleOrNull()?.let { PortionMath.rescale(base, unit, it) } ?: base
+
 private fun ItemValues.withNumbers(p: Portion) =
     copy(kcal = p.kcal.fmt(), protein = p.proteinG.fmt(), carbs = p.carbsG.fmt(), fat = p.fatG.fmt())
 

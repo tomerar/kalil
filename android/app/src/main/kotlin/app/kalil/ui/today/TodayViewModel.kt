@@ -63,6 +63,10 @@ data class EntryUi(
     val needsReview: Boolean = false,
     /** "HH:mm" logged (the ring's day timeline — 002 T237). */
     val time: String = "",
+    /** T407: a one-item meal's amount as logged ("2 slices · 60 g"); all null = not known / several items. */
+    val qty: Double? = null,
+    val unit: String? = null,
+    val grams: Double? = null,
 )
 
 data class MealSectionUi(
@@ -215,7 +219,7 @@ class TodayViewModel
 
         fun logSnack(foodId: String) = viewModelScope.launch {
             cravingTimer.clear()
-            library.log(foodId, MealSlot.SNACK)?.let(undoEvents::emit)
+            library.quickLog(foodId, MealSlot.SNACK)?.let(undoEvents::emit) // T407: at its usual amount (G23)
         }
 
         private val profileAndTargets = combine(profiles.observe(), targetHistory.observeAll()) { p, h -> p to h }
@@ -654,7 +658,11 @@ class TodayViewModel
         private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.toInt()
 
         private fun List<EntryWithItems>.ui() = sortedBy { it.entry.loggedAt }.map { e ->
+            val single = e.items.singleOrNull()
             EntryUi(
+                qty = single?.qty,
+                unit = single?.unit,
+                grams = single?.grams,
                 id = e.entry.id,
                 name = e.items.joinToString(" + ") { it.name }.ifBlank { e.entry.note.orEmpty() },
                 needsReview = !e.counts,

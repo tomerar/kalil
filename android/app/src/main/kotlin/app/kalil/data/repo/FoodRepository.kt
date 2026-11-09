@@ -34,6 +34,13 @@ data class NewItem(
     val origin: ItemOrigin,
     val aiConfidence: Double? = null,
     val libraryFoodId: String? = null,
+    /**
+     * T407 (owner, G5): the count and unit as logged — "2 slices" = qty 2, unit "slice" (a code or a portion name)
+     * with grams 60; grams stay the source for kcal. Null = logged by weight only. Every log path fills these
+     * (My foods, recipes, barcode, re-log; T420b Claude imports reuse it).
+     */
+    val qty: Double? = null,
+    val unit: String? = null,
 ) {
     fun toEntity(entryId: String, now: Long) = FoodItemEntity(
         DayClock.newId(),
@@ -50,6 +57,8 @@ data class NewItem(
         origin,
         aiConfidence,
         libraryFoodId,
+        qty = qty?.takeIf { unit != null },
+        unit = unit?.takeIf { qty != null },
     )
 }
 
@@ -273,6 +282,9 @@ class FoodRepository
         private fun backfillAt(day: String, tzOffsetMin: Int): Long =
             java.time.LocalDate.parse(day).atTime(BACKFILL_HOUR, 0)
                 .toInstant(java.time.ZoneOffset.ofTotalSeconds(tzOffsetMin * SECONDS_PER_MINUTE)).toEpochMilli()
+
+        /** T407: the unit the library food [foodId] was last logged in ("slice"); null = by weight / never. */
+        suspend fun lastUnitOf(foodId: String): String? = items.lastUnit(foodId)
 
         fun observe(entryId: String): Flow<EntryWithItems?> = entries.observeWithItems(entryId).map { it?.live() }
 

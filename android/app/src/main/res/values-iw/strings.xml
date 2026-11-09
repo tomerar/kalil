@@ -785,6 +785,42 @@
     <string name="select_keep">השאר</string>
     <string name="same_as_yesterday">כמו אתמול</string>
     <string name="add_to_meal_cd">הוסף ל%1$s</string>
+    <string name="relog_amount_label">בחר כמות</string>
+    <string name="relog_quick_cd">רשום %1$s, בכמות הרגילה</string>
+    <string name="quick_kcal">קלוריות מהירות</string>
+    <string name="quick_kcal_item">קלוריות מהירות</string>
+    <string name="amount_times_one">×1</string>
+    <string name="amount_half_cd">חצי מהכמות הרגילה</string>
+    <string name="amount_usual_cd">הכמות הרגילה</string>
+    <string name="amount_double_cd">פי שניים מהכמות הרגילה</string>
+    <string name="amount_grams">%1$s ג׳</string>
+    <string name="amount_count_named">%1$s %2$s</string>
+    <plurals name="unit_slice">
+        <item quantity="one">%1$s פרוסה</item>
+        <item quantity="two">%1$s פרוסות</item>
+        <item quantity="other">%1$s פרוסות</item>
+    </plurals>
+    <plurals name="unit_piece">
+        <item quantity="one">%1$s יחידה</item>
+        <item quantity="two">%1$s יחידות</item>
+        <item quantity="other">%1$s יחידות</item>
+    </plurals>
+    <plurals name="unit_serving">
+        <item quantity="one">%1$s מנה</item>
+        <item quantity="two">%1$s מנות</item>
+        <item quantity="other">%1$s מנות</item>
+    </plurals>
+    <plurals name="unit_cup">
+        <item quantity="one">%1$s כוס</item>
+        <item quantity="two">%1$s כוסות</item>
+        <item quantity="other">%1$s כוסות</item>
+    </plurals>
+    <plurals name="unit_tbsp">
+        <item quantity="one">%1$s כף</item>
+        <item quantity="two">%1$s כפות</item>
+        <item quantity="other">%1$s כפות</item>
+    </plurals>
+    <string name="past_day_for">עבור %1$s</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

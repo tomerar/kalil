@@ -200,6 +200,9 @@ private fun ProductForm(
         }, { Text(stringResource(R.string.barcode_100g)) })
     }
     Field(state.grams, R.string.manual_grams, R.string.unit_g) { v -> onEdit { copy(grams = v) } }
+    // T407 (L5): the meal it goes to — by the time unless he picks one (a meal card's "+" pre-picks it).
+    Text(stringResource(R.string.edit_meal), style = MaterialTheme.typography.titleMedium)
+    SlotChips(state.slot, { s -> onEdit { copy(slot = s) } })
     if (state.invalid) {
         Text(
             stringResource(

@@ -257,6 +257,13 @@ private fun ItemCard(
                 onDone = actions.onSave,
             )
             UnitChips(item.unit) { actions.onUnit(index, it) }
+            // T407: a counted item reads as logged — "2 slices · 60 g" — and both scale with the amount.
+            val shown = item.shownPortion()
+            if (shown.qty != null && item.unitLabel != null) {
+                app.kalil.ui.components.itemAmountText(shown.qty, item.unitLabel, shown.grams)?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             Text(
                 stringResource(
                     R.string.edit_item_values,

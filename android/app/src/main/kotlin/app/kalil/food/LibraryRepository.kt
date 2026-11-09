@@ -266,7 +266,7 @@ class LibraryRepository
         suspend fun log(foodId: String, slot: MealSlot? = null, entryId: String = DayClock.newId()): LogOutcome? {
             val f = dao.get(foodId)?.takeIf { it.deletedAt == null } ?: return null
             // T415: a recipe's values are the whole pot — one tap logs its usual amount, never the pot.
-            if (f.totalGrams != null) return logMyFood(f.id, MyFoods.usual(f), slot, entryId)
+            if (f.totalGrams != null) return logMyFood(f.id, usual(f), slot, entryId)
             val items = components(f).ifEmpty {
                 listOf(LibraryComponent(f.name, f.servingGrams, f.kcalPerServing, f.proteinG, f.carbsG, f.fatG))
             }.map {
@@ -308,6 +308,10 @@ class LibraryRepository
             slot: MealSlot? = null,
             source: FoodSource = FoodSource.BARCODE,
             entryId: String = DayClock.newId(),
+            /** T408: an earlier day (yyyy-MM-dd); null = now. */
+            day: String? = null,
+            /** T407: the count and unit he chose ("1 serving" from the package's serving chip); null = by weight. */
+            counted: Pair<Double, String>? = null,
         ): LogOutcome? {
             val f = dao.get(foodId)?.takeIf { it.deletedAt == null } ?: return null
             val base = f.servingGrams?.takeIf { it > 0 } ?: return null
@@ -322,8 +326,19 @@ class LibraryRepository
                     f.fatG * k,
                     ItemOrigin.BARCODE,
                     libraryFoodId = f.id,
+                    qty = counted?.first,
+                    unit = counted?.second,
                 )
-            return food.log(LogRequest(source, listOf(item), slot, entryId = entryId, usedFoodId = f.id))
+            val request = LogRequest(
+                source,
+                listOf(item),
+                slot,
+                day = day,
+                entryId = entryId,
+                usedFoodId = f.id,
+                usedGrams = grams, // G23: the next scan of this product starts at this amount
+            )
+            return food.log(request)
         }
 
         suspend fun setFavorite(id: String, favorite: Boolean) = food.transaction { writes.setFavorite(id, favorite) }
@@ -424,8 +439,22 @@ class LibraryRepository
             }?.takeIf { it.isNotEmpty() } ?: return null
             val grams = items.mapNotNull { it.grams }.takeIf { it.size == items.size }?.sum()
             val (qty, lastGrams) = MyFoods.remembered(amount, grams)
+            // T407: one food keeps its count and unit ("2 slice"); a meal's parts are each by weight.
+            val counted = MyFoods.counted(amount).takeIf { items.size == 1 }
             val newItems = items.map {
-                NewItem(it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG, ItemOrigin.LIBRARY, null, f.id)
+                NewItem(
+                    it.name,
+                    it.grams,
+                    it.kcal,
+                    it.proteinG,
+                    it.carbsG,
+                    it.fatG,
+                    ItemOrigin.LIBRARY,
+                    null,
+                    f.id,
+                    qty = counted?.first,
+                    unit = counted?.second,
+                )
             }
             val request = LogRequest(
                 FoodSource.LIBRARY,
@@ -438,6 +467,23 @@ class LibraryRepository
                 usedGrams = lastGrams,
             )
             return food.log(request)
+        }
+
+        /** T407 (G23): the amount the amount step opens with and "+" logs — the last one, in its own unit. */
+        suspend fun usual(f: LibraryFoodEntity): FoodAmount = MyFoods.usual(f, food.lastUnitOf(f.id))
+
+        /**
+         * T407 "+" quick-log (US-L4): [foodId] at its usual amount in one tap, into [slot] on [day] (null = now).
+         * Null when the food is gone or the amount can't be computed.
+         */
+        suspend fun quickLog(
+            foodId: String,
+            slot: MealSlot? = null,
+            entryId: String = DayClock.newId(),
+            day: String? = null,
+        ): LogOutcome? {
+            val f = get(foodId) ?: return null
+            return logMyFood(f.id, usual(f), slot, entryId, day)
         }
 
         /** A saved meal × servings (or a share): every part scaled; grams scale by the meal's total weight. */

@@ -87,6 +87,7 @@ import app.kalil.ui.components.TripleRings
 import app.kalil.ui.components.animatedCount
 import app.kalil.ui.components.formatCompact
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.itemAmountText
 import app.kalil.ui.components.ltr
 import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.KalilTheme
@@ -117,6 +118,8 @@ fun TodayRoute(
     onOpenCoach: () -> Unit = {},
     /** DR-04: Recently deleted, from the avatar menu. */
     onOpenRecentlyDeleted: () -> Unit = {},
+    /** P8 (owner): My foods, from the avatar menu. */
+    onOpenMyFoods: () -> Unit = {},
     /** DR-28: the Claude note spotlight and a Claude NUDGE open the Claude feed. */
     onOpenClaude: () -> Unit = {},
     /** T403: open the edit sheet for this meal (e.g. Review › "Enter manually"); [onEditRequestHandled] clears it. */
@@ -310,6 +313,7 @@ fun TodayRoute(
         onToday = viewModel::toToday,
         onOpenCoach = onOpenCoach,
         onOpenRecentlyDeleted = onOpenRecentlyDeleted,
+        onOpenMyFoods = onOpenMyFoods,
         remindersBlocked = remindersBlocked || remindersLimited,
         remindersLimited = remindersLimited,
         restoreHeld = restoreHeld,
@@ -458,6 +462,8 @@ fun TodayScreen(
     onToday: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
     onOpenRecentlyDeleted: () -> Unit = {},
+    /** P8 (owner): My foods from the avatar menu. */
+    onOpenMyFoods: () -> Unit = {},
     remindersBlocked: Boolean = false,
     remindersLimited: Boolean = false,
     /** NEW-01 (T449): a cut-short Replace restore waits for his answer in Settings › Backups. */
@@ -568,6 +574,7 @@ fun TodayScreen(
                         onNextDay,
                         onOpenCoach,
                         onOpenRecentlyDeleted,
+                        onOpenMyFoods,
                     )
                 }
                 if (state.backupBroken) {
@@ -782,6 +789,7 @@ private fun Header(
     onNextDay: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
     onOpenRecentlyDeleted: () -> Unit = {},
+    onOpenMyFoods: () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // ‹ day › (T318, U-D-06): look back up to a week to fix a forgotten meal.
@@ -890,6 +898,14 @@ private fun Header(
                     onClick = {
                         menu = false
                         onOpenRecentlyDeleted()
+                    },
+                )
+                // P8 (owner): My foods from Today too, not only from the add sheet and Settings.
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.my_foods_title)) },
+                    onClick = {
+                        menu = false
+                        onOpenMyFoods()
                     },
                 )
             }
@@ -1408,6 +1424,7 @@ private fun Meal(
                 menu = rows.menuFor(e, section.slot),
                 onLongClick = { rows.actions.onSelect(e.id) }, // T405: long-press = selection mode only (G22)
                 selected = rows.selected(e),
+                amount = if (e.qty != null) itemAmountText(e.qty, e.unit, e.grams) else null,
                 // Meal row → entry detail (shared element; reviews use the capture transform).
                 modifier = if (e.needsReview) {
                     Modifier

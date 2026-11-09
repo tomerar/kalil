@@ -230,7 +230,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   swipe off, FAB hidden, TalkBack actions [L10]
 - [x] T406 Move/Copy targets (G19): a meal, the shown day, the next day, chosen dates up to +7 (planned entries); the
   "כמו אתמול" (Same as yesterday) chip and "+" on every meal card [L4, L5]
-- [ ] T407 Re-log amount step + "+" quick-log (lastQty/lastGrams, G23) + quick calories in the add sheet; barcode slot
+- [x] T407 Re-log amount step + "+" quick-log (lastQty/lastGrams, G23) + quick calories in the add sheet; barcode slot
   picker [L1, L5]
 - [ ] T408 Past days: barcode and Claude import target the selected day [L9 part]
 - [ ] T409 QA F23 + F24 in seven shapes with tap budgets; ✅ internal checkpoint (no release)

@@ -443,6 +443,7 @@ fun AmountStepContent(step: AmountStep, slot: MealSlot?, onEvent: (MyFoodsEvent)
                 keyboardActions = KeyboardActions(onDone = { if (step.preview != null) onEvent(MyFoodsEvent.Log) }),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
             )
+            TimesChips(step) { onEvent(MyFoodsEvent.Draft(it)) }
         }
         SlotChips(slot, { onEvent(MyFoodsEvent.Slot(it)) })
         val kcal = step.preview?.kcal?.roundToInt() ?: 0
@@ -452,6 +453,26 @@ fun AmountStepContent(step: AmountStep, slot: MealSlot?, onEvent: (MyFoodsEvent)
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp),
         ) {
             Text(stringResource(R.string.my_foods_log_kcal, formatNumber(kcal)))
+        }
+    }
+}
+
+/** T407 (US-L4): ×½ / ×1 / ×2 of the usual amount (in the unit shown; another unit: of what is typed). */
+@Composable
+private fun TimesChips(step: AmountStep, onDraft: (AmountDraft) -> Unit) {
+    val base = step.usual.takeIf { it.unit == step.draft.unit } ?: step.draft
+    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(HALF, R.string.edit_half, R.string.amount_half_cd),
+            Triple(1.0, R.string.amount_times_one, R.string.amount_usual_cd),
+            Triple(2.0, R.string.edit_double, R.string.amount_double_cd),
+        ).forEach { (k, label, cd) ->
+            val description = stringResource(cd)
+            androidx.compose.material3.AssistChip(
+                onClick = { onDraft(base.times(k)) },
+                label = { Text(app.kalil.ui.components.ltr(stringResource(label))) }, // "×½", never "½×" in Hebrew
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
+            )
         }
     }
 }

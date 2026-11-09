@@ -241,6 +241,7 @@ fun KalilApp(
                                         onOpenRecentlyDeleted = {
                                             navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
                                         },
+                                        onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
                                         onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
                                         onOpenProgress = {
                                             navController.navigate(ProgressRoute) {

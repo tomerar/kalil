@@ -814,6 +814,37 @@
     <string name="select_keep">Keep</string>
     <string name="same_as_yesterday">Same as yesterday</string>
     <string name="add_to_meal_cd">Add to %1$s</string>
+    <string name="relog_amount_label">Choose the amount</string>
+    <string name="relog_quick_cd">Log %1$s, the usual amount</string>
+    <string name="quick_kcal">Quick calories</string>
+    <string name="quick_kcal_item">Quick calories</string>
+    <string name="amount_times_one">×1</string>
+    <string name="amount_half_cd">Half the usual amount</string>
+    <string name="amount_usual_cd">The usual amount</string>
+    <string name="amount_double_cd">Twice the usual amount</string>
+    <string name="amount_grams">%1$s g</string>
+    <string name="amount_count_named">%1$s %2$s</string>
+    <plurals name="unit_slice">
+        <item quantity="one">%1$s slice</item>
+        <item quantity="other">%1$s slices</item>
+    </plurals>
+    <plurals name="unit_piece">
+        <item quantity="one">%1$s piece</item>
+        <item quantity="other">%1$s pieces</item>
+    </plurals>
+    <plurals name="unit_serving">
+        <item quantity="one">%1$s serving</item>
+        <item quantity="other">%1$s servings</item>
+    </plurals>
+    <plurals name="unit_cup">
+        <item quantity="one">%1$s cup</item>
+        <item quantity="other">%1$s cups</item>
+    </plurals>
+    <plurals name="unit_tbsp">
+        <item quantity="one">%1$s tbsp</item>
+        <item quantity="other">%1$s tbsp</item>
+    </plurals>
+    <string name="past_day_for">For %1$s</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

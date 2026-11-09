@@ -95,10 +95,13 @@ object MyFoods {
      * The amount the amount step starts with and a one-tap log uses (G23): the last amount (lastQty = servings,
      * lastGrams = grams), else the first named portion, else one serving / 100 g / a quarter of a recipe.
      */
-    fun usual(f: LibraryFoodEntity): FoodAmount {
+    fun usual(f: LibraryFoodEntity, lastUnit: String? = null): FoodAmount {
         val portions = portions(f.servingsJson)
+        // T407: "2 slices" re-logs as 2 slices — the unit comes from the last logged item ([lastUnit]).
+        val lastPortion = lastUnit?.let { u -> portions.firstOrNull { it.name == u } }
         return when {
-            f.lastQty != null -> FoodAmount.Servings(f.lastQty)
+            f.lastQty != null && lastPortion != null -> FoodAmount.Portion(lastPortion.name, f.lastQty)
+            f.lastQty != null && f.lastGrams == null -> FoodAmount.Servings(f.lastQty)
             f.lastGrams != null -> FoodAmount.Grams(f.lastGrams)
             f.totalGrams != null -> FoodAmount.Share(DEFAULT_RECIPE_SHARE)
             f.isMeal -> FoodAmount.Servings(1.0)
@@ -108,9 +111,23 @@ object MyFoods {
         }
     }
 
-    /** What the row remembers after a log (G23): servings as lastQty, everything else as lastGrams. */
+    /**
+     * What the row remembers after a log (G23): servings as lastQty; a named portion as its count and its grams (the
+     * unit is read back from the logged item, see [usual]); everything else as lastGrams.
+     */
     fun remembered(amount: FoodAmount, grams: Double?): Pair<Double?, Double?> = when (amount) {
         is FoodAmount.Servings -> amount.count to null
+        is FoodAmount.Portion -> amount.count to grams
         else -> null to grams
     }
+
+    /** T407: the count and unit an amount is logged with ("2 slice", "1.5 serving"); by weight or share = none. */
+    fun counted(amount: FoodAmount): Pair<Double, String>? = when (amount) {
+        is FoodAmount.Portion -> amount.count to amount.name
+        is FoodAmount.Servings -> amount.count to UNIT_SERVING
+        is FoodAmount.Grams, is FoodAmount.Share -> null
+    }
+
+    /** The unit code of a serving (food_item.unit, G5). */
+    const val UNIT_SERVING = "serving"
 }

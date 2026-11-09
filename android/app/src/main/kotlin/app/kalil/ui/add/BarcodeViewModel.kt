@@ -42,6 +42,10 @@ data class BarcodeUiState(
     val done: Boolean = false,
     val invalid: Boolean = false,
     val saving: Boolean = false,
+    /** T407 (L5): the meal it goes to — the slot picker; null = by the time. */
+    val slot: MealSlot? = null,
+    /** T408: an earlier day it goes to (yyyy-MM-dd), from Today's ‹ day ›; null = now. */
+    val day: String? = null,
 )
 
 @HiltViewModel
@@ -56,11 +60,14 @@ class BarcodeViewModel
         private val profiles: ProfileDao,
         private val undo: UndoEvents,
     ) : ViewModel() {
-        private val slot = handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } }
-
         /** One log per scan screen: its id is made once and kept in the saved state (SM-F-05, SM-F-09). */
         private val entryId: String = handle.get<String>(ENTRY_ID) ?: DayClock.newId().also { handle[ENTRY_ID] = it }
-        private val _state = MutableStateFlow(BarcodeUiState())
+        private val _state = MutableStateFlow(
+            BarcodeUiState(
+                slot = handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } },
+                day = handle.get<String>("day"),
+            ),
+        )
         val state: StateFlow<BarcodeUiState> = _state.asStateFlow()
 
         fun target() = photos.newCaptureTarget()
@@ -100,6 +107,7 @@ class BarcodeViewModel
                         protein100 = v.proteinG.fmt(),
                         carbs100 = v.carbsG.fmt(),
                         fat100 = v.fatG.fmt(),
+                        grams = f.lastGrams?.fmt() ?: it.grams, // G23: the amount he logged last time
                     )
                 }
                 return
@@ -138,7 +146,10 @@ class BarcodeViewModel
             // SM-F-09: Back can't stop it halfway; a retry after a process kill reuses the id (logged once).
             val logged = withContext(NonCancellable) {
                 val food = library.saveProduct(code, s.name.trim(), v.first)
-                library.logAmount(food.id, v.second, slot, entryId = entryId)
+                // T407: the package's serving chip logs as "1 serving · N g" (grams stay the kcal source).
+                val counted = s.servingGrams?.takeIf { it == v.second }
+                    ?.let { 1.0 to app.kalil.food.MyFoods.UNIT_SERVING }
+                library.logAmount(food.id, v.second, s.slot, entryId = entryId, day = s.day, counted = counted)
             }
             logged?.let(undo::emit)
             _state.update { it.copy(done = true, saving = false) }

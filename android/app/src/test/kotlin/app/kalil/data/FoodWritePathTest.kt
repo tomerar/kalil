@@ -86,7 +86,7 @@ class FoodWritePathTest {
     @Test
     fun `F28_B7 SM-F-05 Add food - a double tap on a favorite logs it once`() = runTest {
         val fav = library.saveAsFavorite(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice")
-        val vm = AddFoodViewModel(SavedStateHandle(), library, undo)
+        val vm = AddFoodViewModel(SavedStateHandle(), library, undo, food)
         vm.log(fav.id)
         vm.log(fav.id)
         real { vm.logged.first { it } }
