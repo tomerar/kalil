@@ -113,6 +113,12 @@ fun ClaudeFoodSettingsSection(onPaste: () -> Unit) {
             modifier = Modifier.semantics { heading() },
         )
         ClaudeSteps()
+        // C-15: this needs only the Claude app — the GitHub connection under Advanced is a separate, optional thing.
+        Text(
+            stringResource(R.string.claude_food_no_github),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Button(
             onClick = { failed = !ClaudeApp.open(context) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),

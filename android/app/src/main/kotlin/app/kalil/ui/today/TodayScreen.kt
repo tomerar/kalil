@@ -214,8 +214,16 @@ fun TodayRoute(
     // Re-audit A-04: checked on every return (he may have just allowed notifications in Android's settings).
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var remindersBlocked by remember { mutableStateOf(false) }
+    // N-02: notifications on, but the phone limits Kalil in the background (battery) or reminders went missing.
+    var remindersLimited by remember { mutableStateOf(false) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         remindersBlocked = !app.kalil.notify.canNotify(appContext)
+        val power = appContext.getSystemService(android.os.PowerManager::class.java)
+        val battery = power?.isIgnoringBatteryOptimizations(appContext.packageName) ?: true
+        val missed = app.kalil.notify.ReminderRepository.TYPES.any {
+            app.kalil.notify.ReminderLog.read(appContext, it).missedRecently
+        }
+        remindersLimited = !remindersBlocked && (!battery || missed)
         onPauseOrDispose {}
     }
     // Back from the background → Today shows today again (an earlier day never lingers unnoticed, review H2).
@@ -250,7 +258,8 @@ fun TodayRoute(
         onCraving = { snackSheet = true },
         onToday = viewModel::toToday,
         onOpenCoach = onOpenCoach,
-        remindersBlocked = remindersBlocked,
+        remindersBlocked = remindersBlocked || remindersLimited,
+        remindersLimited = remindersLimited,
         onStartFast = viewModel::startFast,
         onEndFast = viewModel::endFast,
         newStory = newStory,
@@ -379,6 +388,7 @@ fun TodayScreen(
     onToday: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
     remindersBlocked: Boolean = false,
+    remindersLimited: Boolean = false,
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -436,7 +446,9 @@ fun TodayScreen(
                 if (remindersBlocked) {
                     item {
                         app.kalil.ui.components.NoticeBanner(
-                            stringResource(R.string.reminders_blocked_banner),
+                            stringResource(
+                                if (remindersLimited) R.string.reminders_limited_banner else R.string.reminders_blocked_banner,
+                            ),
                             stringResource(R.string.action_fix),
                             onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.REMINDERS) },
                         )

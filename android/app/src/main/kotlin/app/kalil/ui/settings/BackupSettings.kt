@@ -70,6 +70,7 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
     BackupSettingsContent(
         state = state,
         onBackUpNow = viewModel::backUpNow,
+        onCheck = viewModel::checkBackup,
         onExport = { exporter.launch("kalil-export-$today.json") },
         onImport = { importer.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
         onConfirmImport = viewModel::confirmImport,
@@ -93,6 +94,7 @@ fun BackupSettingsContent(
     onPhotoKeep: (Int?) -> Unit = {},
     onRestoreSafety: (String) -> Unit = {},
     onDeleteSafety: (String) -> Unit = {},
+    onCheck: () -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -107,6 +109,9 @@ fun BackupSettingsContent(
             if (state.folderName != null) {
                 Button(onClick = onBackUpNow, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.backup_now))
+                }
+                OutlinedButton(onClick = onCheck, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.backup_check))
                 }
             }
             OutlinedButton(onClick = onChooseFolder, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -297,6 +302,8 @@ private fun messageText(message: BackupMessage): String = stringResource(
         BackupMessage.NO_FOLDER -> R.string.backup_folder_missing
         BackupMessage.RESTORE_NONE -> R.string.backup_restore_none
         BackupMessage.NEWER_FORMAT -> R.string.onb_newer_format
+        BackupMessage.CHECK_OK -> R.string.backup_check_ok
+        BackupMessage.CHECK_FAILED -> R.string.backup_check_failed
     },
 )
 

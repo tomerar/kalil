@@ -180,11 +180,20 @@ fun ReviewProposalScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                ReviewPhase.FAILED -> Text(
-                    stringResource(R.string.review_failed),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                ReviewPhase.LOADING -> Unit // local read, instant — never a "waiting" flash (C-11)
+                ReviewPhase.FAILED -> Column(
+                    Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.review_failed), style = MaterialTheme.typography.bodyLarge)
+                    // C-10: an old (≤ 1.2) photo can still be recognised — in Claude.
+                    state.photoPath?.let { path ->
+                        OutlinedButton(
+                            onClick = { app.kalil.claude.ClaudeApp.sharePhoto(context, File(context.filesDir, path)) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        ) { Text(stringResource(R.string.review_send_to_claude)) }
+                    }
+                }
                 ReviewPhase.PROPOSED -> {
                     var editing by remember { mutableStateOf<Int?>(null) }
                     val reduced = app.kalil.ui.theme.rememberReduceMotion()

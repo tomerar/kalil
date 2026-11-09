@@ -250,6 +250,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setHealthConnectWeight(on: Boolean) = dataStore.edit { it[HC_WEIGHT] = on }
 
+    /** N-08: he said no to Health Connect weight — the note with "open permissions" stays until resolved. */
+    val healthWeightDenied: Flow<Boolean> = dataStore.data.map { it[HC_WEIGHT_DENIED] == true }
+
+    suspend fun setHealthWeightDenied(on: Boolean) = dataStore.edit { it[HC_WEIGHT_DENIED] = on }
+
     suspend fun setHealthConnectSteps(on: Boolean) = dataStore.edit { it[HC_STEPS] = on }
 
     /** A new expiry date starts the reminders over. */
@@ -380,6 +385,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val CLAUDE_LIMIT = intPreferencesKey("claude_hourly_limit")
         private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
         private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")
+        private val HC_WEIGHT_DENIED = booleanPreferencesKey("health_connect_weight_denied")
         private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
         private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")

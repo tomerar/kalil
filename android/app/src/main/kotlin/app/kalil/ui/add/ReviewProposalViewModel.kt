@@ -47,10 +47,11 @@ data class ReviewItem(
 /** Claude's count of an item: [qty] of [unit] (`piece`, `g`, `ml`, `cup`, `tbsp`, `slice`, `serving`). */
 data class ItemAmount(val qty: Double, val unit: String?)
 
-enum class ReviewPhase { WAITING, PROPOSED, FAILED }
+/** C-11: LOADING = the entry isn't read yet (no "waiting for analysis" flash on old entries). */
+enum class ReviewPhase { LOADING, WAITING, PROPOSED, FAILED }
 
 data class ReviewUiState(
-    val phase: ReviewPhase = ReviewPhase.WAITING,
+    val phase: ReviewPhase = ReviewPhase.LOADING,
     val photoPath: String? = null,
     val description: String? = null,
     val items: List<ReviewItem> = emptyList(),

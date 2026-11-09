@@ -67,7 +67,11 @@ fun KalilRing(
         val valueStyle = MaterialTheme.typography.displaySmall.let { it.copy(fontSize = it.fontSize * factor) }
         val unitStyle = MaterialTheme.typography.labelSmall.let { it.copy(fontSize = it.fontSize * factor) }
         val captionStyle = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * factor) }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(strokeWidth)) {
+        // N-12: an inner margin past the stroke, so "1,950 / 1,130" never touches it at 200 % text.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(strokeWidth + RING_TEXT_MARGIN),
+        ) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     ltr(value),
@@ -93,6 +97,7 @@ fun KalilRing(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
     }
@@ -129,3 +134,5 @@ internal fun DrawScope.drawProgressRing(
 private fun KalilRingPreview() = KalilTheme {
     KalilRing(0.58f, "820", "kcal", "1,130 / 1,950", "820 kcal left of 1,950")
 }
+
+private val RING_TEXT_MARGIN = 8.dp

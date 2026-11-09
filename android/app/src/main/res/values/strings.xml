@@ -133,8 +133,8 @@
     <string name="sex_male">Male</string>
     <string name="sex_female">Female</string>
     <string name="setup_birth_year">Birth year</string>
-    <string name="setup_height">Height</string>
-    <string name="setup_weight">Weight today</string>
+    <string name="setup_height">Height (cm)</string>
+    <string name="setup_weight">Weight today (kg)</string>
     <string name="unit_cm">cm</string>
     <string name="setup_activity">Daily activity (besides workouts)</string>
     <string name="activity_sedentary">Mostly sitting</string>
@@ -147,7 +147,7 @@
     <string name="activity_active_hint">Physical work or lots of movement</string>
     <string name="setup_goal_title">Your goal</string>
     <string name="setup_goal_body">A steady pace keeps the weight off. Kalil never plans more than 1 percent of your weight per week.</string>
-    <string name="setup_goal_weight">Goal weight</string>
+    <string name="setup_goal_weight">Goal weight (kg)</string>
     <string name="setup_pace">Pace: %1$s kg per week</string>
     <string name="setup_pace_cap">Up to %1$s kg/week (1%% of your weight)</string>
     <plurals name="setup_projection">
@@ -173,7 +173,7 @@
     <string name="onb_folder_has_backup">This folder already has a Kalil backup (%1$s). Restore it now — or continue: it will be kept as a separate copy.</string>
     <string name="backup_error_folder_unavailable">No access to the backup folder. Choose it again — that restores access.</string>
     <string name="backup_error_newer_format">Backups paused: this folder has a backup from a newer Kalil. Update Kalil, or choose another folder.</string>
-    <string name="backup_error_verify_failed">Last backup failed: the file couldn\'t be verified</string>
+    <string name="backup_error_verify_failed">Last backup failed: we couldn’t check that the file is complete</string>
     <string name="backup_choose_folder">Choose folder</string>
     <string name="backup_change_folder">Change folder</string>
     <string name="backup_restore_folder">Restore from folder</string>
@@ -376,7 +376,7 @@
     <string name="reminder_longer_interval">Remind less often (longer interval)</string>
     <string name="reminder_in_quiet">This time is inside quiet hours, so it won\'t show — pick a time outside them.</string>
     <string name="day_complete">I logged everything I ate today</string>
-    <string name="day_complete_hint">Everything you ate today is logged. Complete days make the weekly target more accurate.</string>
+    <string name="day_complete_hint">Everything you ate today is logged. Days you log fully make your weekly target more accurate.</string>
     <string name="channel_target">Weekly target</string>
     <string name="weekly_title">Your target this week: %1$s kcal</string>
     <string name="weekly_title_same">Your target stays %1$s kcal</string>
@@ -404,7 +404,7 @@
     <string name="reason_updated">You burn about %1$s kcal a day (trend %2$s).</string>
     <string name="reason_clamped">You burn about %1$s kcal a day — changed by at most 150 kcal this week.</string>
     <string name="reason_floor">Kept at your calorie floor for safety.</string>
-    <string name="reason_not_enough">Your target updates once %2$d of the last 14 days are complete (now %1$d).</string>
+    <string name="reason_not_enough">Your target updates once %2$d of the last 14 days are fully logged (now %1$d).</string>
     <string name="settings_health">Steps and weight from other apps</string>
     <string name="health_import_weight">Import weight from Health Connect</string>
     <string name="health_weight_note">Weigh-ins from a smart scale appear in Kalil. A weight you type for a day always wins.</string>
@@ -824,7 +824,7 @@
     <string name="hub_workouts_title">Workouts</string>
     <string name="hub_appearance">Look and language</string>
     <string name="hub_advanced">Advanced</string>
-    <string name="hub_advanced_sub">Claude, weight from Health Connect, version</string>
+    <string name="hub_advanced_sub">Claude reviews (GitHub), version</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">1 reminder on</item>
         <item quantity="other">%d reminders on</item>
@@ -853,7 +853,7 @@
     <string name="move_step4">Choose “Combine both (recommended)” — or “Restore” if that phone is still empty. Nothing is deleted.</string>
     <string name="cd_previous_day">Previous day</string>
     <string name="cd_next_day">Next day</string>
-    <string name="past_day_text">This is an earlier day. Forgot a meal? You can add it to this day.</string>
+    <string name="past_day_text">This is an earlier day. Forgot a meal? Add it here by typing — Snap in Claude and barcode always log to now.</string>
     <string name="past_day_add">Add a meal to this day</string>
     <string name="craving_chip">Craving something?</string>
     <string name="fast_start_now">Start fast now</string>
@@ -991,4 +991,11 @@
     <string name="newer_data_exported">✓ Saved in Download/Kalil.</string>
     <string name="newer_data_export_failed">Couldn’t save the copy. Your data is still safe on the phone.</string>
     <string name="progress_needs_two_weeks">Needs 2 weeks of weigh-ins</string>
+    <string name="review_send_to_claude">Send this photo to Claude</string>
+    <string name="claude_food_no_github">This needs only the Claude app. “Claude reviews” under Advanced (GitHub) is a separate, optional extra.</string>
+    <string name="reminders_limited_banner">Some reminders may not arrive: the phone limits Kalil in the background.</string>
+    <string name="backup_folder_no_access">Android didn’t give Kalil lasting access to that folder. Choose it again (or another folder).</string>
+    <string name="backup_check">Check the backup</string>
+    <string name="backup_check_ok">✓ The backup in your folder opens and is complete.</string>
+    <string name="backup_check_failed">The backup in your folder couldn’t be opened. Tap “Back up now” to write a fresh one.</string>
 </resources>

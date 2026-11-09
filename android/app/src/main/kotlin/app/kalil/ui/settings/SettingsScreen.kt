@@ -55,19 +55,19 @@ import app.kalil.ui.navigation.SettingsSection as S
 /** 003 FR-E11 (audit §5): six places, each with its current state, + Advanced. Deep links open a place directly. */
 enum class SettingsPlace { BACKUP, GOAL, REMINDERS, MY_DAY, WORKOUTS, PHOTO_AI, APPEARANCE, ADVANCED }
 
-/** A deep-linked section lives in one place (Claude and steps are under Advanced). */
+/** A deep-linked section lives in one place (Claude under Advanced; steps and scale weight under Workouts, N-07). */
 fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = when (section) {
     app.kalil.ui.navigation.SettingsSection.BACKUP -> SettingsPlace.BACKUP
     app.kalil.ui.navigation.SettingsSection.REMINDERS -> SettingsPlace.REMINDERS
     app.kalil.ui.navigation.SettingsSection.MY_DAY -> SettingsPlace.MY_DAY
-    app.kalil.ui.navigation.SettingsSection.WORKOUTS, app.kalil.ui.navigation.SettingsSection.STEPS ->
-        SettingsPlace.WORKOUTS
+    app.kalil.ui.navigation.SettingsSection.WORKOUTS,
+    app.kalil.ui.navigation.SettingsSection.STEPS,
+    app.kalil.ui.navigation.SettingsSection.HEALTH,
+    -> SettingsPlace.WORKOUTS
     app.kalil.ui.navigation.SettingsSection.PHOTO_AI -> SettingsPlace.PHOTO_AI
     app.kalil.ui.navigation.SettingsSection.LANGUAGE, app.kalil.ui.navigation.SettingsSection.APPEARANCE ->
         SettingsPlace.APPEARANCE
-    app.kalil.ui.navigation.SettingsSection.HEALTH,
-    app.kalil.ui.navigation.SettingsSection.CLAUDE,
-    -> SettingsPlace.ADVANCED
+    app.kalil.ui.navigation.SettingsSection.CLAUDE -> SettingsPlace.ADVANCED
 }
 
 /** Each place's one-line current state (FR-E11: "each shows its current value"). */
@@ -327,8 +327,10 @@ private fun SettingsPlaceScreen(
                 }
                 SettingsPlace.MY_DAY -> Unit // handled above
                 SettingsPlace.GOAL -> Unit // handled above
-                SettingsPlace.WORKOUTS -> Anchor(S.WORKOUTS) {
-                    MovementSettingsSection(stepsFirst = section == S.STEPS)
+                SettingsPlace.WORKOUTS -> {
+                    Anchor(S.WORKOUTS) { MovementSettingsSection(stepsFirst = section == S.STEPS) }
+                    // N-07: weight from his smart scale sits next to steps, not hidden under Advanced.
+                    Anchor(S.HEALTH) { HealthSettingsSection() }
                 }
                 SettingsPlace.PHOTO_AI -> Anchor(S.PHOTO_AI) {
                     app.kalil.ui.claudemeal.ClaudeFoodSettingsSection(onPaste = onPasteFromClaude)
@@ -339,7 +341,6 @@ private fun SettingsPlaceScreen(
                 }
                 SettingsPlace.ADVANCED -> {
                     Anchor(S.CLAUDE) { ClaudeSyncSection() }
-                    Anchor(S.HEALTH) { HealthSettingsSection() }
                     AboutSection()
                 }
             }

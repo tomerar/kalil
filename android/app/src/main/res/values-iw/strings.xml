@@ -128,8 +128,8 @@
     <string name="sex_male">גבר</string>
     <string name="sex_female">אישה</string>
     <string name="setup_birth_year">שנת לידה</string>
-    <string name="setup_height">גובה</string>
-    <string name="setup_weight">המשקל היום</string>
+    <string name="setup_height">גובה (ס״מ)</string>
+    <string name="setup_weight">המשקל היום (ק״ג)</string>
     <string name="unit_cm">ס״מ</string>
     <string name="setup_activity">פעילות יומית (מלבד אימונים)</string>
     <string name="activity_sedentary">בעיקר יושב</string>
@@ -142,7 +142,7 @@
     <string name="activity_active_hint">עבודה פיזית או הרבה תנועה</string>
     <string name="setup_goal_title">היעד שלך</string>
     <string name="setup_goal_body">קצב יציב שומר על התוצאה. קליל לעולם לא מתכנן יותר מ-1% מהמשקל בשבוע.</string>
-    <string name="setup_goal_weight">משקל יעד</string>
+    <string name="setup_goal_weight">משקל יעד (ק״ג)</string>
     <string name="setup_pace">קצב: %1$s ק״ג בשבוע</string>
     <string name="setup_pace_cap">עד %1$s ק״ג בשבוע (1%% מהמשקל שלך)</string>
     <plurals name="setup_projection">
@@ -168,7 +168,7 @@
     <string name="onb_folder_has_backup">בתיקייה הזו כבר יש גיבוי של קליל (%1$s). אפשר לשחזר אותו עכשיו — או להמשיך: הוא יישמר כעותק נפרד.</string>
     <string name="backup_error_folder_unavailable">אין גישה לתיקיית הגיבוי. בחר אותה שוב — זה מחזיר את הגישה.</string>
     <string name="backup_error_newer_format">הגיבוי נעצר: בתיקייה יש גיבוי מקליל חדש יותר. עדכן את קליל, או בחר תיקייה אחרת.</string>
-    <string name="backup_error_verify_failed">הגיבוי האחרון נכשל: לא ניתן לאמת את הקובץ</string>
+    <string name="backup_error_verify_failed">הגיבוי האחרון נכשל: לא הצלחנו לבדוק שהקובץ שלם</string>
     <string name="backup_choose_folder">בחר תיקייה</string>
     <string name="backup_change_folder">החלף תיקייה</string>
     <string name="backup_restore_folder">שחזר מתיקייה</string>
@@ -368,7 +368,7 @@
     <string name="reminder_longer_interval">להזכיר פחות (מרווח ארוך יותר)</string>
     <string name="reminder_in_quiet">השעה הזו בתוך שעות השקט ולכן לא תוצג — בחר שעה מחוץ להן.</string>
     <string name="day_complete">רשמתי את כל מה שאכלתי היום</string>
-    <string name="day_complete_hint">כל מה שאכלת היום רשום. ימים מלאים הופכים את היעד השבועי למדויק יותר.</string>
+    <string name="day_complete_hint">כל מה שאכלת היום רשום. ימים שרשמת בהם הכל הופכים את היעד השבועי למדויק יותר.</string>
     <string name="channel_target">יעד שבועי</string>
     <string name="weekly_title">היעד שלך השבוע: %1$s קק״ל</string>
     <string name="weekly_title_same">היעד שלך נשאר %1$s קק״ל</string>
@@ -396,7 +396,7 @@
     <string name="reason_updated">אתה שורף בערך %1$s קק״ל ביום (מגמה %2$s).</string>
     <string name="reason_clamped">אתה שורף בערך %1$s קק״ל ביום — שינוי של עד 150 קק״ל השבוע.</string>
     <string name="reason_floor">נשאר ברצפת הקלוריות ליתר ביטחון.</string>
-    <string name="reason_not_enough">היעד יתעדכן כשיהיו %2$d ימים מלאים מתוך 14 האחרונים (עכשיו %1$d).</string>
+    <string name="reason_not_enough">היעד יתעדכן כשיהיו %2$d ימים רשומים במלואם מתוך 14 האחרונים (עכשיו %1$d).</string>
     <string name="settings_health">צעדים ומשקל מאפליקציות אחרות</string>
     <string name="health_import_weight">ייבא משקל מ-Health Connect</string>
     <string name="health_weight_note">שקילות ממשקל חכם יופיעו בקליל. משקל שהקלדת ליום תמיד גובר.</string>
@@ -804,7 +804,7 @@
     <string name="action_set_up_now">הגדר עכשיו</string>
     <string name="onb_day_sleep_set">שעת השינה נקבעה ל-%1$s</string>
     <string name="sync_error_remote_exists">ב-GitHub כבר יש נתונים של קליל. בהגדרות ‹ Claude אפשר לבחור מה לעשות.</string>
-    <string name="error_required_field">צריך למלא את %1$s כדי לחשב יעד</string>
+    <string name="error_required_field">צריך למלא „%1$s“ כדי לחשב יעד</string>
     <string name="error_range_year">שנה בין %1$d ל-%2$d</string>
     <string name="error_range_height">גובה בס״מ, בין %1$d ל-%2$d (למשל 178)</string>
     <string name="error_range_weight">משקל בק״ג, בין %1$d ל-%2$d (למשל 85.5)</string>
@@ -823,7 +823,7 @@
     <string name="hub_workouts_title">אימונים</string>
     <string name="hub_appearance">מראה ושפה</string>
     <string name="hub_advanced">מתקדם</string>
-    <string name="hub_advanced_sub">Claude, משקל מ-Health Connect, גרסה</string>
+    <string name="hub_advanced_sub">סקירות של Claude ‏(GitHub), גרסה</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">תזכורת אחת פעילה</item>
         <item quantity="two">שתי תזכורות פעילות</item>
@@ -854,7 +854,7 @@
     <string name="move_step4">בחר „שלב את שניהם (מומלץ)“ — או „שחזר“ אם הטלפון השני עוד ריק. שום דבר לא נמחק.</string>
     <string name="cd_previous_day">יום קודם</string>
     <string name="cd_next_day">יום הבא</string>
-    <string name="past_day_text">זה יום קודם. שכחת ארוחה? אפשר להוסיף אותה ליום הזה.</string>
+    <string name="past_day_text">זה יום קודם. שכחת ארוחה? הוסף אותה כאן בהקלדה — צלם ב-Claude וברקוד תמיד רושמים לעכשיו.</string>
     <string name="past_day_add">הוסף ארוחה ליום הזה</string>
     <string name="craving_chip">מתחשק לך לנשנש?</string>
     <string name="fast_start_now">התחל צום עכשיו</string>
@@ -997,7 +997,14 @@
     <string name="newer_data_title">הנתונים האלה צריכים קליל חדש יותר</string>
     <string name="newer_data_body">הנתונים בטלפון נשמרו בגרסה חדשה יותר של קליל. הארוחות שלך בטוחות ולא נגעו בהן. התקן את קליל החדש ביותר (אף פעם לא גרסה ישנה מעל חדשה) והכל יחזור.</string>
     <string name="newer_data_export">ייצא עותק להורדות</string>
-    <string name="newer_data_exported">✓ נשמר ב-Download/Kalil.</string>
+    <string name="newer_data_exported">✓ נשמר בתיקיית ההורדות, בתיקייה Kalil.</string>
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
     <string name="progress_needs_two_weeks">צריך שבועיים של שקילות</string>
+    <string name="review_send_to_claude">שלח את התמונה ל-Claude</string>
+    <string name="claude_food_no_github">לזה צריך רק את אפליקציית Claude. ״סקירות של Claude״ בהגדרות מתקדמות (GitHub) הן תוספת נפרדת ולא חובה.</string>
+    <string name="reminders_limited_banner">חלק מהתזכורות אולי לא יגיעו: הטלפון מגביל את קליל ברקע.</string>
+    <string name="backup_folder_no_access">אנדרואיד לא נתן לקליל גישה קבועה לתיקייה הזו. בחר אותה שוב (או תיקייה אחרת).</string>
+    <string name="backup_check">בדוק את הגיבוי</string>
+    <string name="backup_check_ok">✓ הגיבוי בתיקייה נפתח והוא שלם.</string>
+    <string name="backup_check_failed">לא הצלחנו לפתוח את הגיבוי בתיקייה. לחץ ״גבה עכשיו״ כדי לכתוב גיבוי חדש.</string>
 </resources>

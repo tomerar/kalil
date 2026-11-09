@@ -41,6 +41,10 @@ enum class BackupMessage {
     NO_FOLDER,
     RESTORE_NONE,
     NEWER_FORMAT,
+
+    /** A-04: the monthly drill — the folder's backup opened and verified (read-only). */
+    CHECK_OK,
+    CHECK_FAILED,
 }
 
 data class BackupSettingsUiState(
@@ -113,6 +117,18 @@ class BackupSettingsViewModel
                     is BackupOutcome.Written -> BackupMessage.BACKED_UP
                     BackupOutcome.NoFolder -> BackupMessage.NO_FOLDER
                     is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED
+                },
+            )
+        }
+
+        /** A-04: "check the backup" = read and verify the folder's latest file, writing nothing. */
+        fun checkBackup() = launchBusy {
+            val uri = settings.current().backupFolderUri
+            show(
+                when {
+                    uri == null -> BackupMessage.NO_FOLDER
+                    restore.scanFolder(uri) is app.kalil.backup.ScanResult.Found -> BackupMessage.CHECK_OK
+                    else -> BackupMessage.CHECK_FAILED
                 },
             )
         }

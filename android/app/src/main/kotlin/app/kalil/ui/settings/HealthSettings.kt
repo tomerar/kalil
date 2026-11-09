@@ -27,6 +27,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -43,22 +44,27 @@ class HealthSettingsViewModel
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
 
         /** The last ask was declined (003 U-O-19): say so and offer the permissions screen — never a silent "off". */
-        val denied = kotlinx.coroutines.flow.MutableStateFlow(false)
+        /** N-08: remembered (not only in memory) until he allows it or switches it off. */
+        val denied: StateFlow<Boolean> = settings.healthWeightDenied
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
 
         fun onPermissionResult(granted: Set<String>) = viewModelScope.launch {
             val ok = granted.containsAll(health.permissions)
-            denied.value = !ok
+            settings.setHealthWeightDenied(!ok)
             settings.setHealthConnectWeight(ok)
             if (ok) health.importIfEnabled()
         }
 
-        fun disable() = viewModelScope.launch { settings.setHealthConnectWeight(false) }
+        fun disable() = viewModelScope.launch {
+            settings.setHealthConnectWeight(false)
+            settings.setHealthWeightDenied(false)
+        }
 
         /** Re-audit E-08: back from Health Connect's screen — if he allowed it there, switch on and say so. */
         fun recheck() = viewModelScope.launch {
-            if (!denied.value) return@launch
+            if (!settings.healthWeightDenied.first()) return@launch
             if (runCatching { health.granted() }.getOrDefault(false)) {
-                denied.value = false
+                settings.setHealthWeightDenied(false)
                 settings.setHealthConnectWeight(true)
                 health.importIfEnabled()
             }

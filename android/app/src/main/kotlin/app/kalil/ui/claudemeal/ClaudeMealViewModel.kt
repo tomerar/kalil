@@ -125,7 +125,7 @@ class ClaudeMealViewModel
 
         private suspend fun show(m: ClaudeMealParse.Meal) {
             val now = clock.nowMillis()
-            eatenAt = ClaudeMealTime.eatenAt(m.minuteOfDay, now, clock.stamp(now).tzOffsetMin)
+            eatenAt = ClaudeMealTime.eatenAt(m.minuteOfDay, now, clock.zone())
             val yesterday = clock.stamp(eatenAt).logicalDay != clock.stamp(now).logicalDay
             // Claude's slot → the meal he picked before going to Claude (C-06) → the meal window → snack.
             val hinted = inbox.takeMealHint(now)?.let { h -> MealSlot.entries.firstOrNull { it.name == h } }
