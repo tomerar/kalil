@@ -50,19 +50,19 @@ import app.kalil.ui.theme.rememberReduceMotion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class AppearanceUiState(val appearance: AppearanceSettings = AppearanceSettings(), val trueBlack: Boolean = false)
+data class AppearanceUiState(val appearance: AppearanceSettings = AppearanceSettings())
 
 @HiltViewModel
 class AppearanceViewModel
     @Inject
     constructor(private val settings: SettingsStore) : ViewModel() {
         val state: StateFlow<AppearanceUiState> =
-            combine(settings.appearanceFlow, settings.settings) { a, s -> AppearanceUiState(a, s.trueBlack) }
+            settings.appearanceFlow.map { AppearanceUiState(it) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), AppearanceUiState())
 
         suspend fun set(change: (AppearanceSettings) -> AppearanceSettings) =
@@ -74,14 +74,12 @@ class AppearanceViewModel
             reveal()
         }
 
-        fun setTrueBlack(on: Boolean) = viewModelScope.launch { settings.setTrueBlack(on) }
-
         private companion object {
             const val STOP_MS = 5_000L
         }
     }
 
-/** Settings › Appearance (002 T208, US-D2): theme, mode, contrast, reduce motion, true black. */
+/** Settings › Appearance (002 T208, US-D2): theme, mode, contrast, reduce motion. */
 @Composable
 fun AppearanceSection(viewModel: AppearanceViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -105,14 +103,13 @@ fun AppearanceSection(viewModel: AppearanceViewModel = hiltViewModel()) {
             haptics.perform(KalilHaptic.CONFIRM)
             scope.launch {
                 val contrast = app.kalil.ui.theme.resolveContrast(state.appearance.contrast, context)
-                val bg = KalilThemeSpec(name, dark, contrast, state.trueBlack).colorScheme().background
+                val bg = KalilThemeSpec(name, dark, contrast).colorScheme().background
                 viewModel.pickTheme(name) { reveal.play(from, bg, reduced) {} }
             }
         },
         onMode = { m -> scope.launch { viewModel.set { it.copy(mode = m) } } },
         onContrast = { c -> scope.launch { viewModel.set { it.copy(contrast = c) } } },
         onReduceMotion = { on -> scope.launch { viewModel.set { it.copy(reduceMotion = on) } } },
-        onTrueBlack = viewModel::setTrueBlack,
     )
 }
 
@@ -124,7 +121,6 @@ fun AppearanceContent(
     onMode: (String) -> Unit,
     onContrast: (String) -> Unit,
     onReduceMotion: (Boolean) -> Unit,
-    onTrueBlack: (Boolean) -> Unit,
 ) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -168,7 +164,6 @@ fun AppearanceContent(
             }
         }
         LabeledSwitch(stringResource(R.string.appearance_reduce_motion), state.appearance.reduceMotion, onReduceMotion)
-        LabeledSwitch(stringResource(R.string.appearance_true_black), state.trueBlack, onTrueBlack)
     }
 }
 

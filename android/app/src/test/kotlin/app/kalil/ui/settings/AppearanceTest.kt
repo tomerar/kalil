@@ -32,7 +32,6 @@ class AppearanceTest {
                     onMode = { mode = it },
                     onContrast = {},
                     onReduceMotion = { reduce = it },
-                    onTrueBlack = {},
                 )
             }
         }

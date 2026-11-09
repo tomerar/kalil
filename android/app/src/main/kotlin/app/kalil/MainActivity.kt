@@ -111,7 +111,6 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) handle(intent)
         setContent {
             val appearance by settings.appearanceFlow.collectAsState(initial = null)
-            val trueBlack by produceState(false) { settings.settings.collect { value = it.trueBlack } }
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             val a = appearance ?: app.kalil.data.settings.AppearanceSettings()
             val reveal = androidx.compose.runtime.remember { app.kalil.ui.theme.ThemeRevealState() }
@@ -121,7 +120,6 @@ class MainActivity : AppCompatActivity() {
                     "DARK" -> true
                     else -> systemDark
                 },
-                trueBlack = trueBlack,
                 theme = app.kalil.ui.theme.KalilThemeName.valueOf(a.theme),
                 contrast = app.kalil.ui.theme.resolveContrast(a.contrast, this),
             ) {

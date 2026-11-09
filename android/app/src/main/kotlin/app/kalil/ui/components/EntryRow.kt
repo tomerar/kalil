@@ -115,12 +115,16 @@ fun EntryRow(
     }
     val state = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
+    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
         enableDismissFromStartToEnd = false,
         onDismiss = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onDelete()
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                haptics.perform(app.kalil.ui.haptics.KalilHaptic.GESTURE_END) // DR-29: swipe end
+                onDelete()
+            }
             // Snap back so the row is visible again if it stays in the list (e.g. after Undo).
             scope.launch { state.reset() }
         },

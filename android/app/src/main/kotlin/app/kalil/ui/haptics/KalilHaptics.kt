@@ -2,9 +2,16 @@ package app.kalil.ui.haptics
 
 import android.os.Build
 import android.view.HapticFeedbackConstants
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.TimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.flow.drop
 
 /** Kalil's haptic vocabulary (design-system v2 §D, FR-D03). */
 enum class KalilHaptic { CONFIRM, REJECT, SEGMENT_TICK, SEGMENT_FREQUENT_TICK, CLOCK_TICK, LONG_PRESS, GESTURE_END }
@@ -71,4 +78,31 @@ fun rememberKalilHaptics(): KalilHaptics {
     LocalKalilHaptics.current?.let { return it }
     val view = LocalView.current
     return remember(view) { KalilHaptics { view.performHapticFeedback(it) } }
+}
+
+/**
+ * DR-29: `GESTURE_END` each time an open sheet settles after a drag (expanded ↔ partial, or dragged away).
+ * The opening animation (hidden → shown) stays silent.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SheetSettleHaptics(state: SheetState) {
+    val haptics = rememberKalilHaptics()
+    LaunchedEffect(state) {
+        var previous = state.currentValue
+        snapshotFlow { state.currentValue }.collect { value ->
+            if (value != previous && previous != SheetValue.Hidden) haptics.perform(KalilHaptic.GESTURE_END)
+            previous = value
+        }
+    }
+}
+
+/** DR-29: `CLOCK_TICK` each time a time picker's value changes (not for the first value). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePickerTicks(state: TimePickerState) {
+    val haptics = rememberKalilHaptics()
+    LaunchedEffect(state) {
+        snapshotFlow { state.hour to state.minute }.drop(1).collect { haptics.perform(KalilHaptic.CLOCK_TICK) }
+    }
 }

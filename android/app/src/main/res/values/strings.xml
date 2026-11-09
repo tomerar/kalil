@@ -604,6 +604,13 @@
     <string name="spot_claude_title">A new message from Claude</string>
     <string name="spot_claude_all">All messages</string>
     <string name="cd_open_claude">Open Claude\'s messages</string>
+    <!-- T453 Claude feed polish -->
+    <string name="feed_focus_title">Claude\'s current focus</string>
+    <string name="feed_focus_more">Show more</string>
+    <string name="feed_focus_less">Show less</string>
+    <string name="feed_refresh">Check for new messages</string>
+    <string name="feed_open_message">Open message</string>
+    <string name="feed_back_to_feed">Back to the feed</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">
@@ -693,7 +700,6 @@
     <string name="appearance_contrast_medium">Medium</string>
     <string name="appearance_contrast_high">High</string>
     <string name="appearance_reduce_motion">Reduce motion</string>
-    <string name="appearance_true_black">True black in dark mode</string>
     <string name="theme_kalil">Kalil</string>
     <string name="theme_forest">Forest</string>
     <string name="theme_ocean">Ocean</string>

@@ -928,6 +928,7 @@ private fun HeroContent(
 ) {
     // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
     var timeline by remember { mutableStateOf(false) }
+    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     when (hero) {
         // Ring → Progress › target (shared element, US-D5 #1).
@@ -937,7 +938,11 @@ private fun HeroContent(
                     onClickLabel = stringResource(R.string.cd_open_progress),
                     onClick = onOpenProgress,
                     onLongClickLabel = stringResource(R.string.timeline_title),
-                    onLongClick = { timeline = true },
+                    onLongClick = {
+                        haptics.perform(app.kalil.ui.haptics.KalilHaptic.LONG_PRESS) // DR-29
+                        timeline = true
+                    },
+                    hapticFeedbackEnabled = false,
                 ),
         ) {
             Column {

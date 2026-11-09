@@ -32,6 +32,8 @@ object SharedKeys {
     const val WEIGHT = "weight" // weight tile → weight chart
 
     fun entry(id: String) = "entry-$id" // meal row → entry detail
+
+    fun claude(id: String) = "claude-$id" // Claude card → its detail (DR-34)
 }
 
 /** Container transform with [key] (spatial.slow); a plain fade instead with reduce motion. */

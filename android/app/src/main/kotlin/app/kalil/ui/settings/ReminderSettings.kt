@@ -258,6 +258,7 @@ internal fun TimeDialog(minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Uni
     // A stored value outside 0..1439 (old backup / synced JSON) must not crash the picker (1.0.1).
     val safe = Math.floorMod(minute, HOUR * HOURS_PER_DAY)
     val state = rememberTimePickerState(initialHour = safe / HOUR, initialMinute = safe % HOUR, is24Hour = true)
+    app.kalil.ui.haptics.TimePickerTicks(state) // DR-29
     AlertDialog(
         onDismissRequest = onDismiss,
         text = { TimePicker(state) },

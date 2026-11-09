@@ -20,6 +20,7 @@ data class PortableSettings(
     val aiEnabled: Boolean = true,
     val geminiModel: String = AppSettings.DEFAULT_GEMINI_MODEL,
     val theme: String = "SYSTEM",
+    /** DR-34: the true-black setting is gone (002 clarification); kept so backups keep their shape, never read. */
     val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
     /** Added T254 (optional): absent in older backups → the phone keeps its own value. */
@@ -65,7 +66,6 @@ data class AppSettings(
     /** D-52: unused since in-app recognition is gone; kept only so backups keep the same `settings` shape. */
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
     val lastBackupAt: Map<BackupLayer, Long> = emptyMap(),
     /** Error code of the last failed folder backup (BackupErrorCode name), null when OK. */
@@ -121,7 +121,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             aiEnabled = p[AI_ENABLED] ?: true,
             geminiModel = p[GEMINI_MODEL] ?: AppSettings.DEFAULT_GEMINI_MODEL,
             theme = p[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
-            trueBlack = p[TRUE_BLACK] ?: false,
             includePhotosInFolderBackup = p[FOLDER_PHOTOS] ?: true,
             lastBackupAt = BackupLayer.entries.mapNotNull { layer ->
                 p[lastBackupKey(layer)]?.let { layer to it }
@@ -211,8 +210,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setTheme(theme: ThemeMode) = dataStore.edit { it[THEME] = theme.name }
-
-    suspend fun setTrueBlack(on: Boolean) = dataStore.edit { it[TRUE_BLACK] = on }
 
     suspend fun setIncludePhotos(on: Boolean) = dataStore.edit { it[FOLDER_PHOTOS] = on }
 
@@ -333,7 +330,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             it.aiEnabled,
             it.geminiModel,
             it.theme.name,
-            it.trueBlack,
+            trueBlack = false,
             it.includePhotosInFolderBackup,
             claudeHourlyLimit = it.claudeHourlyLimit,
             healthConnectSteps = it.healthConnectSteps,
@@ -345,7 +342,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         it[AI_ENABLED] = p.aiEnabled
         it[GEMINI_MODEL] = p.geminiModel
         it[THEME] = p.theme
-        it[TRUE_BLACK] = p.trueBlack
         it[FOLDER_PHOTOS] = p.includePhotosInFolderBackup
         p.claudeHourlyLimit?.let { limit ->
             it[CLAUDE_LIMIT] = limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
@@ -368,7 +364,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
         /** Device-only: the model was set in this version (picker / fallback), not left over from ≤ 1.2.1. */
         private val THEME = stringPreferencesKey("theme")
-        private val TRUE_BLACK = booleanPreferencesKey("true_black")
+
+        // DR-34: "true_black" may still sit in old installs' DataStore; nothing reads or writes it any more.
         private val THEME_NAME = stringPreferencesKey("theme_name")
         private val CONTRAST = stringPreferencesKey("contrast")
         private val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")

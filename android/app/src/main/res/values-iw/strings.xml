@@ -481,6 +481,13 @@
     <string name="spot_claude_title">הודעה חדשה מ-Claude</string>
     <string name="spot_claude_all">לכל ההודעות</string>
     <string name="cd_open_claude">פתח את ההודעות של Claude</string>
+    <!-- T453 Claude feed polish -->
+    <string name="feed_focus_title">הפוקוס הנוכחי של Claude</string>
+    <string name="feed_focus_more">הצג עוד</string>
+    <string name="feed_focus_less">הצג פחות</string>
+    <string name="feed_refresh">בדוק אם יש הודעות חדשות</string>
+    <string name="feed_open_message">פתח את ההודעה</string>
+    <string name="feed_back_to_feed">חזרה לפיד</string>
     <!-- US6 אימונים, תרגילים קצרים, צעדים (T083–T086) -->
     <string name="channel_movement">אימונים והליכות</string>
     <string name="channel_micro">תרגילים קצרים</string>
@@ -690,7 +697,6 @@
     <string name="appearance_contrast_medium">בינונית</string>
     <string name="appearance_contrast_high">גבוהה</string>
     <string name="appearance_reduce_motion">פחות תנועה</string>
-    <string name="appearance_true_black">שחור מלא במצב כהה</string>
     <string name="theme_kalil">קליל</string>
     <string name="theme_forest">יער</string>
     <string name="theme_ocean">אוקיינוס</string>

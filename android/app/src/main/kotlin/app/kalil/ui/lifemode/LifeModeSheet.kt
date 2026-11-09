@@ -59,7 +59,9 @@ fun LifeModeSheet(
     onChoose: (LifeMode, ModeLength) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState()
+    app.kalil.ui.haptics.SheetSettleHaptics(sheet) // DR-29
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         LifeModeContent(current, onChoose)
     }
 }

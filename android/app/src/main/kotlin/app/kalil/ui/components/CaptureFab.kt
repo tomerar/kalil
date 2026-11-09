@@ -51,8 +51,13 @@ fun CaptureFab(
 ) {
     val cameraLabel = stringResource(R.string.capture_camera)
     val openLabel = stringResource(R.string.capture_open_menu)
+    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     if (expanded) {
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { onExpandedChange(false) }) {
+        val sheet = androidx.compose.material3.rememberModalBottomSheetState()
+        app.kalil.ui.haptics.SheetSettleHaptics(sheet)
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = {
+            onExpandedChange(false)
+        }, sheetState = sheet) {
             // A-08: at 200 % text the rows scroll instead of falling off the sheet.
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 16.dp)) {
                 Text(
@@ -105,7 +110,11 @@ fun CaptureFab(
             .combinedClickable(
                 onClickLabel = openLabel,
                 onLongClickLabel = cameraLabel,
-                onLongClick = onCamera,
+                onLongClick = {
+                    haptics.perform(app.kalil.ui.haptics.KalilHaptic.LONG_PRESS) // DR-29 (ours, not the default)
+                    onCamera()
+                },
+                hapticFeedbackEnabled = false,
                 onClick = { onExpandedChange(true) },
             ),
     ) {

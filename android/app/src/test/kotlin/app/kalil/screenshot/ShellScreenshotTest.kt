@@ -51,7 +51,6 @@ class ShellScreenshotTest {
             onMode = {},
             onContrast = {},
             onReduceMotion = {},
-            onTrueBlack = {},
         )
     }
 
