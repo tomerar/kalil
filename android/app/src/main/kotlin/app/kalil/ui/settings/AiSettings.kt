@@ -388,6 +388,8 @@ fun TestResult(
                     R.string.ai_test_switched,
                     state.switchedTo,
                 )
+                // Settings: the steady state ("✓ … is on"); the wizard's step 3 says "works, snap a meal".
+                test == AiTest.OK -> stringResource(if (showButton) R.string.ai_status_on else R.string.ai_test_ok)
                 test == AiTest.NOT_IN_FREE_TIER || test == AiTest.MODEL_NOT_FOUND ->
                     stringResource(testText(test), state.model)
                 else -> stringResource(testText(test))
