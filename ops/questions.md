@@ -708,3 +708,7 @@ Latin Kalil and "סנכרון" in Hebrew).
     in T418, whose test must re-check it with a planned copy.
   - BUG-026 (S4, open): Hebrew 200 % cuts the "פחמימות" label in item cards (pre-existing since manual entry 1.0);
     backlog, listed for the 1.4.0 changelog.
+- **T414a–e assumptions:** the "שתייה" card is the existing water tile + its sheet (anchors never move); the tile's
+  action re-logs the last drink; the same drink type within 3 min asks "log again?" (today only); every drink counts
+  100 %; fluid goal in 250 ml steps, 1,000–5,000 ml; past-day drinks at noon. Known follow-ups folded into T420b: a
+  food-side amount edit/copy of a linked drink keeps the drink in step; drink values (overrides) editor is backlog.
