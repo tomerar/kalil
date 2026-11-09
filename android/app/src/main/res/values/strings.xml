@@ -989,4 +989,5 @@
     <string name="claude_wiz_create_repo">Create kalil-data on GitHub</string>
     <string name="weigh_unusual">Not saved yet: %1$s is far from your last weight (%2$s)</string>
     <string name="weigh_unusual_text">Tap to check it in Kalil — save it, or fix a typo.</string>
+    <string name="claude_meal_fat_included">The oil or sauce Claude assumed is already in these numbers — add more only if there was extra.</string>
 </resources>

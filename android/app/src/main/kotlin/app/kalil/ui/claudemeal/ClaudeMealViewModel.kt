@@ -71,6 +71,8 @@ data class ClaudeMealUiState(
     val droppedCount: Int = 0,
     /** Their names, so he can add them himself (re-audit C-09). */
     val droppedNames: List<String> = emptyList(),
+    /** DR-23: Claude already counted oil/sauce it assumed — say so; no extra fat is pre-selected. */
+    val fatIncluded: Boolean = false,
 )
 
 /**
@@ -134,6 +136,7 @@ class ClaudeMealViewModel
                 it.copy(
                     eatenAtMinute = m.minuteOfDay,
                     eatenYesterday = yesterday,
+                    fatIncluded = m.hiddenFatLikely,
                     droppedCount = m.dropped.size,
                     droppedNames = m.dropped.map { it.item.name }.filter { it.isNotBlank() },
                     review = ReviewUiState(

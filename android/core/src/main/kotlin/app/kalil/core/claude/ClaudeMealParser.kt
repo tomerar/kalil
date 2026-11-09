@@ -77,6 +77,10 @@ object ClaudeMealParser {
     private const val FINGERPRINT_CHARS = 16
     private const val EXAMPLE_REF = "ex-"
     private const val OTHER = "other"
+    private const val SERVING = "serving"
+
+    /** Units of the contract. */
+    val UNITS = setOf("piece", "g", "ml", "cup", "tbsp", "slice", SERVING)
 
     /** Drink codes of the contract (skill version c, G12). */
     val DRINKS = setOf(
@@ -130,8 +134,10 @@ object ClaudeMealParser {
                             it.item,
                             o.string("nameEn"),
                             o.number("qty"),
-                            o.string("unit"),
-                            it.flags,
+                            // DR-24: units outside the contract list read as a serving, never "pieces" of a guess.
+                            o.string("unit")?.trim()?.lowercase()?.let { u -> u.takeIf { it in UNITS } ?: SERVING },
+                            // DR-24: Claude must send a confidence; a missing one is treated as low (check it).
+                            if (it.item.confidence == null) it.flags + ItemFlag.LOW_CONFIDENCE else it.flags,
                             drink = o.string("drink")?.trim()?.lowercase()?.let { d -> d.takeIf { it in DRINKS } ?: OTHER },
                             ml = o.number("ml")?.takeIf { it > 0 && it.isFinite() },
                         )

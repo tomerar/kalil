@@ -115,6 +115,7 @@ private fun Header(state: ClaudeMealUiState, onEatenNow: () -> Unit) {
                 hhmm,
             )
         },
+        stringResource(R.string.claude_meal_fat_included).takeIf { state.fatIncluded },
         state.droppedNames.takeIf { it.isNotEmpty() }?.let {
             stringResource(R.string.claude_meal_dropped_named, it.joinToString(", "))
         } ?: state.droppedCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.claude_meal_dropped, it, it) },

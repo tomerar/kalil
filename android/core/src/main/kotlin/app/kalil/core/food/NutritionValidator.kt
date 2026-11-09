@@ -83,8 +83,9 @@ object NutritionValidator {
         proteinG + carbsG + fatG > 0 && abs(kcal - macroKcal(proteinG, carbsG, fatG)) > MACRO_TOLERANCE * kcal
 
     private fun flags(i: NutritionItem): Set<ItemFlag> = buildSet {
-        if (abs(i.kcal - macroKcal(i.proteinG, i.carbsG, i.fatG)) >
-            MACRO_TOLERANCE * i.kcal
+        // DR-24: only when macros are given (P+C+F > 0) — a 2-kcal black coffee is never "mismatched".
+        if (i.proteinG + i.carbsG + i.fatG > 0 &&
+            abs(i.kcal - macroKcal(i.proteinG, i.carbsG, i.fatG)) > MACRO_TOLERANCE * i.kcal
         ) {
             add(ItemFlag.MACRO_MISMATCH)
         }

@@ -185,4 +185,17 @@ class ClaudeMealParserTest {
         assertThat(real.items.single().drink).isEqualTo("other") // unknown codes read as other (G12)
         assertThat(real.items.single().ml).isEqualTo(300.0)
     }
+
+    @Test
+    fun `DR-24 missing confidence is low, unknown unit is a serving, black coffee is not a macro mismatch`() {
+        val m = meal(
+            """{"kalil":"meal","v":1,"items":[""" +
+                """{"name":"עוגה","kcal":300,"proteinG":5,"carbsG":40,"fatG":13,"unit":"bowlful","qty":1},""" +
+                """{"name":"קפה שחור","kcal":2,"proteinG":0,"carbsG":0,"fatG":0,"confidence":0.9}]}""",
+        )
+        val cake = m.items.first()
+        assertThat(cake.lowConfidence).isTrue()
+        assertThat(cake.unit).isEqualTo("serving")
+        assertThat(m.items.last().lowConfidence).isFalse()
+    }
 }
