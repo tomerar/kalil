@@ -144,6 +144,7 @@ fun TodayRoute(
     val snackbar = remember { SnackbarHostState() }
     val sheetScope = rememberCoroutineScope()
     val notSavedText = stringResource(R.string.snack_edit_not_saved)
+    val changedText = stringResource(R.string.snack_edit_not_saved_changed)
     val restoreLabel = stringResource(R.string.action_restore_draft)
     val sheetContext = LocalContext.current
     editEntry?.let { id ->
@@ -152,11 +153,18 @@ fun TodayRoute(
         app.kalil.ui.edit.EditEntrySheet(
             sheet,
             onClose = { editEntry = null },
-            // FT2-01: the meal stays as it was; Restore reopens the same sheet (same session) with his draft.
-            onNotSaved = {
+            // FT2-01: the meal stays as it was; Keep editing reopens the same sheet (same session) with his draft.
+            // FT3-01: the snackbar says why. CR3-02: the session travels with the event - a stale snackbar's Keep
+            // editing reopens this draft, never another meal's sheet opened since.
+            onNotSaved = { why ->
+                val session = editSession
                 editEntry = null
+                val text = if (why == app.kalil.ui.edit.NotSaved.MEAL_CHANGED) changedText else notSavedText
                 sheetScope.launch {
-                    if (snackbar.showUndo(notSavedText, restoreLabel, talkBackOn(sheetContext))) editEntry = id
+                    if (snackbar.showUndo(text, restoreLabel, talkBackOn(sheetContext))) {
+                        editSession = session
+                        editEntry = id
+                    }
                 }
             },
         )
@@ -396,6 +404,7 @@ fun TodayRoute(
         },
         onAddWater = viewModel::addWater,
         onAddDrink = { drink, ml, name -> viewModel.addDrink(drink, ml, name) },
+        onAddDrinkOnDay = { drink, ml, name, day -> viewModel.addDrink(drink, ml, name, day) },
         onOpenWater = { waterSheet = true },
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
@@ -504,6 +513,8 @@ fun TodayScreen(
     onAddWater: (Int) -> Unit = {},
     /** T414a "+ אחרון": the tile logs his last drink again (drink code, ml, its name). */
     onAddDrink: (String, Int, String) -> Unit = { _, ml, _ -> onAddWater(ml) },
+    /** FT3-03: on an earlier day the tile's "+250" / "+ last" log onto that day (drink, ml, name, day). */
+    onAddDrinkOnDay: (String, Int, String, String) -> Unit = { drink, ml, name, _ -> onAddDrink(drink, ml, name) },
     onOpenWater: () -> Unit = {},
     onDayComplete: (Boolean) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -579,18 +590,20 @@ fun TodayScreen(
             }
         }
     }
-    val addWater: (Int) -> Unit = if (state.dayOffset == 0) {
-        onAddWater
-    } else {
-        { ml ->
+    // FT3-03: an earlier day's tile logs onto that day (with Undo), as its "More drinks" does; a day ahead's goes to
+    // today (its card says so).
+    val addWater: (Int) -> Unit = when {
+        state.dayOffset == 0 -> onAddWater
+        state.dayOffset > 0 -> { ml -> onAddDrinkOnDay(app.kalil.core.food.DrinkCatalog.WATER, ml, "", state.day) }
+        else -> { ml ->
             onToday()
             onAddWater(ml)
         }
     }
-    val addDrink: (String, Int, String) -> Unit = if (state.dayOffset == 0) {
-        onAddDrink
-    } else {
-        { drink, ml, name ->
+    val addDrink: (String, Int, String) -> Unit = when {
+        state.dayOffset == 0 -> onAddDrink
+        state.dayOffset > 0 -> { drink, ml, name -> onAddDrinkOnDay(drink, ml, name, state.day) }
+        else -> { drink, ml, name ->
             onToday()
             onAddDrink(drink, ml, name)
         }
@@ -785,7 +798,14 @@ fun TodayScreen(
                 if (showGestureHint(state)) {
                     item(key = "gesture-hint") { GestureHint(state.gestureHint ?: 0, entryActions.onHintSeen) }
                 }
-                val rows = MealRows(onOpenEntry, onDeleteEntry, { picker = it }, entryActions, selection)
+                val rows = MealRows(
+                    onOpenEntry,
+                    onDeleteEntry,
+                    { picker = it },
+                    entryActions,
+                    selection,
+                    sameAsToday = state.dayOffset < 0,
+                )
                 items(state.meals, key = {
                     it.slot.name
                 }) { section ->
@@ -851,7 +871,8 @@ fun TodayScreen(
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .onSizeChanged { bars = bars.first to it.height },
                 )
-            } else {
+            } else if (!ahead) {
+                // FT3-05: no FAB on a day ahead — its card's "Back to today" is the way to add (it never hides it).
                 app.kalil.ui.components.KalilFabMenu(
                     expanded = fabExpanded,
                     onExpandedChange = { fabExpanded = it },
@@ -1065,7 +1086,7 @@ private fun Hero(state: TodayUiState) {
         stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
     } else {
         stringResource(
-            if (state.dayOffset < 0) R.string.today_ring_cd_planned else R.string.today_ring_cd, // FT2-09
+            ringCd(state), // FT2-09, FT3-04
             formatNumber(e.remainingKcal),
             formatNumber(e.targetKcal),
         )
@@ -1124,7 +1145,7 @@ private fun CompactRing(state: TodayUiState) {
         stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
     } else {
         stringResource(
-            if (state.dayOffset < 0) R.string.today_ring_cd_planned else R.string.today_ring_cd, // FT2-09
+            ringCd(state), // FT2-09, FT3-04
             formatNumber(e.remainingKcal),
             formatNumber(e.targetKcal),
         )
@@ -1139,10 +1160,21 @@ private fun CompactRing(state: TodayUiState) {
     )
 }
 
-/** FT2-09: a day ahead is planned, not "left today". */
-private fun leftCaption(state: TodayUiState, over: Boolean): Int = when {
+/**
+ * FT2-09: a day ahead is planned, not "left today" (FT3-09: over target there is "as planned", no "tomorrow"). FT3-04:
+ * an earlier day says "left that day".
+ */
+private fun ringCd(state: TodayUiState): Int = when {
+    state.dayOffset < 0 -> R.string.today_ring_cd_planned
+    state.dayOffset > 0 -> R.string.today_ring_cd_past
+    else -> R.string.today_ring_cd
+}
+
+internal fun leftCaption(state: TodayUiState, over: Boolean): Int = when {
+    over && state.dayOffset < 0 -> R.string.today_planned_over_caption
     over -> R.string.today_over_caption
     state.dayOffset < 0 -> R.string.today_planned_caption
+    state.dayOffset > 0 -> R.string.past_left_caption
     else -> R.string.today_left_caption
 }
 
@@ -1619,7 +1651,9 @@ private fun mealChips(
             if (again) {
                 androidx.compose.material3.AssistChip(
                     onClick = { rows.actions.onSameAsYesterday(section.slot) },
-                    label = { Text(stringResource(R.string.same_as_yesterday)) },
+                    label = {
+                        Text(stringResource(if (rows.sameAsToday) R.string.same_as_today else R.string.same_as_yesterday))
+                    },
                     leadingIcon = { Icon(Icons.Rounded.Replay, null) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
@@ -1645,6 +1679,8 @@ private class MealRows(
     val onPick: (MoveCopyRequest) -> Unit,
     val actions: TodayEntryActions,
     val selection: Set<String>,
+    /** FT3-02: on a day ahead the chip copies today's meal ("Same as today"). */
+    val sameAsToday: Boolean = false,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
 

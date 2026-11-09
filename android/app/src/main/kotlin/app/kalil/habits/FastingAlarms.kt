@@ -146,7 +146,7 @@ class FastingAlarms
                 .setContentIntent(openToday(kind))
                 .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
                 .setTimeoutAfter(ANSWER_TIMEOUT_MS)
-                .addAction(0, context.getString(R.string.reminder_adjust), tune)
+                .addAction(0, context.getString(R.string.fasting_adjust), tune) // FT3-06: it opens the fast's settings
             NotificationManagerCompat.from(context).notify(REQUEST + kind.ordinal, b.build())
         }
 
@@ -162,7 +162,7 @@ class FastingAlarms
         private suspend fun show(kind: ReminderKind, late: Boolean = false) {
             habits.syncFastLog()
             // CR2-08: his "Later" that comes after the window closed (or the cut-off passed) has nothing true to say.
-            if (late && !FastingStateMachine.snoozedHeadsUpStillTrue(habits.plan(), minuteNow())) return
+            if (late && !FastingStateMachine.snoozedHeadsUpStillTrue(habits.plan(), minuteNow(), kind)) return
             // SM-T-13: he already started fasting by hand — "the window closes soon" would be noise.
             if (kind == ReminderKind.WINDOW_CLOSES_SOON && habits.earlyFastRunning()) return
             if (habits.fastingPaused()) return

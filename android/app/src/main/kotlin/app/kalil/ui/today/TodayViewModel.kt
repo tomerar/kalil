@@ -502,12 +502,13 @@ class TodayViewModel
 
         private val dayData = viewed.flatMapLatest { (day, minute, off) ->
             val date = java.time.LocalDate.parse(day)
-            val yesterday = date.minusDays(1).toString()
+            // T406 "כמו אתמול": the day before the shown one. FT3-02: on a day ahead, today ("כמו היום").
+            val yesterday = (if (off < 0) date.plusDays(off.toLong()) else date.minusDays(1)).toString()
             combine(
                 food.observeDay(day),
                 water.observeDay(day),
                 dayStatus.observe(day),
-                food.observeDay(yesterday), // T406 "כמו אתמול": the day before the shown one
+                food.observeDay(yesterday),
                 water.observeDayTotals(date.minusDays(WEEK_DAYS - 1).toString(), day), // DR-31 sparkline
             ) { entries, w, status, before, totals ->
                 val complete = status?.takeIf { it.deletedAt == null }?.markedComplete == true
@@ -843,7 +844,15 @@ class TodayViewModel
             // water has none.
             val owner = app.kalil.data.repo.FoodDrinkStep.ownFoodId(w) ?: w.foodEntryId?.takeIf { w.foodItemId != null }
             val entry = owner?.let { id -> d.entries.firstOrNull { it.entry.id == id } }
-            val kcal = w.foodItemId?.let { id -> entry?.items?.firstOrNull { it.id == id }?.kcal } ?: entry?.kcal ?: 0.0
+            // CR3-08: a drinks-diary drink whose own item he removed (an orphan) has no calories of its own — never
+            // the rest of its former food (his sandwich).
+            val orphan = w.foodItemId == null && entry != null &&
+                app.kalil.data.repo.FoodDrinkStep.ownItem(entry.items) == null
+            val kcal = when {
+                w.foodItemId != null -> entry?.items?.firstOrNull { it.id == w.foodItemId }?.kcal ?: entry?.kcal ?: 0.0
+                orphan -> 0.0
+                else -> entry?.kcal ?: 0.0
+            }
             val time = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
             WaterItem(w.id, time, w.ml, w.drink, kcal.roundToIntSafe(), min)
         }

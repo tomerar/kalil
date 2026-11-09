@@ -51,12 +51,23 @@ class QuickDrink
     ) {
         suspend fun usual(): List<Cup> = usualCups(db, settings.cups(), clock.nowMillis())
 
-        /** Logs [drink] [ml] once per [actionId] (null = a new drink); returns its row id, null = already saved. */
-        suspend fun log(drink: String, ml: Int, actionId: String?): String? {
+        /**
+         * Logs [drink] [ml] once per [actionId] (null = a new drink); returns its row id, null = already saved.
+         * CR3-01: with [sameWithinMs] a cup like it logged that recently (a double tap that reached a re-posted
+         * notification) is not logged again.
+         */
+        suspend fun log(drink: String, ml: Int, actionId: String?, sameWithinMs: Long = 0): String? {
             val id = actionId?.let { idFor(it) } ?: DayClock.newId()
+            if (sameWithinMs > 0 && justLogged(drink, ml, sameWithinMs)) return null
             val name = context.getString(app.kalil.ui.today.drinkNameRes(drink))
             val out = food.logDrink(DrinkRequest(drink, ml, name, id, catalog = settings.drinkCatalog()))
             return id.takeIf { out is DrinkOutcome.Logged }
+        }
+
+        private suspend fun justLogged(drink: String, ml: Int, windowMs: Long): Boolean {
+            val now = clock.nowMillis()
+            return db.waterEntryDao().liveSince(now - windowMs)
+                .any { it.drink == drink && it.ml == ml && it.loggedAt <= now }
         }
 
         /** B7: the Undo of exactly that drink and its linked food — idempotent (a second tap changes nothing). */

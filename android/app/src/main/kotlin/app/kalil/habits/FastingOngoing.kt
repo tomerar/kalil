@@ -203,7 +203,9 @@ class FastingOngoing
                 .setAction(ReminderScheduler.ACTION_WATER).putExtra(ReminderScheduler.EXTRA_ML, cup.ml)
                 .putExtra(ReminderScheduler.EXTRA_DRINK, cup.drink)
                 // CR2-04 (B7, NEW-13): one action id per post — a double tap or a redelivered broadcast logs it once.
-                .putExtra(ReminderScheduler.EXTRA_ACTION_ID, java.util.UUID.randomUUID().toString()),
+                // CR3-01: a logged tap posts this again (a fresh id), so the next glass logs too.
+                .putExtra(ReminderScheduler.EXTRA_ACTION_ID, java.util.UUID.randomUUID().toString())
+                .putExtra(EXTRA_FROM_FAST, true),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -211,6 +213,9 @@ class FastingOngoing
             const val LIVE_CHANNEL = "fasting_live"
             const val ACTION_END = "app.kalil.FASTING_END"
             const val NOTIFICATION_ID = 7350
+
+            /** CR3-01: the cup came from this notification — re-post it after a logged tap. */
+            const val EXTRA_FROM_FAST = "fromFast"
             private const val REQ_OPEN = 7351
             private const val REQ_END = 7352
             private const val REQ_WATER = 7353

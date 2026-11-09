@@ -77,8 +77,8 @@ class EditRound2FixesTest {
         runBlocking { food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING) }
 
     /** The "Changes not saved" events of [vm], collected while the test runs. */
-    private fun unsaved(vm: EditEntryViewModel): MutableList<Unit> {
-        val seen = mutableListOf<Unit>()
+    private fun unsaved(vm: EditEntryViewModel): MutableList<NotSaved> {
+        val seen = mutableListOf<NotSaved>()
         CoroutineScope(Dispatchers.Unconfined).launch { vm.closedUnsaved.collect { seen += it } }
         return seen
     }
@@ -177,20 +177,7 @@ class EditRound2FixesTest {
         compose.eventually { runCatching { compose.onNodeWithText("Ome").assertExists() }.isSuccess }
     }
 
-    @Test
-    fun `FT2-01 Changes not saved · Restore in English and Hebrew`() {
-        val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
-        assertThat(res.getString(R.string.snack_edit_not_saved)).isEqualTo("Changes not saved")
-        assertThat(res.getString(R.string.action_restore_draft)).isEqualTo("Restore")
-    }
-
-    @Test
-    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `FT2-01 Hebrew - השינויים לא נשמרו · החזר`() {
-        val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
-        assertThat(res.getString(R.string.snack_edit_not_saved)).isEqualTo("השינויים לא נשמרו")
-        assertThat(res.getString(R.string.action_restore_draft)).isEqualTo("החזר")
-    }
+    // The "not saved" copy itself is FT3-01's now (EditRound3FixesTest).
 
     // ---- FT2-13 -------------------------------------------------------------------------------------------------
 

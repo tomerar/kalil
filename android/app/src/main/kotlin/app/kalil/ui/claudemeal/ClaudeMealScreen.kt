@@ -287,7 +287,13 @@ private fun Header(state: ClaudeMealUiState, onEatenNow: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions) {
-    val (title, body) = copy(problem)
+    val (title, copyBody) = copy(problem)
+    // FT3-08: no meal to open (the Open button is hidden) - the body doesn't promise one.
+    val body = if (problem == ClaudeMealProblem.ALREADY_ADDED && actions.onOpenExisting == null) {
+        R.string.claude_problem_already_body_no_open
+    } else {
+        copyBody
+    }
     val context = LocalContext.current
     var skillHelp by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     if (skillHelp) ClaudeSkillHelpDialog(onDismiss = { skillHelp = false })

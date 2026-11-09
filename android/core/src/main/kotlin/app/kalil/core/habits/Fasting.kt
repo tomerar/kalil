@@ -103,10 +103,21 @@ object FastingStateMachine {
 
     /**
      * CR2-08: a heads-up that comes late (his "Later") must still be true — "closes soon" / "cut-off soon" only
-     * before the window closed, "opens" only while it is still open. False = skip it.
+     * before the window closed (CR3-05: and within the [HEADS_UP_MIN] lead time of [kind]'s close), "opens" only
+     * while it is still open. False = skip it.
      */
-    fun snoozedHeadsUpStillTrue(plan: FastingPlan, minuteOfDay: Int): Boolean =
-        plan.mode != FastingMode.OFF && !insideFast(plan, minuteOfDay)
+    fun snoozedHeadsUpStillTrue(plan: FastingPlan, minuteOfDay: Int, kind: ReminderKind? = null): Boolean {
+        if (plan.mode == FastingMode.OFF || insideFast(plan, minuteOfDay)) return false
+        if (kind == null || kind == ReminderKind.WINDOW_OPENS) return true
+        // CR3-05: "closes soon" only within its lead time — a Later pushed past quiet hours to the next morning
+        // would otherwise say "closes soon" hours early.
+        val closesIn = when (val s = state(plan, minuteOfDay)) {
+            is FastState.Eating -> s.closesInMin
+            is FastState.Open -> s.closesInMin
+            else -> return false
+        }
+        return closesIn in 1..HEADS_UP_MIN
+    }
 
     fun reminders(plan: FastingPlan): List<Reminder> = when (plan.mode) {
         FastingMode.OFF -> emptyList()

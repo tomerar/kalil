@@ -819,6 +819,7 @@
     </plurals>
     <string name="select_keep">Keep</string>
     <string name="same_as_yesterday">Same as yesterday</string>
+    <string name="same_as_today">Same as today</string>
     <string name="add_to_meal_cd">Add to %1$s</string>
     <string name="relog_amount_label">Choose the amount</string>
     <string name="relog_quick_cd">Log %1$s, the usual amount</string>
@@ -952,7 +953,7 @@
     <!-- T419 fixes B -->
     <string name="drinks_more">More drinks</string>
     <string name="edit_whole_meal">Whole meal:</string>
-    <string name="ahead_day_text">This day hasn\'t come yet. Meals you copied here are planned — tap one to change or delete it. Anything you add from here goes to today.</string>
+    <string name="ahead_day_text">This day hasn\'t come yet. Meals you copied here are planned — tap one to change or delete it. “Same as today” copies today\'s meal here; anything else you add goes to today.</string>
     <string name="ahead_day_today">Back to today</string>
     <plurals name="snack_deleted_meal">
         <item quantity="one">Meal deleted · %1$d item</item>
@@ -1297,6 +1298,7 @@
     <string name="claude_problem_newer_body">This meal comes from a newer version of the skill. Update Kalil and share again; meanwhile you can enter it yourself.</string>
     <string name="claude_problem_already">You already added this meal</string>
     <string name="claude_problem_already_body">This exact meal is already saved. To change it, open the meal you saved. Ate it again? You can add it once more.</string>
+    <string name="claude_problem_already_body_no_open">This exact meal is already saved. Ate it again? You can add it once more.</string>
     <string name="claude_clip_banner">You copied a meal from Claude — add it?</string>
     <string name="claude_clip_import">Add</string>
     <string name="claude_clip_no">No, thanks</string>
@@ -1389,12 +1391,17 @@
     <string name="progress_target_empty">Your weekly target updates show up here after your first full week.</string>
     <string name="progress_workouts_empty">Your workouts, steps and quick exercises show up here once you log one.</string>
     <string name="reminder_adjust">Adjust reminders</string>
-    <string name="snack_edit_not_saved">Changes not saved</string>
-    <string name="action_restore_draft">Restore</string>
+    <string name="fasting_adjust">Adjust fasting</string>
+    <string name="snack_edit_not_saved">Not saved — an item needs a fix</string>
+    <string name="snack_edit_not_saved_changed">Not saved — the meal changed</string>
+    <string name="action_restore_draft">Keep editing</string>
     <string name="cd_more_options">More options: %1$s</string>
     <string name="today_ahead_tomorrow">Tomorrow · planned</string>
     <string name="today_ahead_planned">Planned</string>
     <string name="today_planned_caption">left as planned</string>
+    <string name="today_planned_over_caption">over target as planned</string>
+    <string name="past_left_caption">left that day</string>
+    <string name="today_ring_cd_past">%1$s kilocalories left of %2$s that day</string>
     <string name="history_planned_cd">%1$s, planned</string>
     <string name="today_ring_cd_planned">%1$s kilocalories left of %2$s, as planned</string>
 </resources>

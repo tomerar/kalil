@@ -899,7 +899,10 @@ class FoodRepository
             if (before == null) {
                 // T420b (G13): his linked drinks go back to how they were first, so the delete doesn't take them.
                 drinks.unlink(fx.drinksBefore, fx.unlinkedFoodIds, ::setDeleted)
-                fx.waterIds.forEach { drinks.setAlone(it, deleted = true) } // CR-19: its water goes too
+                // CR-19: its water goes too. CR3-07: water tracked on the meal (CR2-01) goes with the meal's own
+                // stamp in [setDeleted], so restoring the meal later brings it back; only untracked rows go alone.
+                fx.waterIds.filter { drinks.get(it)?.foodEntryId != entry.id }
+                    .forEach { drinks.setAlone(it, deleted = true) }
                 setDeleted(entry.id, deleted = true)
             } else {
                 if (entry.aiStatus != AiStatus.CONFIRMED) return false

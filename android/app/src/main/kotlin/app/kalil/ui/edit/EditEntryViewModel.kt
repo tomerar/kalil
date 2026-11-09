@@ -133,14 +133,16 @@ class EditEntryViewModel
         private val _state = MutableStateFlow(EditEntryUiState(form = restored(), newItem = restoredNewItem()))
         val state: StateFlow<EditEntryUiState> = _state.asStateFlow()
 
-        private val unsavedOut = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.BUFFERED)
+        private val unsavedOut =
+            kotlinx.coroutines.channels.Channel<NotSaved>(kotlinx.coroutines.channels.Channel.BUFFERED)
 
         /**
          * FT2-01 (P9): one event per dismiss that closed the sheet with a draft that couldn't be saved — the meal stays
-         * as it was and Today offers "Changes not saved · Restore". The draft stays here: Restore reopens this sheet
-         * (same session) with it, its problem still marked.
+         * as it was and Today offers "Not saved — an item needs a fix · Keep editing" (FT3-01: or "Not saved — the
+         * meal changed" for a conflict). The draft stays here: Keep editing reopens this sheet (same session) with it,
+         * its problem still marked.
          */
-        val closedUnsaved: kotlinx.coroutines.flow.Flow<Unit> = unsavedOut.receiveAsFlow()
+        val closedUnsaved: kotlinx.coroutines.flow.Flow<NotSaved> = unsavedOut.receiveAsFlow()
 
         init {
             val id = handle.get<String>(ENTRY_ID)
@@ -319,12 +321,22 @@ class EditEntryViewModel
             _state.first { !it.saving }
             if (_state.value.done) return@launch
             val s = _state.value
-            if (s.form?.items?.isEmpty() == true && s.newItem?.isEmpty() != false) {
+            val form = s.form
+            // CR3-04: dismissed before the meal loaded - nothing of his to keep, so it just closes.
+            if (form == null) {
+                _state.update { it.copy(done = true) }
+                return@launch
+            }
+            // CR3-03 = FT3-07: an empty meal closes at once only when nothing changed - a new meal, time or note is
+            // his work, so it goes the save way (and "Not saved · Keep editing" when it can't be saved).
+            if (form.items.isEmpty() && s.newItem?.isEmpty() != false && !dirty(form)) {
                 setNewItem(null)
                 _state.update { it.copy(done = true) } // nothing to save, nothing lost
                 return@launch
             }
-            if (!saveNow() && !_state.value.done) unsavedOut.trySend(Unit)
+            if (!saveNow() && !_state.value.done) {
+                unsavedOut.trySend(if (_state.value.conflict) NotSaved.MEAL_CHANGED else NotSaved.NEEDS_FIX)
+            }
         }
 
         private suspend fun saveNow(): Boolean {
@@ -621,3 +633,12 @@ internal fun Double.fmt(): String {
 private const val TENTHS = 10.0
 
 private fun LocalTime.hhmm(): String = "%02d:%02d".format(hour, minute)
+
+/** FT3-01: why a dismissed draft wasn't saved - the snackbar says which. */
+enum class NotSaved {
+    /** An item can't be saved as typed (a half-typed item, a cleared amount, an empty meal). */
+    NEEDS_FIX,
+
+    /** The meal changed (or was deleted) since the sheet opened. */
+    MEAL_CHANGED,
+}

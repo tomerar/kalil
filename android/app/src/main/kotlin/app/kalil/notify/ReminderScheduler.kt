@@ -276,7 +276,8 @@ class ReminderScheduler
             val b = NotificationCompat.Builder(context, channelIdOf(type))
                 .setSmallIcon(R.drawable.ic_stat_kalil)
                 .setContentTitle(context.getString(R.string.reminder_snoozed, "\u2068${hhmm(time)}\u2069"))
-                .setContentIntent(open())
+                // FT3-11: the weigh-in's answer opens the weight dialog, as the reminder itself does (FT2-03).
+                .setContentIntent(if (type == ReminderType.WEIGH_IN) openWeightDialog() else open())
                 .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
                 .setTimeoutAfter(SNOOZE_ANSWER_TIMEOUT_MS)
                 .addAction(0, context.getString(R.string.reminder_mute_today), action(ACTION_MUTE, type, slot))

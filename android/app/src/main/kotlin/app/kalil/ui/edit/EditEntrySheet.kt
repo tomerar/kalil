@@ -121,12 +121,16 @@ fun EditEntryViewModel.actions() = EditEntryActions(
 /** T403: the one editor for a logged meal (US-L1), as a bottom sheet over Today. Closes when the work is done. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditEntrySheet(viewModel: EditEntryViewModel, onClose: () -> Unit, onNotSaved: () -> Unit = onClose) {
+fun EditEntrySheet(
+    viewModel: EditEntryViewModel,
+    onClose: () -> Unit,
+    onNotSaved: (NotSaved) -> Unit = { onClose() },
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onClose() }
-    // FT2-01: a draft that couldn't be saved closes the sheet too — Today offers "Changes not saved · Restore".
+    // FT2-01: a draft that couldn't be saved closes the sheet too - Today offers "Not saved … · Keep editing" (FT3-01).
     val notSaved by androidx.compose.runtime.rememberUpdatedState(onNotSaved)
-    LaunchedEffect(viewModel) { viewModel.closedUnsaved.collect { notSaved() } }
+    LaunchedEffect(viewModel) { viewModel.closedUnsaved.collect { notSaved(it) } }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     // FT-05 (P9): a swipe down, a tap outside or Back keeps his changes — saved with "Meal updated · Undo". FT2-01:
     // the sheet never bounces back; FT2-16: a save already running finishes first.

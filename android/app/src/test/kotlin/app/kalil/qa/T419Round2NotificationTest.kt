@@ -75,7 +75,7 @@ class T419Round2NotificationTest : FlowTest() {
     }
 
     @Test
-    fun `FT2-03 a fasting heads-up tap opens Today, and Later's answer offers Adjust reminders for My day`() = runTest {
+    fun `FT2-03 FT3-06 a fasting heads-up opens Today, Later's answer offers Adjust fasting (My day)`() = runTest {
         plan(14 * 60, 22 * 60) // fasting until 14:00
         alarms.fire(ReminderKind.WINDOW_OPENS)
         val headsUp = shown(FastingAlarms.CHANNEL).single()
@@ -84,7 +84,7 @@ class T419Round2NotificationTest : FlowTest() {
         alarms.onHeadsUp(FastingAlarms.ACTION_HEADS_UP_LATER, ReminderKind.WINDOW_OPENS)
         val answer = shown(FastingAlarms.CHANNEL).single()
         assertThat(answer.extras.getString(Notification.EXTRA_TITLE)).isEqualTo("OK, back at ⁨13:30⁩")
-        val tune = intentOf(answer, "Adjust reminders")
+        val tune = intentOf(answer, "Adjust fasting") // FT3-06
         assertThat(tune.getStringExtra(SettingsLinks.EXTRA_SECTION)).isEqualTo(SettingsSection.MY_DAY.name)
         assertThat(opens(answer).component?.className).isEqualTo(app.kalil.MainActivity::class.java.name)
     }

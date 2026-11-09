@@ -40,6 +40,34 @@ private fun Intent.slot() = getStringExtra(ReminderScheduler.EXTRA_SLOT)?.let { 
 }
 
 /**
+ * A cup from a notification: once per firing (NEW-13) — a repeated tap or a redelivered broadcast adds nothing — then
+ * "✓ 250 ml saved · today 1,250 / 2,500 ml" · Undo (re-audit R-08 / T414e). CR3-01: the ongoing fast's cup is posted
+ * again after a logged tap, so the next glass (or one after Undo) has its own id; a double tap that reaches the new
+ * post within [FAST_CUP_DOUBLE_TAP_MS] still logs one glass. False = no valid cup in the intent.
+ */
+internal suspend fun logCup(
+    intent: Intent,
+    drinks: QuickDrink,
+    scheduler: ReminderScheduler,
+    fasting: app.kalil.habits.FastingOngoing,
+): Boolean {
+    val ml = intent.getIntExtra(ReminderScheduler.EXTRA_ML, 0)
+    if (ml !in 1..WaterRepository.MAX_ML_PER_ENTRY) return false
+    val action = intent.getStringExtra(ReminderScheduler.EXTRA_ACTION_ID)
+    val drink = intent.getStringExtra(ReminderScheduler.EXTRA_DRINK) ?: DrinkCatalog.WATER
+    val fromFast = intent.getBooleanExtra(app.kalil.habits.FastingOngoing.EXTRA_FROM_FAST, false)
+    val id = drinks.log(drink, ml, action, sameWithinMs = if (fromFast) FAST_CUP_DOUBLE_TAP_MS else 0)
+    if (id != null) {
+        scheduler.answerWater(ml, id, drink)
+        if (fromFast) fasting.update()
+    }
+    return true
+}
+
+/** CR3-01: two taps on the ongoing fast's cup this close together are one glass. */
+internal const val FAST_CUP_DOUBLE_TAP_MS = 2_000L
+
+/**
  * Notification actions that work without opening the app: +250/+500 ml, Later, inline weight (FR-021), and the
  * Undo of a notification log (B7). Alarms and system triggers go to [AlarmTriggerReceiver] (T446c).
  */
@@ -53,19 +81,13 @@ class ReminderActionReceiver : BroadcastReceiver() {
 
     @Inject lateinit var meals: MealQuickLog
 
+    @Inject lateinit var fasting: app.kalil.habits.FastingOngoing
+
     override fun onReceive(context: Context, intent: Intent) {
         val nm = NotificationManagerCompat.from(context)
         when (intent.action) {
             ReminderScheduler.ACTION_WATER -> async {
-                val ml = intent.getIntExtra(ReminderScheduler.EXTRA_ML, 0)
-                if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) {
-                    // NEW-13: once per firing — a repeated tap or a redelivered broadcast adds nothing.
-                    val action = intent.getStringExtra(ReminderScheduler.EXTRA_ACTION_ID)
-                    val drink = intent.getStringExtra(ReminderScheduler.EXTRA_DRINK) ?: DrinkCatalog.WATER
-                    val id = drinks.log(drink, ml, action)
-                    // re-audit R-08 / T414e: "✓ 250 ml saved · today 1,250 / 2,500 ml" · Undo (נשמר · בטל)
-                    if (id != null) scheduler.answerWater(ml, id, drink)
-                } else {
+                if (!logCup(intent, drinks, scheduler, fasting)) {
                     nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
                 }
             }

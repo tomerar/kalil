@@ -73,7 +73,7 @@ class TodayRound2FixesTest {
         tomorrow()
         compose.scrollTo("Planned soup")
         compose.onNode(hasContentDescription("Add to Lunch")).assertDoesNotExist()
-        compose.scrollTo("Anything you add from here goes to today.", substring = true)
+        compose.scrollTo("anything else you add goes to today.", substring = true) // FT3-02 copy
         // Back on today the "+" is there again.
         rig.vm.toToday()
         until { rig.vm.state.value.dayOffset == 0 }
@@ -105,7 +105,7 @@ class TodayRound2FixesTest {
         compose.onNodeWithText("מחר · מתוכנן").assertExists()
         compose.onNode(hasContentDescription("לפי התכנון", substring = true)).assertExists()
         assertThat(res().getString(R.string.today_planned_caption)).isEqualTo("נשארו לפי התכנון")
-        compose.scrollTo("כל מה שתוסיף מכאן יירשם להיום.", substring = true)
+        compose.scrollTo("כל דבר אחר שתוסיף יירשם להיום.", substring = true) // FT3-02 copy
         compose.onNode(hasContentDescription("הוסף ל" + res().getString(R.string.slot_lunch), substring = true))
             .assertDoesNotExist()
     }
@@ -138,7 +138,7 @@ class TodayRound2FixesTest {
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `FT2-04 at 200 percent the meal-move answers stack full width and never break`() {
         compose.setContent { KalilTheme { MealMoveCard(suggestion) {} } }
-        val yes = compose.onNode(hasText("להעביר ל-", substring = true) and hasClickAction()).fetchSemanticsNode()
+        val yes = compose.onNode(hasText("להזיז ל-", substring = true) and hasClickAction()).fetchSemanticsNode()
         val no = compose.onNode(hasText("להשאיר את השעה") and hasClickAction()).fetchSemanticsNode()
         assertThat(no.boundsInRoot.top).isAtLeast(yes.boundsInRoot.bottom) // one under the other
         assertThat(yes.boundsInRoot.width).isWithin(1f).of(no.boundsInRoot.width) // both full width

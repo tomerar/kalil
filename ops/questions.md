@@ -880,3 +880,36 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   tapped the row's ⋮ — the menu is a popup window that, under a loaded full run, is composed a frame later (and the rows
   below a swiped one may still be settling). The test now waits for the ⋮ to stand still and for the menu to exist
   before tapping, as CR-12's test does. No retry, no weaker assertion; not an app bug (a finger waits for the menu).
+
+## 2026-11-09 — T419 fixes round 3 (CR3-01…08, FT3-01…12), builder assumptions
+
+- **CR3-01:** both suggested fixes, combined. The ongoing fast's cup carries `fromFast`; a logged tap re-posts the
+  ongoing notification (a fresh per-post action id), so a later glass and a glass after Undo log. Double taps: the same
+  post twice is one row (per-post id, also covers a redelivered broadcast); a tap that reaches the re-posted
+  notification within 2 s is dropped when a live row of the same drink and ml was logged in that window
+  (`FAST_CUP_DOUBLE_TAP_MS`). The window applies only to the fast's cup — the water reminder keeps its per-firing id.
+- **CR3-05:** a snoozed "closes soon" / "cut-off soon" is shown only when the close is 1–30 min away (the heads-up lead
+  time, `HEADS_UP_MIN`); "opens" keeps the CR2-08 rule (window still open).
+- **CR3-06 (accepted, no fix):** a process death between a dismiss that couldn't save and Keep editing loses the
+  unsaved draft only; the meal in the database is exactly as it was before the sheet opened. Keeping the draft across
+  process death would need the snackbar's state persisted for a rare edge — not worth it before 1.4.0.
+- **CR3-07:** Undo of a Claude log leaves the meal's tracked plain water (CR2-01 `foodEntryId`) to `setDeleted`, which
+  stamps it with the meal's own tombstone; rows not tracked on the meal still go alone (as before).
+- **CR3-08:** only the orphan case changed — a drinks-diary drink with no volume item left in its food shows 0 kcal; a
+  drink whose own item is there still shows its food's kcal (unchanged).
+- **CR3-03 = FT3-07:** an empty meal with a changed meal / time / note goes the save path; a meal can't be saved with
+  no items (T409), so it closes with "Not saved — an item needs a fix · Keep editing" and the draft waits there.
+- **CR3-02:** the "not saved" snackbar keeps the sheet session it came from; Keep editing restores that session.
+  Route-level (TodayRoute + hiltViewModel), no unit test.
+- **FT3-01:** the reason travels as `NotSaved` (NEEDS_FIX / MEAL_CHANGED, the latter when the save hit a conflict or a
+  deleted meal). The action string id stays `action_restore_draft` (now "Keep editing" / "המשך לעריכה").
+- **FT3-02:** on a day ahead the chip copies **today's** meal (not the previous planned day) so "כמו היום" is true on
+  every day ahead. Card copy (the doc gave none): "…‏״כמו היום״ מעתיק לכאן את הארוחה של היום; כל דבר אחר שתוסיף
+  יירשם להיום." / "…“Same as today” copies today's meal here; anything else you add goes to today."
+- **FT3-03:** on an earlier day the tile's quick cup and "+ last" log onto that day (noon of that day, as the drinks
+  sheet does) with the usual Undo; a day ahead's tile still goes to today (its card says so).
+- **FT3-04:** the ring's TalkBack text on an earlier day says "…that day" / "…ביום הזה" too (`today_ring_cd_past`).
+- **FT3-09:** English twin "over target as planned".
+- **FT3-10:** only the Hebrew button changed ("להזיז ל-%1$s"); English "Move to %1$s" already matched.
+- **FT3-12:** `TodaySamples.tomorrow` — today's breakfast planned there, nothing drunk, "Same as today" under lunch.
+

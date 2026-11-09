@@ -39,6 +39,34 @@ object TodaySamples {
 
     val overTarget = lunchtime.copy(energy = TodayRules.energy(1950, 2100), nextAction = NextAction.None)
 
+    /**
+     * FT3-12: tomorrow as he sees it — today's breakfast copied there (planned), nothing drunk yet, every meal still
+     * ahead, and "Same as today" under lunch (FT3-02).
+     */
+    val tomorrow = lunchtime.copy(
+        day = "2026-11-08",
+        dayOffset = -1,
+        energy = TodayRules.energy(1950, 520),
+        proteinG = 24,
+        logRing = 0f,
+        waterRing = 0f,
+        waterMl = 0,
+        nextAction = NextAction.None,
+        meals = listOf(
+            MealSectionUi(
+                MealSlot.BREAKFAST,
+                480,
+                570,
+                SlotState.UPCOMING,
+                520,
+                listOf(EntryUi("p1", "Shakshuka + 2 slices bread", 520, 24, 48, 26, null, EntryBadge.PLANNED)),
+            ),
+            MealSectionUi(MealSlot.LUNCH, 750, 840, SlotState.UPCOMING, 0, emptyList(), yesterdayIds = listOf("e2")),
+            MealSectionUi(MealSlot.SNACK, 990, 1050, SlotState.UPCOMING, 0, emptyList()),
+            MealSectionUi(MealSlot.DINNER, 1140, 1230, SlotState.UPCOMING, 0, emptyList()),
+        ),
+    )
+
     /** DR-28 / DR-B02: lunch logged, water behind pace on the card, an unread Claude note in the spotlight. */
     val claudeNote = lunchtime.copy(
         energy = TodayRules.energy(1950, 1650),
