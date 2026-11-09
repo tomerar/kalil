@@ -30,7 +30,7 @@ Goldfish review (fresh-context reviewers). Artifacts go to `docs/reviews/` (CLAU
   `uninterrupted`, Goldfish context = spec.md, gaps.md, docs/reviews/state-machines-2026-11-09.md, contracts,
   docs/stack.md): resolve every BLOCKER/MAJOR by editing spec/tasks within the constitution and D-01…D-55; log each
   resolution in `ops/questions.md`. Architect Goldfish reports in `docs/reviews/` (if present) are applied first.
-- [ ] T453 Fix all 1.3 leftovers: every code drift from T451; kept items C-10 (send an old ≤1.2 photo to Claude),
+- [ ] T453 Fix all 1.3 leftovers: every code drift from T451 and from the architect's `docs/reviews/2026-11-09_DRIFT_REPORT.md` (DR-01…, DD-01…); kept items C-10 (send an old ≤1.2 photo to Claude),
   C-11 (old review flashes "waiting"), C-15 (Settings wording), L13 ("yesterday" time uses the zone's offset at that
   instant, not today's); C-13 (Claude badge) and L11 are closed by T420 (FoodSource.CLAUDE) and T436 (sweep after
   restore); the flaky Settings language-switch test — find the root cause (no retry annotations); mark 003 Phase 19c
