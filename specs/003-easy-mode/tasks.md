@@ -37,6 +37,9 @@
 
 ## Phase 19 — Gemini reliability (hotfix) → v1.2.2
 
+> **Removed by D-52 (1.3.0):** shipped in 1.2.2, then the code was removed in T354 (no Gemini, no AI
+> key, no `AiDiagnostics` in the app). The ticks record what shipped then, not what exists now.
+
 Source: [gemini-review.md](./gemini-review.md) (owner report 2026-11-09: valid key, test ends in
 "no internet or quota" on every model). Test-first; MockWebServer for every HTTP shape; contract
 fixtures for 2.5 and 3.x response shapes (thought parts). Local release per `ops/local-release.md`
@@ -53,6 +56,8 @@ while Actions is unavailable.
 - [x] T338 ✅ Checkpoint + local release v1.2.2 (APK to the owner as a chat file if publishing is blocked); ask the owner to run the test once and send the "פרטים" line if it still fails
 
 ## Phase 19b — model list from real diagnostics → v1.2.3
+
+> **Removed by D-52 (1.3.0):** shipped in 1.2.3; the model list and fallback code were removed in T354.
 
 - [x] T339 🧪 Fallback list = explicit 3.x models measured on the owner's key: `gemini-3.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-3.8-flash`; no 2.5 models. On a 404 whose message says "use models/X", try X next and remember it
 - [x] T340 🧪 Default model: the fastest one that passes the test (Flash-Lite 3.x with `thinkingLevel: "low"`); verify the thinking setting is actually sent for `*-latest` and 3.x names (request-body test per model name)
@@ -88,3 +93,4 @@ Easy Mode P1–P7 apply to every screen below.
 - [x] T355 Coach chat: moves to the Claude tab (Claude companion) or is hidden until Claude is connected; no Gemini anywhere; copy lint forbids "Gemini" in Hebrew UI
 - [x] T356 QA F05 rewritten for the share/clipboard flow in seven shapes (good, malformed block, two shares, copy instead of share, Claude app missing, Hebrew, first-time with no instructions); independent first-time re-audit of the logging flows → 0 S1/S2
 - [x] T357 ✅ Checkpoint + local release v1.3.0 (APK to the owner); owner logs 3 real meals via the skill; README › "How to log food" updated
+  — released (beta-1.3.0.103, PR #18). The owner's 3-real-meals check moved to **T455** (004 tasks.md).

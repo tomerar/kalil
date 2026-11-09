@@ -28,7 +28,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 - [x] T255 Onboarding day-setup step (wake/sleep, meal times, quiet hours) + 3 coach-marks
   on first Today (A8) — `ui/onboarding/` (skill `kalil-screen`)
 - [x] T256 Settings › Backups: list restore safety copies with date/size + restore/delete (A9)
-  — `ui/settings/BackupsScreen.kt`
+  — `ui/settings/BackupSettings.kt` (`SafetyCopies`)
 - [x] T257 🧪 `basedOn.entryUpdatedAt` (A3): day file exports meal `updatedAt`; outbox parser
   accepts optional `basedOn`; stale iff mismatch, time-window fallback; contract fixtures —
   `sync/`, `core/claude/`
@@ -48,6 +48,7 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
   scheme (5 themes × light/dark × 3 contrast) — `android/app/src/test/kotlin/app/kalil/ui/theme/ThemeQualityTest.kt`
 - [x] T204 Generate schemes (script P0-10 extended) + `KalilThemeSpec`, `KalilDataColors`
   (v2 strong tones), `KalilShapes` (shape scale) — `android/app/src/main/kotlin/app/kalil/ui/theme/`
+  (schemes in `KalilSchemes.kt`, shapes `KalilShapeScale`/`KalilShapes` in `Shape.kt`)
 - [x] T205 [P] `KalilMotion` v2 (spatial/effects/value/tweens/stagger) + `rememberReduceMotion()`
   + animator-scale awareness — `ui/theme/KalilMotion.kt`
 - [x] T206 🧪 [P] `KalilHaptics` with API fallback table + per-type rate limit; tests with
@@ -89,10 +90,10 @@ each fix gets a regression test. Ends with a `kalil-checkpoint` and a v0.7.2 rel
 
 - [x] T222 🧪 Fasting notification content model + cadence rules (phase edges, ≤ 15 min) in
   `:core` — `core/fasting/FastingNotificationModel.kt`
-- [x] T223 `FastingNotificationController`: P1 ongoing notification (API ≤ 35) [LiveUpdate];
-  restores after reboot — `notify/`
+- [x] T223 `FastingOngoing` (planned as `FastingNotificationController`): P1 ongoing notification (API ≤ 35) [LiveUpdate];
+  restores after reboot — `habits/FastingOngoing.kt` (class `FastingOngoing`)
 - [x] T224 API 36+ promoted Live Update (ProgressStyle) with requirement checks + automatic
-  fallback — `notify/FastingLiveUpdate.kt`
+  fallback — also in `habits/FastingOngoing.kt`
 - [x] T225 Widgets on canonical layouts: Expressive toolbar, Checklist, Text; theme-aware —
   `widget/`
 - [x] T226 Notification polish: channel accents, meal photo large icon on corrections,

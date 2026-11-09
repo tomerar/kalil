@@ -28,6 +28,11 @@ differ; everything in Part B that Part A doesn't change stays binding.
 - **Data colors are fixed, not harmonized.** Distinctness test (FR-D04): CIEDE2000 ΔE ≥ 12
   between every pair of data colors and between each data color and the theme primary, in
   every scheme. If a seed fails, adjust the seed, never the data colors.
+  **Known exceptions** (architect, `ThemeQualityTest.KNOWN_CLOSE`): four pairs of v2 tones measure below 12
+  and are held at **ΔE ≥ 7.5** so they can't drift closer: calories/claude, protein/fasting, carbs/water,
+  water/fasting. Rule: such a pair never shares one chart. They may sit side by side in separate
+  components (for example the carbs macro in the hero and the water anchor tile on Today), where label and
+  icon carry the meaning.
 
 ### B. Data colors — v2 "strong" tones for light theme
 Graphics must reach ≥ 3:1 against the card surface (WCAG 1.4.11).
@@ -121,6 +126,14 @@ Bento hero number = displayMedium (45/52); greeting = headlineSmall (24/32); til
 `ThemeSwatch`, `LifeModeSheet`, `StoryPager` + `StoryCard`, `FastingOngoingNotification`
 (+ `FastingLiveUpdate` on API 36+), `KalilHaptics`.
 
+Real names in code (search for these):
+- `BentoGrid`, `SpotlightTile`, `WaterAnchorTile` → `ui/components/Bento.kt`.
+- `KalilFloatingToolbar`, `KalilLoadingIndicator`, `ConfidenceBadge` → `ui/components/ReviewV2.kt`.
+- `ThemeSwatch` → the private `Swatch` in `ui/settings/AppearanceScreen.kt`.
+- `StoryPager` + `StoryCard` → `StoryScreen` / `StoryPage` in `ui/story/StoryScreen.kt`.
+- `FastingOngoingNotification` + `FastingLiveUpdate` → one class, `FastingOngoing`, in `habits/FastingOngoing.kt`.
+- `FastingHero` is not built yet (DR-33); Today reuses `FastingCard`.
+
 ### J. Copy additions
 Time-of-day greeting; Life-mode copy states exactly what pauses; Weekly Story headline in
 plain language first, numbers second; rough-week story is kind and forward-looking.
@@ -205,7 +218,8 @@ permissions on first launch, more than one primary action per screen.
 ### 3. Color
 
 Brand color is fixed (no Material You dynamic color by default — the data colors must be
-stable to be learnable). Optional setting: "Use wallpaper colors" for surfaces only.
+stable to be learnable). Themes are Kalil + 4 curated themes (002, Part A §A); there is no
+wallpaper (dynamic) color option.
 
 #### 3.1 Brand & scheme seeds
 Generate full light/dark M3 tonal schemes with **Material Theme Builder** from these seeds
@@ -309,7 +323,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 | `ProposalCard` | Old → new diff, reason, Accept / Edit / Dismiss |
 | `ClaudeCard` | Message with structured body (`diff`, `progress`, `table`, `checklist`) + quick replies + 👍/👎 |
 | `FastingTimer` | Large ring timer with phase label, start/end times, actions |
-| `TrendChart` | Weight daily points + trend line (Vico), range chips 2W/1M/3M/All |
+| `TrendChart` | Weight daily points + trend line (Vico), range chips 2W/1M/3M/All. In code: `WeightChart` inside `ui/progress/ProgressScreen.kt` |
 | `StreakChip` | Flame + count + freeze indicator |
 | `CaptureFab` | Expressive FAB: tap = the labelled logging sheet (Snap in Claude, Paste from Claude, Recent, Barcode, Manual, Craving, Water, Weight, Workout); long-press = Snap in Claude (D-52) |
 | `EmptyState` | Friendly illustration-free empty states with one clear action |

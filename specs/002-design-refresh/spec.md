@@ -103,9 +103,18 @@ defined motion and exactly one haptic; system animations off → no animation; i
 4. Floating toolbar (Add item · Slot ▾ · total · Confirm) stays visible above the keyboard;
    **Confirm is disabled until analysis finishes** (or fails → manual path).
 
+*Changed by 003 FR-E09 and D-52 (1.3.0)*: one tap on the FAB opens the labelled logging sheet
+(צלם ב-Claude · הדבק מ-Claude · מהאחרונים · ברקוד · ידני · בא לי לנשנש, then water, weight,
+workout); long-press goes straight to "צלם ב-Claude" (the Claude app). There is no in-app camera
+analysis: the Review screen opens with Claude's items already parsed, so #3's analyzing indicator
+applies only to legacy rows. The confidence styling and the floating toolbar (#3–#4) stay.
+
 ### US-D5 — Continuity & navigation (P1)
 1. Shared elements: ring → Progress › Target; weight tile → weight chart; meal thumb →
    entry detail; Claude card → detail. Predictive back reverses them with the gesture.
+   *As built: since 003/D-52 the FAB opens the logging sheet, not Review; Review opens after a Claude
+   share or paste. So "FAB → Review" (US-D4 #2) is no longer a direct path, though the FAB keeps its
+   shared key (`SharedKeys.CAPTURE`). The Claude card → detail transform is still missing (DR-34).*
 2. Tab switches use fade-through; directional icons auto-mirror in RTL.
 3. Bottom sheets spring in; scrim dims (blur only if the device supports it and battery
    saver is off).
@@ -155,7 +164,9 @@ defined motion and exactly one haptic; system animations off → no animation; i
 - **FR-D04**: Theme engine: 5 themes × light/dark × 3 contrast levels generated from seeds;
   **data colors are not harmonized**; unit test asserts minimum distinctness (CIEDE2000 ΔE
   ≥ 12) between all data colors and between each data color and the theme primary, and
-  AA contrast for all text roles, in every generated scheme.
+  AA contrast for all text roles, in every generated scheme. Exceptions: calories/claude,
+  protein/fasting, carbs/water and water/fasting are held at ΔE ≥ 7.5 and never share one chart
+  (`ThemeQualityTest.KNOWN_CLOSE`).
 - **FR-D05**: `TodayLayoutPolicy` in `:core` (test-first): inputs (time, fast state, meal
   windows, workout plan, water pace, life mode, font scale) → hero variant + one spotlight +
   slot order + size class; anchors fixed; re-evaluated on resume only.
@@ -190,13 +201,16 @@ defined motion and exactly one haptic; system animations off → no animation; i
 - **AppearanceSettings** (DataStore, backed up): theme (KALIL|FOREST|OCEAN|SUNSET|MONO),
   mode (SYSTEM|LIGHT|DARK), contrast override (SYSTEM|STANDARD|MEDIUM|HIGH),
   reduceMotion (bool).
-- **LifeMode** (table `life_mode`): mode, startedAt, plannedEndAt?, endedAt?, note?.
+- **LifeMode** (table `life_mode`): mode, startDay, plannedEndDay?, endedDay?, note? (logical days;
+  `plannedEndDay` is inclusive — `data/entity/LifeEntities.kt`).
 - **WeeklyStory** (table `weekly_story`): weekStart, cardsJson (deterministic), narrative?,
   viewedAt?.
 
 ## Success Criteria *(mandatory)*
 - **SC-D1**: Owner rates the new look ≥ 9/10 and prefers it over v0.7.x side by side.
 - **SC-D2**: App open → water logged ≤ 1.5 s; photo meal ≤ 15 s (excluding AI time).
+  *D-52 (1.3.0): "photo meal" is measured from Claude's reply shared into Kalil → Confirm (the photo and
+  recognition happen in the Claude app).*
 - **SC-D3**: Jank < 1% on Today and Review.
 - **SC-D4**: All screens pass contrast and distinctness tests in every theme and contrast level.
 - **SC-D5**: Logging consistency does not drop in the 2 weeks after the refresh.

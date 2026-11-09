@@ -28,6 +28,13 @@ source(PHOTO|TEXT|LIBRARY|BARCODE|MANUAL), photoPath?, aiStatus(NONE|PENDING|
 PROPOSED|CONFIRMED|FAILED), offSchedule(bool), note?`
 → 1..n `food_item`
 
+A Claude import in 1.3 is saved as `source = TEXT`, `aiStatus = CONFIRMED`, with items of
+`origin = AI`: the same values the old Gemini text path wrote (`ClaudeMealViewModel`,
+`ReviewProposalViewModel`). So 1.3 Claude meals can be told apart from pre-D-52 Gemini text meals
+only by date. From 1.4 new imports get `source = CLAUDE` (see v3 below; no backfill, B13). Since
+D-52 nothing new becomes PENDING or PROPOSED; ≤ 1.2 PENDING rows became FAILED ("enter manually",
+photo kept) on first start (`claude/RecognitionRetired.kt`).
+
 ### food_item
 `entryId → food_entry.id, name, grams?, kcal, proteinG, carbsG, fatG,
 origin(AI|LIBRARY|BARCODE|MANUAL), aiConfidence?(0..1), libraryFoodId?`
@@ -59,6 +66,9 @@ source(MANUAL|HEALTH_CONNECT)`
 ### micro_exercise
 `name, amount, unit(REPS|SECONDS), enabled` (seed: push-ups 10, squats 20, plank 30 s,
 lunges 10/leg, stairs 2 floors)
+There is no floors unit: stairs is stored as `("@stairs", 2, REPS)`, where REPS = floors; the label
+comes from the plural string `micro_stairs` ("2 floors of stairs"). Seed names start with `@` and are
+translated at display (`movement/MovementRepository.kt`).
 
 ### micro_workout_log
 `loggedAt, logicalDay, exerciseId, amount, status(DONE|SKIPPED)`

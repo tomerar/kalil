@@ -58,7 +58,7 @@ Live Update bonus), canonical-layout widgets and explorable charts.
    AdaptiveTdee (exclude days), Today hero, exporter (`profile.json`).
 6. **Weekly Story** — `WeeklyStoryBuilder.build(week)` → 5 cards (+ rough-week variant);
    generated Monday 06:00 by worker; Claude narrative optional.
-7. **Lock screen** — `FastingNotificationController` picks P1 fallback or promoted Live
+7. **Lock screen** — `FastingOngoing` (`habits/FastingOngoing.kt`) picks P1 fallback or promoted Live
    Update by API level/permission; same content model.
 
 ## Structure additions
@@ -66,9 +66,10 @@ Live Update bonus), canonical-layout widgets and explorable charts.
 android/core/src/main/kotlin/app/kalil/core/
   layout/TodayLayoutPolicy.kt   lifemode/LifeModeRules.kt   story/WeeklyStoryBuilder.kt
 android/app/src/main/kotlin/app/kalil/
-  ui/theme/(KalilThemeSpec, GeneratedSchemes, KalilDataColors, KalilMotion, KalilShapes)
-  ui/haptics/KalilHaptics.kt   ui/components/(BentoGrid, SpotlightTile, FastingHero, …)
-  ui/story/   ui/lifemode/   notify/FastingNotificationController.kt
+  ui/theme/(KalilThemeSpec, KalilSchemes, KalilDataColors, KalilMotion, Shape.kt = KalilShapes)
+  ui/haptics/KalilHaptics.kt   ui/components/(Bento.kt = BentoGrid + SpotlightTile, …; FastingHero not built, DR-33)
+  ui/story/   ui/lifemode/   habits/FastingOngoing.kt (ongoing notification + Live Update)
+  ui/settings/BackupSettings.kt (Backups, restore safety copies)
 ```
 
 ## Phases → releases

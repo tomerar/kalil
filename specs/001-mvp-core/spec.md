@@ -2,7 +2,13 @@
 
 **Feature Branch**: `001-mvp-core`
 **Created**: 2026-11-07
-**Status**: Draft
+**Status**: Done — shipped in 1.0 (PR #10); amended through 1.3.0.
+**Superseded by D-52 (1.3.0)**: food recognition (photo and text) no longer happens in the
+app. Gemini, the AI key, in-app photo analysis, "pending" photo entries and the in-app coach
+chat are removed. The owner sends the photo or text to his Claude app (skill
+`skills/kalil-meal/`), and Kalil imports the returned `kalil` block via Share or clipboard
+(`contracts/claude-meal-share.md`). Text below that says "AI analysis", "Gemini" or "coach
+chat" is kept as history; the notes marked "D-52" say what holds now.
 **Input**: Owner's description: "A personal Android app, only for me. Calorie counting
 with photos and AI analysis, reminders (water, meals, weigh-in, movement), weight graph,
 AI coach, weekly summary, steps. I have a tendency to gain weight; I lost weight before
@@ -26,6 +32,8 @@ Supporting research: [`docs/market-research.md`](../../docs/market-research.md)
   Android 12, upgradable to newer versions). → minSdk 29 kept; OnePlus battery
   optimization handled explicitly (edge case + FR-024).
 - Q: AI provider? → A: **Gemini free tier** to start; provider stays swappable.
+  *Superseded by D-52 (1.3.0): no AI provider in the app; recognition runs in the owner's
+  Claude app.*
 - Q: Use the owner's Claude subscription? → A: Owner has **Claude Max ($100)**. The app
   cannot call Claude with the subscription, so the chosen design is **Gemini (instant, in
   app) + Claude (via the owner's subscription, a scheduled task reading/writing the
@@ -124,6 +132,14 @@ text. The Today screen shows correct remaining calories and macros.
    it be analyzed automatically later.
 6. **Given** I scan a barcode of a known product, **When** found, **Then** I pick the
    amount and it is logged with the product's nutrition data.
+
+*D-52 (1.3.0)*: scenarios 2, 3 and 5 now run through Claude. I send the photo or a
+description to my Claude app (skill `kalil-meal`); it replies with a `kalil` block that I
+share (or copy) into Kalil. Kalil validates it, keeps the hidden-fat question (with an
+"oil already counted" note when Claude included it, DR-23), and saves nothing until I tap
+Confirm. There is no "pending"
+entry: without internet I log by favorite, barcode cache or manual entry. Photos that were
+pending in ≤ 1.2 became "enter manually" entries with the photo kept (T354).
 
 ---
 
@@ -233,7 +249,9 @@ see trend + weekly target update.
    line, plus change over 7 and 30 days based on the trend.
 3. **Given** ≥ 14 days with ≥ 10 days of complete logging, **When** the weekly update runs,
    **Then** estimated expenditure is recalculated from intake and trend, the new target is
-   shown with a one-line explanation, and the change is limited to ±150 kcal per week.
+   shown with a one-line explanation. A cut is limited to −150 kcal per week; a raise is
+   not limited, so the deficit never grows beyond the safe pace (`AdaptiveTdee.safeTarget`).
+   The calorie floor always holds.
 4. **Given** logging was incomplete (< 10 of last 14 days), **Then** the target is NOT
    changed and the app says why.
 5. **Given** the trend reaches the goal weight, **Then** the app proposes Maintenance mode:
@@ -349,6 +367,12 @@ the repo and see the note in the app after sync.
 5. **Given** AI is unavailable, **Then** the weekly summary still shows all deterministic
    numbers, without the narrative.
 
+*D-52 (1.3.0)*: there is no in-app coach chat and no in-app AI (T355). Talking to the coach
+happens in the Claude tab (US8: replies in the feed). The weekly narrative is written by
+Claude and arrives as an outbox message with `dedupeKey` `weekly-story-<Monday>`
+(`coach/WeeklyStories.kt`); without it the weekly cards are complete on their own. Coach
+notes (#4) are pulled from the data repo; the screen that shows them is DR-03 (v1.4).
+
 ---
 
 ### Edge Cases
@@ -360,6 +384,9 @@ the repo and see the note in the app after sync.
   outside sane bounds per item; ask user to confirm.
 - AI recognizes non-food or blurry photo → "Couldn't identify food" with manual entry.
 - Duplicate photo submission → idempotency per photo id.
+- *D-52*: the three AI cases above now apply to an imported `kalil` block: invalid or
+  absurd items are flagged or dropped (`NutritionValidator`), and the same block shared
+  twice is recognised by its fingerprint ("already added").
 - Backup folder deleted or permission revoked → banner on Today until fixed; app keeps
   working; GitHub/Auto Backup layers still apply.
 - Restore conflicts (restore while local data exists) → explicit choice: replace or merge
@@ -388,6 +415,10 @@ the repo and see the note in the app after sync.
   in future suggestions.
 - **FR-006**: Photos MUST be stored locally compressed (≤ 300 KB each) and linked to the
   entry; analysis MUST be retryable when offline/quota-limited.
+- *D-52 (1.3.0)*: FR-002…FR-004 and FR-006 now read "by Claude (Share/clipboard import of
+  a `kalil` block)" instead of "by photo/text analysis in the app". The structured items,
+  the confirm-before-save rule and the hidden-fat question stay. There is no in-app
+  analysis to retry; old photos stay linked to their entries.
 - **FR-007**: Barcode lookup MUST use a free public food database; unknown products can
   be added manually and saved to the library.
 - **FR-008**: Entries MUST be editable and deletable; deletion is soft (recoverable 30
@@ -436,7 +467,8 @@ the repo and see the note in the app after sync.
 - **FR-042**: Initial target MUST be computed from a standard BMR formula × activity
   factor minus a deficit, capped at 1% body weight/week and floored at the calorie floor.
 - **FR-043**: Weekly adaptive expenditure update MUST follow the rules in plan.md
-  (min data, ±150 kcal/week cap, explanation shown).
+  (min data, cut at most −150 kcal/week, no upward clamp beyond the safe pace,
+  explanation shown).
 - **FR-044**: Maintenance mode MUST activate on goal, with a regain alert threshold.
 - **FR-045**: The calorie floor (default 1,500 kcal) MUST never be undercut by algorithm
   or AI.
@@ -463,6 +495,8 @@ the repo and see the note in the app after sync.
 - **FR-064**: GitHub sync MUST push daily data files (and meal photos if opted in) to a
   private data repo and pull `memory/*` and Claude messages back.
 - **FR-065**: The GitHub data repo MUST also be usable as a restore source.
+- *D-52 (1.3.0)*: FR-060…FR-062 are retired (no AI provider, no AI key, no coach chat in the
+  app). FR-063's narrative comes from Claude's `weekly-story-<Monday>` message.
 
 **Claude companion (US8)**
 - **FR-080**: The app MUST push changed data to the data repo within 10 minutes of a
@@ -489,8 +523,9 @@ the repo and see the note in the app after sync.
 - **FR-070**: UI MUST default to **English**, with full **Hebrew** support (RTL layout,
   masculine forms) selectable in Settings and via Android per-app language settings;
   every string, plural and unit exists in both languages; numbers/dates formatted per
-  locale; metric units. AI (Gemini) and Claude respond in the selected language.
-- **FR-071**: The app MUST work fully offline except AI, barcode lookup and sync.
+  locale; metric units. Claude responds in the selected language (Gemini removed, D-52).
+- **FR-071**: The app MUST work fully offline except barcode lookup and sync (and the
+  Claude app itself).
 - **FR-072**: Settings MUST show app version and last successful backup/sync time for
   each layer.
 
@@ -514,6 +549,9 @@ the repo and see the note in the app after sync.
 - **WeeklySummary**: week, deterministic stats, AI narrative.
 - **CoachNote**: content pulled from data repo, timestamp.
 
+*D-52*: the AI status and AI confidence fields stay for history and for Claude imports
+(see data-model.md › food_entry); nothing new becomes "pending".
+
 All entities carry `id` (UUID), `createdAt`, `updatedAt`, `deletedAt` for merge-safe
 backup/restore.
 
@@ -522,7 +560,8 @@ backup/restore.
 ### Measurable Outcomes
 
 - **SC-001**: Logging a favorite meal takes ≤ 2 taps; a new photo meal ≤ 20 seconds
-  end-to-end (excluding AI latency).
+  end-to-end (excluding AI latency). *D-52: "photo meal" = photo to Claude → Share back →
+  Confirm.*
 - **SC-002**: Zero data loss across 20 consecutive uninstall/reinstall cycles in testing.
 - **SC-003**: The owner logs food on ≥ 6 of 7 days for 4 consecutive weeks.
 - **SC-004**: Water goal met on ≥ 5 of 7 days after the first month.
@@ -550,6 +589,8 @@ backup/restore.
 - AI default: Google Gemini Flash free tier (vision capable), confirmed by the owner.
   Free-tier limits change often and data sent on unpaid tiers may be used by the
   provider to improve its products; the owner accepts this for food photos.
+  *Superseded by D-52 (1.3.0): recognition runs in the owner's Claude app (Max plan, $0
+  extra, no keys in Kalil).*
 - "Claude access" means: the app pushes data to a private GitHub repo owned by the
   owner; Claude reads it in the owner's own Claude sessions and in an hourly scheduled
   task on the owner's Max plan (no extra cost; counts toward plan usage limits) and writes
@@ -570,3 +611,8 @@ backup/restore.
 | v0.6.0 | US6 | Workouts, micro-workouts & steps |
 | v0.7.0 | US7 | In-app coach chat & weekly review |
 | v1.0.0 | Polish + 4 weeks of real use | Stable |
+
+What actually shipped after 1.0 (see `docs/roadmap.md`): 0.7.x QA stable gate → 1.0.0
+(002 design refresh) → 1.0.1/1.0.2 hotfixes → 1.1.0/1.2.0 (003 Easy Mode) → 1.2.1–1.2.3
+Gemini hotfixes → **1.3.0 (D-52: recognition in the Claude app, Gemini and the in-app coach
+chat removed)** → 1.4.0 (004 logging power + stability).

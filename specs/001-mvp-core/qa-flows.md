@@ -1,9 +1,12 @@
 # QA Flow Catalog — 001-mvp-core
 
-Method: [`docs/qa-strategy.md`](../../docs/qa-strategy.md). Each flow lists cases per shape:
-**G** good · **B** bad · **M** mixed · **E** edge · **I** interruption · **R** recovery.
+Method: [`docs/qa-strategy.md`](../../docs/qa-strategy.md). Each flow lists cases in seven shapes:
+**G** good · **B** bad · **M** mixed · **E** edge · **I** interruption · **R** recovery ·
+**U** first-time (comprehension; added 2026-11-08, D-48).
 `[A]` = must be automated · `[D]` = device manual script · `[A+D]` = both.
-IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPhotoPending`).
+IDs are stable; tests reference them in their names (e.g., `F01_U2_stepCounter`).
+F05 was rewritten for the Claude share/clipboard flow in 1.3.0 (D-52, T356); Gemini-era
+case names such as `F05_B3_quotaKeepsPhotoPending` are history.
 
 ---
 

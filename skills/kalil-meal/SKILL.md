@@ -40,8 +40,8 @@ nothing counts until he confirms in Kalil.
 |---|---|
 | `kalil`, `v` | Always `"meal"` and `1`. |
 | `ref` | A short id for **this meal in this chat**: an English food word + `-` + **6 random letters/digits** that you make up fresh (`apples-k7q2xz`). Never copy a ref from the examples below — they start with `ex-` and Kalil ignores them. New meal → new `ref`; a correction of the same meal → **the same `ref`** (Kalil then updates the meal instead of adding a second one). |
-| `slot` | `breakfast` · `lunch` · `dinner` · `snack` only if he said it or his words make it obvious ("ארוחת ערב"); else `null` — Kalil picks by time. |
-| `time` | `"HH:MM"` only if he said when he ate ("אכלתי ב-8"); else `null` (= now). |
+| `slot` | `breakfast` · `lunch` · `dinner` · `snack` only if he said it or his words make it obvious ("ארוחת ערב"); else `null` — Kalil picks (the meal he chose in Kalil, else the meal window by time, else snack). |
+| `time` | `"HH:MM"` only if he said when he ate ("אכלתי ב-8"); else `null` (= now). A time more than 15 min later than now counts as yesterday in Kalil (he ate 23:40 and shares at 00:30). |
 | `items[]` | One entry per distinct food (at most 2,500 kcal and 2,000 g per item — split anything bigger, or Kalil leaves it out). **Required:** `name` (Hebrew), `kcal`, `proteinG`, `carbsG`, `fatG`, `confidence` (0–1). **Optional:** `nameEn`, `qty`, `unit` (`piece` `g` `ml` `cup` `tbsp` `slice` `serving`), `grams` (total for the item). |
 | numbers | Plain numbers, no units or ranges. kcal whole; macros whole (one decimal under 5 g). Check: kcal ≈ 4·protein + 4·carbs + 9·fat, within ~25% (Kalil flags a bigger gap). |
 | totals | Never include — Kalil adds them up. |
