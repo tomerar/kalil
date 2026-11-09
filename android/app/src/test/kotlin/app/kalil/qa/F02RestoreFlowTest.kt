@@ -105,7 +105,7 @@ class F02RestoreFlowTest : FlowTest() {
         private val clients = GitHubClientFactory { token, repo ->
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
-        val gitHub = GitHubRestore(clients, restore, backup, settings, secrets, backup.local)
+        val gitHub = GitHubRestore(clients, restore, backup, secrets)
 
         fun screen() = RestoreViewModel(ctx, restore, settings, gitHub)
     }

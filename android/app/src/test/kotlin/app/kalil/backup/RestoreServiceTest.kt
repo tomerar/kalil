@@ -7,6 +7,11 @@ import app.kalil.data.TestDb
 import app.kalil.data.settings.SettingsStore
 import app.kalil.data.testLocal
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Rule
@@ -133,5 +138,76 @@ class RestoreServiceTest {
         assertThat(old.parse(old.export()).meta.appId).isEmpty()
         assertThat(app.kalil.ui.onboarding.appName("app.kalil.beta")).isEqualTo(app.kalil.R.string.app_name_beta)
         assertThat(app.kalil.ui.onboarding.appName("app.kalil.dev")).isEqualTo(app.kalil.R.string.app_name_alpha)
+    }
+
+    private fun kotlinx.coroutines.test.TestScope.newPhone(): Pair<BackupService, RestoreService> {
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                java.io.File(tmp.newFolder(), "s.preferences_pb")
+            },
+        )
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val backup = BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings, testLocal()) {
+            error("no folder")
+        }
+        return backup to RestoreService(newPhone.db, backup, settings, { error("no folder") }, newPhone.clock)
+    }
+
+    private suspend fun oldBackup(): ParsedBackup {
+        BackupSeed.seed(oldPhone.db)
+        val s = BackupSerializer(oldPhone.db, oldPhone.clock, "1.4.0", "old")
+        return s.parse(s.export())
+    }
+
+    @Test
+    fun `SM-D-09 restore takes the data lock - it never runs while a backup or push reads`() = runTest {
+        val parsed = oldBackup()
+        val (backup, restore) = newPhone()
+        val release = CompletableDeferred<Unit>()
+        val reading = CompletableDeferred<Unit>()
+        val holder = launch(Dispatchers.Default) {
+            backup.dataMutex.withLock("a backup reading its snapshot") {
+                reading.complete(Unit)
+                release.await()
+            }
+        }
+        reading.await()
+        val job = async { restore.restore(parsed, RestoreMode.REPLACE) } // main thread: the language step needs it
+        delay(WAIT_MS)
+        assertThat(job.isCompleted).isFalse()
+        assertThat(newPhone.db.foodEntryDao().all()).isEmpty() // nothing changed under the reader
+        release.complete(Unit)
+        job.await()
+        holder.join()
+        assertThat(newPhone.db.foodEntryDao().all()).isNotEmpty()
+    }
+
+    @Test
+    fun `SM-D-11 a restore cut short resumes from its own copy at the next start`() = runTest {
+        val parsed = oldBackup()
+        val (backup, restore) = newPhone()
+        // The process dies while the restore waits: only the copy in restore-pending is left.
+        val held = CompletableDeferred<Unit>()
+        val holder = launch(Dispatchers.Default) { backup.dataMutex.withLock("push") { held.await() } }
+        while (!backup.dataMutex.isLocked) delay(1)
+        val cut = async {
+            restore.restore(parsed, RestoreMode.REPLACE, adoptRepo = "owner/kalil-data")
+        }
+        delay(WAIT_MS)
+        cut.cancel()
+        held.complete(Unit)
+        holder.join()
+        assertThat(newPhone.db.profileDao().get()).isNull()
+
+        // Next start: the same install resumes it — data, onboarding and the adopted repo, idempotently.
+        val report = restore.resumePending()
+        assertThat(report).isNotNull()
+        assertThat(newPhone.db.profileDao().get()).isNotNull()
+        assertThat(backup.local.isAdopted("owner/kalil-data")).isTrue()
+        assertThat(restore.resumePending()).isNull() // done: nothing left to resume
+    }
+
+    private companion object {
+        const val WAIT_MS = 300L
     }
 }

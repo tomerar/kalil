@@ -1,9 +1,12 @@
 package app.kalil.sync
 
+import app.kalil.backup.DataMutex
+import app.kalil.backup.DataMutexTimeout
 import app.kalil.core.model.CoachNoteSource
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.CoachNoteEntity
 import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.Stamp
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
@@ -67,6 +70,8 @@ class SyncService
         private val clients: GitHubClientFactory,
         private val pullSteps: Set<@JvmSuppressWildcards PullStep>,
         private val adoption: app.kalil.data.local.DeviceLocalStore,
+        /** G7: the one lock for backup, restore and push (the same singleton BackupService holds). */
+        private val dataMutex: DataMutex = DataMutex(),
     ) {
         /** One sync at a time: concurrent pushes could write older files over newer ones (review M7). */
         private val lock = Mutex()
@@ -92,29 +97,53 @@ class SyncService
                 }
             }
             val now = clock.stamp()
-            val since = adoption.pushCursor()
-            val files = exporter.export(since).filter { f ->
-                // A weekly summary is written once; after that Claude may edit it — never overwritten (review M1).
+            // G7 (SM-D-09): cursor + export read together, one read transaction, under DataMutex; the upload
+            // runs after it is released.
+            val (since, exported) = try {
+                dataMutex.withLock("push") { adoption.pushCursor().let { it to exporter.export(it) } }
+            } catch (_: DataMutexTimeout) {
+                return SyncOutcome.Retry // B20: WorkManager tries again
+            }
+            val files = try {
+                withoutClaudeEdits(client, exported)
+            } catch (e: GitHubException) {
+                return fail(e.result) // try the whole push again later; the cursor doesn't move
+            }
+            if (files.isEmpty()) return SyncOutcome.Done
+            upload(client, files, now)?.let { return it }
+            val snapshot = files.any { it.path == DataRepoExporter.SNAPSHOT }
+            // G7: re-lock, then compare-and-set — a restore that reset the cursor meanwhile wins (SM-D-07).
+            try {
+                dataMutex.withLock("push-cursor") { adoption.advancePushCursor(since, now.epochMillis, snapshot) }
+            } catch (_: DataMutexTimeout) {
+                return SyncOutcome.Retry // the files land again next time: commits are idempotent
+            }
+            settings.recordPush(now.epochMillis)
+            return SyncOutcome.Done
+        }
+
+        /** A weekly summary is written once; after that Claude may edit it — never overwritten (review M1). */
+        private suspend fun withoutClaudeEdits(client: GitHubClient, files: List<RepoFile>): List<RepoFile> =
+            files.filter { f ->
                 if (!f.path.startsWith(DataRepoExporter.WEEKLY_PREFIX)) return@filter true
                 when (val r = client.read(f.path)) {
                     GitHubResult.NotFound -> true
                     is GitHubResult.Ok, GitHubResult.NotModified -> false
-                    else -> return fail(r) // try the whole push again later; lastPush doesn't move
+                    GitHubResult.Unauthorized -> throw GitHubException(GitHubResult.Unauthorized)
+                    is GitHubResult.Retry -> throw GitHubException(r)
                 }
             }
-            if (files.isEmpty()) return SyncOutcome.Done
+
+        /** Big first pushes (all days + photos) go in several commits; null = all landed, else the failure. */
+        private suspend fun upload(client: GitHubClient, files: List<RepoFile>, now: Stamp): SyncOutcome? {
             val time = DataRepoExporter.hhmm(
                 app.kalil.core.logicalday.LogicalDay.minuteOfDay(now.epochMillis, now.tzOffsetMin),
             )
-            // Big first pushes (all days + photos) go in several commits; lastPush moves only when all landed.
             for (batch in batches(files)) {
                 val r = client.commit(batch, "app: ${now.logicalDay} $time — ${batch.size} files")
                 if (r !is GitHubResult.Ok) return fail(r)
             }
-            val snapshot = files.any { it.path == DataRepoExporter.SNAPSHOT }
-            adoption.advancePushCursor(since, now.epochMillis, snapshot)
-            settings.recordPush(now.epochMillis)
-            return SyncOutcome.Done
+            return null
         }
 
         /** Owner chose "Use this phone's data" after [SyncOutcome.NeedsChoice]. */

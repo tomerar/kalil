@@ -60,6 +60,32 @@ class ClaudeNotifierTest {
     }
 
     @Test
+    fun `SM-D-13 the notifier never writes back a stale row - outcome and expiry both stay`() = runTest {
+        val n = notifier()
+        val now = t.clock.millis()
+        val m = store("nudge.json", deliverIn = -5 * 60 * minute, expiresIn = -minute)
+        t.db.claudeMessageDao().upsert(
+            m.copy(state = MessageState.NOTIFIED, notifiedAt = now - 4 * 60 * minute),
+        )
+        n.deliver()
+        val after = t.db.claudeMessageDao().byId(m.id)!!
+        assertThat(after.state).isEqualTo(MessageState.EXPIRED)
+        assertThat(after.outcome).isEqualTo(MessageOutcome.IGNORED) // not overwritten by the stale copy
+    }
+
+    @Test
+    fun `SM-D-13 a row that is gone stays gone`() = runTest {
+        val n = notifier()
+        val m = store("nudge.json", deliverIn = -minute, expiresIn = -1)
+        val dao = t.db.claudeMessageDao()
+        dao.clear() // e.g. a Replace restore removed it
+        assertThat(dao.expire(m.id, t.clock.millis())).isEqualTo(0)
+        assertThat(dao.markNotified(m.id, t.clock.millis())).isEqualTo(0)
+        n.deliver()
+        assertThat(dao.all()).isEmpty()
+    }
+
+    @Test
     fun `two due messages - one bundled notification, future one - exact alarm at its deliverAt`() = runTest {
         val n = notifier()
         store("nudge.json", deliverIn = -minute)

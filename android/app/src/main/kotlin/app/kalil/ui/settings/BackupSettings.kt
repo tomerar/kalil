@@ -201,6 +201,7 @@ private fun errorText(code: BackupErrorCode) = when (code) {
     BackupErrorCode.VERIFY_FAILED -> R.string.backup_error_verify_failed
     BackupErrorCode.INTEGRITY_PAUSED -> R.string.backup_error_integrity
     BackupErrorCode.FOLDER_HAS_DATA -> R.string.backup_error_folder_has_data
+    BackupErrorCode.BUSY -> R.string.backup_error_busy
 }
 
 /** "✓ Your data is protected · last backup 07:20 · Documents/Kalil" — or what stopped it and the fix. */

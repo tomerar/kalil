@@ -8,7 +8,6 @@ import app.kalil.backup.RestoreService
 import app.kalil.backup.ScanResult
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
-import app.kalil.data.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -27,9 +26,7 @@ class GitHubRestore
         private val clients: GitHubClientFactory,
         private val restore: RestoreService,
         private val backup: BackupService,
-        private val settings: SettingsStore,
         private val secrets: SecretStore,
-        private val adoption: app.kalil.data.local.DeviceLocalStore,
     ) {
         suspend fun scan(repo: String, token: String): ScanResult {
             val client = clients.create(token.trim(), normalizeRepo(repo))
@@ -56,9 +53,8 @@ class GitHubRestore
         }
 
         suspend fun restore(parsed: ParsedBackup, mode: RestoreMode, repo: String, token: String) {
-            restore.restore(parsed, mode)
-            settings.setDataRepo(normalizeRepo(repo))
-            adoption.adopt(normalizeRepo(repo)) // this phone now holds GitHub's data → it may push
+            // The repo is saved and adopted inside the restore itself, so a restore cut short resumes it (SM-D-11).
+            restore.restore(parsed, mode, adoptRepo = normalizeRepo(repo))
             secrets.set(SecretKey.GITHUB_TOKEN, token.trim())
             restorePhotos(parsed, clients.create(token.trim(), normalizeRepo(repo)))
         }

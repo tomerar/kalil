@@ -216,7 +216,11 @@ class DataRepoExporter
         /** Reads the movement settings (stored in the reminder rows); no state of its own. */
         private val movement = app.kalil.movement.MovementRepository(db, clock)
 
-        /** Files changed since [sinceMillis] (null = everything), plus profile/state/summary always. */
+        /**
+         * Files changed since [sinceMillis] (null = everything), plus profile/state/summary always. SyncService calls
+         * it under DataMutex (G7, SM-D-09), so a restore never lands in the middle; the snapshot inside it is one
+         * read transaction. (The day files read Room flows, which can't run inside a Room transaction.)
+         */
         suspend fun export(sinceMillis: Long?): List<RepoFile> {
             val profile = db.profileDao().get() ?: return emptyList()
             val s = settings.current()

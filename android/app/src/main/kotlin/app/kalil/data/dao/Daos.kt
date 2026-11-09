@@ -357,6 +357,29 @@ interface ClaudeMessageDao : BaseDao<ClaudeMessageEntity> {
 
     @Query("DELETE FROM claude_message")
     suspend fun clear()
+
+    /*
+     * SM-D-13 (G7): the notifier writes single-column UPDATEs, never a whole row read earlier — so it can't
+     * overwrite a newer change (a reply, a restore) or bring back a row that is gone. Each returns rows changed.
+     */
+
+    /** An open message closes as EXPIRED (G24); closed states are final. */
+    @Query(
+        "UPDATE claude_message SET state = 'EXPIRED', updatedAt = :now " +
+            "WHERE id = :id AND state IN ('NEW', 'NOTIFIED', 'READ')",
+    )
+    suspend fun expire(id: String, now: Long): Int
+
+    /** NEW → NOTIFIED, saved before the notification is posted (SM-T-17). */
+    @Query(
+        "UPDATE claude_message SET state = 'NOTIFIED', notifiedAt = :now, updatedAt = :now " +
+            "WHERE id = :id AND state = 'NEW'",
+    )
+    suspend fun markNotified(id: String, now: Long): Int
+
+    /** FR-086 outcome, written once. */
+    @Query("UPDATE claude_message SET outcome = :outcome, updatedAt = :now WHERE id = :id AND outcome IS NULL")
+    suspend fun recordOutcome(id: String, outcome: String, now: Long): Int
 }
 
 @Dao

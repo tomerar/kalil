@@ -31,6 +31,9 @@ enum class BackupErrorCode {
 
     /** G3: the folder holds this app's backup from another install — one blocking choice, no retries. */
     FOLDER_HAS_DATA,
+
+    /** B20: [DataMutex] was busy for 30 s (a restore or push) — WorkManager tries again. */
+    BUSY,
 }
 
 sealed interface BackupOutcome {
@@ -59,6 +62,8 @@ class BackupService
         private val settings: SettingsStore,
         /** Install-specific state (G4): adopted folder, counts, installId — never in Auto Backup. */
         val local: DeviceLocalStore,
+        /** G7: the one lock for backup, restore and push (Hilt gives every service the same one). */
+        val dataMutex: DataMutex = DataMutex(),
         private val folderFactory: BackupFolderFactory,
     ) {
         private val lock = Mutex()
@@ -78,12 +83,15 @@ class BackupService
         suspend fun exportJson(): String = serializer().export()
 
         /** Live rows of the tables that hold the owner's history (R05). */
-        suspend fun liveCounts(): Map<String, Int> = mapOf(
-            "food_entry" to db.foodEntryDao().all().count { it.deletedAt == null },
-            "weight_entry" to db.weightEntryDao().all().count { it.deletedAt == null },
-            "water_entry" to db.waterEntryDao().all().count { it.deletedAt == null },
-            "library_food" to db.libraryFoodDao().all().count { it.deletedAt == null },
-            "workout_log" to db.workoutLogDao().all().count { it.deletedAt == null },
+        suspend fun liveCounts(): Map<String, Int> = countsOf(serializer().snapshot())
+
+        /** R05 counts of one snapshot, so the counts and the file always describe the same data (G7). */
+        private fun countsOf(data: BackupData): Map<String, Int> = mapOf(
+            "food_entry" to data.foodEntries.count { it.deletedAt == null },
+            "weight_entry" to data.weightEntries.count { it.deletedAt == null },
+            "water_entry" to data.waterEntries.count { it.deletedAt == null },
+            "library_food" to data.libraryFoods.count { it.deletedAt == null },
+            "workout_log" to data.workoutLogs.count { it.deletedAt == null },
         )
 
         /**
@@ -93,14 +101,21 @@ class BackupService
         suspend fun backUpToFolder(ownerConfirmed: Boolean = false): BackupOutcome = lock.withLock {
             val current = settings.current()
             val uri = current.backupFolderUri ?: return@withLock BackupOutcome.NoFolder
-            val counts = liveCounts()
-            if (!ownerConfirmed && DataIntegrity.suspicious(local.lastBackupCounts(), counts)) {
+            val serializer = serializer()
+            // G7 (SM-D-09): one read transaction under DataMutex; the folder is written after it is released.
+            val snapshot = try {
+                dataMutex.withLock("backup") { serializer.snapshot() to local.lastBackupCounts() }
+            } catch (_: DataMutexTimeout) {
+                settings.recordBackupError(BackupErrorCode.BUSY.name)
+                return@withLock BackupOutcome.Failed(BackupErrorCode.BUSY)
+            }
+            val counts = countsOf(snapshot.first)
+            if (!ownerConfirmed && DataIntegrity.suspicious(snapshot.second, counts)) {
                 settings.recordBackupError(BackupErrorCode.INTEGRITY_PAUSED.name)
                 return@withLock BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED)
             }
             val code = try {
-                val serializer = serializer()
-                val json = serializer.export()
+                val json = serializer.export(snapshot.first)
                 withContext(Dispatchers.IO) {
                     writeFolder(uri, json, serializer, current.includePhotosInFolderBackup)
                 }

@@ -126,7 +126,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T434 Folder file set: rename checked for photos; a local photo is deleted only after its folder copy exists;
   at write start, latest missing + tmp valid → rename tmp first; keep the newest 10 kalil-previous-*. Files:
   backup/FolderBackupWriter.kt, BackupService.kt [SM-D-03, D-14]
-- [ ] T435 One `DataMutex` for backup, restore, push (G7: no network/SAF I/O while holding it; read snapshot → release →
+- [x] T435 One `DataMutex` for backup, restore, push (G7: no network/SAF I/O while holding it; read snapshot → release →
   upload → re-lock → compare-and-set cursor); export inside one read transaction; restore copies its source to
   `files/restore-pending/` and resumes idempotently; message writes are single-column UPDATEs; 30 s timeout outcome per
   B20. Files: Create backup/DataMutex.kt; Modify BackupService, RestoreService, SyncService, DataRepoExporter,

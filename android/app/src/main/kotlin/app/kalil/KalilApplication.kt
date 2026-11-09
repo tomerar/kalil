@@ -55,6 +55,8 @@ class KalilApplication :
 
     @Inject lateinit var backupFolders: app.kalil.backup.BackupFolderFactory
 
+    @Inject lateinit var restoreService: app.kalil.backup.RestoreService
+
     override fun onCreate() {
         super.onCreate()
         // G6: data from a newer Kalil — touch nothing; MainActivity explains and offers Export.
@@ -63,7 +65,7 @@ class KalilApplication :
         app.kalil.diagnostics.CrashLog.install(this)
         exportCrashReports()
         backupScheduler.start(appScope)
-        appScope.launch { runCatching { backupService.checkIntegrity() } } // R05
+        checkDataOnStart()
         appScope.launch { runCatching { recognitionRetired.run() } } // D-52: no in-app recognition any more
         syncScheduler.start(appScope)
         claudeNotifier.createChannels()
@@ -120,6 +122,14 @@ class KalilApplication :
                 runCatching { movementAlarms.rescheduleAll() }
                 runCatching { claudeNotifier.deliver() }
             }
+        }
+    }
+
+    private fun checkDataOnStart() {
+        appScope.launch {
+            // G7 / SM-D-11: a restore cut short (process death, lock timeout) finishes before anything else.
+            runCatching { restoreService.resumePending() }
+            runCatching { backupService.checkIntegrity() } // R05
         }
     }
 

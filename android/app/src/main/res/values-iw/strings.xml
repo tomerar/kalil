@@ -609,6 +609,7 @@
     <string name="onb_found_others">גיבויים נוספים בתיקייה</string>
     <string name="onb_found_other_line">%1$s, גרסה %2$s · נשמר %3$s</string>
     <string name="onb_use_this_backup">השתמש בזה</string>
+    <string name="backup_error_busy">קליל היה עסוק בשמירה. הגיבוי ינסה שוב עוד רגע.</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

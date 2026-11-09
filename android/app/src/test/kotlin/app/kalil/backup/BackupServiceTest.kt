@@ -41,7 +41,7 @@ class BackupServiceTest {
             t.dayClock,
             settings,
             local,
-            factory,
+            folderFactory = factory,
         ) to
             settings
     }

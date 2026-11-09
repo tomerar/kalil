@@ -93,7 +93,7 @@ class GitHubRestoreTest {
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
         val adoption = newBackup.local
-        val gh = GitHubRestore(factory, restore, newBackup, newSettings, secrets, adoption)
+        val gh = GitHubRestore(factory, restore, newBackup, secrets)
 
         assertThat(gh.scan("o/r", "t0k")).isEqualTo(ScanResult.NotFound)
         fake.externalCommit(DataRepoExporter.SNAPSHOT, oldBackup.exportJson())

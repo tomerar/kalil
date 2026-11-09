@@ -86,47 +86,146 @@ class RestoreService
          * marks that folder as this install's backup folder. Throws on database errors (callers show
          * a friendly message; nothing is changed because the transaction rolls back).
          */
-        suspend fun restore(parsed: ParsedBackup, mode: RestoreMode, fromFolderUri: String? = null): RestoreReport {
-            if (mode == RestoreMode.REPLACE && hasLocalData()) keepSafetySnapshot()
-            val report = backup.serializer().restore(parsed, mode)
-            try {
-                parsed.data.settings?.let { settings.applyPortable(it) }
-                parsed.data.appearance?.let { settings.applyAppearance(it) }
-                // G3: after any restore the folder's own file is adopted (adoptedFromChecksum), so the next backup
-                // may write; restoring from that very folder also makes it this install's folder.
-                val folder = fromFolderUri ?: settings.current().backupFolderUri
-                if (folder != null) {
-                    backup.local.adoptFolder(fromFolderUri, backup.folderChecksum(folder))
-                }
-                if (fromFolderUri != null) {
-                    settings.setBackupFolder(fromFolderUri)
-                    restorePhotos(fromFolderUri)
-                }
-                val profile = db.profileDao().get()
-                if (profile != null) {
-                    settings.setOnboardingDone(true)
-                    // F02 R1: the restored language applies at once.
-                    val lang = if (profile.language == app.kalil.core.model.Language.HE) {
-                        app.kalil.i18n.AppLanguage.HEBREW
-                    } else {
-                        app.kalil.i18n.AppLanguage.ENGLISH
+        suspend fun restore(
+            parsed: ParsedBackup,
+            mode: RestoreMode,
+            fromFolderUri: String? = null,
+            /** GitHub restore (T051): this repo is saved and adopted as part of the same restore (SM-D-11). */
+            adoptRepo: String? = null,
+        ): RestoreReport {
+            val job = PendingRestore(mode, fromFolderUri, adoptRepo)
+            // G7 / SM-D-11: work from our own copy, so a restore cut short resumes at the next start.
+            savePending(parsed.raw.ifEmpty { null }, job)
+            return run(parsed, job, keepSafety = true)
+        }
+
+        /** App start: a restore that was cut short (process death, B20 lock timeout) finishes from its copy. */
+        suspend fun resumePending(): RestoreReport? {
+            val job = readPending() ?: return null
+            val parsed = runCatching { parseFile(job.second) }.getOrElse {
+                clearPending() // unreadable copy: nothing can be resumed
+                return null
+            }
+            // The safety copy was taken before the first attempt; the DB may already hold the restored data.
+            return run(parsed, job.first, keepSafety = false)
+        }
+
+        private suspend fun run(parsed: ParsedBackup, job: PendingRestore, keepSafety: Boolean): RestoreReport {
+            val folder = job.fromFolderUri ?: settings.current().backupFolderUri
+            // SAF reads before the lock (G7): the folder file this restore adopts.
+            val folderChecksum = folder?.let { backup.folderChecksum(it) }
+            var safetyJson: String? = null
+            val report = try {
+                backup.dataMutex.withLock("restore") {
+                    if (keepSafety && job.mode == RestoreMode.REPLACE && hasLocalData()) {
+                        safetyJson = backup.exportJson().also { keepSafetySnapshot(it) }
                     }
-                    withContext(Dispatchers.Main.immediate) { app.kalil.i18n.AppLanguage.apply(lang) }
+                    val r = backup.serializer().restore(parsed, job.mode)
+                    afterRestoreLocked(parsed, job, folder, folderChecksum)
+                    r
                 }
-                // Secrets are never in backups (research D8): Today asks the owner to add the keys again.
-                settings.setKeysPrompt(true)
+            } catch (e: DataMutexTimeout) {
+                throw e // B20: the copy stays in restore-pending; the next start resumes it
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                clearPending() // the transaction rolled back: nothing to resume
+                throw e
+            }
+            try {
+                // After the lock: SAF and UI work.
+                safetyJson?.let { json -> copySafetyToFolder(json) }
+                job.fromFolderUri?.let { restorePhotos(it) }
+                applyLanguage()
             } finally {
+                clearPending()
                 // The data is restored: the app re-arms every alarm from it, even if a later step failed (QA C2-1).
                 restoredEvents.tryEmit(Unit)
             }
             return report
         }
 
+        /** Every settings step of a restore, idempotent, while DataMutex is held (no network or SAF I/O). */
+        private suspend fun afterRestoreLocked(
+            parsed: ParsedBackup,
+            job: PendingRestore,
+            folder: String?,
+            folderChecksum: String?,
+        ) {
+            parsed.data.settings?.let { settings.applyPortable(it) }
+            parsed.data.appearance?.let { settings.applyAppearance(it) }
+            // G3: after any restore the folder's own file is adopted (adoptedFromChecksum), so the next backup
+            // may write; restoring from that very folder also makes it this install's folder.
+            if (folder != null) backup.local.adoptFolder(job.fromFolderUri, folderChecksum)
+            job.fromFolderUri?.let { settings.setBackupFolder(it) }
+            job.adoptRepo?.let { repo ->
+                settings.setDataRepo(repo)
+                backup.local.adopt(repo) // this phone now holds GitHub's data → it may push
+            }
+            if (db.profileDao().get() != null) settings.setOnboardingDone(true)
+            // Secrets are never in backups (research D8): Today asks the owner to add the keys again.
+            settings.setKeysPrompt(true)
+        }
+
+        /** F02 R1: the restored language applies at once. */
+        private suspend fun applyLanguage() {
+            val profile = db.profileDao().get() ?: return
+            val lang = if (profile.language == app.kalil.core.model.Language.HE) {
+                app.kalil.i18n.AppLanguage.HEBREW
+            } else {
+                app.kalil.i18n.AppLanguage.ENGLISH
+            }
+            withContext(Dispatchers.Main.immediate) { app.kalil.i18n.AppLanguage.apply(lang) }
+        }
+
+        /** What a restore needs to resume: the mode and where it came from; the backup text is beside it. */
+        private data class PendingRestore(val mode: RestoreMode, val fromFolderUri: String?, val adoptRepo: String?)
+
+        private fun pendingDir() = File(backup.photosRoot().parentFile, PENDING_DIR)
+
+        private suspend fun savePending(raw: String?, job: PendingRestore) = withContext(Dispatchers.IO) {
+            if (raw == null) return@withContext // built in code (tests): nothing to resume from
+            val dir = pendingDir().apply { mkdirs() }
+            File(dir, "$PENDING_JSON.tmp").apply { writeText(raw) }.renameTo(File(dir, PENDING_JSON))
+            val props = java.util.Properties().apply {
+                setProperty("mode", job.mode.name)
+                job.fromFolderUri?.let { setProperty("folder", it) }
+                job.adoptRepo?.let { setProperty("repo", it) }
+            }
+            val tmp = File(dir, "$PENDING_JOB.tmp")
+            tmp.outputStream().use { props.store(it, null) }
+            tmp.renameTo(File(dir, PENDING_JOB))
+        }
+
+        private suspend fun readPending(): Pair<PendingRestore, String>? = withContext(Dispatchers.IO) {
+            val dir = pendingDir()
+            val jobFile = File(dir, PENDING_JOB).takeIf { it.isFile } ?: return@withContext null
+            val raw = File(dir, PENDING_JSON).takeIf { it.isFile }?.readText() ?: return@withContext null
+            val p = java.util.Properties().apply { jobFile.inputStream().use { load(it) } }
+            val mode = RestoreMode.entries.firstOrNull { it.name == p.getProperty("mode") } ?: return@withContext null
+            PendingRestore(mode, p.getProperty("folder"), p.getProperty("repo")) to raw
+        }
+
+        private suspend fun clearPending() = withContext(Dispatchers.IO) {
+            File(pendingDir(), PENDING_JOB).delete()
+            File(pendingDir(), PENDING_JSON).delete()
+        }
+
+        /** Also in the backup folder: an uninstall deletes the app's own files (U-S-17). SAF: never under the lock. */
+        private suspend fun copySafetyToFolder(json: String) = withContext(Dispatchers.IO) {
+            val name = lastSafetyName ?: return@withContext
+            settings.current().backupFolderUri?.let { uri ->
+                runCatching { folderFactory.open(uri).write("$SAFETY_DIR/$name", json.toByteArray()) }
+            }
+        }
+
+        @Volatile private var lastSafetyName: String? = null
+
         /**
          * files/restore-safety/kalil-before-restore-<stamp>[-n].json. Never removed automatically (review: trying
          * copies one by one must not lose the oldest) — the owner deletes them in Settings › Backups.
          */
-        private suspend fun keepSafetySnapshot() = withContext(Dispatchers.IO) {
+        private suspend fun keepSafetySnapshot(json: String) = withContext(Dispatchers.IO) {
             val dir = safetyDir().apply { mkdirs() }
             val stamp = STAMP.format(clock.instant().atZone(java.time.ZoneOffset.UTC))
             val file = generateSequence(0) { it + 1 }
@@ -143,12 +242,8 @@ class RestoreService
                     )
                 }
                 .first { !it.exists() }
-            val json = backup.exportJson()
             File(file.path + ".tmp").apply { writeText(json) }.renameTo(file)
-            // Also in the backup folder: an uninstall deletes the app's own files (U-S-17).
-            settings.current().backupFolderUri?.let { uri ->
-                runCatching { folderFactory.open(uri).write("$SAFETY_DIR/${file.name}", json.toByteArray()) }
-            }
+            lastSafetyName = file.name // copied into the backup folder once the lock is released
         }
 
         private fun safetyDir() = File(backup.photosRoot().parentFile, SAFETY_DIR)
@@ -198,6 +293,11 @@ class RestoreService
             /** Fired after every restore; KalilApplication re-arms reminders, fasting, movement and Claude alarms. */
             val restoredEvents = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
             const val SAFETY_DIR = "restore-safety"
+
+            /** files/restore-pending/: the source of a restore in progress (G7, SM-D-11). */
+            const val PENDING_DIR = "restore-pending"
+            private const val PENDING_JSON = "backup.json"
+            private const val PENDING_JOB = "job.properties"
             private val SAFETY_NAME = Regex("kalil-before-restore-[0-9]{8}-[0-9]{6}(-[0-9]{1,4})?\\.json")
             private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
         }

@@ -88,7 +88,7 @@ class ClaudeNotifier
                 m.isOpenState() &&
                     (m.id in stale || m.id in gone || (m.expiresAt != null && m.expiresAt <= now))
             }.forEach {
-                dao.upsert(it.copy(state = MessageState.EXPIRED, updatedAt = now))
+                dao.expire(it.id, now) // SM-D-13: one column, never a stale row written back
                 cancel(it.id)
             }
             if (canNotify()) {
@@ -99,9 +99,7 @@ class ClaudeNotifier
                     }
                     if (messages.isEmpty()) continue
                     post(messages)
-                    messages.forEach {
-                        dao.upsert(it.copy(state = MessageState.NOTIFIED, notifiedAt = now, updatedAt = now))
-                    }
+                    messages.forEach { dao.markNotified(it.id, now) }
                 }
             }
             schedule(plan.nextWakeAt)
@@ -138,7 +136,7 @@ class ClaudeNotifier
         private suspend fun recordOutcomes(all: List<ClaudeMessageEntity>, now: Long) {
             all.filter { it.outcome == null && it.notifiedAt != null }.forEach { m ->
                 MessageDeliveryPolicy.outcome(m.notifiedAt, m.actedAt, m.expiresAt, now)?.let {
-                    dao.upsert(m.copy(outcome = it, updatedAt = now))
+                    dao.recordOutcome(m.id, it.name, now)
                 }
             }
         }
