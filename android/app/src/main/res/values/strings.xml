@@ -639,6 +639,9 @@
     <string name="backup_choice_restore">Restore it (keeps both)</string>
     <string name="backup_choice_replace">Replace with this phone</string>
     <string name="backup_choice_separate">Keep separate</string>
+    <string name="onb_found_others">Other backups in this folder</string>
+    <string name="onb_found_other_line">%1$s, version %2$s · saved %3$s</string>
+    <string name="onb_use_this_backup">Use this one</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

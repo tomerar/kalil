@@ -135,7 +135,7 @@ class BackupService
             includePhotos: Boolean,
         ): BackupErrorCode? {
             val writer = writer(uri, serializer)
-            val existing = writer.existing()
+            val existing = existing(uri, writer, serializer)
             val decision =
                 FolderOverwrite.decide(existing, local.installId(), local.adoptedFromChecksum(), local.realUpgrade())
             when (decision) {
@@ -159,8 +159,9 @@ class BackupService
             val uri = settings.current().backupFolderUri ?: return BackupOutcome.NoFolder
             val kept = try {
                 withContext(Dispatchers.IO) {
-                    val writer = writer(uri, serializer())
-                    val existing = writer.existing()
+                    val serializer = serializer()
+                    val writer = writer(uri, serializer)
+                    val existing = existing(uri, writer, serializer)
                     if (existing?.newerFormat != true) {
                         writer.preserveExisting(stamp())
                         local.adoptFolder(uri, existing?.checksum)
@@ -188,13 +189,49 @@ class BackupService
 
         /** Checksum of this app's own file in [uri] (null when none): a restore from that folder adopts it (G3). */
         suspend fun folderChecksum(uri: String): String? = withContext(Dispatchers.IO) {
-            runCatching { writer(uri, serializer()).existing()?.checksum }.getOrNull()
+            runCatching {
+                val serializer = serializer()
+                existing(uri, writer(uri, serializer), serializer)?.checksum
+            }.getOrNull()
         }
 
-        private suspend fun writer(uri: String, serializer: BackupSerializer) = FolderBackupWriter(
+        /**
+         * F for the G3 table: this app's own file (G2); before it exists, a ≤ 1.3 kalil-latest.json written by
+         * this app id (or by an older app that didn't say) — the file a 1.3 → 1.4 upgrade adopts.
+         */
+        private suspend fun existing(
+            uri: String,
+            writer: FolderBackupWriter,
+            serializer: BackupSerializer,
+        ): FolderOverwrite.Existing? {
+            val own = writer.own() ?: if (local.separateIn(uri)) {
+                null
+            } else {
+                FolderBackupWriter(folderFactory.open(uri), FolderBackupWriter.inspector(serializer)).own()
+                    ?.takeIf { it !is Inspection.Valid || it.meta.appId in setOf("", BuildConfig.APPLICATION_ID) }
+            }
+            return when (own) {
+                null, Inspection.Invalid -> null
+                Inspection.NewerFormat -> FolderOverwrite.Existing(
+                    newerFormat = true,
+                    installId = null,
+                    checksum = null,
+                )
+                is Inspection.Valid -> FolderOverwrite.Existing(
+                    false,
+                    own.meta.installId,
+                    own.meta.checksum.ifEmpty {
+                        null
+                    },
+                )
+            }
+        }
+
+        /** This install's writer for [uri] (own names; Keep separate → installId-suffixed). */
+        suspend fun writer(uri: String, serializer: BackupSerializer) = FolderBackupWriter(
             folderFactory.open(uri),
             FolderBackupWriter.inspector(serializer),
-            base = if (local.separateIn(uri)) "kalil-${local.installId().take(SEPARATE_ID)}" else BASE,
+            base = if (local.separateIn(uri)) "$BASE-${local.installId().take(SEPARATE_ID)}" else BASE,
         )
 
         private fun stamp(): String = STAMP.format(clock.instant().atZone(dayClock.zone()))
@@ -229,7 +266,9 @@ class BackupService
 
         companion object {
             const val PHOTOS_DIR = "photos"
-            private const val BASE = FolderBackupWriter.LEGACY_BASE
+
+            /** G2: this app's own file names, kalil-<appId>-latest.json (alpha and beta share a folder safely). */
+            private val BASE = FolderBackupWriter.baseFor(BuildConfig.APPLICATION_ID)
             private const val SEPARATE_ID = 8
             private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
 

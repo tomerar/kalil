@@ -1,6 +1,5 @@
 package app.kalil.backup
 
-import app.kalil.core.backup.FolderOverwrite
 import java.io.File
 import java.time.OffsetDateTime
 
@@ -20,14 +19,15 @@ sealed interface Inspection {
 class NewerFormatInFolderException : IllegalStateException("Backup folder contains a newer Kalil backup")
 
 /**
- * Layer L2 writer (contracts/backup-format.md › File naming, Write procedure):
- * kalil-latest.json (atomic: tmp → re-read + verify → replace), daily/kalil-<day>.json
- * (last 14 kept), optional photos/ mirror. Never overwrites a newer-format backup.
+ * Layer L2 writer (contracts/backup-format.md › File naming, Write procedure): this app's own
+ * `<base>-latest.json` (atomic: tmp → re-read + verify → replace), `daily/<base>-<day>.json` (last 14 kept),
+ * optional photos/ mirror. Each app id writes only its own files (G2, D-56); restore reads every app's files
+ * and the ≤ 1.3 names. Never overwrites a newer-format backup.
  */
 class FolderBackupWriter(
     private val folder: BackupFolder,
     private val inspect: (ByteArray) -> Inspection,
-    /** File name stem: `kalil` (≤ 1.3 names) or `kalil-<installId8>` for "Keep separate" (G3). */
+    /** File name stem: `kalil-<appId>` (G2), `kalil-<appId>-<installId8>` (Keep separate) or `kalil` (≤ 1.3). */
     private val base: String = LEGACY_BASE,
 ) {
     val latest = "$base-latest.json"
@@ -61,33 +61,32 @@ class FolderBackupWriter(
     }
 
     /**
-     * This app's own file F for the G3 decision: the latest file (or its tmp, when latest is missing). An
-     * unreadable F counts as absent: the atomic write keeps a valid tmp, and an invalid file holds nothing to lose.
+     * This writer's own file F for the G3 decision: NewerFormat if latest or tmp is newer, else the first valid
+     * of them, else null. An unreadable F counts as absent: it holds nothing a restore could read.
      */
-    fun existing(): FolderOverwrite.Existing? {
+    fun own(): Inspection? {
         val inspections = listOf(latest, tmp).mapNotNull { path -> folder.read(path)?.let(inspect) }
-        if (Inspection.NewerFormat in
-            inspections
-        ) {
-            return FolderOverwrite.Existing(true, installId = null, checksum = null)
+        return if (Inspection.NewerFormat in inspections) {
+            Inspection.NewerFormat
+        } else {
+            inspections.firstOrNull { it is Inspection.Valid }
         }
-        val meta = inspections.filterIsInstance<Inspection.Valid>().firstOrNull()?.meta ?: return null
-        return FolderOverwrite.Existing(false, meta.installId, meta.checksum.ifEmpty { null })
     }
 
     /**
      * Before the first write into a folder this install did not create, keep whatever backup is
-     * already there as kalil-previous-<stamp>.json (never pruned) — no folder backup is ever lost.
+     * already there as kalil-previous-<stamp>.json (the newest [KEEP_PREVIOUS] are kept) — no folder backup is lost.
      */
     fun preserveExisting(stamp: String): Boolean {
         val source =
             listOf(latest, tmp).firstOrNull { path -> folder.read(path)?.let { inspect(it) } is Inspection.Valid }
                 ?: return false
-        folder.write("kalil-previous-$stamp.json", folder.read(source)!!)
+        folder.write("$PREVIOUS_PREFIX$stamp.json", folder.read(source)!!)
+        prunePrevious()
         return true
     }
 
-    /** Keeps the newest [KEEP_DAILY] daily files (names sort by date). */
+    /** Keeps the newest [KEEP_DAILY] daily files of this app (names sort by date). */
     private fun prune() {
         folder.list(DAILY_DIR)
             .filter { dailyName.matches(it) }
@@ -96,9 +95,27 @@ class FolderBackupWriter(
             .forEach { folder.delete("$DAILY_DIR/$it") }
     }
 
+    /** backup-format v2: the newest [KEEP_PREVIOUS] kalil-previous-<yyyyMMdd-HHmmss>.json are kept (D-56). */
+    private fun prunePrevious() {
+        folder.list("")
+            .filter { PREVIOUS_NAME.matches(it) }
+            .sortedDescending()
+            .drop(KEEP_PREVIOUS)
+            .forEach { folder.delete(it) }
+    }
+
+    /** A restorable file in the folder, with what its envelope says (DR-08: appId, version, exportedAt). */
+    data class Candidate(val path: String, val meta: BackupMeta)
+
     /** Result of looking for a backup to restore. */
     sealed interface Scan {
-        data class Found(val path: String, val json: String, val corruptLatest: Boolean) : Scan
+        /** [others] = every other app's (and this app's other) restorable latest file, newest first. */
+        data class Found(
+            val path: String,
+            val json: String,
+            val corruptLatest: Boolean,
+            val others: List<Candidate> = emptyList(),
+        ) : Scan
 
         data object NewerFormat : Scan
 
@@ -106,23 +123,39 @@ class FolderBackupWriter(
     }
 
     /**
-     * Newest valid backup: the newer of latest/tmp, else daily files newest first.
-     * A newer-format file anywhere means "update the app" (never treat it as absent).
+     * Every app's latest files (G2, legacy names included); the newest exportedAt is suggested (DR-08), or [pick]
+     * when the owner chose another. Without any valid latest file: the newest valid daily file. A newer-format
+     * file of this app (or a ≤ 1.3 one) means "update the app" — never treated as absent.
      */
-    fun scan(): Scan {
-        val dailies = folder.list(DAILY_DIR).filter {
-            dailyName.matches(it)
-        }.sortedDescending().map { "$DAILY_DIR/$it" }
-        val inspected = (listOf(latest, tmp) + dailies).mapNotNull { path ->
+    fun scan(pick: String? = null): Scan {
+        val inspected = folder.list("").filter { LATEST_NAME.matches(it) }.sorted().mapNotNull { path ->
             folder.read(path)?.let { bytes -> Triple(path, bytes, inspect(bytes)) }
         }
-        if (inspected.any { it.third == Inspection.NewerFormat }) return Scan.NewerFormat
-        val latestCorrupt = inspected.any { it.first == latest && it.third == Inspection.Invalid }
-        val top = inspected.filter { it.first == latest || it.first == tmp }.filter { it.third is Inspection.Valid }
-            .maxByOrNull { instantOf((it.third as Inspection.Valid).exportedAt) }
-        val pick = top ?: inspected.firstOrNull { it.first.startsWith(DAILY_DIR) && it.third is Inspection.Valid }
-        return pick?.let { Scan.Found(it.first, String(it.second, Charsets.UTF_8), latestCorrupt) } ?: Scan.None
+        val mine = setOf(latest, tmp, LATEST, TMP)
+        if (inspected.any { it.first in mine && it.third == Inspection.NewerFormat }) return Scan.NewerFormat
+        val latestCorrupt = inspected.any { (path, _, result) ->
+            path in mine && !path.endsWith(".tmp") && result == Inspection.Invalid
+        }
+        val valid = inspected.filter { it.third is Inspection.Valid }
+            .sortedByDescending { instantOf((it.third as Inspection.Valid).exportedAt) }
+            .distinctBy { it.first.removeSuffix(".tmp") } // latest and its tmp: the newer one
+        val chosen = valid.firstOrNull { it.first == pick } ?: valid.firstOrNull() ?: newestDaily(pick)
+            ?: return Scan.None
+        val others = valid.filter { it.first != chosen.first }
+            .map { Candidate(it.first, (it.third as Inspection.Valid).meta) }
+        return Scan.Found(chosen.first, String(chosen.second, Charsets.UTF_8), latestCorrupt, others)
     }
+
+    /** Daily files of every app, newest day first (the date ends every name). */
+    private fun newestDaily(pick: String?): Triple<String, ByteArray, Inspection>? =
+        folder.list(DAILY_DIR).filter { DAILY_ANY.matches(it) }
+            .sortedByDescending { it.takeLast(DATE_AND_EXT) }
+            .map { "$DAILY_DIR/$it" }
+            .let { paths -> if (pick in paths) listOf(pick!!) else paths }
+            .firstNotNullOfOrNull { path ->
+                folder.read(path)?.let { bytes -> Triple(path, bytes, inspect(bytes)) }
+                    ?.takeIf { it.third is Inspection.Valid }
+            }
 
     private fun instantOf(iso: String): Long = runCatching {
         OffsetDateTime.parse(iso).toInstant().toEpochMilli()
@@ -131,13 +164,22 @@ class FolderBackupWriter(
     data class PhotoFile(val relativePath: String, val file: File)
 
     companion object {
-        /** ≤ 1.3 names: kalil-latest.json, daily/kalil-<day>.json. */
+        /** ≤ 1.3 names: kalil-latest.json, daily/kalil-<day>.json — still read, never written by 1.4. */
         const val LEGACY_BASE = "kalil"
         const val LATEST = "kalil-latest.json"
         const val TMP = "kalil-latest.json.tmp"
         const val DAILY_DIR = "daily"
         const val PHOTOS_DIR = "photos"
         const val KEEP_DAILY = 14
+        const val KEEP_PREVIOUS = 10
+        const val PREVIOUS_PREFIX = "kalil-previous-"
+        private const val DATE_AND_EXT = "yyyy-MM-dd.json".length
+        private val LATEST_NAME = Regex("""kalil(-.+)?-latest\.json(\.tmp)?""")
+        private val DAILY_ANY = Regex("""kalil(-.+)?-\d{4}-\d{2}-\d{2}\.json""")
+        private val PREVIOUS_NAME = Regex("""kalil-previous-\d{8}-\d{6}\.json""")
+
+        /** This app's own file stem (G2): kalil-<appId>. */
+        fun baseFor(appId: String): String = "$LEGACY_BASE-$appId"
 
         /** Standard inspection with a serializer: parse = valid; NEWER_FORMAT kept distinct. */
         fun inspector(serializer: BackupSerializer): (ByteArray) -> Inspection = { bytes ->

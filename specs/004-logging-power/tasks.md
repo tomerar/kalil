@@ -119,7 +119,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   lastBackupCounts, installId, deviceId, adoptedFromChecksum, alarm ledger (G4); one-time copy only on a real upgrade
   (no installId yet + legacy keys present, B6), otherwise old keys deleted; the G3 overwrite decision table with the one
   blocking choice (Restore · Replace with this phone · Keep separate), answer persisted [SM-D-01]
-- [ ] T433b Per-app files (G2): `kalil-<appId>-latest.json`, `daily/kalil-<appId>-<date>.json`; legacy names still read; Also prune `kalil-previous-*` to the newest 10 (backup-format v2; found in T453).
+- [x] T433b Per-app files (G2): `kalil-<appId>-latest.json`, `daily/kalil-<appId>-<date>.json`; legacy names still read; Also prune `kalil-previous-*` to the newest 10 (backup-format v2; found in T453).
   restore lists every app's files (appId, version, exportedAt; newest suggested, DR-08); backup format v2 (G1, 1→2
   converter, fixture) incl. `PortableSettings.fastBreakKcal` (B9), `cups`, `drinkOverrides`. Files: backup/FolderBackupWriter.kt,
   BackupSerializer.kt, BackupService.kt, RestoreService.kt, fixtures [SM-D-02]

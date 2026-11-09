@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** Settings that are part of the backup envelope (`data.settings`, optional, formatVersion 1). */
+/** Settings that are part of the backup envelope (`data.settings`, optional; v2 fields added in 1.4.0). */
 @kotlinx.serialization.Serializable
 data class PortableSettings(
     val aiEnabled: Boolean = true,
@@ -28,6 +28,32 @@ data class PortableSettings(
     val healthConnectSteps: Boolean? = null,
     /** 003 re-audit R-05 (optional): the Claude data repo name ("owner/kalil-data") — not a secret; the token isn't. */
     val dataRepo: String? = null,
+    /** v2 (B9, D-57): food at or under this many kcal doesn't break a fast; absent = the phone keeps its own. */
+    val fastBreakKcal: Int? = null,
+    /** v2 (G14): the drink cups; absent = defaults (stored by T414core). */
+    val cups: List<CupSetting>? = null,
+    /** v2 (G12): the owner's drink catalog changes, drink code → per 100 ml (stored by T414core). */
+    val drinkOverrides: Map<String, DrinkNutrition>? = null,
+)
+
+/** One drink cup (backup-format v2 `settings.cups`). */
+@kotlinx.serialization.Serializable
+data class CupSetting(
+    val id: String,
+    val name: String,
+    val drink: String = "water",
+    val ml: Int,
+    val order: Int = 0,
+    val hidden: Boolean = false,
+)
+
+/** A drink's nutrition per 100 ml (backup-format v2 `settings.drinkOverrides`). */
+@kotlinx.serialization.Serializable
+data class DrinkNutrition(
+    val kcal: Double = 0.0,
+    val proteinG: Double = 0.0,
+    val carbsG: Double = 0.0,
+    val fatG: Double = 0.0,
 )
 
 /**
@@ -372,6 +398,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             claudeHourlyLimit = it.claudeHourlyLimit,
             healthConnectSteps = it.healthConnectSteps,
             dataRepo = it.dataRepo,
+            fastBreakKcal = dataStore.data.first()[FAST_BREAK_KCAL],
         )
     }
 
@@ -385,6 +412,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         }
         p.healthConnectSteps?.let { on -> it[HC_STEPS] = on }
         p.dataRepo?.takeIf { r -> r.contains('/') }?.let { repo -> it[DATA_REPO] = repo }
+        p.fastBreakKcal?.let { kcal -> it[FAST_BREAK_KCAL] = kcal.coerceIn(0, MAX_FAST_BREAK_KCAL) }
     }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")
@@ -443,6 +471,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")
         private val FAST_BREAK_KCAL = intPreferencesKey("fast_break_kcal")
         const val DEFAULT_FAST_BREAK = app.kalil.core.habits.FastLog.DEFAULT_BREAK_KCAL
+        private const val MAX_FAST_BREAK_KCAL = 200
         private val LEGACY_FASTS_MARKED = booleanPreferencesKey("legacy_fasts_marked")
     }
 }

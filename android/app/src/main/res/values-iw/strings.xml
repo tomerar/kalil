@@ -606,6 +606,9 @@
     <string name="backup_choice_restore">שחזר אותו (שומר את שניהם)</string>
     <string name="backup_choice_replace">החלף בנתונים של הטלפון הזה</string>
     <string name="backup_choice_separate">שמור בנפרד</string>
+    <string name="onb_found_others">גיבויים נוספים בתיקייה</string>
+    <string name="onb_found_other_line">%1$s, גרסה %2$s · נשמר %3$s</string>
+    <string name="onb_use_this_backup">השתמש בזה</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

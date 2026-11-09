@@ -25,7 +25,7 @@ import app.kalil.data.settings.PortableSettings
 import kotlinx.serialization.Serializable
 
 /**
- * `data` of the backup envelope, formatVersion 1 (contracts/backup-format.md). Every record is
+ * `data` of the backup envelope, formatVersion 2 (contracts/backup-format.md). Every record is
  * the table row in camelCase including tombstones. Every field has a default so older/partial
  * files still decode; the last five arrays were added as optional in v1 (ops/questions.md P0-04).
  */
@@ -60,8 +60,14 @@ data class BackupData(
     /** Settings › Appearance (002, optional; absent in older files → the phone keeps its own). */
     val appearance: app.kalil.data.settings.AppearanceSettings? = null,
 ) {
-    val recordCount: Int
-        get() = listOfNotNull(profile, fastingConfig).size + listOf(
+    val recordCount: Int get() = records().sumOf { it.size }
+
+    /** B1: the newest write stamp in the data (the envelope's informational `writeSeq`); 0 when empty. */
+    fun maxStamp(): Long =
+        records().flatten().maxOfOrNull { maxOf(it.updatedAt, it.deletedAt ?: 0L) } ?: 0L
+
+    private fun records(): List<List<app.kalil.core.model.Versioned>> =
+        listOf(listOfNotNull(profile, fastingConfig)) + listOf(
             foodEntries,
             foodItems,
             libraryFoods,
@@ -83,7 +89,7 @@ data class BackupData(
             claudeMessages,
             lifeModes,
             weeklyStories,
-        ).sumOf { it.size }
+        )
 
     /** Same content with every list sorted by id — for comparisons and stable output. */
     fun sorted(): BackupData = copy(

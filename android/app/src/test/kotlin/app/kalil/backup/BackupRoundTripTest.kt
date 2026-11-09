@@ -32,7 +32,7 @@ class BackupRoundTripTest {
 
         val envelope = Json.parseToJsonElement(text).jsonObject
         assertThat(envelope["app"]!!.jsonPrimitive.content).isEqualTo("kalil")
-        assertThat(envelope["formatVersion"]!!.jsonPrimitive.content).isEqualTo("1")
+        assertThat(envelope["formatVersion"]!!.jsonPrimitive.content).isEqualTo("2") // G1: v2 since 1.4.0
         assertThat(envelope["checksum"]!!.jsonPrimitive.content).hasLength(64)
 
         val restored = serializer(target).run { restore(parse(text), RestoreMode.REPLACE) }
@@ -101,7 +101,8 @@ class BackupRoundTripTest {
         assertThat(assertThrows(BackupException::class.java) { s.parse("{\"app\":\"other\"}") }.reason)
             .isEqualTo(BackupException.Reason.NOT_KALIL)
         BackupSeed.seed(source.db)
-        val future = serializer(source).export().replace("\"formatVersion\":1", "\"formatVersion\":99")
+        val current = "\"formatVersion\":${FormatConverters.CURRENT}"
+        val future = serializer(source).export().replace(current, "\"formatVersion\":99")
         assertThat(assertThrows(BackupException::class.java) { s.parse(future) }.reason)
             .isEqualTo(BackupException.Reason.NEWER_FORMAT)
     }

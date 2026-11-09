@@ -88,7 +88,7 @@ class F03BackupFlowTest : FlowTest() {
         return BackupService(ctx, t.db, t.clock, t.dayClock, s, testLocal()) { folder(it) } to s
     }
 
-    private fun latest() = File(root, FolderBackupWriter.LATEST)
+    private fun latest() = File(root, OWN_LATEST)
 
     private fun dailies() = File(root, FolderBackupWriter.DAILY_DIR).list().orEmpty().sorted()
 
@@ -137,15 +137,15 @@ class F03BackupFlowTest : FlowTest() {
             assertThat(written.data.foodItems.map { it.name }).containsAtLeastElementsIn(
                 (0 until logged).map { "Toast $it" },
             )
-            assertThat(dailies()).containsExactly("kalil-2026-11-07.json")
-            assertThat(File(root, "daily/kalil-2026-11-07.json").readText()).isEqualTo(latest().readText())
+            assertThat(dailies()).containsExactly("$OWN-2026-11-07.json")
+            assertThat(File(root, "daily/$OWN-2026-11-07.json").readText()).isEqualTo(latest().readText())
 
             repeat(DAYS) {
                 t.advance(DAY)
                 assertThat(service.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
             }
             assertThat(dailies()).hasSize(FolderBackupWriter.KEEP_DAILY)
-            assertThat(dailies().last()).isEqualTo("kalil-2026-11-27.json")
+            assertThat(dailies().last()).isEqualTo("$OWN-2026-11-27.json")
         }
 
     @Test
@@ -191,7 +191,7 @@ class F03BackupFlowTest : FlowTest() {
         assertThat(latest().readBytes()).isEqualTo(good) // the half-written file never replaced it
         assertThat(s.current().lastBackupError).isEqualTo(BackupErrorCode.FOLDER_UNAVAILABLE.name) // banner
         val scan = FolderBackupWriter(folder, FolderBackupWriter.inspector(service.serializer())).scan()
-        assertThat((scan as FolderBackupWriter.Scan.Found).path).isEqualTo(FolderBackupWriter.LATEST)
+        assertThat((scan as FolderBackupWriter.Scan.Found).path).isEqualTo(OWN_LATEST)
 
         // The worker asks WorkManager to retry (exponential backoff), then gives up after a few tries.
         fun worker(attempt: Int) = TestListenableWorkerBuilder<BackupWorker>(ctx)
@@ -219,18 +219,18 @@ class F03BackupFlowTest : FlowTest() {
         t.advance(14 * HOUR + 59 * MINUTE) // 2026-11-08 03:59 Bangkok: still the logical day 11-07
         logMeal("Late snack")
         service.backUpToFolder()
-        assertThat(dailies()).containsExactly("kalil-2026-11-07.json")
+        assertThat(dailies()).containsExactly("$OWN-2026-11-07.json")
         t.advance(MINUTE) // 04:00 → day 11-08
         logMeal("Breakfast")
         service.backUpToFolder()
-        assertThat(dailies()).containsExactly("kalil-2026-11-07.json", "kalil-2026-11-08.json")
+        assertThat(dailies()).containsExactly("$OWN-2026-11-07.json", "$OWN-2026-11-08.json")
         repeat(DAYS) {
             t.advance(DAY)
             service.backUpToFolder()
         }
         assertThat(dailies()).hasSize(FolderBackupWriter.KEEP_DAILY)
-        assertThat(dailies().first()).isEqualTo("kalil-2026-11-15.json")
-        assertThat(dailies().last()).isEqualTo("kalil-2026-11-28.json")
+        assertThat(dailies().first()).isEqualTo("$OWN-2026-11-15.json")
+        assertThat(dailies().last()).isEqualTo("$OWN-2026-11-28.json")
     }
 
     @Test
@@ -241,22 +241,22 @@ class F03BackupFlowTest : FlowTest() {
         val good = latest().readText()
         logMeal("Unsaved")
         val next = service.exportJson()
-        File(root, FolderBackupWriter.TMP).writeText(next.take(next.length / 2)) // killed mid-write
+        File(root, OWN_TMP).writeText(next.take(next.length / 2)) // killed mid-write
 
         val writer = FolderBackupWriter(FileBackupFolder(root), FolderBackupWriter.inspector(service.serializer()))
         val scan = writer.scan() as FolderBackupWriter.Scan.Found
-        assertThat(scan.path).isEqualTo(FolderBackupWriter.LATEST)
+        assertThat(scan.path).isEqualTo(OWN_LATEST)
         assertThat(scan.json).isEqualTo(good)
         assertThat(scan.corruptLatest).isFalse()
 
         // Killed between "delete latest" and "rename tmp": the complete tmp is the backup.
         latest().delete()
-        File(root, FolderBackupWriter.TMP).writeText(next)
-        assertThat((writer.scan() as FolderBackupWriter.Scan.Found).path).isEqualTo(FolderBackupWriter.TMP)
+        File(root, OWN_TMP).writeText(next)
+        assertThat((writer.scan() as FolderBackupWriter.Scan.Found).path).isEqualTo(OWN_TMP)
 
         // Next launch: the backup runs again and leaves a clean folder.
         assertThat(service.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
-        assertThat(File(root, FolderBackupWriter.TMP).exists()).isFalse()
+        assertThat(File(root, OWN_TMP).exists()).isFalse()
         assertThat(service.serializer().parse(latest().readText()).data.foodItems.map { it.name }).contains("Unsaved")
     }
 
@@ -279,6 +279,11 @@ class F03BackupFlowTest : FlowTest() {
     }
 
     private companion object {
+        /** G2: this app's own file names (unit tests run as the debug app). */
+        val OWN = FolderBackupWriter.baseFor(app.kalil.BuildConfig.APPLICATION_ID)
+        val OWN_LATEST = "$OWN-latest.json"
+        val OWN_TMP = "$OWN_LATEST.tmp"
+
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
         const val MINUTE = 60_000L

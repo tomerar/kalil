@@ -18,6 +18,8 @@ sealed interface ScanResult {
         val sourcePath: String,
         /** kalil-latest.json was damaged and an older valid snapshot was picked instead. */
         val usedFallback: Boolean,
+        /** DR-08 (G2): every other app's backup in the same folder (appId, version, exportedAt), newest first. */
+        val others: List<FolderBackupWriter.Candidate> = emptyList(),
     ) : ScanResult {
         val meals: Int get() = backup.data.foodEntries.count { it.deletedAt == null }
         val weighIns: Int get() = backup.data.weightEntries.count { it.deletedAt == null }
@@ -54,19 +56,19 @@ class RestoreService
                 db.foodEntryDao().all().isNotEmpty() ||
                 db.weightEntryDao().all().isNotEmpty()
 
-        suspend fun scanFolder(uri: String): ScanResult = withContext(Dispatchers.IO) {
+        /** Every app's files in the folder; the newest is suggested, or [pick] (a path from `others`). */
+        suspend fun scanFolder(uri: String, pick: String? = null): ScanResult = withContext(Dispatchers.IO) {
             try {
                 val serializer = backup.serializer()
-                when (
-                    val scan = FolderBackupWriter(
-                        folderFactory.open(uri),
-                        FolderBackupWriter.inspector(serializer),
-                    ).scan()
-                ) {
+                when (val scan = backup.writer(uri, serializer).scan(pick)) {
                     FolderBackupWriter.Scan.NewerFormat -> ScanResult.NewerFormat
                     FolderBackupWriter.Scan.None -> ScanResult.NotFound
-                    is FolderBackupWriter.Scan.Found ->
-                        ScanResult.Found(serializer.parse(scan.json), scan.path, usedFallback = scan.corruptLatest)
+                    is FolderBackupWriter.Scan.Found -> ScanResult.Found(
+                        serializer.parse(scan.json),
+                        scan.path,
+                        usedFallback = scan.corruptLatest,
+                        others = scan.others,
+                    )
                 }
             } catch (_: IOException) {
                 ScanResult.Unreadable

@@ -60,11 +60,11 @@ class BackupServiceTest {
         settings.setBackupFolder("content://fake")
         val outcome = svc.backUpToFolder()
         assertThat(outcome).isInstanceOf(BackupOutcome.Written::class.java)
-        val latest = File(root, "kalil-latest.json").readText()
+        val latest = File(root, OWN_LATEST).readText()
         val parsed = svc.serializer().parse(latest)
         assertThat(parsed.data.weightEntries.single().kg).isEqualTo(92.4)
         assertThat(parsed.meta.exportedAt).endsWith("+07:00")
-        assertThat(File(root, "daily/kalil-2026-11-07.json").exists()).isTrue()
+        assertThat(File(root, "daily/${OWN_LATEST.removeSuffix("-latest.json")}-2026-11-07.json").exists()).isTrue()
         assertThat(settings.current().lastBackupAt).containsKey(BackupLayer.FOLDER)
     }
 
@@ -83,7 +83,7 @@ class BackupServiceTest {
         BackupSeed.seed(other.db)
         val otherJson = BackupSerializer(other.db, other.clock, "0.1.0", "other").export()
         other.close()
-        File(root, "kalil-latest.json").writeText(otherJson)
+        File(root, OWN_LATEST).writeText(otherJson)
 
         val (svc, settings) = service { FileBackupFolder(root) }
         settings.setBackupFolder("content://shared")
@@ -181,6 +181,58 @@ class BackupServiceTest {
         assertThat(fresh.deviceId()).isNotEqualTo("d")
     }
 
+    @Test
+    fun `SM-D-02 alpha and beta share one folder - each writes only its own files, restore lists both`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        // Beta 1.3 (legacy names) and beta 1.4 (its own names) already use this folder.
+        val beta = TestDb()
+        BackupSeed.seed(beta.db)
+        val beta13 = BackupSerializer(beta.db, beta.clock, "1.3.0", "b", appId = "app.kalil.beta").export()
+        File(root, FolderBackupWriter.LATEST).writeText(beta13)
+        File(root, "daily").mkdirs()
+        File(root, "daily/kalil-2026-11-06.json").writeText(beta13)
+        val beta14 =
+            BackupSerializer(beta.db, beta.clock, "1.4.0", "b", appId = "app.kalil.beta", installId = "beta").export()
+        File(root, "kalil-app.kalil.beta-latest.json").writeText(beta14)
+        beta.close()
+
+        app.kalil.qa.Personas.seed(t.db, app.kalil.qa.Personas.Persona.STEADY_30)
+        t.advance(60_000) // this phone's backup is the newest
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://kalil")
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        // Neither of beta's files was touched (no copy needed: nothing of theirs is overwritten).
+        assertThat(File(root, FolderBackupWriter.LATEST).readText()).isEqualTo(beta13)
+        assertThat(File(root, "daily/kalil-2026-11-06.json").readText()).isEqualTo(beta13)
+        assertThat(File(root, "kalil-app.kalil.beta-latest.json").readText()).isEqualTo(beta14)
+        assertThat(root.list()!!.filter { it.startsWith("kalil-previous-") }).isEmpty()
+
+        // Restore lists every app's file; the newest is suggested (DR-08), any other can be picked.
+        val restore = RestoreService(t.db, svc, settings, { FileBackupFolder(root) }, t.clock)
+        val found = restore.scanFolder("content://kalil") as ScanResult.Found
+        assertThat(found.sourcePath).isEqualTo(OWN_LATEST)
+        assertThat(found.others.map { it.path })
+            .containsExactly("kalil-app.kalil.beta-latest.json", FolderBackupWriter.LATEST)
+        assertThat(found.others.map { it.meta.appId }).containsExactly("app.kalil.beta", "app.kalil.beta")
+        val picked = restore.scanFolder("content://kalil", pick = FolderBackupWriter.LATEST) as ScanResult.Found
+        assertThat(picked.backup.meta.appVersion).isEqualTo("1.3.0")
+    }
+
+    @Test
+    fun `SM-D-02 a newer schema is never overwritten, even with the same format`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val (svc, settings) = service { FileBackupFolder(root) }
+        val newer = svc.exportJson().replace(
+            "\"schemaVersion\":${app.kalil.data.KalilDatabase.VERSION}",
+            "\"schemaVersion\":99",
+        )
+        File(root, OWN_LATEST).writeText(newer)
+        settings.setBackupFolder("content://kalil")
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.NEWER_FORMAT_IN_FOLDER))
+        assertThat(File(root, OWN_LATEST).readText()).isEqualTo(newer)
+    }
+
     private class FakeLegacy(private val legacy: LegacyDeviceLocal, private val update: Boolean) : LegacySource {
         override suspend fun read() = legacy
 
@@ -191,18 +243,18 @@ class BackupServiceTest {
 
     private companion object {
         /** This app's own latest file (unit tests run as the debug app). */
-        const val OWN_LATEST = FolderBackupWriter.LATEST
+        val OWN_LATEST = FolderBackupWriter.baseFor(app.kalil.BuildConfig.APPLICATION_ID) + "-latest.json"
     }
 
     @Test
     fun `newer-format backup in the folder is never overwritten`() = runTest {
         val root = tmp.newFolder("Newer")
         val newer = """{"app":"kalil","formatVersion":99,"data":{}}"""
-        File(root, "kalil-latest.json").writeText(newer)
+        File(root, OWN_LATEST).writeText(newer)
         val (svc, settings) = service { FileBackupFolder(root) }
         settings.setBackupFolder("content://newer")
         assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.NEWER_FORMAT_IN_FOLDER))
-        assertThat(File(root, "kalil-latest.json").readText()).isEqualTo(newer)
+        assertThat(File(root, OWN_LATEST).readText()).isEqualTo(newer)
     }
 
     @Test
@@ -212,7 +264,7 @@ class BackupServiceTest {
         settings.setTheme(app.kalil.data.settings.ThemeMode.DARK)
         settings.setBackupFolder("content://s")
         svc.backUpToFolder()
-        val parsed = svc.serializer().parse(File(root, "kalil-latest.json").readText())
+        val parsed = svc.serializer().parse(File(root, OWN_LATEST).readText())
         // D-52: the retired AI fields stay in the shape (older Kalils read the file), with their defaults.
         assertThat(parsed.data.settings!!.geminiModel)
             .isEqualTo(app.kalil.data.settings.AppSettings.DEFAULT_GEMINI_MODEL)
@@ -226,14 +278,14 @@ class BackupServiceTest {
         settings.setBackupFolder("content://fake")
         app.kalil.qa.Personas.seed(t.db, app.kalil.qa.Personas.Persona.STEADY_30)
         assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
-        val good = File(root, "kalil-latest.json").readText()
+        val good = File(root, OWN_LATEST).readText()
 
         t.db.foodItemDao().clear() // e.g. a broken migration
         t.db.foodEntryDao().clear()
         svc.checkIntegrity()
         assertThat(settings.current().lastBackupError).isEqualTo("INTEGRITY_PAUSED") // Today banner at once
         assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED))
-        assertThat(File(root, "kalil-latest.json").readText()).isEqualTo(good)
+        assertThat(File(root, OWN_LATEST).readText()).isEqualTo(good)
 
         // The owner deleted on purpose and taps "Back up now": written, and the new size is the baseline.
         assertThat(svc.backUpToFolder(ownerConfirmed = true)).isInstanceOf(BackupOutcome.Written::class.java)

@@ -192,7 +192,8 @@ class F02RestoreFlowTest : FlowTest() {
         runTest {
             val root = tmp.newFolder("Newer")
             BackupSeed.seed(oldPhone.db)
-            val future = oldSerializer().export().replace("\"formatVersion\":1", "\"formatVersion\":99")
+            val current = "\"formatVersion\":${app.kalil.backup.FormatConverters.CURRENT}"
+            val future = oldSerializer().export().replace(current, "\"formatVersion\":99")
             File(root, "kalil-latest.json").writeText(future)
             val before = root.walkTopDown().filter { it.isFile }.associate { it.path to it.readBytes().toList() }
             val phone = Phone(backgroundScope, mapOf("content://newer" to root))

@@ -30,7 +30,12 @@ data class BackupSummary(
     /** Which Kalil wrote it, and its version (U-S-18: beta and alpha can share a folder). */
     val appId: String = "",
     val appVersion: String = "",
+    /** DR-08 (G2): the other apps' backups in the same folder — he can pick one instead. */
+    val others: List<OtherBackup> = emptyList(),
 )
+
+/** Another backup file in the folder (e.g. alpha's next to beta's). */
+data class OtherBackup(val path: String, val appId: String, val appVersion: String, val exportedAt: String)
 
 sealed interface RestorePhase {
     data object Choose : RestorePhase
@@ -67,6 +72,9 @@ sealed interface RestoreEvent {
     data object ChooseGitHub : RestoreEvent
 
     data class GitHubEntered(val repo: String, val token: String) : RestoreEvent
+
+    /** DR-08: restore this other app's backup instead of the suggested newest one. */
+    data class PickOther(val path: String) : RestoreEvent
 }
 
 /** Where onboarding continues after this screen. */
@@ -102,6 +110,9 @@ class RestoreViewModel
                 RestoreEvent.Back -> _state.update { it.copy(phase = RestorePhase.Choose) }
                 RestoreEvent.ChooseGitHub -> _state.update { it.copy(phase = RestorePhase.GitHubForm) }
                 is RestoreEvent.GitHubEntered -> scanGitHub(event)
+                is RestoreEvent.PickOther -> scannedUri?.let { uri ->
+                    viewModelScope.launch { show(restore.scanFolder(uri, pick = event.path)) }
+                }
             }
         }
 
@@ -138,6 +149,9 @@ class RestoreViewModel
                             result.usedFallback,
                             appId = result.backup.meta.appId,
                             appVersion = result.backup.meta.appVersion,
+                            others = result.others.map {
+                                OtherBackup(it.path, it.meta.appId, it.meta.appVersion, it.meta.exportedAt)
+                            },
                         ),
                     )
                 }
