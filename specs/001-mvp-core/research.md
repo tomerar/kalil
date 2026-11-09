@@ -26,6 +26,9 @@ Each decision: what we chose, why, and what we rejected.
   which is the most common cause of data loss during development.
 
 ## D4. AI provider: Gemini Flash free tier by default
+**Superseded by D-52 (1.3.0)**: Gemini is removed from the app. Recognition runs in the
+owner's Claude app (skill `kalil-meal`, $0 on his Max plan, no keys) and Kalil imports the
+result via Share/clipboard (`contracts/claude-meal-share.md`). Kept below as history.
 - **Why**: Free tier without a credit card that includes vision (photo) input.
 - **Caveats found**: Google cut free-tier limits significantly during 2026 and the Pro
   models are paid-only; exact per-model limits are shown in AI Studio and change often.

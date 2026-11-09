@@ -23,6 +23,7 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 ├── kalil-previous-<yyyyMMdd-HHmmss>.json  # safety copies, newest 10 kept
 ├── kalil-latest.json                      # legacy (≤ 1.3) — still read, never written by 1.4
 ├── daily/kalil-2026-11-07.json            # legacy daily — still read
+├── restore-safety/kalil-before-restore-<stamp>.json  # copy of the data before a Replace restore, never pruned
 └── photos/2026/11/<uuid>.jpg              # optional toggle
 ```
 
@@ -144,7 +145,10 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
 - Before Kalil writes over a file it did not write (Replace with this phone, first write into a folder), the
   existing file is copied to `kalil-previous-<yyyyMMdd-HHmmss>.json`; the **newest 10** are kept.
 - Before a **Replace** restore over existing data, the current data is saved to
-  `files/restore-safety/kalil-before-restore-<stamp>.json` (newest 5 kept).
+  `files/restore-safety/kalil-before-restore-<stamp>[-n].json`. It is also copied into the backup folder as
+  `<folder>/restore-safety/<name>`, because an uninstall deletes the app's own files. Safety copies are
+  **never pruned automatically** (trying copies one by one must not lose the oldest); the owner deletes
+  them in Settings › Backups (`backup/RestoreService.kt`).
 - Restore skips items whose meal entry is missing (reported), instead of failing.
 
 ## Restore procedure

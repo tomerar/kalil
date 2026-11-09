@@ -31,9 +31,9 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **U4** [A] (003 T323 E-03) Steps off → the tile opens Settings › Workouts, where the steps switch is.
 
 ## F16 Capture continuity & motion (US-D4, US-D5 · FR-D01–D03, FR-D06)
-- **G1** [A] FAB tap opens camera; long-press/a11y action opens menu with 6 items.
+- **G1** [A] One FAB tap opens the labelled "what to log" sheet (003 FR-E09); long-press / the TalkBack action "Snap in Claude" opens the Claude app (D-52). *(changed 003/1.3.0; was: tap = camera, long-press = menu of 6)*
 - **G2** [A] Confirm → exactly one CONFIRM haptic at commit; value spring ends without overshoot.
-- **B1** [A] Analysis fails → Confirm stays disabled, manual path shown, no haptic spam.
+- **B1** [A] A meal with no usable items (a ≤ 1.2 photo left without analysis, now FAILED by T354) → Confirm stays disabled, "Enter manually" shown, no haptic. *(changed 1.3.0; there is no in-app analysis since D-52)*
 - **M1** [A] Confirm while the target meal slot is off-screen → fade fallback, Today scrolls to entry.
 - **E1** [A] 10 rapid +250 taps → 10 logs, ticks rate-limited per type.
 - **E2** [A] Predictive back mid-gesture cancel → state unchanged.

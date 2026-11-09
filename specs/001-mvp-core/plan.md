@@ -12,16 +12,22 @@ so data survives any reinstall, an optional GitHub "data repo" that doubles as C
 long-term memory, and GitHub Actions producing signed APKs for every version.
 Technology decisions and their alternatives are in [research.md](./research.md).
 
+**Superseded by D-52 (1.3.0)**: there is no AI provider in the app. Food recognition runs in
+the owner's Claude app (skill `skills/kalil-meal/`); Kalil imports the `kalil` block via
+Share or clipboard and validates it in `:core` (`claude/ClaudeMealParser.kt`,
+`food/NutritionValidator.kt`). See §3. **Releases are local since D-50** (§6).
+
 ## Technical Context
 
-**Language/Version**: Kotlin 2.x, JDK 17, Gradle (Kotlin DSL) with version catalog
+**Language/Version**: Kotlin 2.x, JDK 21 runtime with bytecode target 17 (D-25), Gradle (Kotlin DSL) with version catalog
 **Primary Dependencies**: Jetpack Compose + Material 3, Navigation Compose, Hilt, Room,
 WorkManager, DataStore, Tink (secret encryption), kotlinx.serialization, OkHttp,
 ML Kit Barcode Scanning (bundled, on-device), Health Connect client, Vico (charts)
 **Storage**: Room/SQLite on device (source of truth) + JSON snapshots in a user-chosen
 folder (SAF) + Android Auto Backup + optional private GitHub data repo
 **Testing**: JUnit 5 + Truth for `:core`; Room migration tests (MigrationTestHelper);
-backup round-trip tests; Compose UI tests for critical flows
+backup round-trip tests; Compose UI tests for critical flows. Migration and UI-flow tests
+run under Robolectric in `src/test` (no emulator, D-25)
 **Target Platform**: Android 10+ (minSdk 29), targetSdk = latest stable; primary device
 OnePlus 10T (OxygenOS — battery-optimization exemption required for reliable reminders)
 **Project Type**: Mobile app (single user, no backend)
@@ -37,7 +43,7 @@ git; English default + Hebrew (RTL) i18n
 |---|---|---|
 | I. Data Is Sacred | 4 backup layers, restore-first onboarding, versioned backup contract, Room migrations with tests, one permanent signing key in CI | ✅ |
 | II. Deterministic Core | All math in `:core` pure-Kotlin module with unit tests; AI only returns proposals parsed against a schema | ✅ |
-| III. Local-First, $0 | Room is source of truth; Gemini free tier, Open Food Facts, GitHub free; everything degrades gracefully | ✅ |
+| III. Local-First, $0 | Room is source of truth; Claude app on the owner's Max plan (D-52; was Gemini free tier), Open Food Facts, GitHub free; everything degrades gracefully | ✅ |
 | IV. Health Safety | Floor + pace cap enforced inside `TargetCalculator`, not UI; kind copy guidelines in `docs/` | ✅ |
 | V. Low Friction | Favorites/recents, notification actions, photo flow ≤ 20 s | ✅ |
 | VI. Spec-Driven & Tested | This plan + tasks per story; tests-first for `:core` | ✅ |
@@ -72,8 +78,8 @@ android/
 │       ├── main/kotlin/app/kalil/core/
 │       │   ├── target/           # BMR, TargetCalculator, AdaptiveTdee
 │       │   ├── trend/            # WeightTrend (EWMA + interpolation)
-│       │   ├── habits/           # Streaks, adherence, meal-window logic
-│       │   ├── insights/         # Deterministic pattern stats
+│       │   ├── habits/           # Streaks, adherence, meal-window logic, InsightStats.kt (pattern stats)
+│       │   ├── claude/ food/     # ClaudeMealParser, NutritionValidator (D-52)
 │       │   ├── reminders/        # Rules: should this reminder fire now?
 │       │   └── logicalday/       # Day-start hour handling
 │       └── test/kotlin/...       # Written first (Constitution VI)
@@ -83,17 +89,17 @@ android/
         │   ├── data/             # Room entities, DAOs, repositories, migrations
         │   ├── backup/           # Snapshot writer/reader, SAF, restore, merge
         │   ├── sync/             # GitHub data-repo sync
-        │   ├── ai/               # AiProvider, GeminiProvider, prompts, validation
+        │   ├── claude/           # Claude meal import (Share/clipboard); was ai/ + Gemini (removed by D-52)
         │   ├── food/             # Barcode (ML Kit + Open Food Facts), library
         │   ├── health/           # Health Connect (steps, weight)
         │   ├── notify/           # Alarms, notification actions, boot receiver
         │   ├── work/             # WorkManager workers
         │   └── ui/               # Compose screens, theme (RTL), navigation
-        ├── androidTest/          # Migration, backup round-trip, UI flows
-        └── test/
-.github/workflows/
-├── ci.yml                       # PR: lint + unit tests
-├── dev-build.yml                # push to main: pre-release APK "0.x.y-dev.N"
+        └── test/                 # Unit + Robolectric: migrations, backup round-trip, UI flows, QA F01…
+.github/workflows/               # Not run since D-50 (Actions minutes ran out); see §6
+├── ci.yml                       # push: lint + unit tests
+├── dev-build.yml                # push to main: alpha pre-release "alpha-N" (D-43)
+├── beta-build.yml               # version bump: beta "Latest" release (D-44)
 └── release.yml                  # tag v*: signed release APK + GitHub Release
 ```
 
@@ -109,7 +115,7 @@ keeps every deterministic rule testable in milliseconds without an emulator.
 | L1 Room DB | Source of truth | Always | ❌ | — |
 | L2 Folder snapshots | `kalil-latest.json` + 14 dated daily snapshots in a folder the owner picks (e.g., `Documents/Kalil`) via Storage Access Framework | Debounced 15 min after changes + daily | ✅ | First-launch picker → select folder → restore |
 | L3 Android Auto Backup | DB + settings to owner's Google Drive (system-managed, ≤ 25 MB) | System schedule (~daily, idle/charging/Wi-Fi) | ✅ | Automatic on reinstall |
-| L4 GitHub data repo | Daily JSON files + full snapshot, no photos | Daily + after weekly summary | ✅ | First-launch "Restore from GitHub" |
+| L4 GitHub data repo | Daily JSON files + full snapshot. Meal photos only for entries that have one, and only while "Share photos with Claude" is on (legacy since D-52, `contracts/data-repo-layout.md`) | Daily + after weekly summary | ✅ | First-launch "Restore from GitHub" |
 
 - Restore precedence: owner chooses; default suggestion = newest `exportedAt` among
   available sources.
@@ -143,6 +149,19 @@ keeps every deterministic rule testable in milliseconds without an emulator.
 - All above implemented test-first with fixture datasets.
 
 ### 3. AI layer
+
+**Superseded by D-52 (1.3.0).** There is no `AiProvider`, no Gemini, no AI key, no rate
+limiter and no pending-photo queue in the app (removed in T354; the key is wiped on first
+start by `claude/RecognitionRetired.kt`). What holds now:
+- Recognition: the owner sends a photo or text to his Claude app; skill
+  `skills/kalil-meal/` replies with a `kalil` JSON block.
+- Import: Share into Kalil (clipboard fallback) → `:core` `ClaudeMealParser` +
+  `NutritionValidator` (same bounds as below: ≤ 2,500 kcal and ≤ 2,000 g per item, macros
+  ± 25 %) → review screen → nothing saved until Confirm. Contract:
+  [contracts/claude-meal-share.md](./contracts/claude-meal-share.md).
+- Coach: no in-app chat; the Claude companion (§4) is the coach.
+
+The original design, kept for history:
 
 - `interface AiProvider { analyzeFood(photo|text, hints): FoodAnalysis; chat(context,
   messages): String; weeklyNarrative(stats): String }`
@@ -184,10 +203,11 @@ keeps every deterministic rule testable in milliseconds without an emulator.
   commit. No new data and nothing time-relevant → write only the run log.
 - `:core` `MessageDeliveryPolicy` implements delivery rules (deliverAt, expiry, quiet
   hours, push budget, dedupe, bundling) — unit-tested.
-- Proposed changes go through the same validator as Gemini output before they can be
-  accepted.
-- Memory files are plain Markdown → human-readable, diffable, versioned by git; the
-  in-app Gemini coach includes `memory/coach-notes.md` + `food-knowledge.md` in context.
+- Proposed changes go through the same validator (`NutritionValidator`) as Claude meal
+  imports before they can be accepted.
+- Memory files are plain Markdown → human-readable, diffable, versioned by git. The app
+  reads `memory/coach-notes.md` and `food-knowledge.md` (there is no in-app coach since
+  D-52).
 - Usage: ~17 runs/day count toward the Max plan's usage limits; runs are short (diff only).
 
 ### 5. Reminders
@@ -204,8 +224,17 @@ keeps every deterministic rule testable in milliseconds without an emulator.
 - `dev-build.yml` (push to `main`): signed APK `0.x.y-dev.<run>` uploaded as a GitHub
   pre-release → owner can install the latest build from the phone at any time.
 - `release.yml` (tag `v*`): signed release APK, changelog from commits, GitHub Release.
-- `versionCode` = `major·10000 + minor·100 + patch` for releases; dev builds use run
-  number offset so versionCode always increases and updates install in place.
+- `versionCode` = `base*1000 + n`, where `base` comes from `major.minor.patch`; dev
+  `n = min(run, 998)`, release `n = 999`; a dev build after a tag counts as the next patch
+  (D-24, `android/app/build.gradle.kts`). Updates always install in place.
+- Channels: **alpha** (`app.kalil.dev`, every merge to main, fixed non-secret debug key,
+  D-43), **beta** (`app.kalil.beta`, R8, each version bump, the "Latest" release, D-44),
+  release (signed, later).
+- **Local releases (D-50)**: since Actions minutes ran out (Nov 2026) the builder gates
+  locally, merges via REST, builds the beta locally with the fixed key (run numbers 100+)
+  and publishes it via REST; fallback = APK as a chat file. Steps:
+  [`ops/local-release.md`](../../ops/local-release.md). The workflows above stay in the
+  repo but are not run.
 
 ## Phases
 

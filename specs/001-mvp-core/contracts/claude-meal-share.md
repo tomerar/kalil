@@ -25,8 +25,8 @@ ends with one fenced block tagged `kalil`. The owner taps **Share → Kalil** (o
 |---|---|
 | `kalil`, `v` | Must be `"meal"`, `1`. Unknown higher `v` → "update Kalil" message. |
 | `ref` | Optional (added 2026-11-09, still `v` 1). Claude's id for one meal in one chat: a food word + `-` + 6 fresh random letters/digits (skill version c); a correction keeps the same `ref`. Refs starting with `ex-` are the skill's examples and are treated as absent (D-59). |
-| `slot` | `breakfast` · `lunch` · `dinner` · `snack` · `null` (app picks by time). |
-| `time` | `HH:MM` local or `null` (= now). |
+| `slot` | `breakfast` · `lunch` · `dinner` · `snack` · `null` (app picks). For `null` the app uses, in order: the meal he chose in Kalil before going to Claude (Add food chip, meal card, reminder; remembered for 3 h) → the meal window at the meal's time → `SNACK` (`ClaudeMealViewModel`, `claude/ClaudeMeals.kt`). |
+| `time` | `HH:MM` local or `null` (= now). A time up to 15 min ahead of now is clock skew and counts as now; further ahead it means **yesterday** (ate 23:40, shared 00:30). The review then says "yesterday" in words and offers "it was now" (`core/claude/ClaudeMealTime.kt`). |
 | `items[]` | ≥ 1. `name` (Hebrew), `kcal`, `proteinG`, `carbsG`, `fatG`, `confidence` required; `nameEn`, `qty`, `unit` (`piece`/`g`/`ml`/`cup`/`tbsp`/`slice`/`serving`), `grams` optional. |
 | `items[].drink`, `items[].ml` | Optional (added 2026-11-09, still `v` 1). Drink code `water` `sparkling` `tea` `coffee` `coffee_milk` `milk` `juice` `soda` `diet_soda` `beer` `other` (unknown → `other`) and volume in ml; Kalil also logs the fluid (004 US-L7). |
 | `hiddenFatLikely` | Optional bool: Claude already included fat it assumed (e.g. "הנחתי כף שמן"). |

@@ -1,5 +1,10 @@
 # Gemini integration review (2026-11-09)
 
+> **Superseded by D-52 (1.3.0):** Gemini and in-app photo analysis were removed from Kalil (T354).
+> Recognition runs in the owner's Claude app (skill `skills/kalil-meal/`), imported via Share/clipboard
+> (`specs/001-mvp-core/contracts/claude-meal-share.md`). The files named below no longer exist. Kept as
+> history of Phase 19/19b (v1.2.2–1.2.3).
+
 **Trigger.** Owner on 1.2.1-beta.100, OnePlus 10T, valid key (an `AQ.…` key; `GET /v1beta/models` from
 his phone browser returns the full model list incl. `gemini-flash-latest` and `gemini-2.5-flash`).
 In the app the test shows "בודק…" for up to a minute and then "אין אינטרנט, או שהשימוש החינמי להיום

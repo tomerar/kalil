@@ -4,6 +4,7 @@ One-time steps only the owner can do. The builder lists which are needed each mo
 in `ops/build-log.md`.
 
 ## 1. Install an APK on the OnePlus 10T
+*Current steps (alpha/beta apps, D-43/D-44): [`ops/install-guide.md`](../../ops/install-guide.md).*
 1. On the phone open GitHub (app or browser, signed in) → `tomerar/kalil` → Releases.
 2. Download the newest `kalil-*.apk` (dev pre-releases are named `dev-<n>`).
 3. Allow "Install unknown apps" for the browser/GitHub app when prompted.
@@ -14,9 +15,12 @@ The builder created `~/kalil-signing/` on the machine where it ran. Copy the `.j
 and the passwords into your password manager. Without it, new versions can't update the
 installed app.
 
-## 3. Gemini API key (free)
-1. Go to Google AI Studio → Get API key (no credit card needed for the free tier).
-2. Kalil → Settings → AI → paste key → "Test connection".
+## 3. Food recognition in Claude (no key)
+*Superseded by D-52 (1.3.0): there is no Gemini key any more.*
+1. Install the skill `skills/kalil-meal/` in the Claude app once (steps in
+   `skills/kalil-meal/README.md`).
+2. In Claude, snap the meal or write what you ate → Share the reply → Kalil (or copy it and
+   open Kalil). Kalil shows the meal; nothing is saved until you confirm.
 
 ## 4. Data repo for Claude (v0.2.0+)
 1. Create a **private** repo `tomerar/kalil-data` (empty).
