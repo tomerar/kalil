@@ -29,6 +29,11 @@ interface WidgetEntryPoint {
     fun water(): WaterRepository
 
     fun settings(): app.kalil.data.settings.SettingsStore
+
+    /** T414e: a cup from the widget or the tile, with the "נשמר · בטל" confirmation. */
+    fun quickDrink(): app.kalil.notify.QuickDrink
+
+    fun scheduler(): app.kalil.notify.ReminderScheduler
 }
 
 fun Context.widgetEntryPoint(): WidgetEntryPoint = EntryPointAccessors.fromApplication(
@@ -49,6 +54,8 @@ data class WidgetSnapshot(
     val weighedToday: Boolean = false,
     /** Sick/Break (FR-D09): no kcal numbers on the home screen either — a calm line instead. */
     val showTargets: Boolean = true,
+    /** T414e: his two usual cups (the widget's one-tap buttons). */
+    val cups: List<app.kalil.core.food.Cup> = app.kalil.core.food.DrinkCups.usual(null, emptyList()),
 )
 
 @Singleton
@@ -59,6 +66,8 @@ class WidgetData
         private val food: FoodRepository,
         private val water: WaterRepository,
         private val clock: DayClock,
+        /** T414e: his cups; none = the default cups (built by hand in a test). */
+        private val settings: app.kalil.data.settings.SettingsStore? = null,
     ) {
         suspend fun snapshot(): WidgetSnapshot {
             val day = clock.stamp().logicalDay
@@ -91,6 +100,7 @@ class WidgetData
                 loggedSlots = logged,
                 weighedToday = db.weightEntryDao().all().any { it.deletedAt == null && it.logicalDay == day },
                 showTargets = life.showTargets,
+                cups = app.kalil.notify.usualCups(db, settings?.cups(), clock.nowMillis()),
             )
         }
 

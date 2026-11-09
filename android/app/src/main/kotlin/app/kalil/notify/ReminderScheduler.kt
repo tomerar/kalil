@@ -14,6 +14,7 @@ import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import app.kalil.MainActivity
 import app.kalil.R
+import app.kalil.core.food.DrinkCatalog
 import app.kalil.core.model.MealSlot
 import app.kalil.core.model.NotificationIntensity
 import app.kalil.core.model.ReminderType
@@ -59,6 +60,8 @@ class ReminderScheduler
         private val reminders: ReminderRepository,
         private val clock: DayClock,
         private val coordinator: AlarmCoordinator = AlarmCoordinator.local(context, db, clock),
+        /** T414e: his cups (the usual two are the actions); none = the default cups (a scheduler built in a test). */
+        private val settings: app.kalil.data.settings.SettingsStore? = null,
     ) : AlarmPlanner {
         init {
             coordinator.attach(this)
@@ -185,8 +188,10 @@ class ReminderScheduler
 
         private suspend fun water(): NotificationCompat.Builder {
             val f = facts()
-            // NEW-13: one id per firing in both actions — the first +250 / +500 tap saves, a repeat adds nothing.
+            // NEW-13: one id per firing in both actions — the first cup tapped saves, a repeat adds nothing.
             val firing = java.util.UUID.randomUUID().toString()
+            // T414e (US-L7): his two most-used cups as the one-tap actions.
+            val cups = usualCups(db, settings?.cups(), clock.nowMillis())
             return NotificationCompat.Builder(context, CHANNEL_WATER)
                 // 002 T226: water accent + today's progress (the text already says "1,250 / 2,500 ml").
                 .setColor(context.getColor(R.color.data_water))
@@ -202,16 +207,19 @@ class ReminderScheduler
                     ),
                 )
                 .setContentIntent(open())
-                .addAction(
-                    0,
-                    context.getString(R.string.reminder_add_ml, app.kalil.widget.num(SMALL_ML)),
-                    water(SMALL_ML, firing),
-                )
-                .addAction(
-                    0,
-                    context.getString(R.string.reminder_add_ml, app.kalil.widget.num(LARGE_ML)),
-                    water(LARGE_ML, firing),
-                )
+                .apply {
+                    cups.forEachIndexed { i, cup -> addAction(0, cupLabel(cup), water(cup, i, firing)) }
+                }
+        }
+
+        /** "+250 ml" for water; "Coffee +200 ml" for any other drink (his own cup name first). */
+        private fun cupLabel(cup: app.kalil.core.food.Cup): String = if (cup.drink == DrinkCatalog.WATER &&
+            cup.name.isBlank()
+        ) {
+            context.getString(R.string.reminder_add_ml, app.kalil.widget.num(cup.ml))
+        } else {
+            val name = cup.name.ifBlank { context.getString(app.kalil.ui.today.drinkNameRes(cup.drink)) }
+            context.getString(R.string.reminder_add_cup, app.kalil.widget.num(cup.ml), name)
         }
 
         private fun meal(slot: MealSlot): NotificationCompat.Builder = NotificationCompat.Builder(
@@ -269,22 +277,27 @@ class ReminderScheduler
          * Undo carries the row id and kind (B7): the receiver reverses exactly that entry, even after process death.
          */
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
-        suspend fun answerWater(ml: Int, entryId: String? = null) {
+        suspend fun answerWater(ml: Int, entryId: String? = null, drink: String = DrinkCatalog.WATER) {
             val nm = NotificationManagerCompat.from(context)
             val id = notificationId(ReminderType.WATER)
             if (!canNotify(context)) return nm.cancel(id)
             val f = facts()
+            val numbers = arrayOf(
+                app.kalil.widget.num(ml),
+                app.kalil.widget.num(f.waterMl),
+                app.kalil.widget.num(f.waterGoalMl),
+            )
+            // T414e: "✓ 200 ml coffee saved · today …" with Undo (נשמר · בטל).
+            val title = if (DrinkCatalog.code(drink) == DrinkCatalog.WATER) {
+                context.getString(R.string.water_saved, *numbers)
+            } else {
+                val name = context.getString(app.kalil.ui.today.drinkNameRes(drink))
+                context.getString(R.string.drink_saved, *numbers, name)
+            }
             val b = NotificationCompat.Builder(context, CHANNEL_WATER)
                 .setSmallIcon(R.drawable.ic_stat_kalil)
                 .setColor(context.getColor(R.color.data_water))
-                .setContentTitle(
-                    context.getString(
-                        R.string.water_saved,
-                        app.kalil.widget.num(ml),
-                        app.kalil.widget.num(f.waterMl),
-                        app.kalil.widget.num(f.waterGoalMl),
-                    ),
-                )
+                .setContentTitle(title)
                 .setContentIntent(open())
                 .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
                 .setTimeoutAfter(ANSWER_TIMEOUT_MS)
@@ -343,11 +356,11 @@ class ReminderScheduler
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private fun water(ml: Int, firing: String) = PendingIntent.getBroadcast(
+        private fun water(cup: app.kalil.core.food.Cup, index: Int, firing: String) = PendingIntent.getBroadcast(
             context,
-            REQUEST_WATER + ml,
-            Intent(context, ReminderActionReceiver::class.java).setAction(ACTION_WATER).putExtra(EXTRA_ML, ml)
-                .putExtra(EXTRA_ACTION_ID, firing),
+            REQUEST_WATER + index,
+            Intent(context, ReminderActionReceiver::class.java).setAction(ACTION_WATER).putExtra(EXTRA_ML, cup.ml)
+                .putExtra(EXTRA_DRINK, cup.drink).putExtra(EXTRA_ACTION_ID, firing),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -388,6 +401,9 @@ class ReminderScheduler
             const val EXTRA_TYPE = "type"
             const val EXTRA_SLOT = "slot"
             const val EXTRA_ML = "ml"
+
+            /** T414e: the cup's drink code (absent = water, as 1.3's +250 / +500 and the fasting card's +250). */
+            const val EXTRA_DRINK = "drink"
             const val EXTRA_WEIGHT = "weightKg"
             const val EXTRA_UNDO_KIND = "undoKind"
             const val EXTRA_UNDO_ID = "undoId"

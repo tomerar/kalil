@@ -250,12 +250,12 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T413 Barcode miss → "צור מהתווית" (create from the label) pre-filled (barcode only, G30) [L6]
 - [x] T414core 🧪 `:core` DrinkCatalog (G12, 100 % toward the goal, owner overrides), FluidPace (G14), MealTimeLearner
   (G14; ignores copies and planned entries, B8) [US-L7, US-L9]
-- [ ] T414a Cups (G14): "שתייה" (Drinks) card with editable cups, "+ אחרון" (+ last), "אחר…" (other…), "−" [L7]
-- [ ] T414b Drink types and the caloric link (G13): one FoodRepository function owns both sides (B4); possible-duplicate
+- [x] T414a Cups (G14): "שתייה" (Drinks) card with editable cups, "+ אחרון" (+ last), "אחר…" (other…), "−" [L7]
+- [x] T414b Drink types and the caloric link (G13): one FoodRepository function owns both sides (B4); possible-duplicate
   prompt [L7, L11]
-- [ ] T414c Drinks timeline: edit, swipe, Undo, past days (shared detail-sheet pattern, DR-31) [L7]
-- [ ] T414d Fluid goal in "היום שלי" (My day) with a plain explanation [L7]
-- [ ] T414e Notification + widget usual cups with "נשמר · בטל" (Saved · Undo; idempotent receiver, B7) [L7]
+- [x] T414c Drinks timeline: edit, swipe, Undo, past days (shared detail-sheet pattern, DR-31) [L7]
+- [x] T414d Fluid goal in "היום שלי" (My day) with a plain explanation [L7]
+- [x] T414e Notification + widget usual cups with "נשמר · בטל" (Saved · Undo; idempotent receiver, B7) [L7]
 - [ ] T418 Smart reminders (US-L9, G14): FluidPace alarm via AlarmCoordinator, meal-time "להזיז?" (Move it?) card, actions
   usual cup / כמו אתמול / צלם ב-Claude (hidden when Claude isn't installed, G25) / snooze 30 min / mute today [US-L9, G14]
 - [x] T420a 🧪 Parser accepts `ref` (ex- ignored) / `drink` (G12 codes, unknown → other) / `ml`; fixtures = every SKILL.md

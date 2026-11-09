@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
+import app.kalil.core.food.DrinkCatalog
 import app.kalil.core.model.MealSlot
 import app.kalil.core.model.ReminderType
 import app.kalil.data.repo.WaterRepository
@@ -46,7 +47,7 @@ private fun Intent.slot() = getStringExtra(ReminderScheduler.EXTRA_SLOT)?.let { 
 class ReminderActionReceiver : BroadcastReceiver() {
     @Inject lateinit var scheduler: ReminderScheduler
 
-    @Inject lateinit var water: WaterRepository
+    @Inject lateinit var drinks: QuickDrink
 
     @Inject lateinit var weights: WeightRepository
 
@@ -58,9 +59,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) {
                     // NEW-13: once per firing — a repeated tap or a redelivered broadcast adds nothing.
                     val action = intent.getStringExtra(ReminderScheduler.EXTRA_ACTION_ID)
-                    val id = if (action != null) water.addOnce(action, ml) else water.add(ml)
-                    // re-audit R-08: "✓ 250 ml saved · today 1,250 / 2,500 ml"
-                    if (id != null) scheduler.answerWater(ml, id)
+                    val drink = intent.getStringExtra(ReminderScheduler.EXTRA_DRINK) ?: DrinkCatalog.WATER
+                    val id = drinks.log(drink, ml, action)
+                    // re-audit R-08 / T414e: "✓ 250 ml saved · today 1,250 / 2,500 ml" · Undo (נשמר · בטל)
+                    if (id != null) scheduler.answerWater(ml, id, drink)
                 } else {
                     nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
                 }
@@ -90,7 +92,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
     private suspend fun undo(intent: Intent, nm: NotificationManagerCompat) {
         val id = intent.getStringExtra(ReminderScheduler.EXTRA_UNDO_ID) ?: return
         when (intent.getStringExtra(ReminderScheduler.EXTRA_UNDO_KIND)) {
-            ReminderScheduler.UNDO_WATER -> water.softDelete(id)
+            ReminderScheduler.UNDO_WATER -> drinks.undo(id) // G13: its linked food goes too
         }
         nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
     }

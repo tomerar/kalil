@@ -82,16 +82,42 @@ object Widgets {
     }
 }
 
-/** +N ml straight from the widget (no app launch), then refresh. */
+/**
+ * A cup straight from the widget (no app launch): logged like any drink (a caloric one with its calories, G13), then
+ * "✓ saved" with Undo in a notification (T414e: נשמר · בטל, B7), then refresh.
+ */
 class AddWaterAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val ml = parameters[ML] ?: ReminderScheduler.SMALL_ML
-        context.widgetEntryPoint().water().add(ml)
+        val drink = parameters[DRINK] ?: app.kalil.core.food.DrinkCatalog.WATER
+        val graph = context.widgetEntryPoint()
+        graph.quickDrink().log(drink, ml, null)?.let { graph.scheduler().answerWater(ml, it, drink) }
         Widgets.updateAll(context)
     }
 
     companion object {
         val ML = ActionParameters.Key<Int>("ml")
+        val DRINK = ActionParameters.Key<String>("drink")
+
+        fun params(cup: app.kalil.core.food.Cup) = actionParametersOf(ML to cup.ml, DRINK to cup.drink)
+    }
+}
+
+/** T414e: "+250 ml" for water, "Coffee +200" for another drink or a cup he named. */
+fun cupLabel(context: Context, cup: app.kalil.core.food.Cup): String =
+    if (cup.drink == app.kalil.core.food.DrinkCatalog.WATER && cup.name.isBlank()) {
+        context.getString(R.string.widget_add_water, num(cup.ml))
+    } else {
+        val name = cup.name.ifBlank { context.getString(app.kalil.ui.today.drinkNameRes(cup.drink)) }
+        context.getString(R.string.widget_add_cup, num(cup.ml), name)
+    }
+
+/** T414e: his two usual cups as one-tap buttons. */
+@Composable
+private fun CupButtons(context: Context, s: WidgetSnapshot) {
+    s.cups.forEachIndexed { i, cup ->
+        if (i > 0) Spacer(GlanceModifier.width(8.dp))
+        Button(cupLabel(context, cup), actionRunCallback<AddWaterAction>(AddWaterAction.params(cup)))
     }
 }
 
@@ -123,10 +149,7 @@ private fun TodayContent(context: Context, s: WidgetSnapshot) {
         WaterLine(context, s)
         Spacer(GlanceModifier.padding(top = 8.dp))
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Button(
-                context.getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML)),
-                actionRunCallback<AddWaterAction>(actionParametersOf(AddWaterAction.ML to ReminderScheduler.SMALL_ML)),
-            )
+            CupButtons(context, s)
             Spacer(GlanceModifier.width(8.dp))
             Button(
                 context.getString(R.string.widget_snap),
@@ -146,10 +169,7 @@ private fun WaterContent(context: Context, s: WidgetSnapshot) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WaterLine(context, s)
-        Button(
-            context.getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML)),
-            actionRunCallback<AddWaterAction>(actionParametersOf(AddWaterAction.ML to ReminderScheduler.SMALL_ML)),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) { CupButtons(context, s) }
     }
 }
 
