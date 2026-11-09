@@ -1,0 +1,158 @@
+package app.kalil.core.claude
+
+import app.kalil.core.food.DropReason
+import app.kalil.core.model.MealSlot
+import com.google.common.truth.Truth.assertThat
+import org.junit.jupiter.api.Test
+import java.io.File
+
+/** 003 T350 (contracts/claude-meal-share.md): the SKILL.md examples are the fixtures, plus malformed cases. */
+class ClaudeMealParserTest {
+    private val skill = File("../../skills/kalil-meal/SKILL.md").readText()
+
+    /** Every ```kalil block in SKILL.md, in order. */
+    private val skillBlocks = Regex("```kalil\\s*\\n(.*?)```", RegexOption.DOT_MATCHES_ALL)
+        .findAll(skill).map { it.groupValues[1] }.toList()
+
+    private fun meal(text: String) = ClaudeMealParser.parse(text) as ClaudeMealParse.Meal
+
+    @Test
+    fun `every example block in SKILL_md parses into a meal`() {
+        assertThat(skillBlocks).hasSize(5) // the field template + 4 examples
+        skillBlocks.forEach { block ->
+            val r = ClaudeMealParser.parse("```kalil\n$block```")
+            assertThat(r).isInstanceOf(ClaudeMealParse.Meal::class.java)
+            assertThat((r as ClaudeMealParse.Meal).dropped).isEmpty()
+        }
+    }
+
+    @Test
+    fun `G1 the apples example - one item, qty and unit kept, totals by the app, slot and time null`() {
+        val m = meal("4 תפוחי Pink Lady בינוניים — כ-380 קק״ל, 2 ג׳ חלבון.\n\n```kalil\n${skillBlocks[1]}```")
+        assertThat(m.items).hasSize(1)
+        val apple = m.items.single()
+        assertThat(apple.item.name).isEqualTo("תפוח Pink Lady")
+        assertThat(apple.nameEn).isEqualTo("Pink Lady apple")
+        assertThat(apple.qty).isEqualTo(4.0)
+        assertThat(apple.unit).isEqualTo("piece")
+        assertThat(apple.item.grams).isEqualTo(720.0)
+        assertThat(apple.item.confidence).isEqualTo(0.85)
+        assertThat(m.totalKcal).isEqualTo(380.0)
+        assertThat(m.slot).isNull()
+        assertThat(m.minuteOfDay).isNull()
+        assertThat(m.hiddenFatLikely).isFalse()
+        assertThat(m.notes).isEqualTo("4 תפוחים בינוניים באריזה")
+    }
+
+    @Test
+    fun `G2 several items and hidden fat - shakshuka with bread`() {
+        val m = meal("```kalil\n${skillBlocks[2]}```")
+        assertThat(m.items.map { it.item.name }).containsExactly("שקשוקה", "לחם").inOrder()
+        assertThat(m.totalKcal).isEqualTo(450.0)
+        assertThat(m.hiddenFatLikely).isTrue()
+    }
+
+    @Test
+    fun `a question without a block is NoBlock (Claude asked first)`() {
+        val question = "רואה צלחת חומוס עם פיתה. מה יש מעל?\n1. רק קצת שמן\n2. טחינה\n3. בשר / פטריות"
+        assertThat(ClaudeMealParser.parse(question)).isEqualTo(ClaudeMealParse.NoBlock)
+        assertThat(ClaudeMealParser.parse("")).isEqualTo(ClaudeMealParse.NoBlock)
+        assertThat(ClaudeMealParser.parse("לא רואה כאן אוכל — צלם את הצלחת")).isEqualTo(ClaudeMealParse.NoBlock)
+    }
+
+    @Test
+    fun `the whole conversation shared - the last block wins (Claude's correction)`() {
+        val chat = "```kalil\n${skillBlocks[1]}```\n\nהיו רק 2 תפוחים\n\nתוקן: 2 תפוחי Pink Lady — כ-190 קק״ל.\n\n" +
+            "```kalil\n${skillBlocks[4]}```"
+        val m = meal(chat)
+        assertThat(m.items.single().qty).isEqualTo(2.0)
+        assertThat(m.totalKcal).isEqualTo(190.0)
+    }
+
+    @Test
+    fun `copied without the fence (rendered text) - raw JSON with kalil meal is found`() {
+        val m = meal("4 תפוחים — כ-380 קק״ל.\n${skillBlocks[1].trim()}\nCopy")
+        assertThat(m.items.single().item.kcal).isEqualTo(380.0)
+        // A JSON object that isn't a kalil meal is ignored.
+        assertThat(ClaudeMealParser.parse("""{"a":1} and {"kalil":"water","v":1}""")).isEqualTo(ClaudeMealParse.NoBlock)
+    }
+
+    @Test
+    fun `smart quotes and trailing commas are tolerated, quotes inside text stay`() {
+        val curly = """```kalil
+{“kalil”:“meal”,“v”:1,“slot”:“dinner”,“time”:“20:15”,“items”:[{“name”:“פיתה”,“kcal”:250,“proteinG”:8,“carbsG”:50,“fatG”:1,“confidence”:0.8,},],}
+```"""
+        val m = meal(curly)
+        assertThat(m.items.single().item.name).isEqualTo("פיתה")
+        assertThat(m.slot).isEqualTo(MealSlot.DINNER)
+        assertThat(m.minuteOfDay).isEqualTo(20 * 60 + 15)
+        val quoted = """{"kalil":"meal","v":1,"items":[{"name":"עוגת \"שמרים\"","kcal":300,"proteinG":5,""" +
+            """"carbsG":40,"fatG":13,"confidence":0.6}],"notes":"פרוסה, }"}"""
+        assertThat(meal(quoted).items.single().item.name).isEqualTo("עוגת \"שמרים\"")
+    }
+
+    @Test
+    fun `numbers sent as strings are read, missing required fields drop only that item`() {
+        val text = """{"kalil":"meal","v":1,"items":[
+            {"name":"אורז","kcal":"205","proteinG":"4","carbsG":"45","fatG":"0.4","confidence":"0.7"},
+            {"name":"רוטב","kcal":120,"carbsG":5,"fatG":10,"confidence":0.5},
+            {"kcal":50,"proteinG":1,"carbsG":10,"fatG":0,"confidence":0.5}]}"""
+        val m = meal(text)
+        assertThat(m.items.single().item.name).isEqualTo("אורז")
+        assertThat(m.items.single().item.kcal).isEqualTo(205.0)
+        assertThat(m.dropped.map { it.reason })
+            .containsExactly(DropReason.NOT_A_NUMBER, DropReason.BLANK_NAME).inOrder()
+    }
+
+    @Test
+    fun `validation - kcal out of range dropped, macro mismatch flagged, low confidence flagged`() {
+        val text = """{"kalil":"meal","v":1,"items":[
+            {"name":"ענק","kcal":9000,"proteinG":1,"carbsG":1,"fatG":1,"confidence":0.5},
+            {"name":"מוזר","kcal":100,"proteinG":30,"carbsG":30,"fatG":10,"confidence":0.9},
+            {"name":"ניחוש","kcal":100,"proteinG":5,"carbsG":15,"fatG":2,"confidence":0.3}]}"""
+        val m = meal(text)
+        assertThat(m.dropped.single().reason).isEqualTo(DropReason.KCAL_OUT_OF_RANGE)
+        assertThat(m.items.map { it.lowConfidence }).containsExactly(true, true).inOrder()
+    }
+
+    @Test
+    fun `bad shapes - not JSON, no items, newer version, unknown slot and bad time read as null`() {
+        assertThat(ClaudeMealParser.parse("```kalil\n{\"kalil\":\"meal\",\"v\":1,\"items\":[{\"name\":\n```"))
+            .isEqualTo(ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NOT_JSON))
+        assertThat(ClaudeMealParser.parse("""{"kalil":"meal","v":1,"items":[]}"""))
+            .isEqualTo(ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NO_ITEMS))
+        val allBad = """{"kalil":"meal","v":1,"items":[{"name":"x","kcal":-5,"proteinG":0,"carbsG":0,"fatG":0,""" +
+            """"confidence":0.5}]}"""
+        assertThat(ClaudeMealParser.parse(allBad)).isEqualTo(ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NO_ITEMS))
+        assertThat(ClaudeMealParser.parse("""{"kalil":"meal","v":2,"items":[]}""")).isEqualTo(ClaudeMealParse.NewerVersion)
+        val odd = meal(
+            """{"kalil":"meal","items":[{"name":"תה","kcal":2,"proteinG":0,"carbsG":0,"fatG":0,"confidence":0.9}],""" +
+                """"slot":"brunch","time":"25:99"}""",
+        )
+        assertThat(odd.slot).isNull()
+        assertThat(odd.minuteOfDay).isNull()
+        val egg = meal(
+            """{"kalil":"meal","v":1,"time":"8:05","slot":"Breakfast","items":[""" +
+                """{"name":"ביצה","kcal":72,"proteinG":6,"carbsG":0.4,"fatG":5,"confidence":0.9}]}""",
+        )
+        assertThat(egg.minuteOfDay).isEqualTo(8 * 60 + 5)
+        assertThat(egg.slot).isEqualTo(MealSlot.BREAKFAST)
+    }
+
+    @Test
+    fun `fingerprint - the same block shared twice is recognised, a corrected one is new`() {
+        val a = meal("```kalil\n${skillBlocks[1]}```")
+        val again = meal("טקסט אחר מסביב\n```kalil\n${skillBlocks[1]}```\n")
+        val corrected = meal("```kalil\n${skillBlocks[4]}```")
+        assertThat(again.fingerprint).isEqualTo(a.fingerprint)
+        assertThat(corrected.fingerprint).isNotEqualTo(a.fingerprint)
+        assertThat(a.fingerprint).hasLength(16)
+    }
+
+    @Test
+    fun `looks like - cheap check used before showing the clipboard banner`() {
+        assertThat(ClaudeMealParser.mayContain("```kalil\n{}```")).isTrue()
+        assertThat(ClaudeMealParser.mayContain("""blah {"kalil": "meal"}""")).isTrue()
+        assertThat(ClaudeMealParser.mayContain("buy milk")).isFalse()
+    }
+}
