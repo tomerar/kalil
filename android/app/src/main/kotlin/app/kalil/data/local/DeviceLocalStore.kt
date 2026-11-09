@@ -135,13 +135,21 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     suspend fun snapshotCursor(): Long? = get(SNAPSHOT_CURSOR)?.toLongOrNull()
 
     /**
-     * G7 compare-and-set: moves the cursor only when nobody reset it since [expected] was read (a restore during the
-     * upload clears it, and that must win). Returns false when it changed meanwhile.
+     * Counts the resets ([clearPushCursors]). A reset of a cursor that was already null leaves the cursor as it was,
+     * so a push compares this too (BUG-020, F28 M1): a restore during the first push after "Use this phone's data".
      */
-    suspend fun advancePushCursor(expected: Long?, to: Long, snapshot: Boolean): Boolean {
+    suspend fun pushEpoch(): Long = get(PUSH_EPOCH)?.toLongOrNull() ?: 0L
+
+    /**
+     * G7 compare-and-set: moves the cursor only when nobody reset it since [expected] (and [epoch], when given) was
+     * read — a restore during the upload clears it, and that must win. Returns false when it changed meanwhile.
+     */
+    suspend fun advancePushCursor(expected: Long?, to: Long, snapshot: Boolean, epoch: Long? = null): Boolean {
         ready()
         synchronized(this) {
-            if (load().getProperty(PUSH_CURSOR)?.toLongOrNull() != expected) return false
+            val p = load()
+            if (p.getProperty(PUSH_CURSOR)?.toLongOrNull() != expected) return false
+            if (epoch != null && (p.getProperty(PUSH_EPOCH)?.toLongOrNull() ?: 0L) != epoch) return false
             edit {
                 it[PUSH_CURSOR] = to.toString()
                 if (snapshot) it[SNAPSHOT_CURSOR] = to.toString()
@@ -155,6 +163,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     suspend fun clearPushCursors() = set {
         it.remove(PUSH_CURSOR)
         it.remove(SNAPSHOT_CURSOR)
+        it[PUSH_EPOCH] = ((it.getProperty(PUSH_EPOCH)?.toLongOrNull() ?: 0L) + 1).toString()
     }
 
     /** Live row counts at the last good folder backup (R05). */
@@ -205,6 +214,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val SEPARATE_FOLDER = "separateFolder"
         const val PUSH_CURSOR = "pushCursor"
         const val SNAPSHOT_CURSOR = "snapshotCursor"
+        const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"
     }
 }

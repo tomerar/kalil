@@ -151,7 +151,7 @@ class SyncServiceTest {
     }
 
     @Test
-    fun `SM-D-05 a pull never hides the Restore or Replace choice`() = runTest {
+    fun `F28_B5 SM-D-05 a pull never hides the Restore or Replace choice`() = runTest {
         fake.externalCommit("snapshot/latest.json", "{\"owner\":\"real data\"}")
         val e = env()
         BackupSeed.seed(t.db)
@@ -164,7 +164,7 @@ class SyncServiceTest {
     }
 
     @Test
-    fun `SM-D-06 a repo without a usable key says token missing instead of silently doing nothing`() = runTest {
+    fun `F28_B6 SM-D-06 a repo without a usable key says token missing instead of silently doing nothing`() = runTest {
         val e = env(configured = false)
         e.settings.setDataRepo("o/r") // the repo name came back with the restore; the key never travels
         BackupSeed.seed(t.db)

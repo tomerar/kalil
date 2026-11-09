@@ -25,6 +25,14 @@ class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
 
     /** After this many more blob uploads, the next one fails once with 502 (-1 = never). */
     var failBlobsAfter = -1
+
+    /** The paths each landed commit wrote (one set per commit on main, in order) — what a push sent (F28). */
+    val pushed = mutableListOf<Set<String>>()
+
+    /** Runs once on the server thread at the next blob upload: something happening mid-upload (F28 M1). */
+    @Volatile var onBlob: (() -> Unit)? = null
+    private val treePaths = mutableMapOf<String, Set<String>>()
+    private val commitPaths = mutableMapOf<String, Set<String>>()
     private val blobs = mutableMapOf<String, ByteArray>()
     private val trees = mutableMapOf<String, Map<String, ByteArray>>()
     private val commitTrees = mutableMapOf<String, Map<String, ByteArray>>()
@@ -70,6 +78,7 @@ class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
                 ok("""{"tree":{"sha":"$t"}}""")
             }
             request.method == "POST" && path == "/git/blobs" -> {
+                onBlob?.also { onBlob = null }?.invoke()
                 if (failBlobsAfter == 0) {
                     failBlobsAfter = -1
                     return ok("""{"message":"connection reset"}""", 502)
@@ -93,11 +102,13 @@ class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
                 }
                 val t = id("t")
                 trees[t] = base
+                treePaths[t] = body["tree"]!!.jsonArray.map { it.jsonObject["path"]!!.jsonPrimitive.content }.toSet()
                 ok("""{"sha":"$t"}""", 201)
             }
             request.method == "POST" && path == "/git/commits" -> {
                 val c = id("c")
                 commitTrees[c] = trees.getValue(body!!["tree"]!!.jsonPrimitive.content)
+                commitPaths[c] = treePaths[body["tree"]!!.jsonPrimitive.content].orEmpty()
                 ok("""{"sha":"$c"}""", 201)
             }
             request.method == "PATCH" && path == "/git/refs/heads/main" -> {
@@ -109,6 +120,7 @@ class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
                 val c = body!!["sha"]!!.jsonPrimitive.content
                 head = c
                 commits += c
+                pushed += commitPaths[c].orEmpty()
                 files.clear()
                 files.putAll(commitTrees.getValue(c))
                 ok("""{"object":{"sha":"$c"}}""")

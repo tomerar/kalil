@@ -2,6 +2,19 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-020 Restore during the first push after "Use this phone's data" – restored data never reaches GitHub — S2 — status: verified
+Flow: F28 (shape: mixed, M1)  ·  Build: 1.4.0-dev (Phase 20.5)
+Steps: 1. Settings › Claude sync › GitHub already has data → "Use this phone's data" (push cursors cleared).
+2. While that first push uploads, restore a backup with Replace. 3. Let the next sync run.
+Expected: the restore's cursor reset wins (G7); the next push sends every restored record.
+Actual: the push's compare-and-set compared the cursor value only — null before, null after the restore's reset —
+so it "won", moved the cursor past the pre-restore data, and the restored (older-stamped) rows and the snapshot were
+never pushed: GitHub kept the old phone's data and a later GitHub restore would bring it back.
+Evidence: F28DataRobustnessTest.F28_M1 restore during the first push after Use this phone's data …
+(expected pushCursor null, was 1794031200001).
+Fix: DeviceLocalStore counts cursor resets (`pushEpoch`); SyncService passes the count read with the export to
+`advancePushCursor`, which refuses when either changed. Commit "T448a" + regression test F28_M1 (both variants).
+
 ### BUG-019 200% font: meal-window time split mid-number; workout name squeezed — S3 — status: verified
 Flow: F04/F10 (a11y pass)  ·  Build: 0.7.0
 Actual: "08:00–0 / 9:30" on Today (he, 200%); Hebrew workout name squeezed by the numbers.

@@ -134,13 +134,13 @@ class SyncService
             val now = clock.stamp()
             // G7 (SM-D-09): cursor + export read together, one read transaction, under DataMutex; the upload
             // runs after it is released.
-            val (since, exported, stamp) = try {
+            val read = try {
                 dataMutex.withLock("push") { db.withTransaction { readForPush() } }
             } catch (_: DataMutexTimeout) {
                 return SyncOutcome.Retry // B20: WorkManager tries again
             }
             val files = try {
-                withoutClaudeEdits(client, exported)
+                withoutClaudeEdits(client, read.files)
             } catch (e: GitHubException) {
                 return fail(e.result) // try the whole push again later; the cursor doesn't move
             }
@@ -151,7 +151,10 @@ class SyncService
             try {
                 // G8 / SM-D-17: the cursor is the DB's own write stamp, never the wall clock at push time.
                 // B1: WriteClock (T439) makes updatedAt monotonic, so "updatedAt > cursor" survives a clock set back.
-                dataMutex.withLock("push-cursor") { adoption.advancePushCursor(since, stamp, snapshot) }
+                // BUG-020: the reset count too — a reset of an already-null cursor is still a reset.
+                dataMutex.withLock("push-cursor") {
+                    adoption.advancePushCursor(read.since, read.stamp, snapshot, epoch = read.epoch)
+                }
             } catch (_: DataMutexTimeout) {
                 return SyncOutcome.Retry // the files land again next time: commits are idempotent
             }
@@ -183,11 +186,15 @@ class SyncService
             return null
         }
 
-        /** Cursor, files changed since it, and the newest write stamp they cover — one read transaction. */
-        private suspend fun readForPush(): Triple<Long?, List<RepoFile>, Long> {
+        /** Cursor (and its reset count), the files changed since it, and the newest write stamp they cover. */
+        private class PushRead(val since: Long?, val epoch: Long, val files: List<RepoFile>, val stamp: Long)
+
+        /** One read transaction (G7). */
+        private suspend fun readForPush(): PushRead {
             val since = adoption.pushCursor()
+            val epoch = adoption.pushEpoch()
             val files = exporter.export(since)
-            return Triple(since, files, maxOf(exporter.writeStamp(), since ?: 0L))
+            return PushRead(since, epoch, files, maxOf(exporter.writeStamp(), since ?: 0L))
         }
 
         /** Owner chose "Use this phone's data" after [SyncOutcome.NeedsChoice]. */

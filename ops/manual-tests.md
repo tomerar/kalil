@@ -333,3 +333,24 @@ Install the 1.3 beta **over** the current one. Once: add the skill `kalil-meal` 
    then Today with your data.
 6. A photo that was waiting from 1.2 (if any) now says "הזן ידנית" and still has its photo.
 
+
+## QA pass 1.4 (F28 device steps)
+OnePlus 10T, Hebrew. The automated half of each case is in `ops/qa/coverage.md` (F28). Before you start: Settings ›
+Backup › "גבה עכשיו" on the beta you use every day, and note today's meals (you will compare them).
+
+1. **F28 B1** — reinstall → same folder (≈ 10 min, uses the **alpha**, never the daily beta).
+   1. Alpha installed with a few meals; Settings › Backup › "גבה עכשיו". Note the newest meal.
+   2. Log one more meal in the alpha and back up again (the folder file is now newer than anything older).
+   3. Uninstall the alpha, install the same alpha APK again. If Android offers to restore app data, accept it.
+   4. Onboarding › choose the **same** backup folder.
+   - Expected: Kalil never writes over the folder file silently. It offers to restore (or says "בתיקייה הזאת כבר יש
+     גיבוי של קליל מהתקנה אחרת. שום דבר לא נמחק. מה תרצה לעשות?"). After a restore the meal from step 2 is there.
+     Open the folder in Files: `kalil-app.kalil.alpha-latest.json` still holds the step-2 meal (date/time unchanged
+     until you choose).
+2. **F28 B2** — alpha and beta in one folder (≈ 5 min, both apps installed, both pointed at the same folder).
+   1. In the beta: "גבה עכשיו". In the alpha: "גבה עכשיו".
+   2. Files app › the backup folder.
+   - Expected: two separate files, `kalil-app.kalil.beta-latest.json` and `kalil-app.kalil.alpha-latest.json`
+     (plus their own `daily/` copies); neither app changed the other's file (check the modified times).
+   3. Alpha › Settings › Backup › "שחזר מתיקייה".
+   - Expected: the list shows both apps' backups; the newest is suggested; nothing is restored until you pick one.

@@ -162,7 +162,7 @@ class RestoreServiceTest {
     }
 
     @Test
-    fun `SM-D-09 restore takes the data lock - it never runs while a backup or push reads`() = runTest {
+    fun `F28_M1 SM-D-09 restore takes the data lock - it never runs while a backup or push reads`() = runTest {
         val parsed = oldBackup()
         val (backup, restore) = newPhone()
         val release = CompletableDeferred<Unit>()
@@ -235,7 +235,7 @@ class RestoreServiceTest {
     }
 
     @Test
-    fun `SM-D-07 every restore clears the push cursors`() = runTest {
+    fun `F28_G1 SM-D-07 every restore clears the push cursors`() = runTest {
         val parsed = oldBackup()
         val (backup, restore) = newPhone()
         backup.local.advancePushCursor(null, 5L, snapshot = true)

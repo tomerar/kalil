@@ -58,7 +58,7 @@ class SecretStoreTest {
     }
 
     @Test
-    fun `SM-D-06 a key that can't be decrypted after a reinstall never shows as set`() = runTest {
+    fun `F28_B6 SM-D-06 a key that can't be decrypted after a reinstall never shows as set`() = runTest {
         val file = tmp.newFile("s4.preferences_pb").also { it.delete() }
         val ds = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
         SecretStore(ds, aead()).set(SecretKey.GITHUB_TOKEN, "ghp_x")

@@ -108,7 +108,7 @@ class BackupServiceTest {
     }
 
     @Test
-    fun `SM-D-01 reinstall with an older DB never overwrites a newer folder backup`() = runTest {
+    fun `F28_B1 SM-D-01 reinstall with an older DB never overwrites a newer folder backup`() = runTest {
         val root = tmp.newFolder("Kalil")
         val good = ownersBackup(root, installId = "the-old-install")
         BackupSeed.seed(t.db) // Auto Backup brought back an older, smaller database (and the folder setting)
@@ -159,6 +159,59 @@ class BackupServiceTest {
     }
 
     @Test
+    fun `F28_B8 fresh 1_4 install - Keep separate - app update - still separate, the owner's file untouched`() =
+        runTest {
+            val root = tmp.newFolder("Kalil")
+            val good = ownersBackup(root, installId = "the-old-install")
+            val dir = tmp.newFolder()
+            // A fresh install that Auto Backup filled with 1.3 keys (not an in-place update): never a real upgrade.
+            val legacy = LegacyDeviceLocal(
+                adoptedFolder = "content://kalil",
+                deviceId = "d",
+                backupCounts = mapOf(
+                    "x" to 1,
+                ),
+            )
+            val fresh = DeviceLocalStore(dir, FakeLegacy(legacy, update = false))
+            val (svc, settings) = service(fresh) { FileBackupFolder(root) }
+            settings.setBackupFolder("content://kalil")
+            assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.FOLDER_HAS_DATA))
+            assertThat(svc.keepSeparate()).isInstanceOf(BackupOutcome.Written::class.java)
+            val installId = fresh.installId()
+            val own = root.list()!!.single { it.endsWith("-latest.json") && it != OWN_LATEST }
+            val firstOwn = File(root, own).readText()
+
+            // The app updates in place (lastUpdateTime > firstInstallTime) and the 1.3 keys are still around.
+            app.kalil.data.repo.FoodRepository(t.db, t.dayClock).log(
+                app.kalil.core.model.FoodSource.MANUAL,
+                listOf(
+                    app.kalil.data.repo.NewItem(
+                        "After the update",
+                        100.0,
+                        150.0,
+                        5.0,
+                        20.0,
+                        5.0,
+                        app.kalil.core.model.ItemOrigin.MANUAL,
+                    ),
+                ),
+            )
+            val updated = DeviceLocalStore(dir, FakeLegacy(legacy, update = true))
+            val (after, afterSettings) = service(updated) { FileBackupFolder(root) }
+            afterSettings.setBackupFolder("content://kalil")
+            assertThat(after.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+            assertThat(updated.installId()).isEqualTo(installId)
+            assertThat(updated.realUpgrade()).isFalse()
+            assertThat(updated.deviceId()).isNotEqualTo("d")
+            assertThat(File(root, OWN_LATEST).readText()).isEqualTo(good) // still separate: never adopted
+            assertThat(root.list()!!.filter { it.endsWith("-latest.json") }).containsExactly(OWN_LATEST, own)
+            val nowOwn = File(root, own).readText()
+            assertThat(nowOwn).isNotEqualTo(firstOwn)
+            assertThat(nowOwn).contains("After the update")
+            assertThat(root.list()!!.filter { it.startsWith("kalil-previous-") }).isEmpty()
+        }
+
+    @Test
     fun `G3 a 1_3 file is adopted once on a real upgrade, never on a fresh install`() = runTest {
         val root = tmp.newFolder("Kalil")
         ownersBackup(root, installId = null) // written by 1.3: no installId
@@ -182,7 +235,7 @@ class BackupServiceTest {
     }
 
     @Test
-    fun `SM-D-02 alpha and beta share one folder - each writes only its own files, restore lists both`() = runTest {
+    fun `F28_B2 SM-D-02 alpha and beta share one folder - each writes its own files, restore lists both`() = runTest {
         val root = tmp.newFolder("Kalil")
         // Beta 1.3 (legacy names) and beta 1.4 (its own names) already use this folder.
         val beta = TestDb()
@@ -238,7 +291,7 @@ class BackupServiceTest {
     }
 
     @Test
-    fun `SM-D-03 a photo copy that can't be renamed fails the backup and the photo stays on the phone`() = runTest {
+    fun `F28_B3 SM-D-03 an unrenamable photo copy fails the backup and the photo stays on the phone`() = runTest {
         val root = tmp.newFolder("Kalil")
         val (svc, settings) = service { PhotoRenameFails(FileBackupFolder(root), lies = false) }
         settings.setBackupFolder("content://kalil")
@@ -250,7 +303,7 @@ class BackupServiceTest {
     }
 
     @Test
-    fun `SM-D-03 a phone photo is deleted only after its folder copy exists`() = runTest {
+    fun `F28_B3 SM-D-03 a phone photo is deleted only after its folder copy exists`() = runTest {
         val root = tmp.newFolder("Kalil")
         val (svc, settings) = service { PhotoRenameFails(FileBackupFolder(root), lies = true) }
         settings.setBackupFolder("content://kalil")

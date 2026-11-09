@@ -196,7 +196,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   meal-window edges. Files: notify/ReminderScheduler.kt, ClaudeNotifier.kt, widget/* [SM-T-04, T-12, T-14, T-15]
 
 ### QA & gate
-- [ ] T448a F28 data cases (reinstall → same folder [D]; alpha + beta in one folder [D]; photo rename failure; GitHub
+- [x] T448a F28 data cases (reinstall → same folder [D]; alpha + beta in one folder [D]; photo rename failure; GitHub
   restore from an older snapshot; remote_exists + pull in one run; reinstall without token; Replace restore then push;
   restore during backup/push; fresh install → Keep separate → update → still separate (B6))
 - [ ] T448b F28 food/UI cases (double-tap Save; process death mid-confirm in Claude/Review/Barcode/Manual; Share from
