@@ -259,7 +259,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   G10 (Jaccard on normalised names, B19; one `Replaced` Undo; one-line kcal diff); duplicate detection (G9); qty/unit
   saved and editable; drink items into the drinks diary (G13); imported meals use the edit sheet, move/copy, delete, כמו
   אתמול, save as My food; badge "Claude" (C-13) [L15]
-- [ ] T415 Recipes: ingredients + total cooked weight, log by grams/share (G23) [L13]
+- [x] T415 Recipes: ingredients + total cooked weight, log by grams/share (G23) [L13]
 - [ ] T416 History: calendar to any past day; Diary tab = day list [L9]
 - [ ] T417 QA F25 + F26 + F27 + F05 (correction re-share, duplicate, drink block) in seven shapes with tap budgets;
   migration + backup round trip on an old backup; ✅ internal checkpoint
