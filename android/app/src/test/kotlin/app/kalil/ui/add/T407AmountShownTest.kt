@@ -94,14 +94,8 @@ class T407AmountShownTest {
             )!!
             library.logMyFood(b.id, FoodAmount.Portion("slice", 2.0))!!.entryId
         }
-        compose.setContent {
-            KalilTheme {
-                EditEntrySheet(
-                    EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), food, UndoEvents(), t.dayClock),
-                    onClose = {},
-                )
-            }
-        }
+        val vm = EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), food, UndoEvents(), t.dayClock)
+        compose.setContent { KalilTheme { EditEntrySheet(vm, onClose = {}) } }
         compose.eventually { runCatching { compose.onNodeWithText("2 slices · 60 g").assertExists() }.isSuccess }
     }
 

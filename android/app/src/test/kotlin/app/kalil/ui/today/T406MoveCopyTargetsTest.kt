@@ -120,8 +120,10 @@ class T406MoveCopyTargetsTest {
             "Add to Lunch",
         ).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) // never under the FAB
         assertThat(asked).isEqualTo(CaptureMethod.FAVORITE to MealSlot.LUNCH)
-        compose.onNodeWithContentDescription("Add to Breakfast").assertExists()
-        compose.onNodeWithContentDescription("Add to Dinner").assertExists()
+        listOf("Breakfast", "Dinner").forEach { meal ->
+            compose.scrollTo(meal)
+            compose.onNodeWithContentDescription("Add to $meal").assertExists()
+        }
     }
 
     @Test

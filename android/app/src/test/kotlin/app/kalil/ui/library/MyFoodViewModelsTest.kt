@@ -115,8 +115,9 @@ class MyFoodViewModelsTest {
         }
         val vm = list()
         vm.open(b)
-        val step = vm.state.let { settle({ it.value.step }) { s -> s != null } }!!
-        assertThat(step.draft).isEqualTo(AmountDraft(AmountUnit.Grams, "60"))
+        // T407 (owner): the last amount in its own unit — 2 slices (it was shown as 60 g before qty/unit were kept).
+        val step = vm.state.let { settle({ it.value.step }) { s -> s?.draft?.unit is AmountUnit.Portion } }!!
+        assertThat(step.draft).isEqualTo(AmountDraft(AmountUnit.Portion("Slice"), "2"))
         assertThat(step.units).containsExactly(AmountUnit.Grams, AmountUnit.Portion("Slice")).inOrder()
         assertThat(step.preview!!.kcal).isWithin(1e-9).of(150.0)
         vm.onDraft(AmountDraft(AmountUnit.Portion("Slice"), "3"))

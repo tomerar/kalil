@@ -167,7 +167,11 @@ class TodayRig(dir: File) {
     fun close() {
         // The view model's flows stop before the database closes (a late read would hit a closed connection).
         if (vmMade) vm.viewModelScope.cancel()
+        // Room's invalidation work may still be on its executor: let it settle before the database closes.
+        Thread.sleep(CLOSE_SETTLE_MS)
         scope.cancel()
         t.close()
     }
 }
+
+private const val CLOSE_SETTLE_MS = 300L
