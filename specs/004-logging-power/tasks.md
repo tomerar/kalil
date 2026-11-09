@@ -243,7 +243,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   create/edit form (label order, per 100 g default, portions), rename, favorite, Duplicate & edit, archive (+ archived
   filter); manual items can be saved [L6]
 - [ ] T413 Barcode miss → "צור מהתווית" (create from the label) pre-filled (barcode only, G30) [L6]
-- [ ] T414core 🧪 `:core` DrinkCatalog (G12, 100 % toward the goal, owner overrides), FluidPace (G14), MealTimeLearner
+- [x] T414core 🧪 `:core` DrinkCatalog (G12, 100 % toward the goal, owner overrides), FluidPace (G14), MealTimeLearner
   (G14; ignores copies and planned entries, B8) [US-L7, US-L9]
 - [ ] T414a Cups (G14): "שתייה" (Drinks) card with editable cups, "+ אחרון" (+ last), "אחר…" (other…), "−" [L7]
 - [ ] T414b Drink types and the caloric link (G13): one FoodRepository function owns both sides (B4); possible-duplicate
