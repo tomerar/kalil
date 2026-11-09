@@ -179,7 +179,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   "window closes soon" skipped while a manual fast is active; the ongoing notification uses a system Chronometer and is
   updated only at phase edges; `fastBreakKcal` DataStore key + Settings › Habits row (B9). Files: habits/HabitsRepository.kt,
   FastingAlarms.kt, FastingOngoing.kt, data/settings/SettingsStore.kt, ui/settings/HabitSettings.kt [SM-T-01, T-08, T-09, T-13]
-- [ ] T446a 🧪 `:core` AlarmPlan: next alarm per channel from saved state + catch-up rule (G17 TTLs; at most one per kind;
+- [x] T446a 🧪 `:core` AlarmPlan: next alarm per channel from saved state + catch-up rule (G17 TTLs; at most one per kind;
   the condition must still hold), channels incl. PLANNED_ENTRY (B8) and held notifications (B17)
 - [ ] T446b `AlarmCoordinator` owns AlarmManager (one mutex, idempotent recompute); existing schedulers
   (ReminderScheduler, FastingAlarms, MovementAlarms, ClaudeNotifier, CravingTimer) become pure planners; AlarmLedger =
