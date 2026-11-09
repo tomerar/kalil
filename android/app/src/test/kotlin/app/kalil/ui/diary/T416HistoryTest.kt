@@ -205,7 +205,7 @@ class T416HistoryTest {
         assertThat(s.left).isLessThan(sat.left)
         assertThat(
             cd(dayNode(LocalDate.of(2026, 11, 8))),
-        ).isEqualTo("${fullDate(LocalDate.of(2026, 11, 8))}, nothing logged")
+        ).isEqualTo("${fullDate(LocalDate.of(2026, 11, 8))}, nothing logged, planned") // FT2-14
         val ahead = dayNode(LocalDate.of(2026, 11, 8)).fetchSemanticsNode() // CR-07: planned meals, up to +7
         assertThat(ahead.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)).isTrue()
         val future = dayNode(LocalDate.of(2026, 11, 15)).fetchSemanticsNode()
