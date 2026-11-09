@@ -24,12 +24,12 @@ import app.kalil.data.entity.FoodEntryEntity
 import app.kalil.data.entity.FoodItemEntity
 import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.data.secrets.SecretStore
+import app.kalil.data.testLocal
 import app.kalil.sync.DataRepoExporter
 import app.kalil.sync.FakeGitHub
 import app.kalil.sync.GitHubClient
 import app.kalil.sync.GitHubClientFactory
 import app.kalil.sync.GitHubRestore
-import app.kalil.sync.SyncAdoption
 import app.kalil.ui.onboarding.FailReason
 import app.kalil.ui.onboarding.RestoreEvent
 import app.kalil.ui.onboarding.RestorePhase
@@ -96,7 +96,7 @@ class F02RestoreFlowTest : FlowTest() {
         private fun open(uri: String): BackupFolder = FileBackupFolder(folders.getValue(uri))
 
         val settings = settings(scope)
-        val backup = BackupService(ctx, t.db, t.clock, t.dayClock, settings) { open(it) }
+        val backup = BackupService(ctx, t.db, t.clock, t.dayClock, settings, testLocal()) { open(it) }
         val restore = RestoreService(t.db, backup, settings, { open(it) }, t.clock)
         private val secrets = SecretStore(
             PreferenceDataStoreFactory.create(scope = scope) { File(tmp.newFolder(), "k.preferences_pb") },
@@ -105,7 +105,7 @@ class F02RestoreFlowTest : FlowTest() {
         private val clients = GitHubClientFactory { token, repo ->
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
-        val gitHub = GitHubRestore(clients, restore, backup, settings, secrets, SyncAdoption(tmp.newFolder()))
+        val gitHub = GitHubRestore(clients, restore, backup, settings, secrets, backup.local)
 
         fun screen() = RestoreViewModel(ctx, restore, settings, gitHub)
     }

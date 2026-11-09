@@ -1,0 +1,210 @@
+package app.kalil.data.local
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.util.Properties
+import java.util.UUID
+
+/** The ≤ 1.3 values that lived in the settings DataStore (which travels in Auto Backup). */
+data class LegacyDeviceLocal(
+    val adoptedFolder: String? = null,
+    val lastPush: Long? = null,
+    val lastSnapshotPush: Long? = null,
+    val backupCounts: Map<String, Int> = emptyMap(),
+    val deviceId: String? = null,
+) {
+    /** Keys only ≤ 1.3 writes: one of them present = data from a 1.3 install (B6). */
+    val present: Boolean
+        get() = adoptedFolder != null || lastSnapshotPush != null || backupCounts.isNotEmpty() || deviceId != null
+}
+
+/** Where the legacy values come from (SettingsStore) and whether the package was updated in place. */
+interface LegacySource {
+    suspend fun read(): LegacyDeviceLocal
+
+    /** Removes the legacy keys; [fresh] also forgets the push time (a fresh install never pushed). */
+    suspend fun clear(fresh: Boolean)
+
+    /** PackageInfo.lastUpdateTime > firstInstallTime: an update over an existing install, not a (re)install. */
+    fun isPackageUpdate(): Boolean
+
+    object None : LegacySource {
+        override suspend fun read() = LegacyDeviceLocal()
+
+        override suspend fun clear(fresh: Boolean) = Unit
+
+        override fun isPackageUpdate() = false
+    }
+}
+
+/**
+ * Install-specific state (G4, B11: `SyncAdoption` generalised). Lives in `noBackupFilesDir`, so Android backup
+ * can never bring it back onto an install whose data may be older (SM-D-01): the adopted folder and repo, push
+ * cursors, lastBackupCounts, installId, deviceId and adoptedFromChecksum.
+ *
+ * One-time copy from the DataStore only on a real upgrade (B6: no installId yet AND a ≤ 1.3 key present AND the
+ * package was updated in place); otherwise the old keys are deleted. Reads and writes are small file operations
+ * behind a JVM lock, never a coroutine Mutex, so a caller inside a Room transaction can't deadlock (B5).
+ */
+@Suppress("TooManyFunctions") // one small key/value store; splitting it would scatter install-specific state
+class DeviceLocalStore(private val dir: File, private val legacy: LegacySource = LegacySource.None) {
+    private val initLock = Mutex()
+
+    @Volatile private var initialised = false
+
+    private val version = MutableStateFlow(0)
+
+    /** Bumps on every write, so a UI can re-derive state (e.g. SyncState) that depends on this store. */
+    val changes: StateFlow<Int> = version
+
+    /** Runs the one-time init/migration; every reader calls it first. */
+    suspend fun ready() {
+        if (initialised) return
+        initLock.withLock {
+            if (initialised) return
+            if (load().getProperty(INSTALL_ID) != null) {
+                legacy.clear(fresh = false) // leftovers an Auto Backup restored: never trusted
+            } else {
+                val old = legacy.read()
+                val upgrade = old.present && legacy.isPackageUpdate()
+                edit { p ->
+                    if (upgrade) {
+                        old.adoptedFolder?.let { p[ADOPTED_FOLDER] = it }
+                        old.lastPush?.let { p[PUSH_CURSOR] = it.toString() }
+                        old.lastSnapshotPush?.let { p[SNAPSHOT_CURSOR] = it.toString() }
+                        if (old.backupCounts.isNotEmpty()) p[BACKUP_COUNTS] = counts(old.backupCounts)
+                        p[REAL_UPGRADE] = "1"
+                    }
+                    p[DEVICE_ID] = (if (upgrade) old.deviceId else null) ?: UUID.randomUUID().toString()
+                    p[INSTALL_ID] = UUID.randomUUID().toString()
+                }
+                legacy.clear(fresh = !upgrade)
+            }
+            initialised = true
+        }
+    }
+
+    suspend fun installId(): String = get(INSTALL_ID)!!
+
+    /** Backup envelope `deviceId`. */
+    suspend fun deviceId(): String = get(DEVICE_ID)!!
+
+    /** This install came from ≤ 1.3 by an in-place update and hasn't adopted a 1.3 file yet (G3 row 4). */
+    suspend fun realUpgrade(): Boolean = get(REAL_UPGRADE) == "1"
+
+    suspend fun isAdopted(repo: String): Boolean {
+        ready()
+        return adoptionFile(repo).exists()
+    }
+
+    suspend fun adopt(repo: String) {
+        ready()
+        dir.mkdirs()
+        adoptionFile(repo).writeText("1")
+        version.value++
+    }
+
+    /** The folder this install has written to (or restored from) — see FolderBackupWriter.preserveExisting. */
+    suspend fun adoptedFolder(): String? = get(ADOPTED_FOLDER)
+
+    suspend fun adoptedFromChecksum(): String? = get(ADOPTED_CHECKSUM)
+
+    /**
+     * Restore or adopt (G3): the folder file with [checksum] is ours now, and the one-time 1.3 adoption is used up.
+     * [uri] null = only the checksum (a restore from elsewhere: the first write still keeps a kalil-previous copy).
+     */
+    suspend fun adoptFolder(uri: String?, checksum: String?) = set {
+        uri?.let { u -> it[ADOPTED_FOLDER] = u }
+        if (checksum != null) it[ADOPTED_CHECKSUM] = checksum else it.remove(ADOPTED_CHECKSUM)
+        it.remove(REAL_UPGRADE)
+    }
+
+    suspend fun setAdoptedFolder(uri: String) = set { it[ADOPTED_FOLDER] = uri }
+
+    /** "Keep separate" (G3): this install writes installId-suffixed files in [uri]. */
+    suspend fun separateIn(uri: String): Boolean = get(SEPARATE_FOLDER) == uri
+
+    suspend fun keepSeparate(uri: String) = set { it[SEPARATE_FOLDER] = uri }
+
+    /** Push cursor: the DB write stamp up to which everything was pushed (B1; null = push everything). */
+    suspend fun pushCursor(): Long? = get(PUSH_CURSOR)?.toLongOrNull()
+
+    suspend fun snapshotCursor(): Long? = get(SNAPSHOT_CURSOR)?.toLongOrNull()
+
+    /**
+     * G7 compare-and-set: moves the cursor only when nobody reset it since [expected] was read (a restore during the
+     * upload clears it, and that must win). Returns false when it changed meanwhile.
+     */
+    suspend fun advancePushCursor(expected: Long?, to: Long, snapshot: Boolean): Boolean {
+        ready()
+        synchronized(this) {
+            if (load().getProperty(PUSH_CURSOR)?.toLongOrNull() != expected) return false
+            edit {
+                it[PUSH_CURSOR] = to.toString()
+                if (snapshot) it[SNAPSHOT_CURSOR] = to.toString()
+            }
+        }
+        version.value++
+        return true
+    }
+
+    /** After every restore and adopt (SM-D-07, G8): everything is pushed again. */
+    suspend fun clearPushCursors() = set {
+        it.remove(PUSH_CURSOR)
+        it.remove(SNAPSHOT_CURSOR)
+    }
+
+    /** Live row counts at the last good folder backup (R05). */
+    suspend fun lastBackupCounts(): Map<String, Int> = get(BACKUP_COUNTS).orEmpty().split(',').mapNotNull {
+        it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
+    }.toMap()
+
+    suspend fun setLastBackupCounts(counts: Map<String, Int>) = set { it[BACKUP_COUNTS] = counts(counts) }
+
+    private suspend fun get(key: String): String? {
+        ready()
+        return synchronized(this) { load().getProperty(key) }
+    }
+
+    private suspend fun set(change: (Properties) -> Unit) {
+        ready()
+        synchronized(this) { edit(change) }
+        version.value++
+    }
+
+    private fun load(): Properties = Properties().apply {
+        val f = File(dir, FILE)
+        if (f.isFile) f.inputStream().use { load(it) }
+    }
+
+    /** Atomic: tmp → rename, so a crash never leaves half a file. */
+    private fun edit(change: (Properties) -> Unit) {
+        val p = load()
+        change(p)
+        dir.mkdirs()
+        val tmp = File(dir, "$FILE.tmp")
+        tmp.outputStream().use { p.store(it, null) }
+        check(tmp.renameTo(File(dir, FILE))) { "Cannot save device-local state" }
+    }
+
+    private fun counts(map: Map<String, Int>) = map.entries.joinToString(",") { (k, v) -> "$k=$v" }
+
+    private fun adoptionFile(repo: String) =
+        File(dir, "sync-adopted-" + repo.lowercase().replace(Regex("[^a-z0-9._-]"), "_"))
+
+    private companion object {
+        const val FILE = "device-local.properties"
+        const val INSTALL_ID = "installId"
+        const val DEVICE_ID = "deviceId"
+        const val REAL_UPGRADE = "realUpgrade"
+        const val ADOPTED_FOLDER = "adoptedFolder"
+        const val ADOPTED_CHECKSUM = "adoptedFromChecksum"
+        const val SEPARATE_FOLDER = "separateFolder"
+        const val PUSH_CURSOR = "pushCursor"
+        const val SNAPSHOT_CURSOR = "snapshotCursor"
+        const val BACKUP_COUNTS = "lastBackupCounts"
+    }
+}

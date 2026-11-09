@@ -70,18 +70,15 @@ data class AppSettings(
     val lastBackupAt: Map<BackupLayer, Long> = emptyMap(),
     /** Error code of the last failed folder backup (BackupErrorCode name), null when OK. */
     val lastBackupError: String? = null,
-    /** The folder this install has written to (or restored from) — see FolderBackupWriter.preserveExisting. */
-    val adoptedFolderUri: String? = null,
     /** Claude sync (US8): "owner/repo" of the private data repo, null = off. Token is in SecretStore. */
     val dataRepo: String? = null,
     /** Send compressed meal photos with each day (FR-080, default on). */
     val sharePhotosWithClaude: Boolean = true,
+    /** When the last push landed (shown in Settings; the push cursor itself is device-local, G4). */
     val lastPushAt: Long? = null,
     val lastPullAt: Long? = null,
     /** When Claude's hourly review last ran (review/last-run.json). */
     val lastClaudeRunAt: Long? = null,
-    /** Last daily full snapshot pushed (snapshot/latest.json at most once a day). */
-    val lastSnapshotPushAt: Long? = null,
     val syncError: String? = null,
     /** Claude notifications per hour, 1–10 (FR-083), scaled by intensity. */
     val claudeHourlyLimit: Int = DeliveryConfig.DEFAULT_LIMIT,
@@ -101,8 +98,6 @@ data class AppSettings(
     val coachMark: Int? = null,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
     val photoKeepDays: Int? = null,
-    /** Live row counts at the last good folder backup (R05 integrity check), "table=n,…". */
-    val lastBackupCounts: Map<String, Int> = emptyMap(),
     /** Base version whose "What's new" the owner has seen (T093); null before the first run. */
     val whatsNewSeen: String? = null,
 ) {
@@ -126,13 +121,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
                 p[lastBackupKey(layer)]?.let { layer to it }
             }.toMap(),
             lastBackupError = p[LAST_BACKUP_ERROR],
-            adoptedFolderUri = p[ADOPTED_FOLDER],
             dataRepo = p[DATA_REPO],
             sharePhotosWithClaude = p[SHARE_PHOTOS] ?: true,
             lastPushAt = p[LAST_PUSH],
             lastPullAt = p[LAST_PULL],
             lastClaudeRunAt = p[LAST_CLAUDE_RUN],
-            lastSnapshotPushAt = p[LAST_SNAPSHOT_PUSH],
             syncError = p[SYNC_ERROR],
             claudeHourlyLimit = p[CLAUDE_LIMIT] ?: DeliveryConfig.DEFAULT_LIMIT,
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
@@ -144,9 +137,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             keysPrompt = p[KEYS_PROMPT] ?: false,
             coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
             tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
-            lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
-                it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
-            }.toMap(),
         )
     }
 
@@ -193,12 +183,23 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setClaudeGuideSeen() = dataStore.edit { it[CLAUDE_GUIDE_SEEN] = true }
 
-    /** Stable random id of this install (backup envelope `deviceId`). */
-    suspend fun deviceId(): String {
-        dataStore.data.first()[DEVICE_ID]?.let { return it }
-        var id = ""
-        dataStore.edit { p -> id = p[DEVICE_ID] ?: java.util.UUID.randomUUID().toString().also { p[DEVICE_ID] = it } }
-        return id
+    /** T433a (B6): the ≤ 1.3 install-specific keys, read for the one-time copy into the device-local store. */
+    suspend fun legacyDeviceLocal(): app.kalil.data.local.LegacyDeviceLocal = dataStore.data.first().let { p ->
+        app.kalil.data.local.LegacyDeviceLocal(
+            adoptedFolder = p[ADOPTED_FOLDER],
+            lastPush = p[LAST_PUSH],
+            lastSnapshotPush = p[LAST_SNAPSHOT_PUSH],
+            backupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
+                it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
+            }.toMap(),
+            deviceId = p[DEVICE_ID],
+        )
+    }
+
+    /** G4: install-specific keys never stay in the DataStore (it travels in Auto Backup). */
+    suspend fun clearLegacyDeviceLocal(fresh: Boolean) = dataStore.edit { p ->
+        listOf(ADOPTED_FOLDER, LAST_SNAPSHOT_PUSH, BACKUP_COUNTS, DEVICE_ID).forEach { p.remove(it) }
+        if (fresh) p.remove(LAST_PUSH)
     }
 
     suspend fun setOnboardingDone(done: Boolean) = dataStore.edit { it[ONBOARDING_DONE] = done }
@@ -258,9 +259,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setSharePhotos(on: Boolean) = dataStore.edit { it[SHARE_PHOTOS] = on }
 
-    suspend fun recordPush(at: Long, snapshot: Boolean) = dataStore.edit {
+    suspend fun recordPush(at: Long) = dataStore.edit {
         it[LAST_PUSH] = at
-        if (snapshot) it[LAST_SNAPSHOT_PUSH] = at
         it.remove(SYNC_ERROR)
     }
 
@@ -322,17 +322,12 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         it[CELEBRATED] = (it[CELEBRATED].orEmpty().toList() + keys).distinct().takeLast(CELEBRATED_KEEP).toSet()
     }
 
-    suspend fun setLastBackupCounts(counts: Map<String, Int>) =
-        dataStore.edit { it[BACKUP_COUNTS] = counts.entries.joinToString(",") { (k, v) -> "$k=$v" } }
-
     suspend fun setNotificationsAsked() = dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
 
     suspend fun setClaudeHourlyLimit(limit: Int) = dataStore.edit {
         it[CLAUDE_LIMIT] =
             limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
     }
-
-    suspend fun setAdoptedFolder(uri: String) = dataStore.edit { it[ADOPTED_FOLDER] = uri }
 
     suspend fun appearance(): AppearanceSettings {
         val p = dataStore.data.first()
@@ -400,6 +395,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val ONBOARDING_PROGRESS = stringPreferencesKey("onboarding_progress")
         private val CELEBRATED = androidx.datastore.preferences.core.stringSetPreferencesKey("celebrated")
         private const val CELEBRATED_KEEP = 60
+
+        // ≤ 1.3 install-specific keys (G4): read once on a real upgrade, then removed (DeviceLocalStore).
         private val DEVICE_ID = stringPreferencesKey("device_id")
         private val BACKUP_FOLDER = stringPreferencesKey("backup_folder_uri")
         private val AI_ENABLED = booleanPreferencesKey("ai_enabled")

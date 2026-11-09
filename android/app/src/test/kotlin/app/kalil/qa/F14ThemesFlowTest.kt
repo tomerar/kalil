@@ -25,6 +25,7 @@ import app.kalil.backup.RestoreMode
 import app.kalil.backup.RestoreService
 import app.kalil.data.TestDb
 import app.kalil.data.settings.AppearanceSettings
+import app.kalil.data.testLocal
 import app.kalil.ui.settings.AppearanceViewModel
 import app.kalil.ui.theme.KalilContrast
 import app.kalil.ui.theme.KalilTheme
@@ -128,7 +129,10 @@ class F14ThemesFlowTest {
             },
         )
         val folder = tmp.newFolder()
-        val backup = BackupService(ctx, phone.db, phone.clock, phone.dayClock, settings) { FileBackupFolder(folder) }
+        val backup =
+            BackupService(ctx, phone.db, phone.clock, phone.dayClock, settings, testLocal()) {
+                FileBackupFolder(folder)
+            }
         val restore = RestoreService(phone.db, backup, settings, { FileBackupFolder(folder) }, phone.clock)
         restore.restore(restore.parseFile(json), RestoreMode.REPLACE)
         assertThat(settings.appearance()).isEqualTo(chosen)

@@ -13,6 +13,8 @@ class AutoBackupRulesTest {
         "file:datastore/${SecretStore.DATASTORE_NAME}.preferences_pb",
         "sharedpref:${SecretStore.KEYSET_PREFS}.xml",
         "file:photos/",
+        // G4 (T433a): the alarm ledger is install-specific (T446b moves it to the device-local store).
+        "sharedpref:reminder_log.xml",
     )
 
     private fun excludes(file: String, section: String?): Set<String> {

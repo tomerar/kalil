@@ -1,11 +1,14 @@
 package app.kalil.backup
 
+import app.kalil.core.backup.FolderOverwrite
 import java.io.File
 import java.time.OffsetDateTime
 
 /** What a backup file in the folder is, as far as this app version can tell. */
 sealed interface Inspection {
-    data class Valid(val exportedAt: String) : Inspection
+    data class Valid(val meta: BackupMeta) : Inspection {
+        val exportedAt: String get() = meta.exportedAt
+    }
 
     /** Written by a newer Kalil: never overwrite it, ask the owner to update the app. */
     data object NewerFormat : Inspection
@@ -24,20 +27,26 @@ class NewerFormatInFolderException : IllegalStateException("Backup folder contai
 class FolderBackupWriter(
     private val folder: BackupFolder,
     private val inspect: (ByteArray) -> Inspection,
+    /** File name stem: `kalil` (≤ 1.3 names) or `kalil-<installId8>` for "Keep separate" (G3). */
+    private val base: String = LEGACY_BASE,
 ) {
+    val latest = "$base-latest.json"
+    val tmp = "$latest.tmp"
+    private val dailyName = Regex(Regex.escape(base) + """-\d{4}-\d{2}-\d{2}\.json""")
+
     /** Writes one backup. Throws on any failure; never leaves the folder without a valid latest/tmp. */
     fun write(json: String, logicalDay: String, photos: List<PhotoFile> = emptyList()) {
-        folder.read(LATEST)?.let { if (inspect(it) == Inspection.NewerFormat) throw NewerFormatInFolderException() }
+        folder.read(latest)?.let { if (inspect(it) == Inspection.NewerFormat) throw NewerFormatInFolderException() }
         val bytes = json.toByteArray(Charsets.UTF_8)
-        folder.write(TMP, bytes)
-        val reread = folder.read(TMP) ?: error("Backup temp file vanished")
+        folder.write(tmp, bytes)
+        val reread = folder.read(tmp) ?: error("Backup temp file vanished")
         check(reread.contentEquals(bytes) && inspect(reread) is Inspection.Valid) { "Backup verification failed" }
         // SAF has no atomic replace: delete then rename. Restore also accepts the tmp file,
         // so a crash between the two steps still leaves a valid backup.
-        if (folder.exists(LATEST)) check(folder.delete(LATEST)) { "Cannot replace $LATEST" }
-        check(folder.rename(TMP, LATEST)) { "Cannot rename backup into place" }
+        if (folder.exists(latest)) check(folder.delete(latest)) { "Cannot replace $latest" }
+        check(folder.rename(tmp, latest)) { "Cannot rename backup into place" }
 
-        folder.write("$DAILY_DIR/kalil-$logicalDay.json", bytes)
+        folder.write("$DAILY_DIR/$base-$logicalDay.json", bytes)
         prune()
         photos.forEach { photo ->
             val target = "$PHOTOS_DIR/${photo.relativePath}"
@@ -52,12 +61,27 @@ class FolderBackupWriter(
     }
 
     /**
+     * This app's own file F for the G3 decision: the latest file (or its tmp, when latest is missing). An
+     * unreadable F counts as absent: the atomic write keeps a valid tmp, and an invalid file holds nothing to lose.
+     */
+    fun existing(): FolderOverwrite.Existing? {
+        val inspections = listOf(latest, tmp).mapNotNull { path -> folder.read(path)?.let(inspect) }
+        if (Inspection.NewerFormat in
+            inspections
+        ) {
+            return FolderOverwrite.Existing(true, installId = null, checksum = null)
+        }
+        val meta = inspections.filterIsInstance<Inspection.Valid>().firstOrNull()?.meta ?: return null
+        return FolderOverwrite.Existing(false, meta.installId, meta.checksum.ifEmpty { null })
+    }
+
+    /**
      * Before the first write into a folder this install did not create, keep whatever backup is
      * already there as kalil-previous-<stamp>.json (never pruned) — no folder backup is ever lost.
      */
     fun preserveExisting(stamp: String): Boolean {
         val source =
-            listOf(LATEST, TMP).firstOrNull { path -> folder.read(path)?.let { inspect(it) } is Inspection.Valid }
+            listOf(latest, tmp).firstOrNull { path -> folder.read(path)?.let { inspect(it) } is Inspection.Valid }
                 ?: return false
         folder.write("kalil-previous-$stamp.json", folder.read(source)!!)
         return true
@@ -66,7 +90,7 @@ class FolderBackupWriter(
     /** Keeps the newest [KEEP_DAILY] daily files (names sort by date). */
     private fun prune() {
         folder.list(DAILY_DIR)
-            .filter { DAILY_NAME.matches(it) }
+            .filter { dailyName.matches(it) }
             .sortedDescending()
             .drop(KEEP_DAILY)
             .forEach { folder.delete("$DAILY_DIR/$it") }
@@ -87,14 +111,14 @@ class FolderBackupWriter(
      */
     fun scan(): Scan {
         val dailies = folder.list(DAILY_DIR).filter {
-            DAILY_NAME.matches(it)
+            dailyName.matches(it)
         }.sortedDescending().map { "$DAILY_DIR/$it" }
-        val inspected = (listOf(LATEST, TMP) + dailies).mapNotNull { path ->
+        val inspected = (listOf(latest, tmp) + dailies).mapNotNull { path ->
             folder.read(path)?.let { bytes -> Triple(path, bytes, inspect(bytes)) }
         }
         if (inspected.any { it.third == Inspection.NewerFormat }) return Scan.NewerFormat
-        val latestCorrupt = inspected.any { it.first == LATEST && it.third == Inspection.Invalid }
-        val top = inspected.filter { it.first == LATEST || it.first == TMP }.filter { it.third is Inspection.Valid }
+        val latestCorrupt = inspected.any { it.first == latest && it.third == Inspection.Invalid }
+        val top = inspected.filter { it.first == latest || it.first == tmp }.filter { it.third is Inspection.Valid }
             .maxByOrNull { instantOf((it.third as Inspection.Valid).exportedAt) }
         val pick = top ?: inspected.firstOrNull { it.first.startsWith(DAILY_DIR) && it.third is Inspection.Valid }
         return pick?.let { Scan.Found(it.first, String(it.second, Charsets.UTF_8), latestCorrupt) } ?: Scan.None
@@ -107,17 +131,18 @@ class FolderBackupWriter(
     data class PhotoFile(val relativePath: String, val file: File)
 
     companion object {
+        /** ≤ 1.3 names: kalil-latest.json, daily/kalil-<day>.json. */
+        const val LEGACY_BASE = "kalil"
         const val LATEST = "kalil-latest.json"
         const val TMP = "kalil-latest.json.tmp"
         const val DAILY_DIR = "daily"
         const val PHOTOS_DIR = "photos"
         const val KEEP_DAILY = 14
-        private val DAILY_NAME = Regex("""kalil-\d{4}-\d{2}-\d{2}\.json""")
 
         /** Standard inspection with a serializer: parse = valid; NEWER_FORMAT kept distinct. */
         fun inspector(serializer: BackupSerializer): (ByteArray) -> Inspection = { bytes ->
             try {
-                Inspection.Valid(serializer.parse(String(bytes, Charsets.UTF_8)).meta.exportedAt)
+                Inspection.Valid(serializer.parse(String(bytes, Charsets.UTF_8)).meta)
             } catch (e: BackupException) {
                 if (e.reason == BackupException.Reason.NEWER_FORMAT) Inspection.NewerFormat else Inspection.Invalid
             }

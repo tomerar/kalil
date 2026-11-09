@@ -16,6 +16,7 @@ import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import app.kalil.food.LibraryRepository
 import app.kalil.food.PhotoStore
 import app.kalil.notify.ClaudeNotifier
@@ -25,7 +26,6 @@ import app.kalil.sync.GitHubClient
 import app.kalil.sync.GitHubClientFactory
 import app.kalil.sync.OutboxImporter
 import app.kalil.sync.OutboxImporterTest
-import app.kalil.sync.SyncAdoption
 import app.kalil.sync.SyncOutcome
 import app.kalil.sync.SyncService
 import app.kalil.ui.claude.ClaudeFeedViewModel
@@ -107,10 +107,11 @@ class F07ClaudeFlowTest : FlowTest() {
             aead,
         )
         val settings = settings(backgroundScope)
+        val local = testLocal()
         val exporter = DataRepoExporter(
             t.db,
             food,
-            BackupService(ctx, t.db, t.clock, t.dayClock, settings) { error("no folder") },
+            BackupService(ctx, t.db, t.clock, t.dayClock, settings, local) { error("no folder") },
             PhotoStore(ctx, t.dayClock),
             settings,
             t.dayClock,
@@ -127,7 +128,7 @@ class F07ClaudeFlowTest : FlowTest() {
             t.dayClock,
             clients,
             setOf(OutboxImporter(t.db, t.dayClock)),
-            SyncAdoption(tmp.newFolder()),
+            local,
         )
         secrets.set(SecretKey.GITHUB_TOKEN, "t0k")
         settings.setDataRepo("o/r")

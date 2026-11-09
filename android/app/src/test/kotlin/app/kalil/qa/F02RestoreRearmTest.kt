@@ -10,6 +10,7 @@ import app.kalil.backup.RestoreService
 import app.kalil.core.habits.FastingPlan
 import app.kalil.core.model.FastingMode
 import app.kalil.data.TestDb
+import app.kalil.data.testLocal
 import app.kalil.habits.FastingAlarms
 import app.kalil.habits.FastingReceiver
 import app.kalil.habits.HabitsRepository
@@ -56,7 +57,7 @@ class F02RestoreRearmTest : FlowTest() {
 
         val s = settings(backgroundScope)
         val folder = tmp.newFolder()
-        val backup = BackupService(ctx, t.db, t.clock, t.dayClock, s) { FileBackupFolder(folder) }
+        val backup = BackupService(ctx, t.db, t.clock, t.dayClock, s, testLocal()) { FileBackupFolder(folder) }
         val restore = RestoreService(t.db, backup, s, { FileBackupFolder(folder) }, t.clock)
         val restored = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) {
             RestoreService.restoredEvents.first()

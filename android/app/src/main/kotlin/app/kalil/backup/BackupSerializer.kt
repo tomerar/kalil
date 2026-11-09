@@ -31,9 +31,14 @@ data class BackupMeta(
     val deviceId: String,
     /** Which Kalil wrote it (app.kalil, .beta, .dev) — optional, older files have none (U-S-18). */
     val appId: String = "",
+    /** The writing install (G3); null = written by ≤ 1.3. */
+    val installId: String? = null,
+    /** The envelope checksum: adoptedFromChecksum compares it (G3). */
+    val checksum: String = "",
 )
 
-data class ParsedBackup(val meta: BackupMeta, val data: BackupData)
+/** [raw] = the file's text, kept so a restore can resume from its own copy (G7, SM-D-11). */
+data class ParsedBackup(val meta: BackupMeta, val data: BackupData, val raw: String = "")
 
 /** [skippedOrphans]: items whose meal entry is missing from both sides (cannot be stored). */
 data class RestoreReport(val totalRecords: Int, val written: Int, val skippedOrphans: Int = 0)
@@ -57,6 +62,8 @@ class BackupSerializer(
     private val appearance: (suspend () -> app.kalil.data.settings.AppearanceSettings)? = null,
     /** The writing app's id (beta and alpha can share a folder — the restore screen says which one wrote it). */
     private val appId: String = "",
+    /** This install's random id (G3), stamped on every file it writes. */
+    private val installId: String = "",
 ) {
     /** Reads every table in ONE transaction, so the snapshot is consistent (no orphan items). */
     suspend fun snapshot(): BackupData = db.withTransaction { readAll() }
@@ -101,6 +108,7 @@ class BackupSerializer(
             put("exportedAt", OffsetDateTime.now(clock).withNano(0).toString())
             put("deviceId", deviceId)
             if (appId.isNotEmpty()) put("appId", appId)
+            if (installId.isNotEmpty()) put("installId", installId)
             put("checksum", checksum(data))
             put("data", data)
         }
@@ -124,8 +132,10 @@ class BackupSerializer(
             exportedAt = root.string("exportedAt").orEmpty(),
             deviceId = root.string("deviceId").orEmpty(),
             appId = root.string("appId").orEmpty(),
+            installId = root.string("installId")?.takeIf { it.isNotEmpty() },
+            checksum = root.string("checksum").orEmpty(),
         )
-        return ParsedBackup(meta, data)
+        return ParsedBackup(meta, data, text)
     }
 
     private fun parseRoot(text: String): JsonObject {

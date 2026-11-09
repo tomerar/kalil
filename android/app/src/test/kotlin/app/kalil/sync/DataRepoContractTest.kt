@@ -15,6 +15,7 @@ import app.kalil.data.entity.FoodEntryEntity
 import app.kalil.data.entity.FoodItemEntity
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import app.kalil.food.PhotoStore
 import app.kalil.habits.CravingTimer
 import com.google.common.truth.Truth.assertThat
@@ -58,7 +59,7 @@ class DataRepoContractTest {
         return DataRepoExporter(
             t.db,
             FoodRepository(t.db, t.dayClock),
-            BackupService(ctx, t.db, t.clock, t.dayClock, settings) { error("no folder") },
+            BackupService(ctx, t.db, t.clock, t.dayClock, settings, testLocal()) { error("no folder") },
             PhotoStore(ctx, t.dayClock),
             settings,
             t.dayClock,

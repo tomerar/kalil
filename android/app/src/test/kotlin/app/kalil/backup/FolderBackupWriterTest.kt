@@ -19,7 +19,9 @@ class FolderBackupWriterTest {
         when {
             "NEWER" in s -> Inspection.NewerFormat
             !s.startsWith("{") || "BAD" in s -> Inspection.Invalid
-            else -> Inspection.Valid(s.removePrefix("{").substringBefore("|").substringBefore("}"))
+            else -> Inspection.Valid(
+                BackupMeta(1, 1, "test", s.removePrefix("{").substringBefore("|").substringBefore("}"), "test"),
+            )
         }
     }
     private val writer by lazy { FolderBackupWriter(folder, inspect) }

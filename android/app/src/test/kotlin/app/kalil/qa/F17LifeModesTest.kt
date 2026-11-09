@@ -16,6 +16,7 @@ import app.kalil.core.model.ReminderType
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import app.kalil.food.PhotoStore
 import app.kalil.habits.FastingOngoing
 import app.kalil.notify.ReminderRepository
@@ -133,7 +134,7 @@ class F17LifeModesTest : FlowTest() {
         val exporter = DataRepoExporter(
             t.db,
             FoodRepository(t.db, t.dayClock),
-            BackupService(ctx, t.db, t.clock, t.dayClock, settings) { error("no folder") },
+            BackupService(ctx, t.db, t.clock, t.dayClock, settings, testLocal()) { error("no folder") },
             PhotoStore(ctx, t.dayClock),
             settings,
             t.dayClock,

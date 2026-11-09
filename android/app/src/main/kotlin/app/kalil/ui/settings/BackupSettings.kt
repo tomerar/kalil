@@ -80,6 +80,7 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
         onPhotoKeep = viewModel::setPhotoKeepDays,
         onRestoreSafety = { viewModel.restoreSafetyCopy(it) },
         onDeleteSafety = { viewModel.deleteSafetyCopy(it) },
+        onFolderChoice = viewModel::folderChoice,
     )
 }
 
@@ -96,6 +97,7 @@ fun BackupSettingsContent(
     onRestoreSafety: (String) -> Unit = {},
     onDeleteSafety: (String) -> Unit = {},
     onCheck: () -> Unit = {},
+    onFolderChoice: (FolderChoice) -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -104,7 +106,7 @@ fun BackupSettingsContent(
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        BackupStatusCard(state, onBackUpNow, onChooseFolder, onRestoreFolder)
+        BackupStatusCard(state, onBackUpNow, onChooseFolder, onRestoreFolder, onFolderChoice)
         // Two things he needs; everything else one tap away (FR-E11, U-S-15).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.folderName != null) {
@@ -198,6 +200,7 @@ private fun errorText(code: BackupErrorCode) = when (code) {
     BackupErrorCode.NEWER_FORMAT_IN_FOLDER -> R.string.backup_error_newer_format
     BackupErrorCode.VERIFY_FAILED -> R.string.backup_error_verify_failed
     BackupErrorCode.INTEGRITY_PAUSED -> R.string.backup_error_integrity
+    BackupErrorCode.FOLDER_HAS_DATA -> R.string.backup_error_folder_has_data
 }
 
 /** "✓ Your data is protected · last backup 07:20 · Documents/Kalil" — or what stopped it and the fix. */
@@ -207,6 +210,7 @@ private fun BackupStatusCard(
     onBackUpNow: () -> Unit,
     onChooseFolder: () -> Unit,
     onRestore: () -> Unit,
+    onFolderChoice: (FolderChoice) -> Unit,
 ) {
     val ok = state.folderName != null && state.lastError == null && state.lastFolderBackup != null
     androidx.compose.material3.Card(
@@ -257,6 +261,20 @@ private fun BackupStatusCard(
                     }
                     OutlinedButton(onClick = onRestore, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.backup_restore_folder))
+                    }
+                }
+                // G3 (SM-D-01): one blocking choice; Restore (merge) first, as the default.
+                BackupErrorCode.FOLDER_HAS_DATA -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { onFolderChoice(FolderChoice.RESTORE) }, Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.backup_choice_restore))
+                    }
+                    OutlinedButton(onClick = { onFolderChoice(FolderChoice.REPLACE) }, Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.backup_choice_replace))
+                    }
+                    OutlinedButton(onClick = {
+                        onFolderChoice(FolderChoice.SEPARATE)
+                    }, Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.backup_choice_separate))
                     }
                 }
                 // Re-audit E-05: a newer Kalil (e.g. beta and alpha sharing Documents/Kalil) wrote this folder.

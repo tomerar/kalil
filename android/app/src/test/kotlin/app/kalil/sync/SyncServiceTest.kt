@@ -67,10 +67,11 @@ class SyncServiceTest {
             settings.setDataRepo("o/r")
         }
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val local = app.kalil.data.local.DeviceLocalStore(adoptionDir)
         val exporter = DataRepoExporter(
             t.db,
             FoodRepository(t.db, t.dayClock),
-            BackupService(ctx, t.db, t.clock, t.dayClock, settings) {
+            BackupService(ctx, t.db, t.clock, t.dayClock, settings, local) {
                 error("no folder")
             },
             PhotoStore(ctx, t.dayClock),
@@ -85,7 +86,7 @@ class SyncServiceTest {
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
         return Env(
-            SyncService(t.db, exporter, settings, secrets, t.dayClock, factory, emptySet(), SyncAdoption(adoptionDir)),
+            SyncService(t.db, exporter, settings, secrets, t.dayClock, factory, emptySet(), local),
             settings,
             secrets,
         )
@@ -143,7 +144,7 @@ class SyncServiceTest {
         assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
         assertThat(String(fake.files.getValue("summaries/weekly/2026-W45.md"))).contains("Days logged: 5/7")
         fake.externalCommit("summaries/weekly/2026-W45.md", "# Week\n\n## Narrative\n\nClaude's text")
-        e.settings.recordPush(0, snapshot = false) // e.g. a reinstall: everything is exported again
+        app.kalil.data.local.DeviceLocalStore(adoptionDir).clearPushCursors() // e.g. a restore: all exported again
         assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
         assertThat(String(fake.files.getValue("summaries/weekly/2026-W45.md"))).contains("Claude's text")
     }

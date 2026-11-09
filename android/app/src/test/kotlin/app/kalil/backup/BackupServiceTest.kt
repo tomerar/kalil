@@ -4,8 +4,12 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.data.TestDb
+import app.kalil.data.local.DeviceLocalStore
+import app.kalil.data.local.LegacyDeviceLocal
+import app.kalil.data.local.LegacySource
 import app.kalil.data.settings.BackupLayer
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -24,8 +28,11 @@ class BackupServiceTest {
 
     @After fun close() = t.close()
 
-    private fun TestScope.service(factory: BackupFolderFactory): Pair<BackupService, SettingsStore> {
-        val file = tmp.newFile("settings.preferences_pb").also { it.delete() }
+    private fun TestScope.service(
+        local: DeviceLocalStore = testLocal(),
+        factory: BackupFolderFactory,
+    ): Pair<BackupService, SettingsStore> {
+        val file = File(tmp.newFolder(), "settings.preferences_pb")
         val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
         return BackupService(
             ApplicationProvider.getApplicationContext(),
@@ -33,6 +40,7 @@ class BackupServiceTest {
             t.clock,
             t.dayClock,
             settings,
+            local,
             factory,
         ) to
             settings
@@ -79,12 +87,111 @@ class BackupServiceTest {
 
         val (svc, settings) = service { FileBackupFolder(root) }
         settings.setBackupFolder("content://shared")
-        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        // G3: another install's file → nothing written until he chooses; "Replace with this phone" keeps it first.
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.FOLDER_HAS_DATA))
+        assertThat(svc.replaceFolderWithThisPhone()).isInstanceOf(BackupOutcome.Written::class.java)
         val previous = root.listFiles()!!.single { it.name.startsWith("kalil-previous-") }
         assertThat(previous.readText()).isEqualTo(otherJson)
         // Second backup: folder is adopted, no extra copies.
-        svc.backUpToFolder()
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
         assertThat(root.listFiles()!!.count { it.name.startsWith("kalil-previous-") }).isEqualTo(1)
+    }
+
+    /** The owner's real backup, written by another (older) install of the same app. */
+    private suspend fun ownersBackup(root: File, installId: String?): String {
+        val other = TestDb()
+        app.kalil.qa.Personas.seed(other.db, app.kalil.qa.Personas.Persona.STEADY_30)
+        val json = BackupSerializer(other.db, other.clock, "1.3.0", "old", installId = installId.orEmpty()).export()
+        other.close()
+        File(root, OWN_LATEST).writeText(json)
+        return json
+    }
+
+    @Test
+    fun `SM-D-01 reinstall with an older DB never overwrites a newer folder backup`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val good = ownersBackup(root, installId = "the-old-install")
+        BackupSeed.seed(t.db) // Auto Backup brought back an older, smaller database (and the folder setting)
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://kalil")
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.FOLDER_HAS_DATA))
+        assertThat(svc.backUpToFolder(ownerConfirmed = true))
+            .isEqualTo(BackupOutcome.Failed(BackupErrorCode.FOLDER_HAS_DATA)) // not even "Back up now"
+        assertThat(File(root, OWN_LATEST).readText()).isEqualTo(good)
+        assertThat(root.list()!!.toList()).containsExactly(OWN_LATEST) // nothing else written
+        assertThat(settings.current().lastBackupError).isEqualTo("FOLDER_HAS_DATA")
+    }
+
+    @Test
+    fun `G3 restore from the folder adopts its file - then backups write again`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        ownersBackup(root, installId = "the-old-install")
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://kalil")
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.FOLDER_HAS_DATA))
+        val restore = RestoreService(t.db, svc, settings, { FileBackupFolder(root) }, t.clock)
+        val found = restore.scanFolder("content://kalil") as ScanResult.Found
+        restore.restore(found.backup, RestoreMode.MERGE, fromFolderUri = "content://kalil")
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(svc.serializer().parse(File(root, OWN_LATEST).readText()).meta.installId)
+            .isEqualTo(svc.local.installId())
+    }
+
+    @Test
+    fun `G3 keep separate writes this install's own files and never touches the other one`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val good = ownersBackup(root, installId = "the-old-install")
+        val dir = tmp.newFolder()
+        val local = DeviceLocalStore(dir)
+        val (svc, settings) = service(local) { FileBackupFolder(root) }
+        settings.setBackupFolder("content://kalil")
+        assertThat(svc.keepSeparate()).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(File(root, OWN_LATEST).readText()).isEqualTo(good)
+        val own = root.list()!!.single { it.endsWith("-latest.json") && it != OWN_LATEST }
+        assertThat(own).contains(local.installId().take(8))
+        // F28 (B6): an app update later keeps the answer — still separate, the other file still untouched.
+        val (updated, updatedSettings) = service(DeviceLocalStore(dir, FakeLegacy(LegacyDeviceLocal(), true))) {
+            FileBackupFolder(root)
+        }
+        updatedSettings.setBackupFolder("content://kalil")
+        assertThat(updated.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(File(root, OWN_LATEST).readText()).isEqualTo(good)
+    }
+
+    @Test
+    fun `G3 a 1_3 file is adopted once on a real upgrade, never on a fresh install`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        ownersBackup(root, installId = null) // written by 1.3: no installId
+        val upgraded = DeviceLocalStore(
+            tmp.newFolder(),
+            FakeLegacy(LegacyDeviceLocal(adoptedFolder = "content://kalil", deviceId = "d"), update = true),
+        )
+        val (svc, settings) = service(upgraded) { FileBackupFolder(root) }
+        settings.setBackupFolder("content://kalil")
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(upgraded.deviceId()).isEqualTo("d")
+
+        val root2 = tmp.newFolder("Kalil2")
+        ownersBackup(root2, installId = null)
+        // Same DataStore keys, but restored by Auto Backup onto a fresh install (no in-place update).
+        val fresh = DeviceLocalStore(tmp.newFolder(), FakeLegacy(LegacyDeviceLocal(deviceId = "d"), update = false))
+        val (svc2, settings2) = service(fresh) { FileBackupFolder(root2) }
+        settings2.setBackupFolder("content://kalil2")
+        assertThat(svc2.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.FOLDER_HAS_DATA))
+        assertThat(fresh.deviceId()).isNotEqualTo("d")
+    }
+
+    private class FakeLegacy(private val legacy: LegacyDeviceLocal, private val update: Boolean) : LegacySource {
+        override suspend fun read() = legacy
+
+        override suspend fun clear(fresh: Boolean) = Unit
+
+        override fun isPackageUpdate() = update
+    }
+
+    private companion object {
+        /** This app's own latest file (unit tests run as the debug app). */
+        const val OWN_LATEST = FolderBackupWriter.LATEST
     }
 
     @Test

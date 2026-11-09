@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import app.kalil.backup.BackupErrorCode
 import app.kalil.backup.BackupOutcome
 import app.kalil.backup.BackupService
 import dagger.assisted.Assisted
@@ -20,6 +21,8 @@ class BackupWorker
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result = when (backup.backUpToFolder()) {
             is BackupOutcome.Written, BackupOutcome.NoFolder -> Result.success()
+            // G3: he must choose first; retrying would only ask the same question again.
+            BackupOutcome.Failed(BackupErrorCode.FOLDER_HAS_DATA) -> Result.success()
             is BackupOutcome.Failed -> if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
         }
 

@@ -66,7 +66,7 @@ class SyncService
         private val clock: DayClock,
         private val clients: GitHubClientFactory,
         private val pullSteps: Set<@JvmSuppressWildcards PullStep>,
-        private val adoption: SyncAdoption,
+        private val adoption: app.kalil.data.local.DeviceLocalStore,
     ) {
         /** One sync at a time: concurrent pushes could write older files over newer ones (review M7). */
         private val lock = Mutex()
@@ -92,7 +92,8 @@ class SyncService
                 }
             }
             val now = clock.stamp()
-            val files = exporter.export(settings.current().lastPushAt).filter { f ->
+            val since = adoption.pushCursor()
+            val files = exporter.export(since).filter { f ->
                 // A weekly summary is written once; after that Claude may edit it — never overwritten (review M1).
                 if (!f.path.startsWith(DataRepoExporter.WEEKLY_PREFIX)) return@filter true
                 when (val r = client.read(f.path)) {
@@ -110,7 +111,9 @@ class SyncService
                 val r = client.commit(batch, "app: ${now.logicalDay} $time — ${batch.size} files")
                 if (r !is GitHubResult.Ok) return fail(r)
             }
-            settings.recordPush(now.epochMillis, snapshot = files.any { it.path == DataRepoExporter.SNAPSHOT })
+            val snapshot = files.any { it.path == DataRepoExporter.SNAPSHOT }
+            adoption.advancePushCursor(since, now.epochMillis, snapshot)
+            settings.recordPush(now.epochMillis)
             return SyncOutcome.Done
         }
 

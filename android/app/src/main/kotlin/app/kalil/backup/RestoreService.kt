@@ -90,9 +90,14 @@ class RestoreService
             try {
                 parsed.data.settings?.let { settings.applyPortable(it) }
                 parsed.data.appearance?.let { settings.applyAppearance(it) }
+                // G3: after any restore the folder's own file is adopted (adoptedFromChecksum), so the next backup
+                // may write; restoring from that very folder also makes it this install's folder.
+                val folder = fromFolderUri ?: settings.current().backupFolderUri
+                if (folder != null) {
+                    backup.local.adoptFolder(fromFolderUri, backup.folderChecksum(folder))
+                }
                 if (fromFolderUri != null) {
                     settings.setBackupFolder(fromFolderUri)
-                    settings.setAdoptedFolder(fromFolderUri)
                     restorePhotos(fromFolderUri)
                 }
                 val profile = db.profileDao().get()

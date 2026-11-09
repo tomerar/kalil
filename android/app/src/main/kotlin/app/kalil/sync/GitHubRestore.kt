@@ -29,7 +29,7 @@ class GitHubRestore
         private val backup: BackupService,
         private val settings: SettingsStore,
         private val secrets: SecretStore,
-        private val adoption: SyncAdoption,
+        private val adoption: app.kalil.data.local.DeviceLocalStore,
     ) {
         suspend fun scan(repo: String, token: String): ScanResult {
             val client = clients.create(token.trim(), normalizeRepo(repo))

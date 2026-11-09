@@ -8,6 +8,7 @@ import app.kalil.backup.BackupService
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import app.kalil.food.PhotoStore
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
@@ -39,11 +40,12 @@ class DataRepoExporterTest {
                     tmp.newFile("s.preferences_pb").also { it.delete() }
                 },
             )
+        val local = testLocal()
         val exporter =
             DataRepoExporter(
                 t.db,
                 FoodRepository(t.db, t.dayClock),
-                BackupService(ctx, t.db, t.clock, t.dayClock, settings) {
+                BackupService(ctx, t.db, t.clock, t.dayClock, settings, local) {
                     error("no folder")
                 },
                 PhotoStore(ctx, t.dayClock),
@@ -111,7 +113,7 @@ class DataRepoExporterTest {
         assertThat(reply["outcome"]!!.jsonPrimitive.content).isEqualTo("IGNORED")
 
         // Nothing changed since now → only the always-files (+ today/yesterday); no snapshot after it was pushed.
-        settings.recordPush(t.clock.millis(), snapshot = true)
+        local.advancePushCursor(null, t.clock.millis(), snapshot = true)
         val again = exporter.export(sinceMillis = t.clock.millis()).map { it.path }
         assertThat(again).doesNotContain("snapshot/latest.json")
         assertThat(again).doesNotContain("replies/2026-11-07T14:02-lunch-oil.json")

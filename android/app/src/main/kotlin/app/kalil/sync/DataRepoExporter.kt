@@ -251,7 +251,8 @@ class DataRepoExporter
                 }
             ctx.messages.filter { it.state.name != "NEW" && (sinceMillis == null || it.updatedAt > sinceMillis) }
                 .forEach { files += file("replies/${it.remoteId}.json", reply(it), ReplyFile.serializer()) }
-            val snapshotDue = s.lastSnapshotPushAt == null || now.epochMillis - s.lastSnapshotPushAt >= DAY_MILLIS
+            val lastSnapshot = backup.local.snapshotCursor()
+            val snapshotDue = lastSnapshot == null || now.epochMillis - lastSnapshot >= DAY_MILLIS
             if (snapshotDue) files += RepoFile(SNAPSHOT, backup.exportJson().toByteArray())
             return files.distinctBy { it.path } // one file per path per commit (review M2)
         }

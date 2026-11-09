@@ -115,7 +115,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   profileSubStep; G27) [SM-D-05, D-06, D-19, F-15, F-01]
 
 ### Data safety (S1 first)
-- [ ] T433a Device-local store (Modify: `SyncAdoption` generalised, `noBackupFilesDir`): adoptedFolder, push cursors,
+- [x] T433a Device-local store (Modify: `SyncAdoption` generalised, `noBackupFilesDir`): adoptedFolder, push cursors,
   lastBackupCounts, installId, deviceId, adoptedFromChecksum, alarm ledger (G4); one-time copy only on a real upgrade
   (no installId yet + legacy keys present, B6), otherwise old keys deleted; the G3 overwrite decision table with the one
   blocking choice (Restore · Replace with this phone · Keep separate), answer persisted [SM-D-01]

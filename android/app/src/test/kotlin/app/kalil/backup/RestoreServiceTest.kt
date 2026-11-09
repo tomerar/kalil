@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.data.TestDb
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -35,13 +36,15 @@ class RestoreServiceTest {
         val oldSettings = settings("old.preferences_pb").apply { setBackupFolder("content://k") }
         BackupSeed.seed(oldPhone.db)
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        BackupService(ctx, oldPhone.db, oldPhone.clock, oldPhone.dayClock, oldSettings) {
+        BackupService(ctx, oldPhone.db, oldPhone.clock, oldPhone.dayClock, oldSettings, testLocal()) {
             FileBackupFolder(folder)
         }.backUpToFolder()
 
         val newSettings = settings("new.preferences_pb")
         val newBackup =
-            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, newSettings) { FileBackupFolder(folder) }
+            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, newSettings, testLocal()) {
+                FileBackupFolder(folder)
+            }
         val restore = RestoreService(newPhone.db, newBackup, newSettings, { FileBackupFolder(folder) }, newPhone.clock)
 
         assertThat(restore.hasLocalData()).isFalse()
@@ -51,13 +54,13 @@ class RestoreServiceTest {
         restore.restore(found.backup, RestoreMode.REPLACE, fromFolderUri = "content://k")
 
         assertThat(newBackup.serializer().snapshot()).isEqualTo(
-            BackupService(ctx, oldPhone.db, oldPhone.clock, oldPhone.dayClock, oldSettings) {
+            BackupService(ctx, oldPhone.db, oldPhone.clock, oldPhone.dayClock, oldSettings, testLocal()) {
                 FileBackupFolder(folder)
             }.serializer().snapshot(),
         )
         assertThat(newSettings.current().onboardingDone).isTrue()
         assertThat(newSettings.current().backupFolderUri).isEqualTo("content://k")
-        assertThat(newSettings.current().adoptedFolderUri).isEqualTo("content://k")
+        assertThat(newBackup.local.adoptedFolder()).isEqualTo("content://k")
     }
 
     @Test
@@ -72,7 +75,9 @@ class RestoreServiceTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         BackupSeed.seed(newPhone.db)
         val backup =
-            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings) { FileBackupFolder(folder) }
+            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings, testLocal()) {
+                FileBackupFolder(folder)
+            }
         val restore = RestoreService(newPhone.db, backup, settings, { FileBackupFolder(folder) }, newPhone.clock)
         val empty = BackupSerializer(oldPhone.db, oldPhone.clock, "t", "t").run { parse(export()) }
         restore.restore(empty, RestoreMode.REPLACE)
@@ -109,7 +114,9 @@ class RestoreServiceTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         BackupSeed.seed(newPhone.db)
         val backup =
-            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings) { FileBackupFolder(folder) }
+            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings, testLocal()) {
+                FileBackupFolder(folder)
+            }
         val restore = RestoreService(newPhone.db, backup, settings, { FileBackupFolder(folder) }, newPhone.clock)
         val empty = BackupSerializer(oldPhone.db, oldPhone.clock, "t", "t").run { parse(export()) }
         restore.restore(empty, RestoreMode.REPLACE)

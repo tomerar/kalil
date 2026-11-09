@@ -62,6 +62,9 @@ data class BackupSettingsUiState(
     val safetyCopies: List<app.kalil.backup.SafetyCopy> = emptyList(),
 )
 
+/** G3's one blocking choice when the folder holds this app's backup from another install. */
+enum class FolderChoice { RESTORE, REPLACE, SEPARATE }
+
 data class PendingImport(val exportedAt: String, val records: Int)
 
 @HiltViewModel
@@ -123,6 +126,26 @@ class BackupSettingsViewModel
                     is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED
                 },
             )
+        }
+
+        /** G3: his answer to "this folder already has a Kalil backup"; persisted by the service, asked once. */
+        fun folderChoice(choice: FolderChoice) = launchBusy {
+            val uri = settings.current().backupFolderUri ?: return@launchBusy show(BackupMessage.NO_FOLDER)
+            when (choice) {
+                FolderChoice.RESTORE -> when (val scan = restore.scanFolder(uri)) {
+                    is ScanResult.Found -> offer(scan.backup, folder = uri)
+                    ScanResult.NewerFormat -> show(BackupMessage.NEWER_FORMAT)
+                    else -> show(BackupMessage.RESTORE_NONE)
+                }
+                FolderChoice.REPLACE -> show(written(backup.replaceFolderWithThisPhone()))
+                FolderChoice.SEPARATE -> show(written(backup.keepSeparate()))
+            }
+        }
+
+        private fun written(outcome: BackupOutcome) = when (outcome) {
+            is BackupOutcome.Written -> BackupMessage.BACKED_UP
+            BackupOutcome.NoFolder -> BackupMessage.NO_FOLDER
+            is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED
         }
 
         /** A-04: "check the backup" = read and verify the folder's latest file, writing nothing. */

@@ -601,6 +601,11 @@
     <string name="fast_edit_start">שנה מתי הצום התחיל</string>
     <string name="fast_edit_end">שנה מתי הצום הסתיים</string>
     <string name="fast_edit_refused">בחר שעה בין ההתחלה לעכשיו.</string>
+    <!-- Phase 20.5 data safety -->
+    <string name="backup_error_folder_has_data">בתיקייה הזאת כבר יש גיבוי של קליל מהתקנה אחרת. שום דבר לא נמחק. מה תרצה לעשות?</string>
+    <string name="backup_choice_restore">שחזר אותו (שומר את שניהם)</string>
+    <string name="backup_choice_replace">החלף בנתונים של הטלפון הזה</string>
+    <string name="backup_choice_separate">שמור בנפרד</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

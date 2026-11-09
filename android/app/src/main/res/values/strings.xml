@@ -634,6 +634,11 @@
     <string name="fast_edit_start">Change when the fast started</string>
     <string name="fast_edit_end">Change when the fast ended</string>
     <string name="fast_edit_refused">Pick a time between the start and now.</string>
+    <!-- Phase 20.5 data safety -->
+    <string name="backup_error_folder_has_data">This folder already has a Kalil backup from another install. Nothing was overwritten. What would you like to do?</string>
+    <string name="backup_choice_restore">Restore it (keeps both)</string>
+    <string name="backup_choice_replace">Replace with this phone</string>
+    <string name="backup_choice_separate">Keep separate</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

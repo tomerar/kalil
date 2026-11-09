@@ -3,7 +3,10 @@ package app.kalil.backup
 import android.content.Context
 import android.net.Uri
 import app.kalil.BuildConfig
+import app.kalil.core.backup.DataIntegrity
+import app.kalil.core.backup.FolderOverwrite
 import app.kalil.data.KalilDatabase
+import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.DayClock
 import app.kalil.data.settings.BackupLayer
 import app.kalil.data.settings.SettingsStore
@@ -20,7 +23,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Why a folder backup failed — shown to the owner as a translated message, never raw text. */
-enum class BackupErrorCode { FOLDER_UNAVAILABLE, NEWER_FORMAT_IN_FOLDER, VERIFY_FAILED, INTEGRITY_PAUSED }
+enum class BackupErrorCode {
+    FOLDER_UNAVAILABLE,
+    NEWER_FORMAT_IN_FOLDER,
+    VERIFY_FAILED,
+    INTEGRITY_PAUSED,
+
+    /** G3: the folder holds this app's backup from another install — one blocking choice, no retries. */
+    FOLDER_HAS_DATA,
+}
 
 sealed interface BackupOutcome {
     data class Written(val at: Long) : BackupOutcome
@@ -46,6 +57,8 @@ class BackupService
         private val clock: Clock,
         private val dayClock: DayClock,
         private val settings: SettingsStore,
+        /** Install-specific state (G4): adopted folder, counts, installId — never in Auto Backup. */
+        val local: DeviceLocalStore,
         private val folderFactory: BackupFolderFactory,
     ) {
         private val lock = Mutex()
@@ -54,10 +67,11 @@ class BackupService
             db,
             clock.withZone(dayClock.zone()),
             BuildConfig.VERSION_NAME,
-            settings.deviceId(),
+            local.deviceId(),
             portableSettings = { settings.portable() },
             appearance = { settings.appearance() },
             appId = BuildConfig.APPLICATION_ID,
+            installId = local.installId(),
         )
 
         /** Full backup JSON (also used by manual Export, T033). */
@@ -80,7 +94,7 @@ class BackupService
             val current = settings.current()
             val uri = current.backupFolderUri ?: return@withLock BackupOutcome.NoFolder
             val counts = liveCounts()
-            if (!ownerConfirmed && app.kalil.core.backup.DataIntegrity.suspicious(current.lastBackupCounts, counts)) {
+            if (!ownerConfirmed && DataIntegrity.suspicious(local.lastBackupCounts(), counts)) {
                 settings.recordBackupError(BackupErrorCode.INTEGRITY_PAUSED.name)
                 return@withLock BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED)
             }
@@ -88,15 +102,8 @@ class BackupService
                 val serializer = serializer()
                 val json = serializer.export()
                 withContext(Dispatchers.IO) {
-                    val writer = FolderBackupWriter(folderFactory.open(uri), FolderBackupWriter.inspector(serializer))
-                    if (current.adoptedFolderUri != uri) {
-                        // First write into this folder: keep any backup already there (review US2 #2).
-                        writer.preserveExisting(STAMP.format(clock.instant().atZone(dayClock.zone())))
-                    }
-                    val photos = if (current.includePhotosInFolderBackup) photoFiles() else emptyList()
-                    writer.write(json, dayClock.today(), photos)
+                    writeFolder(uri, json, serializer, current.includePhotosInFolderBackup)
                 }
-                null
             } catch (_: NewerFormatInFolderException) {
                 BackupErrorCode.NEWER_FORMAT_IN_FOLDER
             } catch (_: IOException) {
@@ -111,14 +118,86 @@ class BackupService
                 settings.recordBackupError(code.name)
                 return@withLock BackupOutcome.Failed(code)
             }
-            if (current.adoptedFolderUri != uri) settings.setAdoptedFolder(uri)
+            if (local.adoptedFolder() != uri) local.setAdoptedFolder(uri)
             val now = clock.millis()
             settings.recordBackupSuccess(BackupLayer.FOLDER, now)
-            settings.setLastBackupCounts(counts)
+            local.setLastBackupCounts(counts)
             // R07: old photos leave the phone only after this backup mirrored them into the folder.
             if (current.includePhotosInFolderBackup) removeOldPhotos(current.photoKeepDays, now)
             BackupOutcome.Written(now)
         }
+
+        /** G3 decision first (SM-D-01): a file this install may not overwrite is left alone. Null = written. */
+        private suspend fun writeFolder(
+            uri: String,
+            json: String,
+            serializer: BackupSerializer,
+            includePhotos: Boolean,
+        ): BackupErrorCode? {
+            val writer = writer(uri, serializer)
+            val existing = writer.existing()
+            val decision =
+                FolderOverwrite.decide(existing, local.installId(), local.adoptedFromChecksum(), local.realUpgrade())
+            when (decision) {
+                FolderOverwrite.Decision.UPDATE_KALIL -> return BackupErrorCode.NEWER_FORMAT_IN_FOLDER
+                FolderOverwrite.Decision.ASK -> return BackupErrorCode.FOLDER_HAS_DATA
+                // The normal 1.3 → 1.4 path: the file this phone wrote before the update becomes ours, once.
+                FolderOverwrite.Decision.ADOPT_AND_WRITE -> local.adoptFolder(uri, existing?.checksum)
+                FolderOverwrite.Decision.WRITE -> Unit
+            }
+            // First write into this folder: keep any backup already there (review US2 #2).
+            if (local.adoptedFolder() != uri) writer.preserveExisting(stamp())
+            writer.write(json, dayClock.today(), if (includePhotos) photoFiles() else emptyList())
+            return null
+        }
+
+        /**
+         * G3 "Replace with this phone": the folder's file is copied to kalil-previous-<stamp> first, then this
+         * phone's data is written over it.
+         */
+        suspend fun replaceFolderWithThisPhone(): BackupOutcome {
+            val uri = settings.current().backupFolderUri ?: return BackupOutcome.NoFolder
+            val kept = try {
+                withContext(Dispatchers.IO) {
+                    val writer = writer(uri, serializer())
+                    val existing = writer.existing()
+                    if (existing?.newerFormat != true) {
+                        writer.preserveExisting(stamp())
+                        local.adoptFolder(uri, existing?.checksum)
+                    }
+                    true
+                }
+            } catch (_: IOException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+            if (!kept) {
+                settings.recordBackupError(BackupErrorCode.FOLDER_UNAVAILABLE.name)
+                return BackupOutcome.Failed(BackupErrorCode.FOLDER_UNAVAILABLE)
+            }
+            return backUpToFolder(ownerConfirmed = true)
+        }
+
+        /** G3 "Keep separate": this install writes its own installId-suffixed files in this folder. */
+        suspend fun keepSeparate(): BackupOutcome {
+            val uri = settings.current().backupFolderUri ?: return BackupOutcome.NoFolder
+            local.keepSeparate(uri)
+            return backUpToFolder(ownerConfirmed = true)
+        }
+
+        /** Checksum of this app's own file in [uri] (null when none): a restore from that folder adopts it (G3). */
+        suspend fun folderChecksum(uri: String): String? = withContext(Dispatchers.IO) {
+            runCatching { writer(uri, serializer()).existing()?.checksum }.getOrNull()
+        }
+
+        private suspend fun writer(uri: String, serializer: BackupSerializer) = FolderBackupWriter(
+            folderFactory.open(uri),
+            FolderBackupWriter.inspector(serializer),
+            base = if (local.separateIn(uri)) "kalil-${local.installId().take(SEPARATE_ID)}" else BASE,
+        )
+
+        private fun stamp(): String = STAMP.format(clock.instant().atZone(dayClock.zone()))
 
         /** Bytes of meal photos on this phone (Settings storage meter, R07). */
         fun photoBytes(): Long = photoFiles().sumOf { it.file.length() }
@@ -132,9 +211,7 @@ class BackupService
         /** App start (R05): an integrity problem shows on Today at once, not at the next backup. */
         suspend fun checkIntegrity() {
             val s = settings.current()
-            if (s.backupFolderUri != null &&
-                app.kalil.core.backup.DataIntegrity.suspicious(s.lastBackupCounts, liveCounts())
-            ) {
+            if (s.backupFolderUri != null && DataIntegrity.suspicious(local.lastBackupCounts(), liveCounts())) {
                 settings.recordBackupError(BackupErrorCode.INTEGRITY_PAUSED.name)
             }
         }
@@ -152,6 +229,8 @@ class BackupService
 
         companion object {
             const val PHOTOS_DIR = "photos"
+            private const val BASE = FolderBackupWriter.LEGACY_BASE
+            private const val SEPARATE_ID = 8
             private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
 
             fun safFactory(context: Context) = BackupFolderFactory { SafBackupFolder(context, Uri.parse(it)) }

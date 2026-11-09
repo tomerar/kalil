@@ -23,6 +23,7 @@ import app.kalil.backup.FileBackupFolder
 import app.kalil.backup.FolderBackupWriter
 import app.kalil.backup.RestoreService
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import app.kalil.ui.settings.BackupSettingsViewModel
 import app.kalil.ui.today.BackupStatusViewModel
 import app.kalil.work.BackupScheduler
@@ -84,7 +85,7 @@ class F03BackupFlowTest : FlowTest() {
     private suspend fun TestScope.service(folder: (String) -> BackupFolder): Pair<BackupService, SettingsStore> {
         val s = settings(backgroundScope)
         s.setBackupFolder("content://kalil")
-        return BackupService(ctx, t.db, t.clock, t.dayClock, s) { folder(it) } to s
+        return BackupService(ctx, t.db, t.clock, t.dayClock, s, testLocal()) { folder(it) } to s
     }
 
     private fun latest() = File(root, FolderBackupWriter.LATEST)

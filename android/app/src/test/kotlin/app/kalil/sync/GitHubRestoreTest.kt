@@ -12,6 +12,7 @@ import app.kalil.data.TestDb
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import com.google.common.truth.Truth.assertThat
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeysetHandle
@@ -58,7 +59,14 @@ class GitHubRestoreTest {
         )
         BackupSeed.seed(oldPhone.db)
         val oldBackup =
-            BackupService(ctx, oldPhone.db, oldPhone.clock, oldPhone.dayClock, settings("old.preferences_pb")) {
+            BackupService(
+                ctx,
+                oldPhone.db,
+                oldPhone.clock,
+                oldPhone.dayClock,
+                settings("old.preferences_pb"),
+                testLocal(),
+            ) {
                 error("no folder")
             }
 
@@ -74,7 +82,9 @@ class GitHubRestoreTest {
             )
         val newSettings = settings("new.preferences_pb")
         val newBackup =
-            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, newSettings) { error("no folder") }
+            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, newSettings, testLocal()) {
+                error("no folder")
+            }
         val restore = RestoreService(newPhone.db, newBackup, newSettings, { error("no folder") }, newPhone.clock)
         val factory = GitHubClientFactory {
             token,
@@ -82,7 +92,7 @@ class GitHubRestoreTest {
             ->
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
-        val adoption = SyncAdoption(tmp.newFolder())
+        val adoption = newBackup.local
         val gh = GitHubRestore(factory, restore, newBackup, newSettings, secrets, adoption)
 
         assertThat(gh.scan("o/r", "t0k")).isEqualTo(ScanResult.NotFound)
