@@ -64,7 +64,9 @@ object ClaudeUpdate {
     fun linkableDrink(recent: List<Pair<String, DrinkLogRef>>, drink: String, at: Long): String? {
         val code = DrinkCatalog.code(drink)
         return recent
-            .filter { (_, d) -> DrinkCatalog.code(d.drink) == code && kotlin.math.abs(d.at - at) <= DRINK_LINK_WINDOW_MS }
+            .filter { (_, d) ->
+                DrinkCatalog.code(d.drink) == code && kotlin.math.abs(d.at - at) <= DRINK_LINK_WINDOW_MS
+            }
             .minByOrNull { (_, d) -> kotlin.math.abs(d.at - at) }
             ?.first
     }
@@ -89,8 +91,10 @@ object ClaudeUpdate {
         return ratio?.let { ml * it } ?: ml
     }
 
-    private fun ratio(before: Double?, after: Double?): Double? =
-        if (before != null && after != null && before > 0 && after > 0) after / before else null
+    private fun ratio(before: Double?, after: Double?): Double? {
+        val b = before?.takeIf { it > 0 } ?: return null
+        return after?.takeIf { it > 0 }?.div(b)
+    }
 
     private const val ML = "ml"
 }

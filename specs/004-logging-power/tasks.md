@@ -56,7 +56,7 @@ EGM artifacts = `docs/reviews/`.
   **T453 checklist (B10)** — `[ ]` until fixed; each has a test or a doc diff:
   - Drift S2: DR-01 ✓ day file fasting/trend/check-ins + contract test · DR-02 ✓ notification intensity (Calm/Normal/Intense,
     `:core` rule, Settings › Reminders; onboarding step not added — see ops/questions) · DR-03 ✓ Claude's focus card (coach notes) · DR-04 ✓ "Recently
-    deleted" (30 days, Restore via G20) · DR-05 ✓ fast history + fasting streak (FastHistoryTest, FastingHeroTest) · DR-20 ✓ parser test · DR-21/DR-22 → T420b, T414b.
+    deleted" (30 days, Restore via G20) · DR-05 ✓ fast history + fasting streak (FastHistoryTest, FastingHeroTest) · DR-20 ✓ parser test · DR-21 ✓ DR-22 ✓ (T420b: update by ref; drinks to the drinks diary).
   - Drift S3: DR-06 ✓ walk reminder pace rule (`:core`) · DR-07 ✓ (T446c) · DR-08 → T433b · DR-09 ✓ target resolution + day
     `complete` from `:core` · DR-10 ✓ clock bypasses → DayClock · DR-11 ✓ contract narrowed · DR-12 ✓ cleanup (gemini fixtures,
     stale comment) · DR-23 ✓ hidden fat already included note · DR-24 ✓ import validation (null confidence = LOW, unit list,
@@ -64,7 +64,7 @@ EGM artifacts = `docs/reviews/`.
     leftovers + 12 unused strings · DR-28 ✓ Claude note spotlight on Today · DR-29 ✓ haptics wiring · DR-30 ✓ value spring,
     animated numbers, compact numbers · DR-31 tile detail sheets (with T414c) · DR-32 ✓ greeting + streak chip · DR-33 ✓
     fasting hero split + editable times · DR-34 ✓ baseline profile, Claude card shared element, remove true-black toggle ·
-    DR-35 ✓ highlight after log, pull-to-refresh, segmented Progress tabs (ProgressTabsTest; intensity onboarding step → with DR-02) · DR-B01 Claude badge (→ T420b) · DR-B02 ✓
+    DR-35 ✓ highlight after log, pull-to-refresh, segmented Progress tabs (ProgressTabsTest; intensity onboarding step → with DR-02) · DR-B01 ✓ Claude badge (T420b) · DR-B02 ✓
     NextAction water pace / fast event / NUDGE · DR-B03 ✓ steps chart + micro bars · DR-B09 ✓ workout vs micro channels ·
     DR-B10 meal reminder "Log favorite" (with T418 actions).
   - Drift S4: DR-B04 ✓ `pendingPhotos` · DR-B05 ✓ FAB radius · DR-B06 ✓ NextActionCard radius · DR-B07 ✓ bento gaps · DR-B08 ✓ hero
@@ -260,7 +260,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   usual cup / כמו אתמול / צלם ב-Claude (hidden when Claude isn't installed, G25) / snooze 30 min / mute today [US-L9, G14]
 - [x] T420a 🧪 Parser accepts `ref` (ex- ignored) / `drink` (G12 codes, unknown → other) / `ml`; fixtures = every SKILL.md
   example (done early with DR-20, B22)
-- [ ] T420b Claude meals first-class (US-L10, FR-L13): FoodSource.CLAUDE (1.3 imports stay TEXT, B13); update-by-ref per
+- [x] T420b Claude meals first-class (US-L10, FR-L13): FoodSource.CLAUDE (1.3 imports stay TEXT, B13); update-by-ref per
   G10 (Jaccard on normalised names, B19; one `Replaced` Undo; one-line kcal diff); duplicate detection (G9); qty/unit
   saved and editable; drink items into the drinks diary (G13); imported meals use the edit sheet, move/copy, delete, כמו
   אתמול, save as My food; badge "Claude" (C-13) [L15]

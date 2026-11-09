@@ -63,6 +63,8 @@ Nothing is persisted until the owner taps Confirm (Constitution II).
 | Drinks | Dropped; "כוס מים" becomes a 0-kcal food entry (DR-22) | A drinks-diary row (below) |
 
 ### Fingerprint (G9)
+- SHA-256 of the block **without its `ref`** (first 16 hex chars; T420b): the same meal under a new ref is a possible
+  duplicate, and a 1.3 block (no ref) keeps the fingerprint it had, so the legacy set still matches.
 - Stored on the entry row (non-unique index). Duplicate ⇔ `claudeFingerprint = ? AND deletedAt IS NULL AND
   createdAt > now − 24 h`, checked inside the same transaction as log + learn.
 - A duplicate shows "כבר ייבאת את הארוחה הזו" with [פתח אותה] [ייבא שוב]; "ייבא שוב" still writes the fingerprint.
@@ -100,3 +102,35 @@ Nothing is persisted until the owner taps Confirm (Constitution II).
 - Imported meals are ordinary entries: the edit sheet, move/copy/duplicate, delete, "כמו אתמול" and "שמור
   כמאכל שלי" all work on them. `qty`/`unit` are shown ("4 יח׳ · 720 ג׳"); editing the quantity rescales.
 - `hiddenFatLikely: true` → the review shows "השמן כבר כלול בהערכה" and preselects no hidden-fat chip (DR-23).
+
+### What 1.4 does (T420b, as built)
+- **Import:** `FoodRepository.log(LogRequest(source = CLAUDE, claudeRef, fingerprint, learn = true))` — one
+  NonCancellable transaction: entry, items (`qty`/`unit` from Claude's count, `ml` for drink items), drinks-diary rows,
+  library learn, fast recompute. `importedAt = updatedAt` at import. Today shows the **Claude** badge (C-13, DR-B01) and
+  Claude's count with the grams ("4 יחידות · 720 ג׳"). Tap budget: Share → Kalil, then **Confirm = 1 tap** in Kalil.
+- **Re-share, same ref** (`FoodRepository.claudeMatch(ref)`: newest live entry with that ref, `createdAt > now − 24 h`):
+  - same fingerprint → "הארוחה כבר מעודכנת" (UNCHANGED), Close only; nothing is written.
+  - otherwise the review shows the diff line ("היה 380 → עכשיו 190 קק״ל"; "ב-<date>: …" when the meal sits on another
+    day) and two radio rows, the default first: Replace → [עדכן את הארוחה] / [הוסף כארוחה חדשה]; add as new →
+    [הוסף כארוחה חדשה] / [לעדכן את הארוחה מ-13:10?]; edited after import → "שינית את הארוחה — להחליף את השינויים
+    שלך?" [השאר את שלי] / [החלף]. Confirm says what it does ("עדכן · 190 קק״ל", "השאר את הארוחה שלי"); **Keep mine
+    writes nothing**. Update = 1 tap.
+  - Replace = `FoodRepository.replaceClaude(ClaudeReplace)`, only over the version the review loaded (else Changed →
+    the new numbers are shown and Keep mine becomes the default; deleted meanwhile → added as new, and said). The
+    earlier learns are reversed by name (`LibraryWrites.forget`: one use less; a learned food nobody uses is removed;
+    the owner's own foods are never touched), then the new items are learned. Undo = `UndoEvent.Replaced`.
+  - Add as new keeps the ref on the new entry; the newest live one is what the next correction matches.
+- **Drinks:** an item with `drink` + `ml` gets a `water_entry` with `foodItemId` = the item **and** `foodEntryId` = its
+  entry (so it follows the meal's delete, restore, move and copy). Every write of the meal re-syncs its drinks: a drink
+  lives exactly while its item does, with the item's ml (an amount change rescales the ml by the count, or by the
+  weight). Deleting the drink in the drinks diary removes only its item (the whole meal when it was the only one);
+  editing it there rescales its item by the ml ratio (Claude's values, never catalog kcal). "Move the item" keeps the
+  item's id, so its drink goes along and comes back on Undo.
+- **"לקשר?"**: a live hand-logged drink of the same code within ±30 min of the meal, not owned by an item
+  (`FoodRepository.linkableDrink`), is offered; default **link**: the item takes over that row (and its drinks-diary
+  food, if any, is soft-deleted so the calories count once); Undo of the import puts both back. "זה משקה נוסף" logs a
+  second row. Not offered on a correction (the meal already has its drinks).
+- **Water only** (every item is `water` with ml): one drinks-diary row with the total ml, no food entry; with a linked
+  hand-logged water, nothing new is written.
+- Not in 1.4: a water-only block has no ref/fingerprint row, so its correction or a re-share is not recognised; the
+  duplicate screen offers [ייבא שוב] / [סגור] (no "פתח אותה").

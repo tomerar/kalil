@@ -215,7 +215,7 @@ internal class FoodDrinkStep(
         return out
     }
 
-    /** Undo of [forItems]'s links, before the meal itself is deleted: his drinks go back as they were, with their food. */
+    /** Undo of [forItems]'s links, before the meal is deleted: his drinks go back as they were, with their food. */
     suspend fun unlink(
         before: List<WaterEntryEntity>,
         foodIds: List<String>,

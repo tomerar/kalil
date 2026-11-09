@@ -274,9 +274,8 @@ class ClaudeMealsFirstClassTest {
     fun `T420b G13 deleting a drink item from either side takes only that item - the meal's food stays`() = runTest {
         val m = SkillFixtures.meal(SkillFixtures.shakshuka, "shakshuka-a1b2c3")
         val items = SkillFixtures.items(m) + SkillFixtures.items(SkillFixtures.meal(SkillFixtures.latte, "x-1"))
-        val id = (
-            food.log(LogRequest(FoodSource.CLAUDE, items, MealSlot.BREAKFAST, claudeRef = m.ref)) as LogOutcome.Logged
-            ).entryId
+        val logged = food.log(LogRequest(FoodSource.CLAUDE, items, MealSlot.BREAKFAST, claudeRef = m.ref))
+        val id = (logged as LogOutcome.Logged).entryId
         assertThat(dayKcal()).isEqualTo(640.0)
         val latte = drinks().single()
 

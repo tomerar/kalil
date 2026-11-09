@@ -372,9 +372,7 @@ class FoodRepository
             val before = event.before
             // A second Undo finds the meal already back (only its stamps differ): nothing to do.
             val now = liveGet(before.entry.id) ?: return false
-            val back = now.entry.copy(updatedAt = 0, importedAt = 0) == before.entry.copy(updatedAt = 0, importedAt = 0) &&
-                now.items.map { it.copy(updatedAt = 0) }.toSet() == before.items.map { it.copy(updatedAt = 0) }.toSet()
-            if (back || !putBack(before)) return false
+            if (sameMeal(now, before) || !putBack(before)) return false
             event.sideEffects.libraryDeltas.asReversed().forEach { library.revert(it) }
             val e = checkNotNull(entries.get(before.entry.id))
             val untouched = !app.kalil.core.claude.ClaudeUpdate.editedAfterImport(
@@ -383,6 +381,13 @@ class FoodRepository
             )
             if (untouched) entries.upsert(e.copy(importedAt = e.updatedAt))
             return true
+        }
+
+        /** The same meal apart from its stamps (updatedAt, importedAt). */
+        private fun sameMeal(a: EntryWithItems, b: EntryWithItems): Boolean {
+            val entry = { e: EntryWithItems -> e.entry.copy(updatedAt = 0, importedAt = 0) }
+            val rows = { e: EntryWithItems -> e.items.map { it.copy(updatedAt = 0) }.toSet() }
+            return entry(a) == entry(b) && rows(a) == rows(b)
         }
 
         /**

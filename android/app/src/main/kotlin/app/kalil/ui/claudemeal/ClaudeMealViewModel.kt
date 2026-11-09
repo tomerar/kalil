@@ -9,9 +9,9 @@ import app.kalil.core.claude.ClaudeMealParser
 import app.kalil.core.claude.ClaudeMealTime
 import app.kalil.core.claude.ClaudeUpdate
 import app.kalil.core.food.DrinkCatalog
-import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.food.HiddenFat
 import app.kalil.core.food.NutritionItem
+import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.MealSlot
@@ -41,6 +41,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -216,22 +217,7 @@ class ClaudeMealViewModel
 
         private suspend fun load(text: String) {
             val problem = when (val r = ClaudeMealParser.parse(text)) {
-                is ClaudeMealParse.Meal -> {
-                    meal = r
-                    val match = r.ref?.let { food.claudeMatch(it) }
-                    show(r, match?.live)
-                    restoreForm()
-                    drinks(r)
-                    _state.update { it.copy(earlierDeleted = match?.deleted == true) }
-                    val live = match?.live
-                    when {
-                        // G10: the same ref, nothing changed (the fingerprint ignores the ref, G9).
-                        live != null && live.entry.claudeFingerprint == r.fingerprint -> ClaudeMealProblem.UNCHANGED
-                        live != null -> null // a correction: Replace / add as new / keep mine
-                        !duplicateOk && imported(r.fingerprint) -> ClaudeMealProblem.ALREADY_ADDED
-                        else -> null
-                    }
-                }
+                is ClaudeMealParse.Meal -> loadMeal(r)
                 ClaudeMealParse.NoBlock -> when {
                     text.isBlank() -> ClaudeMealProblem.NOTHING
                     LINK.matches(text.trim()) -> ClaudeMealProblem.LINK_ONLY
@@ -244,6 +230,24 @@ class ClaudeMealViewModel
                 }
             }
             _state.update { it.copy(loading = false, problem = problem) }
+        }
+
+        /** T420b: a correction of a meal he imported (G10), the same meal again (G9), or a new one. */
+        private suspend fun loadMeal(r: ClaudeMealParse.Meal): ClaudeMealProblem? {
+            meal = r
+            val match = r.ref?.let { food.claudeMatch(it) }
+            show(r, match?.live)
+            restoreForm()
+            drinks(r)
+            _state.update { it.copy(earlierDeleted = match?.deleted == true) }
+            val live = match?.live
+            return when {
+                // G10: the same ref, nothing changed (the fingerprint ignores the ref, G9).
+                live != null && live.entry.claudeFingerprint == r.fingerprint -> ClaudeMealProblem.UNCHANGED
+                live != null -> null // a correction: Replace / add as new / keep mine
+                !duplicateOk && imported(r.fingerprint) -> ClaudeMealProblem.ALREADY_ADDED
+                else -> null
+            }
         }
 
         private suspend fun show(m: ClaudeMealParse.Meal, earlier: EntryWithItems?) {
@@ -401,6 +405,7 @@ class ClaudeMealViewModel
         }
 
         fun confirm(oilName: String) = viewModelScope.launch {
+            _state.first { !it.loading } // a tap that comes before the answer is read waits for it
             val s = _state.value.review
             val m = meal ?: return@launch
             if (s.saving || s.done || _state.value.problem != null) return@launch // double tap
@@ -421,7 +426,7 @@ class ClaudeMealViewModel
 
         private fun finish() = edit { it.copy(saving = false, done = true) }
 
-        /** G10 Replace: one transaction, one `Replaced` Undo; a meal changed or deleted meanwhile is said, never lost. */
+        /** G10 Replace: one transaction, one `Replaced` Undo; a meal changed or deleted meanwhile is said. */
         private suspend fun replace(m: ClaudeMealParse.Meal, u: ClaudeUpdateUi, items: List<NewItem>) {
             val request = ClaudeReplace(
                 u.entryId,
@@ -437,7 +442,7 @@ class ClaudeMealViewModel
                     undo.emit(out.undo)
                     finish()
                 }
-                // He (or a sync) changed it after the review loaded: show the new numbers; Keep mine is the default now.
+                // Changed after the review loaded: show the new numbers; Keep mine is the default now.
                 is ReplaceOutcome.Changed -> {
                     val target = day ?: clock.stamp(eatenAt).logicalDay
                     _state.update { it.copy(update = updateOf(m, out.latest, target)) }
