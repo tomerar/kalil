@@ -35,6 +35,9 @@ class WriteClock(
 
     @Volatile private var loaded = false
 
+    /** [forDatabase]: the high-water mark is read at every stamp (an instance built by hand may live long). */
+    @Volatile private var alwaysRead = false
+
     /** A stamp newer than now, every earlier stamp, and each of [previous] (the rows this write replaces). */
     suspend fun stamp(vararg previous: Long): Long = stampAfter(previous.maxOrNull() ?: Long.MIN_VALUE)
 
@@ -51,7 +54,7 @@ class WriteClock(
     }
 
     private suspend fun stampAfter(previous: Long): Long {
-        if (!loaded) {
+        if (!loaded || alwaysRead) {
             val stored = source.read()
             hwm.accumulateAndGet(stored, ::maxOf)
             loaded = true
@@ -68,6 +71,14 @@ class WriteClock(
          * database at hand); still `max(now, last + 1, row.updatedAt + 1)`. The app always injects the anchored one.
          */
         fun unanchored(clock: DayClock) = WriteClock(clock) { Long.MIN_VALUE }
+
+        /**
+         * The default of a repository that can be built by hand around [db] (F28 G2, BUG-023): it reads the
+         * database's high-water mark at every stamp, so it is never behind the writes of the app's own WriteClock or of
+         * another instance. Hilt always injects the one singleton instead.
+         */
+        fun forDatabase(clock: DayClock, db: KalilDatabase) =
+            WriteClock(clock, databaseHighWater(db)).apply { alwaysRead = true }
 
         /** Every table with an `updatedAt` column (found from the schema, so a new table is never missed). */
         fun databaseHighWater(db: KalilDatabase) = HighWaterMark { db.withTransaction { maxUpdatedAt(db) } }

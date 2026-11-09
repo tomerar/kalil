@@ -106,6 +106,8 @@ class SetupViewModel
         private val weights: WeightRepository,
         private val settings: SettingsStore,
         private val clock: DayClock,
+        /** B1 (BUG-023): the profile and the first meal windows are stamped by the one WriteClock. */
+        private val stamps: app.kalil.data.repo.WriteClock = app.kalil.data.repo.WriteClock.forDatabase(clock, db),
     ) : ViewModel() {
         private val _state = MutableStateFlow(SetupUiState())
         val state: StateFlow<SetupUiState> = _state.asStateFlow()
@@ -332,9 +334,10 @@ class SetupViewModel
             val now = clock.nowMillis()
             val existing = profiles.get()
             db.withTransaction {
+                val at = stamps.stampAll(listOfNotNull(existing?.updatedAt))
                 profiles.save(
                     existing?.copy(
-                        updatedAt = now,
+                        updatedAt = at,
                         sex = s.sex,
                         birthYear = s.birthYear.toInt(),
                         heightCm = height,
@@ -344,7 +347,7 @@ class SetupViewModel
                         manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
                     ) ?: ProfileEntity(
                         createdAt = now,
-                        updatedAt = now,
+                        updatedAt = at,
                         sex = s.sex,
                         birthYear = s.birthYear.toInt(),
                         heightCm = height,
@@ -357,18 +360,18 @@ class SetupViewModel
                     ),
                 )
                 if (!editing || weight != loadedWeight) weights.logToday(weight)
-                seedMealWindows(now)
+                seedMealWindows(now, at)
             }
             // SM-F-01: not "done" yet — that is written only when he leaves the last onboarding step.
             _state.update { it.copy(saving = false) }
             _done.send(Unit)
         }
 
-        private suspend fun seedMealWindows(now: Long) {
+        private suspend fun seedMealWindows(now: Long, at: Long) {
             if (db.mealWindowDao().all().isNotEmpty()) return
             db.mealWindowDao().upsertAll(
                 DefaultSchedule.mealWindows.map {
-                    MealWindowEntity(DayClock.newId(), now, now, null, it.slot.name, it.slot, it.startMin, it.endMin)
+                    MealWindowEntity(DayClock.newId(), now, at, null, it.slot.name, it.slot, it.startMin, it.endMin)
                 },
             )
         }

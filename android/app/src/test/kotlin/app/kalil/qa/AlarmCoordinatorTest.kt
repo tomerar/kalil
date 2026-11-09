@@ -96,7 +96,7 @@ class AlarmCoordinatorTest : FlowTest() {
     }
 
     @Test
-    fun `SM-T-03 a Later stays on its day - 13 00 comes back at 13 30, a late one never nags the next morning`() =
+    fun `F28_R2 SM-T-03 a Later stays on its day - 13 00 comes back at 13 30, a late one never nags next morning`() =
         runTest {
             BackupSeed.seed(t.db)
             val s = scheduler()
@@ -112,7 +112,7 @@ class AlarmCoordinatorTest : FlowTest() {
         }
 
     @Test
-    fun `SM-T-04 a second meal reminder alerts while the first is still in the shade`() = runTest {
+    fun `F28_R3 SM-T-04 a second meal reminder alerts while the first is still in the shade`() = runTest {
         BackupSeed.seed(t.db)
         t.db.foodEntryDao().all().forEach { food.softDelete(it.id) } // nothing logged
         val s = scheduler()
@@ -124,7 +124,7 @@ class AlarmCoordinatorTest : FlowTest() {
     }
 
     @Test
-    fun `SM-T-05 guard - a notice held on the DST fall-back night comes at 07 00 local, not 06 00`() = runTest {
+    fun `F28_E1 SM-T-05 guard - a notice held on the DST fall-back night comes at 07 00 local, not 06 00`() = runTest {
         // Already fixed by T431 (NotificationGate.quietEnd); this guards the app path through the coordinator.
         val jerusalem = ZoneId.of("Asia/Jerusalem")
         t.moveTo(jerusalem)
@@ -138,7 +138,7 @@ class AlarmCoordinatorTest : FlowTest() {
     }
 
     @Test
-    fun `SM-T-06 B17 the weekly target waits out quiet hours, survives a reboot, and is dropped while Sick`() =
+    fun `F28_R4 SM-T-06 B17 the weekly target waits out quiet hours, survives a reboot, and is dropped while Sick`() =
         runTest {
             ctx.getSystemService(NotificationManager::class.java)
                 .createNotificationChannel(NotificationChannel(WeeklyTargetWorker.CHANNEL, "t", 3))
@@ -166,7 +166,7 @@ class AlarmCoordinatorTest : FlowTest() {
         }
 
     @Test
-    fun `SM-T-07 a meal alarm Doze held past its time is caught up once, never overwritten`() = runTest {
+    fun `F28_I4 SM-T-07 a Doze-held meal alarm is caught up once, never overwritten`() = runTest {
         BackupSeed.seed(t.db) // lunch window 12:30–14:00 → reminder at 14:45
         t.db.foodEntryDao().all().forEach { food.softDelete(it.id) } // lunch not logged
         val c = coordinator()
@@ -238,7 +238,7 @@ class AlarmCoordinatorTest : FlowTest() {
     }
 
     @Test
-    fun `SM-T-15 guard - a dinner window ending 23 30 reminds at 00 15 tonight, not tomorrow night`() = runTest {
+    fun `F28_E4 SM-T-15 guard - a dinner window ending 23 30 reminds at 00 15 tonight, not tomorrow night`() = runTest {
         // Already fixed in :core by T431 (floorMod); this guards the app path.
         t.db.mealWindowDao().upsert(MealWindowEntity("d", 0, 0, null, "Dinner", MealSlot.DINNER, 19 * 60, 23 * 60 + 30))
         reminders.saveQuietHours(QuietHours(1 * 60, 7 * 60))

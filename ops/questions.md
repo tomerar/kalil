@@ -637,3 +637,20 @@ Latin Kalil and "סנכרון" in Hebrew).
 - [T448b] F28 I1 Review: a review that opens on an already CONFIRMED meal (the back stack after a process death) is
   treated as done and returns to Today (BUG-021). Review is only opened for meals that still need review, so no
   owner path loses an edit. — status: open (assumption)
+- [T448c] F28 E2 "the fast keeps its instants": read as the approved T430/SM-T-08 rule — the same row and start
+  instant, one fast, and an ended fast never comes back; while it runs, its planned end follows the plan in the zone
+  he is in now (Jerusalem → 14:00 Jerusalem). Pinned by `F28_E2 …` (F28TimeRobustnessTest, FastLogTest). If "instants"
+  was meant to freeze the planned end too, that changes T430's design. — status: open
+- [T448c] F28 I6 says the notification "בטל" removes "the drink **and its linked food**". The drink↔food link is
+  T414b (Phase 21, not built yet), so the test covers the drink only (`F28_I6 B7 …`, F06RemindersFlowTest: the row id
+  travels in the PendingIntent, idempotent, nothing in memory). T414b must extend that test to the linked food.
+  — status: open
+- [T448c] F28 E3 "re-stamp into a DST gap": the owner's own re-stamp (pick day + time) is T401 (Phase 21). Today the
+  re-stamp paths are the Claude block's "time" (ClaudeMealTime) and wall-time alarms (AlarmPlan.resolve); both are
+  covered (`F28_E3 …`, F28TimeRulesTest, FastLogTest). T401 adds its own gap test. — status: open
+- [T448c] F28 E4 "23:50 + 15 min → 00:05": no 15-minute rule exists (meal grace is 45 min, "Later" 30 min). Covered
+  both readings: a 15-minute Later from a 23:50 reminder lands on 00:05 of the same logical day and posts; a window
+  ending 23:20 reminds at 00:05 tonight (`F28_E4 …`, F28TimeRulesTest; SM-T-15 tests). — status: open
+- [T448c] BUG-023: hand-built repositories (no Hilt singleton) default to `WriteClock.forDatabase`, which reads the
+  high-water mark at every stamp (a SQL MAX over the tables with `updatedAt`). Only rarely-written rows use it (life
+  mode expiry, step cache in tests); the app's own writes all go through the singleton. — status: open (assumption)

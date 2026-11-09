@@ -56,7 +56,7 @@ class FastLogWiringTest : FlowTest() {
     // ---- SM-T-01: one writer, ≤ 1 ACTIVE ---------------------------------------------------------------------------
 
     @Test
-    fun `SM-T-01 boot and the refresh alarm syncing at once write one ACTIVE fast`() = runTest {
+    fun `F28_M3 SM-T-01 boot and the refresh alarm syncing at once write one ACTIVE fast`() = runTest {
         plan(open = 14, close = 22) // 13:00 = inside the fast
         val other = HabitsRepository(t.db, t.dayClock) // the receiver's process-wide copy
         coroutineScope {
@@ -78,7 +78,7 @@ class FastLogWiringTest : FlowTest() {
     // ---- SM-T-08: instants, never "now − minutes" -----------------------------------------------------------------
 
     @Test
-    fun `SM-T-08 a time-zone jump never brings an ended fast back`() = runTest {
+    fun `F28_E2 SM-T-08 a time-zone jump never brings an ended fast back`() = runTest {
         plan(open = 14, close = 22)
         habits.syncFastLog()
         habits.endFastNow()

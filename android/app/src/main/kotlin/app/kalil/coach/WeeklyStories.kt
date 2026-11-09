@@ -33,6 +33,8 @@ class WeeklyStories
         private val loader: CoachContextLoader,
         private val summary: WeeklySummary,
         private val clock: DayClock,
+        /** B1 (BUG-023): stamped by the one WriteClock. */
+        private val stamps: app.kalil.data.repo.WriteClock = app.kalil.data.repo.WriteClock.forDatabase(clock, db),
     ) {
         private val lock = Mutex()
 
@@ -91,13 +93,13 @@ class WeeklyStories
 
         suspend fun markViewed(id: String) {
             val row = db.weeklyStoryDao().all().firstOrNull { it.id == id && it.viewedAt == null } ?: return
-            db.weeklyStoryDao().upsert(row.copy(viewedAt = clock.nowMillis(), updatedAt = clock.nowMillis()))
+            db.weeklyStoryDao().upsert(row.copy(viewedAt = clock.nowMillis(), updatedAt = stamps.stamp(row.updatedAt)))
         }
 
         private suspend fun fillNarrative(row: WeeklyStoryEntity): WeeklyStoryEntity? {
             if (row.narrative != null) return null
             val text = narrativeFor(LocalDate.parse(row.weekStart)) ?: return null
-            db.weeklyStoryDao().upsert(row.copy(narrative = text, updatedAt = clock.nowMillis()))
+            db.weeklyStoryDao().upsert(row.copy(narrative = text, updatedAt = stamps.stamp(row.updatedAt)))
             return null
         }
 

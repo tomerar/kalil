@@ -145,7 +145,7 @@ class FastLogTest {
     // ---- SM-T-08: zoned windows, DST, time-zone jumps ---------------------------------------------------------
 
     @Test
-    fun `SM-T-08 fall-back night - the fast ends at 12-00 local after 17 real hours, not start + 16 h`() {
+    fun `F28_E1 SM-T-08 fall-back night - the fast ends at 12-00 local after 17 real hours, not start + 16 h`() {
         // Israel leaves DST on 2026-10-25 at 02:00 → 01:00.
         val rows = step(emptyList(), zdt("2026-10-24T21:00"))
         val fast = rows.single()
@@ -167,7 +167,7 @@ class FastLogTest {
     }
 
     @Test
-    fun `SM-T-08 spring-forward night - the fast ends at 12-00 local after 15 real hours`() {
+    fun `F28_E1 SM-T-08 spring-forward night - the fast ends at 12-00 local after 15 real hours`() {
         // Israel enters DST on 2026-03-27 at 02:00 → 03:00.
         val fast = step(emptyList(), zdt("2026-03-26T23:00")).single()
         assertThat(fast.plannedEndAt).isEqualTo(ms("2026-03-27T12:00"))
@@ -177,7 +177,7 @@ class FastLogTest {
     }
 
     @Test
-    fun `SM-T-08 a window closing inside the spring-forward gap starts the fast after the gap (B18)`() {
+    fun `F28_E3 SM-T-08 a window closing inside the spring-forward gap starts the fast after the gap (B18)`() {
         // Eating 10:00–02:30: 02:30 does not exist on 2026-03-27 → the fast starts at 03:30 summer time.
         val gapPlan = FastingPlan(FastingMode.INTERMITTENT, windowStartMin = 10 * 60, windowEndMin = 2 * 60 + 30)
         val fast = step(emptyList(), zdt("2026-03-27T04:00"), p = gapPlan).single()
@@ -195,7 +195,7 @@ class FastLogTest {
     }
 
     @Test
-    fun `SM-T-08 Jerusalem to Bangkok mid-fast - one fast, same start, ends at noon Bangkok time`() {
+    fun `F28_E2 SM-T-08 Jerusalem to Bangkok mid-fast - one fast, same start, ends at noon Bangkok time`() {
         val night = step(emptyList(), zdt("2026-11-09T21:00"))
         val start = night.single().startAt
         // Lands in Bangkok at 06:00 local: Bangkok's own night window overlaps the running fast.
@@ -209,7 +209,7 @@ class FastLogTest {
     }
 
     @Test
-    fun `SM-T-08 Bangkok to Jerusalem mid-fast - no second fast, ends at noon Jerusalem time`() {
+    fun `F28_E2 SM-T-08 Bangkok to Jerusalem mid-fast - no second fast, ends at noon Jerusalem time`() {
         val night = step(emptyList(), zdt("2026-11-09T21:00", bangkok))
         val landed = step(night, zdt("2026-11-10T06:00", jerusalem))
         assertThat(landed).hasSize(1)

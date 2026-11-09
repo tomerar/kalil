@@ -50,16 +50,8 @@ class FoodWriteArchitectureTest {
     private val rawStamp =
         Regex("""updatedAt\s*=\s*(clock\.|now\b|nowMillis|System\.|Instant\.|restoredAt\(|maxOf\(|s\.epochMillis)""")
 
-    /** Not converted yet: their own Phase 20.5 tasks (T433–T447) move them to the WriteClock. Never add here. */
-    private val legacy = setOf(
-        "claude/ClaudeActions.kt",
-        "coach/WeeklyStories.kt",
-        "lifemode/LifeModeRepository.kt",
-        "movement/MovementRepository.kt",
-        "sync/SyncService.kt",
-        "ui/onboarding/DaySetupStep.kt",
-        "ui/onboarding/SetupViewModel.kt",
-    )
+    /** Not converted yet. Empty since T448c (BUG-023: a raw stamp hid the edit from push after a clock set back). */
+    private val legacy = emptySet<String>()
 
     @Test
     fun `B1 no raw updatedAt stamps - every repository write uses the WriteClock`() {

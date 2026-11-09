@@ -247,6 +247,68 @@ class F28DataRobustnessTest {
         compose.onNodeWithText("Token saved (encrypted, never backed up)").assertDoesNotExist()
     }
 
+    /** The phone's clock as a java.time.Clock that follows [TestDb.advance] (ClaudeActions takes one). */
+    private val wallClock = object : java.time.Clock() {
+        override fun getZone() = t.clock.zone
+
+        override fun withZone(zone: java.time.ZoneId?) = t.clock.withZone(zone)
+
+        override fun instant() = t.clock.instant()
+    }
+
+    @Test
+    fun `F28_G2 clock set back 2 h after an edit - every later edit is still pushed (B1 WriteClock)`() = runTest {
+        val p = phone().apply { connect() }
+        BackupSeed.seed(t.db)
+        val message = app.kalil.sync.OutboxImporter.parse(
+            app.kalil.sync.OutboxImporterTest.fixture("question.json"),
+            t.clock.millis(),
+        )!!
+        t.db.claudeMessageDao().upsert(message.copy(state = app.kalil.core.model.MessageState.NOTIFIED))
+        assertThat(p.sync.push()).isEqualTo(SyncOutcome.Done)
+        t.advance(60_000)
+        p.meal("Edit at 13:01")
+        assertThat(p.sync.push()).isEqualTo(SyncOutcome.Done) // the cursor is at 13:01's write stamp now
+        t.advance(-2 * HOUR_MS) // the phone's clock is set back 2 h (11:01)
+
+        fun snapshot() = text(DataRepoExporter.SNAPSHOT)
+
+        p.meal("Food after the jump") // the same process: its WriteClock already knows 13:01
+        assertThat(p.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(snapshot()).contains("Food after the jump")
+
+        // A new process: its one WriteClock (Hilt's singleton) reads the database's high-water mark first.
+        val process = FoodRepository(t.db, t.dayClock)
+        process.log(
+            FoodSource.MANUAL,
+            listOf(NewItem("Food in a new process", 100.0, 150.0, 5.0, 20.0, 5.0, ItemOrigin.MANUAL)),
+        )
+        assertThat(p.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(snapshot()).contains("Food in a new process")
+
+        // Every other writer stamps the same way (BUG-023): workouts, life modes, Claude replies.
+        app.kalil.movement.MovementRepository(t.db, t.dayClock, process.writeClock)
+            .logWorkout(app.kalil.core.model.WorkoutType.RUN, 30, 5000, "Run after the jump")
+        assertThat(p.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(snapshot()).contains("Run after the jump")
+
+        app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock, process.writeClock)
+            .set(app.kalil.core.layout.LifeMode.TRAVEL)
+        assertThat(p.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(snapshot()).contains("TRAVEL")
+
+        val library = app.kalil.food.LibraryRepository(t.db.libraryFoodDao(), process, t.dayClock)
+        app.kalil.claude.ClaudeActions(t.db, process, library, wallClock).reply(message.id, "Thanks, noted")
+        assertThat(p.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(text("replies/${message.remoteId}.json")).contains("Thanks, noted")
+
+        // A repository built by hand (no Hilt singleton at hand) reads the high-water mark at every stamp.
+        app.kalil.movement.MovementRepository(t.db, t.dayClock)
+            .logWorkout(app.kalil.core.model.WorkoutType.WALK, 20, 2000, "Walk by a hand-built repository")
+        assertThat(p.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(snapshot()).contains("Walk by a hand-built repository")
+    }
+
     /** M1: a Replace restore lands while the push uploads (DataMutex is free then); [pushedBefore]: a cursor. */
     private fun restoreDuringUpload(pushedBefore: Boolean) = runTest {
         val old = phone(other)
@@ -305,5 +367,6 @@ class F28DataRobustnessTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 10L
+        const val HOUR_MS = 60 * 60_000L
     }
 }

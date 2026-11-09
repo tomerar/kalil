@@ -202,7 +202,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T448b F28 food/UI cases (double-tap Save; process death mid-confirm in Claude/Review/Barcode/Manual; Share from
   Claude while Kalil is open [D]; Undo of a fast-breaking meal; onboarding killed at every step [D]; 04:00 rollover while
   a past day is shown; life mode chosen on a past day; log a meal while the fasting alarm fires (B5))
-- [ ] T448c F28 time cases (DST fall-back and spring-forward in Asia/Jerusalem; time-zone jump mid-fast Asia/Bangkok ↔
+- [x] T448c F28 time cases (DST fall-back and spring-forward in Asia/Jerusalem; time-zone jump mid-fast Asia/Bangkok ↔
   Asia/Jerusalem; re-stamp in a DST gap (B18); reboot at window close with two concurrent syncs; Doze-delayed alarm;
   phone off 22:00–08:00 → ≤ 1 per kind; "Later" across quiet hours and midnight; two reminders while the first is in the
   shade (must alert); weekly target at night / in Sick mode; Claude message held across a 03:00 reboot (B17);

@@ -51,7 +51,7 @@ class AlarmPlanTest {
     }
 
     @Test
-    fun `SM-T-07 a Doze-delayed alarm that never fired is caught up once`() {
+    fun `F28_I4 SM-T-07 a Doze-delayed alarm that never fired is caught up once`() {
         val state = AlarmState(
             channels = listOf(ChannelInput(MEAL, next = local(11, 13, 45))),
             ledger = mapOf("MEAL" to LedgerEntry(scheduledAt = at(10, 13, 45))),
@@ -111,7 +111,7 @@ class AlarmPlanTest {
     }
 
     @Test
-    fun `G17 phone off 22-00 to 08-00 gives at most one alarm per kind`() {
+    fun `F28_G3 (G17) phone off 22-00 to 08-00 gives at most one alarm per kind`() {
         val now = at(11, 8, 0)
         val missed = mapOf(
             MEAL to at(10, 21, 45),
@@ -210,7 +210,7 @@ class AlarmPlanTest {
     }
 
     @Test
-    fun `B17 a held Claude message is re-armed after a reboot at quietEnd`() {
+    fun `F28_I5 (B17) a held Claude message is re-armed after a reboot at quietEnd`() {
         val held = HeldNotification(NotificationKind.CLAUDE, until = at(11, 7, 0))
         val state = AlarmState(held = listOf(held))
         val alarm = plan(state, at(11, 3, 0)).of(HELD)
@@ -220,7 +220,7 @@ class AlarmPlanTest {
     }
 
     @Test
-    fun `B17 a held message missed at quietEnd is delivered once within the TTL counted from quietEnd`() {
+    fun `F28_I5 (B17) a held message missed at quietEnd is delivered once within the TTL counted from quietEnd`() {
         val state = AlarmState(held = listOf(HeldNotification(NotificationKind.CLAUDE, until = at(11, 7, 0))))
         val now = at(11, 7, 40)
         val first = plan(state, now)
@@ -258,7 +258,7 @@ class AlarmPlanTest {
     }
 
     @Test
-    fun `G18 a snooze from an earlier logical day is dropped`() {
+    fun `F28_R2 (G18) a snooze from an earlier logical day is dropped`() {
         val yesterday = LogicalDay.of(at(9, 23, 0), jerusalem)
         val state = AlarmState(
             channels = listOf(ChannelInput(MEAL, next = local(10, 13, 45), snooze = Snooze(at(10, 5, 0), yesterday))),

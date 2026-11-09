@@ -106,6 +106,8 @@ class DaySetupViewModel
         private val settings: app.kalil.data.settings.SettingsStore,
         private val scheduler: app.kalil.notify.ReminderScheduler,
         private val claude: app.kalil.notify.ClaudeNotifier,
+        /** B1 (BUG-023): meal windows are stamped by the one WriteClock. */
+        private val stamps: app.kalil.data.repo.WriteClock = app.kalil.data.repo.WriteClock.forDatabase(clock, db),
     ) : ViewModel() {
         private val _state = MutableStateFlow(
             handle.get<String>(DRAFT)?.let { runCatching { json.decodeFromString<DaySetupUiState>(it) }.getOrNull() }
@@ -207,11 +209,11 @@ class DaySetupViewModel
                     movedReminders++
                 }
             }
-            val now = clock.nowMillis()
             val rows = db.mealWindowDao().all().associateBy { it.id }
             s.windows.forEach { w ->
                 rows[w.id]?.let {
-                    db.mealWindowDao().upsert(it.copy(startMin = w.startMin, endMin = w.endMin, updatedAt = now))
+                    val at = stamps.stamp(it.updatedAt)
+                    db.mealWindowDao().upsert(it.copy(startMin = w.startMin, endMin = w.endMin, updatedAt = at))
                 }
             }
             if (!fromSettings) settings.setCoachMark(0) // a fresh setup: 3 tips on the first Today

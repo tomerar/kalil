@@ -177,7 +177,7 @@ class F06ReminderReceiversTest {
     }
 
     @Test
-    fun `B7 the notification Undo reverses exactly that water entry, even twice, with nothing in memory`() {
+    fun `F28_I6 (B7) the notification Undo reverses exactly that water entry, even twice, with nothing in memory`() {
         val bangkok = ZoneId.of("Asia/Bangkok")
         val at13 = DayClock(Clock.fixed(Instant.parse("2026-11-07T06:00:00Z"), bangkok), db.profileDao()) { bangkok }
         val scheduler = ReminderScheduler(ctx, db, ReminderRepository(db, at13), at13).apply { createChannels() }

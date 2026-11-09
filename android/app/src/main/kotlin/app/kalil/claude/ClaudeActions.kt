@@ -186,7 +186,10 @@ class ClaudeActions
         private suspend fun seenLocked(ids: Collection<String>) {
             val now = clock.millis()
             ids.mapNotNull { dao.byId(it) }.filter { it.state == MessageState.NEW || it.state == MessageState.NOTIFIED }
-                .forEach { dao.upsert(it.copy(state = MessageState.READ, notifiedAt = it.notifiedAt, updatedAt = now)) }
+                .forEach {
+                    val at = food.writeClock.stamp(it.updatedAt) // B1 (BUG-023): a reply/read is always pushed
+                    dao.upsert(it.copy(state = MessageState.READ, notifiedAt = it.notifiedAt, updatedAt = at))
+                }
         }
 
         suspend fun reply(messageId: String, text: String) = lock.withLock { replyLocked(messageId, text) }
@@ -217,7 +220,8 @@ class ClaudeActions
 
         private suspend fun react(m: ClaudeMessageEntity, state: MessageState, outcome: MessageOutcome) {
             val now = clock.millis()
-            dao.upsert(m.copy(state = state, outcome = outcome, actedAt = m.actedAt ?: now, updatedAt = now))
+            val at = food.writeClock.stamp(m.updatedAt) // B1 (BUG-023): a reply/read is always pushed
+            dao.upsert(m.copy(state = state, outcome = outcome, actedAt = m.actedAt ?: now, updatedAt = at))
         }
 
         /** proposedChangeJson + `acceptedEdited: true` (MessageLifecycle.ACCEPTED_EDITED). */

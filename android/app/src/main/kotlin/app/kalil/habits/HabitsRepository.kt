@@ -165,7 +165,7 @@ class HabitsRepository
             withContext(NonCancellable) { db.withTransaction { block() } }
 
         /** Life modes (002 FR-D09). */
-        val lifeModes by lazy { app.kalil.lifemode.LifeModeRepository(db, clock) }
+        val lifeModes by lazy { app.kalil.lifemode.LifeModeRepository(db, clock, writeClock) }
 
         /** Sick and Break pause fasting reminders and the ongoing fast notification. */
         suspend fun fastingPaused(): Boolean = lifeModes.effects().fastingWorkoutsPaused

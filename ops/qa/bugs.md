@@ -2,6 +2,21 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-023 After the phone's clock is set back, workouts, life modes, Claude replies and setup edits never reach GitHub — S2 — status: verified
+Flow: F28 (shape: good, G2)  ·  Build: 1.4.0-dev (Phase 20.5)
+Steps: 1. Log something; sync. 2. Set the phone's clock back 2 h. 3. Log a workout (or change the life mode, answer a
+Claude question, edit meal times in My day). 4. Sync.
+Expected (B1): every edit gets a write stamp newer than anything stored, so "updatedAt > cursor" pushes it.
+Actual: food, water and weight used the WriteClock, but MovementRepository, LifeModeRepository, ClaudeActions,
+WeeklyStories, the pulled coach note, Day setup and the profile setup still stamped `clock.nowMillis()` (the
+architecture test's "legacy" list). Their edits were 2 h "older" than the push cursor: the snapshot and the reply
+files never carried them, so Claude didn't see the workout or the answer (the data stayed on the phone and in the
+folder backup).
+Evidence: F28DataRobustnessTest.F28_G2 … (snapshot without "Run after the jump").
+Fix: every one of those writers stamps with the WriteClock (Hilt's singleton; by hand `WriteClock.forDatabase`, which
+reads the database's high-water mark at each stamp); the architecture test's legacy list is now empty. Commit "T448c"
++ regression test F28_G2.
+
 ### BUG-022 Manual save retried after a process death counts the new favorite twice — S4 — status: verified
 Flow: F28 (shape: interruption, I1)  ·  Build: 1.4.0-dev (Phase 20.5)
 Steps: 1. Add › Manual, one item, "Save as favorite" on, Save. 2. The process dies before the screen shows "Saved".

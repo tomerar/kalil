@@ -109,7 +109,7 @@ class ReminderRulesTest {
     }
 
     @Test
-    fun `SM-T-15 a dinner window ending 23 50 reminds at 00 35 tonight, not tomorrow night`() {
+    fun `F28_E4 SM-T-15 a dinner window ending 23 50 reminds at 00 35 tonight, not tomorrow night`() {
         val late = ReminderSchedule.Meals(listOf(MealWindow(MealSlot.DINNER, at(22), at(23, 50))))
         val noQuiet = QuietHours(0, 0)
         // Old: the reminder minute was 1475 (never wrapped) → at 00:10 the next fire was 00:35 tomorrow (1475).

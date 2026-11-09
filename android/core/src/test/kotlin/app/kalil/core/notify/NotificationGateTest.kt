@@ -151,7 +151,7 @@ class NotificationGateTest {
     // ---- SM-T-05: quietEnd DST-correct ----
 
     @Test
-    fun `SM-T-05 fall-back night - quiet ends at 07 00 local, not 06 00 (old start-of-day plus 420 min)`() {
+    fun `F28_E1 SM-T-05 fall-back night - quiet ends at 07 00 local, not 06 00 (old start-of-day plus 420 min)`() {
         // Asia/Jerusalem leaves DST on Sun 2026-10-25 at 02:00 → 01:00 (a 25-hour day).
         val now = at(23, day = 24, month = 10, zone = jerusalem)
         val end = NotificationGate.quietEnd(now, jerusalem, quiet)
@@ -163,7 +163,7 @@ class NotificationGateTest {
     }
 
     @Test
-    fun `SM-T-05 spring-forward night - quiet ends at 07 00 local, not 08 00`() {
+    fun `F28_E1 SM-T-05 spring-forward night - quiet ends at 07 00 local, not 08 00`() {
         // Asia/Jerusalem enters DST on Fri 2026-03-27 at 02:00 → 03:00 (a 23-hour day).
         val now = at(23, day = 26, month = 3, zone = jerusalem)
         assertThat(
@@ -206,12 +206,12 @@ class NotificationGateTest {
     // ---- SM-T-06: weekly target goes through the gate ----
 
     @Test
-    fun `SM-T-06 weekly target at 23 00 is held until quiet end, not posted at night`() {
+    fun `F28_R4 SM-T-06 weekly target at 23 00 is held until quiet end, not posted at night`() {
         assertThat(decide(WEEKLY_TARGET, at(23, 15))).isEqualTo(HoldUntil(quietEnd))
     }
 
     @Test
-    fun `SM-T-06 weekly target in Sick or Break is dropped (no kcal while resting)`() {
+    fun `F28_R4 SM-T-06 weekly target in Sick or Break is dropped (no kcal while resting)`() {
         assertThat(decide(WEEKLY_TARGET, noon, settings(LifeMode.SICK))).isEqualTo(Drop)
         assertThat(decide(WEEKLY_TARGET, noon, settings(LifeMode.BREAK))).isEqualTo(Drop)
     }
@@ -219,7 +219,7 @@ class NotificationGateTest {
     // ---- SM-T-03: snooze bound to its logical day ----
 
     @Test
-    fun `SM-T-03 Later at 22 20 lands in quiet hours - old rule moved it to 07 00 tomorrow, the gate drops it`() {
+    fun `F28_R2 SM-T-03 Later at 22 20 lands in quiet hours - the old rule moved it to 07 00 tomorrow, now dropped`() {
         val now = at(22, 20)
         val oldMinute = ReminderRules.snoozeUntil(22 * 60 + 20, 30, quiet)
         assertThat(oldMinute).isEqualTo(24 * 60 + 7 * 60) // the bug: 07:00 next day, about last night's dinner
@@ -237,7 +237,7 @@ class NotificationGateTest {
     }
 
     @Test
-    fun `SM-T-03 a snooze after midnight stays on the logical day until 04 00`() {
+    fun `F28_R2 SM-T-03 a snooze after midnight stays on the logical day until 04 00`() {
         // 00:30 belongs to the previous logical day (day start 04:00); the snooze is still alive at 01:00.
         val q = QuietHours(2 * 60, 7 * 60)
         val snooze = NotificationGate.snooze(at(0, 30, day = 8), bangkok, 30, q)

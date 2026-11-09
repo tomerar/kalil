@@ -79,6 +79,8 @@ class SyncService
         private val adoption: app.kalil.data.local.DeviceLocalStore,
         /** G7: the one lock for backup, restore and push (the same singleton BackupService holds). */
         private val dataMutex: DataMutex = DataMutex(),
+        /** B1 (BUG-023): pulled coach notes are stamped by the one WriteClock. */
+        private val stamps: app.kalil.data.repo.WriteClock = app.kalil.data.repo.WriteClock.forDatabase(clock, db),
     ) {
         /** One sync at a time: concurrent pushes could write older files over newer ones (review M7). */
         private val lock = Mutex()
@@ -239,11 +241,12 @@ class SyncService
             }
                 .maxByOrNull { it.fetchedAt }
             if (latest?.repoSha == file.sha) return
-            val note = latest?.copy(content = String(file.bytes), fetchedAt = now, repoSha = file.sha, updatedAt = now)
+            val at = stamps.stamp(latest?.updatedAt ?: Long.MIN_VALUE)
+            val note = latest?.copy(content = String(file.bytes), fetchedAt = now, repoSha = file.sha, updatedAt = at)
                 ?: CoachNoteEntity(
                     id = DayClock.newId(),
                     createdAt = now,
-                    updatedAt = now,
+                    updatedAt = at,
                     source = CoachNoteSource.CLAUDE_REPO,
                     content = String(file.bytes),
                     fetchedAt = now,
