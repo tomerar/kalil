@@ -25,8 +25,45 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+/**
+ * 2 → 3 (004 T410, G5, D-58): only ADD COLUMN (nullable, or NOT NULL with a DEFAULT matching
+ * `@ColumnInfo(defaultValue)`) and one non-unique index — every v2 row and value is untouched. Schema 3 is frozen
+ * once a build with it leaves the branch; later columns go in 3 → 4.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        V3_COLUMNS.forEach { (table, column) -> db.execSQL("ALTER TABLE `$table` ADD COLUMN $column") }
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_food_entry_claudeFingerprint` ON `food_entry` (`claudeFingerprint`)",
+        )
+    }
+}
+
+/** The v3 columns (G5), as `table to "column definition"` — the same list data-model.md documents. */
+internal val V3_COLUMNS: List<Pair<String, String>> = listOf(
+    "food_entry" to "`claudeRef` TEXT",
+    "food_entry" to "`claudeFingerprint` TEXT",
+    "food_entry" to "`copiedFromId` TEXT",
+    "food_entry" to "`importedAt` INTEGER",
+    "food_item" to "`qty` REAL",
+    "food_item" to "`unit` TEXT",
+    "food_item" to "`ml` REAL",
+    "library_food" to "`basis` TEXT",
+    "library_food" to "`servingsJson` TEXT",
+    "library_food" to "`archivedAt` INTEGER",
+    "library_food" to "`totalGrams` REAL",
+    "library_food" to "`origin` TEXT NOT NULL DEFAULT 'LEARNED'",
+    "library_food" to "`lastQty` REAL",
+    "library_food" to "`lastGrams` REAL",
+    "water_entry" to "`drink` TEXT NOT NULL DEFAULT 'water'",
+    "water_entry" to "`foodEntryId` TEXT",
+    "water_entry" to "`foodItemId` TEXT",
+    "fast_log" to "`kind` TEXT NOT NULL DEFAULT 'PLANNED'",
+    "weekly_summary" to "`noticePostedAt` INTEGER",
+)
+
 /** All schema migrations, in order. Add MIGRATION_N_N+1 here with a MigrationTest (kalil-migration). */
-val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2)
+val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3)
 
 object KalilDatabaseFactory {
     /** Builds the on-disk database. Destructive fallback is intentionally NOT configured. */

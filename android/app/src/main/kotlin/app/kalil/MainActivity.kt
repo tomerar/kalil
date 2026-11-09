@@ -100,6 +100,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) {
+            setContent { KalilTheme { app.kalil.ui.NewerDataScreen() } }
+            return
+        }
         if (savedInstanceState == null) handle(intent)
         setContent {
             val appearance by settings.appearanceFlow.collectAsState(initial = null)
@@ -148,6 +152,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
     }
 }

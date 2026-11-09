@@ -57,6 +57,8 @@ class KalilApplication :
 
     override fun onCreate() {
         super.onCreate()
+        // G6: data from a newer Kalil — touch nothing; MainActivity explains and offers Export.
+        if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         // Hotfix 1.0.1: crash reports → Download/Kalil and <backup folder>/logs on the next start.
         app.kalil.diagnostics.CrashLog.install(this)
         exportCrashReports()

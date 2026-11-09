@@ -994,4 +994,9 @@
     <string name="claude_meal_dropped_named">לא נכלל — המספרים לא הגיוניים: %1$s. אפשר להוסיף ידנית.</string>
     <string name="claude_meal_time_yesterday">נאכל אתמול ב-%1$s</string>
     <string name="claude_meal_time_now">אכלתי את זה עכשיו</string>
+    <string name="newer_data_title">הנתונים האלה צריכים קליל חדש יותר</string>
+    <string name="newer_data_body">הנתונים בטלפון נשמרו בגרסה חדשה יותר של קליל. הארוחות שלך בטוחות ולא נגעו בהן. התקן את קליל החדש ביותר (אף פעם לא גרסה ישנה מעל חדשה) והכל יחזור.</string>
+    <string name="newer_data_export">ייצא עותק להורדות</string>
+    <string name="newer_data_exported">✓ נשמר ב-Download/Kalil.</string>
+    <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
 </resources>

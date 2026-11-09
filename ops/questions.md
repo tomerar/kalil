@@ -517,3 +517,35 @@ Latin Kalil and "סנכרון" in Hebrew).
   Kept (LOW): L11 a ≤ 1.2 backup restored mid-session shows "waiting" until the next start; L13 the yesterday time
   uses today's UTC offset (an hour off only across a DST change — Bangkok has none).
 
+## 2026-11-10 — v1.4.0 run (004 + stability + 1.3 leftovers), builder
+- Question: EGM plugin install isn't possible in this cloud session → Assumed (T450 fallback): EGM cloned to a temp
+  folder outside the repo, skills followed by reading; Goldfish reviewers dispatched by the main session (a subagent can't
+  start subagents here). Nothing from EGM is committed.
+- T452 resolutions B0–B22 (`docs/reviews/2026-11-10_004-goldfish-builder.md`), each logged here:
+  - B0 tasks.md rewritten as the single source (G30 splits as checkboxes, order, glossary, English glosses).
+  - B1 Question: G8's pushSeq needs a per-row sequence the v3 list doesn't have → Assumed: a DB-derived monotonic write
+    clock (`updatedAt = max(now, maxUpdatedAtInDb + 1)`), no schema column; cursor stays updatedAt-based, immune to clock
+    jumps; merge last-write-wins (G8). Meets G8's "clock back 2 h" test.
+  - B2 T433 = G3 table + G4 store (a) and G2 per-app files (b); no cross-app refusal.
+  - B3 No schema-3 APK leaves the branch before T419; T455 cut-off = before T417 starts.
+  - B4 One FoodRepository write path with side-effect steps in one transaction + architecture test (T439).
+  - B5 No coroutine Mutex inside a Room transaction; fast recompute is pure and runs inside the food transaction.
+  - B6 Real upgrade = no installId and a legacy DataStore key present; the blocking choice is persisted.
+  - B7 Notification Undo works after process death (ids in the PendingIntent, idempotent receiver).
+  - B8 Planned entries: PLANNED_ENTRY alarm channel; MealTimeLearner ignores them.
+  - B9 `fastBreakKcal` (Int, default 20) in DataStore + PortableSettings, shown in Settings › Habits.
+  - B10 T453 gets one line per ID after T451.
+  - B11 Reuse: NotificationGate on QuietHours, AlarmLedger = ReminderLog generalised (device-local), device-local store =
+    SyncAdoption generalised, FastLogState = row lifecycle (FastState stays), PortionMath and UndoEvent extended.
+  - B12 STALE is derived; a sweep writes EXPIRED 24 h after deliverAt.
+  - B13 1.3 Claude meals stay TEXT (no backfill).
+  - B14 EntryWithItemsRow with tombstone filter.
+  - B15 T447b right after T410b.
+  - B16 G6 → T410, G25 → T418, G26 → T438.
+  - B17 Held notifications are durable (AlarmLedger).
+  - B18 DST gap/overlap for re-stamps via ZonedDateTime.of.
+  - B19 Jaccard on normalised names.
+  - B20 Lock-timeout outcomes (retry / resume / banner).
+  - B21 T454 uses session credentials only.
+  - B22 T420a (parser) done early with DR-20 — accepted order exception.
+

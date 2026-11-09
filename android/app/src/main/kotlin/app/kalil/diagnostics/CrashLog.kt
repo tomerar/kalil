@@ -82,7 +82,7 @@ object CrashLog {
             .use { it.readText() }
     }.getOrElse { "(log unavailable: ${it.message})" }
 
-    private fun writeToDownloads(context: Context, name: String, bytes: ByteArray) {
+    internal fun writeToDownloads(context: Context, name: String, bytes: ByteArray) {
         val values =
             ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)

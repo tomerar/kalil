@@ -1,10 +1,12 @@
 package app.kalil.data.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.kalil.core.model.CheckInReason
 import app.kalil.core.model.ExerciseUnit
+import app.kalil.core.model.FastKind
 import app.kalil.core.model.FastStatus
 import app.kalil.core.model.MealSlot
 import app.kalil.core.model.MeasureSource
@@ -25,6 +27,13 @@ data class WaterEntryEntity(
     val tzOffsetMin: Int,
     val logicalDay: String,
     val ml: Int,
+    // ── v3 (G5, G12, G13) ──
+    /** Drink code (water sparkling tea coffee coffee_milk milk juice soda diet_soda beer other). */
+    @ColumnInfo(defaultValue = "water") val drink: String = "water",
+    /** The food entry this caloric drink created (drink-side owner). */
+    val foodEntryId: String? = null,
+    /** The Claude item this drink came from (item-side owner). */
+    val foodItemId: String? = null,
 ) : Versioned
 
 /** One live weight per logical day — enforced by WeightRepository (partial unique, P0-08). */
@@ -184,4 +193,6 @@ data class FastLogEntity(
     val plannedEndAt: Long,
     val actualEndAt: Long? = null,
     val status: FastStatus,
+    /** v3 (D-55, G15): PLANNED by the window or EARLY by "Start fast". */
+    @ColumnInfo(defaultValue = "PLANNED") val kind: FastKind = FastKind.PLANNED,
 ) : Versioned

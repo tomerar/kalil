@@ -27,6 +27,12 @@ enum class FastingMode { OFF, CUTOFF, INTERMITTENT }
 
 enum class FastStatus { ACTIVE, COMPLETED, BROKEN_EARLY }
 
+/** D-55: a fast started by the plan (window) or by "Start fast" before it. Schema v3. */
+enum class FastKind { PLANNED, EARLY }
+
+/** G23: a library food learned from logging, or one the owner made in My foods. Schema v3. */
+enum class FoodOrigin { LEARNED, OWNER }
+
 enum class MessageType { NUDGE, ALERT, CORRECTION, SUMMARY, INSIGHT, QUESTION }
 
 enum class MessagePriority { LOW, NORMAL, HIGH }

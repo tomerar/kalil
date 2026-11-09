@@ -985,4 +985,9 @@
     <string name="claude_meal_dropped_named">Left out — its numbers didn’t make sense: %1$s. You can add it yourself.</string>
     <string name="claude_meal_time_yesterday">Eaten yesterday at %1$s</string>
     <string name="claude_meal_time_now">I ate it just now</string>
+    <string name="newer_data_title">This data needs a newer Kalil</string>
+    <string name="newer_data_body">The data on this phone was saved by a newer version of Kalil. Your meals are safe and untouched. Install the newest Kalil (never an older one over a newer one) and everything comes back.</string>
+    <string name="newer_data_export">Export a copy to Downloads</string>
+    <string name="newer_data_exported">✓ Saved in Download/Kalil.</string>
+    <string name="newer_data_export_failed">Couldn’t save the copy. Your data is still safe on the phone.</string>
 </resources>
