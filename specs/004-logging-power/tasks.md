@@ -228,7 +228,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T405 Selection mode (FR-L04, G22): long-press, contextual top bar "N נבחרו" (N selected), meal-header select, Select
   all ("מחק N פריטים" / "השאר" = delete N items / keep), bottom bar Move / Copy / Delete / Save as meal, Back exits,
   swipe off, FAB hidden, TalkBack actions [L10]
-- [ ] T406 Move/Copy targets (G19): a meal, the shown day, the next day, chosen dates up to +7 (planned entries); the
+- [x] T406 Move/Copy targets (G19): a meal, the shown day, the next day, chosen dates up to +7 (planned entries); the
   "כמו אתמול" (Same as yesterday) chip and "+" on every meal card [L4, L5]
 - [ ] T407 Re-log amount step + "+" quick-log (lastQty/lastGrams, G23) + quick calories in the add sheet; barcode slot
   picker [L1, L5]

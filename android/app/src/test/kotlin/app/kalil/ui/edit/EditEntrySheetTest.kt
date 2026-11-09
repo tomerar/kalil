@@ -6,10 +6,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -149,7 +152,8 @@ class EditEntrySheetTest {
         compose.onNodeWithText("Other").performScrollTo().assertExists()
         compose.onNodeWithContentDescription("More: Bread").performScrollTo().performClick()
         compose.onNodeWithText("Move this item").performClick()
-        compose.onNodeWithText("Move to Dinner").performClick()
+        // T406: the shared Move picker (a dialog): Dinner on the same day.
+        compose.onAllNodes(hasText("Dinner") and hasAnyAncestor(isDialog())).onLast().performClick()
         until { assertThat(runBlocking { food.get("e1")!!.items.map { it.name } }).containsExactly("Shakshuka") }
     }
 

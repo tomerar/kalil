@@ -72,6 +72,8 @@ data class MealSectionUi(
     val state: SlotState,
     val kcal: Int,
     val entries: List<EntryUi>,
+    /** T406: yesterday's entries of this meal not yet copied here ("כמו אתמול" shows while not empty). */
+    val yesterdayIds: List<String> = emptyList(),
 )
 
 /** One water log row: "HH:mm" and ml. */
@@ -387,8 +389,8 @@ class TodayViewModel
         fun saveSelectedAsMeal(name: String) = viewModelScope.launch {
             val entries = takeSelection().mapNotNull { food.get(it) }.filter { it.counts }
             if (entries.isEmpty() || name.isBlank()) return@launch
-            library.saveAsFavorite(EntryWithItems(entries.first().entry, entries.flatMap { it.items }), name.trim())
-            _notices.tryEmit(TodayNotice.SAVED_AS_MEAL)
+            val items = entries.flatMap { e -> e.items.map(app.kalil.food.LibraryComponent::of) }
+            if (library.saveMeal(name, items) != null) _notices.tryEmit(TodayNotice.SAVED_AS_MEAL)
         }
 
         /** G22: switching the day ends selection mode — said in the snackbar. */
@@ -407,9 +409,15 @@ class TodayViewModel
         }
 
         private val dayData = viewed.flatMapLatest { (day, minute, off) ->
-            combine(food.observeDay(day), water.observeDay(day), dayStatus.observe(day)) { entries, w, status ->
+            val yesterday = java.time.LocalDate.parse(day).minusDays(1).toString()
+            combine(
+                food.observeDay(day),
+                water.observeDay(day),
+                dayStatus.observe(day),
+                food.observeDay(yesterday), // T406 "כמו אתמול": the day before the shown one
+            ) { entries, w, status, before ->
                 val complete = status?.takeIf { it.deletedAt == null }?.markedComplete == true
-                DayData(day, minute, entries, w, complete, off)
+                DayData(day, minute, entries, w, complete, off, before)
             }
         }
 
@@ -536,6 +544,8 @@ class TodayViewModel
             val complete: Boolean,
             /** Days back from today (0 = today). */
             val offset: Int = 0,
+            /** T406: the day before's live entries (the "כמו אתמול" chip). */
+            val yesterday: List<EntryWithItems> = emptyList(),
         ) {
             val waterMl: Int get() = water.sumOf { it.ml }
         }
@@ -554,6 +564,7 @@ class TodayViewModel
             val counted = d.entries.filter { it.counts }
             val eaten = counted.sumOf { it.kcal }.toInt()
             val bySlot = d.entries.groupBy { it.entry.mealSlot }
+            val again = sameAsYesterday(d)
             val sections = windows.sortedBy { it.startMin }.map { w ->
                 val entries = bySlot[w.slot].orEmpty()
                 MealSectionUi(
@@ -563,6 +574,7 @@ class TodayViewModel
                     TodayRules.slotState(w, d.minute, entries.isNotEmpty()),
                     entries.kcal(),
                     entries.ui(),
+                    yesterdayIds = again[w.slot].orEmpty(),
                 )
             }
             val windowSlots = windows.map { it.slot }.toSet()
@@ -605,6 +617,25 @@ class TodayViewModel
             )
         }
 
+        /**
+         * T406 (G19): per meal, yesterday's counted entries that have no live copy on the shown day yet — the chip
+         * shows while this is not empty and hides once they are copied.
+         */
+        private fun sameAsYesterday(d: DayData): Map<MealSlot, List<String>> {
+            val copied = d.entries.mapNotNull { it.entry.copiedFromId }.toSet()
+            return d.yesterday.filter { it.counts && it.entry.id !in copied }
+                .sortedBy { it.entry.loggedAt }
+                .groupBy({ it.entry.mealSlot }, { it.entry.id })
+        }
+
+        /** T406 "כמו אתמול": yesterday's meal copied into the shown day, same meal; one Undo removes the copies. */
+        fun sameAsYesterday(slot: MealSlot) = viewModelScope.launch {
+            val s = state.value
+            val ids = s.meals.firstOrNull { it.slot == slot }?.yesterdayIds.orEmpty().ifEmpty { return@launch }
+            val day = java.time.LocalDate.parse(s.day)
+            food.copy(ids, app.kalil.core.food.CopyPlan.Target(day, slot))?.let(undoEvents::emit)
+        }
+
         /** T074: "this day's log is complete" — the weekly target update counts it (plan.md §2). */
         fun setDayComplete(complete: Boolean) = viewModelScope.launch {
             state.value.day.takeIf { it.isNotEmpty() }?.let { dayStatus.setComplete(it, complete) }
@@ -640,6 +671,7 @@ class TodayViewModel
                     e.entry.aiStatus == AiStatus.PENDING -> EntryBadge.PENDING
                     e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.REVIEW
                     e.entry.aiStatus == AiStatus.FAILED -> EntryBadge.MANUAL
+                    e.entry.loggedAt > clock.nowMillis() -> EntryBadge.PLANNED // G19: copied ahead, not eaten yet
                     e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI
                     else -> EntryBadge.NONE
                 },

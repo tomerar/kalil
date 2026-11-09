@@ -324,11 +324,12 @@ class EditEntryViewModel
         }
 
         /** G11 "העבר את הפריט": the item becomes its own meal in [slot], same day (a pending edit is saved first). */
-        fun moveItem(index: Int, slot: MealSlot) = viewModelScope.launch {
+        fun moveItem(index: Int, slot: MealSlot?, day: LocalDate? = null) = viewModelScope.launch {
             val form = _state.value.form ?: return@launch
             val itemId = form.items.getOrNull(index)?.id ?: return@launch
             if (!saveFirst(form)) return@launch
-            val target = CopyPlan.Target(LocalDate.parse(form.day), slot)
+            // T406 (G19): the shown day by default, or another day up to a week ahead; null slot = this meal's.
+            val target = CopyPlan.Target(day ?: LocalDate.parse(form.day), slot)
             food.moveItem(form.entryId, itemId, target)?.let(undo::emit)
             _state.update { it.copy(done = true) }
         }

@@ -70,7 +70,18 @@ class TodayEntryActions(
     val onClearSelection: () -> Unit = {},
     val onDeleteSelected: () -> Unit = {},
     val onSaveSelected: (String) -> Unit = {},
+    /** T406: the meal card's "כמו אתמול" chip. */
+    val onSameAsYesterday: (MealSlot) -> Unit = {},
 )
+
+/**
+ * T406 (G19): the days a move/copy can land on — the shown day, then each next day up to a week after today (later
+ * days hold planned meals). Never earlier than the shown day: the edit sheet's ‹ › fixes an earlier day.
+ */
+fun targetDays(shown: LocalDate, today: LocalDate): List<LocalDate> {
+    val last = today.plusDays(app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD)
+    return generateSequence(shown) { it.plusDays(1) }.takeWhile { !it.isAfter(last) }.toList()
+}
 
 /** The view model's handlers for Today's rows (the route and the on-screen tests wire the same ones). */
 fun TodayViewModel.entryActions() = TodayEntryActions(
@@ -84,6 +95,7 @@ fun TodayViewModel.entryActions() = TodayEntryActions(
     onClearSelection = ::clearSelection,
     onDeleteSelected = { deleteSelected() },
     onSaveSelected = { saveSelectedAsMeal(it) },
+    onSameAsYesterday = { sameAsYesterday(it) },
 )
 
 /** Plain (no Undo) messages on Today's snackbar. */

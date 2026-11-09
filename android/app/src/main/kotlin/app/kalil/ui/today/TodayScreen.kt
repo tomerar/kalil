@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Cookie
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
@@ -497,10 +499,11 @@ fun TodayScreen(
     var picker by remember { mutableStateOf<MoveCopyRequest?>(null) }
     picker?.takeIf { state.day.isNotEmpty() }?.let { request ->
         val shown = LocalDate.parse(state.day)
+        val today = shown.plusDays(state.dayOffset.toLong())
         MoveCopyDialog(
             request,
-            days = listOf(shown),
-            today = shown.plusDays(state.dayOffset.toLong()),
+            days = targetDays(shown, today),
+            today = today,
             onPick = { days, slot ->
                 picker = null
                 entryActions.onMoveCopy(request.ids, request.copy, days, slot)
@@ -1365,13 +1368,16 @@ private fun Meal(
         onSnap = { onCapture(CaptureMethod.CLAUDE, section.slot) },
         // Re-audit E-10: on an earlier day the button adds a meal to that day — it says so.
         snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
-        footer = onCraving?.let { open ->
+        footer = mealChips(section, onCraving, rows),
+        // T406: "+" adds to this meal (the add sheet with the meal chosen) — ≤ 2 taps with the row's "+" (P10).
+        headerEnd = if (rows.selecting) {
+            null
+        } else {
             {
-                androidx.compose.material3.AssistChip(
-                    onClick = open,
-                    label = { Text(stringResource(R.string.craving_chip)) },
-                    modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
-                )
+                val cd = stringResource(R.string.add_to_meal_cd, stringResource(slotName(section.slot)))
+                IconButton(onClick = { onCapture(CaptureMethod.FAVORITE, section.slot) }) {
+                    Icon(Icons.Rounded.Add, contentDescription = cd)
+                }
             }
         },
         headerStart = if (rows.selecting && section.entries.isNotEmpty()) {
@@ -1411,6 +1417,38 @@ private fun Meal(
                     )
                 }.highlighted(e.id == highlightEntryId),
             )
+        }
+    }
+}
+
+/** The chips under a meal: "כמו אתמול" (T406, while yesterday's meal isn't copied yet) and "Craving something?". */
+private fun mealChips(
+    section: MealSectionUi,
+    onCraving: (() -> Unit)?,
+    rows: MealRows,
+): (@Composable () -> Unit)? {
+    val again = section.yesterdayIds.isNotEmpty() && !rows.selecting
+    if (!again && onCraving == null) return null
+    return {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (again) {
+                androidx.compose.material3.AssistChip(
+                    onClick = { rows.actions.onSameAsYesterday(section.slot) },
+                    label = { Text(stringResource(R.string.same_as_yesterday)) },
+                    leadingIcon = { Icon(Icons.Rounded.Replay, null) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+            onCraving?.let { open ->
+                androidx.compose.material3.AssistChip(
+                    onClick = open,
+                    label = { Text(stringResource(R.string.craving_chip)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
         }
     }
 }

@@ -67,7 +67,6 @@ import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
-import app.kalil.ui.today.slotName
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -79,7 +78,7 @@ class EditEntryActions(
     val onValues: (Int, ItemValues) -> Unit = { _, _ -> },
     val onScale: (Double) -> Unit = {},
     val onRemoveItem: (Int) -> Unit = {},
-    val onMoveItem: (Int, MealSlot) -> Unit = { _, _ -> },
+    val onMoveItem: (Int, MealSlot?, LocalDate) -> Unit = { _, _, _ -> },
     val onSlot: (MealSlot) -> Unit = {},
     val onStepDay: (Long) -> Unit = {},
     val onTime: (Int, Int) -> Unit = { _, _ -> },
@@ -97,7 +96,7 @@ fun EditEntryViewModel.actions() = EditEntryActions(
     onValues = ::onValues,
     onScale = ::scale,
     onRemoveItem = ::removeItem,
-    onMoveItem = { i, s -> moveItem(i, s) },
+    onMoveItem = { i, s, d -> moveItem(i, s, d) },
     onSlot = ::onSlot,
     onStepDay = ::stepDay,
     onTime = ::onTime,
@@ -150,6 +149,7 @@ fun EditEntryContent(state: EditEntryUiState, actions: EditEntryActions, modifie
                 focus = firstAmount.takeIf { index == 0 },
                 actions = actions,
                 index = index,
+                moveDays = LocalDate.parse(form.day) to LocalDate.parse(form.today),
             )
         }
         FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -214,6 +214,8 @@ private fun ItemCard(
     focus: FocusRequester?,
     actions: EditEntryActions,
     index: Int,
+    /** The meal's day and today: where "Move this item" can go. */
+    moveDays: Pair<LocalDate, LocalDate>,
 ) {
     var editValues by rememberSaveable(item.id) { mutableStateOf(false) }
     Surface(
@@ -228,9 +230,23 @@ private fun ItemCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                ItemMenu(item.values.name, canRemove, currentSlot, onValues = { editValues = !editValues }, onMove = {
-                    actions.onMoveItem(index, it)
+                var moving by rememberSaveable(item.id) { mutableStateOf(false) }
+                ItemMenu(item.values.name, canRemove, onValues = { editValues = !editValues }, onMove = {
+                    moving = true
                 }) { actions.onRemoveItem(index) }
+                if (moving) {
+                    // T406 (G19): the same targets as Today's Move — a meal, the shown day, next days up to +7.
+                    app.kalil.ui.today.MoveCopyDialog(
+                        app.kalil.ui.today.MoveCopyRequest(listOf(item.id), copy = false, setOf(currentSlot)),
+                        days = app.kalil.ui.today.targetDays(moveDays.first, moveDays.second),
+                        today = moveDays.second,
+                        onPick = { days, slot ->
+                            moving = false
+                            actions.onMoveItem(index, slot, days.first())
+                        },
+                        onDismiss = { moving = false },
+                    )
+                }
             }
             AmountField(
                 amount = item.amount,
@@ -266,49 +282,26 @@ private fun ItemCard(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
-private fun ItemMenu(
-    name: String,
-    canRemove: Boolean,
-    currentSlot: MealSlot,
-    onValues: () -> Unit,
-    onMove: (MealSlot) -> Unit,
-    onRemove: () -> Unit,
-) {
+private fun ItemMenu(name: String, canRemove: Boolean, onValues: () -> Unit, onMove: () -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    var moving by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }) {
         Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more, name))
     }
-    DropdownMenu(expanded = open, onDismissRequest = {
-        open = false
-        moving = false
-    }) {
-        if (moving) {
-            MealSlot.entries.filter { it != currentSlot }.forEach { slot ->
-                val target = stringResource(slotName(slot))
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.edit_move_to, target)) },
-                    onClick = {
-                        open = false
-                        moving = false
-                        onMove(slot)
-                    },
-                )
-            }
-        } else {
-            DropdownMenuItem(text = { Text(stringResource(R.string.edit_move_item)) }, onClick = { moving = true })
-            DropdownMenuItem(text = { Text(stringResource(R.string.edit_values)) }, onClick = {
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenuItem(text = { Text(stringResource(R.string.edit_move_item)) }, onClick = {
+            open = false
+            onMove() // T406: the shared Move picker (meal, day, next days)
+        })
+        DropdownMenuItem(text = { Text(stringResource(R.string.edit_values)) }, onClick = {
+            open = false
+            onValues()
+        })
+        if (canRemove) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.manual_remove_item)) }, onClick = {
                 open = false
-                onValues()
+                onRemove()
             })
-            if (canRemove) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.manual_remove_item)) }, onClick = {
-                    open = false
-                    onRemove()
-                })
-            }
         }
     }
 }

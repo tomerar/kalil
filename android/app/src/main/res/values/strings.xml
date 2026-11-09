@@ -695,7 +695,6 @@
     <string name="edit_note">Note (optional)</string>
     <string name="action_duplicate">Duplicate</string>
     <string name="edit_move_item">Move this item</string>
-    <string name="edit_move_to">Move to %1$s</string>
     <string name="edit_values">Edit name and values</string>
     <!-- Phase 22 my foods -->
     <string name="my_foods_title">My foods</string>
@@ -813,6 +812,8 @@
         <item quantity="other">Delete %1$d items</item>
     </plurals>
     <string name="select_keep">Keep</string>
+    <string name="same_as_yesterday">Same as yesterday</string>
+    <string name="add_to_meal_cd">Add to %1$s</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">
