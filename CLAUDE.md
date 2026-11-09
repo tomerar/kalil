@@ -120,6 +120,10 @@ Android project lives in `android/`.
 - 2026-11-09: 004 Logging like the best apps approved (D-53): one release v1.4.0 after v1.3.0.
   Research, gaps, spec (P8–P10, tap budgets), tasks T401–T419. Builder: `ops/logging-power-prompt.md`.
 
+- 2026-11-09: 1.2.1–1.2.3 Gemini hotfixes (local builds, Actions out of minutes), then D-52: 003 Phase 20 → v1.3.0 (PR #18) —
+  recognition in the Claude app (skill `kalil-meal`), Kalil imports via Share/clipboard; Gemini removed. Local release
+  per `ops/local-release.md`, next run number 104.
+
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
 - Main struggles: consistency of tracking, snacking/cravings, motivation, basic habits,

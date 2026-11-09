@@ -84,4 +84,4 @@ Easy Mode P1–P7 apply to every screen below.
 - [x] T354 Remove in-app recognition: camera/text analysis paths, `GeminiProvider`, AI key storage and settings, the photo-key onboarding step (replace with an optional "Claude מזהה בשבילך" step that explains the flow and links to the skill install guide), AI diagnostics UI. Existing PENDING photo entries become "הזן ידנית" with their photo kept. Backups stay compatible (old AI fields ignored; nothing deleted from history)
 - [x] T355 Coach chat: moves to the Claude tab (Claude companion) or is hidden until Claude is connected; no Gemini anywhere; copy lint forbids "Gemini" in Hebrew UI
 - [x] T356 QA F05 rewritten for the share/clipboard flow in seven shapes (good, malformed block, two shares, copy instead of share, Claude app missing, Hebrew, first-time with no instructions); independent first-time re-audit of the logging flows → 0 S1/S2
-- [ ] T357 ✅ Checkpoint + local release v1.3.0 (APK to the owner); owner logs 3 real meals via the skill; README › "How to log food" updated
+- [x] T357 ✅ Checkpoint + local release v1.3.0 (APK to the owner); owner logs 3 real meals via the skill; README › "How to log food" updated

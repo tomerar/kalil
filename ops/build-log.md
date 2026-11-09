@@ -1,8 +1,15 @@
 # Build Log
 
-## Status: v1.2.3 merged (PR #17, 3299cb1), beta-1.2.3.102 built locally and sent as a file — previously: v1.2.2 merged (PR #16, 3495752), beta-1.2.2.101 built locally and sent to the owner as a file (D-50/D-51) — previously: v1.2.1 merged (PR #15, e1d3a75), beta-1.2.1.100 sent as a file; v1.2.0 merged (PR #14, e37ab4e); Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
+## Status: v1.3.0 merged (PR #18, 2507843), beta-1.3.0.103 built locally and sent as a file (D-52: recognition in Claude) — previously: v1.2.3 merged (PR #17, 3299cb1), beta-1.2.3.102; v1.2.2 merged (PR #16, 3495752), beta-1.2.2.101 built locally and sent to the owner as a file (D-50/D-51) — previously: v1.2.1 merged (PR #15, e1d3a75), beta-1.2.1.100 sent as a file; v1.2.0 merged (PR #14, e37ab4e); Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **v1.3.0 — food recognition in Claude (D-52, 003 Phase 20, T350–T357).** PR #18 merged (`2507843`) after the fresh
+  local gate at ca132a7 (83/83 + Roborazzi + assembleDebug, coverage 243/243); CI unavailable. Independent
+  first-time re-audit: 0 S1, S2 C-01–C-03 fixed; code review: 6 MEDIUM fixed. Beta from main: `app.kalil.beta`
+  1.3.0-beta.103, versionCode 10300103, 18.2 MB, fixed key (3f247ba3…3d11684), smoke OK, share filter + singleTask
+  in the manifest, APK SHA-256 2b0898a002ed4c3da49deb0b7d92537e2126e47214b6def12363276e33f5f6f9 — sent as a chat file.
+  **Owner:** install over the beta; log 3 real meals via the skill (Snap in Claude → Share → קליל → אשר). Next local
+  run number: 104.
 - **v1.2.3 — Gemini 3 models (003 Phase 19b, T339–T342)**, from the owner's 1.2.2 diagnostics (2.5 → 404 for new
   keys; `gemini-flash-latest` 24 s timeout). PR #17 merged (`3299cb1`) after the fresh local gate at cf50799 (83/83,
   + Roborazzi + assembleDebug, coverage 268/268); CI unavailable. Beta from main: `app.kalil.beta` 1.2.3-beta.102,
@@ -292,4 +299,6 @@
 - 2026-11-09 Phase 19b (T339–T342): 3.x default + fallbacks, Google's "use models/X" followed, thinking level
   verified per name, one faster model on a test timeout. Review 2 MEDIUM + 1 LOW fixed. PR #17 merged, beta
   1.2.3.102 built locally and delivered as a file.
+- 2026-11-09 Phase 20 (T350–T357, D-52): Claude meal import (Share, clipboard, paste), Gemini and in-app analysis
+  removed, coach → Claude. Re-audit 0 S1/S2 after fixes; review 6 MEDIUM fixed. PR #18 merged, beta 1.3.0.103 sent.
 
