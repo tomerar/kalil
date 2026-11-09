@@ -687,3 +687,7 @@ Latin Kalil and "סנכרון" in Hebrew).
   "All" (default); My foods opens from the add sheet and Settings; a barcode food must have a weight; the barcode miss
   form is replaced by "Create from the label" (offline keeps the inline form); a recipe starts at a quarter share, pot
   ≤ 10 kg; a meal with the same name updates the existing one; named portions log as grams (no qty/unit on NewItem yet).
+- **Owner request (2026-11-09, during Phase 21):** every log path keeps qty + unit next to grams (NewItem gains
+  qty/unit; My foods portions, recipes, barcode portions, re-log/quick-log, ×½/×2 scale both); rows show
+  "2 פרוסות · 60 ג׳". Claude imports (T420b) reuse the same path. My foods also opens from Today's menu (P8). Folded
+  into T407.
