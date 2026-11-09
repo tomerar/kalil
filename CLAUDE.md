@@ -7,7 +7,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-37 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-55 (don't re-litigate)
 - `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
@@ -18,7 +18,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/002-design-refresh/` — design refresh (done in 1.0): spec, design-system-v2, plan,
   qa-flows F14–F19, tasks T201–T242
 - `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T357
-- `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T401–T419
+- `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T450–T455 (1.3 leftovers, EGM), T430–T449 (stability), T401–T420
 
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
@@ -29,6 +29,11 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
   `/plugin marketplace add DietrichGebert/ponytail` then `/plugin install ponytail@ponytail`.
   Use `/ponytail-review` at checkpoints. Ponytail never overrides the constitution:
   tests, migrations, backups, validation, accessibility and i18n are always required.
+- **EGM** plugin (google/elephant-goldfish-model): `/plugin marketplace add google/elephant-goldfish-model` then
+  `/plugin install egm@egm`. Use `/egm:egm-review` (Goldfish = fresh-context reviewers) on every new spec/tasks
+  before building, and `/egm:egm-drift-report` (docs vs code) before every release. EGM never overrides the
+  constitution or decisions.
+- EGM artifact directory: docs/reviews
 
 ## Workflow (Spec-Driven Development, Spec Kit layout)
 1. Feature work starts in `specs/###-feature-name/` (spec.md → plan.md → tasks.md).
@@ -122,6 +127,8 @@ Android project lives in `android/`.
 
 - 2026-11-09: State-machine review of v1.3.0 (`docs/reviews/state-machines-2026-11-09.md`): 55 findings, 4 S1
   (backup). Owner: fix all in v1.4.0 → 004 Phase 20.5 T430–T449 first (D-54 pattern, F28 suite); D-55 fasting.
+- 2026-11-09: v1.3.0 merged (PR #18, beta-1.3.0.103 as chat file). Owner: v1.4.0 = all 1.3 leftovers (Phase 20.4,
+  EGM drift + Goldfish, T450–T455) + stability + 004, one run without questions → `ops/logging-power-prompt.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

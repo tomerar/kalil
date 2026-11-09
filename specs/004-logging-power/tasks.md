@@ -1,12 +1,43 @@
 # Tasks: Logging like the best apps (004) → v1.4.0 (one release, owner 2026-11-09)
 
 **Input**: [spec.md](./spec.md), [research.md](./research.md), [gaps.md](./gaps.md).
-**Precondition**: 003 Phase 20 released (v1.3.0). Spec approved 2026-11-09. Internal ✅ checkpoints at T449, T409 and T417 (no release); one release at T419.
-**Order**: Phase 20.5 (stability, D-54) first — Phases 21–22 build on its primitives (one writer per state,
-inverse Undo, AlarmCoordinator, NotificationGate). T410 (the release's only migration 2 → 3) runs first of all.
+**Precondition**: 003 Phase 20 released (v1.3.0). Spec approved 2026-11-09. Internal ✅ checkpoints at T449, T409 and T417; EGM drift-report again before T419 (no release); one release at T419.
+**Order**: Phase 20.4 (v1.3 leftovers + EGM drift/Goldfish checks) → Phase 20.5 (stability, D-54) — Phases 21–22 build on its primitives (one writer per state,
+inverse Undo, AlarmCoordinator, NotificationGate). T410 (the release's only migration 2 → 3) runs right after T452, so the EGM checks can still add columns.
 **Method**: kalil-task (🧪 = test first in `:core`), kalil-screen, kalil-migration, kalil-qa (seven shapes,
 real touches, per-keystroke typing, Hebrew, tap budgets), kalil-checkpoint, kalil-release (local release
 while Actions is unavailable, `ops/local-release.md`). IDs in brackets = gaps.md.
+
+## Phase 20.4 — v1.3 leftovers + EGM checks (owner 2026-11-09: "everything left from 1.3, nothing missed")
+
+EGM = Elephant-Goldfish Model (google/elephant-goldfish-model, Apache-2.0): drift-report (docs vs code) and
+Goldfish review (fresh-context reviewers). Artifacts go to `docs/reviews/` (CLAUDE.md › EGM artifact directory).
+
+- [ ] T450 EGM setup: `/plugin marketplace add google/elephant-goldfish-model` + `/plugin install egm@egm` (new
+  session after install). If plugins can't be installed in this environment: `git clone --depth 1` it to a temp
+  folder outside the repo and follow its `skills/*/SKILL.md` by reading them (EGM's own Claude guide says to read
+  and follow, not use the Skill tool); Goldfish reviewers = fresh subagents that first read `agents/<persona>.md`.
+  Never commit EGM files into this repo.
+- [ ] T451 EGM drift-report on 1.3.0 (`/egm:egm-drift-report`) over specs/001-mvp-core, 002-design-refresh,
+  003-easy-mode, `contracts/`, `docs/design-system.md`, `skills/kalil-meal/SKILL.md` → `docs/reviews/<date>_DRIFT_REPORT.md`.
+  Superseded items (D-52 Gemini/photo, Phase 19c) are drift only if a doc still claims them. Merge with the
+  architect's drift reports in `docs/reviews/` if present (they win on conflict). Each S1/S2/S3 code drift becomes a
+  line in T453; each doc drift is fixed in the doc.
+- [ ] T452 EGM Goldfish review of this release's plan (`/egm:egm-review specs/004-logging-power/tasks.md`, preset
+  `uninterrupted`, Goldfish context = spec.md, gaps.md, docs/reviews/state-machines-2026-11-09.md, contracts,
+  docs/stack.md): resolve every BLOCKER/MAJOR by editing spec/tasks within the constitution and D-01…D-55; log each
+  resolution in `ops/questions.md`. Architect Goldfish reports in `docs/reviews/` (if present) are applied first.
+- [ ] T453 Fix all 1.3 leftovers: every code drift from T451; kept items C-10 (send an old ≤1.2 photo to Claude),
+  C-11 (old review flashes "waiting"), C-15 (Settings wording), L13 ("yesterday" time uses the zone's offset at that
+  instant, not today's); C-13 (Claude badge) and L11 are closed by T420 (FoodSource.CLAUDE) and T436 (sweep after
+  restore); the flaky Settings language-switch test — find the root cause (no retry annotations); mark 003 Phase 19c
+  (T343–T347) superseded by D-52 in its tasks.md.
+- [ ] T454 Distribution: publish each local beta as the GitHub **Latest** release through the REST API (create
+  release, upload `kalil-beta.apk` to uploads.github.com) so the README link always gives the newest version; if the
+  proxy blocks uploads, say so in `ops/local-release.md`, keep the chat-file fallback, and make the README state the
+  current beta version and date (never silently point to an old one).
+- [ ] T455 T357 follow-up: the owner's 3 real meals (via the skill) and anything unclear he reports in
+  `ops/feedback.md` become fixes in this release (no waiting — fold them in when they arrive).
 
 ## Phase 20.5 — Stability foundation (state machines, D-54)
 
@@ -16,7 +47,7 @@ one explicit sealed state in `:core` (test-first) · one writer (Mutex + Room tr
 operations · every trigger calls the same "recompute from saved state". Each fix gets a regression test that
 fails before the fix. IDs in brackets = review findings.
 
-**Run T410 (below, Phase 22) first**, extended with the columns these fixes need (e.g. a unique nullable
+**Run T410 (below, Phase 22) right after T452**, extended with the columns these fixes need (e.g. a unique nullable
 `food_entry.claudeFingerprint`, fast-log kind PLANNED/EARLY, `noticePostedAt` where a notice is posted) — one
 additive migration for the whole release.
 
@@ -121,7 +152,7 @@ additive migration for the whole release.
 
 ## Phase 22 — My foods, drinks, smart reminders
 
-- [ ] T410 **(runs first, before T430)** Migration 2 → 3 (additive) — the release's only migration, incl. the Phase 20.5 columns: food_item.qty/unit, library_food.basis/servingsJson/archivedAt/totalGrams, water_entry.drink/foodEntryId, food_entry.claudeRef; MigrationTest; backup optional fields + fixtures; exporter (skill kalil-migration) [L8, L11]
+- [ ] T410 **(runs right after T452, before T453/T430)** Migration 2 → 3 (additive) — the release's only migration, incl. the Phase 20.5 columns: food_item.qty/unit, library_food.basis/servingsJson/archivedAt/totalGrams, water_entry.drink/foodEntryId, food_entry.claudeRef; MigrationTest; backup optional fields + fixtures; exporter (skill kalil-migration) [L8, L11]
 - [ ] T411 🧪 `:core` FoodDefinition math: per 100 g ↔ per portion, named portions, recipe share by grams [L6, L13]
 - [ ] T412 My foods screen (filters מועדפים/שלי/ארוחות/מתכונים) + create/edit form (label order, per 100 g default, portions), rename, favorite, Duplicate & edit, archive; manual items can be saved [L6]
 - [ ] T413 Barcode miss → "צור מהתווית" pre-filled; Claude import keeps qty/unit [L6, L8]
@@ -132,4 +163,4 @@ additive migration for the whole release.
 - [ ] T415 Recipes: ingredients + total cooked weight, log by grams/share [L13]
 - [ ] T416 History: calendar to any past day; Diary tab = day list [L9]
 - [ ] T417 QA F25 + F26 + F27 + F05 (Claude import: correction re-share, duplicate, drink block) in seven shapes with tap budgets; migration + backup round trip on an old backup; ✅ internal checkpoint
-- [ ] T419 Independent first-time re-audit of all logging, drinks and reminders + F28 re-run → 0 S1/S2; ✅ checkpoint + local release **v1.4.0** (APK to the owner); README "How to log" + What's new
+- [ ] T419 Independent first-time re-audit of all logging, drinks and reminders + F28 re-run + EGM drift-report on 004 (0 S1/S2 drift) → 0 S1/S2; ✅ checkpoint + local release **v1.4.0** (APK to the owner); README "How to log" + What's new
