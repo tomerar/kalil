@@ -81,6 +81,8 @@ EGM artifacts = `docs/reviews/`.
     dismiss, conflict keeps typed text (T403) · C-10 send an old photo to Claude · C-11 no "waiting" flash · C-15
     Settings wording · L13 zone offset for "yesterday" · flaky F12_G1 ✓ (root cause: waitUntil + runBlocking starved the
     main looper; shared `eventually`) · Phase 19c superseded.
+  - Found by the doc-drift pass: ✓ `review_waiting_hint` no longer promises Gemini recognition (D-52 copy) ·
+    `kalil-previous-*` safety copies are never pruned but backup-format v2 says "newest 10 kept" → done in T433b (D-56).
   - Obsolete by D-52 (feature removed): N-03, N-04, N-05, A-06 (coach copy), Phase 19 LOWs (403/SSL/picker/thinking).
 - [x] T454 Distribution (B3: no schema-3 APK before T419 → here only the script and a dry run; the first real publish is
   T419's v1.4.0): publish each local beta as the GitHub **Latest** release through the REST API with the session's
@@ -117,7 +119,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   lastBackupCounts, installId, deviceId, adoptedFromChecksum, alarm ledger (G4); one-time copy only on a real upgrade
   (no installId yet + legacy keys present, B6), otherwise old keys deleted; the G3 overwrite decision table with the one
   blocking choice (Restore · Replace with this phone · Keep separate), answer persisted [SM-D-01]
-- [ ] T433b Per-app files (G2): `kalil-<appId>-latest.json`, `daily/kalil-<appId>-<date>.json`; legacy names still read;
+- [ ] T433b Per-app files (G2): `kalil-<appId>-latest.json`, `daily/kalil-<appId>-<date>.json`; legacy names still read; Also prune `kalil-previous-*` to the newest 10 (backup-format v2; found in T453).
   restore lists every app's files (appId, version, exportedAt; newest suggested, DR-08); backup format v2 (G1, 1→2
   converter, fixture) incl. `PortableSettings.fastBreakKcal` (B9), `cups`, `drinkOverrides`. Files: backup/FolderBackupWriter.kt,
   BackupSerializer.kt, BackupService.kt, RestoreService.kt, fixtures [SM-D-02]

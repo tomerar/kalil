@@ -228,7 +228,7 @@
     <string name="review_manual">Enter manually</string>
     <string name="review_photo_cd">Meal photo</string>
     <string name="review_waiting">Analyzing…</string>
-    <string name="review_waiting_hint">Saved. We\'ll recognise the food once there\'s a connection — or enter it manually now.</string>
+    <string name="review_waiting_hint">Saved as a photo. Send it to Claude to recognise the food, or enter it manually.</string>
     <string name="review_failed">Enter this meal manually — the photo stays with the entry.</string>
     <string name="review_hidden_fat">Cooked with oil or butter, or has sauce?</string>
     <string name="fat_none">None</string>

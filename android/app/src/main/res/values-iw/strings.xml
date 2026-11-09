@@ -220,7 +220,7 @@
     <string name="review_manual">הזנה ידנית</string>
     <string name="review_photo_cd">תמונת הארוחה</string>
     <string name="review_waiting">מנתח…</string>
-    <string name="review_waiting_hint">נשמר. נזהה את האוכל כשיהיה חיבור — או הזן ידנית עכשיו.</string>
+    <string name="review_waiting_hint">נשמר כתמונה. שלח אותה ל-Claude כדי לזהות את האוכל, או הזן ידנית.</string>
     <string name="review_failed">את הארוחה הזו צריך להזין ידנית — התמונה נשארת עם הרישום.</string>
     <string name="review_hidden_fat">בושל בשמן או חמאה, או שיש רוטב?</string>
     <string name="fat_none">בלי</string>
@@ -984,7 +984,7 @@
     <string name="newer_data_title">הנתונים האלה צריכים קליל חדש יותר</string>
     <string name="newer_data_body">הנתונים בטלפון נשמרו בגרסה חדשה יותר של קליל. הארוחות שלך בטוחות ולא נגעו בהן. התקן את קליל החדש ביותר (אף פעם לא גרסה ישנה מעל חדשה) והכל יחזור.</string>
     <string name="newer_data_export">ייצא עותק להורדות</string>
-    <string name="newer_data_exported">✓ נשמר בתיקיית ההורדות, בתיקייה Kalil.</string>
+    <string name="newer_data_exported">✓ נשמר בתיקיית ההורדות של הטלפון, בתיקייה של קליל.</string>
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
     <string name="progress_needs_two_weeks">צריך שבועיים של שקילות</string>
     <string name="review_send_to_claude">שלח את התמונה ל-Claude</string>
