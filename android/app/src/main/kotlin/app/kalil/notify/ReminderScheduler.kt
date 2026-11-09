@@ -282,17 +282,15 @@ class ReminderScheduler
             val id = notificationId(ReminderType.WATER)
             if (!canNotify(context)) return nm.cancel(id)
             val f = facts()
-            val numbers = arrayOf(
-                app.kalil.widget.num(ml),
-                app.kalil.widget.num(f.waterMl),
-                app.kalil.widget.num(f.waterGoalMl),
-            )
+            val added = app.kalil.widget.num(ml)
+            val today = app.kalil.widget.num(f.waterMl)
+            val goal = app.kalil.widget.num(f.waterGoalMl)
             // T414e: "✓ 200 ml coffee saved · today …" with Undo (נשמר · בטל).
             val title = if (DrinkCatalog.code(drink) == DrinkCatalog.WATER) {
-                context.getString(R.string.water_saved, *numbers)
+                context.getString(R.string.water_saved, added, today, goal)
             } else {
                 val name = context.getString(app.kalil.ui.today.drinkNameRes(drink))
-                context.getString(R.string.drink_saved, *numbers, name)
+                context.getString(R.string.drink_saved, added, today, goal, name)
             }
             val b = NotificationCompat.Builder(context, CHANNEL_WATER)
                 .setSmallIcon(R.drawable.ic_stat_kalil)
