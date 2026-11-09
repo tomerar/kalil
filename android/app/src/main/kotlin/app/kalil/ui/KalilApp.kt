@@ -107,10 +107,11 @@ fun KalilApp(
     }
     val cantOpen = stringResource(app.kalil.R.string.claude_guide_open_failed)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val launchClaude = app.kalil.claude.LocalOpenClaude.current
     val openClaude: () -> Unit = {
         if (guideSeen != true) {
             showGuide = true
-        } else if (!app.kalil.claude.ClaudeApp.open(context)) {
+        } else if (!launchClaude(context)) {
             scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
         }
     }
@@ -119,7 +120,7 @@ fun KalilApp(
             onGo = {
                 showGuide = false
                 claudeFood.guideDone()
-                if (!app.kalil.claude.ClaudeApp.open(context)) {
+                if (!launchClaude(context)) {
                     scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
                 }
             },

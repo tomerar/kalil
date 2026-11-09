@@ -25,6 +25,9 @@ class ClaudeMealInbox
         fun take(): String? = text.also { text = null }
     }
 
+/** How the app opens Claude; tests provide their own (an activity start can't be observed reliably there). */
+val LocalOpenClaude = androidx.compose.runtime.staticCompositionLocalOf<(Context) -> Boolean> { ClaudeApp::open }
+
 /** The owner's Claude app (D-52): food recognition happens there with the `kalil-meal` skill. */
 object ClaudeApp {
     const val PACKAGE = "com.anthropic.claude"
