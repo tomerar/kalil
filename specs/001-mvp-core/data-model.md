@@ -80,7 +80,9 @@ translated at display (`movement/MovementRepository.kt`).
 `type(WATER|MEAL|WEIGH_IN|WORKOUT|WALK), enabled, scheduleJson, quietStartMin,
 quietEndMin` — movement settings live here, with no table of their own (DD-02): the WORKOUT row
 (`enabled` = workout reminders; `scheduleJson` `{nudge, micro, microPerDay, microStartMin, microEndMin}`)
-and the WALK row (`enabled` = walk reminder; `scheduleJson` `{atMin}`), see `MovementRepository`.
+and the WALK row (`enabled` = walk reminder; `scheduleJson` `{atMin}`), see `MovementRepository`. The WATER row's
+`scheduleJson` is `{everyMin, startMin, endMin, pace?}` — `pace` (004 T418, absent = true) = nudge only when behind
+pace instead of the fixed interval (no schema change).
 
 ### check_in
 `loggedAt, reason(HUNGRY|BORED|STRESSED|TIRED|SOCIAL|CRAVING|OTHER), entryId?`

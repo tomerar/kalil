@@ -56,7 +56,16 @@ data class LedgerState(
     val lastReliabilityAlertAt: Long? = null,
     /** The ≤ 1.3 request codes were cancelled once (MY_PACKAGE_REPLACED, T446b). */
     val legacyCancelled: Boolean = false,
+    /** T418 (G14): when each channel's smart nudge was posted (epoch millis, the last two days) — the pace spacing. */
+    val nudges: Map<String, List<Long>> = emptyMap(),
+    /** T418 "mute today": channel → the logical day (yyyy-MM-dd) it was muted on; device-local, survives a reboot. */
+    val mutes: Map<String, String> = emptyMap(),
 ) {
+    fun nudges(channel: AlarmChannel): List<Long> = nudges[channel.name].orEmpty()
+
+    fun mutedDay(channel: AlarmChannel): LocalDate? =
+        mutes[channel.name]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
     /** What [AlarmPlan] reads: an entry never armed keeps its last firing (so a kind that fired is never re-caught). */
     fun planLedger(): Map<String, LedgerEntry> = entries.mapNotNull { (key, r) ->
         val at = r.scheduledAt ?: r.firedAt ?: return@mapNotNull null
@@ -102,6 +111,17 @@ class AlarmLedger(private val file: File) {
 
     fun clearSnooze(channel: AlarmChannel) = update { it.copy(snoozes = it.snoozes - channel.name) }
 
+    /** T418: a smart nudge of [channel] was posted at [at]; only the last two days are kept. */
+    fun nudged(channel: AlarmChannel, at: Long) = update {
+        val kept = (it.nudges(channel) + at).filter { t -> t > at - NUDGE_KEEP_MILLIS }
+        it.copy(nudges = it.nudges + (channel.name to kept))
+    }
+
+    /** T418 "mute today": [channel] stays quiet for the rest of logical [day]; its "Later" goes too. */
+    fun mute(channel: AlarmChannel, day: LocalDate) = update {
+        it.copy(mutes = it.mutes + (channel.name to day.toString()), snoozes = it.snoozes - channel.name)
+    }
+
     fun hold(kind: NotificationKind, until: Long, notice: HeldNotice) =
         update { it.copy(held = it.held + (kind.name to HeldRecord(until, notice))) }
 
@@ -113,6 +133,7 @@ class AlarmLedger(private val file: File) {
     companion object {
         const val FILE = "alarm-ledger.json"
         private const val WINDOW_MILLIS = 8 * 24 * 3_600_000L
+        private const val NUDGE_KEEP_MILLIS = 2 * 24 * 3_600_000L
         private val lock = Any()
         private val json = Json { ignoreUnknownKeys = true }
 

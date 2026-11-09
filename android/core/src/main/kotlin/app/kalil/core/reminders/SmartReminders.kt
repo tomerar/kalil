@@ -10,7 +10,8 @@ import java.time.ZoneId
 
 /**
  * What the water planner knows (T418, G14): today's goal and drinks, the quiet hours (wake/sleep, Day setup), his
- * usual cup, the nudges already posted (epoch millis), the logical day he muted water on, and the intensity (DR-02).
+ * usual cup, the nudges already posted (epoch millis), the logical day he muted water on, the intensity (DR-02) and
+ * when he last logged a drink ([lastDrinkAt]: no nudge right after he drank, even while still behind).
  */
 data class WaterPaceState(
     val goalMl: Int,
@@ -20,6 +21,7 @@ data class WaterPaceState(
     val nudges: List<Long> = emptyList(),
     val mutedDay: LocalDate? = null,
     val intensity: NotificationIntensity = NotificationIntensity.INTENSE,
+    val lastDrinkAt: Long? = null,
 )
 
 /**
@@ -35,10 +37,14 @@ object SmartReminders {
     private const val DAY_MIN = 24 * 60
     private const val MINUTE_MS = 60_000L
 
+    /** No water nudge within this long after he logged a drink — he is drinking (a nudge then reads as a nag). */
+    const val AFTER_DRINK_MIN = 30L
+
     enum class MealAction { SAME_AS_YESTERDAY, LOG_FAVORITE, SNAP_IN_CLAUDE, LATER, MUTE_TODAY }
 
     /** Wake and sleep (minutes of day) from the quiet hours Day setup writes (sleep − 30 min → wake). */
-    fun awake(quiet: QuietHours): Pair<Int, Int> = quiet.endMin to Math.floorMod(quiet.startMin + WIND_DOWN_MIN, DAY_MIN)
+    fun awake(quiet: QuietHours): Pair<Int, Int> =
+        quiet.endMin to Math.floorMod(quiet.startMin + WIND_DOWN_MIN, DAY_MIN)
 
     /** "Mute today" lasts until the logical day ends (the day start, not midnight; 23/25 h on DST days). */
     fun muteEnd(now: Long, zone: ZoneId, dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR): Long =
@@ -59,6 +65,18 @@ object SmartReminders {
         dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
     ): Boolean = !isMuted(s.mutedDay, now, zone, dayStartHour) &&
         FluidPace.shouldNudgeNow(today(s, now, zone, dayStartHour))
+
+    /** A "Later" he asked for: still a cup behind (and not muted) — the spacing and daily cap don't apply. */
+    fun behindNow(
+        s: WaterPaceState,
+        now: Long,
+        zone: ZoneId,
+        dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
+    ): Boolean {
+        if (isMuted(s.mutedDay, now, zone, dayStartHour)) return false
+        val i = today(s, now, zone, dayStartHour)
+        return FluidPace.isBehind(i.goalMl, i.drankMl, i.window, i.now, i.cupMl)
+    }
 
     /**
      * The water alarm's time: today's next nudge ([FluidPace.nextNudge], spaced by intensity, never while muted), else
@@ -93,6 +111,7 @@ object SmartReminders {
         val gap = NotificationIntensityRules.waterIntervalMin(FluidPace.MIN_GAP_MIN.toInt(), s.intensity)
         val spaced = todays.lastOrNull()?.let { it + gap * MINUTE_MS }
         val muted = muteEnd(now, zone, dayStartHour).takeIf { isMuted(s.mutedDay, now, zone, dayStartHour) }
+        val drank = s.lastDrinkAt?.let { it + AFTER_DRINK_MIN * MINUTE_MS }
         return PaceInput(
             goalMl = s.goalMl,
             drankMl = s.drankMl,
@@ -103,7 +122,7 @@ object SmartReminders {
             cupMl = s.cupMl,
             lastReminderAt = todays.lastOrNull()?.let(Instant::ofEpochMilli),
             remindersToday = todays.size,
-            notBefore = listOfNotNull(spaced, muted).maxOrNull()?.let(Instant::ofEpochMilli),
+            notBefore = listOfNotNull(spaced, muted, drank).maxOrNull()?.let(Instant::ofEpochMilli),
         )
     }
 
@@ -133,9 +152,12 @@ object SmartReminders {
      */
     fun favoriteFor(slot: MealSlot, favorites: List<String>, used: List<Pair<MealSlot, String>>): String? {
         val counts = used.filter { it.first == slot && it.second in favorites }.groupingBy { it.second }.eachCount()
-        return counts.maxByOrNull { (id, n) -> n * favorites.size - favorites.indexOf(id) }?.key ?: favorites.firstOrNull()
+        return counts.maxByOrNull { (id, n) -> n * favorites.size - favorites.indexOf(id) }?.key
+            ?: favorites.firstOrNull()
     }
 
     /** The "להזיז?" card asks about one meal at a time: the earliest window first. */
-    fun firstSuggestion(suggestions: List<MoveSuggestion>): MoveSuggestion? = suggestions.minByOrNull { it.current.startMin }
+    fun firstSuggestion(
+        suggestions: List<MoveSuggestion>,
+    ): MoveSuggestion? = suggestions.minByOrNull { it.current.startMin }
 }

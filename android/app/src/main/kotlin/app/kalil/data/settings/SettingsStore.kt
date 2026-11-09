@@ -395,6 +395,25 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         runCatching { SETTINGS_JSON.decodeFromString<Map<String, DrinkNutrition>>(it) }.getOrNull()
     }.orEmpty()
 
+    /**
+     * T418 (G14): when he said "no" to moving each meal ("להזיז?"), slot → epoch millis; not asked again for 14 days.
+     * Device-local (a reinstall may ask once more — harmless).
+     */
+    val mealMoveDeclines: Flow<Map<app.kalil.core.model.MealSlot, Long>> = dataStore.data.map { p ->
+        p[MEAL_MOVE_DECLINED].orEmpty().split(',').mapNotNull { pair ->
+            val (slot, at) = pair.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val s = app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == slot } ?: return@mapNotNull null
+            at.toLongOrNull()?.let { s to it }
+        }.toMap()
+    }
+
+    suspend fun declineMealMove(slot: app.kalil.core.model.MealSlot, at: Long) = dataStore.edit { p ->
+        val current = p[MEAL_MOVE_DECLINED].orEmpty().split(',').filter { it.isNotBlank() }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+        p[MEAL_MOVE_DECLINED] =
+            (current + (slot.name to at.toString())).entries.joinToString(",") { "${it.key}=${it.value}" }
+    }
+
     /** DR-02 (FR-086): Calm / Normal / Intense scale how often reminders come; Intense (the default) = unscaled. */
     val notificationIntensity: Flow<NotificationIntensity> =
         dataStore.data.map { intensityOf(it[NOTIFICATION_INTENSITY]) ?: NotificationIntensity.INTENSE }
@@ -561,6 +580,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         private val COACH_MARK = intPreferencesKey("coach_mark")
         const val COACH_MARKS = 3
         private val GESTURE_HINT = intPreferencesKey("gesture_hint")
+        private val MEAL_MOVE_DECLINED = stringPreferencesKey("meal_move_declined")
         const val GESTURE_HINTS = 2
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")
         private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")

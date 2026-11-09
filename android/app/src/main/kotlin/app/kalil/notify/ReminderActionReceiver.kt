@@ -51,6 +51,8 @@ class ReminderActionReceiver : BroadcastReceiver() {
 
     @Inject lateinit var weights: WeightRepository
 
+    @Inject lateinit var meals: MealQuickLog
+
     override fun onReceive(context: Context, intent: Intent) {
         val nm = NotificationManagerCompat.from(context)
         when (intent.action) {
@@ -68,6 +70,12 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 }
             }
             ReminderScheduler.ACTION_UNDO -> async { undo(intent, nm) }
+            // T418 (US-L9, DR-B10): log the meal from the notification, once per firing (B7), "נשמר · בטל".
+            ReminderScheduler.ACTION_SAME_AS_YESTERDAY, ReminderScheduler.ACTION_LOG_FAVORITE ->
+                intent.slot()?.let { slot -> async { quickMeal(intent, slot) } }
+            ReminderScheduler.ACTION_MUTE -> intent.type()?.let { type ->
+                async { scheduler.muteToday(type, intent.slot()) }
+            }
             ReminderScheduler.ACTION_SNOOZE -> intent.type()?.let { type ->
                 async { scheduler.snooze(type, intent.slot()) }
             }
@@ -92,8 +100,25 @@ class ReminderActionReceiver : BroadcastReceiver() {
     private suspend fun undo(intent: Intent, nm: NotificationManagerCompat) {
         val id = intent.getStringExtra(ReminderScheduler.EXTRA_UNDO_ID) ?: return
         when (intent.getStringExtra(ReminderScheduler.EXTRA_UNDO_KIND)) {
-            ReminderScheduler.UNDO_WATER -> drinks.undo(id) // G13: its linked food goes too
+            ReminderScheduler.UNDO_WATER -> {
+                drinks.undo(id) // G13: its linked food goes too
+                nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
+            }
+            ReminderScheduler.UNDO_FOOD -> {
+                meals.undo(id.split(ReminderScheduler.IDS_SEPARATOR).filter { it.isNotBlank() })
+                intent.slot()?.let { nm.cancel(ReminderScheduler.notificationId(ReminderType.MEAL, it)) }
+            }
         }
-        nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
+    }
+
+    /** T418: "כמו אתמול" or his favorite, once per firing; a repeat tap (nothing new) changes nothing. */
+    private suspend fun quickMeal(intent: Intent, slot: MealSlot) {
+        val firing = intent.getStringExtra(ReminderScheduler.EXTRA_ACTION_ID) ?: return
+        val ids = when (intent.action) {
+            ReminderScheduler.ACTION_SAME_AS_YESTERDAY -> meals.sameAsYesterday(slot, firing)
+            else -> intent.getStringExtra(ReminderScheduler.EXTRA_FOOD_ID)
+                ?.let { meals.logFavorite(it, slot, firing) }.orEmpty()
+        }
+        if (ids.isNotEmpty()) scheduler.answerMeal(slot, ids)
     }
 }

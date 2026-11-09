@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -188,6 +189,8 @@ class TodayViewModel
         private val cravingTimer: app.kalil.habits.CravingTimer,
         private val claudeMessages: app.kalil.data.dao.ClaudeMessageDao,
         private val selectedDay: SelectedDay,
+        /** T418 "להזיז?": none in a view model built by hand (tests) = no card. */
+        private val mealMoves: app.kalil.habits.MealMoves? = null,
     ) : ViewModel() {
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
@@ -558,6 +561,25 @@ class TodayViewModel
                     ),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), TodayUiState())
+
+        /**
+         * T418 (US-L9, G14): "you usually eat lunch at 14:00 — move it?" — one meal at a time, re-checked when the day
+         * rolls over, a window changes or he answers.
+         */
+        val mealMove: StateFlow<app.kalil.core.reminders.MoveSuggestion?> = combine(
+            now.map { it.first }.distinctUntilChanged(),
+            mealWindows.observeAll(),
+            settings.mealMoveDeclines,
+        ) { _, _, _ -> }
+            .mapLatest { runCatching { mealMoves?.suggestion() }.getOrNull() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
+
+        /** Yes moves the window (its reminder follows); No isn't asked again for 14 days. */
+        fun answerMealMove(move: Boolean) = viewModelScope.launch {
+            val s = mealMove.value ?: return@launch
+            val moves = mealMoves ?: return@launch
+            if (move) moves.accept(s) else moves.decline(s.slot)
+        }
 
         /** DR-33: the running fast, as minutes of the day in the phone's zone. */
         private fun fastTimes(logs: List<app.kalil.data.entity.FastLogEntity>): FastTimesUi? {

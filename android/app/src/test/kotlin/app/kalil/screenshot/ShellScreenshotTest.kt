@@ -115,6 +115,19 @@ class ShellScreenshotTest {
         }
     }
 
+    /** T418 (US-L9, G14): "you usually eat lunch at 14:00 — move it?" under the meals on Today. */
+    @Test
+    fun todayMealMove() = captureMatrix("today_meal_move") {
+        val lunch = app.kalil.core.reminders.MealWindow(app.kalil.core.model.MealSlot.LUNCH, 12 * 60 + 30, 14 * 60)
+        val moved = lunch.copy(startMin = 14 * 60, endMin = 15 * 60 + 30)
+        // In a column, as in Today's list (the harness Surface would stretch it to the full screen).
+        androidx.compose.foundation.layout.Column {
+            app.kalil.ui.today.MealMoveCard(
+                app.kalil.core.reminders.MoveSuggestion(lunch.slot, 14 * 60, lunch, moved, samples = 9),
+            ) {}
+        }
+    }
+
     @Test
     fun remindersStep() = captureMatrix("onboarding_reminders") {
         app.kalil.ui.onboarding.RemindersStepScreen(

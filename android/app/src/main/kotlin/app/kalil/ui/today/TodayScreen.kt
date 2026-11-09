@@ -275,6 +275,7 @@ fun TodayRoute(
         }
     }
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
+    val mealMove by viewModel.mealMove.collectAsStateWithLifecycle()
     var snackSheet by rememberSaveable { mutableStateOf(false) }
     var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
     // Reloaded whenever the sheet is shown, including after rotation (review L2).
@@ -369,6 +370,8 @@ fun TodayRoute(
         entryActions = remember(viewModel) { viewModel.entryActions() },
         selection = selection,
         allSelected = allSelected,
+        mealMove = mealMove,
+        onMealMove = viewModel::answerMealMove,
     )
     celebrate.playing?.let { m ->
         app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
@@ -518,6 +521,9 @@ fun TodayScreen(
     /** T405: the selected meals (empty = not in selection mode); [allSelected] = it came from "Select all". */
     selection: Set<String> = emptySet(),
     allSelected: Boolean = false,
+    /** T418 "להזיז?": his usual time for a meal is far from its window (today only); null = no card. */
+    mealMove: app.kalil.core.reminders.MoveSuggestion? = null,
+    onMealMove: (Boolean) -> Unit = {},
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -743,6 +749,10 @@ fun TodayScreen(
                         pastDay = past,
                         highlightEntryId = highlightEntryId,
                     )
+                }
+                // T418: like the story, under the meals — appearing never moves the anchors.
+                mealMove?.takeIf { !past }?.let { move ->
+                    item(key = "meal-move") { MealMoveCard(move, onMealMove) }
                 }
                 // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
                 newStory?.let { id ->
@@ -1622,6 +1632,42 @@ private fun formatDay(day: String): String {
 @Composable
 private fun formatKg(kg: Double): String =
     NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 1 }.format(kg)
+
+/**
+ * T418 (US-L9, G14) "אתה בדרך כלל אוכל ארוחת צהריים ב-14:00. להזיז?" — two answers, both one tap: move the window
+ * (and its reminder) to his usual time, or keep it (not asked again for 14 days).
+ */
+@Composable
+internal fun MealMoveCard(move: app.kalil.core.reminders.MoveSuggestion, onAnswer: (Boolean) -> Unit) {
+    val name = stringResource(slotName(move.slot)).lowercase(LocalConfiguration.current.locales[0])
+    val at = app.kalil.ui.components.ltrRun(hhmm(move.suggested.startMin))
+    Surface(
+        shape = app.kalil.ui.theme.HeroShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.meal_move_text, name, at),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                androidx.compose.material3.TextButton(
+                    onClick = { onAnswer(false) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.meal_move_no)) }
+                androidx.compose.material3.Button(
+                    onClick = { onAnswer(true) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.meal_move_yes, at)) }
+            }
+        }
+    }
+}
 
 /** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
 @Composable

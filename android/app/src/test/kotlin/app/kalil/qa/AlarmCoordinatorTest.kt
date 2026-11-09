@@ -87,6 +87,10 @@ class AlarmCoordinatorTest : FlowTest() {
 
     private fun ledger() = AlarmLedger(ctx).read()
 
+    /** T418: the fixed-interval water reminder (pace off) — these cases test its spacing and snoozes. */
+    private suspend fun fixedWater() =
+        reminders.save(reminders.all().first { it.type == ReminderType.WATER }.copy(pace = false))
+
     private fun titles() = nm.allNotifications.map { it.extras.getString(Notification.EXTRA_TITLE) }
 
     /** A reboot: every alarm is gone; saved state (database, ledger, prefs) stays. */
@@ -99,6 +103,7 @@ class AlarmCoordinatorTest : FlowTest() {
     fun `F28_R2 SM-T-03 a Later stays on its day - 13 00 comes back at 13 30, a late one never nags next morning`() =
         runTest {
             BackupSeed.seed(t.db)
+            fixedWater()
             val s = scheduler()
             s.snooze(ReminderType.WATER, null)
             assertThat(FakeAlarms.keys()["WATER"]).isEqualTo(at(7, 13, 30))
@@ -320,6 +325,7 @@ class AlarmCoordinatorTest : FlowTest() {
 
     @Test
     fun `DR-02 Calm spaces water reminders out, Normal asks for fewer micro-workouts`() = runTest {
+        fixedWater()
         scheduler(coordinator(NotificationIntensity.CALM)).rescheduleAll()
         assertThat(FakeAlarms.keys()["WATER"]).isEqualTo(at(7, 17)) // every 270 min: 08:00, 12:30, 17:00
         scheduler(coordinator(NotificationIntensity.INTENSE)).rescheduleAll()

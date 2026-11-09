@@ -940,6 +940,18 @@
     <string name="claude_drink_link_yes">Link</string>
     <string name="claude_drink_link_no">It\'s another drink</string>
     <string name="claude_water_only">Water goes to your drinks, not your food.</string>
+    <!-- Phase 22 smart reminders -->
+    <string name="reminder_same_as_yesterday">Same as yesterday</string>
+    <string name="reminder_log_favorite">Log %1$s</string>
+    <string name="reminder_mute_today">Mute today</string>
+    <string name="reminder_snoozed">OK, back at %1$s</string>
+    <string name="reminder_meal_saved">✓ Saved · %1$s</string>
+    <string name="reminder_meal_text_app">Log it now so the day stays complete</string>
+    <string name="reminder_pace">Follow my pace</string>
+    <string name="reminder_pace_explain">Kalil compares what you drank with an even pace to your goal, from wake-up to bedtime, and reminds you only when you are a cup behind. At most every 90 minutes, never in quiet hours.</string>
+    <string name="meal_move_text">You usually eat %1$s at %2$s. Move it?</string>
+    <string name="meal_move_yes">Move to %1$s</string>
+    <string name="meal_move_no">Keep it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

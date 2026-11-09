@@ -577,10 +577,31 @@ class FoodRepository
             newIds.takeIf { it.isNotEmpty() }?.let { UndoEvent.Copied(it) }
         }
 
-        private suspend fun copyRows(e: EntryWithItems, p: CopyPlan.Placement): String {
+        /**
+         * T418 "כמו אתמול" from a notification (B7, NEW-13): [copy], but once per [actionId] — each copy's id comes
+         * from the action id and its source, so a second tap or a redelivered broadcast writes nothing (even after an
+         * Undo). Null = nothing copied now.
+         */
+        suspend fun copyOnce(actionId: String, entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Copied? =
+            write {
+                val sources = entryIds.distinct().mapNotNull { liveGet(it) }.filter { it.counts }
+                val newIds = sources.mapNotNull { e ->
+                    val id = onceId(actionId, e.entry.id)
+                    if (entries.get(id) != null) return@mapNotNull null // already copied by this firing
+                    placement(e.entry, target)?.let { p -> copyRows(e, p, id) { onceId(actionId, it) } }
+                }
+                newIds.takeIf { it.isNotEmpty() }?.let { UndoEvent.Copied(it) }
+            }
+
+        private suspend fun copyRows(
+            e: EntryWithItems,
+            p: CopyPlan.Placement,
+            id: String = DayClock.newId(),
+            itemId: (String) -> String = { DayClock.newId() },
+        ): String {
             val now = clock.nowMillis()
             val copy = e.entry.placed(p).copy(
-                id = DayClock.newId(),
+                id = id,
                 createdAt = now,
                 copiedFromId = e.entry.id,
                 claudeRef = null,
@@ -588,11 +609,15 @@ class FoodRepository
                 importedAt = null,
                 offSchedule = false,
             )
-            val ids = e.items.associate { it.id to DayClock.newId() }
+            val ids = e.items.associate { it.id to itemId(it.id) }
             saveRows(copy, e.items.map { it.copy(id = ids.getValue(it.id), entryId = copy.id, createdAt = now) })
             drinks.copyFor(e.entry.id, copy, ids) // T420b (T414 follow-up): a copied latte is a copied drink too
             return copy.id
         }
+
+        /** T418: a stable id per (notification firing, source row). */
+        private fun onceId(actionId: String, sourceId: String): String =
+            java.util.UUID.nameUUIDFromBytes("copy-action:$actionId:$sourceId".toByteArray()).toString()
 
         /** T402 Duplicate (edit sheet): a copy on the same day and meal, at the same moment (G19). */
         suspend fun duplicate(entryId: String): UndoEvent.Copied? {

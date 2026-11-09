@@ -26,6 +26,11 @@ data class ReminderSetting(
     /** Interval/Daily as stored; meal reminders follow the meal windows (null here). */
     val schedule: ReminderSchedule?,
     val quiet: QuietHours,
+    /**
+     * T418 (G14, one setting): water follows his pace — a nudge only when he is behind — instead of the fixed
+     * [schedule], which stays for when he turns pace off. Stored in the water row's scheduleJson (`pace`, absent = on).
+     */
+    val pace: Boolean = type == ReminderType.WATER,
 )
 
 /**
@@ -60,6 +65,7 @@ class ReminderRepository
                         r.enabled,
                         decode(type, r.scheduleJson),
                         QuietHours(r.quietStartMin, r.quietEndMin),
+                        pace = type == ReminderType.WATER && decodePace(r.scheduleJson),
                     )
                 }
                     ?: default(type)
@@ -97,7 +103,7 @@ class ReminderRepository
                     updatedAt = stamp,
                     deletedAt = null,
                     enabled = setting.enabled,
-                    scheduleJson = encode(setting.schedule),
+                    scheduleJson = encode(setting.schedule, setting.pace.takeIf { setting.type == ReminderType.WATER }),
                     quietStartMin = setting.quiet.startMin,
                     quietEndMin = setting.quiet.endMin,
                 ),
@@ -131,15 +137,23 @@ class ReminderRepository
                 quiet = DEFAULT_QUIET,
             )
 
-            fun encode(s: ReminderSchedule?): String = when (s) {
+            fun encode(s: ReminderSchedule?, pace: Boolean? = null): String = when (s) {
                 is ReminderSchedule.Interval -> buildJsonObject {
                     put("everyMin", s.everyMin)
                     put("startMin", s.startMin)
                     put("endMin", s.endMin)
+                    pace?.let { put(PACE, it) }
                 }
                 is ReminderSchedule.Daily -> buildJsonObject { put("atMin", s.atMin) }
                 else -> JsonObject(emptyMap())
             }.toString()
+
+            private const val PACE = "pace"
+
+            /** T418: water follows pace unless he turned it off (absent or unreadable = on). */
+            fun decodePace(text: String): Boolean = runCatching {
+                json.parseToJsonElement(text).jsonObject[PACE]?.jsonPrimitive?.content?.toBooleanStrictOrNull()
+            }.getOrNull() ?: true
 
             /** Unknown/broken JSON falls back to the default schedule — never a crash. */
             fun decode(type: ReminderType, text: String): ReminderSchedule? = runCatching {

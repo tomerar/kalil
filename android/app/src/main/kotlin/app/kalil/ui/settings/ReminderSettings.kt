@@ -158,62 +158,23 @@ fun ReminderSettingsContent(
         settings.forEach { s ->
             ToggleRow(stringResource(label(s.type)), s.enabled) { onUpdate(s.copy(enabled = it)) }
             if (!s.enabled) return@forEach
-            when (val sch = s.schedule) {
-                is ReminderSchedule.Interval -> {
-                    Stepper(
-                        stringResource(R.string.reminder_every, sch.everyMin),
-                        canDown = sch.everyMin > MIN_INTERVAL,
-                        canUp = sch.everyMin < MAX_INTERVAL,
-                        onDown = { onUpdate(s.copy(schedule = sch.copy(everyMin = sch.everyMin - STEP))) },
-                        onUp = { onUpdate(s.copy(schedule = sch.copy(everyMin = sch.everyMin + STEP))) },
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TimeButton(R.string.reminder_from, sch.startMin) {
-                            picking =
-                                TimeTarget(sch.startMin) { m -> onUpdate(s.copy(schedule = sch.copy(startMin = m))) }
-                        }
-                        TimeButton(R.string.reminder_until, sch.endMin) {
-                            picking =
-                                TimeTarget(sch.endMin) { m -> onUpdate(s.copy(schedule = sch.copy(endMin = m))) }
-                        }
-                    }
-                }
-                is ReminderSchedule.Daily -> TimeButton(R.string.reminder_at, sch.atMin) {
-                    picking = TimeTarget(sch.atMin) { m -> onUpdate(s.copy(schedule = ReminderSchedule.Daily(m))) }
-                }
-                // Meal reminders: the actual times (from My day), each meal at its window's start.
-                else -> Text(
-                    if (meals.isEmpty()) {
-                        stringResource(R.string.reminder_meal_rule)
-                    } else {
-                        val names = meals.map { stringResource(slotName(it.slot)) }
-                        meals.mapIndexed { i, m -> "${names[i]} ${ltr(hhmm(m.startMin))}" }.joinToString(" · ")
-                    },
+            // T418 (G14, one setting): water by his pace instead of the fixed times.
+            val pace = s.type == app.kalil.core.model.ReminderType.WATER && s.pace
+            if (s.type == app.kalil.core.model.ReminderType.WATER) {
+                ToggleRow(stringResource(R.string.reminder_pace), s.pace) { onUpdate(s.copy(pace = it)) }
+            }
+            if (pace) {
+                Text(
+                    stringResource(R.string.reminder_pace_explain),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
+                ScheduleControls(s, meals, onUpdate) { picking = it }
             }
             // Never cancel silently (review M6): say why this reminder can't show.
-            if (s.schedule != null && ReminderRules.inQuiet(s.schedule, s.quiet)) {
-                Text(
-                    stringResource(R.string.reminder_in_quiet),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                // Re-audit E-01: the fix is a button — move it to just after he wakes (quiet ends at wake-up).
-                val fitted = app.kalil.core.reminders.DaySetup.fitReminder(
-                    s.schedule,
-                    wakeMin = s.quiet.endMin,
-                    sleepMin = s.quiet.startMin + QUIET_WIND_DOWN,
-                )
-                if (fitted != null && fitted != s.schedule) {
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { onUpdate(s.copy(schedule = fitted)) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.reminder_move_into_day))
-                    }
-                }
+            if (!pace && s.schedule != null && ReminderRules.inQuiet(s.schedule, s.quiet)) {
+                QuietFix(s, onUpdate)
             }
         }
         val quiet = settings.firstOrNull()?.quiet ?: ReminderRepository.DEFAULT_QUIET
@@ -240,6 +201,73 @@ fun ReminderSettingsContent(
 }
 
 private class TimeTarget(val minute: Int, val onPick: (Int) -> Unit)
+
+/** One reminder's fixed schedule: interval (every N min, from–until), a daily time, or the meal times. */
+@Composable
+private fun ScheduleControls(
+    s: ReminderSetting,
+    meals: List<app.kalil.core.reminders.MealWindow>,
+    onUpdate: (ReminderSetting) -> Unit,
+    pick: (TimeTarget) -> Unit,
+) {
+    when (val sch = s.schedule) {
+        is ReminderSchedule.Interval -> {
+            Stepper(
+                stringResource(R.string.reminder_every, sch.everyMin),
+                canDown = sch.everyMin > MIN_INTERVAL,
+                canUp = sch.everyMin < MAX_INTERVAL,
+                onDown = { onUpdate(s.copy(schedule = sch.copy(everyMin = sch.everyMin - STEP))) },
+                onUp = { onUpdate(s.copy(schedule = sch.copy(everyMin = sch.everyMin + STEP))) },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimeButton(R.string.reminder_from, sch.startMin) {
+                    pick(TimeTarget(sch.startMin) { m -> onUpdate(s.copy(schedule = sch.copy(startMin = m))) })
+                }
+                TimeButton(R.string.reminder_until, sch.endMin) {
+                    pick(TimeTarget(sch.endMin) { m -> onUpdate(s.copy(schedule = sch.copy(endMin = m))) })
+                }
+            }
+        }
+        is ReminderSchedule.Daily -> TimeButton(R.string.reminder_at, sch.atMin) {
+            pick(TimeTarget(sch.atMin) { m -> onUpdate(s.copy(schedule = ReminderSchedule.Daily(m))) })
+        }
+        // Meal reminders: the actual times (from My day), each meal at its window's start.
+        else -> Text(
+            if (meals.isEmpty()) {
+                stringResource(R.string.reminder_meal_rule)
+            } else {
+                val names = meals.map { stringResource(slotName(it.slot)) }
+                meals.mapIndexed { i, m -> "${names[i]} ${ltr(hhmm(m.startMin))}" }.joinToString(" · ")
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Review M6 / re-audit E-01: why this reminder can't show, and a button that moves it into his day. */
+@Composable
+private fun QuietFix(s: ReminderSetting, onUpdate: (ReminderSetting) -> Unit) {
+    Text(
+        stringResource(R.string.reminder_in_quiet),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+    )
+    // Quiet ends at wake-up: move it to just after he wakes.
+    val fitted = app.kalil.core.reminders.DaySetup.fitReminder(
+        s.schedule,
+        wakeMin = s.quiet.endMin,
+        sleepMin = s.quiet.startMin + QUIET_WIND_DOWN,
+    )
+    if (fitted != null && fitted != s.schedule) {
+        androidx.compose.material3.OutlinedButton(
+            onClick = { onUpdate(s.copy(schedule = fitted)) },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.reminder_move_into_day))
+        }
+    }
+}
 
 /** DR-02 (FR-086): one choice for how often reminders come — radio semantics with a check (FR-D11). */
 @OptIn(ExperimentalMaterial3Api::class)

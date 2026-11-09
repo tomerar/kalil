@@ -125,9 +125,10 @@ class F06RemindersFlowTest : FlowTest() {
             t.advance(-15 * 60_000L) // 22:15
             scheduler.snooze(ReminderType.WATER, null)
             // 22:45 is quiet → 07:00 (2026-11-08T00:00Z), tomorrow's logical day: no nag about yesterday's water
-            // (G18) — the snooze lapses and only the regular schedule (08:00) stays armed.
+            // (G18) — the snooze lapses and only the regular schedule stays armed: T418 pace, tomorrow's first nudge
+            // (07:00 wake + one 250 ml cup of 2500 ml over 16 h = 08:36).
             assertThat(AlarmLedger(ctx).read().snoozes).isEmpty()
-            assertThat(FakeAlarms.keys()["WATER"]).isEqualTo(Instant.parse("2026-11-08T01:00:00Z").toEpochMilli())
+            assertThat(FakeAlarms.keys()["WATER"]).isEqualTo(Instant.parse("2026-11-08T01:36:00Z").toEpochMilli())
         }
 
     private companion object {
@@ -200,7 +201,10 @@ class F06ReminderReceiversTest {
     fun `NEW-13 the same +250 tap delivered twice saves 250 ml once - the next reminder's tap saves again`() {
         val bangkok = ZoneId.of("Asia/Bangkok")
         val at13 = DayClock(Clock.fixed(Instant.parse("2026-11-07T06:00:00Z"), bangkok), db.profileDao()) { bangkok }
-        val scheduler = ReminderScheduler(ctx, db, ReminderRepository(db, at13), at13).apply { createChannels() }
+        val repo = ReminderRepository(db, at13)
+        // Two firings in the same minute: the fixed interval (T418 pace would space them 90 min apart).
+        runBlocking { repo.save(repo.all().first { it.type == ReminderType.WATER }.copy(pace = false)) }
+        val scheduler = ReminderScheduler(ctx, db, repo, at13).apply { createChannels() }
         runBlocking { scheduler.fire(ReminderType.WATER, null) }
         val before = waterMl()
         val plus250 = notifications().single().actions.single { it.title.toString() == "+250 ml" }.actionIntent

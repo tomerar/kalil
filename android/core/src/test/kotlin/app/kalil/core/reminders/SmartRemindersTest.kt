@@ -52,6 +52,22 @@ class SmartRemindersTest {
     }
 
     @Test
+    fun `T418 G14 no nudge in the 30 minutes after he logged a drink, even while still behind`() {
+        val justDrank = water(900).copy(lastDrinkAt = at(14, 50))
+        assertThat(SmartReminders.waterNudgeNow(justDrank, at(15), zone)).isFalse()
+        assertThat(SmartReminders.nextWaterNudge(justDrank, at(15), zone)).isEqualTo(at(15, 20))
+        assertThat(SmartReminders.behindNow(justDrank, at(15), zone)).isTrue() // his own "Later" still comes
+    }
+
+    @Test
+    fun `T418 G14 his Later comes back inside the spacing while he is still behind, never when muted`() {
+        val nudged = water(900, nudges = listOf(at(15)))
+        assertThat(SmartReminders.behindNow(nudged, at(15, 30), zone)).isTrue() // a cup behind, 30 min later
+        assertThat(SmartReminders.behindNow(water(1300, nudges = listOf(at(15))), at(15, 30), zone)).isFalse()
+        assertThat(SmartReminders.behindNow(water(900, muted = day), at(15, 30), zone)).isFalse()
+    }
+
+    @Test
     fun `T418 G14 a day that is done arms tomorrow's first nudge - no polling, the alarm is at wake pace`() {
         // Goal met at 21:00: nothing more today; tomorrow 07:00 + 100 min (one cup of 2400 over 16 h).
         val done = water(2400)
@@ -158,7 +174,8 @@ class SmartRemindersTest {
 
     @Test
     fun `T418 G14 move it - the first suggestion by window start, none on another day than today`() {
-        val windows = listOf(MealWindow(MealSlot.DINNER, 19 * 60, 21 * 60), MealWindow(MealSlot.LUNCH, 12 * 60, 14 * 60))
+        val windows =
+            listOf(MealWindow(MealSlot.DINNER, 19 * 60, 21 * 60), MealWindow(MealSlot.LUNCH, 12 * 60, 14 * 60))
         val suggestions = windows.map { w -> MoveSuggestion(w.slot, w.startMin + 60, w, w.copy(startMin = 0), 7) }
         assertThat(SmartReminders.firstSuggestion(suggestions)?.slot).isEqualTo(MealSlot.LUNCH)
         assertThat(SmartReminders.firstSuggestion(emptyList())).isNull()

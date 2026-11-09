@@ -916,6 +916,18 @@
     <string name="claude_drink_link_yes">לקשר</string>
     <string name="claude_drink_link_no">זה משקה נוסף</string>
     <string name="claude_water_only">המים נרשמים בשתייה, לא באוכל.</string>
+    <!-- Phase 22 smart reminders -->
+    <string name="reminder_same_as_yesterday">כמו אתמול</string>
+    <string name="reminder_log_favorite">רשום %1$s</string>
+    <string name="reminder_mute_today">השתק להיום</string>
+    <string name="reminder_snoozed">בסדר, אזכיר ב-%1$s</string>
+    <string name="reminder_meal_saved">✓ נשמר · %1$s</string>
+    <string name="reminder_meal_text_app">רשום עכשיו כדי שהיום יישאר מלא</string>
+    <string name="reminder_pace">לפי הקצב שלי</string>
+    <string name="reminder_pace_explain">קליל משווה את מה ששתית לקצב אחיד עד היעד, מהקימה ועד השינה, ומזכיר רק כשאתה מאחר בכוס. לכל היותר פעם ב-90 דקות, אף פעם לא בשעות השקט.</string>
+    <string name="meal_move_text">אתה בדרך כלל אוכל %1$s ב-%2$s. להזיז?</string>
+    <string name="meal_move_yes">להזיז ל-%1$s</string>
+    <string name="meal_move_no">להשאיר</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

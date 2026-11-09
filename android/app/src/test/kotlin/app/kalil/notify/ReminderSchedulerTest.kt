@@ -41,9 +41,22 @@ class ReminderSchedulerTest {
     private fun ledger() = AlarmLedger(app).read()
 
     @Test
-    fun `defaults - water next at 14 00, alarms for every enabled reminder`() = runTest {
-        BackupSeed.seed(t.db) // profile (goal 2500 ml) + windows
+    fun `defaults - water follows pace (T418), alarms for every enabled reminder`() = runTest {
+        BackupSeed.seed(t.db) // profile (goal 2500 ml) + windows; 250 ml by 13:00 = a cup behind and more
         t.db.reminderConfigDao().clear()
+        assertThat(repo.all().first { it.type == ReminderType.WATER }.pace).isTrue()
+        scheduler.rescheduleAll()
+        // Behind already: the water alarm goes off at once (re-checked when it fires).
+        assertThat(ledger().entries.getValue("WATER").scheduledAt).isEqualTo(bangkok(13, 0) + 1_000L)
+        assertThat(ledger().entries.keys).containsAtLeast("WATER", "MEAL", "WEIGH_IN")
+    }
+
+    @Test
+    fun `pace off - water next at 14 00 on the fixed interval`() = runTest {
+        BackupSeed.seed(t.db)
+        t.db.reminderConfigDao().clear()
+        repo.save(repo.all().first { it.type == ReminderType.WATER }.copy(pace = false))
+        assertThat(repo.all().first { it.type == ReminderType.WATER }.pace).isFalse()
         scheduler.rescheduleAll()
         val alarms = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
         assertThat(alarms.map { it.triggerAtTime }).contains(bangkok(14, 0)) // 08:00 + 4×90
@@ -94,6 +107,7 @@ class ReminderSchedulerTest {
     @Test
     fun `a snooze survives a later re-arm, then the regular schedule continues`() = runTest {
         BackupSeed.seed(t.db)
+        repo.save(repo.all().first { it.type == ReminderType.WATER }.copy(pace = false)) // the fixed interval
         scheduler.rescheduleAll()
         scheduler.snooze(ReminderType.WATER, null) // 13:00 → 13:30 (before the regular 14:00)
         scheduler.rescheduleAll() // e.g. another reminder fired, settings changed, app restarted

@@ -338,6 +338,23 @@ class AlarmCoordinator(
         recompute()
     }
 
+    /**
+     * T418 "mute today": [channel] stays quiet until the logical day ends — persisted in the ledger (a reboot keeps
+     * it), its "Later" dropped, then re-armed (the planner moves its next time past the day end).
+     */
+    suspend fun muteToday(channel: AlarmChannel) {
+        ledger.mute(channel, LogicalDay.of(clock.nowMillis(), clock.zone(), clock.dayStartHour()))
+        recompute()
+    }
+
+    /** T418: is [channel] muted for the rest of today? */
+    suspend fun mutedToday(channel: AlarmChannel): Boolean = app.kalil.core.reminders.SmartReminders.isMuted(
+        ledger.read().mutedDay(channel),
+        clock.nowMillis(),
+        clock.zone(),
+        clock.dayStartHour(),
+    )
+
     /** The gate's answer for [kind] now (G16). */
     suspend fun decide(kind: NotificationKind): GateDecision =
         NotificationGate.decide(kind, clock.nowMillis(), clock.zone(), gateSettings())

@@ -256,8 +256,15 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T414c Drinks timeline: edit, swipe, Undo, past days (shared detail-sheet pattern, DR-31) [L7]
 - [x] T414d Fluid goal in "היום שלי" (My day) with a plain explanation [L7]
 - [x] T414e Notification + widget usual cups with "נשמר · בטל" (Saved · Undo; idempotent receiver, B7) [L7]
-- [ ] T418 Smart reminders (US-L9, G14): FluidPace alarm via AlarmCoordinator, meal-time "להזיז?" (Move it?) card, actions
+- [x] T418 Smart reminders (US-L9, G14): FluidPace alarm via AlarmCoordinator, meal-time "להזיז?" (Move it?) card, actions
   usual cup / כמו אתמול / צלם ב-Claude (hidden when Claude isn't installed, G25) / snooze 30 min / mute today [US-L9, G14]
+  ✓ `:core` SmartReminders (pace alarm: today's next or tomorrow's first, no nudge 30 min after a drink, intensity
+  spacing; meal actions max 3 — Android shows three — with Later always; DR-B10 favorite per meal); water pace = one
+  setting in the water row's scheduleJson (`pace`, absent = on; the fixed interval stays when off); "mute today" and
+  pace nudges in the AlarmLedger (device-local, survive reboot); mute is also offered on the "Later" answer;
+  FoodRepository.copyOnce (ids from the firing's action id, B7); Today "להזיז?" card (MealMoves) under the meals.
+  Tests: SmartRemindersTest, T418SmartRemindersTest, T418MealReminderActionsTest (Hilt, real receiver), T418MealMoveTest.
+  Tap budget "log same as yesterday from the notification" = 1.
 - [x] T420a 🧪 Parser accepts `ref` (ex- ignored) / `drink` (G12 codes, unknown → other) / `ml`; fixtures = every SKILL.md
   example (done early with DR-20, B22)
 - [x] T420b Claude meals first-class (US-L10, FR-L13): FoodSource.CLAUDE (1.3 imports stay TEXT, B13); update-by-ref per
