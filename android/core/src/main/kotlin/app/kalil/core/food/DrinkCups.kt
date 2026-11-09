@@ -85,6 +85,15 @@ object DrinkCups {
             .take(count)
     }
 
+    /**
+     * CR2-04 (G15): while fasting, the first of [cups] that keeps the fast — its kcal at most [fastBreakKcal]
+     * ([app.kalil.core.habits.FastLog.breaks]); null = none does (the caller offers a glass of water).
+     */
+    fun keepsFast(cups: List<Cup>, catalog: DrinkCatalog, fastBreakKcal: Int): Cup? = cups.firstOrNull { cup ->
+        val kcal = Math.round(catalog.nutrients(cup.drink, cup.ml.toDouble()).kcal).toInt()
+        !app.kalil.core.habits.FastLog.breaks(kcal, fastBreakKcal)
+    }
+
     /** T414b: the same drink type was logged within [DUPLICATE_WINDOW_MS] of [at]. */
     fun isPossibleDuplicate(recent: List<DrinkLogRef>, drink: String, at: Long): Boolean {
         val code = DrinkCatalog.code(drink)

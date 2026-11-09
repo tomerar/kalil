@@ -161,7 +161,9 @@ class T418SmartRemindersTest : FlowTest() {
         s.snooze(ReminderType.WATER, null)
         val answer = nm.allNotifications.single()
         assertThat(answer.extras.getString(Notification.EXTRA_TITLE)).isEqualTo("OK, back at ⁨13:30⁩")
-        assertThat(answer.actions.map { it.title.toString() }).containsExactly("Mute today")
+        // FT2-03: tuning lives on the answer too.
+        assertThat(answer.actions.map { it.title.toString() })
+            .containsExactly("Mute today", "Adjust reminders").inOrder()
         assertThat(FakeAlarms.keys()["WATER"]).isEqualTo(at(7, 13, 30))
         clear()
         hours(0.5)

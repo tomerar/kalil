@@ -76,7 +76,7 @@ class FastingOngoing
                 canNotify(context) &&
                 run {
                     createChannel()
-                    val cup = usualCup()
+                    val cup = usualCup(fasting = content.phase != Phase.EATING)
                     coordinator.post(NotificationKind.FAST_ONGOING, NOTIFICATION_ID) { build(content, cup) }
                 }
             if (!posted) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
@@ -113,10 +113,21 @@ class FastingOngoing
         /** True when Android 16+ lets this app post a promoted Live Update right now (T224). */
         fun canPromote(): Boolean = Build.VERSION.SDK_INT >= PROMOTED_API && promotionAllowed()
 
-        /** D4-09: his usual cup (most used, last 14 days), as the drink notification offers it. */
-        private suspend fun usualCup(): app.kalil.core.food.Cup =
-            app.kalil.notify.usualCups(habits.database, settings?.cups(), clock.nowMillis()).firstOrNull()
-                ?: app.kalil.core.food.Cup("water", "", app.kalil.core.food.DrinkCatalog.WATER, WATER_ML)
+        /**
+         * D4-09: his usual cup (most used, last 14 days), as the drink notification offers it. CR2-04 (G15): while
+         * fasting only one that keeps the fast (kcal ≤ his threshold) — none of his does → a glass of water.
+         */
+        private suspend fun usualCup(fasting: Boolean): app.kalil.core.food.Cup {
+            val usual = app.kalil.notify.usualCups(habits.database, settings?.cups(), clock.nowMillis())
+            val offered = if (fasting) {
+                val catalog = settings?.drinkCatalog() ?: app.kalil.core.food.DrinkCatalog()
+                val threshold = settings?.fastBreakKcal() ?: app.kalil.core.habits.FastLog.DEFAULT_BREAK_KCAL
+                app.kalil.core.food.DrinkCups.keepsFast(usual, catalog, threshold)
+            } else {
+                usual.firstOrNull()
+            }
+            return offered ?: app.kalil.core.food.Cup("water", "", app.kalil.core.food.DrinkCatalog.WATER, WATER_ML)
+        }
 
         private fun build(c: FastingNotificationModel.Content, cup: app.kalil.core.food.Cup): Notification {
             // An in-place update of the same fast: OnlyAlertOnce + silent (SM-T-04 keeps that for updates only).
@@ -190,7 +201,9 @@ class FastingOngoing
             REQ_WATER,
             Intent(context, ReminderActionReceiver::class.java)
                 .setAction(ReminderScheduler.ACTION_WATER).putExtra(ReminderScheduler.EXTRA_ML, cup.ml)
-                .putExtra(ReminderScheduler.EXTRA_DRINK, cup.drink),
+                .putExtra(ReminderScheduler.EXTRA_DRINK, cup.drink)
+                // CR2-04 (B7, NEW-13): one action id per post — a double tap or a redelivered broadcast logs it once.
+                .putExtra(ReminderScheduler.EXTRA_ACTION_ID, java.util.UUID.randomUUID().toString()),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

@@ -71,7 +71,6 @@ import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -122,15 +121,17 @@ fun EditEntryViewModel.actions() = EditEntryActions(
 /** T403: the one editor for a logged meal (US-L1), as a bottom sheet over Today. Closes when the work is done. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditEntrySheet(viewModel: EditEntryViewModel, onClose: () -> Unit) {
+fun EditEntrySheet(viewModel: EditEntryViewModel, onClose: () -> Unit, onNotSaved: () -> Unit = onClose) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onClose() }
+    // FT2-01: a draft that couldn't be saved closes the sheet too — Today offers "Changes not saved · Restore".
+    val notSaved by androidx.compose.runtime.rememberUpdatedState(onNotSaved)
+    LaunchedEffect(viewModel) { viewModel.closedUnsaved.collect { notSaved() } }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // FT-05 (P9): a swipe down or a tap outside keeps his changes — saved with "Meal updated · Undo". A draft that
-    // can't be saved as typed (or a conflict) brings the sheet back with the problem marked.
+    // FT-05 (P9): a swipe down, a tap outside or Back keeps his changes — saved with "Meal updated · Undo". FT2-01:
+    // the sheet never bounces back; FT2-16: a save already running finishes first.
     ModalBottomSheet(
-        onDismissRequest = { viewModel.dismiss { scope.launch { sheet.show() } } },
+        onDismissRequest = { viewModel.dismiss() },
         sheetState = sheet,
     ) {
         EditEntryContent(state, viewModel.actions())
@@ -207,8 +208,11 @@ private fun EditButtons(state: EditEntryUiState, actions: EditEntryActions) {
         TextButton(onClick = actions.onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.action_delete))
         }
-        TextButton(onClick = actions.onDuplicate, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_duplicate))
+        // FT2-13: nothing to duplicate in an empty meal.
+        if (state.form?.items?.isNotEmpty() == true) {
+            TextButton(onClick = actions.onDuplicate, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_duplicate))
+            }
         }
         Button(
             onClick = actions.onSave,
@@ -391,7 +395,7 @@ private fun ItemCard(
 private fun ItemMenu(name: String, canRemove: Boolean, onValues: () -> Unit, onMove: () -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }) {
-        Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more, name))
+        Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more_options, name))
     }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         DropdownMenuItem(text = { Text(stringResource(R.string.edit_move_item)) }, onClick = {

@@ -537,7 +537,7 @@
     <string name="movement_walk">Walk reminder if I\'m behind on steps</string>
     <string name="movement_note">Workout calories are not added to your eating budget — your weekly target already learns from your activity.</string>
     <string name="cd_less">Less: %1$s</string>
-    <string name="cd_more">More options: %1$s</string>
+    <string name="cd_more">More: %1$s</string>
     <string name="progress_workouts">Workouts</string>
     <string name="progress_workouts_week">This week: %1$s of %2$s</string>
     <string name="progress_workouts_none">No workouts logged yet. Log one from Today.</string>
@@ -946,13 +946,13 @@
     <string name="reminder_meal_text_app">Log it now so the day stays complete</string>
     <string name="reminder_pace">Follow my pace</string>
     <string name="reminder_pace_explain">Kalil compares what you drank with an even pace to your goal, from wake-up to bedtime, and reminds you only when you are a cup behind. At most every 90 minutes, never in quiet hours.</string>
-    <string name="meal_move_text">You usually eat %1$s around %2$s. Move this meal\'s time to %2$s? Its reminder moves with it.</string>
+    <string name="meal_move_text">You usually eat %1$s around %2$s. Move your usual %1$s time to %2$s? The reminder moves too.</string>
     <string name="meal_move_yes">Move to %1$s</string>
     <string name="meal_move_no">Keep the time</string>
     <!-- T419 fixes B -->
     <string name="drinks_more">More drinks</string>
     <string name="edit_whole_meal">Whole meal:</string>
-    <string name="ahead_day_text">This day hasn\'t come yet. Meals you copied here are planned — tap one to change or delete it.</string>
+    <string name="ahead_day_text">This day hasn\'t come yet. Meals you copied here are planned — tap one to change or delete it. Anything you add from here goes to today.</string>
     <string name="ahead_day_today">Back to today</string>
     <plurals name="snack_deleted_meal">
         <item quantity="one">Meal deleted · %1$d item</item>
@@ -960,8 +960,8 @@
     </plurals>
     <string name="snack_meal_time_moved">Meal time moved</string>
     <string name="snack_moved_to">Moved to %1$s</string>
-    <string name="claude_meal_open_it">Open it</string>
-    <string name="claude_update_which">Updates %1$s, %2$s at %3$s</string>
+    <string name="claude_meal_open_it">Open the meal you saved</string>
+    <string name="claude_update_which">Meal being updated: %1$s · %2$s · %3$s</string>
     <string name="claude_drink_same">You already logged %1$s. Is this the same %2$s?</string>
     <string name="claude_drink_same_yes">Yes, the same %1$s</string>
     <string name="claude_drink_same_no">No, another %1$s</string>
@@ -975,27 +975,6 @@
         <item>Drinks: coffee, tea, juice and more count toward your goal. Drinks with calories are added to your food too.</item>
         <item>Smarter reminders: log “same as yesterday” right from the notification, and move a meal\'s time to when you really eat.</item>
         <item>A correction from Claude updates the meal you already added. The calendar takes you to any day.</item>
-        <item>Food recognition moved to Claude: snap or describe your meal in the Claude app, tap Share → Kalil, check it and confirm.</item>
-        <item>Copied Claude\'s answer instead? Kalil offers to import it — or tap “Paste from Claude”.</item>
-        <item>No Google key any more — it was removed from the phone. Photos that were waiting stay with their meal; enter them manually.</item>
-        <item>Questions for the coach go to Claude: “Ask Claude” opens it.</item>
-        <item>Settings is now a short list of places, each with its status. My backup is one clear card.</item>
-        <item>Swipe a meal away (Undo brings it back). Use ‹ › on Today to add a meal you forgot yesterday.</item>
-        <item>Craving something? From the afternoon it\'s in the Snack section — the 10-minute wait keeps going even if you leave.</item>
-        <item>Start or end a fast from its card. The weigh-in notification now tells you it saved.</item>
-        <item>Kalil is easier: “Your day” arranges your meals, and any problem shows next to the meal with a one-tap fix.</item>
-        <item>Every “fix” takes you to the exact place in Settings, with a short explanation and a confirmation.</item>
-        <item>One tap on the main button shows every way to log.</item>
-        <item>Kalil 1.0. Life modes: Sick, Travel or Break from the avatar menu — Kalil eases off, nothing is lost.</item>
-        <item>Every Monday, a short story of your week. Small celebrations when you earn them.</item>
-        <item>Your fast on the lock screen, new widgets, and a weight chart you can explore.</item>
-        <item>A calmer Today: fixed places for everything, one spotlight for what matters now.</item>
-        <item>Themes: pick Kalil, Forest, Ocean, Sunset or Mono in Settings › Appearance.</item>
-        <item>Your day: set wake-up, sleep and meal times — reminders and Claude follow them.</item>
-        <item>Safer and steadier: backup and sync health checks, quiet-hours fixes, and many small fixes from a full test pass.</item>
-        <item>Weekly review every Sunday at 21:00 in Progress.</item>
-        <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
-        <item>Meal times, a kind “I want to snack” flow and fasting that never goes below your floor.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
@@ -1107,9 +1086,9 @@
     <string name="life_mode_travel">Travel</string>
     <string name="life_mode_break">Break</string>
     <string name="life_mode_normal_effects">Everything as planned.</string>
-    <string name="life_mode_sick_effects">Water reminders only. Targets hidden. Streaks, fasting and workouts paused. These days don\'t change your target.</string>
+    <string name="life_mode_sick_effects">Drinks reminders only. Targets hidden. Streaks, fasting and workouts paused. These days don\'t change your target.</string>
     <string name="life_mode_travel_effects">No meal-window reminders. Targets shown. Streaks paused, fasting and workouts optional. These days don\'t change your target.</string>
-    <string name="life_mode_break_effects">Water reminders only. Targets hidden. Streaks, fasting and workouts paused. These days don\'t change your target.</string>
+    <string name="life_mode_break_effects">Drinks reminders only. Targets hidden. Streaks, fasting and workouts paused. These days don\'t change your target.</string>
     <string name="life_mode_length">For how long?</string>
     <string name="life_mode_length_open">Until I switch back</string>
     <string name="life_mode_length_3">3 days</string>
@@ -1247,7 +1226,7 @@
     <string name="move_step4">Choose “Combine both (recommended)” — or “Restore” if that phone is still empty. Nothing is deleted.</string>
     <string name="cd_previous_day">Previous day</string>
     <string name="cd_next_day">Next day</string>
-    <string name="past_day_text">This is an earlier day. Forgot a meal? Add it here by typing — Snap in Claude and barcode always log to now.</string>
+    <string name="past_day_text">This is an earlier day. Forgot a meal? Add it from here — it\'s logged to this day.</string>
     <string name="past_day_add">Add a meal to this day</string>
     <string name="craving_chip">Craving something?</string>
     <string name="fast_start_now">Start fast now</string>
@@ -1285,7 +1264,7 @@
     <string name="day_saved">Saved ✓</string>
     <string name="past_day_add_short">Add to this day</string>
     <string name="reminder_move_into_day">Move it to just after you wake up</string>
-    <string name="day_reminders_moved">the weigh-in and water reminders now start after you wake up</string>
+    <string name="day_reminders_moved">the weigh-in and drinks reminders now start after you wake up</string>
     <string name="coach_menu">Ask Claude</string>
     <string name="snack_ask_coach">Ideas from Claude</string>
     <string name="action_update_kalil">Update Kalil</string>
@@ -1317,7 +1296,7 @@
     <string name="claude_problem_newer">Kalil needs an update</string>
     <string name="claude_problem_newer_body">This meal comes from a newer version of the skill. Update Kalil and share again; meanwhile you can enter it yourself.</string>
     <string name="claude_problem_already">You already added this meal</string>
-    <string name="claude_problem_already_body">This exact meal is already saved. Ate it again? You can add it once more.</string>
+    <string name="claude_problem_already_body">This exact meal is already saved. To change it, open the meal you saved. Ate it again? You can add it once more.</string>
     <string name="claude_clip_banner">You copied a meal from Claude — add it?</string>
     <string name="claude_clip_import">Add</string>
     <string name="claude_clip_no">No, thanks</string>
@@ -1409,4 +1388,13 @@
     <string name="progress_insights_empty">Patterns and your weekly summary show up here after a week of logging.</string>
     <string name="progress_target_empty">Your weekly target updates show up here after your first full week.</string>
     <string name="progress_workouts_empty">Your workouts, steps and quick exercises show up here once you log one.</string>
+    <string name="reminder_adjust">Adjust reminders</string>
+    <string name="snack_edit_not_saved">Changes not saved</string>
+    <string name="action_restore_draft">Restore</string>
+    <string name="cd_more_options">More options: %1$s</string>
+    <string name="today_ahead_tomorrow">Tomorrow · planned</string>
+    <string name="today_ahead_planned">Planned</string>
+    <string name="today_planned_caption">left as planned</string>
+    <string name="history_planned_cd">%1$s, planned</string>
+    <string name="today_ring_cd_planned">%1$s kilocalories left of %2$s, as planned</string>
 </resources>

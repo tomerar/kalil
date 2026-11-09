@@ -16,7 +16,6 @@ import app.kalil.notify.AlarmLedger
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
 import app.kalil.ui.navigation.SettingsLinks
-import app.kalil.ui.navigation.SettingsSection
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -53,15 +52,15 @@ class T419FastReminderFixesTest : FlowTest() {
     }
 
     @Test
-    fun `D4-10 D4-04 FT-10 a fasting heads-up - End fast, Later and Mute today, tapping it opens My day`() = runTest {
+    fun `D4-10 D4-04 FT2-03 a fasting heads-up - End fast, Later and Mute today, tapping it opens Today`() = runTest {
         fastingUntil14()
         assertThat(plans.hasActiveFast()).isTrue()
         alarms.fire(ReminderKind.WINDOW_OPENS)
         val n = headsUp()
         assertThat(actions(n)).containsExactly("End fast", "Later", "Mute today").inOrder()
         val opens = shadowOf(n.contentIntent).savedIntent
-        assertThat(opens.action).isEqualTo(SettingsLinks.ACTION_OPEN_SETTINGS)
-        assertThat(opens.getStringExtra(SettingsLinks.EXTRA_SECTION)).isEqualTo(SettingsSection.MY_DAY.name)
+        assertThat(opens.action).isNotEqualTo(SettingsLinks.ACTION_OPEN_SETTINGS) // FT2-03: Today, as in 1.3
+        assertThat(opens.component?.className).isEqualTo(app.kalil.MainActivity::class.java.name)
         val end = shadowOf(n.actions[0].actionIntent).savedIntent
         assertThat(end.action).isEqualTo(FastingAlarms.ACTION_HEADS_UP_END)
         assertThat(end.getStringExtra(FastingAlarms.EXTRA_KIND)).isEqualTo("WINDOW_OPENS")

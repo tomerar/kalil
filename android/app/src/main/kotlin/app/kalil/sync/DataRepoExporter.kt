@@ -438,7 +438,7 @@ class DataRepoExporter
             drinks: List<app.kalil.data.entity.WaterEntryEntity>,
         ): DayItem {
             val drink = drinks.firstOrNull { it.foodItemId == item.id }?.drink
-                ?: drinks.firstOrNull { it.foodItemId == null && it.foodEntryId == meal.entry.id }?.drink
+                ?: drinks.firstOrNull { app.kalil.data.repo.FoodDrinkStep.ownFoodId(it) == meal.entry.id }?.drink
                     ?.takeIf { app.kalil.data.repo.FoodDrinkStep.ownItem(meal.items)?.id == item.id }
             return DayItem(item.id, item.name, item.qty, item.unit, item.grams, item.ml, item.kcal.roundToInt(), drink)
         }

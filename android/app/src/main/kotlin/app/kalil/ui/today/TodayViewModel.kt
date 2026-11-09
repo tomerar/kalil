@@ -709,10 +709,14 @@ class TodayViewModel
             val eaten = counted.sumOf { it.kcal }.toInt()
             val bySlot = d.entries.groupBy { it.entry.mealSlot }
             // CR-09: a caloric drink's own food (from the drinks diary) counts its calories, but it isn't a meal — it
-            // never marks a meal logged (meal states, the log ring, the next action).
-            val drinkFoods = d.water.filter { it.foodItemId == null }.mapNotNull { it.foodEntryId }.toSet()
+            // never marks a meal logged (meal states, the log ring, the next action). CR2-02: only while it is just the
+            // drink (one item); a sandwich he added makes it a meal. CR2-01: a meal's plain water never makes its meal
+            // a drink.
+            val drinkFoods = d.water.mapNotNull { app.kalil.data.repo.FoodDrinkStep.ownFoodId(it) }.toSet()
 
-            fun List<EntryWithItems>.meals() = filter { it.entry.id !in drinkFoods }
+            fun List<EntryWithItems>.meals() = filter {
+                it.entry.id !in drinkFoods || !app.kalil.data.repo.FoodDrinkStep.drinkOnly(it.items)
+            }
             val again = sameAsYesterday(d)
             val sections = windows.sortedBy { it.startMin }.map { w ->
                 val entries = bySlot[w.slot].orEmpty()
@@ -835,8 +839,10 @@ class TodayViewModel
         /** T414c: the shown day's drinks, each with its linked food's kcal (G13). */
         private fun drinkRows(d: DayData): List<WaterItem> = d.water.map { w ->
             val min = LogicalDay.minuteOfDay(w.loggedAt, w.tzOffsetMin)
-            // T420b: a Claude drink item owns its drink — its own kcal, not the whole meal's.
-            val entry = w.foodEntryId?.let { id -> d.entries.firstOrNull { it.entry.id == id } }
+            // T420b: a Claude drink item owns its drink — its own kcal, not the whole meal's. CR2-01: a meal's plain
+            // water has none.
+            val owner = app.kalil.data.repo.FoodDrinkStep.ownFoodId(w) ?: w.foodEntryId?.takeIf { w.foodItemId != null }
+            val entry = owner?.let { id -> d.entries.firstOrNull { it.entry.id == id } }
             val kcal = w.foodItemId?.let { id -> entry?.items?.firstOrNull { it.id == id }?.kcal } ?: entry?.kcal ?: 0.0
             val time = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
             WaterItem(w.id, time, w.ml, w.drink, kcal.roundToIntSafe(), min)
@@ -920,12 +926,21 @@ class SelectedDay
          * The day to show when the logical day is [today]; null = today (a pick from an earlier day is over). CR-07:
          * up to a week ahead too, where planned meals are (G19).
          */
-        fun shown(today: java.time.LocalDate): java.time.LocalDate? =
-            _picks.value?.takeIf { it.on == today && it.day != today && it.day <= latest(today) }?.day
+        fun shown(today: java.time.LocalDate): java.time.LocalDate? = shownOf(_picks.value, today)
 
-        fun previous(today: java.time.LocalDate) = pick(today, (shown(today) ?: today).minusDays(1))
+        private fun shownOf(pick: Pick?, today: java.time.LocalDate): java.time.LocalDate? =
+            pick?.takeIf { it.on == today && it.day != today && it.day <= latest(today) }?.day
 
-        fun next(today: java.time.LocalDate) = pick(today, (shown(today) ?: today).plusDays(1))
+        fun previous(today: java.time.LocalDate) = step(today, -1)
+
+        fun next(today: java.time.LocalDate) = step(today, 1)
+
+        /**
+         * One day back or ahead of the day shown NOW, read and written in one atomic step: two quick taps that both
+         * waited for "today" (a suspend read) can't both start from the same day and land on one (TodayViewModelTest).
+         */
+        private fun step(today: java.time.LocalDate, days: Long) =
+            _picks.update { p -> pickOf(today, (shownOf(p, today) ?: today).plusDays(days)) }
 
         fun toToday() {
             _picks.value = null
@@ -936,9 +951,13 @@ class SelectedDay
 
         /** Clamped to [oldest back, a week ahead]; today itself = null. */
         private fun pick(today: java.time.LocalDate, day: java.time.LocalDate) {
+            _picks.value = pickOf(today, day)
+        }
+
+        private fun pickOf(today: java.time.LocalDate, day: java.time.LocalDate): Pick? {
             val oldest = today.minusDays(TodayViewModel.MAX_DAYS_BACK.toLong())
             val clamped = day.coerceIn(oldest, latest(today))
-            _picks.value = clamped.takeIf { it != today }?.let { Pick(it, today) }
+            return clamped.takeIf { it != today }?.let { Pick(it, today) }
         }
 
         private fun latest(today: java.time.LocalDate) = app.kalil.core.history.MonthGrid.latest(today)

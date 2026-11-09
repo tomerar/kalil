@@ -333,7 +333,7 @@ private fun FoodRow(f: LibraryFoodEntity, onEvent: (MyFoodsEvent) -> Unit, onRen
         }
         Box {
             IconButton(onClick = { menu = true }) {
-                Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more, f.name))
+                Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more_options, f.name))
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(labels.edit) }, onClick = {

@@ -1,6 +1,7 @@
 package app.kalil.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -116,7 +117,8 @@ class LoggingFlowTest {
         type("Food", "Omelette")
         type("Calories", "310")
         type("Amount", "150")
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        // FT-05 pinned Save under the scrolling fields: it is on screen, not inside a scroll container.
+        compose.onNodeWithText("Save").assertIsDisplayed().performClick()
 
         // Back on Today once the save finished (Room works off the main thread).
         compose.eventually(30_000) { runBlocking { food.get(id)!!.entry.aiStatus } == AiStatus.CONFIRMED }

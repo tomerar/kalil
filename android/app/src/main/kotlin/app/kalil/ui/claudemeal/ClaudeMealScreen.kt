@@ -142,7 +142,10 @@ fun ClaudeMealScreen(state: ClaudeMealUiState, actions: ClaudeMealActions) {
 private fun UpdateChoice(u: ClaudeUpdateUi, kcalAfter: Int, onChoose: (ClaudeUpdate.Action) -> Unit) {
     val before = formatNumber(u.kcalBefore)
     val after = formatNumber(kcalAfter)
-    val diff = u.otherDay?.let { stringResource(R.string.claude_update_diff_day, shortDate(it), before, after) }
+    // FT2-11: the "which meal" line already names the day — the diff says it only when that line is missing.
+    val named = u.slot != null && u.day != null
+    val diff = u.otherDay?.takeUnless { named }
+        ?.let { stringResource(R.string.claude_update_diff_day, shortDate(it), before, after) }
         ?: stringResource(R.string.claude_update_diff, before, after)
     // FT-21: the meal it updates, by name — its meal, day and time.
     if (u.slot != null && u.day != null) {

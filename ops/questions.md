@@ -825,3 +825,54 @@ No owner question; each is the smallest reading of the review fix, noted for the
   - **D4-07:** `badge_ai` in Hebrew = "זיהוי אוטומטי" (old meals recognised by Gemini before D-52).
   - **FT-05:** dismissing the edit sheet saves a changed draft with "הארוחה עודכנה · בטל"; a draft that can't be saved
     as typed (or a conflict) brings the sheet back with the problem marked — nothing is dropped silently.
+
+## 2026-11-09 — T419 fixes round 2 (FT2-01…16, CR2-01…10), builder assumptions
+
+No owner question; each is the smallest reading of the round-2 fix, noted for the architect.
+
+- **FT2-03 overrides the FT-10 refinement above:** a weigh-in reminder tap opens the weight dialog
+  (`ACTION_LOG_WEIGHT`); a fasting heads-up tap opens Today (as in 1.3); meal and drinks taps stay on Today. Tuning
+  moved to every "Later" answer ("בסדר, אזכיר ב-…") as a second action "התאם תזכורות" / "Adjust reminders" — reminders
+  → Settings › Reminders, fasting heads-ups → Settings › My day (the fasting Later now answers in place too, 15 s, like
+  the reminders' one). Movement taps still open Settings › Workouts (not in FT2-03).
+- **FT2-01 / CR2-03:** every dismiss (Back, swipe, scrim) closes the sheet; it never bounces back. An empty meal with a
+  blank new-item form closes and writes nothing (no snackbar). A draft that can't be saved — or a meal changed
+  meanwhile — closes with "השינויים לא נשמרו · החזר" / "Changes not saved · Restore" (the Undo snackbar's timing); the
+  meal stays as it was. Restore reopens the same sheet session, so the draft (and its marked problem, or the conflict
+  banner) is back. The draft lives in that sheet's view model / SavedStateHandle until the next opening of a meal.
+- **FT2-16:** a dismiss while a save runs waits for it; a save that then fails takes the "not saved · Restore" path.
+- **FT2-02 copy (the doc had none):** ahead card ends "כל מה שתוסיף מכאן יירשם להיום." / "Anything you add from here
+  goes to today."
+- **FT2-09:** header label "מחר · מתוכנן" for tomorrow, "מתוכנן" further ahead; the hero caption on a day ahead is
+  "נשארו לפי התכנון" / "left as planned" (TalkBack: "…, לפי התכנון"); the day-complete switch is hidden ahead.
+- **FT2-14:** days ahead in the calendar are muted and slanted (italic), TalkBack adds "מתוכנן"; the legend says
+  "מתוכנן" in the same style (a visible word in each cell doesn't fit at 200 %).
+- **FT2-15:** the moved snackbar's date uses the locale's best "d MMM" pattern ("Nov 8" / "8 בנוב׳"); the Move/Copy
+  dialog keeps its "Yesterday · 6.11" labels (not in the finding).
+- **FT2-10:** the English twins changed too ("Drinks reminders only", "weigh-in and drinks reminders").
+- **FT2-11:** when the "הארוחה שמתעדכנת: …" line is shown, the kcal diff no longer repeats the day.
+- **CR2-01 rule (documented in `FoodDrinkStep.isMealWater` / `ownFoodId`):** a water row with `foodItemId == null`
+  linked to a food is that meal's plain water when its code is `water`, and a drinks-diary drink's link to its own
+  food otherwise. Made airtight by pinning plain water at 0 kcal in `DrinkCatalog` (an override can't make it
+  caloric), so the drinks diary never gives plain water a food. "Drink-only food" (Today, reminders, CR2-02) = one item
+  and it is the volume item (`FoodDrinkStep.drinkOnly`). A meal's glass edited in the drinks diary stays with its meal
+  while it stays water; turned into another drink it leaves the meal (and gets its own food if caloric). Deleting it
+  there takes only the glass. A glass he logged by hand and linked ("זה אותו מים?") joins the meal; Undo of the log
+  gives it back unlinked. Plain-water rows written before this fix (no `foodEntryId`) stay as they are (no migration).
+- **CR2-10:** a correction that names water sets the meal's water to its glasses (old rows tombstoned, one Undo puts
+  them back); the same amounts, or no water in the correction, keep the meal's water. A correction of water only keeps
+  the meal's food and changes just the glass.
+- **CR2-05:** a drink whose own item he removed from its food is unlinked on delete (the food is his meal now); on edit
+  it gets a food of its own when caloric; the other food is never touched.
+- **CR2-06:** restoring a drink whose food was deleted after it brings the food back first, then the drink's own
+  item; a meal's glass comes back on its own (the meal stays deleted).
+- **CR2-04:** while fasting (fasting or kitchen closed) the ongoing notification offers the first of his usual cups
+  whose kcal ≤ `fastBreakKcal` (his drink values), else a 250 ml glass of water; each post carries its own action id.
+- **CR2-08:** a heads-up that comes from his "Later" is skipped when the window has closed (or the cut-off passed) by
+  then; on-time heads-ups are unchanged.
+- **CR2-09:** a back-fill is recognised as exactly 12:00 local by its own stored offset on its logical day.
+- **Failing tests from the 0033251 gate:** `LoggingFlowTest` used `performScrollTo` on Save, which FT-05 pinned outside
+  the scroll container (test fixed: `assertIsDisplayed` + click). `TodayViewModelTest` timed out on "tomorrow": two
+  quick `nextDay()` calls each suspend on `clock.today()` (a Room read) and, resuming on different threads, both read
+  the same shown day before either wrote it, landing on +1 instead of +2 — `SelectedDay` steps are now one atomic
+  read-and-write (`MutableStateFlow.update`).

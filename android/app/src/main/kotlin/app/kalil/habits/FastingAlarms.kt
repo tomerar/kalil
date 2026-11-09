@@ -89,7 +89,7 @@ class FastingAlarms
 
         override suspend fun fire(channel: AlarmChannel, ctx: FireContext) {
             if (channel == AlarmChannel.FAST_ONGOING) return ongoing.update()
-            KINDS.entries.firstOrNull { it.value == channel }?.let { show(it.key) }
+            KINDS.entries.firstOrNull { it.value == channel }?.let { show(it.key, late = ctx.snoozeExtra != null) }
         }
 
         /** B8: a planned meal's time came — the fast log reads it now. */
@@ -108,7 +108,10 @@ class FastingAlarms
             NotificationManagerCompat.from(context).cancel(REQUEST + kind.ordinal)
             when (action) {
                 ACTION_HEADS_UP_END -> onOngoing(FastingOngoing.ACTION_END)
-                ACTION_HEADS_UP_LATER -> coordinator.snooze(KINDS.getValue(kind), minutes = SNOOZE_MIN)
+                ACTION_HEADS_UP_LATER -> {
+                    coordinator.snooze(KINDS.getValue(kind), extra = LATER, minutes = SNOOZE_MIN)
+                    answerLater(kind)
+                }
                 ACTION_HEADS_UP_MUTE -> coordinator.muteToday(*KINDS.values.toTypedArray()) // every heads-up, today
             }
         }
@@ -122,8 +125,44 @@ class FastingAlarms
         /** The [kind] alarm goes off now. */
         suspend fun fire(kind: ReminderKind) = coordinator.fireNow(KINDS.getValue(kind))
 
-        private suspend fun show(kind: ReminderKind) {
+        /**
+         * FT2-03: "Later" answers in place — "back at 13:30" — with "Adjust reminders" (Settings › My day, where
+         * fasting is set): tuning lives here, the heads-up's own tap opens Today. Silent, and it leaves by itself.
+         */
+        @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
+        private fun answerLater(kind: ReminderKind) {
+            if (!app.kalil.notify.canNotify(context)) return
+            val until = coordinator.ledger.read().snoozes[KINDS.getValue(kind).name]?.until ?: return
+            val time = Instant.ofEpochMilli(until).atZone(clock.zone()).toLocalTime()
+            val tune = PendingIntent.getActivity(
+                context,
+                REQUEST_TUNE + kind.ordinal,
+                app.kalil.ui.navigation.SettingsLinks.intent(context, app.kalil.ui.navigation.SettingsSection.MY_DAY),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val hhmm = "%02d:%02d".format(java.util.Locale.ROOT, time.hour, time.minute)
+            val b = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_kalil)
+                .setContentTitle(context.getString(R.string.reminder_snoozed, "\u2068$hhmm\u2069"))
+                .setContentIntent(openToday(kind))
+                .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
+                .setTimeoutAfter(ANSWER_TIMEOUT_MS)
+                .addAction(0, context.getString(R.string.reminder_adjust), tune)
+            NotificationManagerCompat.from(context).notify(REQUEST + kind.ordinal, b.build())
+        }
+
+        /** FT2-03: a heads-up's tap opens Today (where the fast and the day are). */
+        private fun openToday(kind: ReminderKind) = PendingIntent.getActivity(
+            context,
+            REQUEST + kind.ordinal,
+            Intent(context, app.kalil.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        private suspend fun show(kind: ReminderKind, late: Boolean = false) {
             habits.syncFastLog()
+            // CR2-08: his "Later" that comes after the window closed (or the cut-off passed) has nothing true to say.
+            if (late && !FastingStateMachine.snoozedHeadsUpStillTrue(habits.plan(), minuteNow())) return
             // SM-T-13: he already started fasting by hand — "the window closes soon" would be noise.
             if (kind == ReminderKind.WINDOW_CLOSES_SOON && habits.earlyFastRunning()) return
             if (habits.fastingPaused()) return
@@ -133,13 +172,8 @@ class FastingAlarms
                 ReminderKind.WINDOW_CLOSES_SOON -> R.string.fasting_closes_title to R.string.fasting_closes_text
                 ReminderKind.CUTOFF_SOON -> R.string.fasting_cutoff_title to R.string.fasting_closes_text
             }
-            // FT-10 (US-L9): tapping it opens its settings — Settings › My day, where fasting is set.
-            val open = PendingIntent.getActivity(
-                context,
-                REQUEST + kind.ordinal,
-                app.kalil.ui.navigation.SettingsLinks.intent(context, app.kalil.ui.navigation.SettingsSection.MY_DAY),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+            // FT2-03: tapping it opens Today (1.3's behaviour); tuning is on Later's answer ("Adjust reminders").
+            val open = openToday(kind)
             // D4-10 (DR-B11) + D4-04: End fast (while one runs) · Later · Mute today — Android's three.
             val endFast = habits.hasActiveFast()
             coordinator.post(NotificationKind.FAST_PHASE, REQUEST + kind.ordinal) { silent ->
@@ -155,6 +189,11 @@ class FastingAlarms
                     .addAction(0, context.getString(R.string.reminder_mute_today), headsUp(ACTION_HEADS_UP_MUTE, kind))
                     .build()
             }
+        }
+
+        private suspend fun minuteNow(): Int {
+            val s = clock.stamp()
+            return app.kalil.core.logicalday.LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin)
         }
 
         private fun headsUp(action: String, kind: ReminderKind) = PendingIntent.getBroadcast(
@@ -174,6 +213,11 @@ class FastingAlarms
             const val EXTRA_KIND = "kind"
             private val HEADS_UP_ACTIONS = listOf(ACTION_HEADS_UP_END, ACTION_HEADS_UP_LATER, ACTION_HEADS_UP_MUTE)
             private const val SNOOZE_MIN = 30
+
+            /** CR2-08: the snooze extra that marks a firing as his "Later". */
+            private const val LATER = "LATER"
+            private const val REQUEST_TUNE = 7320
+            private const val ANSWER_TIMEOUT_MS = 15_000L
             private const val REQUEST = 7300
             private const val REQUEST_ACTION = 7310
             private const val HOUR = 60

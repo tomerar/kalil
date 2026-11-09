@@ -270,7 +270,7 @@ private fun RowMenu(name: String, onEdit: () -> Unit, onDelete: (() -> Unit)?, m
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more, name))
+            Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more_options, name))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             listOf(

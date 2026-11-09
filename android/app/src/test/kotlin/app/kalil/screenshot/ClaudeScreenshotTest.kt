@@ -60,7 +60,17 @@ class ClaudeScreenshotTest {
                 loading = false,
                 review = ReviewSamples.proposed.let { it.copy(items = it.items.take(1)) }, // one item: a stable layout
                 eatenAtMinute = 13 * 60 + 10,
-                update = ClaudeUpdateUi("e1", 0L, 820, "13:10", null, ClaudeUpdate.Action.REPLACE),
+                // FT2-11: with the meal it updates (slot, day, time) — the line the owner reads first.
+                update = ClaudeUpdateUi(
+                    "e1",
+                    0L,
+                    820,
+                    "13:10",
+                    null,
+                    ClaudeUpdate.Action.REPLACE,
+                    slot = app.kalil.core.model.MealSlot.LUNCH,
+                    day = "2026-11-07",
+                ),
                 drinkLinks = mapOf("coffee_milk" to "w1"),
             ),
             ClaudeMealActions(),

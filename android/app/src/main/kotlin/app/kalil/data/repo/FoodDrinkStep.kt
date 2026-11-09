@@ -43,6 +43,12 @@ internal data class ItemDrinks(
     val unlinkedFoodIds: List<String> = emptyList(),
 )
 
+/** CR-19 / CR2-01: the plain-water rows a meal write added ([created]) and his rows it took over ([linkedBefore]). */
+internal data class PlainWater(
+    val created: List<String> = emptyList(),
+    val linkedBefore: List<WaterEntryEntity> = emptyList(),
+)
+
 /** What [FoodRepository.logDrink] did. */
 sealed interface DrinkOutcome {
     data class Logged(val undo: app.kalil.food.UndoEvent.WaterLogged, val foodEntryId: String?) : DrinkOutcome
@@ -56,6 +62,7 @@ sealed interface DrinkOutcome {
  * inside [FoodRepository]'s write transaction; deletes go through [FoodRepository]'s soft delete, which cascades to
  * every water row linked to the entry, so both sides always go and come back together.
  */
+@Suppress("TooManyFunctions") // G13: every drink-side step of the one food write path (B4) lives here
 internal class FoodDrinkStep(
     db: KalilDatabase,
     private val clock: DayClock,
@@ -105,7 +112,12 @@ internal class FoodDrinkStep(
     ): app.kalil.food.UndoEvent.DrinkEdited? {
         val before = water.get(waterId)?.takeIf { it.deletedAt == null } ?: return null
         val code = DrinkCatalog.code(e.drink)
-        val foodBefore = before.foodEntryId?.let { get(it) }?.takeIf { it.entry.deletedAt == null }
+        // CR2-01: a meal's plain water has no food of its own (the meal is never touched). CR2-05: neither has a drink
+        // whose own item he already removed from its food — the drink is unlinked, the rest of that food stays.
+        val foodBefore = ownFoodId(before)?.let { get(it) }
+            ?.takeIf { it.entry.deletedAt == null && ownItem(it.items) != null }
+        // CR2-01: plain water of a meal stays with its meal while it stays plain water.
+        val keepsMeal = isMealWater(before) && code == DrinkCatalog.WATER
         val item = e.catalog.foodItem(code, e.ml.toDouble(), e.name)
         val at = writeClock.stampAll(listOfNotNull(before.updatedAt, foodBefore?.entry?.updatedAt))
         val moved = edited(before, e, code, at)
@@ -123,7 +135,7 @@ internal class FoodDrinkStep(
                 entry.id.also { created = it }
             }
         }
-        water.upsert(moved.copy(foodEntryId = linked))
+        water.upsert(moved.copy(foodEntryId = if (keepsMeal) before.foodEntryId else linked))
         // Unlinked first, so the soft delete of the old food doesn't take the drink with it.
         if (item == null && foodBefore != null) dropOwn(foodBefore, at, setDeleted)
         return app.kalil.food.UndoEvent.DrinkEdited(before, foodBefore, created)
@@ -151,8 +163,8 @@ internal class FoodDrinkStep(
 
     /** CR-01: a drink that now has no calories takes only its own item; a food with nothing else goes whole. */
     private suspend fun dropOwn(food: EntryWithItems, at: Long, setDeleted: suspend (String, Boolean) -> Boolean) {
-        val own = ownItem(food.items)
-        if (own == null || food.items.none { it.id != own.id }) {
+        val own = ownItem(food.items) ?: return // CR2-05: nothing of the drink is left in it
+        if (food.items.none { it.id != own.id }) {
             setDeleted(food.entry.id, true)
             return
         }
@@ -171,6 +183,32 @@ internal class FoodDrinkStep(
         water.upsert(row.copy(deletedAt = at, updatedAt = at))
         entries.upsert(food.entry.copy(updatedAt = at))
         return true
+    }
+
+    /**
+     * CR2-01 / CR2-05: deletes a drink on its own — a meal's plain water (the meal stays), or a drinks-diary drink
+     * whose own item he already removed from its food (it is unlinked: that food is his meal now, never deleted with
+     * it).
+     * False = not one of those.
+     */
+    suspend fun deleteAlone(row: WaterEntryEntity, food: EntryWithItems?): Boolean {
+        val orphan = ownFoodId(row) != null && food != null && ownItem(food.items) == null
+        if (!isMealWater(row) && !orphan) return false
+        val at = writeClock.stamp(row.updatedAt)
+        water.upsert(row.copy(deletedAt = at, updatedAt = at, foodEntryId = row.foodEntryId.takeUnless { orphan }))
+        return true
+    }
+
+    /**
+     * CR2-06: the food of a drink being restored — when it was deleted after the drink (another stamp), it comes back
+     * first, so the drink's own part can follow. A meal's plain water comes back on its own (the meal stays as it is).
+     */
+    suspend fun foodFirst(row: WaterEntryEntity, setDeleted: suspend (String, Boolean) -> Boolean): FoodEntryEntity? {
+        val food = row.foodEntryId?.let { entries.get(it) } ?: return null
+        val later = food.deletedAt != null && food.deletedAt != row.deletedAt
+        if (!later || isMealWater(row)) return food
+        setDeleted(food.id, false)
+        return entries.get(food.id)
     }
 
     /** T420b: an item-owned drink's own type, amount and moment (its item was rescaled by the caller). */
@@ -226,7 +264,8 @@ internal class FoodDrinkStep(
         var out = ItemDrinks()
         rows.filter { (row, n) -> n.drink != null && row.ml != null }.forEach { (row, n) ->
             val ml = mlOf(row.ml!!)
-            val hand = n.linkWaterId?.let { water.get(it) }?.takeIf { it.deletedAt == null && it.foodItemId == null }
+            val hand = n.linkWaterId?.let { water.get(it) }
+                ?.takeIf { it.deletedAt == null && it.foodItemId == null && !isMealWater(it) }
             val at = writeClock.stamp(hand?.updatedAt ?: Long.MIN_VALUE)
             if (hand != null) {
                 water.upsert(hand.copy(foodEntryId = entry.id, foodItemId = row.id, ml = ml, updatedAt = at))
@@ -259,14 +298,22 @@ internal class FoodDrinkStep(
     }
 
     /**
-     * CR-19: a mixed meal's plain water — a drinks-diary row of its own at the meal's moment (no food item, no link);
-     * one he already logged by hand ([NewItem.linkWaterId], "לקשר?") is that row, so nothing is added. The new ids.
+     * CR-19 / CR2-01: a mixed meal's plain water — a drinks-diary row at the meal's moment with no food item, linked to
+     * the meal by `foodEntryId` so it follows the meal's delete, restore, move and copy ([isMealWater]). One he already
+     * logged by hand ([NewItem.linkWaterId], "לקשר?") is that row: it is linked to the meal ([PlainWater.linkedBefore]
+     * keeps it as it was, for Undo) and nothing is added.
      */
-    suspend fun plainWater(entry: FoodEntryEntity, glasses: List<NewItem>): List<String> {
+    suspend fun plainWater(entry: FoodEntryEntity, glasses: List<NewItem>): PlainWater {
         val linked = mutableSetOf<String>()
-        return glasses.mapNotNull { n ->
-            val hand = n.linkWaterId?.let { water.get(it) }?.takeIf { it.deletedAt == null && linked.add(it.id) }
-            if (hand != null) return@mapNotNull null
+        val before = mutableListOf<WaterEntryEntity>()
+        val created = glasses.mapNotNull { n ->
+            val hand = n.linkWaterId?.let { water.get(it) }
+                ?.takeIf { it.deletedAt == null && it.foodEntryId == null && linked.add(it.id) }
+            if (hand != null) {
+                before += hand
+                water.upsert(hand.copy(foodEntryId = entry.id, updatedAt = writeClock.stamp(hand.updatedAt)))
+                return@mapNotNull null
+            }
             val id = DayClock.newId()
             val row = WaterEntryEntity(
                 id,
@@ -278,9 +325,36 @@ internal class FoodDrinkStep(
                 entry.logicalDay,
                 mlOf(n.ml ?: return@mapNotNull null),
                 DrinkCatalog.WATER,
+                entry.id,
             )
             water.upsert(row)
             id
+        }
+        return PlainWater(created, before)
+    }
+
+    /**
+     * CR2-10: a Claude correction (Replace) that names the meal's water — the meal's plain water becomes the
+     * correction's glasses (the old rows are tombstoned, new ones linked); the same amounts change nothing. A
+     * correction without water keeps the meal's water (CR-19). [PlainWater.linkedBefore] = the old rows, for Undo.
+     */
+    suspend fun replacePlainWater(entry: FoodEntryEntity, glasses: List<NewItem>): PlainWater {
+        if (glasses.isEmpty()) return PlainWater()
+        val current = water.forFoodEntry(entry.id).filter { it.deletedAt == null && isMealWater(it) }
+        val wanted = glasses.mapNotNull { n -> n.ml?.let(::mlOf) }
+        if (current.map { it.ml }.sorted() == wanted.sorted()) return PlainWater()
+        val at = writeClock.stampAll(current.map { it.updatedAt })
+        current.forEach { water.upsert(it.copy(deletedAt = at, updatedAt = at)) }
+        val added = plainWater(entry, glasses.map { it.copy(linkWaterId = null) })
+        return PlainWater(added.created, current)
+    }
+
+    /** Undo of [replacePlainWater] / [plainWater]: the new glasses go, the old rows come back as they were. */
+    suspend fun undoPlainWater(created: List<String>, before: List<WaterEntryEntity>) {
+        created.forEach { setAlone(it, deleted = true) }
+        before.forEach { b ->
+            val now = water.get(b.id) ?: return@forEach
+            water.upsert(b.copy(updatedAt = writeClock.stamp(now.updatedAt)))
         }
     }
 
@@ -317,7 +391,8 @@ internal class FoodDrinkStep(
     private fun synced(w: WaterEntryEntity, entry: FoodEntryEntity, byId: Map<String, FoodItemEntity>, at: Long) =
         when (val itemId = w.foodItemId) {
             null -> {
-                val ml = ownItem(byId.values)?.ml?.let(::mlOf)
+                // CR2-01: a meal's plain water keeps its own amount (it is not the food's drink).
+                val ml = ownItem(byId.values)?.ml?.let(::mlOf)?.takeUnless { isMealWater(w) }
                 if (ml != null && w.deletedAt == null && w.foodEntryId == entry.id) w.copy(ml = ml) else w
             }
             else -> byId[itemId]?.let { item ->
@@ -445,6 +520,25 @@ internal class FoodDrinkStep(
         const val UNIT_ML = "ml"
 
         /**
+         * CR2-01: a meal's plain water (CR-19) — a row of code `water` linked to a meal by its entry only (no item of
+         * its own). It follows its meal (delete, restore, move, copy) but is never the meal's "own drink": plain water
+         * is pinned at 0 kcal (G12, [app.kalil.core.food.DrinkCatalog]), so the drinks diary never gives it a food,
+         * and a row like this can only come from a meal.
+         */
+        fun isMealWater(w: WaterEntryEntity): Boolean =
+            w.foodItemId == null && w.foodEntryId != null && DrinkCatalog.code(w.drink) == DrinkCatalog.WATER
+
+        /**
+         * G13 / CR-09 / CR2-01: the food a drinks-diary drink stands for (its latte's own food) — a row with no item of
+         * its own that is not a meal's plain water; null otherwise.
+         */
+        fun ownFoodId(w: WaterEntryEntity): String? = w.foodEntryId?.takeIf { w.foodItemId == null && !isMealWater(w) }
+
+        /** CR-19: a Claude item that is plain water (code `water`, 0 kcal, with a volume) — a drinks-diary row only. */
+        fun isPlainWater(n: NewItem): Boolean =
+            n.drink != null && n.ml != null && n.kcal == 0.0 && DrinkCatalog.code(n.drink) == DrinkCatalog.WATER
+
+        /**
          * CR-01: the item a drinks-diary drink (a water row with no `foodItemId`) stands for in its food — the oldest
          * item with a volume; null = none (he removed it in the edit sheet).
          */
@@ -468,6 +562,12 @@ internal class FoodDrinkStep(
                 updatedAt = at,
             )
         }
+
+        /**
+         * CR-09 / CR2-02: a drinks-diary food that is only its drink — one item, the one with a volume. A sandwich he
+         * added makes it a meal (it then marks its meal logged, on Today and for reminders).
+         */
+        fun drinkOnly(items: Collection<FoodItemEntity>): Boolean = items.size == 1 && ownItem(items) != null
 
         /** A drink row's whole ml, inside the diary's range. */
         fun mlOf(ml: Double): Int = Math.round(ml).toInt().coerceIn(1, WaterRepository.MAX_ML_PER_ENTRY)

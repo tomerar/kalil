@@ -88,7 +88,9 @@ class RecentlyDeletedViewModel
             val deletedDrinks = water.deletedSince(since)
             val deletedMeals = food.deletedSince(since)
             // FT-02: a drink deleted with its own drink-diary food (one item, the same stamp) is one row, the drink.
-            val drinkFoods = deletedDrinks.mapNotNull { w ->
+            // CR2-01: a meal's plain water is never its meal's drink (it stays with the meal row).
+            val ownDrinks = deletedDrinks.filterNot { app.kalil.data.repo.FoodDrinkStep.isMealWater(it) }
+            val drinkFoods = ownDrinks.mapNotNull { w ->
                 deletedMeals.firstOrNull { it.entry.id == w.foodEntryId && it.entry.deletedAt == w.deletedAt }
                     ?.takeIf { e -> e.items.all { w.foodItemId == null || it.id == w.foodItemId } && e.items.size <= 1 }
                     ?.entry?.id

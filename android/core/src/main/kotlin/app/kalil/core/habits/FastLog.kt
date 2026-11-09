@@ -232,7 +232,10 @@ object FastLog {
         return settle(row.copy(plannedEndAt = end), input, nowMs)
     }
 
-    /** G15: broken iff a live food ≥ threshold, already logged, lies in [startAt, plannedEndAt); else reopen. */
+    /**
+     * G15: broken iff a live food above the threshold (kcal > fastBreakKcal, CR2-07), already logged, lies in
+     * [startAt, plannedEndAt); else reopen.
+     */
     private fun settle(row: FastRow, input: FastLogInput, nowMs: Long): FastRow {
         val breaking = input.foods
             .filter { breaks(it.kcal, input.fastBreakKcal) && it.loggedAt <= nowMs }

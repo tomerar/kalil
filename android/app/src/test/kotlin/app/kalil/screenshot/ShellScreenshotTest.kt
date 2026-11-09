@@ -26,6 +26,20 @@ class ShellScreenshotTest {
         TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
     }
 
+    /** FT2-02 / FT2-09: tomorrow — "Tomorrow · planned", no per-meal "+", no day-complete switch, adds go to today. */
+    @Test
+    fun todayAhead() = captureMatrix("today_ahead", MATRIX.filter { !it.dark }) {
+        TodayScreen(
+            TodaySamples.lunchtime.copy(
+                day = "2026-11-08",
+                dayOffset = -1,
+                nextAction = app.kalil.core.today.NextAction.None,
+            ),
+            {},
+            movement = MovementSamples.week,
+        )
+    }
+
     @Test
     fun todayOverTarget() = captureMatrix("today_over", MATRIX.filter { it.fontScale == 1f }) {
         TodayScreen(TodaySamples.overTarget, {})

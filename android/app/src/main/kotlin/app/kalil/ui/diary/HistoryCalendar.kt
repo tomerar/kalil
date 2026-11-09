@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -80,7 +81,11 @@ fun dayDescription(day: LocalDate, mark: DayMark, today: LocalDate?): String {
         },
         date,
     )
-    return if (day == today) stringResource(R.string.history_day_cd_today, status) else status
+    return when {
+        day == today -> stringResource(R.string.history_day_cd_today, status)
+        today != null && day > today -> stringResource(R.string.history_planned_cd, status) // FT2-14
+        else -> status
+    }
 }
 
 /**
@@ -188,11 +193,18 @@ private fun DayCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        // FT2-14: a day ahead (planned meals only) is muted and slanted — never read as a past day.
+        val ahead = day > today
         Text(
             app.kalil.ui.components.formatNumber(day.dayOfMonth),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (day == today) FontWeight.Bold else FontWeight.Normal,
-            color = if (open) colors.onSurface else colors.onSurface.copy(alpha = DISABLED_ALPHA),
+            fontStyle = if (ahead) FontStyle.Italic else FontStyle.Normal,
+            color = when {
+                !open -> colors.onSurface.copy(alpha = DISABLED_ALPHA)
+                ahead -> colors.onSurfaceVariant
+                else -> colors.onSurface
+            },
         )
         DayDot(mark, Modifier.padding(top = 2.dp))
     }
@@ -218,6 +230,13 @@ private fun Legend() {
                 )
             }
         }
+        // FT2-14: what a muted, slanted day means.
+        Text(
+            stringResource(R.string.today_ahead_planned),
+            style = MaterialTheme.typography.bodySmall,
+            fontStyle = FontStyle.Italic,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

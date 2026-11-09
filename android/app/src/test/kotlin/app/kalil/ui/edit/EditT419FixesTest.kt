@@ -75,10 +75,8 @@ class EditT419FixesTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice))
         val vm = sheet(id)
         vm.type(0, "150")
-        var kept = false
-        vm.dismiss { kept = true }
+        vm.dismiss()
         real { vm.state.first { it.done } }
-        assertThat(kept).isFalse()
         assertThat(food.get(id)!!.items.single().grams).isEqualTo(150.0) // never lost
         val edited = undo.flow.first() as UndoEvent.Edited // "Meal updated · Undo"
         food.undo(edited)
@@ -90,26 +88,11 @@ class EditT419FixesTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice))
         val before = food.get(id)!!.entry.updatedAt
         val vm = sheet(id)
-        vm.dismiss {}
+        vm.dismiss()
         real { vm.state.first { it.done } }
         assertThat(food.get(id)!!.entry.updatedAt).isEqualTo(before)
         assertThat(undo.flow.replayCache).isEmpty()
     }
-
-    @Test
-    fun `FT-05 a draft that can't be saved as typed stays open with the problem marked - nothing lost or written`() =
-        runTest {
-            val id = food.log(FoodSource.MANUAL, listOf(rice))
-            val vm = sheet(id)
-            vm.type(0, "0") // an amount of 0 isn't a valid item
-            var kept = false
-            vm.dismiss { kept = true }
-            real { vm.state.first { it.invalid.isNotEmpty() } }
-            assertThat(kept).isTrue() // the sheet comes back
-            assertThat(vm.state.value.done).isFalse()
-            assertThat(vm.state.value.form!!.items.single().amount).isEqualTo("0") // the draft is kept
-            assertThat(food.get(id)!!.items.single().grams).isEqualTo(200.0)
-        }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2f)

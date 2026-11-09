@@ -104,7 +104,8 @@ class ClaudeT419FixesTest {
                 )
             }
         }
-        compose.onNode(hasText("Open it") and hasClickAction()).performClick() // P10: one tap to the meal
+        // P10: one tap to the meal
+        compose.onNode(hasText("Open the meal you saved") and hasClickAction()).performClick()
         assertThat(opened).isEqualTo(added)
         compose.onNode(hasText("Add it again") and hasClickAction()).assertExists()
         assertThat(addedAgain).isFalse()
@@ -112,7 +113,7 @@ class ClaudeT419FixesTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `D4-03 Hebrew at 200 percent - פתח אותה is the first button`() {
+    fun `D4-03 FT2-12 Hebrew at 200 percent - פתח את הארוחה ששמרת is the first button`() {
         compose.setContent {
             KalilTheme {
                 ClaudeMealScreen(
@@ -125,7 +126,7 @@ class ClaudeT419FixesTest {
                 )
             }
         }
-        compose.onNode(hasText("פתח אותה") and hasClickAction()).assertExists()
+        compose.onNode(hasText("פתח את הארוחה ששמרת") and hasClickAction()).assertExists()
     }
 
     @Test
@@ -138,7 +139,7 @@ class ClaudeT419FixesTest {
                 )
             }
         }
-        compose.onNodeWithText("Open it").assertDoesNotExist()
+        compose.onNodeWithText("Open the meal you saved").assertDoesNotExist()
     }
 
     @Test
@@ -175,7 +176,7 @@ class ClaudeT419FixesTest {
         compose.setContent {
             KalilTheme { ClaudeMealScreen(ClaudeMealUiState(loading = false, update = update), ClaudeMealActions()) }
         }
-        compose.onNodeWithText("Updates Lunch,", substring = true).assertExists()
+        compose.onNodeWithText("Meal being updated: Lunch ·", substring = true).assertExists()
         compose.onNodeWithText("13:10", substring = true).assertExists()
     }
 }

@@ -101,6 +101,13 @@ object FastingStateMachine {
     fun insideFast(plan: FastingPlan, minuteOfDay: Int): Boolean =
         state(plan, minuteOfDay).let { it is FastState.Fasting || it is FastState.KitchenClosed }
 
+    /**
+     * CR2-08: a heads-up that comes late (his "Later") must still be true — "closes soon" / "cut-off soon" only
+     * before the window closed, "opens" only while it is still open. False = skip it.
+     */
+    fun snoozedHeadsUpStillTrue(plan: FastingPlan, minuteOfDay: Int): Boolean =
+        plan.mode != FastingMode.OFF && !insideFast(plan, minuteOfDay)
+
     fun reminders(plan: FastingPlan): List<Reminder> = when (plan.mode) {
         FastingMode.OFF -> emptyList()
         FastingMode.CUTOFF -> listOfNotNull(

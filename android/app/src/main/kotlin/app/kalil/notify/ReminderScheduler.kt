@@ -204,9 +204,9 @@ class ReminderScheduler
             }
             // SM-T-04: a new firing alerts (no OnlyAlertOnce); each meal has its own id, so dinner never silently
             // replaces a lunch reminder that is still in the shade. The meal reminder picks its own three (T418).
-            // FT-10 (US-L9): a weigh-in tap opens its settings (tune it from the notification);
-            // a meal or drinks tap opens Today, where he logs (owner-first; see ops/questions.md).
-            val tap = if (type == ReminderType.WEIGH_IN) tune(type) else open()
+            // FT2-03 (overrides FT-10): a weigh-in tap opens the weight dialog; a meal or drinks tap opens Today, where
+            // he logs. Tuning is on Later's answer ("Adjust reminders").
+            val tap = if (type == ReminderType.WEIGH_IN) openWeightDialog() else open()
             b.setSmallIcon(R.drawable.ic_stat_kalil).setAutoCancel(true).setContentIntent(tap)
             if (type != ReminderType.MEAL) {
                 b.addAction(0, context.getString(R.string.reminder_later), later(type, slot))
@@ -280,6 +280,7 @@ class ReminderScheduler
                 .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
                 .setTimeoutAfter(SNOOZE_ANSWER_TIMEOUT_MS)
                 .addAction(0, context.getString(R.string.reminder_mute_today), action(ACTION_MUTE, type, slot))
+                .addAction(0, context.getString(R.string.reminder_adjust), tune(type)) // FT2-03
             NotificationManagerCompat.from(context).notify(notificationId(type, slot), b.build())
         }
 
@@ -312,10 +313,15 @@ class ReminderScheduler
             // A meal snapped and waiting for AI is still logged — no "did you eat?" for it (QA C1-1). A planned entry
             // (later than now, G19) counts only once its time has come (B8).
             // CR-09: a caloric drink's own food (the drinks diary's latte, nothing else in it) is not a meal.
+            // CR2-01: a meal's plain water never makes its meal a drink; CR2-02: the same one-item rule as Today.
             val drinkFoods = db.waterEntryDao().liveOnDay(s.logicalDay)
-                .filter { it.foodItemId == null }.mapNotNull { it.foodEntryId }.toSet()
+                .mapNotNull { app.kalil.data.repo.FoodDrinkStep.ownFoodId(it) }.toSet()
             val counted = db.foodEntryDao().liveOnDays(listOf(s.logicalDay)).filter {
-                it.loggedAt <= s.epochMillis && (it.id !in drinkFoods || db.foodItemDao().forEntry(it.id).size > 1)
+                it.loggedAt <= s.epochMillis &&
+                    (
+                        it.id !in drinkFoods ||
+                            !app.kalil.data.repo.FoodDrinkStep.drinkOnly(db.foodItemDao().forEntry(it.id))
+                    )
             }
             return DayFacts(
                 waterMl = water,
@@ -352,7 +358,7 @@ class ReminderScheduler
                 } to cups.size
         }
 
-        /** FT-10 (US-L9): the reminder's own settings — Settings › Reminders. */
+        /** FT2-03: the reminder's own settings — Settings › Reminders ("Adjust reminders" on Later's answer). */
         private fun tune(type: ReminderType): PendingIntent = PendingIntent.getActivity(
             context,
             REQUEST_TUNE + type.ordinal,

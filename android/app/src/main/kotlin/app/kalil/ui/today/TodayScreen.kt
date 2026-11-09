@@ -141,10 +141,25 @@ fun TodayRoute(
             onEditRequestHandled()
         }
     }
+    val snackbar = remember { SnackbarHostState() }
+    val sheetScope = rememberCoroutineScope()
+    val notSavedText = stringResource(R.string.snack_edit_not_saved)
+    val restoreLabel = stringResource(R.string.action_restore_draft)
+    val sheetContext = LocalContext.current
     editEntry?.let { id ->
         val sheet = hiltViewModel<app.kalil.ui.edit.EditEntryViewModel>(key = "edit-$editSession")
         LaunchedEffect(sheet, id) { sheet.open(id) }
-        app.kalil.ui.edit.EditEntrySheet(sheet, onClose = { editEntry = null })
+        app.kalil.ui.edit.EditEntrySheet(
+            sheet,
+            onClose = { editEntry = null },
+            // FT2-01: the meal stays as it was; Restore reopens the same sheet (same session) with his draft.
+            onNotSaved = {
+                editEntry = null
+                sheetScope.launch {
+                    if (snackbar.showUndo(notSavedText, restoreLabel, talkBackOn(sheetContext))) editEntry = id
+                }
+            },
+        )
     }
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
     val fastEditRefused by viewModel.fastEditRefused.collectAsStateWithLifecycle()
@@ -188,7 +203,6 @@ fun TodayRoute(
         onPauseOrDispose {}
     }
     var workoutDialog by rememberSaveable { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
     var weightDialog by remember { mutableStateOf(false) }
     // Each widget tap opens the dialog once: coming back to Today never reopens it (review).
     var handledWeight by rememberSaveable { mutableStateOf(0) }
@@ -251,7 +265,8 @@ fun TodayRoute(
                 // FT-21: says where — "Moved to Lunch", with the day when it is another one.
                 is UndoEvent.Moved -> viewModel.movedTo(event)?.let { (slot, day) ->
                     val meal = resources.getString(slotName(slot))
-                    val where = if (day == viewModel.state.value.day) meal else "$meal · ${movedDay(day)}"
+                    val locale = resources.configuration.locales[0]
+                    val where = if (day == viewModel.state.value.day) meal else "$meal · ${movedDay(day, locale)}"
                     resources.getString(R.string.snack_moved_to, where)
                 } ?: moved
                 is UndoEvent.Copied -> copied
@@ -782,6 +797,7 @@ fun TodayScreen(
                         onCraving.takeIf { craving },
                         pastDay = past,
                         highlightEntryId = highlightEntryId,
+                        aheadDay = ahead,
                     )
                 }
                 // T418: like the story, under the meals — appearing never moves the anchors.
@@ -799,7 +815,12 @@ fun TodayScreen(
                         )
                     }
                 }
-                item { DayFooter(state.dayComplete, onDayComplete) }
+                // FT2-09: a day ahead can't be marked complete (it hasn't happened).
+                if (ahead) {
+                    item { Spacer(Modifier.padding(bottom = 96.dp)) } // room above the FAB, as the footer leaves
+                } else {
+                    item { DayFooter(state.dayComplete, onDayComplete) }
+                }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
             if (selecting) {
@@ -932,6 +953,16 @@ private fun Header(
                         contentDescription = stringResource(R.string.history_open_calendar),
                     )
                 }
+                // FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today.
+                if (state.dayOffset < 0) {
+                    Text(
+                        stringResource(
+                            if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned,
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
                 // Supportive: no "0" chip on a fresh start, and none in Sick/Break (streaks are paused).
                 val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
                 if (state.streak.days > 0 && state.dayOffset == 0 && !paused) {
@@ -1027,13 +1058,17 @@ private fun Hero(state: TodayUiState) {
     val shown = animatedCount(if (over) e.overKcal else e.remainingKcal, "hero")
     val eaten = animatedCount(e.eatenKcal, "eaten")
     val value = if (over) "+${formatNumber(shown)}" else formatNumber(shown)
-    val caption = stringResource(if (over) R.string.today_over_caption else R.string.today_left_caption)
+    val caption = stringResource(leftCaption(state, over))
     val fraction = ltr("${formatNumber(eaten)} / ${formatNumber(e.targetKcal)}")
     val consumed = stringResource(R.string.today_consumed_of, fraction)
     val cd = if (over) {
         stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
     } else {
-        stringResource(R.string.today_ring_cd, formatNumber(e.remainingKcal), formatNumber(e.targetKcal))
+        stringResource(
+            if (state.dayOffset < 0) R.string.today_ring_cd_planned else R.string.today_ring_cd, // FT2-09
+            formatNumber(e.remainingKcal),
+            formatNumber(e.targetKcal),
+        )
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         KalilRing(
@@ -1088,16 +1123,27 @@ private fun CompactRing(state: TodayUiState) {
     val cd = if (over) {
         stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
     } else {
-        stringResource(R.string.today_ring_cd, formatNumber(e.remainingKcal), formatNumber(e.targetKcal))
+        stringResource(
+            if (state.dayOffset < 0) R.string.today_ring_cd_planned else R.string.today_ring_cd, // FT2-09
+            formatNumber(e.remainingKcal),
+            formatNumber(e.targetKcal),
+        )
     }
     KalilRing(
         progress = e.progress,
         value = value,
         unit = stringResource(R.string.unit_kcal),
-        caption = stringResource(if (over) R.string.today_over_caption else R.string.today_left_caption),
+        caption = stringResource(leftCaption(state, over)),
         contentDescription = cd,
         size = 120.dp,
     )
+}
+
+/** FT2-09: a day ahead is planned, not "left today". */
+private fun leftCaption(state: TodayUiState, over: Boolean): Int = when {
+    over -> R.string.today_over_caption
+    state.dayOffset < 0 -> R.string.today_planned_caption
+    else -> R.string.today_left_caption
 }
 
 /** The NextActionCard's non-capture buttons (DR-B02). */
@@ -1477,6 +1523,8 @@ private fun Meal(
     onCraving: (() -> Unit)? = null,
     pastDay: Boolean = false,
     highlightEntryId: String? = null,
+    /** FT2-02: a day ahead — no per-meal "+" (anything added from there goes to today, the card says so). */
+    aheadDay: Boolean = false,
 ) {
     val context = LocalContext.current
     val range = if (section.startMin != null &&
@@ -1503,7 +1551,7 @@ private fun Meal(
         snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
         footer = mealChips(section, onCraving, rows),
         // T406: "+" adds to this meal (the add sheet with the meal chosen) — ≤ 2 taps with the row's "+" (P10).
-        headerEnd = if (rows.selecting) {
+        headerEnd = if (rows.selecting || aheadDay) {
             null
         } else {
             {
@@ -1687,26 +1735,49 @@ internal fun MealMoveCard(move: app.kalil.core.reminders.MoveSuggestion, onAnswe
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
+            // FT2-04: at large text the two answers stack (full width), so neither breaks mid-word.
+            val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_FONT
+            val no: @Composable () -> Unit = {
                 androidx.compose.material3.TextButton(
                     onClick = { onAnswer(false) },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).then(if (stacked) Modifier.fillMaxWidth() else Modifier),
                 ) { Text(stringResource(R.string.meal_move_no)) }
+            }
+            val yes: @Composable () -> Unit = {
                 androidx.compose.material3.Button(
                     onClick = { onAnswer(true) },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).then(if (stacked) Modifier.fillMaxWidth() else Modifier),
                 ) { Text(stringResource(R.string.meal_move_yes, at)) }
+            }
+            if (stacked) {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    yes()
+                    no()
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) {
+                    no()
+                    yes()
+                }
             }
         }
     }
 }
 
-/** FT-21: a moved meal's day as "d.M" (the snackbar names the meal and, for another day, its date). */
-private fun movedDay(day: String): String =
-    runCatching { LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern("d.M")) }.getOrDefault(day)
+/**
+ * FT-21 / FT2-15: a moved meal's day, short and in his language ("Nov 8" / "8 בנוב׳") — never an ambiguous "8.11"
+ * (the snackbar names the meal and, for another day, its date).
+ */
+internal fun movedDay(day: String, locale: java.util.Locale): String = runCatching {
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
+    LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
+}.getOrDefault(day)
 
 /** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
 @Composable
@@ -1739,6 +1810,9 @@ private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 private const val WATER_STEP_ML = 250
+
+/** FT2-04: from this font scale the meal-move answers stack. */
+private const val LARGE_FONT = 1.5f
 
 /** T405: the suggested name for "Save as meal" (the items' names joined) is cut here; he can edit it. */
 private const val SAVED_NAME_CHARS = 60

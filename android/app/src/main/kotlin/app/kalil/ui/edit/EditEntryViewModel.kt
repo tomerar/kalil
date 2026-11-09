@@ -25,6 +25,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -130,6 +132,15 @@ class EditEntryViewModel
     ) : ViewModel() {
         private val _state = MutableStateFlow(EditEntryUiState(form = restored(), newItem = restoredNewItem()))
         val state: StateFlow<EditEntryUiState> = _state.asStateFlow()
+
+        private val unsavedOut = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.BUFFERED)
+
+        /**
+         * FT2-01 (P9): one event per dismiss that closed the sheet with a draft that couldn't be saved — the meal stays
+         * as it was and Today offers "Changes not saved · Restore". The draft stays here: Restore reopens this sheet
+         * (same session) with it, its problem still marked.
+         */
+        val closedUnsaved: kotlinx.coroutines.flow.Flow<Unit> = unsavedOut.receiveAsFlow()
 
         init {
             val id = handle.get<String>(ENTRY_ID)
@@ -298,13 +309,22 @@ class EditEntryViewModel
         fun save() = viewModelScope.launch { saveNow() }
 
         /**
-         * FT-05 (P9): the sheet was swiped away or tapped outside. His changes are kept — saved, with Undo on Today
-         * ("Meal updated · Undo"); nothing changed = it just closes. [onKept] runs when the draft stays open instead
-         * (it can't be saved as typed, or the meal changed meanwhile): the sheet comes back with the problem shown.
+         * FT-05 (P9): the sheet was swiped away, tapped outside or closed with Back. His changes are kept — saved,
+         * with Undo on Today ("Meal updated · Undo"); nothing changed = it just closes. FT2-01: the sheet never comes
+         * back by itself — an empty meal with a blank new-item form closes and writes nothing; a draft that can't be
+         * saved (or a meal changed meanwhile) closes too, the meal as it was, with "Changes not saved · Restore"
+         * ([closedUnsaved]). FT2-16: a save already running finishes first (no second write, no flash).
          */
-        fun dismiss(onKept: () -> Unit) = viewModelScope.launch {
+        fun dismiss() = viewModelScope.launch {
+            _state.first { !it.saving }
             if (_state.value.done) return@launch
-            if (!saveNow() && !_state.value.done) onKept()
+            val s = _state.value
+            if (s.form?.items?.isEmpty() == true && s.newItem?.isEmpty() != false) {
+                setNewItem(null)
+                _state.update { it.copy(done = true) } // nothing to save, nothing lost
+                return@launch
+            }
+            if (!saveNow() && !_state.value.done) unsavedOut.trySend(Unit)
         }
 
         private suspend fun saveNow(): Boolean {

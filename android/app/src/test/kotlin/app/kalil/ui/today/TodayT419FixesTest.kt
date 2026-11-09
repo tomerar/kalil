@@ -411,7 +411,7 @@ class TodayT419FixesTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `FT-09 Hebrew - the card says what moves, and the snackbar says שעת הארוחה הוזזה`() {
+    fun `FT-09 FT2-05 Hebrew - the card says what moves, and the snackbar says שעת הארוחה הוזזה`() {
         val lunch = app.kalil.core.reminders.MealWindow(MealSlot.LUNCH, 12 * 60 + 30, 14 * 60)
         val s = app.kalil.core.reminders.MoveSuggestion(
             MealSlot.LUNCH,
@@ -421,8 +421,10 @@ class TodayT419FixesTest {
             9,
         )
         compose.setContent { KalilTheme { MealMoveCard(s) {} } }
-        compose.onNodeWithText("להעביר את השעה של הארוחה הזו", substring = true).assertExists()
-        compose.onNodeWithText("גם התזכורת שלה תעבור", substring = true).assertExists()
+        // FT2-05: his usual time for that meal moves — never read as the meal he just logged.
+        compose.onNodeWithText("להזיז את שעת", substring = true).assertExists()
+        compose.onNodeWithText("הקבועה ל-", substring = true).assertExists()
+        compose.onNodeWithText("גם התזכורת תזוז.", substring = true).assertExists()
         compose.onNodeWithText("להשאיר את השעה").assertExists()
         assertThat(res().getString(R.string.snack_meal_time_moved)).isEqualTo("שעת הארוחה הוזזה")
     }

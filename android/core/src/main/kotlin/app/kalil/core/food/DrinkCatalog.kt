@@ -77,7 +77,8 @@ class DrinkCatalog(overrides: Map<String, DrinkOverride> = emptyMap()) {
         private fun apply(d: DrinkDefaults, o: DrinkOverride): DrinkDefaults = d.copy(
             defaultMl = o.defaultMl?.takeIf { it in MIN_ML..MAX_ML } ?: d.defaultMl,
             fluidShare = o.fluidShare?.takeIf { !it.isNaN() }?.coerceIn(0.0, 1.0) ?: d.fluidShare,
-            per100Ml = o.per100Ml?.takeIf(::validPer100) ?: d.per100Ml,
+            // CR2-01: plain water is always 0 kcal, so a water row linked to a meal is that meal's water, never a food.
+            per100Ml = o.per100Ml?.takeIf { d.code != WATER && validPer100(it) } ?: d.per100Ml,
         )
 
         private fun validPer100(n: Nutrients): Boolean {

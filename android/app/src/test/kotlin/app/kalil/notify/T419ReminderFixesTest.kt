@@ -28,6 +28,7 @@ import app.kalil.movement.MovementRepository
 import app.kalil.movement.MovementSettings
 import app.kalil.ui.navigation.SettingsLinks
 import app.kalil.ui.navigation.SettingsSection
+import app.kalil.widget.ACTION_LOG_WEIGHT
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
@@ -146,11 +147,11 @@ class T419ReminderFixesTest {
     }
 
     @Test
-    fun `D4-04 FT-10 the weigh-in reminder has Later and Mute today, and tapping it opens its settings`() = runTest {
+    fun `D4-04 FT2-03 the weigh-in reminder has Later and Mute today, a tap opens the weight dialog`() = runTest {
         scheduler.fire(ReminderType.WEIGH_IN, null)
         val n = nm.allNotifications.single()
         assertThat(actions(n)).containsExactly("Log weight", "Later", "Mute today").inOrder()
-        assertOpensSettings(n, SettingsSection.REMINDERS)
+        assertThat(opens(n).action).isEqualTo(ACTION_LOG_WEIGHT) // FT2-03 (over FT-10)
         shadowOf(n.actions[2].actionIntent).savedIntent.let {
             assertThat(it.action).isEqualTo(ReminderScheduler.ACTION_MUTE)
             scheduler.muteToday(ReminderType.WEIGH_IN, null)

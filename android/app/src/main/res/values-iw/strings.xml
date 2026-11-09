@@ -569,7 +569,7 @@
     <string name="movement_walk">תזכורת להליכה אם אני מאחור בצעדים</string>
     <string name="movement_note">קלוריות של אימונים לא מתווספות לתקציב האכילה — היעד השבועי כבר לומד מהפעילות שלך.</string>
     <string name="cd_less">פחות: %1$s</string>
-    <string name="cd_more">עוד אפשרויות: %1$s</string>
+    <string name="cd_more">יותר: %1$s</string>
     <string name="progress_workouts">אימונים</string>
     <string name="progress_workouts_week">השבוע: %1$s מתוך %2$s</string>
     <string name="progress_workouts_none">עוד לא נרשמו אימונים. אפשר לרשום מהמסך \"היום\".</string>
@@ -616,8 +616,8 @@
     <string name="reminder_intensity_calm">רגוע</string>
     <string name="reminder_intensity_normal">רגיל</string>
     <string name="reminder_intensity_intense">הרבה</string>
-    <string name="reminder_intensity_calm_note">בערך שליש מתזכורות המים והתרגילים הקצרים, ופחות הודעות מ-Claude.</string>
-    <string name="reminder_intensity_normal_note">בערך שני שלישים מתזכורות המים והתרגילים הקצרים.</string>
+    <string name="reminder_intensity_calm_note">בערך שליש מתזכורות השתייה והתרגילים הקצרים, ופחות הודעות מ-Claude.</string>
+    <string name="reminder_intensity_normal_note">בערך שני שלישים מתזכורות השתייה והתרגילים הקצרים.</string>
     <string name="reminder_intensity_intense_note">כל התזכורות, כמו שהגדרת למטה.</string>
     <string name="handoff_exact_title">התראות מדויקות</string>
     <string name="handoff_exact_why">התראות מדויקות כבויות לקליל, ולכן תזכורות עלולות להגיע באיחור.</string>
@@ -922,13 +922,13 @@
     <string name="reminder_meal_text_app">רשום עכשיו כדי שהיום יישאר מלא</string>
     <string name="reminder_pace">לפי הקצב שלי</string>
     <string name="reminder_pace_explain">קליל משווה את מה ששתית לקצב אחיד עד היעד, מהקימה ועד השינה, ומזכיר רק כשאתה מאחר בכוס. לכל היותר פעם ב-90 דקות, אף פעם לא בשעות השקט.</string>
-    <string name="meal_move_text">בדרך כלל אתה אוכל %1$s בסביבות %2$s. להעביר את השעה של הארוחה הזו ל-%2$s? גם התזכורת שלה תעבור.</string>
+    <string name="meal_move_text">בדרך כלל אתה אוכל %1$s בסביבות %2$s. להזיז את שעת %1$s הקבועה ל-%2$s? גם התזכורת תזוז.</string>
     <string name="meal_move_yes">להעביר ל-%1$s</string>
     <string name="meal_move_no">להשאיר את השעה</string>
     <!-- T419 fixes B -->
     <string name="drinks_more">עוד משקאות</string>
     <string name="edit_whole_meal">כל הארוחה:</string>
-    <string name="ahead_day_text">היום הזה עוד לא הגיע. ארוחות שהעתקת לכאן מתוכננות — הקש על ארוחה כדי לשנות או למחוק אותה.</string>
+    <string name="ahead_day_text">היום הזה עוד לא הגיע. ארוחות שהעתקת לכאן מתוכננות — הקש על ארוחה כדי לשנות או למחוק אותה. כל מה שתוסיף מכאן יירשם להיום.</string>
     <string name="ahead_day_today">חזרה להיום</string>
     <plurals name="snack_deleted_meal">
         <item quantity="one">נמחקה ארוחה · פריט אחד</item>
@@ -937,8 +937,8 @@
     </plurals>
     <string name="snack_meal_time_moved">שעת הארוחה הוזזה</string>
     <string name="snack_moved_to">הועבר ל%1$s</string>
-    <string name="claude_meal_open_it">פתח אותה</string>
-    <string name="claude_update_which">מעדכן את %1$s, %2$s בשעה %3$s</string>
+    <string name="claude_meal_open_it">פתח את הארוחה ששמרת</string>
+    <string name="claude_update_which">הארוחה שמתעדכנת: %1$s · %2$s · %3$s</string>
     <string name="claude_drink_same">כבר רשמת %1$s. זה אותו %2$s?</string>
     <string name="claude_drink_same_yes">כן, אותו %1$s</string>
     <string name="claude_drink_same_no">לא, %1$s נוסף</string>
@@ -982,27 +982,6 @@
         <item>שתייה: קפה, תה, מיץ ועוד נספרים ליעד. משקה עם קלוריות נרשם גם באוכל.</item>
         <item>תזכורות חכמות יותר: רשום ״כמו אתמול״ ישר מההתראה, והזז את שעת הארוחה למתי שאתה באמת אוכל.</item>
         <item>תיקון מ-Claude מעדכן את הארוחה שכבר הוספת. לוח השנה לוקח אותך לכל יום.</item>
-        <item>זיהוי האוכל עבר ל-Claude: מצלמים או מתארים את הארוחה באפליקציית Claude, לוחצים שיתוף ← קליל, בודקים ומאשרים.</item>
-        <item>העתקת את התשובה של Claude? קליל יציע לייבא אותה — או לחץ ״הדבק מ-Claude״.</item>
-        <item>אין יותר מפתח של גוגל — הוא נמחק מהטלפון. תמונות שחיכו לזיהוי נשארות עם הארוחה; אפשר להזין אותן ידנית.</item>
-        <item>שאלות למאמן הולכות ל-Claude: ״שאל את Claude״ פותח אותו.</item>
-        <item>ההגדרות הן עכשיו רשימה קצרה של מקומות, כל אחד עם המצב שלו. הגיבוי שלי — כרטיס אחד ברור.</item>
-        <item>החלק ארוחה כדי למחוק („בטל“ מחזיר אותה). ‹ ‹ בהיום מוסיפים ארוחה ששכחת אתמול.</item>
-        <item>מתחשק לך לנשנש? מהצהריים זה באזור הנשנוש — ההמתנה של 10 דקות ממשיכה גם כשיוצאים מהאפליקציה.</item>
-        <item>התחלת צום וסיומו ישר מהכרטיס. התראת השקילה אומרת עכשיו שהמשקל נשמר.</item>
-        <item>קליל פשוט יותר: „היום שלך“ מסדר את הארוחות לבד, וכל בעיה מופיעה ליד הארוחה עם תיקון בלחיצה.</item>
-        <item>כל „תקן“ לוקח אותך בדיוק למקום הנכון בהגדרות, עם הסבר קצר ואישור בסוף.</item>
-        <item>לחיצה אחת על הכפתור למטה מראה את כל דרכי הרישום.</item>
-        <item>קליל 1.0. מצבי חיים: חולה, בטיול או הפסקה מתפריט הפרופיל — קליל מרפה, ושום דבר לא הולך לאיבוד.</item>
-        <item>בכל יום שני, סיפור קצר על השבוע שלך. וחגיגות קטנות כשהרווחת אותן.</item>
-        <item>הצום על מסך הנעילה, ווידג׳טים חדשים וגרף משקל שאפשר לחקור.</item>
-        <item>מסך היום רגוע יותר: מקום קבוע לכל דבר, וזרקור אחד למה שחשוב עכשיו.</item>
-        <item>ערכות נושא: קליל, יער, אוקיינוס, שקיעה או מונו בהגדרות ‹ מראה.</item>
-        <item>היום שלך: קימה, שינה וזמני ארוחות — התזכורות ו-Claude מסתדרים לפיהם.</item>
-        <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולחיבור ל-Claude, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
-        <item>סיכום שבועי בכל יום ראשון ב-21:00 במסך התקדמות.</item>
-        <item>אימונים, תרגילים קצרים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
-        <item>זמני ארוחות, „בא לי לנשנש“ עדין, וצום שאף פעם לא יורד מתחת לרצפה שלך.</item>
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
@@ -1194,7 +1173,7 @@
     <string name="handoff_yes">כן, סיימתי</string>
     <string name="handoff_show_again">לא, פתח שוב</string>
     <string name="handoff_notif_title">התראות</string>
-    <string name="handoff_notif_why">כדי שתזכורות המים והארוחות יופיעו על המסך.</string>
+    <string name="handoff_notif_why">כדי שתזכורות השתייה והארוחות יופיעו על המסך.</string>
     <string name="handoff_notif_step1">בחלון שיופיע הקש „אפשר“.</string>
     <string name="handoff_notif_step2">אם נפתח מסך הגדרות במקום: הפעל את „הצג התראות“ וחזור לכאן.</string>
     <string name="handoff_battery_title">סוללה</string>
@@ -1259,7 +1238,7 @@
     <string name="move_step4">בחר „שלב את שניהם (מומלץ)“ — או „שחזר“ אם הטלפון השני עוד ריק. שום דבר לא נמחק.</string>
     <string name="cd_previous_day">יום קודם</string>
     <string name="cd_next_day">יום הבא</string>
-    <string name="past_day_text">זה יום קודם. שכחת ארוחה? הוסף אותה כאן בהקלדה — צלם ב-Claude וברקוד תמיד רושמים לעכשיו.</string>
+    <string name="past_day_text">זה יום קודם. שכחת ארוחה? הוסף אותה מכאן — היא תירשם ליום הזה.</string>
     <string name="past_day_add">הוסף ארוחה ליום הזה</string>
     <string name="craving_chip">מתחשק לך לנשנש?</string>
     <string name="fast_start_now">התחל צום עכשיו</string>
@@ -1297,7 +1276,7 @@
     <string name="day_saved">נשמר ✓</string>
     <string name="past_day_add_short">הוסף ליום הזה</string>
     <string name="reminder_move_into_day">הזז לזמן קצר אחרי שאתה קם</string>
-    <string name="day_reminders_moved">תזכורות השקילה והמים מתחילות עכשיו אחרי שאתה קם</string>
+    <string name="day_reminders_moved">תזכורות השקילה והשתייה מתחילות עכשיו אחרי שאתה קם</string>
     <string name="coach_menu">שאל את Claude</string>
     <string name="snack_ask_coach">רעיונות מ-Claude</string>
     <string name="action_update_kalil">עדכן את קליל</string>
@@ -1329,7 +1308,7 @@
     <string name="claude_problem_newer">צריך לעדכן את קליל</string>
     <string name="claude_problem_newer_body">הארוחה נשלחה מגרסה חדשה של הכישור. עדכן את קליל ושתף שוב; בינתיים אפשר להזין ידנית.</string>
     <string name="claude_problem_already">כבר הוספת את הארוחה הזו</string>
-    <string name="claude_problem_already_body">הארוחה הזו בדיוק כבר נשמרה. אכלת אותה שוב? אפשר להוסיף אותה עוד פעם.</string>
+    <string name="claude_problem_already_body">הארוחה הזו בדיוק כבר נשמרה. רוצה לשנות אותה? פתח את הארוחה ששמרת. אכלת אותה שוב? אפשר להוסיף אותה עוד פעם.</string>
     <string name="claude_clip_banner">העתקת ארוחה מ-Claude — להוסיף אותה?</string>
     <string name="claude_clip_import">הוסף</string>
     <string name="claude_clip_no">לא, תודה</string>
@@ -1429,4 +1408,13 @@
     <string name="progress_insights_empty">דפוסים והסיכום השבועי שלך יופיעו כאן אחרי שבוע של רישום.</string>
     <string name="progress_target_empty">עדכוני היעד השבועי שלך יופיעו כאן אחרי השבוע המלא הראשון.</string>
     <string name="progress_workouts_empty">האימונים, הצעדים והתרגילים הקצרים שלך יופיעו כאן אחרי שתרשום אחד.</string>
+    <string name="reminder_adjust">התאם תזכורות</string>
+    <string name="snack_edit_not_saved">השינויים לא נשמרו</string>
+    <string name="action_restore_draft">החזר</string>
+    <string name="cd_more_options">עוד אפשרויות: %1$s</string>
+    <string name="today_ahead_tomorrow">מחר · מתוכנן</string>
+    <string name="today_ahead_planned">מתוכנן</string>
+    <string name="today_planned_caption">נשארו לפי התכנון</string>
+    <string name="history_planned_cd">%1$s, מתוכנן</string>
+    <string name="today_ring_cd_planned">נשארו %1$s קילוקלוריות מתוך %2$s, לפי התכנון</string>
 </resources>
