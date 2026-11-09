@@ -645,6 +645,18 @@
     <string name="sync_error_token_missing">The GitHub access key isn\'t on this phone. Add it again to keep sharing with Claude.</string>
     <string name="sync_fix_token">Add the access key</string>
     <string name="backup_error_busy">Kalil was busy saving something. The backup will try again in a moment.</string>
+    <!-- Phase 20.5 alarms -->
+    <string name="reminder_intensity_title">How often</string>
+    <string name="reminder_intensity_calm">Calm</string>
+    <string name="reminder_intensity_normal">Normal</string>
+    <string name="reminder_intensity_intense">Intense</string>
+    <string name="reminder_intensity_calm_note">About a third of the water and micro-workout reminders, and fewer Claude messages.</string>
+    <string name="reminder_intensity_normal_note">About two thirds of the water and micro-workout reminders.</string>
+    <string name="reminder_intensity_intense_note">Every reminder, as you set it below.</string>
+    <string name="handoff_exact_title">Exact alarms</string>
+    <string name="handoff_exact_why">Exact alarms are off for Kalil, so reminders can arrive late.</string>
+    <string name="handoff_exact_step1">Turn on “Allow setting alarms and reminders” for Kalil, then come back.</string>
+    <string name="handoff_exact_open">Allow exact alarms</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

@@ -612,6 +612,18 @@
     <string name="sync_error_token_missing">מפתח הגישה ל-GitHub לא נמצא בטלפון הזה. הוסף אותו שוב כדי להמשיך לשתף עם Claude.</string>
     <string name="sync_fix_token">הוסף מפתח גישה</string>
     <string name="backup_error_busy">קליל היה עסוק בשמירה. הגיבוי ינסה שוב עוד רגע.</string>
+    <!-- Phase 20.5 alarms -->
+    <string name="reminder_intensity_title">כמה תזכורות</string>
+    <string name="reminder_intensity_calm">רגוע</string>
+    <string name="reminder_intensity_normal">רגיל</string>
+    <string name="reminder_intensity_intense">אינטנסיבי</string>
+    <string name="reminder_intensity_calm_note">בערך שליש מתזכורות המים והתרגילים הקצרים, ופחות הודעות מ-Claude.</string>
+    <string name="reminder_intensity_normal_note">בערך שני שלישים מתזכורות המים והתרגילים הקצרים.</string>
+    <string name="reminder_intensity_intense_note">כל התזכורות, כמו שהגדרת למטה.</string>
+    <string name="handoff_exact_title">התראות מדויקות</string>
+    <string name="handoff_exact_why">התראות מדויקות כבויות לקליל, ולכן תזכורות עלולות להגיע באיחור.</string>
+    <string name="handoff_exact_step1">הפעל „התר הגדרת התראות ותזכורות“ לקליל, ואז חזור לכאן.</string>
+    <string name="handoff_exact_open">אפשר התראות מדויקות</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

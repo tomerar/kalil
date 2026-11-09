@@ -239,10 +239,11 @@ fun TodayRoute(
         remindersBlocked = !app.kalil.notify.canNotify(appContext)
         val power = appContext.getSystemService(android.os.PowerManager::class.java)
         val battery = power?.isIgnoringBatteryOptimizations(appContext.packageName) ?: true
-        val missed = app.kalil.notify.ReminderRepository.TYPES.any {
-            app.kalil.notify.ReminderLog.read(appContext, it).missedRecently
+        val ledger = app.kalil.notify.AlarmLedger(appContext).read()
+        val missed = app.kalil.notify.ReminderRepository.TYPES.any { type ->
+            app.kalil.notify.ReminderScheduler.channelOf(type)?.let { ledger.missedRecently(it) } == true
         }
-        remindersLimited = !remindersBlocked && (!battery || missed)
+        remindersLimited = !remindersBlocked && (!battery || missed || app.kalil.notify.exactAlarmsDenied(appContext))
         onPauseOrDispose {}
     }
     // Back from the background → today again after 30 min (G18, review H2): SelectedDay, driven by MainActivity.
