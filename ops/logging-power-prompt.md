@@ -19,7 +19,10 @@ READ FIRST
   - spec.md: P8 two ways, P9 undo don't ask, P10 tap budgets, US-L1 to US-L10, FR-L01 to FR-L20, F28.
   - research.md and gaps.md.
 - docs/reviews/state-machines-2026-11-09.md (findings SM-D, SM-F, SM-T, with file:line evidence).
-  Also read every other file in docs/reviews/ — the architect is adding drift and Goldfish reports there today.
+  docs/reviews/004-goldfish-2026-11-09.md = BINDING amendments G1–G30 (D-56…D-59: backup v2 + per-app files,
+  fingerprint non-unique, update-by-ref rules, drink link, fasting threshold, NotificationGate matrix,
+  AlarmCoordinator split, Undo model, task splits and execution order). Where it differs from tasks/spec, it wins.
+  Also read every other file in docs/reviews/ — the architect adds drift reports there today.
 - docs/stack.md › Conventions › State
 - specs/001-mvp-core/contracts/claude-meal-share.md and backup-format.md
 - skills/kalil-meal/SKILL.md. The skill's examples are your fixtures.
@@ -38,8 +41,8 @@ ORDER
 3. T452: run /egm:egm-review on specs/004-logging-power/tasks.md in the "uninterrupted" preset. Apply the
    architect's Goldfish reports first. Resolve every BLOCKER and MAJOR inside the constitution and D-01 to D-55,
    and log each resolution in ops/questions.md.
-4. T410: the only migration of this release, 2→3. It is additive and includes every column that Phase 20.4 and
-   Phase 20.5 need. Write a MigrationTest and run a backup round trip on an old backup. Use the skill kalil-migration.
+4. T410: migration 2→3, additive, with exactly the columns in docs/reviews/004-goldfish-2026-11-09.md G5, then
+   T410b (docs). A schema is frozen once a build leaves the branch; later columns = 3→4 (D-58). Write a MigrationTest and run a backup round trip on an old backup. Use the skill kalil-migration.
 5. T453–T455: fix every 1.3 leftover.
    - every code drift that T451 found;
    - C-10, C-11, C-15 and L13;
@@ -58,7 +61,7 @@ ORDER
      the review doc's coverage table.
    - T449 is the gate: a fresh subagent reviews the state machines again, and it must find 0 S1/S2.
      This is an internal ✅ checkpoint.
-7. Phase 21 (T401–T409) and Phase 22 (T411–T420, T415–T418), building on the Phase 20.5 primitives.
+7. Phase 21 and Phase 22 in the G30 execution order, building on the Phase 20.5 primitives.
    - Batch Undo uses the inverse-Undo model.
    - The edit sheet saves idempotently.
    - Drinks and smart reminders work only through AlarmCoordinator and NotificationGate.

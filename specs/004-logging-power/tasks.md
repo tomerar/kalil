@@ -3,7 +3,10 @@
 **Input**: [spec.md](./spec.md), [research.md](./research.md), [gaps.md](./gaps.md).
 **Precondition**: 003 Phase 20 released (v1.3.0). Spec approved 2026-11-09. Internal ✅ checkpoints at T449, T409 and T417; EGM drift-report again before T419 (no release); one release at T419.
 **Order**: Phase 20.4 (v1.3 leftovers + EGM drift/Goldfish checks) → Phase 20.5 (stability, D-54) — Phases 21–22 build on its primitives (one writer per state,
-inverse Undo, AlarmCoordinator, NotificationGate). T410 (the release's only migration 2 → 3) runs right after T452, so the EGM checks can still add columns.
+inverse Undo, AlarmCoordinator, NotificationGate). T410 (migration 2 → 3 (G5, D-58)) runs right after T452, so the EGM checks can still add columns.
+**Amendments (binding)**: [docs/reviews/004-goldfish-2026-11-09.md](../../docs/reviews/004-goldfish-2026-11-09.md) G1–G30
+(EGM Goldfish review, D-56…D-59) override this file, spec.md and gaps.md where they differ — incl. task splits,
+new tasks T410b and T447b, and the execution order in G30.
 **Method**: kalil-task (🧪 = test first in `:core`), kalil-screen, kalil-migration, kalil-qa (seven shapes,
 real touches, per-keystroke typing, Hebrew, tap budgets), kalil-checkpoint, kalil-release (local release
 while Actions is unavailable, `ops/local-release.md`). IDs in brackets = gaps.md.
@@ -47,9 +50,8 @@ one explicit sealed state in `:core` (test-first) · one writer (Mutex + Room tr
 operations · every trigger calls the same "recompute from saved state". Each fix gets a regression test that
 fails before the fix. IDs in brackets = review findings.
 
-**Run T410 (below, Phase 22) right after T452**, extended with the columns these fixes need (e.g. a unique nullable
-`food_entry.claudeFingerprint`, fast-log kind PLANNED/EARLY, `noticePostedAt` where a notice is posted) — one
-additive migration for the whole release.
+**Run T410 (below, Phase 22) right after T452**, extended with the columns these fixes need (e.g. a non-unique indexed
+`food_entry.claudeFingerprint`, fast-log kind PLANNED/EARLY, `noticePostedAt` where a notice is posted) — full v3 column list in G5; schema frozen once a build leaves the branch (D-58).
 
 ### :core first (🧪 test-first, pure Kotlin)
 - [ ] T430 🧪 `FastLogState` + fast windows as instants (ZonedDateTime, never "now − minutes"): transitions
@@ -135,7 +137,7 @@ additive migration for the whole release.
   concurrent syncs; Doze-delayed alarm (catch-up); "Later" across quiet hours and midnight; two reminders while
   the first is still in the shade (must alert); weekly target at night / in Sick mode
 - [ ] T449 Coverage gate: append a finding → task → test table to the review doc; every SM-* ID has a regression
-  test (or a written reason); a fresh subagent re-reviews the state machines on the result → 0 S1/S2;
+  test (findings already fixed in ca132a7 get a guard test); a fresh subagent re-reviews the state machines on the result → 0 S1/S2;
   ✅ internal checkpoint (no release)
 
 ## Phase 21 — Edit, delete, repeat
@@ -152,7 +154,7 @@ additive migration for the whole release.
 
 ## Phase 22 — My foods, drinks, smart reminders
 
-- [ ] T410 **(runs right after T452, before T453/T430)** Migration 2 → 3 (additive) — the release's only migration, incl. the Phase 20.5 columns: food_item.qty/unit, library_food.basis/servingsJson/archivedAt/totalGrams, water_entry.drink/foodEntryId, food_entry.claudeRef; MigrationTest; backup optional fields + fixtures; exporter (skill kalil-migration) [L8, L11]
+- [ ] T410 **(runs right after T452, before T453/T430)** Migration 2 → 3 (additive), exact columns in G5 (D-58), incl. the Phase 20.5 columns: food_item.qty/unit, library_food.basis/servingsJson/archivedAt/totalGrams, water_entry.drink/foodEntryId, food_entry.claudeRef; MigrationTest; backup optional fields + fixtures; exporter (skill kalil-migration) [L8, L11]
 - [ ] T411 🧪 `:core` FoodDefinition math: per 100 g ↔ per portion, named portions, recipe share by grams [L6, L13]
 - [ ] T412 My foods screen (filters מועדפים/שלי/ארוחות/מתכונים) + create/edit form (label order, per 100 g default, portions), rename, favorite, Duplicate & edit, archive; manual items can be saved [L6]
 - [ ] T413 Barcode miss → "צור מהתווית" pre-filled; Claude import keeps qty/unit [L6, L8]

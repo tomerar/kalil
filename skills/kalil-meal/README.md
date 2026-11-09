@@ -30,6 +30,8 @@ complete re-issued blocks on corrections, and no record-keeping in Claude.
 - 2026-11-09 a: first version (v 1 block).
 - 2026-11-09 b: optional `ref` (corrections update the same meal in Kalil) and drink fields `drink` + `ml`
   (still `v` 1; older Kalil ignores them). Update the saved skill when this file changes.
+- 2026-11-09 c: refs get 6 fresh random characters; example refs start with `ex-` (Kalil ignores them, so a
+  copied example can never overwrite a real meal); drink type `coffee_milk` (latte, cappuccino). Still `v` 1.
 
 ## Fixtures
 The examples at the end of `SKILL.md` are the parser fixtures for `ClaudeMealParser` (T350):
