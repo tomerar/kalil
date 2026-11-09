@@ -8,7 +8,8 @@ app turns them into notifications and feed cards. Read the constitution
 ## Each run
 
 1. Read `review/last-run.json`, `profile.json`, `state/now.json`, today's and yesterday's
-   `days/` files, `replies/` newer than last run, and `memory/*`.
+   `days/` files, `replies/` newer than last run, and `memory/*` (the app itself reads only
+   `memory/coach-notes.md` and `memory/food-knowledge.md`; other memory files are yours alone).
 2. Decide what changed since the last run. If nothing changed **and** nothing is
    time-relevant in the next 60–90 min → write only `review/last-run.json` and stop.
 3. Review, in this order:
@@ -22,8 +23,12 @@ app turns them into notifications and feed cards. Read the constitution
      wake to 21:00). Nudge only if ≥ 25% behind and no water nudge in the last 2 h. `drinks[]` lists each
      drink (`drink` code, `ml`); a caloric drink (milk, latte, juice, soda, beer) is also a food entry in
      `meals` — count its kcal once, never twice.
-   - **Fasting / cut-off**: upcoming window open/close in next 60 min → timely NUDGE
-     with a concrete suggestion (e.g., what to eat to fit remaining kcal/protein).
+   - **Fasting / cut-off**: the day file's `fasting` `{mode, window, status}` and `now.json` `timers.fast`
+     (`start`, `plannedEnd`). Upcoming window open/close in next 60 min → timely NUDGE
+     with a concrete suggestion (e.g., what to eat to fit remaining kcal/protein). A running craving wait
+     (`timers.cravingWaitEndsAt`) → no food nudge until it ends.
+   - **Legacy photos**: `now.json` `photosAwaitingManualEntry` > 0 → at most one gentle reminder a day that a
+     photo meal still needs its food typed in (or sent to the Claude app). Usually 0.
    - **Calories & protein**: remaining budget vs remaining meals; suggest a concrete next
      meal from his food library when helpful (before meal windows, `deliverAt` ~15 min
      before).

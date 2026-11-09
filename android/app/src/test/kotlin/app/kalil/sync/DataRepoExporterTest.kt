@@ -49,6 +49,7 @@ class DataRepoExporterTest {
                 PhotoStore(ctx, t.dayClock),
                 settings,
                 t.dayClock,
+                app.kalil.habits.CravingTimer(ctx, t.dayClock),
             )
 
         // T090: a weekly summary goes to summaries/weekly/<ISO week>.md (the seed's unreadable one is skipped).

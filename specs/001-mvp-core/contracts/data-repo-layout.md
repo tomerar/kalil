@@ -22,18 +22,21 @@ kalil-data/
 ├── outbox/                       # Written by Claude, consumed by app
 │   └── 2026-11-07/<messageId>.json
 ├── review/last-run.json          # Claude run log: time, data seen, messages written (Claude)
-└── memory/                       # Claude's long-term memory (Claude; app reads)
-    ├── coach-notes.md            # Current focus/advice (≤ 400 words, shown in app)
-    ├── insights.md               # Long-term patterns
-    ├── food-knowledge.md         # Owner-specific foods, typical portions, oil habits
-    └── decisions.md              # Agreed changes, with dates
+└── memory/                       # Claude's long-term memory (Claude writes; the app reads only the two marked)
+    ├── coach-notes.md            # Current focus/advice (≤ 400 words) — app reads, shown in app
+    ├── food-knowledge.md         # Owner-specific foods, typical portions, oil habits — app reads
+    └── …                         # Any other file (e.g. insights.md, decisions.md) is Claude-only; the app never reads it
 ```
+
+**Memory files the app reads (DR-11):** only `memory/coach-notes.md` (pulled by SyncService, shown in the app)
+and `memory/food-knowledge.md` (cached by FoodKnowledge). Claude may keep any other notes under `memory/`
+for itself; nothing in the app depends on them.
 
 ## Ownership rules
 | Path | Writer | Reader |
 |---|---|---|
 | `profile.json`, `state/`, `days/`, `photos/`, `summaries/latest.md`, `snapshot/`, `replies/` | App | Claude |
-| `outbox/`, `review/`, `memory/` | Claude | App |
+| `outbox/`, `review/`, `memory/` | Claude | App (`memory/`: only `coach-notes.md`, `food-knowledge.md`) |
 
 - **Weekly narrative (DD-08):** Claude no longer writes into `summaries/weekly/`. The narrative arrives as an
   outbox `SUMMARY` message with `dedupeKey` `weekly-story-<Monday yyyy-MM-dd>`; the app shows it as the Weekly
@@ -53,8 +56,9 @@ than 14 days after importing them.
   "targetKcal": 1950, "eatenKcal": 1820, "proteinG": 120,
   "meals": [{ "entryId": "uuid", "updatedAt": 1794100000000, "time": "13:05", "slot": "LUNCH", "kcal": 640,
               "source": "CLAUDE", "photo": null,
-              "items": [{"id": "item-uuid", "name": "אורז", "qty": 1, "unit": "cup", "grams": 200, "kcal": 260}],
-              "offSchedule": false, "checkIn": null, "claudeReviewed": false }],
+              "items": [{"id": "item-uuid", "name": "אורז", "qty": 1, "unit": "cup", "grams": 200, "ml": null,
+                         "kcal": 260}],
+              "offSchedule": false, "checkIn": null, "claudeReviewed": false, "aiStatus": "NONE" }],
   "fluidsMl": 2400, "waterMl": 1900, "waterGoalMl": 2500,
   "drinks": [{ "time": "08:10", "drink": "coffee_milk", "ml": 200 },
              { "time": "10:30", "drink": "water", "ml": 500 }],
@@ -67,6 +71,21 @@ than 14 days after importing them.
 }
 ```
 
+Day-file field meanings (DR-01, DR-09, DD-B03):
+- `meals[].aiStatus`: `NONE` | `PENDING` | `PROPOSED` | `CONFIRMED` | `FAILED`. Only `NONE` and `CONFIRMED` meals
+  count in `eatenKcal`/`proteinG`; the others are legacy photo entries (D-52) still waiting for the owner.
+- `meals[].checkIn`: the reason the owner gave for an off-schedule meal (`HUNGRY` `BORED` `STRESSED` `TIRED`
+  `SOCIAL` `CRAVING` `OTHER`), or null.
+- `fasting`: null when no fasting plan is set; else `{mode, window, status}`. `mode` is `INTERMITTENT` or `CUTOFF`;
+  `window` is the eating window `"HH:mm-HH:mm"` (a cut-off: from the logical-day start to the cut-off). `status`
+  on today's file is the live phase — `EATING` / `FASTING` (intermittent), `OPEN` / `KITCHEN_CLOSED` (cut-off);
+  on a past day it is how the fast that started that day went — `ACTIVE`, `COMPLETED`, `BROKEN_EARLY`, or
+  `NONE`. The plan is today's plan (no plan history is kept).
+- `trendKg`: the smoothed weight trend on that day (same series as Progress, 1 decimal), carried forward after
+  the last weigh-in; null before the first one.
+- `complete`: the same rule the adaptive target uses (`:core` `DayTarget.isComplete` = `AdaptiveTdee.isComplete`):
+  the owner marked the day complete, or ≥ 2 counted meals and ≥ 60 % of `targetKcal`.
+
 Day-file fields added in 1.4.0 (004), all additive:
 - `meals[].items[].qty`, `unit` (`piece` `g` `ml` `cup` `tbsp` `slice` `serving`): the amount as logged
   (null when unknown); a drink item may also carry `drink` and `ml`.
@@ -76,6 +95,33 @@ Day-file fields added in 1.4.0 (004), all additive:
 - `drinks[]`: the drinks diary in time order, `{time, drink, ml}`; `drink` is a code from
   `claude-meal-share.md` (unknown → `other`). A caloric drink's kcal is also in `meals` as its linked food
   entry — never add the two.
+
+## Right now (`state/now.json`)
+
+```json
+{
+  "generatedAt": "2026-11-07T13:00:00+07:00", "day": "2026-11-07", "time": "13:00",
+  "targetKcal": 1950, "eatenKcal": 640, "remainingKcal": 1310,
+  "proteinG": 42, "proteinTargetG": 140,
+  "fluidsMl": 900, "waterMl": 700, "waterGoalMl": 2500,
+  "mealsLogged": 2, "photosAwaitingManualEntry": 0, "lastMealAt": "2026-11-07T12:40:00+07:00",
+  "timers": {
+    "fast": { "start": "2026-11-06T20:00:00+07:00", "plannedEnd": "2026-11-07T12:00:00+07:00" },
+    "cravingWaitEndsAt": "2026-11-07T13:08:00+07:00"
+  }
+}
+```
+
+- All times are ISO-8601 with the owner's offset; `day` is the logical day, `time` the local "HH:mm".
+- `fluidsMl` / `waterMl` / `waterGoalMl` mean the same as in the day file; `eatenKcal`, `proteinG` and
+  `mealsLogged` count only `NONE`/`CONFIRMED` meals.
+- `photosAwaitingManualEntry` (DR-B04, replaces `pendingPhotos`): today's legacy photo entries in `PENDING` or
+  `FAILED` (D-52: nothing analyses them any more) — the owner still has to type their food in. Usually 0.
+- `timers.fast`: the fast running now (`start`, `plannedEnd`), or null. `timers.cravingWaitEndsAt`: the end of a
+  running craving "wait 10 minutes", or null.
+
+`profile.json` also carries `fasting`: `{ "mode": "INTERMITTENT", "window": "12:00-20:00", "preset": "16:8" }`
+(`mode` `OFF` → `window` null; `preset` null when the window was set by hand).
 
 ## Message file (`outbox/YYYY-MM-DD/<messageId>.json`)
 

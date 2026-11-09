@@ -1,20 +1,33 @@
 package app.kalil.sync
 
 import app.kalil.backup.BackupService
+import app.kalil.core.fasting.FastingDay
+import app.kalil.core.habits.FastingPlan
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.AiStatus
+import app.kalil.core.model.FastStatus
 import app.kalil.core.model.Language
+import app.kalil.core.target.DayTarget
+import app.kalil.core.trend.TrendPoint
+import app.kalil.core.trend.WeightPoint
+import app.kalil.core.trend.WeightTrend
 import app.kalil.data.KalilDatabase
+import app.kalil.data.entity.CheckInEntity
 import app.kalil.data.entity.ClaudeMessageEntity
+import app.kalil.data.entity.FastLogEntity
 import app.kalil.data.entity.ProfileEntity
+import app.kalil.data.entity.TargetHistoryEntity
 import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.Stamp
 import app.kalil.data.settings.SettingsStore
+import app.kalil.domain.ConfirmedWeights
 import app.kalil.domain.CurrentTarget
 import app.kalil.food.PhotoStore
+import app.kalil.habits.CravingTimer
+import app.kalil.habits.HabitsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -27,7 +40,21 @@ import javax.inject.Singleton
 import kotlin.math.roundToInt
 
 /** `id` lets Claude target one item with an UPDATE_ITEM proposal. */
-@Serializable data class DayItem(val id: String, val name: String, val grams: Double? = null, val kcal: Int)
+@Serializable
+data class DayItem(
+    val id: String,
+    val name: String,
+    /** The amount as logged (1.4): [qty] [unit], e.g. 4 piece; null when unknown. */
+    val qty: Double? = null,
+    val unit: String? = null,
+    val grams: Double? = null,
+    /** A drink item's volume (1.4). */
+    val ml: Double? = null,
+    val kcal: Int,
+)
+
+/** One row of the day's drinks diary (1.4): `drink` code from claude-meal-share.md. */
+@Serializable data class DrinkDto(val time: String, val drink: String, val ml: Int)
 
 @Serializable
 data class DayMeal(
@@ -41,13 +68,14 @@ data class DayMeal(
     val photo: String? = null,
     val items: List<DayItem>,
     val offSchedule: Boolean,
+    /** The check-in reason of an off-schedule meal (HUNGRY, BORED, …), or null when none was given. */
     val checkIn: String? = null,
     val claudeReviewed: Boolean,
     /** NONE/PENDING/PROPOSED/CONFIRMED/FAILED — only NONE/CONFIRMED count in eatenKcal. */
     val aiStatus: String,
 )
 
-/** contracts/data-repo-layout.md › Day file. Fields for later stories stay null until they ship. */
+/** contracts/data-repo-layout.md › Day file. */
 @Serializable
 data class DayFile(
     val day: String,
@@ -55,16 +83,29 @@ data class DayFile(
     val eatenKcal: Int,
     val proteinG: Int,
     val meals: List<DayMeal>,
+    /** Every drink of the day (each counts 100 % toward [waterGoalMl]). */
+    val fluidsMl: Int,
+    /** Plain water only (`drink` = water). */
     val waterMl: Int,
     val waterGoalMl: Int,
-    val fasting: String? = null,
+    val drinks: List<DrinkDto> = emptyList(),
+    /** `{mode, window, status}` (see FastingDay); null when no fasting plan is set. */
+    val fasting: FastingDto? = null,
     val weightKg: Double? = null,
+    /** The smoothed weight trend on that day (carried forward after the last weigh-in). */
     val trendKg: Double? = null,
     val steps: Int? = null,
     val workout: WorkoutDto? = null,
     val microWorkouts: MicroDto? = null,
+    /** The adaptive target's completeness rule (DayTarget.isComplete): marked complete, or enough logged. */
     val complete: Boolean,
 )
+
+/** Day file `fasting` — see FastingDay for the window and status vocabulary. */
+@Serializable data class FastingDto(val mode: String, val window: String, val status: String)
+
+/** profile.json `fasting`: the plan; [window] is null when mode is OFF; [preset] e.g. "16:8". */
+@Serializable data class FastingConfigDto(val mode: String, val window: String? = null, val preset: String? = null)
 
 /** The day's workout (first one logged, or the plan when none yet) — data-repo-layout.md › Day file. */
 @Serializable
@@ -108,6 +149,8 @@ data class ProfileFile(
     val dailySummaryAt: String? = null,
     /** 002 FR-D09: the life mode now (Claude adapts its tone); absent = Normal. */
     val lifeMode: LifeModeDto? = null,
+    /** DR-01: the fasting / cut-off plan. */
+    val fasting: FastingConfigDto? = null,
 )
 
 @Serializable
@@ -123,12 +166,23 @@ data class NowFile(
     val remainingKcal: Int,
     val proteinG: Int,
     val proteinTargetG: Int,
+    /** Every drink so far today; [waterMl] is plain water only (as in the day file). */
+    val fluidsMl: Int,
     val waterMl: Int,
     val waterGoalMl: Int,
     val mealsLogged: Int,
-    val pendingPhotos: Int,
+    /** DR-B04: today's legacy photo entries (PENDING/FAILED) that still need their food typed in. */
+    val photosAwaitingManualEntry: Int,
     val lastMealAt: String? = null,
+    /** DR-01: timers running right now. */
+    val timers: TimersDto = TimersDto(),
 )
+
+/** state/now.json `timers`: the active fast and the craving "wait 10 minutes" end (ISO-8601 with offset). */
+@Serializable
+data class TimersDto(val fast: FastTimerDto? = null, val cravingWaitEndsAt: String? = null)
+
+@Serializable data class FastTimerDto(val start: String, val plannedEnd: String)
 
 /** replies/<messageId>.json — the owner's reaction to a Claude message (FR-086 outcomes). */
 @Serializable
@@ -157,6 +211,7 @@ class DataRepoExporter
         private val photos: PhotoStore,
         private val settings: SettingsStore,
         private val clock: DayClock,
+        private val craving: CravingTimer,
     ) {
         /** Reads the movement settings (stored in the reminder rows); no state of its own. */
         private val movement = app.kalil.movement.MovementRepository(db, clock)
@@ -169,15 +224,14 @@ class DataRepoExporter
             val weights = db.weightEntryDao().all().filter { it.deletedAt == null }
             val history = db.targetHistoryDao().all()
             val target = CurrentTarget.kcal(profile, weights.maxByOrNull { it.logicalDay }?.kg, now.logicalDay, history)
-            val messages = db.claudeMessageDao().all()
-            val files = mutableListOf(file("profile.json", profileFile(profile, target), ProfileFile.serializer()))
+            val ctx = context(profile, now, weights, history)
+            val profileFile = profileFile(profile, target, ctx.plan)
+            val files = mutableListOf(file("profile.json", profileFile, ProfileFile.serializer()))
             val days =
                 changedDays(sinceMillis) + now.logicalDay + LocalDate.parse(now.logicalDay).minusDays(1).toString()
             for (day in days.toSortedSet()) {
                 val entries = food.observeDay(day).first()
-                val dayTarget = CurrentTarget.kcal(profile, weightOn(weights, day), day, history)
-                val dayFile = dayFile(day, entries, profile.waterGoalMl, dayTarget, messages)
-                files += file("days/${monthDir(day)}/$day.json", dayFile, DayFile.serializer())
+                files += file("days/${monthDir(day)}/$day.json", dayFile(day, entries, ctx), DayFile.serializer())
                 if (s.sharePhotosWithClaude) files += photoFiles(entries, sinceMillis)
             }
             files += file("state/now.json", nowFile(now, profile, target), NowFile.serializer())
@@ -195,14 +249,47 @@ class DataRepoExporter
                     val md = app.kalil.core.coach.WeeklySummaryStats.markdown(w.weekStart, stats, w.narrative)
                     files += RepoFile("$WEEKLY_PREFIX$name.md", md.toByteArray())
                 }
-            messages.filter { it.state.name != "NEW" && (sinceMillis == null || it.updatedAt > sinceMillis) }
+            ctx.messages.filter { it.state.name != "NEW" && (sinceMillis == null || it.updatedAt > sinceMillis) }
                 .forEach { files += file("replies/${it.remoteId}.json", reply(it), ReplyFile.serializer()) }
             val snapshotDue = s.lastSnapshotPushAt == null || now.epochMillis - s.lastSnapshotPushAt >= DAY_MILLIS
             if (snapshotDue) files += RepoFile(SNAPSHOT, backup.exportJson().toByteArray())
             return files.distinctBy { it.path } // one file per path per commit (review M2)
         }
 
-        private suspend fun profileFile(profile: ProfileEntity, target: Int): ProfileFile {
+        /** Rows every day file of one export needs, read once. */
+        private class ExportContext(
+            val profile: ProfileEntity,
+            val now: Stamp,
+            val weights: List<WeightEntryEntity>,
+            val history: List<TargetHistoryEntity>,
+            val trend: List<TrendPoint>,
+            val messages: List<ClaudeMessageEntity>,
+            val plan: FastingPlan,
+            val fasts: List<FastLogEntity>,
+            val checkIns: List<CheckInEntity>,
+        )
+
+        private suspend fun context(
+            profile: ProfileEntity,
+            now: Stamp,
+            weights: List<WeightEntryEntity>,
+            history: List<TargetHistoryEntity>,
+        ) = ExportContext(
+            profile = profile,
+            now = now,
+            weights = weights,
+            history = history,
+            trend = WeightTrend.compute(
+                weights.map { WeightPoint(LocalDate.parse(it.logicalDay), it.kg) },
+                ConfirmedWeights.days(weights),
+            ),
+            messages = db.claudeMessageDao().all(),
+            plan = HabitsRepository(db, clock).plan().copy(dayStartMin = profile.dayStartHour * MINUTES_PER_HOUR),
+            fasts = db.fastLogDao().all().filter { it.deletedAt == null },
+            checkIns = db.checkInDao().all().filter { it.deletedAt == null && it.entryId != null },
+        )
+
+        private suspend fun profileFile(profile: ProfileEntity, target: Int, plan: FastingPlan): ProfileFile {
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }.sortedBy { it.startMin }
             val quiet = app.kalil.notify.ReminderRepository(db, clock).quietHours()
             return ProfileFile(
@@ -229,6 +316,11 @@ class DataRepoExporter
                 lifeMode = app.kalil.lifemode.LifeModeRepository(db, clock).open()?.let {
                     LifeModeDto(it.mode.name, it.startDay, it.plannedEndDay, it.note)
                 },
+                fasting = FastingConfigDto(
+                    plan.mode.name,
+                    FastingDay.window(plan),
+                    db.fastingConfigDao().all().firstOrNull { it.deletedAt == null }?.preset,
+                ),
             )
         }
 
@@ -251,18 +343,35 @@ class DataRepoExporter
                 remainingKcal = (target - eaten).coerceAtLeast(0),
                 proteinG = counted.sumOf { it.proteinG }.roundToInt(),
                 proteinTargetG = profile.proteinTargetG,
-                waterMl = waterOn(now.logicalDay),
+                fluidsMl = waterOn(now.logicalDay),
+                waterMl = drinksOn(now.logicalDay).filter { it.drink == PLAIN_WATER }.sumOf { it.ml },
                 waterGoalMl = profile.waterGoalMl,
                 mealsLogged = counted.size,
-                pendingPhotos = today.count {
+                photosAwaitingManualEntry = today.count {
                     it.entry.aiStatus == AiStatus.PENDING ||
-                        it.entry.aiStatus == AiStatus.PROPOSED
+                        it.entry.aiStatus == AiStatus.FAILED
                 },
                 lastMealAt = counted.maxByOrNull {
                     it.entry.loggedAt
                 }?.let { iso(it.entry.loggedAt, it.entry.tzOffsetMin) },
+                timers = timers(now.epochMillis),
             )
         }
+
+        private suspend fun timers(nowMillis: Long): TimersDto {
+            val fast = db.fastLogDao().all().firstOrNull { it.deletedAt == null && it.status == FastStatus.ACTIVE }
+            return TimersDto(
+                fast = fast?.let { FastTimerDto(zoned(it.startAt), zoned(it.plannedEndAt)) },
+                cravingWaitEndsAt = craving.endsAt()?.takeIf { it > nowMillis }?.let { zoned(it) },
+            )
+        }
+
+        private fun zoned(millis: Long) = iso(millis, LogicalDay.offsetMinutes(millis, clock.zone()))
+
+        /** How the fast that started on [day] went (its logical day in the current zone), the latest one. */
+        private fun fastOn(ctx: ExportContext, day: String): FastStatus? = ctx.fasts
+            .filter { LogicalDay.of(it.startAt, clock.zone(), ctx.profile.dayStartHour).toString() == day }
+            .maxByOrNull { it.startAt }?.status
 
         private suspend fun workoutOn(day: String): WorkoutDto? {
             val bit = 1 shl (LocalDate.parse(day).dayOfWeek.value - 1)
@@ -304,8 +413,11 @@ class DataRepoExporter
             return MicroDto(done = done, prompted = maxOf(sent, rows.size))
         }
 
-        private suspend fun waterOn(day: String) =
-            db.waterEntryDao().all().filter { it.deletedAt == null && it.logicalDay == day }.sumOf { it.ml }
+        /** Every drink of [day] in ml (the fluid goal counts them all). */
+        private suspend fun waterOn(day: String) = drinksOn(day).sumOf { it.ml }
+
+        private suspend fun drinksOn(day: String) =
+            db.waterEntryDao().all().filter { it.deletedAt == null && it.logicalDay == day }.sortedBy { it.loggedAt }
 
         private suspend fun changedDays(since: Long?): Set<String> {
             val entries = db.foodEntryDao().all()
@@ -326,19 +438,19 @@ class DataRepoExporter
             }
         }
 
-        private suspend fun dayFile(
-            day: String,
-            entries: List<EntryWithItems>,
-            waterGoal: Int,
-            target: Int,
-            messages: List<ClaudeMessageEntity>,
-        ): DayFile {
+        private suspend fun dayFile(day: String, entries: List<EntryWithItems>, ctx: ExportContext): DayFile {
+            val target = CurrentTarget.kcal(ctx.profile, weightOn(ctx.weights, day), day, ctx.history)
             val counted = entries.filter { it.counts }
-            val reviewed = messages.map { it.dedupeKey }.toSet()
+            val eaten = counted.sumOf { it.kcal }.roundToInt()
+            val reviewed = ctx.messages.map { it.dedupeKey }.toSet()
+            val checkIns = ctx.checkIns.groupBy { it.entryId }
+            val marked = db.dayStatusDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }
+            val minute = LogicalDay.minuteOfDay(ctx.now.epochMillis, ctx.now.tzOffsetMin)
+            val drinks = drinksOn(day)
             return DayFile(
                 day = day,
                 targetKcal = target,
-                eatenKcal = counted.sumOf { it.kcal }.roundToInt(),
+                eatenKcal = eaten,
                 proteinG = counted.sumOf { it.proteinG }.roundToInt(),
                 meals = entries.map { e ->
                     DayMeal(
@@ -349,21 +461,32 @@ class DataRepoExporter
                         kcal = e.kcal.roundToInt(),
                         source = e.entry.source.name,
                         photo = e.entry.photoPath?.let { photoPath(e) },
-                        items = e.items.map { DayItem(it.id, it.name, it.grams, it.kcal.roundToInt()) },
+                        items = e.items.map {
+                            DayItem(it.id, it.name, it.qty, it.unit, it.grams, it.ml, it.kcal.roundToInt())
+                        },
                         offSchedule = e.entry.offSchedule,
+                        checkIn = checkIns[e.entry.id]?.maxByOrNull { it.loggedAt }?.reason?.name,
                         claudeReviewed = "correction:${e.entry.id}" in reviewed,
                         aiStatus = e.entry.aiStatus.name,
                     )
                 },
-                waterMl = waterOn(day),
-                waterGoalMl = waterGoal,
+                fluidsMl = drinks.sumOf { it.ml },
+                waterMl = drinks.filter { it.drink == PLAIN_WATER }.sumOf { it.ml },
+                waterGoalMl = ctx.profile.waterGoalMl,
+                drinks = drinks.map {
+                    DrinkDto(hhmm(LogicalDay.minuteOfDay(it.loggedAt, it.tzOffsetMin)), it.drink, it.ml)
+                },
+                fasting = FastingDay.of(ctx.plan, day == ctx.now.logicalDay, minute, fastOn(ctx, day))?.let {
+                    FastingDto(it.mode, it.window, it.status)
+                },
                 weightKg = db.weightEntryDao().forDay(day)?.kg,
+                trendKg = WeightTrend.at(ctx.trend, LocalDate.parse(day))?.let {
+                    kotlin.math.round(it * TREND_DECIMALS) / TREND_DECIMALS
+                },
                 steps = db.stepDayDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }?.steps,
                 workout = workoutOn(day),
                 microWorkouts = microOn(day),
-                complete =
-                    db.dayStatusDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }?.markedComplete
-                        ?: false,
+                complete = DayTarget.isComplete(eaten, counted.size, marked?.markedComplete == true, target),
             )
         }
 
@@ -435,6 +558,8 @@ class DataRepoExporter
             private const val SUMMARY_DAYS = 30
             private const val M_PER_KM = 1000.0
             private const val KM_DECIMALS = 10.0
+            private const val TREND_DECIMALS = 10.0
+            private const val PLAIN_WATER = "water"
             private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
             private const val MINUTES_PER_HOUR = 60
             private const val SECONDS_PER_MINUTE = 60

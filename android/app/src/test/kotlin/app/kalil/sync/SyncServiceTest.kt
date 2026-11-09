@@ -76,6 +76,7 @@ class SyncServiceTest {
             PhotoStore(ctx, t.dayClock),
             settings,
             t.dayClock,
+            app.kalil.habits.CravingTimer(ctx, t.dayClock),
         )
         val factory = GitHubClientFactory {
             token,

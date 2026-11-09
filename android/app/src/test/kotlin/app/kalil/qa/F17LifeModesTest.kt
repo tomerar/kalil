@@ -137,6 +137,7 @@ class F17LifeModesTest : FlowTest() {
             PhotoStore(ctx, t.dayClock),
             settings,
             t.dayClock,
+            app.kalil.habits.CravingTimer(ctx, t.dayClock),
         )
         val profile = exporter.export(sinceMillis = null).first { it.path == "profile.json" }
         val life = Json.parseToJsonElement(String(profile.bytes!!)).jsonObject["lifeMode"]!!.jsonObject

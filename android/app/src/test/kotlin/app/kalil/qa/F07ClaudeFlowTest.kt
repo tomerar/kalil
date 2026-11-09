@@ -114,6 +114,7 @@ class F07ClaudeFlowTest : FlowTest() {
             PhotoStore(ctx, t.dayClock),
             settings,
             t.dayClock,
+            app.kalil.habits.CravingTimer(ctx, t.dayClock),
         )
         val clients = GitHubClientFactory { token, repo ->
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())

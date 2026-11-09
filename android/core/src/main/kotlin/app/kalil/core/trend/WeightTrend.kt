@@ -49,6 +49,9 @@ object WeightTrend {
         return trend.last().trendKg - trend[trend.size - 1 - days].trendKg
     }
 
+    /** The trend on [day]: that day's point, else the last one before it (carried forward); null before any. */
+    fun at(trend: List<TrendPoint>, day: LocalDate): Double? = trend.lastOrNull { !it.day.isAfter(day) }?.trendKg
+
     private fun series(points: List<WeightPoint>, until: LocalDate = points.last().day): List<TrendPoint> {
         val out = mutableListOf<TrendPoint>()
         var trend = points.first().kg
