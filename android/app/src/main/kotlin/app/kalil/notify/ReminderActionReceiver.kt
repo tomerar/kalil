@@ -56,8 +56,11 @@ class ReminderActionReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_WATER -> async {
                 val ml = intent.getIntExtra(ReminderScheduler.EXTRA_ML, 0)
                 if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) {
-                    val id = water.add(ml)
-                    scheduler.answerWater(ml, id) // re-audit R-08: "✓ 250 ml saved · today 1,250 / 2,500 ml"
+                    // NEW-13: once per firing — a repeated tap or a redelivered broadcast adds nothing.
+                    val action = intent.getStringExtra(ReminderScheduler.EXTRA_ACTION_ID)
+                    val id = if (action != null) water.addOnce(action, ml) else water.add(ml)
+                    // re-audit R-08: "✓ 250 ml saved · today 1,250 / 2,500 ml"
+                    if (id != null) scheduler.answerWater(ml, id)
                 } else {
                     nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
                 }

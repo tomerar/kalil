@@ -126,29 +126,34 @@ class AlarmCoordinator(
         // day start (e.g. moved past quiet hours to 07:00) is never armed: no nag about yesterday's dinner.
         val lives = { r: SnoozeRecord -> r.day == today && LogicalDay.of(r.until, zone, dayStart).toString() == r.day }
         val managed = mutableSetOf(AlarmChannel.HELD, AlarmChannel.PLANNED_ENTRY)
-        val inputs = planners().flatMap { p ->
+        val raw = planners().flatMap { p ->
             // A planner that fails keeps its alarms as they are (never cancelled by an error).
             runCatching { p.inputs(ctx) }.onSuccess { managed += p.channels }
                 .onFailure { app.kalil.util.KLog.w(TAG, "planner failed", it) }.getOrDefault(emptyList())
-        }.filter { it.channel in managed }.map { input ->
-            input.copy(snooze = saved.snoozes[input.channel.name]?.takeIf(lives)?.snooze())
+        }.filter { it.channel in managed }
+        val plannedEntries = db?.foodEntryDao()?.loggedTimesSince(now + 1).orEmpty()
+        // NEW-08: planned and armed against the ledger as it is NOW, under its lock — an alarm whose firing was
+        // recorded (AlarmTriggerReceiver, first thing) while the planners ran is never taken for a missed one.
+        return ledger.update { fresh ->
+            val inputs = raw.map { input ->
+                input.copy(snooze = fresh.snoozes[input.channel.name]?.takeIf(lives)?.snooze())
+            }
+            val state = AlarmState(
+                channels = inputs,
+                held = fresh.held.mapNotNull { (k, r) -> kindOf(k)?.let { HeldNotification(it, r.until) } },
+                plannedEntries = plannedEntries,
+                ledger = fresh.planLedger(),
+                dayStartHour = dayStart,
+            )
+            val plan = AlarmPlan.plan(state, now, zone)
+            plan.forEach { arm(it) }
+            val planned = plan.associateBy { it.requestKey }
+            val stale = fresh.entries.keys.filter { it !in planned && channelOf(it)?.first in managed }
+            stale.forEach { key -> requestOf(key)?.let { alarms.cancel(alarmIntent(key, it)) } }
+            // A channel that is off has no input: its reliability record goes too (off is never "didn't arrive").
+            val off = managed - inputs.map { it.channel }.toSet()
+            afterPlan(fresh, Armed(planned, stale, managed, off.map { it.name }.toSet(), now, lives))
         }
-        val state = AlarmState(
-            channels = inputs,
-            held = saved.held.mapNotNull { (k, r) -> kindOf(k)?.let { HeldNotification(it, r.until) } },
-            plannedEntries = db?.foodEntryDao()?.loggedTimesSince(now + 1).orEmpty(),
-            ledger = saved.planLedger(),
-            dayStartHour = dayStart,
-        )
-        val plan = AlarmPlan.plan(state, now, zone)
-        plan.forEach { arm(it) }
-        val planned = plan.associateBy { it.requestKey }
-        val stale = saved.entries.keys.filter { it !in planned && channelOf(it)?.first in managed }
-        stale.forEach { key -> requestOf(key)?.let { alarms.cancel(alarmIntent(key, it)) } }
-        // A channel that is off has no input: its reliability record goes too (off is never "didn't arrive").
-        val off = managed - inputs.map { it.channel }.toSet()
-        val result = Armed(planned, stale, managed, off.map { it.name }.toSet(), now, lives)
-        return ledger.update { s -> afterPlan(s, result) }
     }
 
     /** What one recompute armed and cancelled; [off] = managed channels with no input (turned off). */
@@ -168,7 +173,7 @@ class AlarmCoordinator(
         val heldCatchUps = catchUps.filter { it.channel == AlarmChannel.HELD }.map { it.requestKey.substringAfter(':') }
         return s.copy(
             entries = entriesAfter(s.entries, r),
-            outcomes = AlarmLedger.trim(s.outcomes.filterNot { it.channel in r.off } + missed(s.entries, r), r.now),
+            outcomes = AlarmLedger.trim(s.outcomes.filterNot { it.channel in r.off } + missed(s, r), r.now),
             snoozes = s.snoozes.filter { (c, snooze) ->
                 val channel = AlarmChannel.entries.firstOrNull { it.name == c }
                 // A "Later" lives on the logical day it was asked on (G18): yesterday's is gone at 04:00.
@@ -178,13 +183,19 @@ class AlarmCoordinator(
         )
     }
 
-    /** Due, never fired, and not being caught up now: the OS dropped it (R04) — counted once, when it's replaced. */
-    private fun missed(entries: Map<String, LedgerRecord>, r: Armed): List<OutcomeRecord> =
-        entries.mapNotNull { (key, old) ->
-            val channel = channelOf(key)?.first?.takeIf { AlarmLedger.counted(it) } ?: return@mapNotNull null
+    /**
+     * Due, never fired, and not being caught up now: the OS dropped it (R04) — counted once, when it's replaced.
+     * NEW-09: only a channel this recompute manages (a planner that threw keeps its entry as it was, so counting it
+     * would repeat at every trigger), and never twice for the same (channel, due time).
+     */
+    private fun missed(s: LedgerState, r: Armed): List<OutcomeRecord> =
+        s.entries.mapNotNull { (key, old) ->
+            val channel = channelOf(key)?.first?.takeIf { AlarmLedger.counted(it) && it in r.managed }
+                ?: return@mapNotNull null
             val due = old.scheduledAt?.takeIf { it <= r.now && (old.firedAt == null || old.firedAt < it) }
             due?.takeIf { r.planned[key]?.catchUp != true }?.let { OutcomeRecord(channel.name, it, false) }
-        }
+        }.filter { m -> s.outcomes.none { it.channel == m.channel && it.scheduledAt == m.scheduledAt } }
+            .distinctBy { it.channel to it.scheduledAt }
 
     /** Every armed time saved; a catch-up keeps its original due time (the TTL counts from it); stale ones go. */
     private fun entriesAfter(entries: Map<String, LedgerRecord>, r: Armed): Map<String, LedgerRecord> {
@@ -220,27 +231,60 @@ class AlarmCoordinator(
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
+    /** One alarm being delivered: what the ledger said just before its firing was recorded ([dispatching]). */
+    class Dispatch internal constructor(
+        val key: String,
+        val channel: AlarmChannel,
+        val held: NotificationKind?,
+        val now: Long,
+        val dueAt: Long,
+        val snoozeExtra: String?,
+        val heldNotice: HeldNotice?,
+    )
+
+    /**
+     * NEW-08: the firing of [key] is recorded at once — synchronously, first thing in the receiver's onReceive, before
+     * any async work — so a recompute already running can't take this firing for a missed one and arm a catch-up
+     * (two posts). Null for an unknown key.
+     */
+    fun dispatching(key: String): Dispatch? {
+        val (channel, held) = channelOf(key) ?: return null
+        val now = clock.nowMillis()
+        var dispatch: Dispatch? = null
+        ledger.update { before ->
+            val snooze = before.snoozes[channel.name]?.takeIf { it.until <= now }
+            dispatch = Dispatch(
+                key,
+                channel,
+                held,
+                now,
+                before.entries[key]?.scheduledAt ?: now,
+                snooze?.extra,
+                held?.let { before.held[it.name]?.notice },
+            )
+            AlarmLedger.firedState(before, key, channel, held, now)
+        }
+        return dispatch
+    }
+
     /**
      * An alarm went off. The firing is saved first (a process death can't make it fire twice), the planner shows
      * what still matters — through the gate — and everything is re-armed. Never under the mutex.
      */
     suspend fun onAlarm(key: String) {
-        val (channel, held) = channelOf(key) ?: return
-        val now = clock.nowMillis()
-        val before = ledger.read()
-        val due = before.entries[key]?.scheduledAt ?: now
-        val snooze = before.snoozes[channel.name]?.takeIf { it.until <= now }
-        ledger.fired(key, channel, held, now)
+        dispatching(key)?.let { deliver(it) }
+    }
+
+    /** The work after [dispatching]: the planner (or the held notice) through the gate, then one recompute. */
+    suspend fun deliver(d: Dispatch) {
         runCatching {
-            when (channel) {
-                AlarmChannel.HELD -> held?.let { k ->
-                    before.held[k.name]?.let { notice(k, it.notice, release = true) }
-                }
+            when (d.channel) {
+                AlarmChannel.HELD -> d.held?.let { k -> d.heldNotice?.let { notice(k, it, release = true) } }
                 AlarmChannel.PLANNED_ENTRY -> planners().forEach { it.onPlannedEntry() }
-                else -> planners().firstOrNull { channel in it.channels }
-                    ?.fire(channel, FireContext(now, due, snooze?.extra))
+                else -> planners().firstOrNull { d.channel in it.channels }
+                    ?.fire(d.channel, FireContext(d.now, d.dueAt, d.snoozeExtra))
             }
-        }.onFailure { app.kalil.util.KLog.w(TAG, "alarm $key failed", it) }
+        }.onFailure { app.kalil.util.KLog.w(TAG, "alarm ${d.key} failed", it) }
         recompute()
     }
 

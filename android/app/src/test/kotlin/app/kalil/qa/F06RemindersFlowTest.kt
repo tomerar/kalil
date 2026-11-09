@@ -197,6 +197,30 @@ class F06ReminderReceiversTest {
     }
 
     @Test
+    fun `NEW-13 the same +250 tap delivered twice saves 250 ml once - the next reminder's tap saves again`() {
+        val bangkok = ZoneId.of("Asia/Bangkok")
+        val at13 = DayClock(Clock.fixed(Instant.parse("2026-11-07T06:00:00Z"), bangkok), db.profileDao()) { bangkok }
+        val scheduler = ReminderScheduler(ctx, db, ReminderRepository(db, at13), at13).apply { createChannels() }
+        runBlocking { scheduler.fire(ReminderType.WATER, null) }
+        val before = waterMl()
+        val plus250 = notifications().single().actions.single { it.title.toString() == "+250 ml" }.actionIntent
+
+        plus250.send()
+        awaitTrue { waterMl() == before + 250 }
+        plus250.send() // a double tap, or the broadcast delivered again
+        val deadline = System.currentTimeMillis() + POLL_MILLIS * 30 // the receiver works off the main thread
+        while (System.currentTimeMillis() < deadline && waterMl() == before + 250) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(POLL_MILLIS)
+        }
+        assertThat(waterMl()).isEqualTo(before + 250)
+
+        runBlocking { scheduler.fire(ReminderType.WATER, null) } // the next reminder is a new firing
+        notifications().single().actions.single { it.title.toString() == "+250 ml" }.actionIntent.send()
+        awaitTrue { waterMl() == before + 500 }
+    }
+
+    @Test
     fun `F06_I1 reboot - every enabled reminder is armed again`() = assertReArmedAfter(Intent.ACTION_BOOT_COMPLETED)
 
     @Test

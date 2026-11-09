@@ -29,22 +29,34 @@ class WaterRepository
 
         /** Logs [ml] now; returns the new entry id (for undo). */
         suspend fun add(ml: Int): String {
+            val id = DayClock.newId()
+            dao.upsert(newEntry(id, ml))
+            return id
+        }
+
+        /**
+         * NEW-13: +250 / +500 from a reminder — once per firing. [actionId] travels in the notification's intent; the
+         * row id is derived from it, so a double tap or a broadcast delivered again adds nothing (and an Undone one
+         * never comes back). Returns the new id, or null when this firing's water was already saved.
+         */
+        suspend fun addOnce(actionId: String, ml: Int): String? {
+            val id = java.util.UUID.nameUUIDFromBytes("water-action:$actionId".toByteArray()).toString()
+            return id.takeIf { dao.insertIfAbsent(newEntry(id, ml)) != -1L }
+        }
+
+        private suspend fun newEntry(id: String, ml: Int): WaterEntryEntity {
             require(ml in 1..MAX_ML_PER_ENTRY) { "ml out of range: $ml" }
             val s = clock.stamp()
-            val id = DayClock.newId()
-            dao.upsert(
-                WaterEntryEntity(
-                    id,
-                    s.epochMillis,
-                    stamps.stamp(),
-                    null,
-                    s.epochMillis,
-                    s.tzOffsetMin,
-                    s.logicalDay,
-                    ml,
-                ),
+            return WaterEntryEntity(
+                id,
+                s.epochMillis,
+                stamps.stamp(),
+                null,
+                s.epochMillis,
+                s.tzOffsetMin,
+                s.logicalDay,
+                ml,
             )
-            return id
         }
 
         suspend fun softDelete(id: String) {

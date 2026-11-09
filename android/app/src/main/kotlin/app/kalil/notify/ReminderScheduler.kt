@@ -185,6 +185,8 @@ class ReminderScheduler
 
         private suspend fun water(): NotificationCompat.Builder {
             val f = facts()
+            // NEW-13: one id per firing in both actions — the first +250 / +500 tap saves, a repeat adds nothing.
+            val firing = java.util.UUID.randomUUID().toString()
             return NotificationCompat.Builder(context, CHANNEL_WATER)
                 // 002 T226: water accent + today's progress (the text already says "1,250 / 2,500 ml").
                 .setColor(context.getColor(R.color.data_water))
@@ -203,12 +205,12 @@ class ReminderScheduler
                 .addAction(
                     0,
                     context.getString(R.string.reminder_add_ml, app.kalil.widget.num(SMALL_ML)),
-                    water(SMALL_ML),
+                    water(SMALL_ML, firing),
                 )
                 .addAction(
                     0,
                     context.getString(R.string.reminder_add_ml, app.kalil.widget.num(LARGE_ML)),
-                    water(LARGE_ML),
+                    water(LARGE_ML, firing),
                 )
         }
 
@@ -341,10 +343,11 @@ class ReminderScheduler
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private fun water(ml: Int) = PendingIntent.getBroadcast(
+        private fun water(ml: Int, firing: String) = PendingIntent.getBroadcast(
             context,
             REQUEST_WATER + ml,
-            Intent(context, ReminderActionReceiver::class.java).setAction(ACTION_WATER).putExtra(EXTRA_ML, ml),
+            Intent(context, ReminderActionReceiver::class.java).setAction(ACTION_WATER).putExtra(EXTRA_ML, ml)
+                .putExtra(EXTRA_ACTION_ID, firing),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -388,6 +391,9 @@ class ReminderScheduler
             const val EXTRA_WEIGHT = "weightKg"
             const val EXTRA_UNDO_KIND = "undoKind"
             const val EXTRA_UNDO_ID = "undoId"
+
+            /** NEW-13: the reminder firing a +250 / +500 action belongs to (water is added once per firing). */
+            const val EXTRA_ACTION_ID = "actionId"
             const val UNDO_WATER = "WATER"
             const val SMALL_ML = 250
             const val LARGE_ML = 500

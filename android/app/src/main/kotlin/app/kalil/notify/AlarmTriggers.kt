@@ -29,12 +29,20 @@ class AlarmTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         if (action != ACTION_ALARM && action !in SYSTEM) return
+        // NEW-08: the firing is recorded first, before any async work — a recompute already running can't arm a
+        // catch-up for this same firing (it would post twice).
+        val dispatch = if (action == ACTION_ALARM) {
+            runCatching { intent.getStringExtra(EXTRA_KEY)?.let { coordinator.dispatching(it) } }
+                .onFailure { app.kalil.util.KLog.w("KalilAlarms", "alarm record failed", it) }.getOrNull()
+        } else {
+            null
+        }
         val pending = goAsync()
         triggerScope.launch {
             try {
                 runCatching {
                     if (action == ACTION_ALARM) {
-                        intent.getStringExtra(EXTRA_KEY)?.let { coordinator.onAlarm(it) }
+                        dispatch?.let { coordinator.deliver(it) }
                     } else {
                         triggers.onSystem(action)
                     }

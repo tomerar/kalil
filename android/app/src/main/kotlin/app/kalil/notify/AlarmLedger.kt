@@ -81,17 +81,8 @@ class AlarmLedger(private val file: File) {
     }
 
     /** The alarm for [key] went off at [now]; a passed snooze or hold of that request is used up. */
-    fun fired(key: String, channel: AlarmChannel, held: NotificationKind?, now: Long) = update { s ->
-        val old = s.entries[key] ?: LedgerRecord()
-        val due = old.scheduledAt ?: now
-        val outcome = OutcomeRecord(channel.name, due, true).takeIf { counted(channel) }
-        s.copy(
-            entries = s.entries + (key to old.copy(firedAt = now)),
-            snoozes = s.snoozes.filterNot { (c, r) -> c == channel.name && r.until <= now },
-            held = if (held == null) s.held else s.held - held.name,
-            outcomes = trim(s.outcomes + listOfNotNull(outcome), now),
-        )
-    }
+    fun fired(key: String, channel: AlarmChannel, held: NotificationKind?, now: Long) =
+        update { s -> firedState(s, key, channel, held, now) }
 
     fun snooze(channel: AlarmChannel, snooze: Snooze, extra: String?) = update {
         it.copy(
@@ -119,6 +110,25 @@ class AlarmLedger(private val file: File) {
         private val UNCOUNTED = setOf(NotificationKind.CLAUDE, NotificationKind.FAST_ONGOING)
 
         fun counted(channel: AlarmChannel) = channel.kind != null && channel.kind !in UNCOUNTED
+
+        /** [s] after the alarm for [key] went off at [now]. */
+        fun firedState(
+            s: LedgerState,
+            key: String,
+            channel: AlarmChannel,
+            held: NotificationKind?,
+            now: Long,
+        ): LedgerState {
+            val old = s.entries[key] ?: LedgerRecord()
+            val due = old.scheduledAt ?: now
+            val outcome = OutcomeRecord(channel.name, due, true).takeIf { counted(channel) }
+            return s.copy(
+                entries = s.entries + (key to old.copy(firedAt = now)),
+                snoozes = s.snoozes.filterNot { (c, r) -> c == channel.name && r.until <= now },
+                held = if (held == null) s.held else s.held - held.name,
+                outcomes = trim(s.outcomes + listOfNotNull(outcome), now),
+            )
+        }
 
         /** The reliability window is 7 days (ReminderReliability); keep one more for the boundary. */
         fun trim(outcomes: List<OutcomeRecord>, now: Long) = outcomes.filter { it.scheduledAt > now - WINDOW_MILLIS }
