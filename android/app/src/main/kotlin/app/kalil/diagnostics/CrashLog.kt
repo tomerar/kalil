@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import app.kalil.BuildConfig
+import app.kalil.ai.AiDiagnostics
 import app.kalil.backup.BackupFolder
 import java.io.File
 import java.io.PrintWriter
@@ -34,7 +35,8 @@ object CrashLog {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
                 val name = "kalil-crash-${ZonedDateTime.now().format(STAMP)}.txt"
-                pendingDir(app).resolve(name).writeText(report(thread.name, error, recentLog()))
+                val ai = AiDiagnostics(File(app.filesDir, AiDiagnostics.FILE_NAME)).exportText()
+                pendingDir(app).resolve(name).writeText(report(thread.name, error, recentLog(), ai))
             }
             previous?.uncaughtException(thread, error)
         }
@@ -55,7 +57,7 @@ object CrashLog {
 
     internal fun pendingDir(context: Context): File = File(context.filesDir, DIR).apply { mkdirs() }
 
-    internal fun report(threadName: String, error: Throwable, log: String): String {
+    internal fun report(threadName: String, error: Throwable, log: String, aiCalls: String = ""): String {
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
         return buildString {
             appendLine("Kalil crash report")
@@ -69,6 +71,12 @@ object CrashLog {
             appendLine(trace)
             appendLine("== recent app log ==")
             append(log)
+            // 003 G9: the last AI calls (kind, HTTP, Google status, ms — never the key or the photo).
+            if (aiCalls.isNotBlank()) {
+                appendLine()
+                appendLine("== recent AI calls ==")
+                appendLine(aiCalls)
+            }
         }
     }
 

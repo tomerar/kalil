@@ -16,13 +16,23 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AiModule {
     private const val TIMEOUT_SECONDS = 60L
+    private const val CONNECT_SECONDS = 15L // G10: a slow connect must not eat the whole budget
 
     @Provides
     @Singleton
     fun okHttp(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(CONNECT_SECONDS, TimeUnit.SECONDS)
         .callTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
+
+    /** 003 G9: the last 20 AI calls (no key, no image), for the "פרטים" line and the log export. */
+    @Provides
+    @Singleton
+    fun aiDiagnostics(
+        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+    ): app.kalil.ai.AiDiagnostics =
+        app.kalil.ai.AiDiagnostics(java.io.File(context.filesDir, app.kalil.ai.AiDiagnostics.FILE_NAME))
 
     @Provides
     @Singleton
@@ -30,8 +40,12 @@ object AiModule {
 
     @Provides
     @Singleton
-    fun aiProvider(http: OkHttpClient, secrets: SecretStore, settings: SettingsStore): AiProvider =
-        GeminiProvider(http, secrets, settings)
+    fun aiProvider(
+        http: OkHttpClient,
+        secrets: SecretStore,
+        settings: SettingsStore,
+        diagnostics: app.kalil.ai.AiDiagnostics,
+    ): AiProvider = GeminiProvider(http, secrets, settings, diagnostics = diagnostics)
 }
 
 @Module

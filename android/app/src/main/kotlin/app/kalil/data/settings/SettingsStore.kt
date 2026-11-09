@@ -108,8 +108,11 @@ data class AppSettings(
     val whatsNewSeen: String? = null,
 ) {
     companion object {
-        /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
-        const val DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
+        /**
+         * Default Gemini model (research D4): since 003 G7 a tested stable Flash, not the moving "-latest" alias;
+         * another can be picked in Settings › AI › Advanced.
+         */
+        const val DEFAULT_GEMINI_MODEL = app.kalil.core.ai.GeminiModels.DEFAULT
     }
 }
 
@@ -120,7 +123,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             onboardingDone = p[ONBOARDING_DONE] ?: false,
             backupFolderUri = p[BACKUP_FOLDER],
             aiEnabled = p[AI_ENABLED] ?: true,
-            geminiModel = p[GEMINI_MODEL] ?: AppSettings.DEFAULT_GEMINI_MODEL,
+            // The ≤ 1.2.1 default alias (also stored by backups) reads as the stable default (G7).
+            // Once a model is set on purpose (picker, fallback) its name is kept as is — review H1.
+            geminiModel = if (p[MODEL_CHOSEN] == true) {
+                p[GEMINI_MODEL] ?: AppSettings.DEFAULT_GEMINI_MODEL
+            } else {
+                app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL])
+            },
             theme = p[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             trueBlack = p[TRUE_BLACK] ?: false,
             includePhotosInFolderBackup = p[FOLDER_PHOTOS] ?: true,
@@ -171,7 +180,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setAiEnabled(enabled: Boolean) = dataStore.edit { it[AI_ENABLED] = enabled }
 
-    suspend fun setGeminiModel(model: String) = dataStore.edit { it[GEMINI_MODEL] = model.trim() }
+    suspend fun setGeminiModel(model: String) = dataStore.edit {
+        it[GEMINI_MODEL] = model.trim()
+        it[MODEL_CHOSEN] = true
+    }
 
     suspend fun setTheme(theme: ThemeMode) = dataStore.edit { it[THEME] = theme.name }
 
@@ -334,6 +346,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val BACKUP_FOLDER = stringPreferencesKey("backup_folder_uri")
         private val AI_ENABLED = booleanPreferencesKey("ai_enabled")
         private val GEMINI_MODEL = stringPreferencesKey("gemini_model")
+
+        /** Device-only: the model was set in this version (picker / fallback), not left over from ≤ 1.2.1. */
+        private val MODEL_CHOSEN = booleanPreferencesKey("gemini_model_chosen")
         private val THEME = stringPreferencesKey("theme")
         private val TRUE_BLACK = booleanPreferencesKey("true_black")
         private val THEME_NAME = stringPreferencesKey("theme_name")

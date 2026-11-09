@@ -454,7 +454,12 @@ fun TodayScreen(
                     item {
                         app.kalil.ui.components.NoticeBanner(
                             stringResource(
-                                if (problem == "BAD_KEY") R.string.ai_problem_key else R.string.ai_problem_service,
+                                when (problem) {
+                                    "BAD_KEY" -> R.string.ai_problem_key
+                                    "NOT_IN_FREE_TIER" -> R.string.ai_problem_not_free // G8: fatal, the owner fixes it
+                                    "MODEL_NOT_FOUND" -> R.string.ai_problem_model_gone
+                                    else -> R.string.ai_problem_service
+                                },
                             ),
                             stringResource(R.string.action_fix),
                             onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.PHOTO_AI) },

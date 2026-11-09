@@ -94,6 +94,15 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **R1** [A] Retry after quota reset processes queue once (idempotent per photo id).
 - **U1** [A] (003 T322) The camera said "saved" but no photo exists → "The photo wasn't saved" with Try again (never a silent return).
 - **B7** [A] (003 T323 E-02) Google refuses the key (or the request) → a Today banner says so with Fix → photo recognition; never "waiting for a connection" forever.
+- **G2** [A] (003 T332, G4) Gemini 3.x answer split over several parts with a thought part → the proposal is read (contract fixture).
+- **B8** [A] (003 T331, G2/G3) Default is the stable 2.5 Flash with `thinkingBudget: 0` and `maxOutputTokens`; Gemini 3.x / `*-latest` get `thinkingLevel: "low"` — food and coach.
+- **B9** [A] (003 T331) Google refuses the thinking setting (400) → one retry without it, remembered for that model.
+- **B10** [A] (003 T334, G7) Model gone (404) or not in the free tier (429 "limit: 0") → next model in the tested list, the first that works is kept; all refused → fatal, no loop.
+- **B11** [A] (003 T335, G8) Photo queue: TIMEOUT / NO_NETWORK / SERVER / QUOTA_TODAY / RATE_LIMIT retry; NOT_IN_FREE_TIER / MODEL_NOT_FOUND / BAD_KEY stop with a Today banner and a fix; the meal is kept.
+- **I2** [A] (003 T336, G10) No answer within the call budget → TIMEOUT (retry) with the seconds recorded; nothing listening → NO_NETWORK.
+- **E2** [A] (003 T330, G9) AI diagnostics keep the last 20 calls (kind, HTTP, Google status, ms), never the key or the photo.
+- **B12** [A] (003 T337 review H1) A fallback to an alias model sticks; the next meal goes straight to it.
+- **I3** [A] (003 T337 review M2) One time budget for the whole call — slow fallbacks never add up past it.
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.
@@ -219,6 +228,11 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U5** [A] Settings: six places + Advanced, each with its state in words (FR-E11).
 - **U6** [A] (003 T323 R-04) Connecting Claude: GitHub's key page opens pre-filled, Paste takes the copied key, Save checks at once; plain words ("Update now").
 - **U7** [A] (003 T323 A-01) Right after onboarding, in the same app session, a notification's Fix / Snap / weight still opens its place.
+- **G4** [A] (003 T334) Advanced › model: a picker from Google's list (generateContent Flash models only), not free text.
+- **G5** [A] (003 T334) A fallback model took over during the test → "✓ Works — now using …".
+- **B5** [A] (003 T333, G1) Every failure kind has its own test result — never "no internet" for a quota or a timeout.
+- **B6** [A] (003 T333) Quota today (he) → the plain reason, "נסה שוב", and "פרטים: QUOTA_TODAY · HTTP 429 · RESOURCE_EXHAUSTED · 2 שנ׳".
+- **I3** [A] (003 T333, G6) While the test runs: "בודק… 7 שנ׳", the button waits; at most 25 s, then TIMEOUT.
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").
