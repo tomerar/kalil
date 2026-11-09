@@ -1652,7 +1652,8 @@ private fun mealChips(
                 androidx.compose.material3.AssistChip(
                     onClick = { rows.actions.onSameAsYesterday(section.slot) },
                     label = {
-                        Text(stringResource(if (rows.sameAsToday) R.string.same_as_today else R.string.same_as_yesterday))
+                        val chip = if (rows.sameAsToday) R.string.same_as_today else R.string.same_as_yesterday
+                        Text(stringResource(chip))
                     },
                     leadingIcon = { Icon(Icons.Rounded.Replay, null) },
                     modifier = Modifier.heightIn(min = 48.dp),

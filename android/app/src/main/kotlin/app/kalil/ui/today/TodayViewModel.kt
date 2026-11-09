@@ -846,7 +846,8 @@ class TodayViewModel
             val entry = owner?.let { id -> d.entries.firstOrNull { it.entry.id == id } }
             // CR3-08: a drinks-diary drink whose own item he removed (an orphan) has no calories of its own — never
             // the rest of its former food (his sandwich).
-            val orphan = w.foodItemId == null && entry != null &&
+            val orphan = w.foodItemId == null &&
+                entry != null &&
                 app.kalil.data.repo.FoodDrinkStep.ownItem(entry.items) == null
             val kcal = when {
                 w.foodItemId != null -> entry?.items?.firstOrNull { it.id == w.foodItemId }?.kcal ?: entry?.kcal ?: 0.0
