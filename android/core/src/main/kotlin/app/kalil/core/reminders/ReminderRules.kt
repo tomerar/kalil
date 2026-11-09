@@ -102,6 +102,9 @@ object ReminderRules {
         }
 
         is ReminderSchedule.Daily -> listOf(Fire(s.atMin))
-        is ReminderSchedule.Meals -> s.windows.map { Fire(it.endMin + MEAL_GRACE_MIN, it.slot) }
+        is ReminderSchedule.Meals -> s.windows.map {
+            // SM-T-15: a window ending after 23:15 reminds after midnight — tonight, not tomorrow night.
+            Fire(Math.floorMod(it.endMin + MEAL_GRACE_MIN, DAY), it.slot)
+        }
     }
 }

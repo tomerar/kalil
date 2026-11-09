@@ -108,6 +108,15 @@ class ReminderRulesTest {
         assertThat(ReminderRules.missed(scheduledAt = null, firedAt = null, now = due)).isFalse()
     }
 
+    @Test
+    fun `SM-T-15 a dinner window ending 23 50 reminds at 00 35 tonight, not tomorrow night`() {
+        val late = ReminderSchedule.Meals(listOf(MealWindow(MealSlot.DINNER, at(22), at(23, 50))))
+        val noQuiet = QuietHours(0, 0)
+        // Old: the reminder minute was 1475 (never wrapped) → at 00:10 the next fire was 00:35 tomorrow (1475).
+        assertThat(ReminderRules.next(late, at(0, 10), noQuiet)).isEqualTo(Fire(at(0, 35), MealSlot.DINNER))
+        assertThat(ReminderRules.next(late, at(23, 55), noQuiet)).isEqualTo(Fire(at(0, 35) + DAY, MealSlot.DINNER))
+    }
+
     private companion object {
         const val DAY = 24 * 60
     }

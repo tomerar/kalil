@@ -1,0 +1,141 @@
+package app.kalil.core.notify
+
+import app.kalil.core.layout.LifeMode
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.model.NotificationIntensity
+import app.kalil.core.reminders.QuietHours
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** Every kind of notification Kalil posts (004 G16). */
+enum class NotificationKind {
+    MEAL,
+    WATER,
+    WEIGH_IN,
+    FAST_PHASE,
+    FAST_ONGOING,
+    MOVEMENT,
+    CRAVING,
+    WEEKLY_TARGET,
+    WEEKLY_SUMMARY,
+    DAILY_CHECK,
+    CLAUDE,
+}
+
+/** What to do with a notification that wants to show now. */
+sealed interface GateDecision {
+    data class Post(val silent: Boolean) : GateDecision
+
+    /** Try again at [at] (epoch millis). */
+    data class HoldUntil(val at: Long) : GateDecision
+
+    data object Drop : GateDecision
+}
+
+/** A "Later": comes back at [until], only on the logical day it was asked on (G18, SM-T-03). */
+data class Snooze(val until: Long, val logicalDay: LocalDate)
+
+/** The owner's notification settings. Intense (the default) = his own limits, unscaled (FR-086). */
+data class GateSettings(
+    val quiet: QuietHours,
+    val lifeMode: LifeMode = LifeMode.NORMAL,
+    val intensity: NotificationIntensity = NotificationIntensity.INTENSE,
+    /** Kinds the owner turned off. */
+    val disabled: Set<NotificationKind> = emptySet(),
+    /** Claude notifications per rolling hour before intensity (FR-083). Habit reminders are uncapped. */
+    val claudeHourlyLimit: Int = NotificationIntensityRules.DEFAULT_CLAUDE_LIMIT,
+    val dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
+)
+
+/** Per-kind state: a pending snooze and when this kind was posted recently (epoch millis). */
+data class GateState(val snooze: Snooze? = null, val recentPosts: List<Long> = emptyList())
+
+/**
+ * The one gate every poster goes through (004 G16, T431): quiet hours, life mode, per-kind toggles, snoozes
+ * and the Claude hourly counter. Pure and deterministic; the app only posts, holds (re-arms) or drops.
+ */
+object NotificationGate {
+    private const val MINUTES_PER_HOUR = 60
+    private const val HOUR_MILLIS = 3_600_000L
+    private const val MINUTE_MILLIS = 60_000L
+
+    /** Held through quiet hours and delivered at their end; every other kind but FAST_ONGOING is dropped. */
+    private val HELD_IN_QUIET =
+        setOf(NotificationKind.WEEKLY_SUMMARY, NotificationKind.WEEKLY_TARGET, NotificationKind.CLAUDE)
+
+    /** Sick and Break rest from these (no kcal, meal or movement nags); everything else as in Normal. */
+    private val RESTING_DROPS =
+        setOf(
+            NotificationKind.WEEKLY_TARGET,
+            NotificationKind.MEAL,
+            NotificationKind.MOVEMENT,
+            NotificationKind.CRAVING,
+        )
+
+    fun decide(
+        kind: NotificationKind,
+        now: Long,
+        zone: ZoneId,
+        settings: GateSettings,
+        state: GateState = GateState(),
+    ): GateDecision {
+        val snooze = state.snooze
+        val snoozeDayOver = snooze != null && LogicalDay.of(now, zone, settings.dayStartHour) != snooze.logicalDay
+        val resting = settings.lifeMode == LifeMode.SICK || settings.lifeMode == LifeMode.BREAK
+        val claudeHold = if (kind == NotificationKind.CLAUDE) claudeHold(now, settings, state.recentPosts) else null
+        return when {
+            kind in settings.disabled -> GateDecision.Drop
+            snoozeDayOver -> GateDecision.Drop
+            resting && kind in RESTING_DROPS -> GateDecision.Drop
+            snooze != null && now < snooze.until -> GateDecision.HoldUntil(snooze.until)
+            isQuiet(now, zone, settings.quiet) -> inQuiet(kind, now, zone, settings.quiet)
+            claudeHold != null -> GateDecision.HoldUntil(claudeHold)
+            else -> GateDecision.Post(silent = false)
+        }
+    }
+
+    private fun inQuiet(kind: NotificationKind, now: Long, zone: ZoneId, quiet: QuietHours): GateDecision =
+        when (kind) {
+            NotificationKind.FAST_ONGOING -> GateDecision.Post(silent = true)
+            in HELD_IN_QUIET -> GateDecision.HoldUntil(quietEnd(now, zone, quiet))
+            else -> GateDecision.Drop
+        }
+
+    /** At the limit: wait until the oldest of the last N posts is an hour old. */
+    private fun claudeHold(now: Long, settings: GateSettings, posts: List<Long>): Long? {
+        val limit = NotificationIntensityRules.claudeHourlyLimit(settings.claudeHourlyLimit, settings.intensity)
+        val recent = posts.filter { it in (now - HOUR_MILLIS + 1)..now }.sorted()
+        return if (recent.size >= limit) recent[recent.size - limit] + HOUR_MILLIS else null
+    }
+
+    fun isQuiet(now: Long, zone: ZoneId, quiet: QuietHours): Boolean =
+        quiet.contains(Instant.ofEpochMilli(now).atZone(zone).let { it.hour * MINUTES_PER_HOUR + it.minute })
+
+    /**
+     * The next end of quiet hours after [now], at local wall time (SM-T-05): 07:00 is 07:00 on 23- and 25-hour
+     * days. An end inside the repeated hour keeps the current offset, so it is never in the past.
+     */
+    fun quietEnd(now: Long, zone: ZoneId, quiet: QuietHours): Long {
+        val local = Instant.ofEpochMilli(now).atZone(zone)
+        val minute = local.hour * MINUTES_PER_HOUR + local.minute
+        val date = if (minute < quiet.endMin) local.toLocalDate() else local.toLocalDate().plusDays(1)
+        val end = date.atTime(LocalTime.of(quiet.endMin / MINUTES_PER_HOUR, quiet.endMin % MINUTES_PER_HOUR))
+        return ZonedDateTime.ofLocal(end, zone, local.offset).toInstant().toEpochMilli()
+    }
+
+    /** "Later" for [minutes]: a time in quiet hours moves to their end; the snooze keeps today's logical day. */
+    fun snooze(
+        now: Long,
+        zone: ZoneId,
+        minutes: Int,
+        quiet: QuietHours,
+        dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
+    ): Snooze {
+        val at = now + minutes * MINUTE_MILLIS
+        val until = if (isQuiet(at, zone, quiet)) quietEnd(at, zone, quiet) else at
+        return Snooze(until, LogicalDay.of(now, zone, dayStartHour))
+    }
+}

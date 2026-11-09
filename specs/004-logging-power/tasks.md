@@ -105,7 +105,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   `FastingStateMachine` stay the derived display state, B11): windows as zoned instants, never "now − minutes"; transitions
   plan start, manual early start, manual end, breaking food logged, breaking food removed → reopen, plan change; invariant
   ≤ 1 ACTIVE; G15 rules (threshold `fastBreakKcal`, reopen, early/planned merge, broken EARLY not a failure) [SM-T-01, T-02, T-08, T-09]
-- [ ] T431 🧪 `NotificationGate` (Create `core/notify/NotificationGate.kt`, built on `QuietHours`; replaces
+- [x] T431 🧪 `NotificationGate` (Create `core/notify/NotificationGate.kt`, built on `QuietHours`; replaces
   `MessageDeliveryPolicy.isQuiet/quietEnd` and the per-file quietEnd copies, B11): G16 matrix as a table test; quietEnd
   DST-correct; snooze bound to its logical day; meal-reminder minute wraps at midnight; reliability = rolling 7 days
   [SM-T-03, T-05, T-06, T-12, T-15]
