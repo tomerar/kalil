@@ -21,6 +21,7 @@ import app.kalil.ui.theme.KalilTheme
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -88,16 +89,11 @@ class F20FirstRunAppTest {
         }
     }
 
-    private fun startedUrl() = org.robolectric.Shadows.shadowOf(
-        androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>(),
-    ).nextStartedActivity?.data?.toString()
-
-    @Test
-    fun `F05_F1 first time - Snap in Claude shows the 3 steps once, then Claude opens straight away`() {
-        // Claude isn't installed here; the Play Store can take its page.
+    /** Claude isn't installed here; the Play Store can take its page. */
+    private fun playStore() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         org.robolectric.Shadows.shadowOf(app.packageManager).addResolveInfoForIntent(
-            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.anthropic.claude")),
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(STORE)),
             android.content.pm.ResolveInfo().apply {
                 activityInfo = android.content.pm.ActivityInfo().apply {
                     packageName = "com.android.vending"
@@ -105,6 +101,15 @@ class F20FirstRunAppTest {
                 }
             },
         )
+    }
+
+    private fun startedUrl() = org.robolectric.Shadows.shadowOf(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>(),
+    ).nextStartedActivity?.data?.toString()
+
+    @Test
+    fun `F05_F1 first time - Snap in Claude shows the 3 steps once, then Claude opens straight away`() {
+        playStore()
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
         compose.onNodeWithText("Claude").assertDoesNotExist() // FR-E10: the Claude tab stays hidden until set up
@@ -114,11 +119,19 @@ class F20FirstRunAppTest {
         compose.onNodeWithText("Got it — open Claude").performTouchInput { click() }
         compose.waitForIdle()
         // Claude isn't installed under Robolectric → its Play Store page.
-        assertThat(startedUrl()).isEqualTo("market://details?id=com.anthropic.claude")
-        compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
+        assertThat(startedUrl()).isEqualTo(STORE)
+        // Once the guide is closed and remembered, the next long-press goes straight to Claude.
+        eventually {
+            runCatching { compose.onNodeWithText("Log food with Claude").assertDoesNotExist() }.isSuccess &&
+                runBlocking { settings.claudeGuideSeen.first() }
+        }
+        playStore()
+        compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
+        waitFor("Snap in Claude")
+        compose.onNodeWithText("Snap in Claude").performTouchInput { click() }
         compose.waitForIdle()
         compose.onNodeWithText("Log food with Claude").assertDoesNotExist()
-        assertThat(startedUrl()).isEqualTo("market://details?id=com.anthropic.claude")
+        assertThat(startedUrl()).isEqualTo(STORE)
     }
 
     @Test
@@ -193,5 +206,9 @@ class F20FirstRunAppTest {
         compose.onNodeWithText("Change wake-up and bedtime").performTouchInput { click() }
         waitFor("Wake up 07:00")
         compose.onNodeWithText("Off", substring = false).assertExists() // fasting choices under the meals
+    }
+
+    private companion object {
+        const val STORE = "market://details?id=com.anthropic.claude"
     }
 }

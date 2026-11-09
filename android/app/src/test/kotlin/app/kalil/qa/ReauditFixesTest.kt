@@ -146,11 +146,11 @@ class ReauditFixesTest {
     }
 
     @Test
-    fun `F02_R4 after such a restore the banner names both keys`() {
+    fun `F02_R4 after such a restore the banner names the GitHub key (D-52 - no Google key any more)`() {
         compose.setContent {
             KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(keysPrompt = true, claudeRepoRestored = true), {}) }
         }
-        compose.onNodeWithText("Google (photo recognition) and GitHub (Claude)", substring = true).assertExists()
+        compose.onNodeWithText("paste your GitHub key for Claude again", substring = true).assertExists()
         compose.onNodeWithContentDescription("Previous day").assertExists()
     }
 

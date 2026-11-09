@@ -36,9 +36,9 @@
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
     <string name="streak_freeze_cd">Streak freeze available</string>
-    <string name="meal_not_logged">Not logged — snap or add</string>
+    <string name="meal_not_logged">Not logged — snap it in Claude or add it</string>
     <string name="meal_later">Later today</string>
-    <string name="action_snap">Snap</string>
+    <string name="action_snap">Snap in Claude</string>
     <string name="action_add">Add</string>
     <string name="badge_ai">AI</string>
     <string name="badge_claude">Claude</string>
@@ -54,12 +54,11 @@
     <string name="fasting_elapsed_of">%1$s of %2$s</string>
     <string name="fasting_started">Started %1$s</string>
     <string name="fasting_ends">Ends %1$s</string>
-    <string name="capture_camera">Snap a meal</string>
+    <string name="capture_camera">Snap in Claude</string>
     <string name="capture_open_menu">Log something</string>
     <string name="capture_close_menu">Close</string>
     <string name="capture_favorite">Recent or search</string>
     <string name="capture_barcode">Barcode</string>
-    <string name="capture_text">Write what you ate</string>
     <string name="capture_water">Water</string>
     <string name="capture_weight">Weight</string>
     <string name="capture_workout">Workout</string>
@@ -190,8 +189,8 @@
     <string name="today_ring_cd">%1$s kilocalories left of %2$s</string>
     <string name="today_ring_cd_over">%1$s kilocalories over the target of %2$s</string>
     <string name="today_protein">Protein %1$s g</string>
-    <string name="next_snap_first">📷 Snap your first meal of the day</string>
-    <string name="next_snap_meal">📷 %1$s — snap it now</string>
+    <string name="next_snap_first">📷 Snap your first meal of the day in Claude</string>
+    <string name="next_snap_meal">📷 %1$s — snap it in Claude now</string>
     <string name="next_log_missed">%1$s isn\'t logged yet — add it when you can</string>
     <string name="water_add_250">+250</string>
     <string name="tile_steps">Steps</string>
@@ -209,7 +208,6 @@
     <string name="add_food_results">Results</string>
     <string name="add_food_no_favorites">Save a meal as a favorite and it logs here in one tap.</string>
     <string name="add_food_no_results">Nothing yet — add it manually and it will appear next time.</string>
-    <string name="method_photo">Photo</string>
     <string name="method_manual">Manual</string>
     <string name="slot_auto">By the time</string>
     <string name="manual_title">Add manually</string>
@@ -236,7 +234,7 @@
     <string name="review_photo_cd">Meal photo</string>
     <string name="review_waiting">Analyzing…</string>
     <string name="review_waiting_hint">Saved. We\'ll recognise the food once there\'s a connection — or enter it manually now.</string>
-    <string name="review_failed">Couldn\'t identify food here. Enter it manually — the photo stays with the entry.</string>
+    <string name="review_failed">Enter this meal manually — the photo stays with the entry.</string>
     <string name="review_hidden_fat">Cooked with oil or butter, or has sauce?</string>
     <string name="fat_none">None</string>
     <string name="fat_tsp">1 tsp</string>
@@ -246,24 +244,9 @@
     <string name="review_low_confidence">Not sure about this one — check the amount</string>
     <string name="review_less">Less</string>
     <string name="review_more">More</string>
-    <string name="text_hint">What did you eat? e.g. 2 eggs and a slice of bread</string>
-    <string name="text_analyze">Analyze</string>
 
     <!-- Settings › AI (T046) -->
     <string name="settings_ai">Food recognition</string>
-    <string name="ai_enabled">Recognise food from photos and text</string>
-    <string name="ai_key_set">Google key saved (encrypted on this phone)</string>
-    <string name="ai_key_missing">To recognise food from a photo, Kalil needs a free key from Google. Takes 2 minutes.</string>
-    <string name="ai_key_label">Key from Google</string>
-    <string name="ai_model_label">Model</string>
-    <string name="ai_test">Check it works</string>
-    <string name="ai_remove_key">Remove key</string>
-    <string name="ai_test_running">Testing…</string>
-    <string name="ai_test_ok">✓ Works! Snap a meal to try it.</string>
-    <string name="ai_test_bad_key">Google didn\'t accept the key. Create a new key on Google\'s page and paste it here.</string>
-    <string name="ai_test_offline">No internet connection right now. Meals are saved and recognised when the connection is back.</string>
-    <string name="ai_test_off">Photo food recognition is off right now.</string>
-    <string name="ai_privacy">Meal photos and descriptions are sent to Google Gemini for analysis. The key is never backed up.</string>
 
     <!-- Barcode (T045) -->
     <string name="barcode_scanning">Reading the barcode…</string>
@@ -350,8 +333,8 @@
     <string name="reminder_water_text">%1$s / %2$s ml so far today</string>
     <string name="reminder_add_ml">+%1$s ml</string>
     <string name="reminder_meal_title">%1$s — did you eat?</string>
-    <string name="reminder_meal_text">Snap it now so the day stays complete</string>
-    <string name="reminder_snap">📷 Snap</string>
+    <string name="reminder_meal_text">Snap it in Claude now so the day stays complete</string>
+    <string name="reminder_snap">📷 Snap in Claude</string>
     <string name="reminder_weigh_title">Morning weigh-in</string>
     <string name="reminder_weigh_text">Same time, same conditions — the trend does the rest</string>
     <string name="reminder_log_weight">Log weight</string>
@@ -381,13 +364,13 @@
     <string name="reminder_reliability_missed">A reminder was due but didn\'t arrive — check the battery settings above</string>
     <string name="widget_today_name">Kalil — today</string>
     <string name="widget_water_name">Kalil — water</string>
-    <string name="widget_today_description">Calories left, water and a quick photo</string>
+    <string name="widget_today_description">Calories left, water and a quick snap in Claude</string>
     <string name="widget_water_description">Water today with +250</string>
     <string name="widget_left">%1$s kcal left</string>
     <string name="widget_over">+%1$s kcal today</string>
     <string name="widget_water">Water %1$s / %2$s ml</string>
     <string name="widget_add_water">+%1$s ml</string>
-    <string name="widget_snap">📷 Snap</string>
+    <string name="widget_snap">📷 Snap in Claude</string>
     <string name="tile_water">+250 ml water</string>
     <string name="reminder_shorter_interval">Remind more often (shorter interval)</string>
     <string name="reminder_longer_interval">Remind less often (longer interval)</string>
@@ -574,21 +557,7 @@
     <string name="workout_delete_title">Delete this workout?</string>
     <string name="cd_delete_workout">Delete %1$s, %2$s</string>
     <string name="exercise_edit">Edit exercise</string>
-    <string name="coach_title">Coach</string>
-    <string name="coach_open">Ask the coach</string>
-    <string name="coach_notes_title">Claude\'s notes for you</string>
-    <string name="coach_notes_empty">No notes yet — they appear after Claude\'s next review.</string>
-    <string name="coach_disclaimer">The coach only suggests. Your targets and logs change only when you change them.</string>
-    <string name="coach_ask">Ask anything about your eating, movement or week</string>
-    <string name="coach_send">Send</string>
-    <string name="coach_suggest_dinner">What should I eat for dinner?</string>
-    <string name="coach_suggest_week">How is my week going?</string>
-    <string name="coach_suggest_snack">I want a snack — ideas?</string>
-    <string name="coach_error_key">To talk to the coach, Kalil needs a key from Google.</string>
-    <string name="coach_error_off">Food recognition is off. Turn it on in “Photo food recognition”.</string>
-    <string name="coach_error_unavailable">The coach can\'t answer right now. Try again in a little while.</string>
-    <string name="coach_error_limit">That\'s a lot of questions for now — try again in a minute.</string>
-    <string name="coach_error_profile">Finish setup first, so the coach knows your goals.</string>
+    <string name="coach_open">Ask Claude</string>
     <string name="channel_weekly">Weekly review</string>
     <string name="weekly_notice_title">Your week in review</string>
     <string name="weekly_notice_text">%1$s of 7 days logged · average %2$s kcal · workouts %3$s. Open Progress for the details.</string>
@@ -600,24 +569,24 @@
     <string name="weekly_workouts">Workouts: %1$s</string>
     <string name="weekly_steps">Average steps: %1$s</string>
     <string name="weekly_trend">Weight trend: %1$s kg</string>
-    <string name="coach_you_said">You: %1$s</string>
-    <string name="coach_said">Coach: %1$s</string>
-    <string name="coach_thinking">The coach is answering</string>
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="whats_new_open">What\'s new</string>
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.2.0</string>
+    <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">
+        <item>Food recognition moved to Claude: snap or describe your meal in the Claude app, tap Share → Kalil, check it and confirm.</item>
+        <item>Copied Claude\'s answer instead? Kalil offers to import it — or tap “Paste from Claude”.</item>
+        <item>No Google key any more — it was removed from the phone. Photos that were waiting stay with their meal; enter them manually.</item>
+        <item>Questions for the coach go to Claude: “Ask Claude” opens it.</item>
         <item>Settings is now a short list of places, each with its status. My backup is one clear card.</item>
         <item>Swipe a meal away (Undo brings it back). Use ‹ › on Today to add a meal you forgot yesterday.</item>
         <item>Craving something? From the afternoon it\'s in the Snack section — the 10-minute wait keeps going even if you leave.</item>
         <item>Start or end a fast from its card. The weigh-in notification now tells you it saved.</item>
         <item>Kalil is easier: “Your day” arranges your meals, and any problem shows next to the meal with a one-tap fix.</item>
         <item>Every “fix” takes you to the exact place in Settings, with a short explanation and a confirmation.</item>
-        <item>Photo food recognition in 2 minutes, step by step. No key yet? You can log without a photo.</item>
         <item>One tap on the main button shows every way to log.</item>
         <item>Kalil 1.0. Life modes: Sick, Travel or Break from the avatar menu — Kalil eases off, nothing is lost.</item>
         <item>Every Monday, a short story of your week. Small celebrations when you earn them.</item>
@@ -626,7 +595,6 @@
         <item>Themes: pick Kalil, Forest, Ocean, Sunset or Mono in Settings › Appearance.</item>
         <item>Your day: set wake-up, sleep and meal times — reminders and Claude follow them.</item>
         <item>Safer and steadier: backup and sync health checks, quiet-hours fixes, and many small fixes from a full test pass.</item>
-        <item>Coach: “Ask the coach” in the menu on Today — it knows today\'s numbers and only suggests.</item>
         <item>Weekly review every Sunday at 21:00 in Progress.</item>
         <item>Workouts, micro-workouts with Done · Later · Skip, and steps from Health Connect.</item>
         <item>Meal times, a kind “I want to snack” flow and fasting that never goes below your floor.</item>
@@ -634,7 +602,6 @@
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
     <string name="feed_review_late">Claude hasn\'t sent an update for 3 hours. Your data is safe.</string>
-    <string name="ai_week_stats">Last 7 days: %1$s analyses, %2$s didn\'t work.</string>
     <string name="photos_storage">Meal photos on this phone: %1$s MB</string>
     <string name="photos_keep_forever">Keep forever</string>
     <string name="photos_keep_days">Keep %1$s days</string>
@@ -651,7 +618,6 @@
     <string name="sync_token_expiry">Token expires: %1$s</string>
     <string name="sync_token_expiry_unset">Add the token\'s expiry date (reminders before it ends)</string>
     <string name="manual_macro_mismatch">Calories and protein/carbs/fat don\'t quite match — worth a quick check. You can still save.</string>
-    <string name="keys_prompt">Restore done ✓. For security, paste your Google key for photo recognition again.</string>
     <string name="keys_prompt_action">Paste now</string>
     <string name="check_drill_title">Monthly restore drill</string>
     <string name="check_drill_text">Monthly check: tap to make sure your backup opens. Takes a minute.</string>
@@ -682,7 +648,7 @@
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
     <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
-    <string name="coach_capture">The button below opens every way to log: photo, recent, barcode, writing and manual. Long-press goes straight to the camera.</string>
+    <string name="coach_capture">The button below opens every way to log: Snap in Claude, Paste from Claude, recent, barcode and manual. Long-press goes straight to Claude.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>
@@ -705,14 +671,14 @@
     <string name="theme_mono">Mono</string>
     <string name="cd_saved">Saved</string>
     <string name="spot_meal_title">%1$s time</string>
-    <string name="spot_meal_body">The window is open — a photo is enough.</string>
+    <string name="spot_meal_body">The window is open — a photo in Claude is enough.</string>
     <string name="spot_workout_title">Today\'s workout: %1$s</string>
     <string name="spot_workout_body">Even 15 minutes counts.</string>
     <string name="spot_micro_title">A quick exercise?</string>
     <string name="spot_micro_body">One set now, then back to your day.</string>
     <string name="calm_title">Taking it easy today</string>
     <string name="calm_body">Targets and streaks are paused. Log what you like — water still counts.</string>
-    <string name="next_none">You\'re on track — snap anything you eat with the camera button.</string>
+    <string name="next_none">You’re on track — snap anything you eat in Claude and share it to Kalil.</string>
     <string name="confidence_medium">Check portion</string>
     <string name="confidence_low">Not sure — please edit</string>
     <string name="review_analyzing">Looking at your photo…</string>
@@ -833,28 +799,10 @@
     <string name="handoff_oneplus_why">OnePlus closes background apps even when battery is allowed.</string>
     <string name="handoff_oneplus_step1">“Battery usage” › “Allow background activity”.</string>
     <string name="handoff_oneplus_step2">In the recent apps screen — long-press Kalil › Lock.</string>
-    <string name="ai_wiz_step1">1. Open Google\'s page</string>
-    <string name="ai_wiz_step1_how">Sign in with your Google account › “Create API key” › copy the key.</string>
-    <string name="ai_wiz_open">Open Google\'s page</string>
-    <string name="ai_wiz_step2">2. Come back and paste — we check it for you</string>
-    <string name="ai_wiz_paste">Paste the key</string>
-    <string name="ai_wiz_err_empty">Nothing is copied. Copy the key on Google\'s page and try again.</string>
-    <string name="ai_wiz_err_not_google">That doesn\'t look like a Google key. On Google\'s page, tap the copy button next to the key and paste it here.</string>
-    <string name="ai_wiz_err_short">The key looks cut off. Copy all of it again.</string>
-    <string name="ai_status_on">✓ Photo food recognition is on</string>
-    <string name="ai_advanced">Advanced</string>
-    <string name="photo_setup_title">Photo food recognition isn\'t on yet</string>
-    <string name="photo_setup_body">For Kalil to recognise what\'s on the plate it needs a one-time 2-minute setup. You can also log now without a photo.</string>
-    <string name="photo_setup_now">Turn it on – 2 min</string>
-    <string name="photo_setup_without">Log without a photo</string>
-    <string name="onb_photo_title">Photo food recognition — 2 minutes</string>
-    <string name="onb_photo_body">Snap a meal and Kalil fills in the calories. It needs a free key from Google — you can also skip and set it up later.</string>
-    <string name="onb_photo_skip">Skip — you can log without photos too</string>
     <string name="capture_manual">Enter it manually</string>
     <string name="capture_sheet_title">What to log?</string>
     <string name="feed_how_to_connect">How to connect</string>
     <string name="action_set_up_now">Set up now</string>
-    <string name="ai_turn_on">Turn on photo food recognition</string>
     <string name="onb_day_sleep_set">Bedtime set to %1$s</string>
     <string name="sync_error_remote_exists">GitHub already has Kalil data. Choose what to do in Settings › Claude.</string>
     <string name="error_required_field">Fill in %1$s so we can work out your target</string>
@@ -874,7 +822,6 @@
     <string name="hub_my_day_title">My day</string>
     <string name="hub_my_day">Wake %1$s · Sleep %2$s</string>
     <string name="hub_workouts_title">Workouts</string>
-    <string name="hub_photo_off">Not set up — 2 minutes</string>
     <string name="hub_appearance">Look and language</string>
     <string name="hub_advanced">Advanced</string>
     <string name="hub_advanced_sub">Claude, weight from Health Connect, version</string>
@@ -928,7 +875,6 @@
     <string name="rings_legend_water">Water: %1$d%%</string>
     <string name="rings_legend_move">Movement: %1$d%%</string>
     <string name="rings_legend_close">Got it</string>
-    <string name="photo_save_failed">The photo wasn\'t saved. Try again, or log without a photo.</string>
     <string name="action_try_again">Try again</string>
     <string name="error_item_name">Write what you ate — for example “omelette”</string>
     <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
@@ -944,17 +890,13 @@
     <string name="onb_folder_restore_this">Restore this backup</string>
     <string name="water_saved">✓ %1$s ml saved · today %2$s / %3$s ml</string>
     <string name="day_saved">Saved ✓</string>
-    <string name="onb_photo_continue_later">Continue — the key is saved, Kalil checks it again later</string>
-    <string name="ai_test_unavailable">Your key is fine, but photo recognition isn\'t answering right now. You can log without a photo; Kalil tries again later.</string>
     <string name="past_day_add_short">Add to this day</string>
     <string name="reminder_move_into_day">Move it to just after you wake up</string>
     <string name="day_reminders_moved">the weigh-in and water reminders now start after you wake up</string>
-    <string name="coach_menu">Ask the coach</string>
-    <string name="snack_ask_coach">Ideas from the coach</string>
+    <string name="coach_menu">Ask Claude</string>
+    <string name="snack_ask_coach">Ideas from Claude</string>
     <string name="action_update_kalil">Update Kalil</string>
     <string name="backup_other_folder">Choose another folder</string>
-    <string name="ai_problem_key">Google isn\'t accepting your photo key, so photos wait unrecognised. Your meals are saved.</string>
-    <string name="ai_problem_service">Photo recognition isn\'t answering right now, so photos wait. Your meals are saved.</string>
     <string name="story_next">Next</string>
     <string name="story_done">Done</string>
     <string name="hub_reminders_blocked">Off — notifications aren\'t allowed</string>
@@ -962,23 +904,6 @@
     <string name="hub_goal_title">My goal</string>
     <string name="hub_goal">Goal %1$s kg · %2$s kg a week</string>
     <string name="steps_denied">Kalil didn\'t get access to your steps. You can allow it in Health Connect.</string>
-    <string name="ai_test_running_s">Checking… %1$d s</string>
-    <string name="ai_test_switched">✓ Works — now using %1$s (the previous model isn\'t available on your key).</string>
-    <string name="ai_test_details">Details: %1$s · %2$d s</string>
-    <string name="ai_test_again">Try again</string>
-    <string name="ai_test_timeout">Google didn\'t answer within 25 seconds. Try again — if it keeps happening, pick another model under Advanced.</string>
-    <string name="ai_test_quota_today">Today\'s free usage is used up. It resets tomorrow morning — meals are saved.</string>
-    <string name="ai_test_rate_limit">Too many requests in the last minute. Try again in a minute — meals are saved.</string>
-    <string name="ai_test_server">Google\'s servers are busy right now. Kalil tries again by itself — meals are saved.</string>
-    <string name="ai_test_not_free">The model %1$s isn\'t part of the free usage on your key, and neither are the alternatives. Create a new key on Google\'s page.</string>
-    <string name="ai_test_model_gone">Google no longer offers the model %1$s, and the alternatives didn\'t answer. Pick a model under Advanced.</string>
-    <string name="ai_model_current">Model: %1$s</string>
-    <string name="ai_model_choose">Choose another model</string>
-    <string name="ai_model_list_failed">Couldn\'t load Google\'s model list right now. Try again later.</string>
-    <string name="ai_problem_not_free">Photo recognition isn\'t part of the free usage on your Google key, so photos wait. Your meals are saved.</string>
-    <string name="ai_problem_model_gone">Google no longer offers the photo-recognition model, so photos wait. Your meals are saved.</string>
-    <string name="ai_details_copy">Copy details</string>
-    <string name="ai_details_copied">Copied ✓ — paste it to us</string>
     <string name="capture_claude">Snap in Claude</string>
     <string name="capture_paste_claude">Paste from Claude</string>
     <string name="claude_open">Open Claude</string>

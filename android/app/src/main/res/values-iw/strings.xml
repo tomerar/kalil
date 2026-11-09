@@ -30,9 +30,9 @@
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
     <string name="streak_freeze_cd">הקפאת רצף זמינה</string>
-    <string name="meal_not_logged">לא נרשם — צלם או הוסף</string>
+    <string name="meal_not_logged">לא נרשם — צלם ב-Claude או הוסף</string>
     <string name="meal_later">בהמשך היום</string>
-    <string name="action_snap">צלם</string>
+    <string name="action_snap">צלם ב-Claude</string>
     <string name="action_add">הוסף</string>
     <string name="badge_ai">AI</string>
     <string name="badge_claude">Claude</string>
@@ -48,12 +48,11 @@
     <string name="fasting_elapsed_of">%1$s מתוך %2$s</string>
     <string name="fasting_started">התחיל %1$s</string>
     <string name="fasting_ends">מסתיים %1$s</string>
-    <string name="capture_camera">צלם ארוחה</string>
+    <string name="capture_camera">צלם ב-Claude</string>
     <string name="capture_open_menu">רשום משהו</string>
     <string name="capture_close_menu">סגור</string>
     <string name="capture_favorite">מהאחרונים / חיפוש</string>
     <string name="capture_barcode">ברקוד</string>
-    <string name="capture_text">כתוב מה אכלת</string>
     <string name="capture_water">מים</string>
     <string name="capture_weight">משקל</string>
     <string name="capture_workout">אימון</string>
@@ -184,8 +183,8 @@
     <string name="today_ring_cd">נשארו %1$s קילוקלוריות מתוך %2$s</string>
     <string name="today_ring_cd_over">%1$s קילוקלוריות מעל היעד של %2$s</string>
     <string name="today_protein">חלבון %1$s גרם</string>
-    <string name="next_snap_first">📷 צלם את הארוחה הראשונה של היום</string>
-    <string name="next_snap_meal">📷 %1$s — צלם עכשיו</string>
+    <string name="next_snap_first">📷 צלם ב-Claude את הארוחה הראשונה של היום</string>
+    <string name="next_snap_meal">📷 %1$s — צלם עכשיו ב-Claude</string>
     <string name="next_log_missed">%1$s עוד לא נרשמה — הוסף כשנוח לך</string>
     <string name="water_add_250">+250</string>
     <string name="tile_steps">צעדים</string>
@@ -202,7 +201,6 @@
     <string name="add_food_results">תוצאות</string>
     <string name="add_food_no_favorites">שמור ארוחה כמועדפת והיא תירשם מכאן בנגיעה אחת.</string>
     <string name="add_food_no_results">עוד אין — הוסף ידנית וזה יופיע בפעם הבאה.</string>
-    <string name="method_photo">צילום</string>
     <string name="method_manual">ידני</string>
     <string name="slot_auto">לפי השעה</string>
     <string name="manual_title">הוספה ידנית</string>
@@ -228,7 +226,7 @@
     <string name="review_photo_cd">תמונת הארוחה</string>
     <string name="review_waiting">מנתח…</string>
     <string name="review_waiting_hint">נשמר. נזהה את האוכל כשיהיה חיבור — או הזן ידנית עכשיו.</string>
-    <string name="review_failed">לא זוהה כאן אוכל. הזן ידנית — התמונה נשארת עם הרישום.</string>
+    <string name="review_failed">את הארוחה הזו צריך להזין ידנית — התמונה נשארת עם הרישום.</string>
     <string name="review_hidden_fat">בושל בשמן או חמאה, או שיש רוטב?</string>
     <string name="fat_none">בלי</string>
     <string name="fat_tsp">כפית</string>
@@ -238,23 +236,8 @@
     <string name="review_low_confidence">לא בטוח בזה — בדוק את הכמות</string>
     <string name="review_less">פחות</string>
     <string name="review_more">יותר</string>
-    <string name="text_hint">מה אכלת? למשל 2 ביצים ופרוסת לחם</string>
-    <string name="text_analyze">נתח</string>
 
     <string name="settings_ai">זיהוי אוכל</string>
-    <string name="ai_enabled">זיהוי אוכל מתמונה ומטקסט</string>
-    <string name="ai_key_set">המפתח מגוגל נשמר (מוצפן בטלפון)</string>
-    <string name="ai_key_missing">כדי שקליל יזהה אוכל מתמונה צריך מפתח חינמי מגוגל. לוקח 2 דקות.</string>
-    <string name="ai_key_label">מפתח מגוגל</string>
-    <string name="ai_model_label">מודל</string>
-    <string name="ai_test">בדוק שזה עובד</string>
-    <string name="ai_remove_key">הסר מפתח</string>
-    <string name="ai_test_running">בודק…</string>
-    <string name="ai_test_ok">✓ עובד! צלם ארוחה כדי לנסות.</string>
-    <string name="ai_test_bad_key">גוגל לא קיבלה את המפתח. צור מפתח חדש בדף של גוגל והדבק כאן.</string>
-    <string name="ai_test_offline">אין חיבור לאינטרנט כרגע. הארוחות נשמרות ויזוהו כשיחזור החיבור.</string>
-    <string name="ai_test_off">זיהוי האוכל מתמונה כבוי כרגע.</string>
-    <string name="ai_privacy">תמונות ותיאורי ארוחות נשלחים ל-Google Gemini לניתוח. המפתח לעולם לא מגובה.</string>
 
     <string name="barcode_scanning">קורא את הברקוד…</string>
     <string name="barcode_none">לא נמצא ברקוד בתמונה. נסה שוב מקרוב ובתאורה טובה.</string>
@@ -342,8 +325,8 @@
     <string name="reminder_water_text">%1$s / %2$s מ״ל עד עכשיו היום</string>
     <string name="reminder_add_ml">+%1$s מ״ל</string>
     <string name="reminder_meal_title">%1$s — אכלת?</string>
-    <string name="reminder_meal_text">צלם עכשיו כדי שהיום יישאר מלא</string>
-    <string name="reminder_snap">📷 צלם</string>
+    <string name="reminder_meal_text">צלם עכשיו ב-Claude כדי שהיום יישאר מלא</string>
+    <string name="reminder_snap">📷 צלם ב-Claude</string>
     <string name="reminder_weigh_title">שקילת בוקר</string>
     <string name="reminder_weigh_text">אותה שעה, אותם תנאים — המגמה עושה את השאר</string>
     <string name="reminder_log_weight">רשום משקל</string>
@@ -373,13 +356,13 @@
     <string name="reminder_reliability_missed">תזכורת הייתה אמורה להגיע ולא הגיעה — בדוק את הגדרות הסוללה למעלה</string>
     <string name="widget_today_name">קליל — היום</string>
     <string name="widget_water_name">קליל — מים</string>
-    <string name="widget_today_description">קלוריות שנשארו, מים וצילום מהיר</string>
+    <string name="widget_today_description">קלוריות שנשארו, מים וצילום מהיר ב-Claude</string>
     <string name="widget_water_description">מים היום עם +250</string>
     <string name="widget_left">נשארו %1$s קק״ל</string>
     <string name="widget_over">+%1$s קק״ל היום</string>
     <string name="widget_water">מים %1$s / %2$s מ״ל</string>
     <string name="widget_add_water">+%1$s מ״ל</string>
-    <string name="widget_snap">📷 צלם</string>
+    <string name="widget_snap">📷 צלם ב-Claude</string>
     <string name="tile_water">+250 מ״ל מים</string>
     <string name="reminder_shorter_interval">להזכיר יותר (מרווח קצר יותר)</string>
     <string name="reminder_longer_interval">להזכיר פחות (מרווח ארוך יותר)</string>
@@ -572,21 +555,7 @@
     <string name="workout_delete_title">למחוק את האימון?</string>
     <string name="cd_delete_workout">מחק %1$s, %2$s</string>
     <string name="exercise_edit">עריכת תרגיל</string>
-    <string name="coach_title">מאמן</string>
-    <string name="coach_open">שאל את המאמן</string>
-    <string name="coach_notes_title">ההערות של Claude בשבילך</string>
-    <string name="coach_notes_empty">עוד אין הערות — הן יופיעו אחרי הבדיקה הבאה של Claude.</string>
-    <string name="coach_disclaimer">המאמן רק מציע. היעדים והרישומים שלך משתנים רק כשאתה משנה אותם.</string>
-    <string name="coach_ask">שאל כל דבר על האכילה, התנועה או השבוע שלך</string>
-    <string name="coach_send">שלח</string>
-    <string name="coach_suggest_dinner">מה כדאי לי לאכול לארוחת ערב?</string>
-    <string name="coach_suggest_week">איך השבוע שלי הולך?</string>
-    <string name="coach_suggest_snack">בא לי נשנוש — רעיונות?</string>
-    <string name="coach_error_key">כדי לדבר עם המאמן צריך מפתח מגוגל.</string>
-    <string name="coach_error_off">זיהוי האוכל כבוי. אפשר להפעיל אותו במסך „זיהוי אוכל מתמונה“.</string>
-    <string name="coach_error_unavailable">המאמן לא יכול לענות כרגע. נסה שוב עוד מעט.</string>
-    <string name="coach_error_limit">הרבה שאלות בבת אחת — נסה שוב בעוד דקה.</string>
-    <string name="coach_error_profile">סיים קודם את ההגדרה, כדי שהמאמן יכיר את היעדים שלך.</string>
+    <string name="coach_open">שאל את Claude</string>
     <string name="channel_weekly">סיכום שבועי</string>
     <string name="weekly_notice_title">סיכום השבוע שלך</string>
     <string name="weekly_notice_text">%1$s מתוך 7 ימים נרשמו · ממוצע %2$s קק״ל · אימונים %3$s. הפרטים במסך התקדמות.</string>
@@ -598,22 +567,22 @@
     <string name="weekly_workouts">אימונים: %1$s</string>
     <string name="weekly_steps">צעדים בממוצע: %1$s</string>
     <string name="weekly_trend">מגמת משקל: %1$s ק״ג</string>
-    <string name="coach_you_said">אתה: %1$s</string>
-    <string name="coach_said">המאמן: %1$s</string>
-    <string name="coach_thinking">המאמן עונה</string>
     <string name="settings_about">אודות</string>
     <string name="about_version">גרסה %1$s</string>
     <string name="whats_new_open">מה חדש</string>
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
+        <item>זיהוי האוכל עבר ל-Claude: מצלמים או מתארים את הארוחה באפליקציית Claude, לוחצים שיתוף ← קליל, בודקים ומאשרים.</item>
+        <item>העתקת את התשובה של Claude? קליל יציע לייבא אותה — או לחץ ״הדבק מ-Claude״.</item>
+        <item>אין יותר מפתח של גוגל — הוא נמחק מהטלפון. תמונות שחיכו לזיהוי נשארות עם הארוחה; אפשר להזין אותן ידנית.</item>
+        <item>שאלות למאמן הולכות ל-Claude: ״שאל את Claude״ פותח אותו.</item>
         <item>ההגדרות הן עכשיו רשימה קצרה של מקומות, כל אחד עם המצב שלו. הגיבוי שלי — כרטיס אחד ברור.</item>
         <item>החלק ארוחה כדי למחוק („בטל“ מחזיר אותה). ‹ ‹ בהיום מוסיפים ארוחה ששכחת אתמול.</item>
         <item>מתחשק לך לנשנש? מהצהריים זה באזור הנשנוש — ההמתנה של 10 דקות ממשיכה גם כשיוצאים מהאפליקציה.</item>
         <item>התחלת צום וסיומו ישר מהכרטיס. התראת השקילה אומרת עכשיו שהמשקל נשמר.</item>
         <item>קליל פשוט יותר: „היום שלך“ מסדר את הארוחות לבד, וכל בעיה מופיעה ליד הארוחה עם תיקון בלחיצה.</item>
         <item>כל „תקן“ לוקח אותך בדיוק למקום הנכון בהגדרות, עם הסבר קצר ואישור בסוף.</item>
-        <item>זיהוי אוכל מתמונה ב-2 דקות, צעד אחר צעד. בלי מפתח — אפשר לרשום גם בלי תמונה.</item>
         <item>לחיצה אחת על הכפתור למטה מראה את כל דרכי הרישום.</item>
         <item>קליל 1.0. מצבי חיים: חולה, בטיול או הפסקה מתפריט הפרופיל — קליל מרפה, ושום דבר לא הולך לאיבוד.</item>
         <item>בכל יום שני, סיפור קצר על השבוע שלך. וחגיגות קטנות כשהרווחת אותן.</item>
@@ -622,7 +591,6 @@
         <item>ערכות נושא: קליל, יער, אוקיינוס, שקיעה או מונו בהגדרות ‹ מראה.</item>
         <item>היום שלך: קימה, שינה וזמני ארוחות — התזכורות ו-Claude מסתדרים לפיהם.</item>
         <item>בטוח ויציב יותר: בדיקות תקינות לגיבוי ולחיבור ל-Claude, תיקונים לשעות השקט, והרבה תיקונים קטנים אחרי סבב בדיקות מלא.</item>
-        <item>מאמן: „שאל את המאמן“ בתפריט במסך היום — הוא מכיר את המספרים של היום ורק מציע.</item>
         <item>סיכום שבועי בכל יום ראשון ב-21:00 במסך התקדמות.</item>
         <item>אימונים, תרגילים קצרים עם בוצע · אחר כך · דלג, וצעדים מ-Health Connect.</item>
         <item>זמני ארוחות, „בא לי לנשנש“ עדין, וצום שאף פעם לא יורד מתחת לרצפה שלך.</item>
@@ -630,7 +598,6 @@
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
     <string name="feed_review_late">Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים.</string>
-    <string name="ai_week_stats">ב-7 הימים האחרונים: %1$s ניתוחים, %2$s לא הצליחו.</string>
     <string name="photos_storage">תמונות ארוחות בטלפון: %1$s מ״ב</string>
     <string name="photos_keep_forever">לשמור תמיד</string>
     <string name="photos_keep_days">לשמור %1$s ימים</string>
@@ -648,7 +615,6 @@
     <string name="sync_token_expiry">המפתח בתוקף עד: %1$s</string>
     <string name="sync_token_expiry_unset">הוסף את תאריך התפוגה של המפתח (נזכיר לפני שהוא נגמר)</string>
     <string name="manual_macro_mismatch">הקלוריות והחלבון/פחמימות/שומן לא ממש מתאימים — כדאי לבדוק. אפשר לשמור בכל מקרה.</string>
-    <string name="keys_prompt">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח גוגל לזיהוי אוכל מתמונה.</string>
     <string name="keys_prompt_action">הדבק עכשיו</string>
     <string name="check_drill_title">תרגיל שחזור חודשי</string>
     <string name="check_drill_text">בדיקה חודשית: הקש כדי לוודא שהגיבוי נפתח. לוקח דקה.</string>
@@ -679,7 +645,7 @@
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
     <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
-    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: צילום, מהאחרונים, ברקוד, כתיבה וידני. לחיצה ארוכה — ישר למצלמה.</string>
+    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: צלם ב-Claude, הדבק מ-Claude, מהאחרונים, ברקוד וידני. לחיצה ארוכה — ישר ל-Claude.</string>
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
@@ -702,14 +668,14 @@
     <string name="theme_mono">מונו</string>
     <string name="cd_saved">נשמר</string>
     <string name="spot_meal_title">זמן %1$s</string>
-    <string name="spot_meal_body">החלון פתוח — מספיקה תמונה.</string>
+    <string name="spot_meal_body">החלון פתוח — מספיקה תמונה ב-Claude.</string>
     <string name="spot_workout_title">האימון של היום: %1$s</string>
     <string name="spot_workout_body">גם 15 דקות נחשבות.</string>
     <string name="spot_micro_title">תרגיל קצר?</string>
     <string name="spot_micro_body">סט אחד עכשיו, ואז חוזרים ליום.</string>
     <string name="calm_title">היום לוקחים בקלות</string>
     <string name="calm_body">היעדים והרצפים בהשהיה. רשום מה שבא לך — מים עדיין נחשבים.</string>
-    <string name="next_none">אתה בכיוון — צלם כל מה שאתה אוכל עם כפתור המצלמה.</string>
+    <string name="next_none">אתה בכיוון — צלם ב-Claude כל מה שאתה אוכל ושתף לקליל.</string>
     <string name="confidence_medium">בדוק את הכמות</string>
     <string name="confidence_low">לא בטוח — כדאי לערוך</string>
     <string name="review_analyzing">מסתכל על התמונה…</string>
@@ -832,28 +798,10 @@
     <string name="handoff_oneplus_why">OnePlus סוגר אפליקציות ברקע גם כשהסוללה מותרת.</string>
     <string name="handoff_oneplus_step1">„שימוש בסוללה“ ‹ „אפשר פעילות ברקע“.</string>
     <string name="handoff_oneplus_step2">במסך האפליקציות האחרונות — לחיצה ארוכה על קליל ‹ נעילה.</string>
-    <string name="ai_wiz_step1">1. פתח את הדף של גוגל</string>
-    <string name="ai_wiz_step1_how">התחבר עם חשבון גוגל ‹ „Create API key“ ‹ העתק את המפתח.</string>
-    <string name="ai_wiz_open">פתח את הדף של גוגל</string>
-    <string name="ai_wiz_step2">2. חזור לכאן והדבק — נבדוק אותו לבד</string>
-    <string name="ai_wiz_paste">הדבק את המפתח</string>
-    <string name="ai_wiz_err_empty">אין כלום בהעתקה. העתק את המפתח בדף של גוגל ונסה שוב.</string>
-    <string name="ai_wiz_err_not_google">זה לא נראה כמו מפתח של גוגל. בדף של גוגל, לחץ על כפתור ההעתקה שליד המפתח והדבק כאן.</string>
-    <string name="ai_wiz_err_short">המפתח נראה חתוך. העתק אותו שוב, כולו.</string>
-    <string name="ai_status_on">✓ זיהוי אוכל מתמונה פעיל</string>
-    <string name="ai_advanced">מתקדם</string>
-    <string name="photo_setup_title">זיהוי אוכל מתמונה עוד לא מופעל</string>
-    <string name="photo_setup_body">כדי שקליל יזהה מה יש בצלחת צריך הגדרה חד-פעמית של 2 דקות. אפשר גם לרשום עכשיו בלי תמונה.</string>
-    <string name="photo_setup_now">הפעל עכשיו – 2 דקות</string>
-    <string name="photo_setup_without">רשום בלי תמונה</string>
-    <string name="onb_photo_title">זיהוי אוכל מתמונה — 2 דקות</string>
-    <string name="onb_photo_body">מצלמים ארוחה, וקליל ממלא את הקלוריות לבד. צריך בשביל זה מפתח חינמי מגוגל — אפשר גם לדלג ולהגדיר אחר כך.</string>
-    <string name="onb_photo_skip">דלג — אפשר לרשום גם בלי תמונה</string>
     <string name="capture_manual">הזנה ידנית</string>
     <string name="capture_sheet_title">מה לרשום?</string>
     <string name="feed_how_to_connect">איך מחברים</string>
     <string name="action_set_up_now">הגדר עכשיו</string>
-    <string name="ai_turn_on">הפעל זיהוי אוכל מתמונה</string>
     <string name="onb_day_sleep_set">שעת השינה נקבעה ל-%1$s</string>
     <string name="sync_error_remote_exists">ב-GitHub כבר יש נתונים של קליל. בהגדרות ‹ Claude אפשר לבחור מה לעשות.</string>
     <string name="error_required_field">צריך למלא את %1$s כדי לחשב יעד</string>
@@ -873,7 +821,6 @@
     <string name="hub_my_day_title">היום שלי</string>
     <string name="hub_my_day">קימה %1$s · שינה %2$s</string>
     <string name="hub_workouts_title">אימונים</string>
-    <string name="hub_photo_off">לא מוגדר — 2 דקות</string>
     <string name="hub_appearance">מראה ושפה</string>
     <string name="hub_advanced">מתקדם</string>
     <string name="hub_advanced_sub">Claude, משקל מ-Health Connect, גרסה</string>
@@ -929,7 +876,6 @@
     <string name="rings_legend_water">מים: %1$d%%</string>
     <string name="rings_legend_move">תנועה: %1$d%%</string>
     <string name="rings_legend_close">הבנתי</string>
-    <string name="photo_save_failed">התמונה לא נשמרה. אפשר לנסות שוב, או לרשום בלי תמונה.</string>
     <string name="action_try_again">נסה שוב</string>
     <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
     <string name="error_item_kcal">קלוריות למאכל הזה, בין 0 ל-%1$s</string>
@@ -945,17 +891,13 @@
     <string name="onb_folder_restore_this">שחזר את הגיבוי הזה</string>
     <string name="water_saved">✓ נשמרו %1$s מ״ל · היום %2$s / %3$s מ״ל</string>
     <string name="day_saved">נשמר ✓</string>
-    <string name="onb_photo_continue_later">המשך — המפתח נשמר, קליל יבדוק אותו שוב אחר כך</string>
-    <string name="ai_test_unavailable">המפתח בסדר, אבל זיהוי מתמונה לא עונה כרגע. אפשר לרשום בלי תמונה — קליל ינסה שוב אחר כך.</string>
     <string name="past_day_add_short">הוסף ליום הזה</string>
     <string name="reminder_move_into_day">הזז לזמן קצר אחרי שאתה קם</string>
     <string name="day_reminders_moved">תזכורות השקילה והמים מתחילות עכשיו אחרי שאתה קם</string>
-    <string name="coach_menu">שאל את המאמן</string>
-    <string name="snack_ask_coach">רעיונות מהמאמן</string>
+    <string name="coach_menu">שאל את Claude</string>
+    <string name="snack_ask_coach">רעיונות מ-Claude</string>
     <string name="action_update_kalil">עדכן את קליל</string>
     <string name="backup_other_folder">בחר תיקייה אחרת</string>
-    <string name="ai_problem_key">גוגל לא מקבלת את מפתח התמונות, אז התמונות מחכות בלי זיהוי. הארוחות שמורות.</string>
-    <string name="ai_problem_service">זיהוי מתמונה לא עונה כרגע, אז התמונות מחכות. הארוחות שמורות.</string>
     <string name="story_next">הבא</string>
     <string name="story_done">סיום</string>
     <string name="hub_reminders_blocked">כבויות — ההתראות לא מאושרות</string>
@@ -963,23 +905,6 @@
     <string name="hub_goal_title">היעד שלי</string>
     <string name="hub_goal">יעד %1$s ק״ג · %2$s ק״ג בשבוע</string>
     <string name="steps_denied">קליל לא קיבל גישה לצעדים שלך. אפשר לאשר את זה ב-Health Connect.</string>
-    <string name="ai_test_running_s">בודק… %1$d שנ׳</string>
-    <string name="ai_test_switched">✓ עובד — עברנו ל-%1$s (המודל הקודם לא זמין במפתח שלך).</string>
-    <string name="ai_test_details">פרטים: %1$s · %2$d שנ׳</string>
-    <string name="ai_test_again">נסה שוב</string>
-    <string name="ai_test_timeout">גוגל לא ענתה תוך 25 שניות. נסה שוב — אם זה חוזר, אפשר לבחור מודל אחר במתקדם.</string>
-    <string name="ai_test_quota_today">השימוש החינמי של היום נגמר. מתאפס מחר בבוקר — הארוחות נשמרות.</string>
-    <string name="ai_test_rate_limit">יותר מדי בקשות בדקה האחרונה. נסה שוב בעוד דקה — הארוחות נשמרות.</string>
-    <string name="ai_test_server">השרתים של גוגל עמוסים כרגע. קליל ינסה שוב לבד — הארוחות נשמרות.</string>
-    <string name="ai_test_not_free">המודל %1$s לא כלול בשימוש החינמי במפתח שלך, וגם החלופות לא. צור מפתח חדש בדף של גוגל.</string>
-    <string name="ai_test_model_gone">גוגל כבר לא מציעה את המודל %1$s, וגם החלופות לא ענו. בחר מודל במתקדם.</string>
-    <string name="ai_model_current">מודל: %1$s</string>
-    <string name="ai_model_choose">בחר מודל אחר</string>
-    <string name="ai_model_list_failed">לא הצלחנו לטעון את רשימת המודלים של גוגל כרגע. נסה שוב אחר כך.</string>
-    <string name="ai_problem_not_free">זיהוי מתמונה לא כלול בשימוש החינמי במפתח הגוגל שלך, אז התמונות מחכות. הארוחות שמורות.</string>
-    <string name="ai_problem_model_gone">גוגל כבר לא מציעה את מודל הזיהוי, אז התמונות מחכות. הארוחות שמורות.</string>
-    <string name="ai_details_copy">העתק פרטים</string>
-    <string name="ai_details_copied">הועתק ✓ — אפשר להדביק לנו</string>
     <string name="capture_claude">צלם ב-Claude</string>
     <string name="capture_paste_claude">הדבק מ-Claude</string>
     <string name="claude_open">פתח את Claude</string>

@@ -51,10 +51,10 @@ class F16CaptureMotionTest {
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week) } }
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         listOf(
-            "Snap a meal",
+            "Snap in Claude",
+            "Paste from Claude",
             "Recent or search",
             "Barcode",
-            "Write what you ate",
             "manually",
             "snack",
             "Water",
