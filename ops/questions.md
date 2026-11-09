@@ -654,3 +654,9 @@ Latin Kalil and "סנכרון" in Hebrew).
 - [T448c] BUG-023: hand-built repositories (no Hilt singleton) default to `WriteClock.forDatabase`, which reads the
   high-water mark at every stamp (a SQL MAX over the tables with `updatedAt`). Only rarely-written rows use it (life
   mode expiry, step cache in tests); the app's own writes all go through the singleton. — status: open (assumption)
+- **T449 fixes (re-review #1) assumptions:** a cancelled coroutine keeps the pending restore (SM-D-11), but a Replace
+  resumes only over unchanged data (WriteClock high-water mark); otherwise it is held behind a banner ("Keep my
+  current data" drops it). A failure shown to the owner (incl. the 30 s lock timeout) drops the job — narrows B20 to
+  cold-start resumes. After restoring a file that is not this app's own, the first backup keeps a kalil-previous copy
+  (or asks per G3) instead of adopting. kalil-previous names carry the appId; legacy names are pruned among
+  themselves. Notification +250/+500 = one save per firing.
