@@ -45,6 +45,9 @@ enum class AlarmChannel(val kind: NotificationKind?, val ttlMin: Int?) {
 
     /** B17: a notification the gate held (HoldUntil); one request per held kind, TTL counts from quietEnd. */
     HELD(null, null),
+
+    /** SM-T-14 (T447c): widgets refresh at the logical day start and at meal-window edges ([WidgetEdges]). */
+    WIDGET_EDGE(null, null),
 }
 
 /** A time from a planner: an absolute instant, or a local wall time resolved in the zone (B18). */
