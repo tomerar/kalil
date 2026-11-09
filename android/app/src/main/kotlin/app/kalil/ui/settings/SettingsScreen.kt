@@ -326,7 +326,10 @@ private fun SettingsPlaceScreen(
                 app.kalil.ui.onboarding.DaySetupRoute(
                     onDone = {},
                     fromSettings = true,
-                    footer = { HabitSettingsSection(showMeals = false) },
+                    footer = {
+                        FluidGoalSection() // T414d (L7): the daily drinks goal, with how drinks count
+                        HabitSettingsSection(showMeals = false)
+                    },
                 )
             }
             return@Scaffold

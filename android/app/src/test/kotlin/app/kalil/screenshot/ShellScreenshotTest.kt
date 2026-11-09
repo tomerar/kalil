@@ -94,18 +94,15 @@ class ShellScreenshotTest {
     @Test
     fun waterSheet() = captureMatrix("water_sheet", MATRIX.filter { it.fontScale == 1f || !it.dark }) {
         androidx.compose.material3.Surface {
-            app.kalil.ui.today.WaterCard(
-                1250,
-                2500,
-                listOf(
-                    app.kalil.ui.today.WaterItem("a", "08:10", 250),
-                    app.kalil.ui.today.WaterItem("b", "10:30", 500),
-                    app.kalil.ui.today.WaterItem("c", "13:05", 500),
-                ),
-                {},
-                {},
-            )
+            // T414a–c: the drinks sheet — cups, + last, other…, −, the 7-day sparkline and the timeline.
+            app.kalil.ui.today.DrinksCard(app.kalil.ui.today.TodaySamples.drinks, app.kalil.ui.today.DrinksActions())
         }
+    }
+
+    /** T414d: the daily drinks goal in My day, with how drinks count. */
+    @Test
+    fun fluidGoal() = captureMatrix("settings_fluid_goal", MATRIX.filter { it.fontScale == 1f || !it.dark }) {
+        androidx.compose.material3.Surface { app.kalil.ui.settings.FluidGoalContent(2500) {} }
     }
 
     @Test
