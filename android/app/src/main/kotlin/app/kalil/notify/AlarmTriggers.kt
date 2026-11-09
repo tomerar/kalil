@@ -111,6 +111,7 @@ fun cancelLegacyOnce(context: Context, ledger: AlarmLedger) {
 internal var exactAlarmSdk: Int = Build.VERSION.SDK_INT
 
 /** DR-07 (API 31–32): exact alarms can be switched off for Kalil; API 33+ holds USE_EXACT_ALARM. */
+@android.annotation.SuppressLint("NewApi") // guarded by `sdk in S..S_V2`; tests pin [exactAlarmSdk] on API 36
 fun exactAlarmsDenied(context: Context, sdk: Int = exactAlarmSdk): Boolean =
     sdk in Build.VERSION_CODES.S..Build.VERSION_CODES.S_V2 &&
         !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()

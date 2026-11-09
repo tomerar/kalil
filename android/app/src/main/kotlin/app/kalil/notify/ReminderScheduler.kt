@@ -233,7 +233,7 @@ class ReminderScheduler
             val b = when (reply) {
                 is app.kalil.core.reminders.WeighInReply.Result.Saved ->
                     NotificationCompat.Builder(context, CHANNEL_WEIGH)
-                        .setContentTitle(context.getString(R.string.weigh_saved, "⁨${kg(reply.kg)}⁩"))
+                        .setContentTitle(context.getString(R.string.weigh_saved, "\u2068${kg(reply.kg)}\u2069"))
                         .setContentIntent(open())
                         .setTimeoutAfter(ANSWER_TIMEOUT_MS)
                 app.kalil.core.reminders.WeighInReply.Result.NotANumber ->
@@ -243,8 +243,8 @@ class ReminderScheduler
                         .setContentTitle(
                             context.getString(
                                 R.string.weigh_unusual,
-                                "⁨${kg(reply.kg)}⁩",
-                                "⁨${kg(reply.previousKg)}⁩",
+                                "\u2068${kg(reply.kg)}\u2069",
+                                "\u2068${kg(reply.previousKg)}\u2069",
                             ),
                         )
                         .setContentText(context.getString(R.string.weigh_unusual_text))
