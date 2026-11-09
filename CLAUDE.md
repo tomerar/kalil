@@ -112,6 +112,10 @@ Android project lives in `android/`.
 - 2026-11-08: 003 Phase 17 → v1.1.0 (PR #13, beta-1.1.0.8). Phase 18 T313–T323 → v1.2.0: five independent
   first-time re-audits until 0 S1/S2; kept S3s in `ops/questions.md`. D-49: photo AI stays Gemini-only.
 
+- 2026-11-09: Actions minutes exhausted → local releases (D-50). Gemini troubles (D-51) → decision D-52:
+  recognition moves to the owner's Claude app via skill `skills/kalil-meal/` (repo is the source of truth);
+  Kalil imports the `kalil` block. Builder: `ops/claude-meal-prompt.md` (Phase 20 → v1.3.0).
+
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
 - Main struggles: consistency of tracking, snacking/cravings, motivation, basic habits,
