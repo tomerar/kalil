@@ -36,7 +36,7 @@ class F15BentoTodayTest {
 
         fun water(): Rect {
             compose.waitForIdle()
-            return compose.onAllNodesWithText("Water").onFirst().fetchSemanticsNode().boundsInRoot
+            return compose.onAllNodesWithText("Drinks").onFirst().fetchSemanticsNode().boundsInRoot
         }
         val ring = water()
         s = TodaySamples.lunchtime.copy(fasting = FastState.Fasting(opensInMin = 120, fastedMin = 840))
@@ -63,10 +63,10 @@ class F15BentoTodayTest {
         assertThat(frozen.hero).isEqualTo(Hero.RING)
         var s by mutableStateOf(TodaySamples.lunchtime)
         compose.setContent { KalilTheme { TodayScreen(s, {}, movement = MovementSamples.week, layout = frozen) } }
-        val before = compose.onAllNodesWithText("Water").onFirst().fetchSemanticsNode().boundsInRoot
+        val before = compose.onAllNodesWithText("Drinks").onFirst().fetchSemanticsNode().boundsInRoot
         s = s.copy(fasting = FastState.Fasting(opensInMin = 120, fastedMin = 840))
         compose.waitForIdle()
-        assertThat(compose.onAllNodesWithText("Water").onFirst().fetchSemanticsNode().boundsInRoot).isEqualTo(before)
+        assertThat(compose.onAllNodesWithText("Drinks").onFirst().fetchSemanticsNode().boundsInRoot).isEqualTo(before)
         // On resume the policy would pick the fasting hero.
         assertThat(todayLayoutOf(s, MovementSamples.week, 13 * 60, 1f).hero).isEqualTo(Hero.FASTING)
     }

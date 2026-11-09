@@ -58,7 +58,13 @@ data class CupSetting(
     val ml: Int,
     val order: Int = 0,
     val hidden: Boolean = false,
-)
+) {
+    fun toCup() = app.kalil.core.food.Cup(id, name, drink, ml, order, hidden)
+
+    companion object {
+        fun of(c: app.kalil.core.food.Cup) = CupSetting(c.id, c.name, c.drink, c.ml, c.order, c.hidden)
+    }
+}
 
 /** A drink's nutrition per 100 ml (backup-format v2 `settings.drinkOverrides`). */
 @kotlinx.serialization.Serializable
@@ -67,7 +73,10 @@ data class DrinkNutrition(
     val proteinG: Double = 0.0,
     val carbsG: Double = 0.0,
     val fatG: Double = 0.0,
-)
+) {
+    fun toOverride() =
+        app.kalil.core.food.DrinkOverride(per100Ml = app.kalil.core.food.Nutrients(kcal, proteinG, carbsG, fatG))
+}
 
 /**
  * Settings › Appearance (002 US-D2): theme KALIL|FOREST|OCEAN|SUNSET|MONO, mode SYSTEM|LIGHT|DARK, contrast
@@ -358,6 +367,34 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
 
     suspend fun setFastBreakKcal(kcal: Int) = dataStore.edit { it[FAST_BREAK_KCAL] = kcal.coerceAtLeast(0) }
 
+    /** T414a (G14): his drink cups, cleaned by DrinkCups (none saved → the defaults). */
+    val cups: Flow<List<app.kalil.core.food.Cup>> = dataStore.data.map { p ->
+        app.kalil.core.food.DrinkCups.sanitize(decodeCups(p[CUPS])?.map { it.toCup() })
+    }
+
+    suspend fun cups(): List<app.kalil.core.food.Cup> = cups.first()
+
+    suspend fun setCups(cups: List<app.kalil.core.food.Cup>) = dataStore.edit {
+        it[CUPS] = SETTINGS_JSON.encodeToString(app.kalil.core.food.DrinkCups.sanitize(cups).map(CupSetting::of))
+    }
+
+    /** T414b (G12): his drink catalog changes, drink code → values per 100 ml (absent = the catalog's own). */
+    val drinkOverrides: Flow<Map<String, DrinkNutrition>> = dataStore.data.map { decodeOverrides(it[DRINK_OVERRIDES]) }
+
+    suspend fun drinkCatalog(): app.kalil.core.food.DrinkCatalog =
+        app.kalil.core.food.DrinkCatalog(drinkOverrides.first().mapValues { (_, n) -> n.toOverride() })
+
+    suspend fun setDrinkOverrides(overrides: Map<String, DrinkNutrition>) = dataStore.edit {
+        it[DRINK_OVERRIDES] = SETTINGS_JSON.encodeToString(overrides)
+    }
+
+    private fun decodeCups(json: String?): List<CupSetting>? =
+        json?.let { runCatching { SETTINGS_JSON.decodeFromString<List<CupSetting>>(it) }.getOrNull() }
+
+    private fun decodeOverrides(json: String?): Map<String, DrinkNutrition> = json?.let {
+        runCatching { SETTINGS_JSON.decodeFromString<Map<String, DrinkNutrition>>(it) }.getOrNull()
+    }.orEmpty()
+
     /** DR-02 (FR-086): Calm / Normal / Intense scale how often reminders come; Intense (the default) = unscaled. */
     val notificationIntensity: Flow<NotificationIntensity> =
         dataStore.data.map { intensityOf(it[NOTIFICATION_INTENSITY]) ?: NotificationIntensity.INTENSE }
@@ -444,6 +481,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
             healthConnectSteps = it.healthConnectSteps,
             dataRepo = it.dataRepo,
             fastBreakKcal = dataStore.data.first()[FAST_BREAK_KCAL],
+            cups = decodeCups(dataStore.data.first()[CUPS]),
+            drinkOverrides = dataStore.data.first()[DRINK_OVERRIDES]?.let(::decodeOverrides),
             notificationIntensity = dataStore.data.first()[NOTIFICATION_INTENSITY],
         )
     }
@@ -460,6 +499,12 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         p.dataRepo?.takeIf { r -> r.contains('/') }?.let { repo -> it[DATA_REPO] = repo }
         p.fastBreakKcal?.let { kcal -> it[FAST_BREAK_KCAL] = kcal.coerceIn(0, MAX_FAST_BREAK_KCAL) }
         intensityOf(p.notificationIntensity)?.let { level -> it[NOTIFICATION_INTENSITY] = level.name }
+        // T414a/b (G12, G14): absent = the phone keeps its own; cups are cleaned like the owner's own edit.
+        p.cups?.let { cups ->
+            val clean = app.kalil.core.food.DrinkCups.sanitize(cups.map { c -> c.toCup() }).map(CupSetting::of)
+            it[CUPS] = SETTINGS_JSON.encodeToString(clean)
+        }
+        p.drinkOverrides?.let { o -> it[DRINK_OVERRIDES] = SETTINGS_JSON.encodeToString(o) }
     }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")
@@ -525,5 +570,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         private val LEGACY_FASTS_MARKED = booleanPreferencesKey("legacy_fasts_marked")
         private val LEGACY_FASTS_MARKED_AT = longPreferencesKey("legacy_fasts_marked_at")
         private val NOTIFICATION_INTENSITY = stringPreferencesKey("notification_intensity")
+        private val CUPS = stringPreferencesKey("drink_cups")
+        private val DRINK_OVERRIDES = stringPreferencesKey("drink_overrides")
+        private val SETTINGS_JSON = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
     }
 }

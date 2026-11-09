@@ -59,6 +59,18 @@ object TodaySamples {
         },
     )
 
+    /** T414a–c: the drinks sheet — water, a latte (its calories also in food) and tea; the last 7 days. */
+    val drinks = lunchtime.copy(
+        waterMl = 1250,
+        waterEntries = listOf(
+            WaterItem("a", "08:10", 250, minute = 490),
+            WaterItem("b", "10:30", 250, "coffee_milk", kcal = 100, minute = 630),
+            WaterItem("c", "13:05", 750, minute = 785),
+        ),
+        lastDrink = app.kalil.core.food.DrinkLogRef("water", 750, 1),
+        fluidWeek = listOf(2100, 2600, 1800, 2400, 2500, 1900, 1250),
+    )
+
     val emptyDay = TodayUiState(
         loading = false,
         day = "2026-11-07",

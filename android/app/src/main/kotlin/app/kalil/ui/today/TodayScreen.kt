@@ -199,8 +199,8 @@ fun TodayRoute(
     val logged = stringResource(R.string.snack_logged)
     val deleted = stringResource(R.string.snack_deleted)
     val undoLabel = stringResource(R.string.action_undo)
-    val waterAdded = stringResource(R.string.snack_water_added)
-    val waterRemoved = stringResource(R.string.snack_water_removed)
+    val waterRemoved = stringResource(R.string.snack_drink_removed)
+    val mlUnit = stringResource(R.string.unit_ml)
     val edited = stringResource(R.string.snack_edited)
     val moved = stringResource(R.string.snack_moved)
     val copied = stringResource(R.string.snack_copied)
@@ -230,8 +230,17 @@ fun TodayRoute(
             val text = when (event) {
                 is UndoEvent.Logged -> logged
                 is UndoEvent.Deleted -> deleted
-                is UndoEvent.WaterLogged -> waterAdded
+                // T414e: "נשמר · בטל" — Saved · Coffee · 200 ml, with Undo.
+                is UndoEvent.WaterLogged -> resources.getString(
+                    R.string.snack_drink_saved,
+                    resources.getString(
+                        R.string.drinks_amount,
+                        resources.getString(drinkNameRes(event.drink)),
+                        app.kalil.ui.components.ltrRun("${event.ml} $mlUnit"),
+                    ),
+                )
                 is UndoEvent.WaterDeleted -> waterRemoved
+                is UndoEvent.DrinkEdited -> edited
                 is UndoEvent.Edited -> edited
                 is UndoEvent.Moved -> moved
                 is UndoEvent.Copied -> copied
@@ -348,6 +357,7 @@ fun TodayRoute(
             }
         },
         onAddWater = viewModel::addWater,
+        onAddDrink = { drink, ml, name -> viewModel.addDrink(drink, ml, name) },
         onOpenWater = { waterSheet = true },
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
@@ -409,8 +419,19 @@ fun TodayRoute(
     }
     app.kalil.ui.settings.WhatsNewOnUpdate()
     if (waterSheet) {
-        WaterSheet(state, viewModel::addWater, viewModel::removeWater) { waterSheet = false }
+        // T414a–c: on an earlier day the sheet's cups log onto that day (its date is shown in the sheet).
+        val day = state.day.takeIf { state.dayOffset > 0 }
+        val drinkActions = DrinksActions(
+            onAdd = { drink, ml, name -> viewModel.addDrink(drink, ml, name, day) },
+            onRemoveLast = viewModel::removeLastDrink,
+            onRemove = viewModel::removeWater,
+            onEdit = viewModel::editDrink,
+            onSaveCups = viewModel::saveCups,
+        )
+        WaterSheet(state, drinkActions) { waterSheet = false }
     }
+    val drinkPrompt by viewModel.drinkPrompt.collectAsStateWithLifecycle()
+    drinkPrompt?.let { DrinkAgainDialog(it, onAgain = viewModel::confirmDrink, onSkip = viewModel::dismissDrink) }
     if (weightDialog) {
         app.kalil.ui.components.WeightDialog(initial = state.weightKg, referenceKg = state.weightKg, onDismiss = {
             weightDialog =
@@ -436,6 +457,8 @@ fun TodayScreen(
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
+    /** T414a "+ אחרון": the tile logs his last drink again (drink code, ml, its name). */
+    onAddDrink: (String, Int, String) -> Unit = { _, ml, _ -> onAddWater(ml) },
     onOpenWater: () -> Unit = {},
     onDayComplete: (Boolean) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -505,6 +528,14 @@ fun TodayScreen(
         { ml ->
             onToday()
             onAddWater(ml)
+        }
+    }
+    val addDrink: (String, Int, String) -> Unit = if (!past) {
+        onAddDrink
+    } else {
+        { drink, ml, name ->
+            onToday()
+            onAddDrink(drink, ml, name)
         }
     }
     var fabExpanded by remember { mutableStateOf(false) }
@@ -668,7 +699,7 @@ fun TodayScreen(
                         plan.columns,
                         state,
                         movement,
-                        addWater,
+                        addDrink,
                         onOpenWater,
                         capture,
                         onMicroDone,
@@ -1200,7 +1231,7 @@ private fun Anchors(
     columns: Int,
     state: TodayUiState,
     movement: app.kalil.ui.movement.MovementUi,
-    onAddWater: (Int) -> Unit,
+    onAddDrink: (String, Int, String) -> Unit,
     onOpenWater: () -> Unit,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
     onMicroDone: () -> Unit,
@@ -1218,17 +1249,26 @@ private fun Anchors(
         app.kalil.ui.components.BentoGrid(
             columns,
             start = { m ->
+                // T414a "+ אחרון" (P10: one tap): his last drink again; none yet → his first cup.
+                val last = state.lastDrink ?: app.kalil.core.food.DrinkCups.last(emptyList(), state.cups)!!
+                val lastName = drinkName(last.drink)
+                val plus = ltr("+${formatNumber(last.ml)}")
+                val again = stringResource(
+                    R.string.drinks_add_again_cd,
+                    stringResource(R.string.drinks_amount, lastName, ltr("${formatNumber(last.ml)} $ml")),
+                )
                 app.kalil.ui.components.WaterAnchorTile(
                     icon = Icons.Rounded.WaterDrop,
-                    label = stringResource(R.string.ring_water),
+                    label = stringResource(R.string.drinks_title),
                     value = "${formatNumber(waterMl)} $ml",
                     goal = "${formatNumber(state.waterGoalMl)} $ml",
                     progress = if (state.waterGoalMl > 0) state.waterMl.toFloat() / state.waterGoalMl else 0f,
                     color = KalilTheme.data.water,
-                    actionLabel = ltr(stringResource(R.string.water_add_250)),
+                    actionLabel = if (last.drink == app.kalil.core.food.DrinkCatalog.WATER) plus else "$lastName $plus",
+                    actionDescription = again,
                     onAction = {
                         haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_TICK) // every tap counts and ticks
-                        onAddWater(WATER_STEP_ML)
+                        onAddDrink(last.drink, last.ml, lastName)
                     },
                     onClick = onOpenWater,
                     modifier = m,

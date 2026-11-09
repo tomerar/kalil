@@ -65,6 +65,8 @@ fun WaterAnchorTile(
     onAction: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** T414a: what the action logs, spoken in full ("Log again: Coffee · 200 ml"); null = the label. */
+    actionDescription: String? = null,
 ) {
     Surface(
         shape = CardShape,
@@ -101,7 +103,12 @@ fun WaterAnchorTile(
                 modifier = Modifier.fillMaxWidth(),
                 drawStopIndicator = {},
             )
-            FilledTonalButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) { Text(actionLabel) }
+            FilledTonalButton(
+                onClick = onAction,
+                modifier = Modifier.heightIn(min = 48.dp).semantics {
+                    actionDescription?.let { contentDescription = it }
+                },
+            ) { Text(actionLabel) }
         }
     }
 }

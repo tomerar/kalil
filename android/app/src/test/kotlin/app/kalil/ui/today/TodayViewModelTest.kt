@@ -180,6 +180,9 @@ class TodayViewModelTest {
             withTimeout(10_000) { vm.state.first { it.waterMl == ml } }
         }
         vm.addWater(250)
+        // T414b: the same drink a moment after the 500 ml asks "log again?" first — he confirms.
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.drinkPrompt.first { it != null } } }
+        vm.confirmDrink()
         assertThat(waitWater(750).waterEntries.map { it.ml }).containsExactly(500, 250).inOrder()
         val added = withContext(Dispatchers.Default) { withTimeout(10_000) { undo.flow.first() } }
         assertThat(added).isInstanceOf(app.kalil.food.UndoEvent.WaterLogged::class.java)

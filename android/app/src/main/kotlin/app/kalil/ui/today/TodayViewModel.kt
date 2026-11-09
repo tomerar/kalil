@@ -80,8 +80,21 @@ data class MealSectionUi(
     val yesterdayIds: List<String> = emptyList(),
 )
 
-/** One water log row: "HH:mm" and ml. */
-data class WaterItem(val id: String, val time: String, val ml: Int)
+/**
+ * One drinks-timeline row: "HH:mm", ml and the drink (G12 code); [kcal] = its linked food's calories (G13), 0 = none;
+ * [minute] = the minute of the day (the editor's time).
+ */
+data class WaterItem(
+    val id: String,
+    val time: String,
+    val ml: Int,
+    val drink: String = app.kalil.core.food.DrinkCatalog.WATER,
+    val kcal: Int = 0,
+    val minute: Int = 0,
+)
+
+/** T414b: a drink waiting for "log again?" (the same drink a moment ago). */
+data class PendingDrink(val drink: String, val ml: Int, val name: String, val day: String?)
 
 data class TodayUiState(
     val loading: Boolean = true,
@@ -94,8 +107,14 @@ data class TodayUiState(
     val moveRing: Float = 0f,
     val waterMl: Int = 0,
     val waterGoalMl: Int = 0,
-    /** Today's water log, oldest first (sheet with remove + undo). */
+    /** The shown day's drinks, oldest first (the drinks timeline: edit, swipe, undo — T414c). */
     val waterEntries: List<WaterItem> = emptyList(),
+    /** T414a (G14): his cups (hidden ones included; the card shows the others in his order). */
+    val cups: List<app.kalil.core.food.Cup> = app.kalil.core.food.DrinkCups.DEFAULTS,
+    /** T414a: "+ אחרון" — the newest drink he logged (else his first cup). */
+    val lastDrink: app.kalil.core.food.DrinkLogRef? = null,
+    /** DR-31: the 7 days ending on the shown day, oldest first (ml). */
+    val fluidWeek: List<Int> = emptyList(),
     /** Owner marked the day complete (T074). */
     val dayComplete: Boolean = false,
     /** Fasting / cut-off state for the live card (T079); Off when no plan. */
@@ -239,8 +258,8 @@ class TodayViewModel
                 is UndoEvent.Logged, is UndoEvent.Deleted, is UndoEvent.Edited, is UndoEvent.Moved,
                 is UndoEvent.Copied, is UndoEvent.DeletedMany,
                 -> food.undo(event).also { checkIns.refresh() }
-                is UndoEvent.WaterLogged -> water.softDelete(event.entryId)
-                is UndoEvent.WaterDeleted -> water.restore(event.entryId)
+                // G13: a drink's Undo reverses its linked food too (one FoodRepository function, B4).
+                is UndoEvent.WaterLogged, is UndoEvent.WaterDeleted, is UndoEvent.DrinkEdited -> food.undo(event)
             }
         }
 
@@ -413,17 +432,29 @@ class TodayViewModel
         }
 
         private val dayData = viewed.flatMapLatest { (day, minute, off) ->
-            val yesterday = java.time.LocalDate.parse(day).minusDays(1).toString()
+            val date = java.time.LocalDate.parse(day)
+            val yesterday = date.minusDays(1).toString()
             combine(
                 food.observeDay(day),
                 water.observeDay(day),
                 dayStatus.observe(day),
                 food.observeDay(yesterday), // T406 "כמו אתמול": the day before the shown one
-            ) { entries, w, status, before ->
+                water.observeDayTotals(date.minusDays(WEEK_DAYS - 1).toString(), day), // DR-31 sparkline
+            ) { entries, w, status, before, totals ->
                 val complete = status?.takeIf { it.deletedAt == null }?.markedComplete == true
-                DayData(day, minute, entries, w, complete, off, before)
+                val byDay = totals.associate { java.time.LocalDate.parse(it.day) to it.ml }
+                DayData(day, minute, entries, w, complete, off, before, app.kalil.core.food.DrinkCups.week(byDay, date))
             }
         }
+
+        /** T414a: his cups and "+ last" (the drinks of the last 14 days). */
+        private val drinks: Flow<Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>> = combine(
+            settings.cups,
+            water.observeSince(clock.nowMillis() - USUAL_MS),
+        ) { cups, recent ->
+            val refs = recent.map { app.kalil.core.food.DrinkLogRef(it.drink, it.ml, it.loggedAt) }
+            cups to app.kalil.core.food.DrinkCups.last(refs, cups)
+        }.distinctUntilChanged()
 
         /** DR-28: the newest unread Claude message, re-checked every minute (a message is due at its deliverAt). */
         private val latestNote: Flow<Pair<NoteRef, ClaudeNoteUi>?> =
@@ -452,6 +483,7 @@ class TodayViewModel
             val life: app.kalil.habits.LifeToday,
             val note: Pair<NoteRef, ClaudeNoteUi>?,
             val streak: Streak,
+            val drinks: Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>,
         )
 
         val state: StateFlow<TodayUiState> = combine(
@@ -463,9 +495,8 @@ class TodayViewModel
                 settings.settings,
                 combine(habits.observePlan(), habits.observeFastLog()) { p, logs -> p to logs },
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
-                latestNote,
-                streak,
-            ) { s, plan, life, note, streak -> Extras(s, plan, life, note, streak) },
+                combine(latestNote, streak, drinks) { note, streak, d -> Triple(note, streak, d) },
+            ) { s, plan, life, (note, streak, d) -> Extras(s, plan, life, note, streak, d) },
         ) { d, (profile, history), weight, windows, x ->
             val (s, planAndLog, life) = x
             val (plan, fastLog) = planAndLog
@@ -482,6 +513,9 @@ class TodayViewModel
             val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges, sources)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
+                cups = x.drinks.first,
+                lastDrink = x.drinks.second,
+                fluidWeek = d.week,
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
                 streak = x.streak,
                 claudeNote = x.note?.second,
@@ -550,6 +584,8 @@ class TodayViewModel
             val offset: Int = 0,
             /** T406: the day before's live entries (the "כמו אתמול" chip). */
             val yesterday: List<EntryWithItems> = emptyList(),
+            /** DR-31: the 7 days ending on [day] (ml). */
+            val week: List<Int> = emptyList(),
         ) {
             val waterMl: Int get() = water.sumOf { it.ml }
         }
@@ -601,10 +637,7 @@ class TodayViewModel
                 waterRing = TodayRules.fraction(d.waterMl.toDouble(), profile?.waterGoalMl ?: 0),
                 waterMl = d.waterMl,
                 waterGoalMl = profile?.waterGoalMl ?: 0,
-                waterEntries = d.water.map { w ->
-                    val min = LogicalDay.minuteOfDay(w.loggedAt, w.tzOffsetMin)
-                    WaterItem(w.id, "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR), w.ml)
-                },
+                waterEntries = drinkRows(d),
                 weightKg = weightKg,
                 nextAction = TodayRules.nextAction(
                     windows,
@@ -645,15 +678,74 @@ class TodayViewModel
             state.value.day.takeIf { it.isNotEmpty() }?.let { dayStatus.setComplete(it, complete) }
         }
 
-        /** +250/+500/custom (T062); every add can be undone from the snackbar. */
-        fun addWater(ml: Int) = viewModelScope.launch {
-            if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) undoEvents.emit(UndoEvent.WaterLogged(water.add(ml)))
+        /** +250 from the tile, the next-action card and the capture sheet (T062): a glass of water, undoable. */
+        fun addWater(ml: Int) = addDrink(app.kalil.core.food.DrinkCatalog.WATER, ml, "")
+
+        private val drinkPromptFlow = kotlinx.coroutines.flow.MutableStateFlow<PendingDrink?>(null)
+
+        /** T414b: the drink waiting for "log again?" — null = none. */
+        val drinkPrompt: StateFlow<PendingDrink?> = drinkPromptFlow
+
+        /**
+         * T414a/b: one drink (a cup, "+ last", "other…") — on [day] (an earlier day, from the drinks sheet) or now. The
+         * same drink a moment ago asks "log again?" first ([drinkPrompt]) instead of silently doubling it.
+         */
+        fun addDrink(drink: String, ml: Int, name: String, day: String? = null) = viewModelScope.launch {
+            if (ml !in 1..WaterRepository.MAX_ML_PER_ENTRY) return@launch
+            if (day == null && food.possibleDuplicateDrink(drink)) {
+                drinkPromptFlow.value = PendingDrink(drink, ml, name, null)
+            } else {
+                logDrink(PendingDrink(drink, ml, name, day))
+            }
         }
 
-        fun removeWater(id: String) = viewModelScope.launch {
-            water.softDelete(id)
-            undoEvents.emit(UndoEvent.WaterDeleted(id))
+        /** T414b: "log again" — he really drank it twice. */
+        fun confirmDrink() = viewModelScope.launch {
+            val pending = drinkPromptFlow.value ?: return@launch
+            drinkPromptFlow.value = null
+            logDrink(pending)
         }
+
+        fun dismissDrink() {
+            drinkPromptFlow.value = null
+        }
+
+        private suspend fun logDrink(p: PendingDrink) {
+            val request = app.kalil.data.repo.DrinkRequest(p.drink, p.ml, p.name, day = p.day, catalog = catalog())
+            (food.logDrink(request) as? app.kalil.data.repo.DrinkOutcome.Logged)?.let { undoEvents.emit(it.undo) }
+        }
+
+        private suspend fun catalog() = settings.drinkCatalog()
+
+        /** Swipe or the editor's Delete in the drinks timeline (T414c): the drink and its linked food go together. */
+        fun removeWater(id: String) = viewModelScope.launch {
+            food.deleteDrink(id)?.let(undoEvents::emit)
+        }
+
+        /** T414a "−": removes the shown day's newest drink, with Undo. */
+        fun removeLastDrink() {
+            state.value.waterEntries.maxByOrNull { it.minute }?.let { removeWater(it.id) }
+        }
+
+        /** T414c: the timeline editor's save — type, amount, time (null = kept); its linked food follows (G13). */
+        fun editDrink(id: String, drink: String, ml: Int, name: String, minute: Int?) = viewModelScope.launch {
+            if (ml !in 1..WaterRepository.MAX_ML_PER_ENTRY) return@launch
+            val time = minute?.let { java.time.LocalTime.of(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR) }
+            food.editDrink(id, app.kalil.data.repo.DrinkEdit(drink, ml, name, time, catalog()))?.let(undoEvents::emit)
+        }
+
+        /** T414a: his edited cups (name, drink, size, order, hidden). */
+        fun saveCups(cups: List<app.kalil.core.food.Cup>) = viewModelScope.launch { settings.setCups(cups) }
+
+        /** T414c: the shown day's drinks, each with its linked food's kcal (G13). */
+        private fun drinkRows(d: DayData): List<WaterItem> = d.water.map { w ->
+            val min = LogicalDay.minuteOfDay(w.loggedAt, w.tzOffsetMin)
+            val kcal = w.foodEntryId?.let { id -> d.entries.firstOrNull { it.entry.id == id } }?.kcal ?: 0.0
+            val time = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
+            WaterItem(w.id, time, w.ml, w.drink, kcal.roundToIntSafe(), min)
+        }
+
+        private fun Double.roundToIntSafe(): Int = if (isFinite()) kotlin.math.round(this).toInt() else 0
 
         private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.toInt()
 
@@ -693,6 +785,8 @@ class TodayViewModel
             private const val PLANNED_SNACKS = 3
             private const val MINUTES_PER_HOUR = 60
             private const val STOP_TIMEOUT = 5_000L
+            private const val WEEK_DAYS = 7L
+            private const val USUAL_MS = app.kalil.core.food.DrinkCups.USUAL_DAYS * 24 * 60 * 60_000
 
             /** A year back is plenty for a streak (and keeps the query small). */
             private const val STREAK_LOOKBACK_DAYS = 366L
