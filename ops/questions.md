@@ -555,3 +555,18 @@ Latin Kalil and "סנכרון" in Hebrew).
   Assumption: keep `beta-1.1.0.8` as Latest instead of publishing an asset-less release (which would 404 the README
   link); the README states the newest beta version/date and that it arrives as a chat file. Script + dry run kept for
   when uploads work.
+- **T453 batch 6 (2026-11-09) assumptions:**
+  - DR-25: the Claude tab shows only with a repo + a stored key GitHub hasn't rejected + ≥ 1 synced review.
+  - DR-04: "Recently deleted" lives under Settings › My backup and in Today's avatar menu (the Diary tab is hidden).
+    Restoring a weight on a day that has a newer live weight sets the newer one aside (it shows in the list) — one live
+    weight per day, nothing lost.
+  - A-05: the weigh-ins sheet's 6-second Undo keeps a newer same-day weight if one was logged meanwhile; the explicit
+    Restore in Recently deleted replaces it (above). Both recoverable.
+  - L6: Robolectric has only the Android 16 jar offline; the subtitle test runs there. Android 12 itself is a manual
+    check (owner is on Android 15).
+  - DR-01: the exporter also writes the 1.4 day-file fields the contract already listed (items qty/unit/ml,
+    fluidsMl, drinks[]); `waterMl` = plain water only.
+  - DR-06: the walk reminder spreads the step goal evenly over the waking day (quiet end → quiet start).
+  - DR-B09: micro-workouts get their own `micro` channel, created with the importance of `movement`.
+  - DR-33 (fasting hero split + editable times) and DR-05 (fast history + streak) land with T445 (fast-log wiring);
+    DR-02 (intensity) with T431/T447a.
