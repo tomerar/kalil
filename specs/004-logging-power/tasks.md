@@ -215,7 +215,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 
 ## Phase 21 — Edit, delete, repeat
 
-- [ ] T401 🧪 `:core` extend `PortionMath` (grams / portion / multiplier), LogicalDay re-stamp on time/day change (G18, B18),
+- [x] T401 🧪 `:core` extend `PortionMath` (grams / portion / multiplier), LogicalDay re-stamp on time/day change (G18, B18),
   `CopyPlan` (G19) [L2, L3, L4]
 - [ ] T402 🧪 FoodRepository: update, move, copy (new ids, re-stamped, `copiedFromId`, ref/fingerprint null), duplicate,
   softDeleteMany/restoreMany; batch Undo events (G20) [L4, L10, L12]
