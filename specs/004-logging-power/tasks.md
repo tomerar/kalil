@@ -207,8 +207,11 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   phone off 22:00–08:00 → ≤ 1 per kind; "Later" across quiet hours and midnight; two reminders while the first is in the
   shade (must alert); weekly target at night / in Sick mode; Claude message held across a 03:00 reboot (B17);
   notification "בטל" (Undo) after process death (B7); clock set back 2 h after an edit → still pushed (B1))
-- [ ] T449 Coverage gate: finding → task → test table appended to the review doc (every SM-* ID has a regression test);
+- [x] T449 Coverage gate: finding → task → test table appended to the review doc (every SM-* ID has a regression test);
   a fresh subagent re-reviews the state machines → 0 S1/S2; ✅ internal checkpoint (no release)
+  ✓ 2026-11-09: re-review #1 FAIL (13 new) → fixed; #2 FAIL (R2-01/02) → fixed; #3 **PASS** (0 S1/S2; R3 S3/S4 fixed
+  in a follow-up). Reports: `docs/reviews/2026-11-09_state-machines-rereview-{1,2,3}.md`; coverage table 55/55 in the
+  review doc §6. Ponytail plugin not installable here → ponytail review done by a fresh "simplify" pass at T417/T419.
 
 ## Phase 21 — Edit, delete, repeat
 
