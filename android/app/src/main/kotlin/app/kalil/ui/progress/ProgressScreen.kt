@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
@@ -113,7 +115,10 @@ fun ProgressScreen(
     onOpenStory: (String) -> Unit = {},
     /** A-05: fix or remove a past weigh-in. */
     onWeighIns: () -> Unit = {},
+    /** DR-35 / ux-flows §5: segmented tabs; weight first. */
+    initialTab: ProgressTab = ProgressTab.WEIGHT,
 ) {
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialTab) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -123,88 +128,165 @@ fun ProgressScreen(
                     modifier = Modifier.semantics { heading() },
                 )
             }
-            if (!state.loading && state.trend.isEmpty()) {
-                item {
-                    EmptyState(
-                        title = stringResource(R.string.progress_empty_title),
-                        body = stringResource(R.string.progress_empty_body),
+            item { ProgressTabs(tab) { tab = it } }
+            when (tab) {
+                ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns)
+                ProgressTab.TARGET -> targetTab(state)
+                ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout)
+                ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory)
+            }
+        }
+    }
+}
+
+/** ux-flows §5: Weight · Target · Workouts · Insights. */
+enum class ProgressTab(val label: Int) {
+    WEIGHT(R.string.progress_tab_weight),
+    TARGET(R.string.progress_tab_target),
+    WORKOUTS(R.string.progress_tab_workouts),
+    INSIGHTS(R.string.progress_tab_insights),
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ProgressTabs(selected: ProgressTab, onSelect: (ProgressTab) -> Unit) {
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        ProgressTab.entries.forEachIndexed { i, t ->
+            SegmentedButton(
+                selected = t == selected,
+                onClick = { onSelect(t) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, ProgressTab.entries.size),
+                icon = {},
+                // At 200 % text the four labels shrink to fit instead of being cut (P5).
+                label = {
+                    androidx.compose.foundation.text.BasicText(
+                        stringResource(t.label),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = androidx.compose.material3.LocalContentColor.current,
+                        ),
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                            minFontSize = 9.sp,
+                            maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                        ),
                     )
-                }
-            } else if (state.trend.isNotEmpty()) {
-                item { Box(Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT)) { WeightChart(state) } }
-                item { Summary(state) }
+                },
+            )
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
+    state: ProgressUiState,
+    onLogWeight: () -> Unit,
+    onMaintenance: () -> Unit,
+    onWeighIns: () -> Unit,
+) {
+    if (!state.loading && state.trend.isEmpty()) {
+        item {
+            EmptyState(
+                title = stringResource(R.string.progress_empty_title),
+                body = stringResource(R.string.progress_empty_body),
+            )
+        }
+    } else if (state.trend.isNotEmpty()) {
+        item { Box(Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT)) { WeightChart(state) } }
+        item { Summary(state) }
+    }
+    item {
+        Button(onClick = onLogWeight, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.progress_log_weight))
+        }
+    }
+    if (state.trend.isNotEmpty()) {
+        item {
+            TextButton(onClick = onWeighIns, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.weigh_ins_open))
             }
-            item {
-                Button(onClick = onLogWeight, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.progress_log_weight))
-                }
-            }
-            if (state.trend.isNotEmpty()) {
-                item {
-                    TextButton(onClick = onWeighIns, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.weigh_ins_open))
-                    }
-                }
-            }
-            if (state.unconfirmedDays.isNotEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.progress_unconfirmed, state.unconfirmedDays.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (state.proposeMaintenance) item { MaintenanceCard(onMaintenance) }
-            if (state.regainAlert) {
-                item {
-                    Surface(
-                        shape = CardShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            stringResource(R.string.weekly_regain),
-                            modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            }
-            latestStory?.let { id ->
-                item {
-                    androidx.compose.material3.FilledTonalButton(
-                        onClick = { onOpenStory(id) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.story_open)) }
-                }
-            }
-            weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
-            movement?.takeIf {
-                it.summary != null
-            }?.let { item { app.kalil.ui.movement.WorkoutsCard(it, onDeleteWorkout) } }
-            patterns?.let { item { PatternsCard(it) } }
-            if (state.targets.isNotEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.progress_targets),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
-                    )
-                }
-                itemsIndexed(state.targets, key = { _, t -> t.id }) { i, t ->
-                    // The current target receives the ring from Today (US-D5 #1).
-                    Box(
-                        if (i ==
-                            0
-                        ) {
-                            Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
-                        } else {
-                            Modifier
-                        },
-                    ) { TargetCard(t) }
-                }
-            }
+        }
+    }
+    if (state.unconfirmedDays.isNotEmpty()) {
+        item {
+            Text(
+                stringResource(R.string.progress_unconfirmed, state.unconfirmedDays.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    if (state.proposeMaintenance) item { MaintenanceCard(onMaintenance) }
+    if (state.regainAlert) item { RegainNote() }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.insightsTab(
+    patterns: app.kalil.habits.PatternsUi?,
+    weekly: WeeklyReviewUi?,
+    latestStory: String?,
+    onOpenStory: (String) -> Unit,
+) {
+    latestStory?.let { id ->
+        item {
+            androidx.compose.material3.FilledTonalButton(
+                onClick = { onOpenStory(id) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.story_open)) }
+        }
+    }
+    weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
+    patterns?.let { item { PatternsCard(it) } }
+    if (patterns == null && weekly == null && latestStory == null) {
+        item { EmptyState(stringResource(R.string.progress_insights_empty), "") }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.workoutsTab(
+    movement: app.kalil.ui.movement.MovementUi?,
+    onDeleteWorkout: (String) -> Unit,
+) {
+    val m = movement?.takeIf { it.summary != null }
+    if (m == null) {
+        item { EmptyState(stringResource(R.string.progress_workouts_empty), "") }
+    } else {
+        item { app.kalil.ui.movement.WorkoutsCard(m, onDeleteWorkout) }
+    }
+}
+
+@Composable
+private fun RegainNote() {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            stringResource(R.string.weekly_regain),
+            modifier = Modifier.padding(16.dp),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(state: ProgressUiState) {
+    if (state.targets.isEmpty()) item { EmptyState(stringResource(R.string.progress_target_empty), "") }
+    if (state.targets.isNotEmpty()) {
+        item {
+            Text(
+                stringResource(R.string.progress_targets),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+            )
+        }
+        itemsIndexed(state.targets, key = { _, t -> t.id }) { i, t ->
+            // The current target receives the ring from Today (US-D5 #1).
+            Box(
+                if (i ==
+                    0
+                ) {
+                    Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
+                } else {
+                    Modifier
+                },
+            ) { TargetCard(t) }
         }
     }
 }

@@ -1050,4 +1050,11 @@
     <string name="weigh_in_delete">הסר את השקילה של %1$s</string>
     <string name="weigh_in_removed">השקילה הוסרה</string>
     <string name="weigh_in_kg">%1$s ק״ג</string>
+    <string name="progress_tab_weight">משקל</string>
+    <string name="progress_tab_target">יעד</string>
+    <string name="progress_tab_workouts">אימונים</string>
+    <string name="progress_tab_insights">תובנות</string>
+    <string name="progress_insights_empty">דפוסים והסיכום השבועי שלך יופיעו כאן אחרי שבוע של רישום.</string>
+    <string name="progress_target_empty">עדכוני היעד השבועי שלך יופיעו כאן אחרי השבוע המלא הראשון.</string>
+    <string name="progress_workouts_empty">האימונים, הצעדים והתרגילים הקצרים שלך יופיעו כאן אחרי שתרשום אחד.</string>
 </resources>

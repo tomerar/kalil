@@ -1041,4 +1041,11 @@
     <string name="weigh_in_delete">Remove the weigh-in of %1$s</string>
     <string name="weigh_in_removed">Weigh-in removed</string>
     <string name="weigh_in_kg">%1$s kg</string>
+    <string name="progress_tab_weight">Weight</string>
+    <string name="progress_tab_target">Target</string>
+    <string name="progress_tab_workouts">Workouts</string>
+    <string name="progress_tab_insights">Insights</string>
+    <string name="progress_insights_empty">Patterns and your weekly summary show up here after a week of logging.</string>
+    <string name="progress_target_empty">Your weekly target updates show up here after your first full week.</string>
+    <string name="progress_workouts_empty">Your workouts, steps and quick exercises show up here once you log one.</string>
 </resources>
