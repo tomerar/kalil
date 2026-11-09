@@ -28,7 +28,7 @@ as `ai-food-analysis.md`; nothing is saved until the owner confirms (Constitutio
 | `slot` | `breakfast` · `lunch` · `dinner` · `snack` · `null` (app picks by time). |
 | `time` | `HH:MM` local or `null` (= now). |
 | `items[]` | ≥ 1. `name` (Hebrew), `kcal`, `proteinG`, `carbsG`, `fatG`, `confidence` required; `nameEn`, `qty`, `unit` (`piece`/`g`/`ml`/`cup`/`tbsp`/`slice`/`serving`), `grams` optional. |
-| `items[].drink`, `items[].ml` | Optional (added 2026-11-09, still `v` 1). Drink type (`water` `sparkling` `tea` `coffee` `milk` `juice` `soda` `diet_soda` `beer` `other`) and volume; Kalil also logs the fluid (004 US-L7). |
+| `items[].drink`, `items[].ml` | Optional (added 2026-11-09, still `v` 1). Drink type (`water` `sparkling` `tea` `coffee` `coffee_milk` `milk` `juice` `soda` `diet_soda` `beer` `other`) and volume; Kalil also logs the fluid (004 US-L7). |
 | totals | Never sent; the app computes them. |
 
 Parsing (pure `:core`, test-first): take the **last** fenced ```` ```kalil ```` block, else the last JSON

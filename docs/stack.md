@@ -58,7 +58,13 @@ dark, and RTL.
   `XxxWorker`, `XxxEntity`. Domain models in `:core` have no suffix.
 - **Time**: store UTC epoch ms + tz offset; compute logical day in `:core`; inject a
   `Clock` everywhere (no `System.currentTimeMillis()` in logic) so tests control time.
-- **IDs**: UUID v4 strings generated on device.
+- **IDs**: UUID v4 strings generated on device. A save/log creates its id once (kept in SavedStateHandle) so
+  repeating it is an upsert, never a duplicate.
+- **State (D-54)**: any state with more than two values or more than one writer is a sealed type in `:core` with
+  a tested transition function; one writer (Mutex + Room transaction); every trigger (boot, time change, restore,
+  settings) calls the same idempotent "recompute from saved state". Install-specific state lives outside Auto
+  Backup. Undo carries the inverse of everything the action changed. Alarms only via `AlarmCoordinator`,
+  notifications only via `NotificationGate`.
 - **Errors**: sealed `Result`-style types at repository boundaries; UI shows friendly
   Hebrew messages; no crashes on network failure.
 - **Logging**: a tiny in-app log (ring buffer, exportable from Settings › About) — no

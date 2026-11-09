@@ -59,7 +59,7 @@ while Actions is unavailable.
 - [x] T341 🧪 Settings test on TIMEOUT: try the next faster model once before showing the error; photo analysis keeps a 45 s budget; log every attempt in AiDiagnostics
 - [x] T342 ✅ Local release v1.2.3 → APK to the owner; owner runs "בדוק" + one photo and sends the diagnostics lines
 
-## Phase 19c — photo recognition quality → v1.2.4
+## Phase 19c — photo recognition quality → v1.2.4 — **SUPERSEDED by D-52 (Phase 20); not built**
 
 Owner 2026-11-09 09:15: photo of 4 packaged Pink Lady apples on `gemini-3.5-flash-lite` → review screen
 with **no items, "אשר · 0 קק״ל" disabled, and no explanation** (P3 violation; cause unknown to him).

@@ -26,10 +26,16 @@ What makes ours different: Hebrew answers, Israeli and Thai baseline foods, one 
 with choices only when it changes the result a lot, a strict machine-readable block with a version,
 complete re-issued blocks on corrections, and no record-keeping in Claude.
 
+## Until Kalil 1.4
+Kalil 1.3 ignores `ref`, `drink` and `ml`. A correction you share again is added as a **second** meal, so delete
+the first one in Kalil. Drinks from Claude count as food only, so log water and coffee in Kalil.
+
 ## Versions
 - 2026-11-09 a: first version (v 1 block).
 - 2026-11-09 b: optional `ref` (corrections update the same meal in Kalil) and drink fields `drink` + `ml`
   (still `v` 1; older Kalil ignores them). Update the saved skill when this file changes.
+- 2026-11-09 c: refs get 6 fresh random characters; example refs start with `ex-` (Kalil ignores them, so a
+  copied example can never overwrite a real meal); drink type `coffee_milk` (latte, cappuccino). Still `v` 1.
 
 ## Fixtures
 The examples at the end of `SKILL.md` are the parser fixtures for `ClaudeMealParser` (T350):
