@@ -72,6 +72,7 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     /** DR-04: tombstones since [since] (Recently deleted), newest first. */
     @Query("SELECT * FROM food_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
     suspend fun deletedSince(since: Long): List<FoodEntryEntity>
+
     /** DR-32: logical days with at least one counted entry (confirmed or manual), for the logging streak. */
     @Query(
         "SELECT DISTINCT logicalDay FROM food_entry WHERE deletedAt IS NULL AND logicalDay >= :since " +

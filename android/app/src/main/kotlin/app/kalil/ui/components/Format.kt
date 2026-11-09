@@ -51,10 +51,16 @@ fun isolate(text: String): String = if (text.isEmpty()) text else "\u2068$text\u
  */
 @Composable
 @ReadOnlyComposable
-fun ltr(text: String): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return BidiFormatter.getInstance(locale).unicodeWrap(text, androidx.core.text.TextDirectionHeuristicsCompat.LTR)
-}
+fun ltr(text: String): String = ltrRun(text)
+
+/**
+ * T453 (bug since 1.0): the old BidiFormatter wrap kept each inner number's own marks (a trailing RLM in Hebrew),
+ * so "1,130 / 1,950" drew as "1,950 / 1,130". One LRI…PDI isolate around the run, inner marks removed.
+ */
+fun ltrRun(text: String): String =
+    if (text.isEmpty()) text else "\u2066" + text.filterNot { it in BIDI_MARKS } + "\u2069"
+
+private const val BIDI_MARKS = "\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069"
 
 /**
  * Free text whose language is unknown (food names, Claude messages): paragraph direction follows

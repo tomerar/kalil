@@ -99,7 +99,21 @@ class SignedKgRtlTest {
             Text(text)
         }
         compose.waitForIdle()
-        // BidiFormatter wraps the run in LRE…PDF (U+202A…U+202C) so "-0.4" is drawn left to right.
-        assertThat(text).contains("‪-0.4‬")
+        // One LRI…PDI isolate (U+2066…U+2069) so "-0.4" is drawn left to right, with no RLM inside.
+        assertThat(text).contains("\u2066-0.4\u2069")
+        assertThat(text).doesNotContain("\u200F")
+    }
+
+    @Test
+    fun `T453 a fraction keeps eaten before target in Hebrew`() {
+        var text = ""
+        compose.setContent {
+            text = app.kalil.ui.components.ltr(
+                "${app.kalil.ui.components.formatNumber(1130)} / ${app.kalil.ui.components.formatNumber(1950)}",
+            )
+            Text(text)
+        }
+        compose.waitForIdle()
+        assertThat(text).isEqualTo("\u20661,130 / 1,950\u2069")
     }
 }

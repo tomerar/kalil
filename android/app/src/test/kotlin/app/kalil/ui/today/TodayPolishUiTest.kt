@@ -48,7 +48,7 @@ class TodayPolishUiTest {
         compose.setContent {
             KalilTheme { TodayScreen(TodaySamples.claudeNote, {}, onAddWater = { water += it }) }
         }
-        compose.onNodeWithText("500/2,500 ml", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("500/2,500", substring = true).assertIsDisplayed()
         // The card comes first; the water tile below has its own +250.
         compose.onAllNodesWithText("+250", substring = true)[0].performClick()
         assertThat(water).isEqualTo(250)
