@@ -461,3 +461,15 @@ Latin Kalil and "סנכרון" in Hebrew).
   the picker hides preview models; thinking refusals are remembered per process only.
   Question: how does the owner send diagnostics? → Assumed: "העתק פרטים" under the test result copies the last 20
   redacted calls to the clipboard (and they are in crash reports).
+
+## 2026-11-09 — 003 Phase 19b (T339–T342, from the owner's 1.2.2 diagnostics)
+- Question: a 2.5 model the owner picked on purpose (MODEL_CHOSEN) — keep it? → Assumed: no; every 2.x name reads as
+  the 3.x default (Google answers 404 for new keys, so keeping it only costs a round trip). The picker hides 2.x.
+- Question: how to fit "try a faster model" into the 25 s test? → Assumed: while a faster model exists, the first
+  model gets 60 % of the time left (15 s), the faster one the rest; only once per test; photos never switch on a
+  timeout (45 s on one model, retried later by the queue).
+- Question: follow any "use models/X" hint? → Assumed: only `gemini-…` names (charset-checked), never one already
+  tried in this call; it is kept like any fallback that works.
+- Question: the thinking level for 3.x Flash-Lite? → Assumed: "low" (as for 3.x Flash); if Google refuses it, the
+  existing one-retry-without-thinking path (F05_B9) covers it.
+

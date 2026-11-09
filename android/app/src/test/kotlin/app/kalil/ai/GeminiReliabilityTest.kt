@@ -9,6 +9,7 @@ import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.RegistryConfiguration
@@ -16,6 +17,8 @@ import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
@@ -85,14 +88,98 @@ class GeminiReliabilityTest {
     }
 
     @Test
-    fun `F05_B8 default model is the stable Flash - its body asks for no thinking and caps the output`() = runTest {
+    fun `F05_B8 default model is the fast 3_x Flash-Lite - low thinking, capped output`() = runTest {
         server.enqueue(ok())
         provider().analyzeFood(photo)
         val r = server.takeRequest()
-        assertThat(r.url.encodedPath).isEqualTo("/v1beta/models/${GeminiModels.DEFAULT}:generateContent")
+        assertThat(r.url.encodedPath).isEqualTo("/v1beta/models/gemini-3.5-flash-lite:generateContent")
         val body = r.body!!.utf8()
-        assertThat(body).contains("\"thinkingBudget\":0")
+        assertThat(body).contains("\"thinkingLevel\":\"low\"")
+        assertThat(body).doesNotContain("thinkingBudget")
         assertThat(body).contains("\"maxOutputTokens\"")
+    }
+
+    @Test
+    fun `F05_B8 T340 the thinking level is really sent inside generationConfig for every 3_x and latest name`() {
+        val names = GeminiModels.FALLBACKS + listOf("gemini-flash-latest", "models/gemini-3.8-flash")
+        names.forEach { name ->
+            val food = GeminiProvider.requestBody(photo, name)
+            val chat = GeminiProvider.chatBody("rules", "data", listOf(ChatTurn(true, "q")), name)
+            listOf(food, chat).forEach { body ->
+                val level = body["generationConfig"]!!.jsonObject["thinkingConfig"]?.jsonObject
+                    ?.get("thinkingLevel")?.jsonPrimitive?.content
+                assertWithMessage(name).that(level).isEqualTo("low")
+            }
+        }
+        // …and left out on the one retry after Google refuses it (G2).
+        val off = GeminiProvider.requestBody(photo, GeminiModels.DEFAULT, thinking = false)
+        assertThat(off["generationConfig"]!!.jsonObject).doesNotContainKey("thinkingConfig")
+    }
+
+    @Test
+    fun `F05_B13 404 with Google's "use models_X" - X is tried next and kept (1_2_2 diagnostics)`() = runTest {
+        server.enqueue(
+            error(
+                404,
+                "NOT_FOUND",
+                "This model models/gemini-3-flash is no longer available to new users. Please update your code " +
+                    "to use models/gemini-3.8-flash for the latest features and improvements.",
+            ),
+        )
+        server.enqueue(ok())
+        val p = provider(model = "gemini-3-flash")
+        assertThat(p.analyzeFood(photo)).isInstanceOf(AiResult.Ok::class.java)
+        server.takeRequest()
+        assertThat(server.takeRequest().url.encodedPath).contains("/gemini-3.8-flash:")
+        assertThat(settings.current().geminiModel).isEqualTo("gemini-3.8-flash")
+        assertThat(diagnostics.recent().map { it.kind }).containsExactly("MODEL_NOT_FOUND", "OK").inOrder()
+    }
+
+    @Test
+    fun `F05_B13 a hint naming a model already tried - the list goes on, nothing loops`() = runTest {
+        server.enqueue(error(404, "NOT_FOUND", "gone. Please update your code to use models/gemini-3.5-flash-lite."))
+        server.enqueue(ok())
+        val p = provider()
+        assertThat(p.analyzeFood(photo)).isInstanceOf(AiResult.Ok::class.java)
+        server.takeRequest()
+        assertThat(server.takeRequest().url.encodedPath).contains("/gemini-flash-lite-latest:")
+    }
+
+    @Test
+    fun `F05_B13 a stored 2_5 model (1_2_2 default or picked) reads as the 3_x default`() = runTest {
+        provider(model = "gemini-2.5-flash")
+        assertThat(settings.current().geminiModel).isEqualTo(GeminiModels.DEFAULT)
+    }
+
+    @Test
+    fun `F20_B7 T341 test timeout on a slow model - one faster model inside the same budget, kept`() = runTest {
+        server.enqueue(ok().newBuilder().headersDelay(5, TimeUnit.SECONDS).build())
+        server.enqueue(ok())
+        val p = provider(model = "gemini-3.8-flash")
+        val started = System.currentTimeMillis()
+        val r = p.analyzeFood(photo.copy(timeoutMs = 2_000, fasterOnTimeout = true))
+        assertThat(System.currentTimeMillis() - started).isLessThan(3_000L)
+        assertThat(r).isInstanceOf(AiResult.Ok::class.java)
+        assertThat(server.takeRequest().url.encodedPath).contains("/gemini-3.8-flash:")
+        assertThat(server.takeRequest().url.encodedPath).contains("/gemini-3.5-flash-lite:")
+        assertThat(settings.current().geminiModel).isEqualTo("gemini-3.5-flash-lite")
+        assertThat(diagnostics.recent().map { it.kind }).containsExactly("TIMEOUT", "OK").inOrder()
+        assertThat(diagnostics.recent().first().ms).isAtLeast(1_000L) // the slow one had 60 % of the budget
+    }
+
+    @Test
+    fun `F20_B7 T341 faster once only, and photos keep their whole budget (no switch)`() = runTest {
+        repeat(2) { server.enqueue(ok().newBuilder().headersDelay(5, TimeUnit.SECONDS).build()) }
+        val p = provider(model = "gemini-3.8-flash")
+        val test = p.analyzeFood(photo.copy(timeoutMs = 1_500, fasterOnTimeout = true))
+        assertThat(test.failure()!!.kind).isEqualTo(AiFailureKind.TIMEOUT)
+        assertThat(server.requestCount).isEqualTo(2)
+        assertThat(settings.current().geminiModel).isEqualTo("gemini-3.8-flash")
+        server.enqueue(ok().newBuilder().headersDelay(5, TimeUnit.SECONDS).build())
+        val meal = p.analyzeFood(photo.copy(timeoutMs = 800))
+        assertThat(meal.failure()!!.kind).isEqualTo(AiFailureKind.TIMEOUT)
+        assertThat(server.requestCount).isEqualTo(3)
+        assertThat(diagnostics.recent().last().ms).isAtLeast(700L)
     }
 
     @Test
@@ -130,15 +217,15 @@ class GeminiReliabilityTest {
             error(
                 429,
                 "RESOURCE_EXHAUSTED",
-                "Quota exceeded for metric: free_tier_requests, limit: 0, model: gemini-2.5-flash",
+                "Quota exceeded for metric: free_tier_requests, limit: 0, model: gemini-3.5-flash-lite",
             ),
         )
         server.enqueue(ok())
         val p = provider()
         assertThat(p.analyzeFood(photo)).isInstanceOf(AiResult.Ok::class.java)
-        assertThat(server.takeRequest().url.encodedPath).contains("gemini-2.5-flash:")
-        assertThat(server.takeRequest().url.encodedPath).contains("gemini-2.5-flash-lite:")
-        assertThat(settings.current().geminiModel).isEqualTo("gemini-2.5-flash-lite")
+        assertThat(server.takeRequest().url.encodedPath).contains("/gemini-3.5-flash-lite:")
+        assertThat(server.takeRequest().url.encodedPath).contains("/gemini-flash-lite-latest:")
+        assertThat(settings.current().geminiModel).isEqualTo("gemini-flash-lite-latest")
         assertThat(diagnostics.recent().map { it.kind }).containsExactly("NOT_IN_FREE_TIER", "OK").inOrder()
     }
 
@@ -246,7 +333,7 @@ class GeminiReliabilityTest {
     fun `F20_G4 the model picker lists generateContent Flash models from Google`() = runTest {
         server.enqueue(ok("models.json"))
         val r = provider().listModels()
-        assertThat((r as AiResult.Ok).value).containsExactly("gemini-2.5-flash", "gemini-2.5-flash-lite").inOrder()
+        assertThat((r as AiResult.Ok).value).containsExactly("gemini-3.5-flash-lite", "gemini-3.8-flash").inOrder()
         val req = server.takeRequest()
         assertThat(req.url.encodedPath).isEqualTo("/v1beta/models")
         assertThat(req.headers["x-goog-api-key"]).isEqualTo(key)
@@ -263,17 +350,18 @@ class GeminiReliabilityTest {
 
     @Test
     fun `F05_B12 a fallback to an alias sticks - the old-default migration doesn't undo it (review H1)`() = runTest {
-        repeat(2) {
-            server.enqueue(error(429, "RESOURCE_EXHAUSTED", "Quota exceeded, limit: 0"))
-        }
+        server.enqueue(error(429, "RESOURCE_EXHAUSTED", "Quota exceeded, limit: 0"))
         server.enqueue(ok())
         server.enqueue(ok())
         val p = provider()
         assertThat(p.analyzeFood(photo)).isInstanceOf(AiResult.Ok::class.java)
-        assertThat(settings.current().geminiModel).isEqualTo("gemini-flash-latest")
+        assertThat(settings.current().geminiModel).isEqualTo("gemini-flash-lite-latest")
         p.analyzeFood(photo) // the next meal goes straight to the model that works
-        repeat(3) { server.takeRequest() }
-        assertThat(server.takeRequest().url.encodedPath).contains("gemini-flash-latest:")
+        repeat(2) { server.takeRequest() }
+        assertThat(server.takeRequest().url.encodedPath).contains("/gemini-flash-lite-latest:")
+        // The ≤ 1.2.1 alias, once picked on purpose, is kept as well.
+        settings.setGeminiModel("gemini-flash-latest")
+        assertThat(settings.current().geminiModel).isEqualTo("gemini-flash-latest")
     }
 
     @Test

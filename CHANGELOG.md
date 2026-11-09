@@ -5,6 +5,19 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.2.3] — 2026-11-09 — hotfix: Gemini models that answer new keys
+### Fixed
+- **Photo recognition works on new Google keys.** Google closed the 2.5 models to new keys (404 "no longer
+  available to new users") and the "latest" Flash took over 24 s. The default is now the fast Gemini 3.5
+  Flash-Lite; the fallback list is 3.x only (3.5 Flash-Lite → Flash-Lite latest → 3.8 Flash), and a stored 2.5
+  model moves to the new default by itself.
+- **Follows Google's own advice.** When Google answers "use models/X", Kalil tries X next and keeps it if it works.
+- **The settings test doesn't give up on a slow model.** If the model doesn't answer in time, the test tries one
+  faster model within the same 25 s and keeps it when it passes. Photos still get their full 45 s.
+- Low thinking is confirmed in every request for 3.x and "latest" models (tested per model name).
+
+קליל 1.2.3: זיהוי התמונות עובד עם מפתחות חדשים — מודל Gemini 3 מהיר, מעבר למודל שגוגל ממליצה עליו, ובבדיקה ניסיון אחד נוסף במודל מהיר יותר.
+
 ## [1.2.2] — 2026-11-09 — hotfix: photo recognition you can rely on
 ### Fixed
 - **The photo-key test says what really happened.** Instead of "no internet or quota" for everything, it names

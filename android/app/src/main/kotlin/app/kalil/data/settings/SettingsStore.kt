@@ -123,13 +123,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             onboardingDone = p[ONBOARDING_DONE] ?: false,
             backupFolderUri = p[BACKUP_FOLDER],
             aiEnabled = p[AI_ENABLED] ?: true,
-            // The ≤ 1.2.1 default alias (also stored by backups) reads as the stable default (G7).
-            // Once a model is set on purpose (picker, fallback) its name is kept as is — review H1.
-            geminiModel = if (p[MODEL_CHOSEN] == true) {
-                p[GEMINI_MODEL] ?: AppSettings.DEFAULT_GEMINI_MODEL
-            } else {
-                app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL])
-            },
+            // The ≤ 1.2.1 default alias (also stored by backups) reads as the stable default (G7) unless set on
+            // purpose (review H1); the closed 2.x models always do (T339).
+            geminiModel = app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL], chosen = p[MODEL_CHOSEN] == true),
             theme = p[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             trueBlack = p[TRUE_BLACK] ?: false,
             includePhotosInFolderBackup = p[FOLDER_PHOTOS] ?: true,
