@@ -33,6 +33,9 @@ class OutboxImporter
         private val db: KalilDatabase,
         private val clock: DayClock,
     ) : PullStep {
+        /** SM-D-16: imports messages and deletes old outbox folders — only on an adopted phone. */
+        override val writes: Boolean get() = true
+
         override suspend fun run(client: GitHubClient): GitHubResult<Unit> = try {
             val dirs = client.listOrEmpty(OUTBOX).filter { it.second }.mapNotNull { date(it.first) }
             val now = clock.stamp()

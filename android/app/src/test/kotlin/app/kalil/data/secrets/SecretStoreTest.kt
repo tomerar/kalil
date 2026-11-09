@@ -58,6 +58,15 @@ class SecretStoreTest {
     }
 
     @Test
+    fun `SM-D-06 a key that can't be decrypted after a reinstall never shows as set`() = runTest {
+        val file = tmp.newFile("s4.preferences_pb").also { it.delete() }
+        val ds = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        SecretStore(ds, aead()).set(SecretKey.GITHUB_TOKEN, "ghp_x")
+        val reinstalled = SecretStore(ds, aead()) // the Keystore key is gone
+        assertThat(reinstalled.observeIsSet(SecretKey.GITHUB_TOKEN).first()).isFalse()
+    }
+
+    @Test
     fun `T354 the retired Google key is removed from the phone, the GitHub key stays`() = runTest {
         val file = tmp.newFile("s3.preferences_pb").also { it.delete() }
         val ds = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }

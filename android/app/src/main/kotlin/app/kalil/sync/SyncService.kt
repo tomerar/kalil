@@ -1,8 +1,10 @@
 package app.kalil.sync
 
+import androidx.room.withTransaction
 import app.kalil.backup.DataMutex
 import app.kalil.backup.DataMutexTimeout
 import app.kalil.core.model.CoachNoteSource
+import app.kalil.core.sync.SyncState
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.CoachNoteEntity
 import app.kalil.data.repo.DayClock
@@ -10,6 +12,8 @@ import app.kalil.data.repo.Stamp
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -51,6 +55,9 @@ sealed interface SyncOutcome {
 /** Steps run after each pull's own work (the outbox importer, T054). */
 fun interface PullStep {
     suspend fun run(client: GitHubClient): GitHubResult<Unit>
+
+    /** SM-D-16: a step that writes to GitHub or imports into the DB runs only on an adopted phone. */
+    val writes: Boolean get() = false
 }
 
 /**
@@ -82,10 +89,38 @@ class SyncService
             return clients.create(token, repo)
         }
 
+        /** D-54: derived from saved state on every read (repo, a token that decrypts, this install's adoption). */
+        suspend fun state(): SyncState {
+            val repo = settings.current().dataRepo
+            return SyncState.derive(
+                repoSet = repo != null,
+                tokenDecryptable = secrets.get(SecretKey.GITHUB_TOKEN) != null,
+                adoptedForRepo = repo != null && adoption.isAdopted(repo),
+            )
+        }
+
+        /** For Settings: re-derived whenever the repo, the key or this install's adoption changes. */
+        fun observeState(): Flow<SyncState> = combine(
+            settings.settings,
+            secrets.observeIsSet(SecretKey.GITHUB_TOKEN),
+            adoption.changes,
+        ) { s, tokenSet, _ ->
+            SyncState.derive(s.dataRepo != null, tokenSet, s.dataRepo?.let { adoption.isAdopted(it) } == true)
+        }
+
+        /** SM-D-06: a repo without a usable key is shown (with its fix), never a silent "not configured". */
+        private suspend fun notReady(state: SyncState): SyncOutcome {
+            if (state == SyncState.TokenMissing) settings.recordSyncError(ERROR_TOKEN_MISSING)
+            return SyncOutcome.NotConfigured
+        }
+
         suspend fun push(): SyncOutcome = lock.withLock {
+            val state = state()
+            if (state == SyncState.NotConfigured || state == SyncState.TokenMissing) return notReady(state)
             val repo = settings.current().dataRepo ?: return SyncOutcome.NotConfigured
-            val client = client() ?: return SyncOutcome.NotConfigured
-            if (!adoption.isAdopted(repo)) {
+            val client = client() ?: return notReady(SyncState.TokenMissing)
+            // SM-D-05: the Restore/Replace choice comes from adoption alone; a pull can't hide it.
+            if (state == SyncState.NeedsChoice) {
                 when (val r = client.list(SNAPSHOT_DIR)) {
                     GitHubResult.NotFound -> adoption.adopt(repo) // nothing there yet: this phone starts it
                     is GitHubResult.Ok -> {
@@ -99,8 +134,8 @@ class SyncService
             val now = clock.stamp()
             // G7 (SM-D-09): cursor + export read together, one read transaction, under DataMutex; the upload
             // runs after it is released.
-            val (since, exported) = try {
-                dataMutex.withLock("push") { adoption.pushCursor().let { it to exporter.export(it) } }
+            val (since, exported, stamp) = try {
+                dataMutex.withLock("push") { db.withTransaction { readForPush() } }
             } catch (_: DataMutexTimeout) {
                 return SyncOutcome.Retry // B20: WorkManager tries again
             }
@@ -114,7 +149,9 @@ class SyncService
             val snapshot = files.any { it.path == DataRepoExporter.SNAPSHOT }
             // G7: re-lock, then compare-and-set — a restore that reset the cursor meanwhile wins (SM-D-07).
             try {
-                dataMutex.withLock("push-cursor") { adoption.advancePushCursor(since, now.epochMillis, snapshot) }
+                // G8 / SM-D-17: the cursor is the DB's own write stamp, never the wall clock at push time.
+                // B1: WriteClock (T439) makes updatedAt monotonic, so "updatedAt > cursor" survives a clock set back.
+                dataMutex.withLock("push-cursor") { adoption.advancePushCursor(since, stamp, snapshot) }
             } catch (_: DataMutexTimeout) {
                 return SyncOutcome.Retry // the files land again next time: commits are idempotent
             }
@@ -146,6 +183,13 @@ class SyncService
             return null
         }
 
+        /** Cursor, files changed since it, and the newest write stamp they cover — one read transaction. */
+        private suspend fun readForPush(): Triple<Long?, List<RepoFile>, Long> {
+            val since = adoption.pushCursor()
+            val files = exporter.export(since)
+            return Triple(since, files, maxOf(exporter.writeStamp(), since ?: 0L))
+        }
+
         /** Owner chose "Use this phone's data" after [SyncOutcome.NeedsChoice]. */
         suspend fun adoptAndReplace() {
             settings.current().dataRepo?.let { adoption.adopt(it) }
@@ -154,12 +198,15 @@ class SyncService
         }
 
         suspend fun pull(): SyncOutcome = lock.withLock {
-            val client = client() ?: return SyncOutcome.NotConfigured
+            val state = state()
+            if (state == SyncState.NotConfigured || state == SyncState.TokenMissing) return notReady(state)
+            val client = client() ?: return notReady(SyncState.TokenMissing)
             val now = clock.stamp().epochMillis
             return try {
                 val runAt = client.optional(LAST_RUN)?.let { runTime(String(it.bytes)) }
                 client.optional(COACH_NOTES)?.let { saveCoachNotes(it, now) }
-                for (step in pullSteps) {
+                // SM-D-16: a phone that hasn't adopted the repo reads only; it never deletes or imports.
+                for (step in pullSteps.filter { state.canWrite || !it.writes }) {
                     val r = step.run(client)
                     if (r !is GitHubResult.Ok) return fail(r)
                 }
@@ -223,6 +270,9 @@ class SyncService
             const val ERROR_OFFLINE = "offline"
             const val ERROR_REPO_NOT_FOUND = "repo_not_found"
             const val ERROR_REMOTE_EXISTS = "remote_exists"
+
+            /** SM-D-06: a repo is set but its key is missing or can't be decrypted (e.g. after a reinstall). */
+            const val ERROR_TOKEN_MISSING = "token_missing"
             private const val SNAPSHOT_DIR = "snapshot"
             private const val MAX_BATCH_BYTES = 10L * 1024 * 1024
             private const val MAX_BATCH_FILES = 200

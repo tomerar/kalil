@@ -642,6 +642,8 @@
     <string name="onb_found_others">Other backups in this folder</string>
     <string name="onb_found_other_line">%1$s, version %2$s · saved %3$s</string>
     <string name="onb_use_this_backup">Use this one</string>
+    <string name="sync_error_token_missing">The GitHub access key isn\'t on this phone. Add it again to keep sharing with Claude.</string>
+    <string name="sync_fix_token">Add the access key</string>
     <string name="backup_error_busy">Kalil was busy saving something. The backup will try again in a moment.</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>

@@ -134,7 +134,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T436 After every restore / adopt: the write-clock high-water mark reloaded (B1), push cursors cleared, lastBackupCounts = live counts, AiStatus sweep, keys
   prompt only for keys really missing; snapshot pushed with every push that has changes; BackupWorker doesn't retry
   INTEGRITY_PAUSED / NEWER_FORMAT [SM-D-04, D-07, D-08, D-10, F-15, L11]
-- [ ] T437 Sync wiring from `SyncState`: the Restore/Replace choice from `!isAdopted(repo)`; pull never clears
+- [x] T437 Sync wiring from `SyncState`: the Restore/Replace choice from `!isAdopted(repo)`; pull never clears
   remote_exists; token_missing with a fix button; `observeIsSet` = decryptable; pull steps that write to GitHub skipped
   unless adopted; "already scheduled?" = any ENQUEUED/BLOCKED; push cursor = DB-derived monotonic write clock (B1, G8;
   merge stays last-write-wins). Files: sync/SyncService.kt, SyncWorker.kt, DataRepoExporter.kt, data/secrets/SecretStore.kt

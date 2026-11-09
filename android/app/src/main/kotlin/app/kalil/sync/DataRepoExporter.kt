@@ -216,6 +216,9 @@ class DataRepoExporter
         /** Reads the movement settings (stored in the reminder rows); no state of its own. */
         private val movement = app.kalil.movement.MovementRepository(db, clock)
 
+        /** B1/G8: the newest write stamp in the DB (updatedAt or deletedAt) — the push cursor moves to it. */
+        suspend fun writeStamp(): Long = backup.serializer().snapshot().maxStamp()
+
         /**
          * Files changed since [sinceMillis] (null = everything), plus profile/state/summary always. SyncService calls
          * it under DataMutex (G7, SM-D-09), so a restore never lands in the middle; the snapshot inside it is one

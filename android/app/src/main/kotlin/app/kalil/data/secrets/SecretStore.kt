@@ -31,7 +31,9 @@ class SecretStore(
         return decrypt(key, stored)
     }
 
-    fun observeIsSet(key: SecretKey): Flow<Boolean> = dataStore.data.map { it[pref(key)] != null }
+    /** SM-D-06: "set" means it decrypts — a key that can't be read after a reinstall shows as missing. */
+    fun observeIsSet(key: SecretKey): Flow<Boolean> =
+        dataStore.data.map { p -> p[pref(key)]?.let { decrypt(key, it) } != null }
 
     suspend fun set(key: SecretKey, value: String) {
         require(value.isNotBlank()) { "secret must not be blank" }

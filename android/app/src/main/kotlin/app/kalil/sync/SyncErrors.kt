@@ -7,6 +7,7 @@ fun syncErrorText(code: String): Int = when (code) {
     SyncService.ERROR_UNAUTHORIZED -> R.string.sync_error_token
     SyncService.ERROR_REPO_NOT_FOUND -> R.string.sync_error_repo
     SyncService.ERROR_REMOTE_EXISTS -> R.string.sync_error_remote_exists
+    SyncService.ERROR_TOKEN_MISSING -> R.string.sync_error_token_missing
     SyncService.ERROR_OFFLINE -> R.string.sync_error_offline
     else -> R.string.sync_error_other // re-audit R-14: never blame the internet for GitHub's answer
 }

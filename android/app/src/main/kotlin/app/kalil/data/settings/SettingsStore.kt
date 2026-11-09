@@ -293,7 +293,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     suspend fun recordPull(at: Long, claudeRunAt: Long?) = dataStore.edit {
         it[LAST_PULL] = at
         if (claudeRunAt != null) it[LAST_CLAUDE_RUN] = claudeRunAt
-        it.remove(SYNC_ERROR)
+        // SM-D-05: a pull never clears what only the owner can resolve (Restore/Replace, the missing key).
+        if (it[SYNC_ERROR] !in STICKY_SYNC_ERRORS) it.remove(SYNC_ERROR)
     }
 
     suspend fun recordSyncError(code: String) = dataStore.edit { it[SYNC_ERROR] = code }
@@ -447,6 +448,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val LAST_CLAUDE_RUN = longPreferencesKey("last_claude_run")
         private val LAST_SNAPSHOT_PUSH = longPreferencesKey("last_snapshot_push")
         private val SYNC_ERROR = stringPreferencesKey("sync_error")
+        private val STICKY_SYNC_ERRORS = setOf("remote_exists", "token_missing")
         private val CLAUDE_LIMIT = intPreferencesKey("claude_hourly_limit")
         private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
         private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")

@@ -132,6 +132,7 @@ class F07ClaudeFlowTest : FlowTest() {
         )
         secrets.set(SecretKey.GITHUB_TOKEN, "t0k")
         settings.setDataRepo("o/r")
+        local.adopt("o/r") // a phone that set up sync (SM-D-16: only an adopted phone imports and cleans up)
         return Sync(service, settings)
     }
 
