@@ -90,6 +90,91 @@ Paths: A = `android/app/src/main/kotlin/app/kalil/`, C = `android/core/src/main/
 
 QA coverage: no drift. All 195 cases in qa-flows have a matching test ID (checked by script).
 
-## Part 2: specs/002-design-refresh, 003-easy-mode, skill, ux-flows
+## Part 2: specs/002-design-refresh, 003-easy-mode, the skill and ux-flows
 
-_(pending — appended when the second reviewer finishes)_
+### Code drift
+
+**S2 (user-visible)**
+
+- **DR-20 · `ClaudeMealParserTest` is red on main** — fix it first in T453.
+  - The test asserts 5 ```kalil blocks ("template + 4 examples", `android/core/src/test/kotlin/app/kalil/core/claude/ClaudeMealParserTest.kt:21`). Since the latte example (66ab225), SKILL.md has 6.
+  - Fix: derive the expected count from the file (≥ 6), and assert the drink example's fields.
+  - Note: skill version c changed the example refs to `ex-…` and the latte `drink` to `coffee_milk`.
+- **DR-21 · A correction becomes a second meal.**
+  - The 1.3 parser ignores `ref`, and the fingerprint covers the whole object, so a corrected block counts as new and is logged twice. The test "a corrected one is new" locks this behaviour in.
+  - Fixed by T420b (G10). Update that test to the G10 rules.
+  - Until 1.4 ships, the skill README tells the owner to delete the first meal.
+- **DR-22 · Drinks from Claude don't count as fluids.**
+  - `drink` and `ml` are dropped. "כוס מים" from Claude becomes a 0-kcal *food* entry.
+  - Fixed by T420b + T414b (G13): a pure-water item creates a water_entry only, with no food entry.
+
+**S3 (latent)**
+
+- **DR-23 · Hidden fat is ignored or double-counted.**
+  - `hiddenFatLikely` is parsed but never used, so the hidden-fat chips start at NONE.
+  - Claude already includes the oil it assumed (for example "הנחתי כף שמן"), so adding a chip double-counts it.
+  - Fix: when the flag is true, show "השמן כבר כלול בהערכה" and don't preselect any chip.
+- **DR-24 · Import validation gaps.**
+  - Missing `confidence` → treat as LOW and flag it. Today `Confidence.of(null)` returns HIGH.
+  - `unit` → validate against the contract list; unknown units are shown as `serving`, not "pieces".
+  - `NutritionValidator.flags()` → add the `P+C+F>0` guard, so 2-kcal black coffee isn't flagged.
+- **DR-25 · Claude tab shown while half set up (P6).** It shows only when the token is valid and at least one review has synced. Otherwise Settings shows a setup card.
+- **DR-26 · Dead "פתח את Claude" button (P3/P4).** If neither Claude nor the Play Store opens, show a plain message.
+- **DR-27 · Gemini leftovers.**
+  - Remove the export heading "## Coach (Gemini)" (`core/coach/WeeklySummaryStats.kt:66`).
+  - Remove `DEFAULT_GEMINI_MODEL` and `GEMINI_MODEL`; the backup fields stay, deprecated (SM-F-17).
+  - Remove the stale comments.
+  - Remove the 12 unused strings (`ring_log`, `ring_move`, `action_set_up_now`, `action_try_again`, `story_title`, `live_kitchen_text`, `backup_last_success`, …).
+- **DR-28 · Today has no Claude preview.** The "latest Claude note" spotlight is never set, and `Spotlight.ClaudeNote -> Unit` renders nothing. Fill and render it (ux-flows §2.6).
+- **DR-29 · Haptics.** These are defined but never played. Wire them:
+  - `LONG_PRESS`: FAB, ring long-press, and selection mode (T405).
+  - `GESTURE_END`: swipe-delete and sheet settle.
+  - `CLOCK_TICK`: time pickers and fasting edit.
+- **DR-30 · Value spring and numbers.**
+  - The water tile fill should animate with the value spring.
+  - Hero and tile numbers should animate.
+  - Replace the ad-hoc `tween(900)` and `keyframes` with KalilMotion specs.
+  - Add compact numbers ("8 אלף" / "8k", design-system §G).
+- **DR-31 · Detail sheets missing for tiles** (US-D3 #4; T215 is ticked).
+  - Tiles should open a "today + 7-day sparkline" sheet: water, weight, steps, workouts and micro.
+  - Implement it with T414c (drinks timeline) and the shared sheet pattern.
+- **DR-32 · Header.**
+  - Add a time-of-day greeting.
+  - Use `StreakChip`: logging streak, plus the fasting streak from DR-05.
+- **DR-33 · Fasting hero.**
+  - Build the split hero (timer + ring) with editable start and end times (US-D6). Today it reuses `FastingCard`, and `FastingTimer` is preview-only.
+  - Live Update segments per preset (bonus feature, API 36).
+- **DR-34 · Shipping and polish.**
+  - Ship the Baseline Profile (`baseline-prof.txt`, FR-D12).
+  - Add the shared element from the Claude card to its detail (US-D5 #1).
+  - Remove the true-black toggle (002 clarification).
+- **DR-35 · ux-flows leftovers.**
+  - Show the 2-second highlight after a log (`KalilMotion.HIGHLIGHT_MILLIS`, defined but unused).
+  - Add pull-to-refresh sync on the Claude feed.
+  - Add a notification-intensity step in onboarding (with DR-02).
+  - Make Progress tabs segmented.
+
+### Doc drift (fix in T410b / T453)
+
+- **DD-20** Contract `claude-meal-share.md` and SKILL.md:
+  - Add the `ex-` rule and a non-`ex-` correction fixture in the tests.
+  - Banner copy = the app's "העתקת ארוחה מ-Claude — להוסיף אותה?".
+  - Mark what 1.3 does and what comes in 1.4.
+- **DD-21** 003: Phase 19 and 19b are `[x]` for code that D-52 removed. Mark them "removed by D-52".
+  - Add a superseded banner to `gemini-review.md`.
+  - spec FR-E08/E09/E10, US-E1/E4 and SC-E1.
+  - copy-fixes #18–26 and #30.
+  - Tick T357 (released) and move the owner's check to T455.
+- **DD-22** 002:
+  - spec US-D4, US-D5 "FAB → Review", SC-D2.
+  - qa-flows F16 G1/B1 text.
+  - Wrong file paths in tasks.md and plan.md: `habits/FastingOngoing.kt`, `BackupSettings.kt`, `KalilSchemes.kt`, `Shape.kt`.
+- **DD-23** design-system Part A §L: P5 "long-press = camera" and P6 "photo key".
+- **DD-24** ux-flows:
+  - §1 tabs (Diary hidden, Claude conditional).
+  - §3 capture is now FR-E09 + Share/Paste.
+  - §4 is now the day switcher.
+  - §10 Settings IA.
+  - §11 widget = Snap in Claude.
+  - §12 no "AI pending".
+- **DD-25** README: local releases (D-50), not GitHub Actions; with T454.
