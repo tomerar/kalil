@@ -577,3 +577,5 @@ Latin Kalil and "סנכרון" in Hebrew).
   for `decline()`'s async write; fixed. F01_I3 (day setup draft after process death) — failed once while the
   machine was swapping, passes alone and in two full runs; the code path (touched guard) looks correct. Watched in
   every full gate until T419; if it recurs it is investigated, never retried.
+- **T446a TTLs not given by G17:** craving 30 min; held weekly summary / weekly target / daily check 120 min.
+  Catch-up = at most one per kind, the latest due wins; a kind that fired since is never caught up again.
