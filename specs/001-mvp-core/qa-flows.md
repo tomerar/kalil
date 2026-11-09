@@ -101,6 +101,8 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B11** [A] (003 T335, G8) Photo queue: TIMEOUT / NO_NETWORK / SERVER / QUOTA_TODAY / RATE_LIMIT retry; NOT_IN_FREE_TIER / MODEL_NOT_FOUND / BAD_KEY stop with a Today banner and a fix; the meal is kept.
 - **I2** [A] (003 T336, G10) No answer within the call budget → TIMEOUT (retry) with the seconds recorded; nothing listening → NO_NETWORK.
 - **E2** [A] (003 T330, G9) AI diagnostics keep the last 20 calls (kind, HTTP, Google status, ms), never the key or the photo.
+- **B12** [A] (003 T337 review H1) A fallback to an alias model sticks; the next meal goes straight to it.
+- **I3** [A] (003 T337 review M2) One time budget for the whole call — slow fallbacks never add up past it.
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.

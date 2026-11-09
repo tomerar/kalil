@@ -92,23 +92,51 @@ class GeminiProvider(
         val s = settings.current()
         if (!s.aiEnabled) return AiResult.Fatal(FatalReason.AI_OFF)
         val key = secrets.get(SecretKey.GEMINI_API_KEY) ?: return AiResult.Fatal(FatalReason.NO_KEY)
+        return withFallback(s.geminiModel, key, timeoutMs, body)
+    }
+
+    /** G7: on "model gone" / "not in your free tier", the next tested model — one budget for all (review M2). */
+    private suspend fun withFallback(
+        first: String,
+        key: String,
+        timeoutMs: Long,
+        body: (model: String, thinking: Boolean) -> JsonObject,
+    ): AiResult<String> {
+        val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
+        val left = { (deadline - System.nanoTime()) / NANOS_PER_MS }
         val tried = mutableSetOf<String>()
-        var model = s.geminiModel
+        var model = first
+        var result: AiResult<String>
         while (true) {
             tried += model
-            var result = once(model, key, timeoutMs, body(model, model !in noThinking))
-            if (result.kind() == AiFailureKind.THINKING_REJECTED && model !in noThinking) {
-                noThinking += model
-                result = once(model, key, timeoutMs, body(model, false))
-            }
+            result = attempt(model, key, left, body)
             val kind = result.kind()
-            if (kind == AiFailureKind.MODEL_NOT_FOUND || kind == AiFailureKind.NOT_IN_FREE_TIER) {
-                model = GeminiModels.next(tried) ?: return result
-                continue
-            }
-            if (result is AiResult.Ok && model != s.geminiModel) settings.setGeminiModel(model) // "משתמש ב-…"
+            val gone = kind == AiFailureKind.MODEL_NOT_FOUND || kind == AiFailureKind.NOT_IN_FREE_TIER
+            model = (if (gone) GeminiModels.next(tried) else null) ?: break
+        }
+        if (result is AiResult.Ok && model != first) keep(model, previous = first)
+        return result
+    }
+
+    /** One model: its thinking setting per family, once more without it if Google refuses that (G2). */
+    private suspend fun attempt(
+        model: String,
+        key: String,
+        left: () -> Long,
+        body: (model: String, thinking: Boolean) -> JsonObject,
+    ): AiResult<String> {
+        if (left() < MIN_ATTEMPT_MS) return failure(AiFailure(AiFailureKind.TIMEOUT, model))
+        val result = once(model, key, left(), body(model, model !in noThinking))
+        if (result.kind() != AiFailureKind.THINKING_REJECTED || model in noThinking || left() < MIN_ATTEMPT_MS) {
             return result
         }
+        noThinking += model
+        return once(model, key, left(), body(model, false))
+    }
+
+    /** "משתמש ב-…" (G7) — but never over a model the owner picked while this call ran (review M6). */
+    private suspend fun keep(model: String, previous: String) {
+        runCatching { if (settings.current().geminiModel == previous) settings.setGeminiModel(model) }
     }
 
     private suspend fun once(model: String, key: String, timeoutMs: Long, body: JsonObject): AiResult<String> {
@@ -136,6 +164,14 @@ class GeminiProvider(
             }
         } catch (e: IOException) {
             failure(AiFailure(ioKind(e), model, message = e.javaClass.simpleName, ms = ms()))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // Review M1: the caller gave up (e.g. the 25 s test) — still keep the evidence, then stop.
+            record(model, failure(AiFailure(AiFailureKind.TIMEOUT, model, message = "cancelled", ms = ms())), ms())
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+        ) {
+            failure(AiFailure(AiFailureKind.BAD_REQUEST, model, message = e.javaClass.simpleName, ms = ms()))
         }
         record(model, result, ms())
         return result
@@ -165,10 +201,11 @@ class GeminiProvider(
         private val JSON = "application/json; charset=utf-8".toMediaType()
         private val HTTP_OK_RANGE = 200..299
         private const val TEMPERATURE = 0.2
-        private const val FOOD_MAX_TOKENS = 4096 // generous: a whole meal with notes (G5)
+        private const val FOOD_MAX_TOKENS = 8192 // a whole meal with notes; room for models that must think (G5)
         const val PHOTO_TIMEOUT_MS = 45_000L // G10
         const val TEXT_TIMEOUT_MS = 30_000L
         private const val NANOS_PER_MS = 1_000_000L
+        private const val MIN_ATTEMPT_MS = 250L // never start a request that has almost no time left
         private const val MODELS_PAGE = 200
         private const val MODELS_LABEL = "models.list"
 
@@ -256,29 +293,38 @@ class GeminiProvider(
         )
 
         /** Gemini envelope → model text → strict DTO → deterministic validation (:core). */
-        fun parse(responseBody: String): FoodAnalysis {
+        fun parse(responseBody: String): FoodAnalysis = runCatching {
             val root = runCatching { json.parseToJsonElement(responseBody).jsonObject }.getOrNull()
-                ?: return FoodAnalysis.Invalid("schema: not JSON")
-            // G5: a blocked prompt or a stopped answer is named, not "invalid".
-            root["promptFeedback"]?.jsonObject?.get("blockReason")?.jsonPrimitive?.content?.let {
-                return FoodAnalysis.Invalid("blocked: $it")
+            val candidate = root?.get("candidates")?.jsonArray?.firstOrNull()?.jsonObject
+            when {
+                root == null -> FoodAnalysis.Invalid("schema: not JSON")
+                else -> stopped(root, candidate)?.let { FoodAnalysis.Invalid(it) } ?: decode(candidate)
             }
-            val candidate = root["candidates"]?.jsonArray?.firstOrNull()?.jsonObject
-            when (val finish = candidate?.get("finishReason")?.jsonPrimitive?.content) {
-                "MAX_TOKENS" -> return FoodAnalysis.Invalid("truncated")
-                "SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY" ->
-                    return FoodAnalysis.Invalid("blocked: $finish")
-                else -> Unit
+        }.getOrElse { FoodAnalysis.Invalid("schema: ${it.javaClass.simpleName}") } // a malformed 200, never a crash
+
+        /** G5: a blocked prompt or a stopped answer is named ("truncated", "blocked: SAFETY"), not "invalid". */
+        private fun stopped(root: JsonObject, candidate: JsonObject?): String? {
+            val block = root["promptFeedback"]?.jsonObject?.get("blockReason")?.jsonPrimitive?.content
+            val finish = candidate?.get("finishReason")?.jsonPrimitive?.content
+            return when {
+                block != null -> "blocked: $block"
+                finish == "MAX_TOKENS" -> "truncated"
+                finish in BLOCKED_FINISH -> "blocked: $finish"
+                else -> null
             }
-            val dto = try {
-                answerText(candidate)?.let { json.decodeFromString<AnalysisDto>(it) }
-            } catch (e: SerializationException) {
-                return FoodAnalysis.Invalid("schema: ${e.message}")
-            } catch (e: IllegalArgumentException) {
-                return FoodAnalysis.Invalid("schema: ${e.message}")
-            } ?: return FoodAnalysis.Invalid("no candidate text")
-            return validate(dto)
         }
+
+        private fun decode(candidate: JsonObject?): FoodAnalysis = try {
+            answerText(candidate)?.let { validate(json.decodeFromString<AnalysisDto>(it)) }
+                ?: FoodAnalysis.Invalid("no candidate text")
+        } catch (e: SerializationException) {
+            FoodAnalysis.Invalid("schema: ${e.message}")
+        } catch (e: IllegalArgumentException) {
+            FoodAnalysis.Invalid("schema: ${e.message}")
+        }
+
+        private val BLOCKED_FINISH =
+            setOf("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY")
 
         private fun validate(dto: AnalysisDto): FoodAnalysis {
             val items = dto.items.map {

@@ -47,17 +47,21 @@ object GeminiErrors {
             ?: body.take(MAX_MESSAGE)
         val message = Redaction.redact(rawMessage).take(MAX_MESSAGE)
         val details = error?.get("details")?.toString().orEmpty()
-        val kind = when {
-            httpCode == HTTP_TOO_MANY -> quotaKind(rawMessage, details)
-            httpCode == HTTP_UNAUTHORIZED || httpCode == HTTP_FORBIDDEN -> AiFailureKind.BAD_KEY
-            httpCode == HTTP_BAD_REQUEST && ("API_KEY_INVALID" in details || "API key not valid" in rawMessage) ->
-                AiFailureKind.BAD_KEY
-            httpCode == HTTP_BAD_REQUEST && THINKING.containsMatchIn(rawMessage) -> AiFailureKind.THINKING_REJECTED
-            httpCode == HTTP_NOT_FOUND -> AiFailureKind.MODEL_NOT_FOUND
-            httpCode >= HTTP_SERVER_ERROR -> AiFailureKind.SERVER
-            else -> AiFailureKind.BAD_REQUEST
-        }
-        return Classified(kind, status, message)
+        return Classified(kind(httpCode, rawMessage, details), status, message)
+    }
+
+    private fun kind(httpCode: Int, message: String, details: String): AiFailureKind = when (httpCode) {
+        HTTP_TOO_MANY -> quotaKind(message, details)
+        HTTP_UNAUTHORIZED, HTTP_FORBIDDEN -> AiFailureKind.BAD_KEY
+        HTTP_BAD_REQUEST -> badRequestKind(message, details)
+        HTTP_NOT_FOUND -> AiFailureKind.MODEL_NOT_FOUND
+        else -> if (httpCode >= HTTP_SERVER_ERROR) AiFailureKind.SERVER else AiFailureKind.BAD_REQUEST
+    }
+
+    private fun badRequestKind(message: String, details: String): AiFailureKind = when {
+        "API_KEY_INVALID" in details || "API key not valid" in message -> AiFailureKind.BAD_KEY
+        THINKING.containsMatchIn(message) -> AiFailureKind.THINKING_REJECTED
+        else -> AiFailureKind.BAD_REQUEST
     }
 
     private fun quotaKind(message: String, details: String): AiFailureKind = when {

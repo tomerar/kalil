@@ -63,6 +63,10 @@ class F05GeminiReliabilityTest : FlowTest() {
             AiFailureKind.BAD_REQUEST to AiTest.BAD_REQUEST,
         ).forEach { (kind, expected) -> assertThat(testResult(result(kind))).isEqualTo(expected) }
         assertThat(testResult(AiResult.Fatal(FatalReason.NO_KEY))).isEqualTo(AiTest.NO_KEY)
+        // Review M4: an answer that came back but couldn't be read is not "works".
+        assertThat(
+            testResult(AiResult.Ok(app.kalil.ai.FoodAnalysis.Invalid("truncated"))),
+        ).isEqualTo(AiTest.BAD_REQUEST)
     }
 
     @Test

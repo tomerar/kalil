@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test
 
 /** 003 T330 (G1): every Gemini HTTP failure gets its own kind; Google's status and message are kept. */
 class GeminiErrorsTest {
-    private fun err(code: Int, status: String, message: String, details: String = "") =
-        """{"error":{"code":$code,"message":"$message","status":"$status"${if (details.isEmpty()) "" else ",\"details\":[$details]"}}}"""
+    private fun err(code: Int, status: String, message: String, details: String = ""): String {
+        val extra = if (details.isEmpty()) "" else ",\"details\":[$details]"
+        return """{"error":{"code":$code,"message":"$message","status":"$status"$extra}}"""
+    }
 
     @Test
     fun `429 with limit 0 is NOT_IN_FREE_TIER - fatal`() {
@@ -29,14 +31,17 @@ class GeminiErrorsTest {
             429,
             "RESOURCE_EXHAUSTED",
             "Quota exceeded for metric: generate_content_free_tier_requests, limit: 250",
-            """{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"36s"}""",
+            """{"@type":"type.googleapis.com/google.rpc.QuotaFailure",""" +
+                """"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]},""" +
+                """{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"36s"}""",
         )
         assertThat(GeminiErrors.classify(429, day).kind).isEqualTo(AiFailureKind.QUOTA_TODAY)
         val minute = err(
             429,
             "RESOURCE_EXHAUSTED",
             "Quota exceeded, limit: 10",
-            """{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]}""",
+            """{"@type":"type.googleapis.com/google.rpc.QuotaFailure",""" +
+                """"violations":[{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]}""",
         )
         val m = GeminiErrors.classify(429, minute)
         assertThat(m.kind).isEqualTo(AiFailureKind.RATE_LIMIT)

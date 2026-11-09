@@ -71,12 +71,12 @@ class GeminiReliabilityTest {
     private fun ok(fixture: String = "valid.json") =
         MockResponse.Builder().code(200).body(File(fixtures, fixture).readText()).build()
 
-    private fun error(code: Int, status: String, message: String, details: String = "") = MockResponse.Builder().code(
-        code,
-    )
-        .body(
-            """{"error":{"code":$code,"message":"$message","status":"$status"${if (details.isEmpty()) "" else ",\"details\":[$details]"}}}""",
-        ).build()
+    private fun error(code: Int, status: String, message: String, details: String = ""): MockResponse {
+        val extra = if (details.isEmpty()) "" else ",\"details\":[$details]"
+        return MockResponse.Builder().code(code)
+            .body("""{"error":{"code":$code,"message":"$message","status":"$status"$extra}}""")
+            .build()
+    }
 
     private fun AiResult<*>.failure(): AiFailure? = when (this) {
         is AiResult.Retryable -> failure
@@ -172,7 +172,8 @@ class GeminiReliabilityTest {
                 429,
                 "RESOURCE_EXHAUSTED",
                 "Quota exceeded, limit: 250",
-                """{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}""",
+                """{"@type":"type.googleapis.com/google.rpc.QuotaFailure",""" +
+                    """"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}""",
             ),
         )
         val day = p.analyzeFood(photo)
@@ -258,5 +259,35 @@ class GeminiReliabilityTest {
         repeat(25) { p.analyzeFood(photo) }
         assertThat(diagnostics.recent()).hasSize(20)
         assertThat(diagnostics.recent().last().message).contains("busy 24")
+    }
+
+    @Test
+    fun `F05_B12 a fallback to an alias sticks - the old-default migration doesn't undo it (review H1)`() = runTest {
+        repeat(2) {
+            server.enqueue(error(429, "RESOURCE_EXHAUSTED", "Quota exceeded, limit: 0"))
+        }
+        server.enqueue(ok())
+        server.enqueue(ok())
+        val p = provider()
+        assertThat(p.analyzeFood(photo)).isInstanceOf(AiResult.Ok::class.java)
+        assertThat(settings.current().geminiModel).isEqualTo("gemini-flash-latest")
+        p.analyzeFood(photo) // the next meal goes straight to the model that works
+        repeat(3) { server.takeRequest() }
+        assertThat(server.takeRequest().url.encodedPath).contains("gemini-flash-latest:")
+    }
+
+    @Test
+    fun `F05_I3 one budget for the whole call - slow fallbacks never add up past it (review M2)`() = runTest {
+        repeat(GeminiModels.FALLBACKS.size) {
+            server.enqueue(
+                error(429, "RESOURCE_EXHAUSTED", "Quota exceeded, limit: 0").newBuilder()
+                    .headersDelay(400, TimeUnit.MILLISECONDS).build(),
+            )
+        }
+        val started = System.currentTimeMillis()
+        val r = provider().analyzeFood(photo.copy(timeoutMs = 1_000))
+        assertThat(System.currentTimeMillis() - started).isLessThan(2_500L)
+        assertThat(r.failure()!!.kind).isAnyOf(AiFailureKind.TIMEOUT, AiFailureKind.NOT_IN_FREE_TIER)
+        assertThat(server.requestCount).isLessThan(GeminiModels.FALLBACKS.size)
     }
 }

@@ -967,7 +967,7 @@
     <string name="ai_test_switched">✓ עובד — עברנו ל-%1$s (המודל הקודם לא זמין במפתח שלך).</string>
     <string name="ai_test_details">פרטים: %1$s · %2$d שנ׳</string>
     <string name="ai_test_again">נסה שוב</string>
-    <string name="ai_test_timeout">גוגל לא ענתה תוך 25 שניות. נסה שוב — אם זה חוזר, נעבור למודל מהיר יותר.</string>
+    <string name="ai_test_timeout">גוגל לא ענתה תוך 25 שניות. נסה שוב — אם זה חוזר, אפשר לבחור מודל אחר במתקדם.</string>
     <string name="ai_test_quota_today">השימוש החינמי של היום נגמר. מתאפס מחר בבוקר — הארוחות נשמרות.</string>
     <string name="ai_test_rate_limit">יותר מדי בקשות בדקה האחרונה. נסה שוב בעוד דקה — הארוחות נשמרות.</string>
     <string name="ai_test_server">השרתים של גוגל עמוסים כרגע. קליל ינסה שוב לבד — הארוחות נשמרות.</string>
@@ -978,4 +978,6 @@
     <string name="ai_model_list_failed">לא הצלחנו לטעון את רשימת המודלים של גוגל כרגע. נסה שוב אחר כך.</string>
     <string name="ai_problem_not_free">זיהוי מתמונה לא כלול בשימוש החינמי במפתח הגוגל שלך, אז התמונות מחכות. הארוחות שמורות.</string>
     <string name="ai_problem_model_gone">גוגל כבר לא מציעה את מודל הזיהוי, אז התמונות מחכות. הארוחות שמורות.</string>
+    <string name="ai_details_copy">העתק פרטים</string>
+    <string name="ai_details_copied">הועתק ✓ — אפשר להדביק לנו</string>
 </resources>

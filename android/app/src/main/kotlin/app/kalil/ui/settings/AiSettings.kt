@@ -100,6 +100,7 @@ class AiSettingsViewModel
         private val analysis: AnalysisService,
         @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
         private val clock: app.kalil.data.repo.DayClock,
+        private val diagnostics: app.kalil.ai.AiDiagnostics,
     ) : ViewModel() {
         private data class TestRun(
             val result: AiTest? = null,
@@ -154,9 +155,15 @@ class AiSettingsViewModel
         /** Models the key can use (G7: the Advanced picker); null until loaded. */
         val models = MutableStateFlow<List<String>?>(null)
 
-        fun loadModels() = viewModelScope.launch {
-            models.value = (ai.listModels() as? AiResult.Ok)?.value.orEmpty()
+        private var loading: kotlinx.coroutines.Job? = null
+
+        fun loadModels() {
+            if (loading?.isActive == true) return
+            loading = viewModelScope.launch { models.value = (ai.listModels() as? AiResult.Ok)?.value.orEmpty() }
         }
+
+        /** Review M3: the last AI calls as plain text (redacted, no key) — he pastes it to us. */
+        fun diagnosticsText(): String = diagnostics.exportText()
 
         /**
          * 003 T333 (G6): one run at a time, at most [TEST_TIMEOUT_MS], seconds shown while it runs, and a result
@@ -176,7 +183,9 @@ class AiSettingsViewModel
                         test.value = TestRun(AiTest.RUNNING, seconds())
                     }
                 }
-                val r = kotlinx.coroutines.withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                // Review M1: the provider's own 25 s budget ends first, so its classified result (and the
+                // diagnostics entry) arrive; this outer limit only guards against a stuck call.
+                val r = kotlinx.coroutines.withTimeoutOrNull(TEST_TIMEOUT_MS + OUTER_MARGIN_MS) {
                     ai.analyzeFood(
                         FoodRequest(
                             text = "1 apple",
@@ -199,7 +208,9 @@ class AiSettingsViewModel
                     seconds = seconds(),
                     details = when {
                         r == null -> app.kalil.core.ai.AiFailureKind.TIMEOUT.name
-                        r is AiResult.Ok -> null
+                        r is AiResult.Ok -> (r.value as? app.kalil.ai.FoodAnalysis.Invalid)?.let {
+                            "ANSWER · ${it.reason}"
+                        }
                         else -> failure?.details()
                     },
                     switchedTo = after.takeIf { it != before },
@@ -211,6 +222,7 @@ class AiSettingsViewModel
         companion object {
             private const val STOP_TIMEOUT = 5_000L
             const val TEST_TIMEOUT_MS = 25_000L
+            private const val OUTER_MARGIN_MS = 5_000L
             private const val MS_PER_SECOND = 1_000L
         }
     }
@@ -218,23 +230,28 @@ class AiSettingsViewModel
 /** A test answer → what the owner reads (one result per kind; never "no internet" for a quota). */
 internal fun testResult(r: AiResult<*>?): AiTest = when (r) {
     null -> AiTest.TIMEOUT
-    is AiResult.Ok -> AiTest.OK
-    is AiResult.Retryable -> when (r.failure?.kind) {
-        app.kalil.core.ai.AiFailureKind.TIMEOUT -> AiTest.TIMEOUT
-        app.kalil.core.ai.AiFailureKind.QUOTA_TODAY -> AiTest.QUOTA_TODAY
-        app.kalil.core.ai.AiFailureKind.RATE_LIMIT -> AiTest.RATE_LIMIT
-        app.kalil.core.ai.AiFailureKind.SERVER -> AiTest.SERVER
-        else -> AiTest.NO_NETWORK
-    }
-    is AiResult.Fatal -> when (r.reason) {
-        FatalReason.NO_KEY -> AiTest.NO_KEY
-        FatalReason.AI_OFF -> AiTest.AI_OFF
-        FatalReason.BAD_KEY -> AiTest.BAD_KEY
-        FatalReason.NOT_IN_FREE_TIER -> AiTest.NOT_IN_FREE_TIER
-        FatalReason.MODEL_NOT_FOUND -> AiTest.MODEL_NOT_FOUND
-        // Re-audit R-15: Google rejected the request, not the key.
-        FatalReason.BAD_REQUEST -> AiTest.BAD_REQUEST
-    }
+    // Review M4: an answer that couldn't be read (cut off, blocked) is not "works".
+    is AiResult.Ok -> if (r.value is app.kalil.ai.FoodAnalysis.Invalid) AiTest.BAD_REQUEST else AiTest.OK
+    is AiResult.Retryable -> retryResult(r.failure?.kind)
+    is AiResult.Fatal -> fatalResult(r.reason)
+}
+
+private fun retryResult(kind: app.kalil.core.ai.AiFailureKind?): AiTest = when (kind) {
+    app.kalil.core.ai.AiFailureKind.TIMEOUT -> AiTest.TIMEOUT
+    app.kalil.core.ai.AiFailureKind.QUOTA_TODAY -> AiTest.QUOTA_TODAY
+    app.kalil.core.ai.AiFailureKind.RATE_LIMIT -> AiTest.RATE_LIMIT
+    app.kalil.core.ai.AiFailureKind.SERVER -> AiTest.SERVER
+    else -> AiTest.NO_NETWORK
+}
+
+private fun fatalResult(reason: FatalReason): AiTest = when (reason) {
+    FatalReason.NO_KEY -> AiTest.NO_KEY
+    FatalReason.AI_OFF -> AiTest.AI_OFF
+    FatalReason.BAD_KEY -> AiTest.BAD_KEY
+    FatalReason.NOT_IN_FREE_TIER -> AiTest.NOT_IN_FREE_TIER
+    FatalReason.MODEL_NOT_FOUND -> AiTest.MODEL_NOT_FOUND
+    // Re-audit R-15: Google rejected the request, not the key.
+    FatalReason.BAD_REQUEST -> AiTest.BAD_REQUEST
 }
 
 @Composable
@@ -247,7 +264,14 @@ fun AiSettingsSection(viewModel: AiSettingsViewModel = hiltViewModel()) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
-        PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest, onEnable = { viewModel.setEnabled(true) })
+        PhotoKeyWizard(
+            state,
+            paste,
+            viewModel::pasteKey,
+            viewModel::runTest,
+            onEnable = { viewModel.setEnabled(true) },
+            diagnostics = viewModel::diagnosticsText,
+        )
         val models by viewModel.models.collectAsStateWithLifecycle()
         AiAdvanced(
             state,
@@ -271,6 +295,7 @@ fun PhotoKeyWizard(
     onPaste: (String) -> Unit,
     onTest: () -> Unit,
     onEnable: () -> Unit = {},
+    diagnostics: (() -> String)? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -290,7 +315,7 @@ fun PhotoKeyWizard(
             ) {
                 Text(stringResource(R.string.ai_status_on), style = MaterialTheme.typography.bodyLarge)
             }
-            TestResult(state, onTest)
+            TestResult(state, onTest, diagnostics = diagnostics)
             return@Column
         }
         // Re-audit E-14: after a refused key, lead with what happened — not the "you need a key" intro.
@@ -338,7 +363,7 @@ fun PhotoKeyWizard(
             )
         }
         // 3. The automatic test's result, in plain words
-        if (state.test != null) TestResult(state, onTest, showButton = false)
+        if (state.test != null) TestResult(state, onTest, showButton = false, diagnostics = diagnostics)
     }
 }
 
@@ -347,7 +372,13 @@ fun PhotoKeyWizard(
  * words with its fix, and a small "פרטים" line (kind · HTTP · Google status · seconds — never the key).
  */
 @Composable
-fun TestResult(state: AiSettingsUiState, onTest: () -> Unit, showButton: Boolean = true) {
+fun TestResult(
+    state: AiSettingsUiState,
+    onTest: () -> Unit,
+    showButton: Boolean = true,
+    /** Review M3: the last AI calls to the clipboard (redacted), so he can send them; null hides the button. */
+    diagnostics: (() -> String)? = null,
+) {
     val test = state.test
     if (test != null) {
         Text(
@@ -370,6 +401,17 @@ fun TestResult(state: AiSettingsUiState, onTest: () -> Unit, showButton: Boolean
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (diagnostics != null) {
+                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                var copied by remember { mutableStateOf(false) }
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(diagnostics()))
+                        copied = true
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(if (copied) R.string.ai_details_copied else R.string.ai_details_copy)) }
+            }
         }
     }
     if (showButton || test != AiTest.OK) {
@@ -428,11 +470,16 @@ private fun AiAdvanced(
         models == null -> OutlinedButton(onClick = onLoadModels, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.ai_model_choose))
         }
-        models.isEmpty() -> Text(
-            stringResource(R.string.ai_model_list_failed),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        models.isEmpty() -> Column {
+            Text(
+                stringResource(R.string.ai_model_list_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onLoadModels, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.ai_test_again))
+            }
+        }
         else -> Column(Modifier.selectableGroup()) {
             models.forEach { m ->
                 Row(
@@ -539,9 +586,14 @@ fun PhotoKeyStepRoute(onDone: () -> Unit, viewModel: AiSettingsViewModel = hiltV
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.onb_photo_body), style = MaterialTheme.typography.bodyLarge)
-            PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest, onEnable = {
-                viewModel.setEnabled(true)
-            })
+            PhotoKeyWizard(
+                state,
+                paste,
+                viewModel::pasteKey,
+                viewModel::runTest,
+                onEnable = { viewModel.setEnabled(true) },
+                diagnostics = viewModel::diagnosticsText,
+            )
             val ok = state.keySet && state.test == AiTest.OK
             // Re-audit R-12: the key is kept even when the check couldn't run (offline, busy) — say so and go on.
             val savedUnchecked = state.keySet && !ok && state.test != AiTest.BAD_KEY && state.test != AiTest.RUNNING

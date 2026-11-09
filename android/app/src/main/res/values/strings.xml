@@ -966,7 +966,7 @@
     <string name="ai_test_switched">✓ Works — now using %1$s (the previous model isn\'t available on your key).</string>
     <string name="ai_test_details">Details: %1$s · %2$d s</string>
     <string name="ai_test_again">Try again</string>
-    <string name="ai_test_timeout">Google didn\'t answer within 25 seconds. Try again — if it keeps happening, we\'ll move to a faster model.</string>
+    <string name="ai_test_timeout">Google didn\'t answer within 25 seconds. Try again — if it keeps happening, pick another model under Advanced.</string>
     <string name="ai_test_quota_today">Today\'s free usage is used up. It resets tomorrow morning — meals are saved.</string>
     <string name="ai_test_rate_limit">Too many requests in the last minute. Try again in a minute — meals are saved.</string>
     <string name="ai_test_server">Google\'s servers are busy right now. Kalil tries again by itself — meals are saved.</string>
@@ -977,4 +977,6 @@
     <string name="ai_model_list_failed">Couldn\'t load Google\'s model list right now. Try again later.</string>
     <string name="ai_problem_not_free">Photo recognition isn\'t part of the free usage on your Google key, so photos wait. Your meals are saved.</string>
     <string name="ai_problem_model_gone">Google no longer offers the photo-recognition model, so photos wait. Your meals are saved.</string>
+    <string name="ai_details_copy">Copy details</string>
+    <string name="ai_details_copied">Copied ✓ — paste it to us</string>
 </resources>

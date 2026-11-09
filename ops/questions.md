@@ -454,3 +454,10 @@ Latin Kalil and "סנכרון" in Hebrew).
 - 2026-11-08 CI red on PR #14 (F20_M1): not a regression — the test runs on the real clock and the seed's fasting
   plan asked "Break the fast now?" before the photo-setup offer at night. Fixed the test (no fast in F20 cases);
   local gate had reused cached test results, so fresh `--rerun` runs are now part of the pre-push check.
+- 2026-11-09 Phase 19 independent review: 1 HIGH (alias fallback undone by the migration), 6 MEDIUM (test timeout
+  lost the evidence; per-request not per-call budget; diagnostics only in crashes; Invalid shown as "works"; copy
+  promised a model switch on timeout; fallback could overwrite a model picked mid-call) — all fixed with tests
+  (F05_B12, F05_I3, F20_B5). Kept (LOW): 403 "API disabled" reads as BAD_KEY; SSL/proxy errors read as NO_NETWORK;
+  the picker hides preview models; thinking refusals are remembered per process only.
+  Question: how does the owner send diagnostics? → Assumed: "העתק פרטים" under the test result copies the last 20
+  redacted calls to the clipboard (and they are in crash reports).
