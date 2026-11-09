@@ -178,3 +178,19 @@ QA coverage: no drift. All 195 cases in qa-flows have a matching test ID (checke
   - §11 widget = Snap in Claude.
   - §12 no "AI pending".
 - **DD-25** README: local releases (D-50), not GitHub Actions; with T454.
+
+## Part 3: builder EGM run (T451, 2026-11-10)
+
+Fresh-context `egm-drift-report` over 001, 002, 003, contracts, design-system and the skill, against the 1.3.0 code.
+Only items **not** already listed above. Details and evidence are in
+[2026-11-10_DRIFT_REPORT_builder.md](./2026-11-10_DRIFT_REPORT_builder.md). The architect's items above win on any
+conflict.
+
+- **Code drift:**
+  - S3: DR-B01 (Claude meals get the "AI" badge), DR-B02, DR-B03, DR-B09, DR-B10.
+  - S4: DR-B04 to DR-B08, DR-B11.
+- **Doc drift:**
+  - S3: DD-B05, DD-B06, DD-B09.
+  - S4: DD-B01 to DD-B04, DD-B07, DD-B08, DD-B10, DD-B11.
+- **Counts:** S1 0 · S2 0 · S3 8 · S4 14. All of it is fixed under T453 (code) or in the doc (doc drift).
+

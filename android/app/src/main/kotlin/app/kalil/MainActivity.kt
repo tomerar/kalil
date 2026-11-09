@@ -36,6 +36,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var claudeMeals: app.kalil.claude.ClaudeMealInbox
 
+    /** E-07: a weekly summary / target notification opens Progress, where the week is. */
+    private val openProgress = androidx.compose.runtime.mutableIntStateOf(0)
+
     /** Bumped by Share → Kalil with a Claude answer (003 T351). */
     private val claudeMeal = androidx.compose.runtime.mutableIntStateOf(0)
 
@@ -66,6 +69,7 @@ class MainActivity : AppCompatActivity() {
                 settingsSection.value = (settingsSection.value.first + 1) to section
             }
             app.kalil.widget.ACTION_LOG_WEIGHT -> weight.intValue += 1 // Today opens the weight dialog (widgets)
+            ACTION_OPEN_PROGRESS -> openProgress.intValue += 1
             app.kalil.notify.ReminderScheduler.ACTION_SNAP -> {
                 val slot = intent.getStringExtra(app.kalil.notify.ReminderScheduler.EXTRA_SLOT)
                     ?.let { s -> app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == s } }
@@ -137,6 +141,7 @@ class MainActivity : AppCompatActivity() {
                             else -> KalilApp(
                                 startInOnboarding = !done,
                                 openFeedRequest = openFeed.intValue,
+                                openProgressRequest = openProgress.intValue,
                                 snapRequest = snap.value,
                                 claudeMealRequest = claudeMeal.intValue,
                                 weightRequest = weight.intValue,
@@ -154,5 +159,9 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
+    }
+
+    companion object {
+        const val ACTION_OPEN_PROGRESS = "app.kalil.OPEN_PROGRESS"
     }
 }

@@ -29,7 +29,7 @@ EGM artifacts = `docs/reviews/`.
 - [x] T450 EGM setup: plugins can't be installed in this session → `git clone --depth 1` to a temp folder outside the repo;
   skills followed by reading `skills/*/SKILL.md`; Goldfish reviewers = fresh subagents that first read `agents/<persona>.md`.
   No EGM file is committed.
-- [ ] T451 EGM drift-report on 1.3.0 over specs/001, 002, 003, `contracts/`, `docs/design-system.md`, `skills/kalil-meal/SKILL.md`
+- [x] T451 EGM drift-report on 1.3.0 over specs/001, 002, 003, `contracts/`, `docs/design-system.md`, `skills/kalil-meal/SKILL.md`
   → `docs/reviews/2026-11-10_DRIFT_REPORT_builder.md`, merged into `2026-11-09_DRIFT_REPORT.md` (architect wins on conflict).
 - [x] T452 EGM Goldfish review of this file (preset uninterrupted) → B0–B22 in
   `docs/reviews/2026-11-10_004-goldfish-builder.md`; resolutions logged in `ops/questions.md`; this file rewritten (B0).
@@ -53,6 +53,35 @@ EGM artifacts = `docs/reviews/`.
   wording), L13 (yesterday's time uses the zone offset at that instant), every Kept / Left / "next round" item in
   `ops/questions.md` from the 003 re-audits (Phases 17–20), the flaky Settings language-switch test (root cause, no
   retry), 003 Phase 19c (T343–T347) marked superseded by D-52. C-13 and L11 close in T420b and T436.
+  **T453 checklist (B10)** — `[ ]` until fixed; each has a test or a doc diff:
+  - Drift S2: DR-01 day file fasting/trend/check-ins + contract test · DR-02 notification intensity (Calm/Normal/Intense,
+    `:core` rule, Settings › Reminders, onboarding step DR-35) · DR-03 Claude's focus card (coach notes) · DR-04 "Recently
+    deleted" (30 days, Restore via G20) · DR-05 fast history + fasting streak · DR-20 ✓ parser test · DR-21/DR-22 → T420b, T414b.
+  - Drift S3: DR-06 walk reminder pace rule (`:core`) · DR-07 → T446c · DR-08 → T433b · DR-09 target resolution + day
+    `complete` from `:core` · DR-10 clock bypasses → DayClock · DR-11 contract narrowed · DR-12 cleanup (gemini fixtures,
+    stale comment) · DR-23 hidden fat already included note · DR-24 import validation (null confidence = LOW, unit list,
+    P+C+F>0 guard) · DR-25 Claude tab only when token valid + a review synced · DR-26 ✓ (1.3) guard test · DR-27 Gemini
+    leftovers + 12 unused strings · DR-28 Claude note spotlight on Today · DR-29 haptics wiring · DR-30 value spring,
+    animated numbers, compact numbers · DR-31 tile detail sheets (with T414c) · DR-32 greeting + streak chip · DR-33
+    fasting hero split + editable times · DR-34 baseline profile, Claude card shared element, remove true-black toggle ·
+    DR-35 highlight after log, pull-to-refresh, segmented Progress tabs · DR-B01 Claude badge (→ T420b) · DR-B02
+    NextAction water pace / fast event / NUDGE · DR-B03 steps chart + micro bars · DR-B09 workout vs micro channels ·
+    DR-B10 meal reminder "Log favorite" (with T418 actions).
+  - Drift S4: DR-B04 `pendingPhotos` · DR-B05 FAB radius · DR-B06 NextActionCard radius · DR-B07 bento gaps · DR-B08 hero
+    type · DR-B11 fasting notification actions.
+  - Doc drift DD-01…DD-10, DD-20…DD-25 and DD-B01…DD-B11: fixed in the docs (with T410b).
+  - 003 kept items: R-17 + A-09 gear icon ✓ · R-20 30-day tile text ✓ · L2 Back inside Settings (test) · L4 → T444 · L6
+    hub subtitles on API ≤ 31 (test) · E-07 weekly notifications open Progress ✓ · A-03/N-01 → T443 · A-04 monthly drill
+    "check the backup" button · A-05 Claude wizard create-repo step + plain words, weigh-in jump confirm in the
+    notification + edit/delete past weigh-ins · A-06 steps permission hand-off · A-07 Undo 6 s (G20) + DR-04, life-mode
+    Save button ✓ · A-08 sheet scrolls ✓, Welcome GitHub restore under "more ways" · N-02 battery/missed banner on
+    Today · N-06 past-day note · N-07 "weight from scale" link + plainer Claude copy · N-08 remembered HC "no" · N-09 units
+    in labels + article · N-10 folder permission check · N-11 LTR minus (device check, test) · N-12 ring text at 200 % ·
+    N-13 copy pass · Phase 12 S4s: PortableSettings Claude limit + HC steps, ENTRY_GONE closes (T438), bundle summary
+    dismiss, conflict keeps typed text (T403) · C-10 send an old photo to Claude · C-11 no "waiting" flash · C-15
+    Settings wording · L13 zone offset for "yesterday" · flaky F12_G1 ✓ (root cause: waitUntil + runBlocking starved the
+    main looper; shared `eventually`) · Phase 19c superseded.
+  - Obsolete by D-52 (feature removed): N-03, N-04, N-05, A-06 (coach copy), Phase 19 LOWs (403/SSL/picker/thinking).
 - [ ] T454 Distribution (B3: no schema-3 APK before T419 → here only the script and a dry run; the first real publish is
   T419's v1.4.0): publish each local beta as the GitHub **Latest** release through the REST API with the session's
   GitHub credentials (never written to the repo, B21); if the proxy blocks uploads, say so in `ops/local-release.md`, keep

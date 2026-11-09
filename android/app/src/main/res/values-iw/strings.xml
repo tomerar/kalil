@@ -999,4 +999,5 @@
     <string name="newer_data_export">ייצא עותק להורדות</string>
     <string name="newer_data_exported">✓ נשמר ב-Download/Kalil.</string>
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
+    <string name="progress_needs_two_weeks">צריך שבועיים של שקילות</string>
 </resources>

@@ -990,4 +990,5 @@
     <string name="newer_data_export">Export a copy to Downloads</string>
     <string name="newer_data_exported">✓ Saved in Download/Kalil.</string>
     <string name="newer_data_export_failed">Couldn’t save the copy. Your data is still safe on the phone.</string>
+    <string name="progress_needs_two_weeks">Needs 2 weeks of weigh-ins</string>
 </resources>

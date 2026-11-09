@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WaterDrop
@@ -610,6 +611,10 @@ private fun Header(
             contentAlignment = Alignment.Center,
         ) { TripleRings(state.logRing, state.waterRing, state.moveRing) }
         if (legend) RingsLegend(state, onDismiss = { legend = false })
+        // R-17 / A-09: Settings has its own visible gear (P5); the menu keeps life mode and Claude.
+        IconButton(onClick = onOpenSettings) {
+            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
+        }
         // Avatar → Settings & Life mode (002 US-D3 #1).
         var menu by remember { mutableStateOf(false) }
         Box {

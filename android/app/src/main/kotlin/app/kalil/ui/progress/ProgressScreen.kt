@@ -398,9 +398,10 @@ private fun Summary(state: ProgressUiState) {
         )
         Stat(
             stringResource(R.string.progress_change_30),
+            // R-20: an empty tile says why, never a bare dash.
             state.change30Kg?.let {
                 signedKg(it)
-            } ?: "—",
+            } ?: stringResource(R.string.progress_needs_two_weeks),
             Modifier.weight(1f),
         )
     }

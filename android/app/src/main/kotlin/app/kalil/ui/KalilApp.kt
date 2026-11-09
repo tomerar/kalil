@@ -62,6 +62,8 @@ fun KalilApp(
     navController: NavHostController = rememberNavController(),
     /** Incremented when a Claude notification was tapped → show the feed. */
     openFeedRequest: Int = 0,
+    /** E-07: a weekly notification was tapped → Progress. */
+    openProgressRequest: Int = 0,
     /** "📷 Snap" from a meal reminder (counter) → the Claude app, where food is recognised (D-52). */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
     /** Share → Kalil with a Claude answer (counter; the text waits in ClaudeMealInbox) → "Meal from Claude". */
@@ -77,6 +79,14 @@ fun KalilApp(
     androidx.compose.runtime.LaunchedEffect(settingsRequest.first, inOnboarding) {
         if (settingsRequest.first > 0 && !inOnboarding) {
             navController.navigate(SettingsRoute(settingsRequest.second?.name)) { launchSingleTop = true }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(openProgressRequest, inOnboarding) {
+        if (openProgressRequest > 0 && !inOnboarding) {
+            navController.navigate(ProgressRoute) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+            }
         }
     }
     androidx.compose.runtime.LaunchedEffect(openFeedRequest, inOnboarding) {

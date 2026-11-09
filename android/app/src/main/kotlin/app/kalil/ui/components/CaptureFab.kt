@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -53,7 +54,8 @@ fun CaptureFab(
     val openLabel = stringResource(R.string.capture_open_menu)
     if (expanded) {
         androidx.compose.material3.ModalBottomSheet(onDismissRequest = { onExpandedChange(false) }) {
-            Column(Modifier.padding(bottom = 16.dp)) {
+            // A-08: at 200 % text the rows scroll instead of falling off the sheet.
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 16.dp)) {
                 Text(
                     stringResource(R.string.capture_sheet_title),
                     style = MaterialTheme.typography.titleLarge,

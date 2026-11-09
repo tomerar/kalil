@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -134,9 +133,10 @@ fun LifeModeContent(current: LifeMode, onChoose: (LifeMode, ModeLength) -> Unit)
                 }
             }
         }
-        TextButton(
+        // A-07: the main action is a full-width button, not a small text link.
+        androidx.compose.material3.Button(
             onClick = { onChoose(selected, length) },
-            modifier = Modifier.align(Alignment.End).padding(vertical = 8.dp).heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.life_mode_save)) }
     }
 }
