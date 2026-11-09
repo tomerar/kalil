@@ -31,37 +31,17 @@ private fun BroadcastReceiver.async(block: suspend () -> Unit) {
 }
 
 private fun Intent.type() = getStringExtra(ReminderScheduler.EXTRA_TYPE)?.let { t ->
-    ReminderType.entries.firstOrNull {
-        it.name ==
-            t
-    }
+    ReminderType.entries.firstOrNull { it.name == t }
 }
 
 private fun Intent.slot() = getStringExtra(ReminderScheduler.EXTRA_SLOT)?.let { s ->
-    MealSlot.entries.firstOrNull {
-        it.name ==
-            s
-    }
+    MealSlot.entries.firstOrNull { it.name == s }
 }
 
-/** Alarm fired, phone rebooted or app updated → show (if relevant) and re-arm all reminders (FR-023). */
-@AndroidEntryPoint
-class ReminderReceiver : BroadcastReceiver() {
-    @Inject lateinit var scheduler: ReminderScheduler
-
-    override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            ReminderScheduler.ACTION_FIRE -> intent.type()?.let { type ->
-                async { scheduler.fire(type, intent.slot()) }
-            }
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            -> async { scheduler.rescheduleAll() }
-        }
-    }
-}
-
-/** Notification actions that work without opening the app: +250/+500 ml, Later, inline weight (FR-021). */
+/**
+ * Notification actions that work without opening the app: +250/+500 ml, Later, inline weight (FR-021), and the
+ * Undo of a notification log (B7). Alarms and system triggers go to [AlarmTriggerReceiver] (T446c).
+ */
 @AndroidEntryPoint
 class ReminderActionReceiver : BroadcastReceiver() {
     @Inject lateinit var scheduler: ReminderScheduler
@@ -76,12 +56,13 @@ class ReminderActionReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_WATER -> async {
                 val ml = intent.getIntExtra(ReminderScheduler.EXTRA_ML, 0)
                 if (ml in 1..WaterRepository.MAX_ML_PER_ENTRY) {
-                    water.add(ml)
-                    scheduler.answerWater(ml) // re-audit R-08: "✓ 250 ml saved · today 1,250 / 2,500 ml"
+                    val id = water.add(ml)
+                    scheduler.answerWater(ml, id) // re-audit R-08: "✓ 250 ml saved · today 1,250 / 2,500 ml"
                 } else {
                     nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
                 }
             }
+            ReminderScheduler.ACTION_UNDO -> async { undo(intent, nm) }
             ReminderScheduler.ACTION_SNOOZE -> intent.type()?.let { type ->
                 async { scheduler.snooze(type, intent.slot()) }
             }
@@ -100,5 +81,14 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 scheduler.answerWeighIn(reply)
             }
         }
+    }
+
+    /** B7: the inverse of exactly the row the notification logged — idempotent (a second tap changes nothing). */
+    private suspend fun undo(intent: Intent, nm: NotificationManagerCompat) {
+        val id = intent.getStringExtra(ReminderScheduler.EXTRA_UNDO_ID) ?: return
+        when (intent.getStringExtra(ReminderScheduler.EXTRA_UNDO_KIND)) {
+            ReminderScheduler.UNDO_WATER -> water.softDelete(id)
+        }
+        nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
     }
 }

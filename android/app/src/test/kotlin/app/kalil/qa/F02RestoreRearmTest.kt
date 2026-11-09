@@ -12,9 +12,7 @@ import app.kalil.core.model.FastingMode
 import app.kalil.data.TestDb
 import app.kalil.data.testLocal
 import app.kalil.habits.FastingAlarms
-import app.kalil.habits.FastingReceiver
 import app.kalil.habits.HabitsRepository
-import app.kalil.notify.ReminderReceiver
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
 import app.kalil.ui.onboarding.RemindersStepViewModel
@@ -69,12 +67,12 @@ class F02RestoreRearmTest : FlowTest() {
         // Onboarding › Reminders step after a restore (RestoreRoute.onDone → OnboardingRemindersRoute).
         val reminders = ReminderScheduler(ctx, t.db, ReminderRepository(t.db, t.dayClock), t.dayClock)
         RemindersStepViewModel(s, reminders).finish()
-        assertThat(FakeAlarms.armed(ReminderReceiver::class.java)).isNotEmpty()
+        assertThat(FakeAlarms.keys().keys).containsAtLeast("WATER", "MEAL", "WEIGH_IN")
         // What KalilApplication does on the event: "window opens 12:00" and "closes soon 19:30" armed now.
         val reminderRepo = ReminderRepository(t.db, t.dayClock)
         FastingAlarms(ctx, HabitsRepository(t.db, t.dayClock), reminderRepo, t.dayClock).rescheduleAll()
-        // The two reminders; the ongoing notification's own refresh tick (002 F19) is armed beside them.
-        val fasting = FakeAlarms.armed(FastingReceiver::class.java)
-        assertThat(fasting.filter { it.action != app.kalil.habits.FastingOngoing.ACTION_REFRESH }).hasSize(2)
+        // The two reminders; the ongoing notification's own phase-edge wake (002 F19) is armed beside them.
+        assertThat(FakeAlarms.keys().keys.filter { it.startsWith("FAST_WINDOW") })
+            .containsExactly("FAST_WINDOW_OPENS", "FAST_WINDOW_CLOSES_SOON")
     }
 }

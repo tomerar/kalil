@@ -79,8 +79,8 @@ class MovementRepository
                 summary()
             }
 
-        /** Life mode effects for movement nudges (FR-D09). */
-        suspend fun lifeEffects() = app.kalil.lifemode.LifeModeRepository(db, clock).effects()
+        /** For collaborators built by hand around this repository (a local AlarmCoordinator in tests). */
+        val database: KalilDatabase get() = db
 
         suspend fun summary(): MovementSummary {
             val today = LocalDate.parse(clock.stamp().logicalDay)

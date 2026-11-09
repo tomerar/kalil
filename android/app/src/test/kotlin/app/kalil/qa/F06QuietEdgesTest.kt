@@ -1,14 +1,11 @@
 package app.kalil.qa
 
 import android.Manifest
-import android.app.AlarmManager
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.health.SelfChecks
 import app.kalil.movement.HealthConnectSteps
 import app.kalil.movement.MovementAlarms
-import app.kalil.movement.MovementKind
-import app.kalil.movement.MovementReceiver
 import app.kalil.notify.ReminderRepository
 import app.kalil.qa.FlowTest
 import com.google.common.truth.Truth.assertThat
@@ -50,7 +47,7 @@ class F06QuietEdgesTest : FlowTest() {
     }
 
     @Test
-    fun `F10_E2 workout Later into quiet hours moves to their end (QA C4-3)`() = runTest {
+    fun `F10_E2 SM-T-03 workout Later never lands in quiet hours - into the next day it lapses (QA C4-3)`() = runTest {
         hours(9.25) // 22:15
         val alarms = MovementAlarms(
             ctx,
@@ -60,12 +57,14 @@ class F06QuietEdgesTest : FlowTest() {
             t.dayClock,
         ).apply { createChannel() }
         alarms.onAction(MovementAlarms.ACTION_WORKOUT_LATER, Intent())
-        val later = shadowOf(ctx.getSystemService(AlarmManager::class.java)).scheduledAlarms.single {
-            val i = shadowOf(it.operation).savedIntent
-            i.component?.className == MovementReceiver::class.java.name &&
-                i.getStringExtra(MovementAlarms.EXTRA_KIND) == MovementKind.WORKOUT_LATER.name
-        }
-        // Habit reminders' Later moves to quiet-hours end (07:00); expected the same here.
-        assertThat(ReminderRepository.DEFAULT_QUIET.contains(localMinute(later.triggerAtTime))).isFalse()
+        // 22:45 is quiet → it would move to 07:00, the next logical day: yesterday's workout is never nagged about
+        // (G18) — nothing armed, nothing kept.
+        assertThat(FakeAlarms.keys()).doesNotContainKey("MOVEMENT_WORKOUT_LATER")
+        assertThat(app.kalil.notify.AlarmLedger(ctx).read().snoozes).isEmpty()
+
+        hours(-1) // 21:15 → Later at 21:45, outside quiet hours, the same day: armed
+        alarms.onAction(MovementAlarms.ACTION_WORKOUT_LATER, Intent())
+        val later = FakeAlarms.keys().getValue("MOVEMENT_WORKOUT_LATER")
+        assertThat(ReminderRepository.DEFAULT_QUIET.contains(localMinute(later))).isFalse()
     }
 }

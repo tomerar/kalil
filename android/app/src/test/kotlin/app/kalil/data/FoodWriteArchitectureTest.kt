@@ -56,10 +56,7 @@ class FoodWriteArchitectureTest {
         "coach/WeeklyStories.kt",
         "lifemode/LifeModeRepository.kt",
         "movement/MovementRepository.kt",
-        "notify/ClaudeNotifier.kt",
-        "notify/Reminders.kt",
         "sync/SyncService.kt",
-        "target/WeeklyTarget.kt",
         "ui/onboarding/DaySetupStep.kt",
         "ui/onboarding/SetupViewModel.kt",
     )
@@ -69,7 +66,7 @@ class FoodWriteArchitectureTest {
         val offenders = sources.filterKeys { it !in legacy }.filterValues { rawStamp.containsMatchIn(it.readText()) }
         assertWithMessage("stamp updatedAt with WriteClock (B1)").that(offenders.keys).isEmpty()
         // The converted areas stay converted.
-        listOf("data/repo/", "food/", "ui/add/", "ui/claudemeal/").forEach { dir ->
+        listOf("data/repo/", "food/", "ui/add/", "ui/claudemeal/", "notify/", "target/").forEach { dir ->
             assertWithMessage(dir).that(legacy.none { it.startsWith(dir) }).isTrue()
         }
     }

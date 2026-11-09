@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
 import app.kalil.core.model.MealSlot
 import app.kalil.core.model.ReminderType
+import app.kalil.core.notify.AlarmChannel
 import app.kalil.core.reminders.QuietHours
 import app.kalil.core.reminders.ReminderSchedule
 import app.kalil.data.TestDb
@@ -37,6 +38,8 @@ class ReminderSchedulerTest {
 
     private fun bangkok(h: Int, m: Int) = Instant.parse("2026-11-07T%02d:%02d:00Z".format(h - 7, m)).toEpochMilli()
 
+    private fun ledger() = AlarmLedger(app).read()
+
     @Test
     fun `defaults - water next at 14 00, alarms for every enabled reminder`() = runTest {
         BackupSeed.seed(t.db) // profile (goal 2500 ml) + windows
@@ -44,7 +47,7 @@ class ReminderSchedulerTest {
         scheduler.rescheduleAll()
         val alarms = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
         assertThat(alarms.map { it.triggerAtTime }).contains(bangkok(14, 0)) // 08:00 + 4×90
-        assertThat(ReminderLog.read(app, ReminderType.WATER).scheduledAt).isEqualTo(bangkok(14, 0))
+        assertThat(ledger().entries.getValue("WATER").scheduledAt).isEqualTo(bangkok(14, 0))
     }
 
     @Test
@@ -58,7 +61,7 @@ class ReminderSchedulerTest {
         WaterRepository(t.db.waterEntryDao(), t.dayClock).add(2500)
         scheduler.fire(ReminderType.WATER, null)
         assertThat(nm.allNotifications).isEmpty()
-        assertThat(ReminderLog.read(app, ReminderType.WATER).firedAt).isNotNull()
+        assertThat(ledger().entries.getValue("WATER").firedAt).isNotNull()
     }
 
     @Test
@@ -94,21 +97,23 @@ class ReminderSchedulerTest {
         scheduler.rescheduleAll()
         scheduler.snooze(ReminderType.WATER, null) // 13:00 → 13:30 (before the regular 14:00)
         scheduler.rescheduleAll() // e.g. another reminder fired, settings changed, app restarted
-        assertThat(ReminderLog.read(app, ReminderType.WATER).scheduledAt).isEqualTo(bangkok(13, 30))
+        assertThat(ledger().entries.getValue("WATER").scheduledAt).isEqualTo(bangkok(13, 30))
+        t.advance(30 * 60_000L)
         scheduler.fire(ReminderType.WATER, null) // snooze consumed → back to the regular 14:00
-        assertThat(ReminderLog.read(app, ReminderType.WATER).scheduledAt).isEqualTo(bangkok(14, 0))
+        assertThat(ledger().entries.getValue("WATER").scheduledAt).isEqualTo(bangkok(14, 0))
+        assertThat(ledger().snoozes).isEmpty()
     }
 
     @Test
     fun `a reminder the OS killed is reported, turning a type off clears it`() = runTest {
         BackupSeed.seed(t.db)
-        ReminderLog.scheduled(app, ReminderType.WATER, bangkok(12, 30), snoozed = false) // never fired
-        scheduler.rescheduleAll() // 13:00: 30 min overdue → recorded before being overwritten
-        assertThat(ReminderLog.read(app, ReminderType.WATER).missedRecently).isTrue()
+        // Never fired, and 31 min overdue — past water's 30-minute catch-up: recorded as missed, not caught up.
+        AlarmLedger(app).update { it.copy(entries = mapOf("WATER" to LedgerRecord(scheduledAt = bangkok(12, 29)))) }
+        scheduler.rescheduleAll()
+        assertThat(ledger().missedRecently(AlarmChannel.WATER)).isTrue()
         repo.save(repo.all().first { it.type == ReminderType.WATER }.copy(enabled = false))
         scheduler.rescheduleAll()
-        val log = ReminderLog.read(app, ReminderType.WATER)
-        assertThat(log.missedRecently).isFalse()
-        assertThat(log.scheduledAt).isNull()
+        assertThat(ledger().entries["WATER"]?.scheduledAt).isNull() // off: nothing armed, nothing pending
+        assertThat(ledger().missedRecently(AlarmChannel.WATER)).isFalse() // off ≠ missed
     }
 }

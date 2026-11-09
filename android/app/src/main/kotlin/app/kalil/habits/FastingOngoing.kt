@@ -1,6 +1,5 @@
 package app.kalil.habits
 
-import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,9 +13,12 @@ import app.kalil.MainActivity
 import app.kalil.R
 import app.kalil.core.fasting.FastingNotificationModel
 import app.kalil.core.fasting.FastingNotificationModel.Phase
+import app.kalil.core.habits.FastState
 import app.kalil.core.habits.FastingStateMachine
 import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.notify.NotificationKind
 import app.kalil.data.repo.DayClock
+import app.kalil.notify.AlarmCoordinator
 import app.kalil.notify.ReminderActionReceiver
 import app.kalil.notify.ReminderScheduler
 import app.kalil.notify.canNotify
@@ -38,6 +40,8 @@ class FastingOngoing
         @param:ApplicationContext private val context: Context,
         private val habits: HabitsRepository,
         private val clock: DayClock,
+        /** T447a: the post goes through the gate (quiet hours → silent, G16). */
+        private val coordinator: AlarmCoordinator = AlarmCoordinator.local(context, habits.database, clock),
     ) {
         /** Tests replace the system's promotion check (Robolectric can't grant it). */
         internal var promotionAllowed: () -> Boolean = {
@@ -46,7 +50,6 @@ class FastingOngoing
         }
 
         private val nm get() = context.getSystemService(NotificationManager::class.java)
-        private val alarms get() = context.getSystemService(AlarmManager::class.java)
 
         fun createChannel() {
             nm.createNotificationChannel(
@@ -59,53 +62,56 @@ class FastingOngoing
             )
         }
 
-        /** Post (or clear) the notification for the current fast state and arm the next refresh. */
+        /**
+         * Post (or clear) the notification for the current fast state. It is updated in place, never re-alerts;
+         * [AlarmCoordinator] wakes it again only at the next phase edge ([nextWake], SM-T-13).
+         */
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
         suspend fun update() {
-            alarms.cancel(refreshIntent())
             habits.syncFastLog()
-            val stamp = clock.stamp()
-            val planned = FastingStateMachine.state(
-                habits.plan(),
-                LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin),
-            )
-            // "Start fast" from Today (T319) shows as fasting at once; the plan decides everything else.
-            val state = habits.currentState()
-            // A fast ended early tonight (End fast, a meal): nothing ongoing until the window opens (review).
-            val ended = planned is app.kalil.core.habits.FastState.Fasting && !habits.hasActiveFast()
-            // Sick / Break (FR-D09): fasting is paused — nothing ongoing on the lock screen.
-            val content = if (ended ||
-                habits.fastingPaused()
-            ) {
-                null
-            } else {
-                FastingNotificationModel.content(state, stamp.epochMillis)
-            }
-            val wakeAt = if (content != null && canNotify(context)) {
-                createChannel()
-                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(content))
-                FastingNotificationModel.nextUpdateAt(content)
-            } else {
-                NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
-                // Still wake at the next edge: a cut-off kitchen closing posts the notification on time (review).
-                FastingNotificationModel.nextEdgeAt(planned, stamp.epochMillis)
-            }
-            wakeAt?.let { arm(it) }
+            val content = content()
+            val posted = content != null &&
+                canNotify(context) &&
+                run {
+                    createChannel()
+                    coordinator.post(NotificationKind.FAST_ONGOING, NOTIFICATION_ID) { build(content) }
+                }
+            if (!posted) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
         }
 
-        private fun arm(at: Long) {
-            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-            if (exact) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshIntent())
+        /**
+         * When the notification changes next (read-only, for the planner): the end of the shown phase, or — with
+         * nothing shown — the next edge, so a cut-off kitchen closing posts it on time (review).
+         */
+        suspend fun nextWake(now: Long = clock.nowMillis()): Long? {
+            val content = content()
+            return if (content != null && canNotify(context)) {
+                FastingNotificationModel.nextUpdateAt(content)
             } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshIntent())
+                FastingNotificationModel.nextEdgeAt(planned(), now)
             }
+        }
+
+        private suspend fun planned(): FastState {
+            val stamp = clock.stamp()
+            val minute = LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin)
+            return FastingStateMachine.state(habits.plan(), minute)
+        }
+
+        private suspend fun content(): FastingNotificationModel.Content? {
+            // A fast ended early tonight (End fast, a meal): nothing ongoing until the window opens (review).
+            val ended = planned() is FastState.Fasting && !habits.hasActiveFast()
+            // Sick / Break (FR-D09): fasting itself is paused — nothing is running, so nothing ongoing to show.
+            if (ended || habits.fastingPaused()) return null
+            // "Start fast" from Today (T319) shows as fasting at once; the plan decides everything else.
+            return FastingNotificationModel.content(habits.currentState(), clock.nowMillis())
         }
 
         /** True when Android 16+ lets this app post a promoted Live Update right now (T224). */
         fun canPromote(): Boolean = Build.VERSION.SDK_INT >= PROMOTED_API && promotionAllowed()
 
         private fun build(c: FastingNotificationModel.Content): Notification {
+            // An in-place update of the same fast: OnlyAlertOnce + silent (SM-T-04 keeps that for updates only).
             val title = context.getString(
                 when (c.phase) {
                     Phase.FASTING -> R.string.live_fasting_title
@@ -179,17 +185,13 @@ class FastingOngoing
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private fun refreshIntent() = action(ACTION_REFRESH, REQ_REFRESH)
-
         companion object {
             const val LIVE_CHANNEL = "fasting_live"
-            const val ACTION_REFRESH = "app.kalil.FASTING_LIVE_REFRESH"
             const val ACTION_END = "app.kalil.FASTING_END"
             const val NOTIFICATION_ID = 7350
             private const val REQ_OPEN = 7351
             private const val REQ_END = 7352
             private const val REQ_WATER = 7353
-            private const val REQ_REFRESH = 7354
             private const val PROGRESS_MAX = 1000
             private const val WATER_ML = 250
             private const val PROMOTED_API = 36

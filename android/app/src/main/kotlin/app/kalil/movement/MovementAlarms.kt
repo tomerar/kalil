@@ -1,27 +1,31 @@
 package app.kalil.movement
 
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.kalil.MainActivity
 import app.kalil.R
 import app.kalil.core.habits.MicroWorkouts
 import app.kalil.core.habits.WorkoutStats
-import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.MicroStatus
-import app.kalil.core.model.ReminderType
 import app.kalil.core.model.WorkoutType
+import app.kalil.core.notify.AlarmChannel
+import app.kalil.core.notify.ChannelInput
+import app.kalil.core.notify.Due
+import app.kalil.core.notify.NotificationIntensityRules
+import app.kalil.core.notify.NotificationKind
 import app.kalil.core.reminders.ReminderRules
 import app.kalil.data.repo.DayClock
+import app.kalil.notify.AlarmCoordinator
+import app.kalil.notify.AlarmPlanner
+import app.kalil.notify.FireContext
+import app.kalil.notify.PlanContext
 import app.kalil.notify.ReminderRepository
-import app.kalil.notify.canNotify
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +36,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,8 +46,9 @@ enum class MovementKind { WORKOUT, NUDGE, MICRO, MICRO_LATER, WALK, WORKOUT_LATE
 /**
  * Movement notifications (T084–T086): the planned workout at its time, one "Still possible — even
  * 15 minutes counts" at 19:00 if it isn't done, micro-workout prompts with Done / Later / Skip, and
- * an optional walk reminder. One wall-clock alarm per kind, re-armed after firing, boot and time
- * change; quiet hours respected; nothing shown once the workout is done.
+ * an optional walk reminder. A pure planner since T446b: wall-clock times from saved settings (micro-workouts per
+ * day scaled by intensity, DR-02), "Later" persisted (SM-T-10); [AlarmCoordinator] arms them. Every post goes
+ * through the gate (T447a: quiet hours, Sick/Break drop them); nothing is shown once the workout is done.
  */
 @Singleton
 class MovementAlarms
@@ -53,9 +59,13 @@ class MovementAlarms
         private val steps: HealthConnectSteps,
         private val reminders: ReminderRepository,
         private val clock: DayClock,
-    ) {
-        private val alarms get() = context.getSystemService(AlarmManager::class.java)
-        private val lock = Mutex()
+        private val coordinator: AlarmCoordinator = AlarmCoordinator.local(context, movement.database, clock),
+    ) : AlarmPlanner {
+        init {
+            coordinator.attach(this)
+        }
+
+        override val channels = CHANNELS.values.toSet()
 
         /**
          * DR-B09: workouts (with the evening nudge and walks) keep the old `movement` id, so the owner's settings
@@ -82,60 +92,69 @@ class MovementAlarms
             )
         }
 
-        suspend fun rescheduleAll() = lock.withLock {
+        suspend fun rescheduleAll() = coordinator.recompute()
+
+        /** Off = no input, so its alarm and any "Later" are cancelled. */
+        override suspend fun inputs(ctx: PlanContext): List<ChannelInput> {
             val s = movement.settings()
-            val stamp = clock.stamp()
-            val minute = LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin)
-            val today = Instant.ofEpochMilli(stamp.epochMillis).atZone(clock.zone()).toLocalDate()
-            val plans = movement.plans().filter { it.deletedAt == null }
-            // Planned workout: the next plan time within a week.
-            val nextWorkout = if (!s.workoutReminders) {
-                null
-            } else {
-                (0..DAYS_AHEAD).asSequence().flatMap { d ->
-                    val day = today.plusDays(d.toLong())
-                    plans.filter { it.daysMask and MovementRepository.maskOf(day.dayOfWeek) != 0 }
-                        .map { day to it.timeMin }
-                }.filter { (day, m) ->
-                    day != today || m > minute
-                }.minWithOrNull(compareBy({ it.first }, { it.second }))
+            val local = Instant.ofEpochMilli(ctx.now).atZone(ctx.zone)
+            val minute = local.hour * HOUR + local.minute
+            val today = local.toLocalDate()
+            val inputs = mutableListOf<ChannelInput>()
+            if (s.workoutReminders) {
+                val sum = movement.summary()
+                val holds = sum.plannedToday != null && !sum.doneToday
+                val next = nextWorkout(today, minute)?.let { Due.Wall(it) }
+                inputs += ChannelInput(AlarmChannel.MOVEMENT_WORKOUT, next, conditionHolds = holds)
+                inputs += ChannelInput(AlarmChannel.MOVEMENT_WORKOUT_LATER, conditionHolds = holds)
             }
-            arm(MovementKind.WORKOUT, nextWorkout?.let { (day, m) -> at(day, m) })
-            arm(MovementKind.NUDGE, if (s.eveningNudge) daily(today, minute, WorkoutStats.EVENING_NUDGE_MIN) else null)
-            val micro = if (s.microEnabled) {
-                MicroWorkouts.next(s.microPerDay, s.microStartMin, s.microEndMin, minute)?.let { at(today, it) }
-                    ?: MicroWorkouts.promptTimes(s.microPerDay, s.microStartMin, s.microEndMin).firstOrNull()
+            if (s.eveningNudge) {
+                val nudge = Due.Wall(daily(today, minute, WorkoutStats.EVENING_NUDGE_MIN))
+                inputs += ChannelInput(AlarmChannel.MOVEMENT_NUDGE, nudge)
+            }
+            if (s.microEnabled) {
+                val count = NotificationIntensityRules.microWorkoutsPerDay(s.microPerDay, coordinator.intensity())
+                val next = MicroWorkouts.next(count, s.microStartMin, s.microEndMin, minute)?.let { at(today, it) }
+                    ?: MicroWorkouts.promptTimes(count, s.microStartMin, s.microEndMin).firstOrNull()
                         ?.let { at(today.plusDays(1), it) }
-            } else {
-                null
+                inputs += ChannelInput(AlarmChannel.MOVEMENT_MICRO, next?.let { Due.Wall(it) })
+                inputs += ChannelInput(AlarmChannel.MOVEMENT_MICRO_LATER)
             }
-            arm(MovementKind.MICRO, micro)
-            arm(MovementKind.WALK, if (s.walkReminder) daily(today, minute, s.walkAtMin) else null)
+            if (s.walkReminder) {
+                inputs += ChannelInput(AlarmChannel.MOVEMENT_WALK, Due.Wall(daily(today, minute, s.walkAtMin)))
+            }
+            return inputs
         }
 
-        /** The alarm went off: show it if it still matters, then re-arm. */
-        suspend fun fire(kind: MovementKind) {
-            val minute = clock.stamp().let { LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin) }
-            if (canNotify(context) && !reminders.quietHours().contains(minute)) {
-                runCatching {
-                    post(kind, minute)
-                }.onFailure { app.kalil.util.KLog.w(TAG, "movement notification failed", it) }
-            }
-            if (kind != MovementKind.MICRO_LATER && kind != MovementKind.WORKOUT_LATER) rescheduleAll()
+        /** Planned workout: the next plan time within a week. */
+        private suspend fun nextWorkout(today: LocalDate, minute: Int): LocalDateTime? {
+            val plans = movement.plans().filter { it.deletedAt == null }
+            return (0..DAYS_AHEAD).asSequence().flatMap { d ->
+                val day = today.plusDays(d.toLong())
+                plans.filter { it.daysMask and MovementRepository.maskOf(day.dayOfWeek) != 0 }.map { day to it.timeMin }
+            }.filter { (day, m) -> day != today || m > minute }
+                .minWithOrNull(compareBy({ it.first }, { it.second }))?.let { (day, m) -> at(day, m) }
         }
 
-        @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
+        override suspend fun fire(channel: AlarmChannel, ctx: FireContext) {
+            val kind = CHANNELS.entries.firstOrNull { it.value == channel }?.key ?: return
+            val local = Instant.ofEpochMilli(ctx.now).atZone(clock.zone())
+            runCatching { post(kind, local.hour * HOUR + local.minute) }
+                .onFailure { app.kalil.util.KLog.w(TAG, "movement notification failed", it) }
+        }
+
+        /** The [kind] alarm goes off now: shown if it still matters, then everything re-arms. */
+        suspend fun fire(kind: MovementKind) = coordinator.fireNow(CHANNELS.getValue(kind))
+
         private suspend fun post(kind: MovementKind, minute: Int) {
-            // Sick / Break: workouts, micro-workouts and walks pause (FR-D09); Travel keeps them optional.
-            val type = if (kind == MovementKind.WALK) ReminderType.WALK else ReminderType.WORKOUT
-            if (!movement.lifeEffects().allows(type)) return
+            // T447a: Sick / Break drop movement prompts in the gate (G16); Travel keeps them optional.
             val b = when (kind) {
                 MovementKind.WORKOUT, MovementKind.WORKOUT_LATER -> workout()
                 MovementKind.NUDGE -> nudge()
                 MovementKind.MICRO, MovementKind.MICRO_LATER -> micro(minute)
                 MovementKind.WALK -> walk(minute)
             } ?: return
-            NotificationManagerCompat.from(context).notify(notificationId(kind), b.build())
+            coordinator.post(NotificationKind.MOVEMENT, notificationId(kind)) { silent -> b.setSilent(silent).build() }
         }
 
         /** The planned workout, unless it's already done today. */
@@ -173,7 +192,8 @@ class MovementAlarms
         private suspend fun micro(minute: Int): NotificationCompat.Builder? {
             val s = movement.settings()
             if (!s.microEnabled) return null
-            val index = MicroWorkouts.promptTimes(s.microPerDay, s.microStartMin, s.microEndMin).count { it <= minute }
+            val count = NotificationIntensityRules.microWorkoutsPerDay(s.microPerDay, coordinator.intensity())
+            val index = MicroWorkouts.promptTimes(count, s.microStartMin, s.microEndMin).count { it <= minute }
             val ex = movement.suggestion(index) ?: return null
             return builder(
                 context.getString(R.string.micro_title),
@@ -222,7 +242,7 @@ class MovementAlarms
                 }
                 ACTION_MICRO_LATER -> {
                     cancel(MovementKind.MICRO)
-                    armIn(MovementKind.MICRO_LATER)
+                    coordinator.snooze(AlarmChannel.MOVEMENT_MICRO_LATER)
                 }
                 ACTION_WORKOUT_DONE -> {
                     val type = intent.getStringExtra(EXTRA_TYPE)?.let { t ->
@@ -238,31 +258,18 @@ class MovementAlarms
                 }
                 ACTION_WORKOUT_LATER -> {
                     cancel(MovementKind.WORKOUT)
-                    armIn(MovementKind.WORKOUT_LATER)
+                    coordinator.snooze(AlarmChannel.MOVEMENT_WORKOUT_LATER)
                 }
             }
         }
 
         private fun cancel(kind: MovementKind) = NotificationManagerCompat.from(context).cancel(notificationId(kind))
 
-        /** "Later" in 30 min — moved to the end of quiet hours when it would land inside them (QA C4-3). */
-        private suspend fun armIn(kind: MovementKind) {
-            val stamp = clock.stamp()
-            val minute = LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin)
-            val target = ReminderRules.snoozeUntil(
-                minute,
-                ReminderRepository.SNOOZE_MIN,
-                reminders.quietHours(),
-            )
-            val today = Instant.ofEpochMilli(stamp.epochMillis).atZone(clock.zone()).toLocalDate()
-            arm(kind, at(today.plusDays((target / MINUTES_PER_DAY).toLong()), target % MINUTES_PER_DAY))
-        }
-
         private fun builder(title: String, text: String, channel: String = CHANNEL) =
             NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_kalil).setContentTitle(title).setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setContentIntent(open()).setAutoCancel(true).setOnlyAlertOnce(true)
+                .setContentIntent(open()).setAutoCancel(true) // SM-T-04: a new firing alerts
 
         private fun daily(today: LocalDate, minute: Int, atMin: Int) = at(
             if (atMin >
@@ -275,30 +282,9 @@ class MovementAlarms
             atMin,
         )
 
-        /** Wall clock: 19:00 stays 19:00 across a daylight-saving change. */
-        private fun at(day: LocalDate, minute: Int): Long =
-            day.atTime(LocalTime.of(minute / HOUR, minute % HOUR)).atZone(clock.zone()).toInstant().toEpochMilli()
-
-        private fun arm(kind: MovementKind, at: Long?) {
-            val pi = alarmIntent(kind)
-            if (at == null) {
-                alarms.cancel(pi)
-                return
-            }
-            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-            if (exact) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            }
-        }
-
-        private fun alarmIntent(kind: MovementKind) = PendingIntent.getBroadcast(
-            context,
-            REQUEST + kind.ordinal,
-            Intent(context, MovementReceiver::class.java).setAction(ACTION_FIRE).putExtra(EXTRA_KIND, kind.name),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        /** Wall clock: 19:00 stays 19:00 across a daylight-saving change (resolved by AlarmPlan, B18). */
+        private fun at(day: LocalDate, minute: Int): LocalDateTime =
+            day.atTime(LocalTime.of(minute / HOUR, minute % HOUR))
 
         private fun action(name: String, request: Int = 0, extras: Intent.() -> Unit = {}) = PendingIntent.getBroadcast(
             context,
@@ -334,13 +320,11 @@ class MovementAlarms
 
             /** Micro-workout prompts (DR-B09). */
             const val CHANNEL_MICRO = "micro"
-            const val ACTION_FIRE = "app.kalil.MOVEMENT_ALARM"
             const val ACTION_MICRO_DONE = "app.kalil.MICRO_DONE"
             const val ACTION_MICRO_LATER = "app.kalil.MICRO_LATER"
             const val ACTION_MICRO_SKIP = "app.kalil.MICRO_SKIP"
             const val ACTION_WORKOUT_DONE = "app.kalil.WORKOUT_DONE"
             const val ACTION_WORKOUT_LATER = "app.kalil.WORKOUT_LATER"
-            const val EXTRA_KIND = "kind"
             const val EXTRA_ID = "id"
             const val EXTRA_TYPE = "type"
             const val EXTRA_MIN = "min"
@@ -352,7 +336,14 @@ class MovementAlarms
             private const val ACTION_SPREAD = 90
             private const val DAYS_AHEAD = 7
             private const val HOUR = 60
-            private const val MINUTES_PER_DAY = 24 * 60
+            private val CHANNELS = mapOf(
+                MovementKind.WORKOUT to AlarmChannel.MOVEMENT_WORKOUT,
+                MovementKind.WORKOUT_LATER to AlarmChannel.MOVEMENT_WORKOUT_LATER,
+                MovementKind.NUDGE to AlarmChannel.MOVEMENT_NUDGE,
+                MovementKind.MICRO to AlarmChannel.MOVEMENT_MICRO,
+                MovementKind.MICRO_LATER to AlarmChannel.MOVEMENT_MICRO_LATER,
+                MovementKind.WALK to AlarmChannel.MOVEMENT_WALK,
+            )
 
             /** "Even 15 minutes counts": the nudge's Done logs 15 minutes. */
             private const val NUDGE_MIN = 15
@@ -367,29 +358,18 @@ class MovementAlarms
 
 private val movementScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+/** Notification buttons (Done / Later / Skip); alarms and system triggers go to AlarmTriggerReceiver (T446c). */
 @AndroidEntryPoint
 class MovementReceiver : BroadcastReceiver() {
     @Inject lateinit var alarms: MovementAlarms
 
     override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action?.takeIf { it.startsWith("app.kalil.") } ?: return
         val pending = goAsync()
         movementScope.launch {
             try {
-                runCatching {
-                    when (val action = intent.action) {
-                        MovementAlarms.ACTION_FIRE -> intent.getStringExtra(MovementAlarms.EXTRA_KIND)
-                            ?.let { k -> MovementKind.entries.firstOrNull { it.name == k } }?.let { alarms.fire(it) }
-                        null -> Unit
-                        else -> if (action.startsWith(
-                                "app.kalil.",
-                            )
-                        ) {
-                            alarms.onAction(action, intent)
-                        } else {
-                            alarms.rescheduleAll()
-                        }
-                    }
-                }.onFailure { app.kalil.util.KLog.w("KalilMovement", "movement alarm failed", it) }
+                runCatching { alarms.onAction(action, intent) }
+                    .onFailure { app.kalil.util.KLog.w("KalilMovement", "movement action failed", it) }
             } finally {
                 pending.finish()
             }

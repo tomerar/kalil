@@ -1,7 +1,6 @@
 package app.kalil.qa
 
 import android.Manifest
-import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
@@ -31,9 +30,6 @@ class F19FastingLiveTest : FlowTest() {
 
     private fun posted(): Notification? = shadowOf(nm).allNotifications.singleOrNull()
 
-    private fun refreshAlarms() = shadowOf(ctx.getSystemService(AlarmManager::class.java)).scheduledAlarms
-        .filter { it.operation?.let { op -> shadowOf(op).savedIntent.action } == FastingOngoing.ACTION_REFRESH }
-
     private suspend fun fastingUntil14() {
         BackupSeed.seed(t.db)
         // 13:00 now; eating window 14:00–22:00 → fasting, the window opens in 60 min.
@@ -61,7 +57,7 @@ class F19FastingLiveTest : FlowTest() {
         fastingUntil14()
         ongoing.update()
         // No 15-minute refresh (~64 wake-ups a fast): one wake at the phase edge, the system chronometer counts.
-        assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 60 * 60_000L)
+        assertThat(ongoing.nextWake()).isEqualTo(t.clock.millis() + 60 * 60_000L)
         val n = posted()!!
         assertThat(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)).isTrue()
         assertThat(n.`when`).isEqualTo(t.clock.millis() + 60 * 60_000L)
@@ -74,7 +70,7 @@ class F19FastingLiveTest : FlowTest() {
         plans.endFastNow()
         ongoing.update() // the plan still says "fasting" until 14:00 — the ended fast wins (review HIGH 1)
         assertThat(posted()).isNull()
-        assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 60 * 60_000L)
+        assertThat(ongoing.nextWake()).isEqualTo(t.clock.millis() + 60 * 60_000L)
     }
 
     @Test
@@ -84,7 +80,7 @@ class F19FastingLiveTest : FlowTest() {
         plans.savePlan(FastingPlan(FastingMode.CUTOFF, cutoffMin = 20 * 60))
         ongoing.update()
         assertThat(posted()).isNull()
-        assertThat(refreshAlarms().single().triggerAtTime).isEqualTo(t.clock.millis() + 7 * 60 * 60_000L)
+        assertThat(ongoing.nextWake()).isEqualTo(t.clock.millis() + 7 * 60 * 60_000L)
     }
 
     @Test

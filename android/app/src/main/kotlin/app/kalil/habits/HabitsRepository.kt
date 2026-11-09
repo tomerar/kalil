@@ -49,6 +49,9 @@ class HabitsRepository
     ) {
         private val fastStep = FoodFastStep(db, clock, writeClock)
 
+        /** For collaborators built by hand around this repository (a local AlarmCoordinator in tests). */
+        val database: KalilDatabase get() = db
+
         fun observeWindows(): Flow<List<MealWindowEntity>> = db.mealWindowDao().observeAll()
 
         suspend fun saveWindow(window: MealWindowEntity) = db.mealWindowDao().upsert(

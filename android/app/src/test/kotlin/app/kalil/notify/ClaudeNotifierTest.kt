@@ -13,6 +13,7 @@ import app.kalil.claude.ClaudeActions
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.model.MessageOutcome
 import app.kalil.core.model.MessageState
+import app.kalil.core.reminders.QuietHours
 import app.kalil.data.TestDb
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.FoodRepository
@@ -129,7 +130,7 @@ class ClaudeNotifierTest {
         val dao = t.db.claudeMessageDao()
         dao.clear() // e.g. a Replace restore removed it
         assertThat(dao.expire(m.id, t.clock.millis())).isEqualTo(0)
-        assertThat(dao.markNotified(m.id, t.clock.millis())).isEqualTo(0)
+        assertThat(dao.markNotified(m.id, t.clock.millis(), t.clock.millis())).isEqualTo(0)
         n.deliver()
         assertThat(dao.all()).isEmpty()
     }
@@ -233,5 +234,54 @@ class ClaudeNotifierTest {
         assertThat(shadowOf(nm).allNotifications).hasSize(1)
         n.cancel(a.id)
         assertThat(shadowOf(nm).allNotifications).isEmpty()
+    }
+
+    private fun TestScope.notifierOn(c: AlarmCoordinator): ClaudeNotifier {
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.newFolder(), "s.preferences_pb") },
+        )
+        return ClaudeNotifier(app, t.db, settings, t.dayClock, coordinator = c).apply { createChannels() }
+    }
+
+    private fun claudeAlarm(): Long? = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        .firstOrNull { shadowOf(it.operation).savedIntent.getStringExtra(AlarmTriggerReceiver.EXTRA_KEY) == "CLAUDE" }
+        ?.triggerAtTime
+
+    @Test
+    fun `SM-T-11 the Claude alarm follows a quiet-hours edit`() = runTest {
+        val c = AlarmCoordinator.local(app, t.db, t.dayClock)
+        val n = notifierOn(c)
+        t.advance(10 * 60 * minute) // 23:00 Bangkok: quiet (22:30–07:00)
+        store("question.json", deliverIn = -minute)
+        n.deliver()
+        assertThat(shadowOf(nm).allNotifications).isEmpty()
+        assertThat(claudeAlarm()).isEqualTo(java.time.Instant.parse("2026-11-08T00:00:00Z").toEpochMilli()) // 07:00
+
+        ReminderRepository(t.db, t.dayClock).saveQuietHours(QuietHours(23 * 60 + 30, 7 * 60))
+        c.recompute() // what Settings (and the data-change observer) do after the edit, T446c
+        assertThat(claudeAlarm()).isEqualTo(t.clock.millis() + 1) // due now, no longer waiting for 07:00
+        c.onAlarm("CLAUDE")
+        assertThat(shadowOf(nm).allNotifications).hasSize(1)
+    }
+
+    @Test
+    fun `SM-T-11 the Claude alarm follows a time-zone change`() = runTest {
+        val c = AlarmCoordinator.local(app, t.db, t.dayClock)
+        val n = notifierOn(c)
+        t.advance(10 * 60 * minute) // 23:00 Bangkok: quiet → held until 07:00 Bangkok
+        store("question.json", deliverIn = -minute)
+        n.deliver()
+        t.moveTo(java.time.ZoneId.of("Asia/Jerusalem")) // the same instant is 18:00 there: not quiet
+        AlarmTriggers(app, c, t.dayClock).onSystem(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+        assertThat(claudeAlarm()).isEqualTo(t.clock.millis() + 1)
+    }
+
+    @Test
+    fun `SM-T-04 two Claude bundles never share a notification id`() {
+        val m = OutboxImporter.parse(OutboxImporterTest.fixture("nudge.json"), t.clock.millis())!!
+        val first = ClaudeNotifier.notificationId(listOf(m.copy(id = "a"), m.copy(id = "b")))
+        val second = ClaudeNotifier.notificationId(listOf(m.copy(id = "c"), m.copy(id = "d")))
+        assertThat(first).isNotEqualTo(second)
+        assertThat(ClaudeNotifier.notificationId(listOf(m.copy(id = "b"), m.copy(id = "a")))).isEqualTo(first)
     }
 }

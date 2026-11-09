@@ -25,19 +25,6 @@ private fun BroadcastReceiver.runAsync(block: suspend () -> Unit) {
     }
 }
 
-/** Exact alarm for the next due message, plus boot / app update (alarms don't survive those). */
-@AndroidEntryPoint
-class ClaudeAlarmReceiver : BroadcastReceiver() {
-    @Inject lateinit var notifier: ClaudeNotifier
-
-    override fun onReceive(context: Context, intent: Intent) {
-        val ok =
-            intent.action in
-                setOf(ClaudeNotifier.ACTION_DELIVER, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)
-        if (ok) runAsync { notifier.deliver() }
-    }
-}
-
 /** Accept / Dismiss straight from the notification. An invalid or stale proposal opens the feed instead. */
 @AndroidEntryPoint
 class ClaudeActionReceiver : BroadcastReceiver() {

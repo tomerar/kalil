@@ -396,7 +396,7 @@ class F02RestoreFlowTest : FlowTest() {
             t.dayClock,
         )
         app.kalil.ui.onboarding.RemindersStepViewModel(phone.settings, reminders).finish()
-        assertThat(FakeAlarms.armed(app.kalil.notify.ReminderReceiver::class.java)).isNotEmpty()
+        assertThat(FakeAlarms.keys().keys).contains("WATER")
     }
 
     private companion object {
@@ -426,7 +426,7 @@ class F02RestoreFlowTest : FlowTest() {
             t.dayClock,
         )
         app.kalil.ui.onboarding.RemindersStepViewModel(phone.settings, reminders).finish()
-        assertThat(FakeAlarms.armed(app.kalil.notify.ReminderReceiver::class.java)).isNotEmpty()
+        assertThat(FakeAlarms.keys().keys).contains("WATER")
         // The restored profile is Hebrew → the app switches to Hebrew.
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertThat(app.kalil.i18n.AppLanguage.lastApplied).isEqualTo(app.kalil.i18n.AppLanguage.HEBREW)

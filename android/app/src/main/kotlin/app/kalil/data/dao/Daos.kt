@@ -370,12 +370,12 @@ interface ClaudeMessageDao : BaseDao<ClaudeMessageEntity> {
     )
     suspend fun expire(id: String, now: Long): Int
 
-    /** NEW → NOTIFIED, saved before the notification is posted (SM-T-17). */
+    /** NEW → NOTIFIED, saved before the notification is posted (SM-T-17); [stamp] = the WriteClock's updatedAt (B1). */
     @Query(
-        "UPDATE claude_message SET state = 'NOTIFIED', notifiedAt = :now, updatedAt = :now " +
+        "UPDATE claude_message SET state = 'NOTIFIED', notifiedAt = :now, updatedAt = :stamp " +
             "WHERE id = :id AND state = 'NEW'",
     )
-    suspend fun markNotified(id: String, now: Long): Int
+    suspend fun markNotified(id: String, now: Long, stamp: Long): Int
 
     /** FR-086 outcome, written once. */
     @Query("UPDATE claude_message SET outcome = :outcome, updatedAt = :now WHERE id = :id AND outcome IS NULL")

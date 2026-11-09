@@ -1,7 +1,6 @@
 package app.kalil.qa
 
 import android.Manifest
-import android.app.AlarmManager
 import android.app.NotificationManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -25,6 +24,7 @@ import app.kalil.ui.today.SnackContent
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -191,16 +191,14 @@ class F09DailyComfortsTest : FlowTest() {
         val timer = CravingTimer(ctx, t.dayClock)
         val ends = timer.start()
         assertThat(ends).isEqualTo(t.clock.millis() + 10 * 60_000L)
-        val alarm = shadowOf(ctx.getSystemService(AlarmManager::class.java)).scheduledAlarms.single {
-            shadowOf(it.operation).savedIntent.action == CravingTimer.ACTION
-        }
-        assertThat(alarm.triggerAtTime).isEqualTo(ends)
+        runBlocking { timer.arm() } // start() arms in the background; this waits for it
+        assertThat(FakeAlarms.keys()["CRAVING"]).isEqualTo(ends)
         timer.closed() // he left the sheet mid-wait: the wait keeps going
         assertThat(timer.endsAt()).isEqualTo(ends)
         assertThat(timer.awaitingAnswer()).isFalse()
 
         t.advance(10 * 60_000L)
-        timer.fire()
+        runBlocking { timer.fire() }
         assertThat(
             shadowOf(nm).allNotifications.single().extras.getString("android.title"),
         ).isEqualTo("10 minutes are up")

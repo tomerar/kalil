@@ -41,6 +41,8 @@ class KalilApplication :
 
     @Inject lateinit var cravingTimer: app.kalil.habits.CravingTimer
 
+    @Inject lateinit var alarms: app.kalil.notify.AlarmCoordinator
+
     @Inject lateinit var habits: app.kalil.habits.HabitsRepository
 
     @Inject lateinit var settings: app.kalil.data.settings.SettingsStore
@@ -79,7 +81,8 @@ class KalilApplication :
         fastingAlarms.createChannel()
         cravingTimer.createChannel()
         movementAlarms.createChannel()
-        appScope.launch { runCatching { movementAlarms.rescheduleAll() } }
+        // T446b: data changes that can move a reminder re-arm after their commit (one coordinator, B5).
+        alarms.start(appScope)
         appScope.launch {
             runCatching {
                 // T445: 1.3's hand-ended fasts are re-encoded once, before any recompute could reopen them.
@@ -87,6 +90,8 @@ class KalilApplication :
                 habits.syncFastLog()
                 fastingAlarms.rescheduleAll()
             }
+            // Some OEMs drop alarms with the process: everything is re-armed from saved state on every start.
+            runCatching { claudeNotifier.deliver() }
         }
         // Widgets follow the chosen theme and contrast at once, not at the next 30-min update (review).
         appScope.launch {
@@ -107,19 +112,11 @@ class KalilApplication :
                 runCatching { app.kalil.widget.Widgets.updateAll(this@KalilApplication) }
             }
         }
-        // Some OEMs drop alarms with the process: re-arm on every start.
-        appScope.launch { runCatching { reminderScheduler.rescheduleAll() } }
-        appScope.launch { runCatching { claudeNotifier.deliver() } }
-        // After a restore, every alarm follows the restored settings at once (QA C2-1).
+        // After a restore, every alarm follows the restored settings at once (QA C2-1, T446c): one recompute.
         appScope.launch {
             app.kalil.backup.RestoreService.restoredEvents.collect {
-                // Each on its own: one failure never leaves the others unarmed.
-                runCatching { reminderScheduler.rescheduleAll() }
-                runCatching {
-                    habits.syncFastLog()
-                    fastingAlarms.rescheduleAll()
-                }
-                runCatching { movementAlarms.rescheduleAll() }
+                runCatching { habits.syncFastLog() }
+                runCatching { fastingAlarms.rescheduleAll() } // the ongoing notification + one recompute
                 runCatching { claudeNotifier.deliver() }
             }
         }

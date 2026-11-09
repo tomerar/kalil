@@ -14,8 +14,8 @@ import app.kalil.backup.BackupSeed
 import app.kalil.core.model.ReminderType
 import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
-import app.kalil.notify.ReminderLog
-import app.kalil.notify.ReminderReceiver
+import app.kalil.notify.AlarmLedger
+import app.kalil.notify.AlarmTriggerReceiver
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
 import app.kalil.ui.onboarding.ReminderAccessCard
@@ -64,7 +64,7 @@ class F06RemindersFlowTest : FlowTest() {
         scheduler.fire(ReminderType.WATER, null)
 
         assertThat(notifications()).isEmpty()
-        val log = ReminderLog.read(ctx, ReminderType.WATER)
+        val log = AlarmLedger(ctx).read().entries.getValue("WATER")
         assertThat(log.firedAt).isEqualTo(t.clock.millis())
         assertThat(log.scheduledAt).isGreaterThan(t.clock.millis()) // the next one is armed
         assertThat(reminderAccess(ctx).notificationsAllowed).isFalse()
@@ -89,7 +89,7 @@ class F06RemindersFlowTest : FlowTest() {
             scheduler.fire(ReminderType.WATER, null)
         }
         assertThat(notifications()).isEmpty()
-        assertThat(ReminderLog.read(ctx, ReminderType.WATER).firedAt).isEqualTo(t.clock.millis())
+        assertThat(AlarmLedger(ctx).read().entries.getValue("WATER").firedAt).isEqualTo(t.clock.millis())
     }
 
     @Test
@@ -99,7 +99,7 @@ class F06RemindersFlowTest : FlowTest() {
             shadowOf(ctx).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
             scheduler.rescheduleAll()
             val lunchReminderAt = Instant.parse("2026-11-07T07:45:00Z").toEpochMilli() // 14:45 Bangkok
-            assertThat(ReminderLog.read(ctx, ReminderType.MEAL).scheduledAt).isEqualTo(lunchReminderAt)
+            assertThat(AlarmLedger(ctx).read().entries.getValue("MEAL").scheduledAt).isEqualTo(lunchReminderAt)
 
             hours(1.75) // 14:45
             scheduler.fire(ReminderType.MEAL, app.kalil.core.model.MealSlot.LUNCH)
@@ -109,11 +109,12 @@ class F06RemindersFlowTest : FlowTest() {
             scheduler.fire(ReminderType.MEAL, app.kalil.core.model.MealSlot.LUNCH)
             assertThat(notifications()).hasSize(1)
             // Next meal reminder is tomorrow's lunch (only one window): one reminder per unlogged meal.
-            assertThat(ReminderLog.read(ctx, ReminderType.MEAL).scheduledAt).isEqualTo(lunchReminderAt + DAY_MILLIS)
+            val next = AlarmLedger(ctx).read().entries.getValue("MEAL").scheduledAt
+            assertThat(next).isEqualTo(lunchReminderAt + DAY_MILLIS)
         }
 
     @Test
-    fun `F06_E1 quiet hours - a reminder firing at 22 30 is not shown, a snooze at 22 15 waits until 07 00`() =
+    fun `F06_E1 SM-T-03 quiet hours - a reminder at 22 30 is not shown, a snooze at 22 15 lapses with its day`() =
         runTest {
             BackupSeed.seed(t.db) // quiet hours 22:30–07:00
             shadowOf(ctx).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -123,8 +124,10 @@ class F06RemindersFlowTest : FlowTest() {
 
             t.advance(-15 * 60_000L) // 22:15
             scheduler.snooze(ReminderType.WATER, null)
-            val log = ReminderLog.read(ctx, ReminderType.WATER)
-            assertThat(log.snoozedUntil).isEqualTo(Instant.parse("2026-11-08T00:00:00Z").toEpochMilli()) // 07:00
+            // 22:45 is quiet → 07:00 (2026-11-08T00:00Z), tomorrow's logical day: no nag about yesterday's water
+            // (G18) — the snooze lapses and only the regular schedule (08:00) stays armed.
+            assertThat(AlarmLedger(ctx).read().snoozes).isEmpty()
+            assertThat(FakeAlarms.keys()["WATER"]).isEqualTo(Instant.parse("2026-11-08T01:00:00Z").toEpochMilli())
         }
 
     private companion object {
@@ -165,12 +168,32 @@ class F06ReminderReceiversTest {
         plus250.actionIntent.send() // the tap: a broadcast to ReminderActionReceiver, no activity
 
         awaitTrue { waterMl() == before + 250 }
-        // Re-audit R-08: the reminder turns into a short confirmation (no buttons) that leaves by itself.
+        // Re-audit R-08: the reminder turns into a short confirmation that leaves by itself — only Undo (B7).
         awaitTrue {
             notifications().singleOrNull()?.extras?.getString("android.title")?.startsWith("✓ 250 ml saved") == true
         }
-        assertThat(notifications().single().actions).isNull()
+        assertThat(notifications().single().actions.map { it.title.toString() }).containsExactly("Undo")
         assertThat(shadowOf(ctx).nextStartedActivity).isNull()
+    }
+
+    @Test
+    fun `B7 the notification Undo reverses exactly that water entry, even twice, with nothing in memory`() {
+        val bangkok = ZoneId.of("Asia/Bangkok")
+        val at13 = DayClock(Clock.fixed(Instant.parse("2026-11-07T06:00:00Z"), bangkok), db.profileDao()) { bangkok }
+        val scheduler = ReminderScheduler(ctx, db, ReminderRepository(db, at13), at13).apply { createChannels() }
+        runBlocking { scheduler.fire(ReminderType.WATER, null) }
+        val before = waterMl()
+        notifications().single().actions.single { it.title.toString() == "+250 ml" }.actionIntent.send()
+        awaitTrue { notifications().singleOrNull()?.actions?.any { it.title.toString() == "Undo" } == true }
+        val undo = notifications().single().actions.single { it.title.toString() == "Undo" }.actionIntent
+        assertThat(shadowOf(undo).savedIntent.getStringExtra(ReminderScheduler.EXTRA_UNDO_KIND)).isEqualTo("WATER")
+
+        undo.send() // a new process could do the same: the row id travels in the intent
+        awaitTrue { waterMl() == before && notifications().isEmpty() }
+        undo.send() // idempotent: a second tap changes nothing
+        Thread.sleep(POLL_MILLIS * 4)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(waterMl()).isEqualTo(before)
     }
 
     @Test
@@ -181,14 +204,13 @@ class F06ReminderReceiversTest {
         assertReArmedAfter(Intent.ACTION_MY_PACKAGE_REPLACED)
 
     private fun assertReArmedAfter(action: String) {
-        assertThat(FakeAlarms.armed(ReminderReceiver::class.java)).isEmpty() // fresh process: nothing armed
-        ctx.sendBroadcast(Intent(action).setClass(ctx, ReminderReceiver::class.java))
-        val all = ReminderRepository.TYPES.map { it.name }.toSet()
-        // The receiver arms each alarm, then records it in the log — wait for both (the log write can lag).
+        assertThat(FakeAlarms.keys()).isEmpty() // fresh process: nothing armed
+        ctx.sendBroadcast(Intent(action).setClass(ctx, AlarmTriggerReceiver::class.java))
+        val all = ReminderRepository.TYPES.map { it.name }
+        // The receiver arms each alarm, then records it in the ledger — wait for both (the write can lag).
         awaitTrue {
-            FakeAlarms.armed(ReminderReceiver::class.java)
-                .mapNotNull { it.getStringExtra(ReminderScheduler.EXTRA_TYPE) }.toSet() == all &&
-                ReminderRepository.TYPES.all { ReminderLog.read(ctx, it).scheduledAt != null }
+            FakeAlarms.keys().keys.containsAll(all) &&
+                all.all { AlarmLedger(ctx).read().entries[it]?.scheduledAt != null }
         }
     }
 

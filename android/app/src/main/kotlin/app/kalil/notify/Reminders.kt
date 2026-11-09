@@ -7,6 +7,7 @@ import app.kalil.core.reminders.ReminderSchedule
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.ReminderConfigEntity
 import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.WriteClock
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -39,8 +40,13 @@ class ReminderRepository
     constructor(
         private val db: KalilDatabase,
         private val clock: DayClock,
+        /** B1: the one stamper (Hilt injects the app's singleton; hand-built ones use the unanchored default). */
+        private val stamps: WriteClock = WriteClock.unanchored(clock),
     ) {
         private val dao get() = db.reminderConfigDao()
+
+        /** For collaborators built by hand around this repository (a local AlarmCoordinator in tests). */
+        val database: KalilDatabase get() = db
 
         /** Saves read then write: one at a time so taps can't duplicate rows or undo each other (review L7). */
         private val lock = kotlinx.coroutines.sync.Mutex()
@@ -73,6 +79,7 @@ class ReminderRepository
         private suspend fun write(setting: ReminderSetting) {
             val now = clock.nowMillis()
             val existing = dao.all().firstOrNull { it.type == setting.type }
+            val stamp = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE)
             dao.upsert(
                 (
                     existing ?: ReminderConfigEntity(
@@ -87,7 +94,7 @@ class ReminderRepository
                         0,
                     )
                 ).copy(
-                    updatedAt = now,
+                    updatedAt = stamp,
                     deletedAt = null,
                     enabled = setting.enabled,
                     scheduleJson = encode(setting.schedule),
