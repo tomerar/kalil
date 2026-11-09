@@ -633,6 +633,15 @@
     <string name="restore_held_keep">השאר את הנתונים שלי</string>
     <!-- T449 fixes 2 -->
     <string name="restore_held_gone">השחזור הזה כבר הופסק. הנתונים שלך נשארו כמו שהיו.</string>
+    <!-- Phase 21 edit -->
+    <string name="snack_edited">הארוחה עודכנה</string>
+    <string name="snack_moved">הועבר</string>
+    <string name="snack_copied">נוסף עותק</string>
+    <plurals name="snack_deleted_many">
+        <item quantity="one">ארוחה אחת נמחקה</item>
+        <item quantity="two">נמחקו %1$d ארוחות</item>
+        <item quantity="other">נמחקו %1$d ארוחות</item>
+    </plurals>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

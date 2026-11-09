@@ -666,6 +666,14 @@
     <string name="restore_held_keep">Keep my current data</string>
     <!-- T449 fixes 2 -->
     <string name="restore_held_gone">That restore was already stopped. Your data is as it was.</string>
+    <!-- Phase 21 edit -->
+    <string name="snack_edited">Meal updated</string>
+    <string name="snack_moved">Moved</string>
+    <string name="snack_copied">Copy added</string>
+    <plurals name="snack_deleted_many">
+        <item quantity="one">1 meal deleted</item>
+        <item quantity="other">%1$d meals deleted</item>
+    </plurals>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

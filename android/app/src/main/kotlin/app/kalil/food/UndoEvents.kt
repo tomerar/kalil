@@ -33,6 +33,35 @@ sealed interface UndoEvent {
 
     data class Deleted(override val entryId: String) : UndoEvent
 
+    /**
+     * T402 (G20 inverse model): the edit sheet saved [before]'s meal; Undo writes these values back (stamped now). A
+     * Keep mine that brought a deleted meal back is a [Logged] instead (Undo deletes it again).
+     */
+    data class Edited(val before: app.kalil.data.repo.EntryWithItems) : UndoEvent {
+        override val entryId: String get() = before.entry.id
+    }
+
+    /**
+     * T402: meals moved to another meal/day ([before] = each as it was), or an item split into new meals ([createdIds]:
+     * "העבר את הפריט"). One Undo puts the whole batch back.
+     */
+    data class Moved(
+        val before: List<app.kalil.data.repo.EntryWithItems>,
+        val createdIds: List<String> = emptyList(),
+    ) : UndoEvent {
+        override val entryId: String get() = createdIds.firstOrNull() ?: before.first().entry.id
+    }
+
+    /** T402: copies or a duplicate (new ids); one Undo deletes them all. */
+    data class Copied(val newIds: List<String>) : UndoEvent {
+        override val entryId: String get() = newIds.first()
+    }
+
+    /** T402: several meals deleted at once; one Undo restores them all. */
+    data class DeletedMany(val entryIds: List<String>) : UndoEvent {
+        override val entryId: String get() = entryIds.first()
+    }
+
     /** Water added from Today (T062) — undo removes it. */
     data class WaterLogged(override val entryId: String) : UndoEvent
 

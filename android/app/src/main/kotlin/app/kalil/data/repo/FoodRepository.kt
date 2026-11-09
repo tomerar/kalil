@@ -1,6 +1,7 @@
 package app.kalil.data.repo
 
 import androidx.room.withTransaction
+import app.kalil.core.food.CopyPlan
 import app.kalil.core.habits.MealTiming
 import app.kalil.core.habits.WindowSpec
 import app.kalil.core.logicalday.LogicalDay
@@ -112,6 +113,31 @@ sealed interface LogOutcome {
 
     /** G9: the same Claude block is already a live entry from the last 24 h — nothing written. */
     data class Duplicate(override val entryId: String) : LogOutcome
+}
+
+/**
+ * T403 edit sheet → [FoodRepository.saveIfUnchanged]: the meal as the owner left it. [day]/[time] null = unchanged (the
+ * stored moment and offset are kept); either set = re-stamped (G18). [items] are the live rows (ids kept; a row left
+ * out becomes a tombstone).
+ */
+data class EntryEdit(
+    val slot: MealSlot,
+    val items: List<FoodItemEntity>,
+    val day: java.time.LocalDate? = null,
+    val time: java.time.LocalTime? = null,
+    val note: String? = null,
+)
+
+/** What an edit-sheet save did (FR-L02, G21). */
+sealed interface EditOutcome {
+    /** Written; [undo] writes the old values back. */
+    data class Saved(val undo: UndoEvent.Edited) : EditOutcome
+
+    /** Someone else changed the meal after the sheet loaded it: nothing written; [latest] is the meal now. */
+    data class Changed(val latest: EntryWithItems) : EditOutcome
+
+    /** Deleted meanwhile: nothing written (Keep mine → [FoodRepository.restoreWithEdit]). */
+    data object Gone : EditOutcome
 }
 
 /** What a Review Confirm did (SM-F-14). */
@@ -282,6 +308,154 @@ class FoodRepository
         }
 
         /**
+         * FR-L02 / G21 (T402): the edit sheet's save — in ONE transaction, only if the meal is live and its updatedAt
+         * is still [expectedUpdatedAt] (every write stamps a strictly newer one, B1). A new day or time re-stamps the
+         * moment (G18) and recomputes off-schedule (SM-F-13); an AI meal he edited counts as confirmed (Constitution
+         * II). A repeated save of the same draft finds a newer updatedAt → [EditOutcome.Changed], never a 2nd write.
+         */
+        suspend fun saveIfUnchanged(entryId: String, expectedUpdatedAt: Long, edit: EntryEdit): EditOutcome = write {
+            val current = liveGet(entryId)
+            when {
+                current == null -> EditOutcome.Gone
+                current.entry.updatedAt != expectedUpdatedAt -> EditOutcome.Changed(current)
+                else -> {
+                    saveRows(withOffSchedule(current.entry, edited(current.entry, edit)), edit.items)
+                    EditOutcome.Saved(UndoEvent.Edited(current))
+                }
+            }
+        }
+
+        /**
+         * G21 / SM-F-11 "Keep mine" on a meal deleted while the sheet was open: it comes back with his edit, on its
+         * own day (or the day he chose). Its Undo deletes it again. Null = no such meal.
+         */
+        suspend fun restoreWithEdit(entryId: String, edit: EntryEdit): UndoEvent.Logged? = write {
+            val entry = entries.get(entryId) ?: return@write null
+            val revived = entry.copy(deletedAt = null)
+            saveRows(withOffSchedule(revived, edited(revived, edit)), edit.items)
+            UndoEvent.Logged(entryId)
+        }
+
+        private suspend fun edited(entry: FoodEntryEntity, edit: EntryEdit): FoodEntryEntity {
+            val status = if (entry.aiStatus == AiStatus.NONE) AiStatus.NONE else AiStatus.CONFIRMED
+            val base = entry.copy(mealSlot = edit.slot, note = edit.note, aiStatus = status)
+            if (edit.day == null && edit.time == null) return base
+            val day = edit.day ?: java.time.LocalDate.parse(entry.logicalDay)
+            val time = edit.time ?: LogicalDay.localTime(entry.loggedAt, entry.tzOffsetMin)
+            return base.placed(LogicalDay.restamp(day, time, clock.zone(), clock.dayStartHour()))
+        }
+
+        private fun FoodEntryEntity.placed(s: LogicalDay.Stamp) =
+            copy(loggedAt = s.epochMillis, tzOffsetMin = s.offsetMinutes, logicalDay = s.logicalDay.toString())
+
+        private fun FoodEntryEntity.placed(p: CopyPlan.Placement) =
+            placed(LogicalDay.Stamp(p.epochMillis, p.offsetMinutes, p.logicalDay)).copy(mealSlot = p.slot)
+
+        /**
+         * T402 move (G19): each live meal to [target] (CopyPlan: same day keeps its moment, another day takes its
+         * clock time there); off-schedule recomputed. One [UndoEvent.Moved] puts the whole batch back. Null = nothing
+         * moved (none live, or the day is more than a week ahead).
+         */
+        suspend fun move(entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Moved? = write {
+            val moved = entryIds.distinct().mapNotNull { liveGet(it) }.mapNotNull { e ->
+                placement(e.entry, target)?.let { p ->
+                    saveRows(withOffSchedule(e.entry, e.entry.placed(p)), e.items)
+                    e
+                }
+            }
+            moved.takeIf { it.isNotEmpty() }?.let { UndoEvent.Moved(it) }
+        }
+
+        /**
+         * G11 "העבר את הפריט": the item leaves its meal for a new meal at [target]. The only item of a meal moves the
+         * whole meal. One Undo puts it back. Null = no such live item, or the day is too far ahead.
+         */
+        suspend fun moveItem(entryId: String, itemId: String, target: CopyPlan.Target): UndoEvent.Moved? = write {
+            val source = liveGet(entryId)
+            val item = source?.items?.firstOrNull { it.id == itemId }
+            val p = source?.let { placement(it.entry, target) }
+            when {
+                source == null || item == null || p == null -> null
+                source.items.size == 1 -> {
+                    saveRows(withOffSchedule(source.entry, source.entry.placed(p)), source.items)
+                    UndoEvent.Moved(listOf(source))
+                }
+                else -> {
+                    saveRows(source.entry, source.items.filter { it.id != itemId })
+                    val now = clock.nowMillis()
+                    val split = source.entry.placed(p).copy(
+                        id = DayClock.newId(),
+                        createdAt = now,
+                        note = null,
+                        claudeRef = null,
+                        claudeFingerprint = null,
+                        importedAt = null,
+                        offSchedule = false,
+                    )
+                    saveRows(split, listOf(item.copy(id = DayClock.newId(), entryId = split.id, createdAt = now)))
+                    UndoEvent.Moved(listOf(source), createdIds = listOf(split.id))
+                }
+            }
+        }
+
+        /**
+         * T402 copy (G19): new ids, placed by CopyPlan, `copiedFromId` = the source, Claude ref and fingerprint null
+         * (a re-import never matches a copy), no off-schedule check-in. Meals still waiting for review are skipped.
+         * One [UndoEvent.Copied] deletes every copy. Null = nothing copied.
+         */
+        suspend fun copy(entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Copied? = write {
+            val newIds = entryIds.distinct().mapNotNull { liveGet(it) }.filter { it.counts }.mapNotNull { e ->
+                placement(e.entry, target)?.let { p -> copyRows(e, p) }
+            }
+            newIds.takeIf { it.isNotEmpty() }?.let { UndoEvent.Copied(it) }
+        }
+
+        private suspend fun copyRows(e: EntryWithItems, p: CopyPlan.Placement): String {
+            val now = clock.nowMillis()
+            val copy = e.entry.placed(p).copy(
+                id = DayClock.newId(),
+                createdAt = now,
+                copiedFromId = e.entry.id,
+                claudeRef = null,
+                claudeFingerprint = null,
+                importedAt = null,
+                offSchedule = false,
+            )
+            saveRows(copy, e.items.map { it.copy(id = DayClock.newId(), entryId = copy.id, createdAt = now) })
+            return copy.id
+        }
+
+        /** T402 Duplicate (edit sheet): a copy on the same day and meal, at the same moment (G19). */
+        suspend fun duplicate(entryId: String): UndoEvent.Copied? {
+            val e = liveGet(entryId) ?: return null
+            return copy(listOf(entryId), CopyPlan.Target(java.time.LocalDate.parse(e.entry.logicalDay)))
+        }
+
+        /** T402 batch delete: the live ones among [entryIds]; one [UndoEvent.DeletedMany] restores exactly those. */
+        suspend fun softDeleteMany(entryIds: List<String>): UndoEvent.DeletedMany? = write {
+            val live = entryIds.distinct().filter { id -> entries.get(id)?.let { it.deletedAt == null } == true }
+            live.forEach { setDeleted(it, deleted = true) }
+            live.takeIf { it.isNotEmpty() }?.let { UndoEvent.DeletedMany(it) }
+        }
+
+        /** Undo of [softDeleteMany], in one transaction. False = none of them could come back. */
+        suspend fun restoreMany(entryIds: List<String>): Boolean = write {
+            entryIds.map { id -> entries.get(id)?.deletedAt != null && setDeleted(id, deleted = false) }.any { it }
+        }
+
+        private suspend fun liveGet(entryId: String): EntryWithItems? =
+            get(entryId)?.takeIf { it.entry.deletedAt == null }
+
+        private suspend fun placement(entry: FoodEntryEntity, target: CopyPlan.Target): CopyPlan.Placement? =
+            CopyPlan.place(
+                CopyPlan.Source(entry.loggedAt, entry.tzOffsetMin, entry.mealSlot),
+                target,
+                clock.nowMillis(),
+                clock.zone(),
+                clock.dayStartHour(),
+            )
+
+        /**
          * Review Confirm (T044): the owner's final [newItems] replace the proposal and are all learned (FR-005), in one
          * transaction — only if the meal is still [expectedVersion] (SM-F-14, like [saveIfUnchanged]); the Undo
          * snapshot puts the proposal back (G20).
@@ -327,7 +501,29 @@ class FoodRepository
         suspend fun undo(event: UndoEvent): Boolean = when (event) {
             is UndoEvent.Logged -> write { undoLogged(event) }
             is UndoEvent.Deleted -> restore(event.entryId)
+            is UndoEvent.Edited -> write { putBack(event.before) }
+            is UndoEvent.Moved -> write {
+                val removed = event.createdIds.map { deleteLive(it) }
+                (removed + event.before.map { putBack(it) }).any { it }
+            }
+            is UndoEvent.Copied -> write { event.newIds.map { deleteLive(it) }.any { it } }
+            is UndoEvent.DeletedMany -> restoreMany(event.entryIds)
             is UndoEvent.WaterLogged, is UndoEvent.WaterDeleted -> false
+        }
+
+        private suspend fun deleteLive(entryId: String): Boolean =
+            entries.get(entryId)?.deletedAt == null && setDeleted(entryId, deleted = true)
+
+        /**
+         * G20 inverse of an edit or a move: [before]'s values written back with a new stamp (never its old updatedAt).
+         * A meal deleted since stays deleted; one already back as it was is left alone (a second Undo writes nothing).
+         */
+        private suspend fun putBack(before: EntryWithItems): Boolean {
+            val now = liveGet(before.entry.id) ?: return false
+            val same = now.entry.copy(updatedAt = 0) == before.entry.copy(updatedAt = 0) &&
+                now.items.map { it.copy(updatedAt = 0) }.toSet() == before.items.map { it.copy(updatedAt = 0) }.toSet()
+            if (!same) saveRows(before.entry, before.items)
+            return !same
         }
 
         private suspend fun undoLogged(event: UndoEvent.Logged): Boolean {

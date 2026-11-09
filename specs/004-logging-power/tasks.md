@@ -217,7 +217,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 
 - [x] T401 🧪 `:core` extend `PortionMath` (grams / portion / multiplier), LogicalDay re-stamp on time/day change (G18, B18),
   `CopyPlan` (G19) [L2, L3, L4]
-- [ ] T402 🧪 FoodRepository: update, move, copy (new ids, re-stamped, `copiedFromId`, ref/fingerprint null), duplicate,
+- [x] T402 🧪 FoodRepository: update, move, copy (new ids, re-stamped, `copiedFromId`, ref/fingerprint null), duplicate,
   softDeleteMany/restoreMany; batch Undo events (G20) [L4, L10, L12]
 - [ ] T403 Edit sheet (US-L1, G11, G21): items each with amount (keypad pre-selected) + unit; meal-level ×½ / ×2; meal
   (incl. "אחר" = Other), time and day, note, Duplicate, Delete, per-item "העבר את הפריט" (move this item); live rescale;

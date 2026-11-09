@@ -176,6 +176,10 @@ fun TodayRoute(
     val undoLabel = stringResource(R.string.action_undo)
     val waterAdded = stringResource(R.string.snack_water_added)
     val waterRemoved = stringResource(R.string.snack_water_removed)
+    val edited = stringResource(R.string.snack_edited)
+    val moved = stringResource(R.string.snack_moved)
+    val copied = stringResource(R.string.snack_copied)
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var waterSheet by rememberSaveable { mutableStateOf(false) }
     var focusEntry by remember { mutableStateOf<String?>(null) }
     // DR-35: the new entry glows for 2 s (ux-flows §2 "after any log … a 2-second highlight").
@@ -201,6 +205,11 @@ fun TodayRoute(
                 is UndoEvent.Deleted -> deleted
                 is UndoEvent.WaterLogged -> waterAdded
                 is UndoEvent.WaterDeleted -> waterRemoved
+                is UndoEvent.Edited -> edited
+                is UndoEvent.Moved -> moved
+                is UndoEvent.Copied -> copied
+                is UndoEvent.DeletedMany ->
+                    resources.getQuantityString(R.plurals.snack_deleted_many, event.entryIds.size, event.entryIds.size)
             }
             // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).
             val undo = viewModel.offerUndo(event) {
