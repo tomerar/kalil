@@ -354,3 +354,16 @@ Backup › "גבה עכשיו" on the beta you use every day, and note today's m
      (plus their own `daily/` copies); neither app changed the other's file (check the modified times).
    3. Alpha › Settings › Backup › "שחזר מתיקייה".
    - Expected: the list shows both apps' backups; the newest is suggested; nothing is restored until you pick one.
+3. **F28 I2** — onboarding killed at every step (≈ 10 min, alpha on a second profile, fresh install each round).
+   For each step in order — 2 folder, 3 about you (also after the goal part), 4 your day, 5 reminders, 6 Claude:
+   1. Reach the step ("שלב X מתוך 6" at the top), fill nothing more.
+   2. Recents → swipe Kalil away. Open Kalil again.
+   - Expected: it opens on the same step (same "שלב X מתוך 6"), with what you already entered; Back walks to the
+     earlier steps. Today appears only after "המשך" on the last step (6); before that, never.
+4. **F28 I3** — Share from Claude while Kalil is open (≈ 3 min, the daily beta).
+   1. Open Kalil on Today, then Add › Manual and type one item (don't save). Home button (Kalil stays open).
+   2. In Claude: photo or text of a meal → the answer with the `kalil` block → Share → **קליל**.
+   - Expected: the same Kalil comes to the front (no second Kalil in Recents) on "ארוחה מ-Claude" with Claude's items.
+     אשר → the meal is on Today once, with one "בטל" (Undo) snackbar on Today — not on the hidden manual form.
+   3. Back to the manual form (if it is still in the back stack): your typed item is still there, nothing was saved
+     from it.

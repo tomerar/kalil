@@ -101,7 +101,7 @@ class FoodUndoTest {
     }
 
     @Test
-    fun `SM-T-02 Undo of the meal that broke the fast reopens it`() = runTest {
+    fun `F28_R1 SM-T-02 Undo of the meal that broke the fast reopens it`() = runTest {
         t.db.fastingConfigDao().upsert(
             FastingConfigEntity(
                 createdAt = 0,
@@ -149,14 +149,14 @@ class FoodUndoTest {
     }
 
     @Test
-    fun `SM-F-08 MainActivity is singleTask - fixed in ca132a7`() {
+    fun `F28_I3 SM-F-08 MainActivity is singleTask - fixed in ca132a7`() {
         val manifest = File("src/main/AndroidManifest.xml").readText()
         val main = Regex("""<activity[^>]*android:name="\.MainActivity"[^>]*>""").find(manifest)!!.value
         assertThat(main).contains("""android:launchMode="singleTask"""")
     }
 
     @Test
-    fun `SM-F-08 Undo events are taken only while the screen is resumed`() = runTest {
+    fun `F28_I3 SM-F-08 Undo events are taken only while the screen is resumed`() = runTest {
         val owner = object : LifecycleOwner {
             val registry = LifecycleRegistry.createUnsafe(this)
             override val lifecycle: Lifecycle get() = registry

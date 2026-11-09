@@ -10,6 +10,7 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.LogOutcome
 import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
@@ -19,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -188,8 +190,12 @@ class ManualEntryViewModel
         }
 
         private suspend fun persist(s: ManualEntryUiState, items: List<NewItem>) {
+            var retried = false
             val id = if (entryId == null) {
-                undo.emit(food.log(LogRequest(FoodSource.MANUAL, items, s.slot, day = day, entryId = newEntryId)))
+                val outcome = food.log(LogRequest(FoodSource.MANUAL, items, s.slot, day = day, entryId = newEntryId))
+                undo.emit(outcome)
+                // A save repeated after a process death (the meal is already there): nothing is counted twice.
+                retried = outcome is LogOutcome.AlreadySaved
                 newEntryId
             } else {
                 // QA C3-1 / A10: the version check and the save are one transaction. If the meal changed while
@@ -214,9 +220,11 @@ class ManualEntryViewModel
                 entryId
             }
             if (s.saveAsFavorite) {
-                food.get(id)?.let {
-                    library.saveAsFavorite(it, items.joinToString(" + ") { i -> i.name })
-                }
+                val name = items.joinToString(" + ") { i -> i.name }
+                // BUG-022 (F28 I1): a retry saves the favorite only if the first save died before it did.
+                val saved = retried &&
+                    library.observeFavorites().first().any { it.name.equals(name, ignoreCase = true) }
+                if (!saved) food.get(id)?.let { library.saveAsFavorite(it, name) }
             }
             _state.update { it.copy(done = true, saved = true) }
         }

@@ -91,6 +91,13 @@ class ReviewProposalViewModel
             viewModelScope.launch {
                 food.observe(entryId).collect { e ->
                     if (e == null || initialized) return@collect
+                    if (e.entry.aiStatus == AiStatus.CONFIRMED) {
+                        // BUG-021 (F28 I1): the screen came back after a process death, its Confirm already saved:
+                        // it is done — a second Confirm would rewrite the items and learn every one twice.
+                        initialized = true
+                        _state.update { it.copy(done = true) }
+                        return@collect
+                    }
                     show(e)
                     // Edits start once the proposal is there; later DB updates must not wipe them.
                     if (_state.value.phase != ReviewPhase.WAITING) initialized = true

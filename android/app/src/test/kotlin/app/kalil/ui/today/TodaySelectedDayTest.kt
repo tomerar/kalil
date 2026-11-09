@@ -40,7 +40,7 @@ class TodaySelectedDayTest {
     private suspend fun today() = LocalDate.parse(t.dayClock.today())
 
     @Test
-    fun `SM-F-12 a past day shown at 03-30 is not shifted by the 04-00 rollover - Today shows the new today`() =
+    fun `F28_E5 SM-F-12 a past day shown at 03-30 is not shifted by the 04-00 rollover - Today shows today`() =
         runTest {
             val selected = SelectedDay(t.dayClock)
             assertThat(today()).isEqualTo(LocalDate.of(2026, 11, 7))

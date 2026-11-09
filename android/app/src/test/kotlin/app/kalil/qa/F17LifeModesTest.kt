@@ -159,7 +159,7 @@ class F17LifeModesTest : FlowTest() {
     }
 
     @Test
-    fun `SM-F-04 life mode chosen while a past day is shown ends three days from today`() = runTest {
+    fun `F28_R5 SM-F-04 life mode chosen while a past day is shown ends three days from today`() = runTest {
         // Today shows a week ago; the sheet passes only the mode and the length — the repository counts from today.
         modes.choose(LifeMode.TRAVEL, days = 3)
         assertThat(modes.current()).isEqualTo(LifeMode.TRAVEL) // not expired at once

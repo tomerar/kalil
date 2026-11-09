@@ -199,7 +199,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T448a F28 data cases (reinstall → same folder [D]; alpha + beta in one folder [D]; photo rename failure; GitHub
   restore from an older snapshot; remote_exists + pull in one run; reinstall without token; Replace restore then push;
   restore during backup/push; fresh install → Keep separate → update → still separate (B6))
-- [ ] T448b F28 food/UI cases (double-tap Save; process death mid-confirm in Claude/Review/Barcode/Manual; Share from
+- [x] T448b F28 food/UI cases (double-tap Save; process death mid-confirm in Claude/Review/Barcode/Manual; Share from
   Claude while Kalil is open [D]; Undo of a fast-breaking meal; onboarding killed at every step [D]; 04:00 rollover while
   a past day is shown; life mode chosen on a past day; log a meal while the fasting alarm fires (B5))
 - [ ] T448c F28 time cases (DST fall-back and spring-forward in Asia/Jerusalem; time-zone jump mid-fast Asia/Bangkok ↔

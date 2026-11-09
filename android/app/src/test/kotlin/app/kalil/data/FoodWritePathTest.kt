@@ -63,7 +63,7 @@ class FoodWritePathTest {
         ManualEntryViewModel(handle, food, library, undo, t.dayClock)
 
     @Test
-    fun `SM-F-05 double tap on Save logs one entry`() = runTest {
+    fun `F28_B7 SM-F-05 double tap on Save logs one entry`() = runTest {
         val vm = manual()
         vm.onItem(0, ItemForm(name = "Rice", kcal = "260"))
         vm.save()
@@ -84,7 +84,7 @@ class FoodWritePathTest {
     }
 
     @Test
-    fun `SM-F-05 Add food - a double tap on a favorite logs it once`() = runTest {
+    fun `F28_B7 SM-F-05 Add food - a double tap on a favorite logs it once`() = runTest {
         val fav = library.saveAsFavorite(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice")
         val vm = AddFoodViewModel(SavedStateHandle(), library, undo)
         vm.log(fav.id)

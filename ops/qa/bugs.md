@@ -2,6 +2,26 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-022 Manual save retried after a process death counts the new favorite twice — S4 — status: verified
+Flow: F28 (shape: interruption, I1)  ·  Build: 1.4.0-dev (Phase 20.5)
+Steps: 1. Add › Manual, one item, "Save as favorite" on, Save. 2. The process dies before the screen shows "Saved".
+3. The system brings the form back; Save again.
+Expected: one meal, one favorite counted once.        Actual: one meal (the saved id is reused), but the favorite's
+use count went to 2 — it ranks above foods he really eats more often.
+Evidence: F28FoodRobustnessTest.F28_I1 Manual - killed after Save wrote the meal … (useCount expected 1, was 2).
+Fix: a save whose log was AlreadySaved (a retry) saves the favorite only if the first save died before it did
+(ManualEntryViewModel.persist). Commit "T448b" + regression test F28_I1 Manual.
+
+### BUG-021 Review reopened after a process death confirms the meal again and learns every item twice — S3 — status: verified
+Flow: F28 (shape: interruption, I1)  ·  Build: 1.4.0-dev (Phase 20.5)
+Steps: 1. A meal waiting for review (≤ 1.2 photo proposal) → Review → אשר. 2. The process dies before the screen
+leaves. 3. The back stack brings the review back on the confirmed meal → אשר again.
+Expected: no second write — the meal is already confirmed.        Actual: the items were rewritten with new ids and
+each one was learned again (library use counts +1 twice); its Undo would go back to the first confirmation.
+Evidence: F28FoodRobustnessTest.F28_I1 Review - killed after Confirm wrote … (item ids replaced).
+Fix: a review that opens on a CONFIRMED meal is done (ReviewProposalViewModel); the screen returns to Today.
+Commit "T448b" + regression test F28_I1 Review.
+
 ### BUG-020 Restore during the first push after "Use this phone's data" – restored data never reaches GitHub — S2 — status: verified
 Flow: F28 (shape: mixed, M1)  ·  Build: 1.4.0-dev (Phase 20.5)
 Steps: 1. Settings › Claude sync › GitHub already has data → "Use this phone's data" (push cursors cleared).

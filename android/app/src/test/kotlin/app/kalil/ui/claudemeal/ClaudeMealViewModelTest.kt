@@ -76,7 +76,7 @@ class ClaudeMealViewModelTest {
         withContext(Dispatchers.Default.limitedParallelism(1)) { withTimeout(5_000) { block() } }
 
     @Test
-    fun `F05_G2 F04_G2 review prefilled - slot, amount, note, totals by the app - Confirm saves once`() = runTest {
+    fun `F05_G2 F04_G2 F28_B7 review prefilled - slot, amount, note, app totals - Confirm saves once`() = runTest {
         val s = settings()
         val vm = vm(apples, s)
         val st = vm.state.value
@@ -262,7 +262,7 @@ class ClaudeMealViewModelTest {
     }
 
     @Test
-    fun `SM-F-05 a Confirm after process death logs the same meal once`() = runTest {
+    fun `F28_I1 SM-F-05 a Confirm after process death logs the same meal once`() = runTest {
         val s = settings()
         val handle = SavedStateHandle()
         vm(apples, s, handle).confirmAndWait()

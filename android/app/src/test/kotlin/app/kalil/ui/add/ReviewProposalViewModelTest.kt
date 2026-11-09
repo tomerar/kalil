@@ -49,7 +49,7 @@ class ReviewProposalViewModelTest {
     }
 
     @Test
-    fun `F05_G1 edit grams (scales), add an item, hidden fat, confirm once`() = runTest {
+    fun `F05_G1 F28_B7 edit grams (scales), add an item, hidden fat, a double tap confirms once`() = runTest {
         val id = food.log(
             FoodSource.PHOTO,
             listOf(NewItem("Rice", 150.0, 195.0, 4.0, 42.0, 0.5, ItemOrigin.AI, 0.4)),

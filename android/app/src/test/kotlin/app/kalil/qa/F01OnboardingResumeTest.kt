@@ -83,7 +83,7 @@ class F01OnboardingResumeTest {
     }
 
     @Test
-    fun `SM-F-01 swiped away at PROFILE resumes at PROFILE`() {
+    fun `F28_I2 SM-F-01 swiped away at PROFILE resumes at PROFILE`() {
         resumeAt(OnboardingStep.PROFILE)
         waitFor("About you")
         assertThat(nextStart()?.step).isEqualTo(OnboardingStep.PROFILE)
@@ -94,7 +94,7 @@ class F01OnboardingResumeTest {
     }
 
     @Test
-    fun `SM-F-01 done only when he leaves the last step - then the next start is Today`() {
+    fun `F28_I2 SM-F-01 done only when he leaves the last step - then the next start is Today`() {
         resumeAt(OnboardingStep.PHOTO)
         waitFor("Claude recognizes food for you")
         assertThat(nextStart()).isNotNull()

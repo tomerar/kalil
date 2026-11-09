@@ -105,7 +105,7 @@ class FastLogTest {
     // ---- SM-T-02: breaking food removed → reopen ---------------------------------------------------------------
 
     @Test
-    fun `SM-T-02 undoing the meal that broke the fast reopens it`() {
+    fun `F28_R1 SM-T-02 undoing the meal that broke the fast reopens it`() {
         val meal = food("2026-11-09T22:00")
         val night = step(emptyList(), zdt("2026-11-09T21:00"))
         val broken = step(night, zdt("2026-11-09T22:01"), listOf(meal))

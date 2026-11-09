@@ -626,3 +626,14 @@ Latin Kalil and "סנכרון" in Hebrew).
     shown only on API 31–32 when denied; API 33+ holds USE_EXACT_ALARM. Tests pin API 31 via `exactAlarmSdk`.
   - ReminderReceivers.kt / ClaudeReceivers.kt were renamed to their single class (ktlint filename rule) after the alarm
     receivers moved to `AlarmTriggers.kt`.
+
+## 2026-11-10 — T448 F28 robustness suite (builder)
+
+- [T448b] F28 E5 says "04:00 rollover while a past day is shown → **the same date stays shown**", but G18 / T444
+  (binding, built) say the selected day **resets to today when the logical day changes**, and FR-L18 only requires
+  that "today" actions never use a past day. → Followed G18/T444 (the approved decision): at 04:00 Today shows the new
+  today; a past day is never shifted by one (the SM-F-12 bug). Test: `F28_E5 SM-F-12 …` (TodaySelectedDayTest).
+  If E5's wording is the intended behaviour, it needs a new decision (it would re-open G18). — status: open
+- [T448b] F28 I1 Review: a review that opens on an already CONFIRMED meal (the back stack after a process death) is
+  treated as done and returns to Today (BUG-021). Review is only opened for meals that still need review, so no
+  owner path loses an edit. — status: open (assumption)
