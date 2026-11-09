@@ -128,16 +128,21 @@ class MainActivity : AppCompatActivity() {
                     app.kalil.ui.theme.LocalThemeReveal provides reveal,
                 ) {
                     Box(Modifier.fillMaxSize().dismissKeyboardOnTapOutside()) {
-                        // Local DataStore read (no network) — decides restore-first onboarding vs Today.
-                        val onboardingDone by produceState<Boolean?>(null) {
-                            value =
-                                settings.current().onboardingDone &&
-                                folderAccessOk()
+                        // Local DataStore read (no network) — Today, or onboarding at the saved step (SM-F-01).
+                        val start by produceState<Start?>(null) {
+                            value = Start(
+                                app.kalil.ui.onboarding.onboardingStart(
+                                    settings.current().onboardingDone,
+                                    settings.onboardingProgress(),
+                                    folderAccessOk(),
+                                ),
+                            )
                         }
-                        when (val done = onboardingDone) {
+                        when (val s = start) {
                             null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                             else -> KalilApp(
-                                startInOnboarding = !done,
+                                startInOnboarding = s.onboarding != null,
+                                onboardingResume = s.onboarding,
                                 openFeedRequest = openFeed.intValue,
                                 openProgressRequest = openProgress.intValue,
                                 snapRequest = snap.value,
@@ -158,6 +163,9 @@ class MainActivity : AppCompatActivity() {
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
     }
+
+    /** Where the app opens: [onboarding] null = Today. */
+    private data class Start(val onboarding: app.kalil.core.onboarding.OnboardingProgress?)
 
     companion object {
         const val ACTION_OPEN_PROGRESS = "app.kalil.OPEN_PROGRESS"

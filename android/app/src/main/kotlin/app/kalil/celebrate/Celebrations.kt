@@ -16,6 +16,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.domain.ConfirmedWeights
 import app.kalil.movement.MovementRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,11 +34,14 @@ class Celebrations
         private val settings: SettingsStore,
         private val clock: DayClock,
     ) {
-        suspend fun next(rings: List<Float>): Earned? {
+        /** SM-F-18: one check at a time — "already celebrated?" and "mark it" never interleave. */
+        private val lock = kotlinx.coroutines.sync.Mutex()
+
+        suspend fun next(rings: List<Float>): Earned? = lock.withLock {
             val day = LocalDate.parse(clock.today())
             val due = Milestones.due(facts(day, rings), settings.celebrated())
             if (due.isNotEmpty()) settings.markCelebrated(due.map { it.key })
-            return due.firstOrNull()
+            due.firstOrNull()
         }
 
         private suspend fun facts(day: LocalDate, rings: List<Float>): MilestoneFacts {

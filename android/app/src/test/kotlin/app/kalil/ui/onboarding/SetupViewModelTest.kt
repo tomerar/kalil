@@ -80,7 +80,7 @@ class SetupViewModelTest {
 
         vm.onEvent(SetupEvent.Finish(Language.HE))
         // Room writes on its own threads → wait in real time.
-        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.done.first { it } } }
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.done.first() } }
         val profile = t.db.profileDao().get()!!
         assertThat(profile.goalWeightKg).isEqualTo(80.0)
         assertThat(profile.language).isEqualTo(Language.HE)
@@ -88,7 +88,8 @@ class SetupViewModelTest {
         assertThat(t.db.weightEntryDao().forDay("2026-11-07")!!.kg).isEqualTo(92.0)
         assertThat(t.db.mealWindowDao().all().map { it.mealSlot })
             .containsExactly(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER)
-        assertThat(settings.current().onboardingDone).isTrue()
+        // SM-F-01: saving the profile is not the end of onboarding — "done" comes after the last step.
+        assertThat(settings.current().onboardingDone).isFalse()
     }
 
     /** Hotfix 1.0.1 regression: the owner's crash — typing the weight one character at a time. */

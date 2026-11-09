@@ -203,6 +203,35 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setOnboardingDone(done: Boolean) = dataStore.edit { it[ONBOARDING_DONE] = done }
 
+    // T443 (SM-F-01, SM-F-18): onboarding progress and the coach-mark step — each change is one edit.
+
+    /** Where onboarding stands; null = nothing saved (not started, or finished). */
+    suspend fun onboardingProgress(): app.kalil.core.onboarding.OnboardingProgress? =
+        app.kalil.core.onboarding.OnboardingProgress.decode(dataStore.data.first()[ONBOARDING_PROGRESS])
+
+    suspend fun setOnboardingProgress(progress: app.kalil.core.onboarding.OnboardingProgress) =
+        dataStore.edit { it[ONBOARDING_PROGRESS] = progress.encode() }
+
+    /** Profile ↔ goal inside the profile step; a no-op on any other step and outside onboarding. */
+    suspend fun setOnboardingProfileSubStep(sub: Int) = dataStore.edit { p ->
+        val now = app.kalil.core.onboarding.OnboardingProgress.decode(p[ONBOARDING_PROGRESS]) ?: return@edit
+        if (now.step == app.kalil.core.onboarding.OnboardingStep.PROFILE) {
+            p[ONBOARDING_PROGRESS] = now.copy(profileSubStep = sub).encode()
+        }
+    }
+
+    /** Leaving the last step: "done" and the progress cleared together. */
+    suspend fun finishOnboarding() = dataStore.edit {
+        it[ONBOARDING_DONE] = true
+        it.remove(ONBOARDING_PROGRESS)
+    }
+
+    /** Next tip, read and written in one edit (two taps never lose a step); past the last tip = done. */
+    suspend fun advanceCoachMark() = dataStore.edit { p ->
+        val step = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS } ?: return@edit
+        p[COACH_MARK] = step + 1
+    }
+
     suspend fun setBackupFolder(uri: String?) = dataStore.edit {
         if (uri == null) it.remove(BACKUP_FOLDER) else it[BACKUP_FOLDER] = uri
     }
@@ -353,6 +382,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     companion object {
         const val DATASTORE_NAME = "settings"
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        private val ONBOARDING_PROGRESS = stringPreferencesKey("onboarding_progress")
         private val CELEBRATED = androidx.datastore.preferences.core.stringSetPreferencesKey("celebrated")
         private const val CELEBRATED_KEEP = 60
         private val DEVICE_ID = stringPreferencesKey("device_id")

@@ -24,6 +24,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.kalil.core.model.MealSlot
 import app.kalil.core.onboarding.OnboardingPath
+import app.kalil.core.onboarding.OnboardingProgress
 import app.kalil.core.onboarding.OnboardingStep
 import app.kalil.ui.add.AddFoodRoute
 import app.kalil.ui.add.BarcodeRoute
@@ -53,6 +54,7 @@ import app.kalil.ui.onboarding.BackupFolderRoute
 import app.kalil.ui.onboarding.RemindersStepRoute
 import app.kalil.ui.onboarding.RestoreRoute
 import app.kalil.ui.onboarding.SetupRoute
+import app.kalil.ui.onboarding.route
 import app.kalil.ui.progress.ProgressRoute
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.today.TodayRoute
@@ -73,6 +75,8 @@ fun KalilApp(
     weightRequest: Int = 0,
     /** A notification asked for a Settings section (counter, section). */
     settingsRequest: Pair<Int, app.kalil.ui.navigation.SettingsSection?> = 0 to null,
+    /** SM-F-01: the saved onboarding step to resume at (with [startInOnboarding]); null = Welcome. */
+    onboardingResume: OnboardingProgress? = null,
 ) {
     // Re-audit A-01: "in onboarding" is where he is now, not how this activity started — after the last step,
     // notification taps (camera, fix-it, weight) must work without restarting the app.
@@ -189,7 +193,15 @@ fun KalilApp(
         val reduced = app.kalil.ui.theme.rememberReduceMotion()
         // 003 U-O-17: "Step X of Y" follows the way he took through onboarding (fresh, restored, existing).
         var path by androidx.compose.runtime.saveable.rememberSaveable {
-            androidx.compose.runtime.mutableStateOf(OnboardingPath.FRESH)
+            androidx.compose.runtime.mutableStateOf(onboardingResume?.path ?: OnboardingPath.FRESH)
+        }
+        // T443: each step is saved as it is reached; "done" only when he leaves the last one (SM-F-01).
+        val progress: app.kalil.ui.onboarding.OnboardingProgressViewModel = hiltViewModel()
+        val onboardingScope = androidx.compose.runtime.rememberCoroutineScope()
+
+        @Composable
+        fun Reached(step: OnboardingStep) = androidx.compose.runtime.LaunchedEffect(Unit) {
+            progress.reached(path, step)
         }
         androidx.compose.animation.SharedTransitionLayout {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -373,6 +385,7 @@ fun KalilApp(
                         }
                     }
                     composable<OnboardingFolderRoute> {
+                        Reached(OnboardingStep.FOLDER)
                         app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.FOLDER, path) {
                             BackupFolderRoute(
                                 onContinue = { navController.navigate(OnboardingSetupRoute) },
@@ -391,11 +404,13 @@ fun KalilApp(
                         }
                     }
                     composable<OnboardingSetupRoute> {
+                        Reached(OnboardingStep.PROFILE)
                         app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PROFILE, path) {
                             SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
                         }
                     }
                     composable<OnboardingDayRoute> {
+                        Reached(OnboardingStep.DAY)
                         app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.DAY, path) {
                             app.kalil.ui.onboarding.DaySetupRoute(onDone = {
                                 navController.navigate(OnboardingRemindersRoute)
@@ -403,6 +418,7 @@ fun KalilApp(
                         }
                     }
                     composable<OnboardingRemindersRoute> {
+                        Reached(OnboardingStep.REMINDERS)
                         app.kalil.ui.onboarding.OnboardingFrame(
                             OnboardingStep.REMINDERS,
                             path,
@@ -413,10 +429,25 @@ fun KalilApp(
                         }
                     }
                     composable<app.kalil.ui.navigation.OnboardingPhotoRoute> {
+                        Reached(OnboardingStep.PHOTO)
                         app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PHOTO, path) {
-                            app.kalil.ui.claudemeal.ClaudeFoodStep(onDone = { navController.enterMain() })
+                            app.kalil.ui.claudemeal.ClaudeFoodStep(onDone = {
+                                onboardingScope.launch {
+                                    progress.finish()
+                                    navController.enterMain()
+                                }
+                            })
                         }
                     }
+                }
+                // SM-F-01: a swiped-away onboarding opens where he was, with the earlier steps behind it for Back.
+                var resumed by androidx.compose.runtime.saveable.rememberSaveable {
+                    androidx.compose.runtime.mutableStateOf(false)
+                }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    val at = onboardingResume?.takeIf { startInOnboarding && !resumed }
+                    resumed = true
+                    at?.let { app.kalil.ui.onboarding.resumeStack(it) }?.forEach { navController.navigate(it.route()) }
                 }
             }
         }

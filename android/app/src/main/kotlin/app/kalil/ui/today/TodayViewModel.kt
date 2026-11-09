@@ -166,10 +166,8 @@ class TodayViewModel
 
         fun keysPromptSeen() = viewModelScope.launch { settings.setKeysPrompt(false) }
 
-        fun coachNext() = viewModelScope.launch {
-            val step = settings.current().coachMark ?: return@launch
-            settings.setCoachMark(step + 1) // past the last tip → done
-        }
+        /** SM-F-18: one atomic step (past the last tip → done); two quick taps never lose one. */
+        fun coachNext() = viewModelScope.launch { settings.advanceCoachMark() }
 
         fun coachSkip() = viewModelScope.launch { settings.setCoachMark(null) }
 
