@@ -38,3 +38,16 @@ app throws the evidence away. Files: `android/app/src/main/kotlin/app/kalil/ai/G
 - MODEL_NOT_FOUND: "גוגל כבר לא מציעה את המודל %1$s. עברנו ל-%2$s."
 - BAD_KEY: "גוגל לא קיבלה את המפתח. צור מפתח חדש בדף של גוגל והדבק כאן. [פתח את הדף]"
 - Details line (small): "פרטים: %1$s · %2$d שנ׳" (kind + HTTP code + Google status, never the key).
+
+## Evidence from 1.2.2 diagnostics (owner, 2026-11-09 08:33 Bangkok)
+
+| Model | Result | Time | Google's message |
+|---|---|---|---|
+| gemini-2.5-flash | MODEL_NOT_FOUND · HTTP 404 | 0.75 s | "no longer available to new users … use models/gemini-3.8-flash" |
+| gemini-2.5-flash-lite | MODEL_NOT_FOUND · HTTP 404 | 0.45 s | "no longer available to new users … use models/gemini-3.5-flash-lite" |
+| gemini-flash-latest | TIMEOUT | 23.8 s | InterruptedIOException (25 s test budget) |
+
+Conclusions: the network and key are fine (404s answer in < 1 s). 2.5 models are closed to new keys,
+so the fallback list must not contain them. The current Flash behind `-latest` is too slow for a
+25 s check with our request. Next: Flash-Lite 3.x first for speed, explicit 3.x names, and follow
+Google's own "use models/X" hint on 404.
