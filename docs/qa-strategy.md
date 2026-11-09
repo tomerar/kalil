@@ -28,6 +28,10 @@ the builder (skill **`kalil-qa`**) and for every release gate. Flow-by-flow case
 | **Recovery flow** | After something broke, can the owner get back to a correct state? | Restore after reinstall, retry after quota, re-grant folder, re-enter token, undo delete |
 | **First-time flow** (comprehension) | Would a non-technical, Hebrew, first-time user know what to do on every screen — without guessing? | Fresh install, no instructions; errors name the field and the fix; every Settings hand-off explains, deep-links and confirms; nothing half-set-up looks "working"; Easy Mode principles P1–P7 (`specs/003-easy-mode/spec.md`) |
 
+**Tap budgets and gestures (D-53):** core actions are measured against the budgets in
+`specs/004-logging-power/spec.md`; every gesture needs a visible alternative, a one-time hint, no conflict
+with system/back gestures, correct RTL direction and a TalkBack action.
+
 **Input realism (D-48):** UI tests use real touch input (`performTouchInput`), type numeric fields one
 character at a time (incl. deleting back to empty), deny permissions twice, and run in Hebrew. Two 1.0
 bugs (keystroke crash, keyboard trap) slipped past semantic clicks and whole-value input.

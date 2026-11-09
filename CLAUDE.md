@@ -17,7 +17,8 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/001-mvp-core/` — spec, plan, data model, contracts, tasks, tasks-qa, qa-flows
 - `specs/002-design-refresh/` — design refresh (done in 1.0): spec, design-system-v2, plan,
   qa-flows F14–F19, tasks T201–T242
-- `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T323
+- `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T357
+- `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T401–T419
 
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
@@ -115,6 +116,9 @@ Android project lives in `android/`.
 - 2026-11-09: Actions minutes exhausted → local releases (D-50). Gemini troubles (D-51) → decision D-52:
   recognition moves to the owner's Claude app via skill `skills/kalil-meal/` (repo is the source of truth);
   Kalil imports the `kalil` block. Builder: `ops/claude-meal-prompt.md` (Phase 20 → v1.3.0).
+
+- 2026-11-09: 004 Logging like the best apps approved (D-53): one release v1.4.0 after v1.3.0.
+  Research, gaps, spec (P8–P10, tap budgets), tasks T401–T419. Builder: `ops/logging-power-prompt.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
