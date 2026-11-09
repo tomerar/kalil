@@ -244,9 +244,6 @@ class LibraryRepository
             food.transaction { writes.learn(item) }
         }
 
-        /** Owner's foods for the AI prompt (contracts/ai-food-analysis.md: up to 30 library hints). */
-        suspend fun hints(limit: Int = HINTS): List<LibraryFoodEntity> = dao.topByUse(limit)
-
         fun components(f: LibraryFoodEntity): List<LibraryComponent> =
             f.componentsJson?.let {
                 runCatching { json.decodeFromString<List<LibraryComponent>>(it) }.getOrNull()
@@ -254,7 +251,6 @@ class LibraryRepository
 
         companion object {
             const val RECENTS = 12
-            const val HINTS = 30
             const val PER_100 = 100.0
             private val json = Json { ignoreUnknownKeys = true }
         }

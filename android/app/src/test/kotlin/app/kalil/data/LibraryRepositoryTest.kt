@@ -67,7 +67,6 @@ class LibraryRepositoryTest {
         val rice = library.search("rice").first().single()
         assertThat(rice.servingGrams).isEqualTo(250.0)
         assertThat(rice.useCount).isEqualTo(2)
-        assertThat(library.hints().map { it.name }).contains("Rice")
     }
 
     @Test

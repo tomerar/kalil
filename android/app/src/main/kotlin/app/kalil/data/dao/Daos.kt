@@ -160,9 +160,6 @@ interface LibraryFoodDao : BaseDao<LibraryFoodEntity> {
     )
     fun search(q: String): Flow<List<LibraryFoodEntity>>
 
-    @Query("SELECT * FROM library_food WHERE deletedAt IS NULL ORDER BY useCount DESC, lastUsedAt DESC LIMIT :limit")
-    suspend fun topByUse(limit: Int): List<LibraryFoodEntity>
-
     @Query("SELECT * FROM library_food WHERE barcode = :barcode AND deletedAt IS NULL LIMIT 1")
     suspend fun byBarcode(barcode: String): LibraryFoodEntity?
 

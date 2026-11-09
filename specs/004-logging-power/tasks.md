@@ -162,7 +162,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   guard test); offSchedule recomputed when slot/time changes; check-in re-checks deletedAt and queues more than one;
   `observeDay` = one query via `EntryWithItemsRow` (@Embedded + @Relation, deleted items filtered, B14). Files:
   ui/add/ReviewProposalViewModel.kt, data/repo/FoodRepository.kt, data/dao/Daos.kt [SM-F-13, F-14, F-19]
-- [ ] T442 Claude clipboard banner: offer = clip fingerprint minus imported (live entry with that fingerprint in 24 h, or
+- [x] T442 Claude clipboard banner: offer = clip fingerprint minus imported (live entry with that fingerprint in 24 h, or
   the legacy set) minus dismissed, re-checked on every focus; Gemini leftovers deleted; `geminiModel`/`aiEnabled`
   deprecated in the contract (still written). Files: ui/claudemeal/ClaudeClipboard.kt [SM-F-07, F-17]
 

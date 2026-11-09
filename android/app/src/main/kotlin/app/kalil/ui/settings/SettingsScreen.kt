@@ -407,7 +407,7 @@ class LanguageViewModel
     constructor(
         private val profiles: app.kalil.data.repo.ProfileRepository,
     ) : androidx.lifecycle.ViewModel() {
-        /** Saves the profile first (backup, AI prompts), then switches the UI — a recreate can't race the save. */
+        /** Saves the profile first (backup, Claude review), then switches the UI — a recreate can't race the save. */
         fun choose(language: AppLanguage) {
             viewModelScope.launch {
                 val lang = if (language ==
