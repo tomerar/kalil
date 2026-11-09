@@ -58,7 +58,7 @@ class ClaudeScreenshotTest {
         ClaudeMealScreen(
             ClaudeMealUiState(
                 loading = false,
-                review = ReviewSamples.proposed,
+                review = ReviewSamples.proposed.let { it.copy(items = it.items.take(1)) }, // one item: a stable layout
                 eatenAtMinute = 13 * 60 + 10,
                 update = ClaudeUpdateUi("e1", 0L, 820, "13:10", null, ClaudeUpdate.Action.REPLACE),
                 drinkLinks = mapOf("coffee_milk" to "w1"),

@@ -156,19 +156,18 @@ class OldBackupRoundTripTest {
 
         // 3. A Claude meal, corrected in Claude and re-shared with the same ref: updated, not doubled (G10).
         val first = meal(SkillFixtures.apples, "apples-k7q2xz")
-        val id = (
-            food.log(
-                LogRequest(
-                    FoodSource.CLAUDE,
-                    SkillFixtures.items(first),
-                    MealSlot.SNACK,
-                    aiStatus = AiStatus.CONFIRMED,
-                    fingerprint = first.fingerprint,
-                    claudeRef = first.ref,
-                    learn = true,
-                ),
-            ) as LogOutcome.Logged
-            ).entryId
+        val logged = food.log(
+            LogRequest(
+                FoodSource.CLAUDE,
+                SkillFixtures.items(first),
+                MealSlot.SNACK,
+                aiStatus = AiStatus.CONFIRMED,
+                fingerprint = first.fingerprint,
+                claudeRef = first.ref,
+                learn = true,
+            ),
+        )
+        val id = (logged as LogOutcome.Logged).entryId
         t.advance(60_000)
         val fixed = meal(SkillFixtures.applesFixed, "apples-k7q2xz")
         val match = food.claudeMatch("apples-k7q2xz").live!!

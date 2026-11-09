@@ -301,4 +301,13 @@
   1.2.3.102 built locally and delivered as a file.
 - 2026-11-09 Phase 20 (T350–T357, D-52): Claude meal import (Share, clipboard, paste), Gemini and in-app analysis
   removed, coach → Claude. Re-audit 0 S1/S2 after fixes; review 6 MEDIUM fixed. PR #18 merged, beta 1.3.0.103 sent.
+- 2026-11-09 T417 ✅ internal checkpoint (Phase 22 QA): F25/F26/F27 + F05 (correction re-share, duplicate, drink block)
+  in seven shapes — 53 cases, 11 new F05 IDs; coverage 337/337 (F25–F27 out of PLANNED, F28 stays until T419).
+  BUG-028..031 fixed with regression tests (3 × S3, 1 × S4). Old-backup round trip: the 1.3.0 persona backups
+  (format v1, schema 2, frozen in fixtures/v1.3) restore into schema 3, take a drink, an edited + moved 1.3 meal and
+  drink, and a Claude re-share, then back up as v2 and restore with every table identical; a 1.3-shaped DB file
+  migrates 2 → 3 the same way. Gate green: ktlint, detekt, lint, :core:test (516), :app:testDebugUnitTest (917),
+  verifyRoborazziDebug (+8 goldens claude_meal_update), assembleDebug. Ponytail not installable; step 5b's subagent
+  not available here → builder review, notes in ops/questions.md. Owner: device steps in ops/manual-tests.md ›
+  "QA pass 1.4 (F25–F27, F05)" at T419.
 

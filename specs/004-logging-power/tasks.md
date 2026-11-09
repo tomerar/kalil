@@ -273,8 +273,14 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   אתמול, save as My food; badge "Claude" (C-13) [L15]
 - [x] T415 Recipes: ingredients + total cooked weight, log by grams/share (G23) [L13]
 - [x] T416 History: calendar to any past day; Diary tab = day list [L9]
-- [ ] T417 QA F25 + F26 + F27 + F05 (correction re-share, duplicate, drink block) in seven shapes with tap budgets;
+- [x] T417 QA F25 + F26 + F27 + F05 (correction re-share, duplicate, drink block) in seven shapes with tap budgets;
   migration + backup round trip on an old backup; ✅ internal checkpoint
+  ✅ internal checkpoint 2026-11-09, 53 cases (F25 9, F26 9, F27 9, F05 26 incl. 11 new: G5 G6 B6 B7 M2 E2–E4 I2 R2
+  U3), coverage 337/337; bugs BUG-028 (S3, drinks − removed the wrong drink after midnight), BUG-029 (S4, refused macro
+  not marked), BUG-030 (S3, empty My foods filters gave no way forward), BUG-031 (S3, Hebrew diff arrow backwards) —
+  all fixed with regression tests; 1.3.0 backups (v1/schema 2) → schema 3 → 1.4 features → backup v2 → restore:
+  every table identical (OldBackupRoundTripTest, MigrationTest T417); tap budgets met (label food 5 fields + Save,
+  My food 2, usual cup 1, edit drink ≤ 3, Claude correction 1); full gate green (core 516, app 917 tests).
 
 ## Release v1.4.0
 

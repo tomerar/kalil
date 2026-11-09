@@ -741,3 +741,12 @@ Latin Kalil and "סנכרון" in Hebrew).
   device-only (not in backups). Undo of "Log favorite" doesn't roll back the use count (backlog).
 - **T455 cut-off (B3):** at the start of T417 there is no `ops/feedback.md` and no report about the owner's 3 real
   meals, and main has nothing new → nothing to fold into 1.4.0; later feedback goes to 1.4.1.
+- **T417 QA (F25–F27, F05):** no spec ↔ G-/B-amendment conflict found (F25 filters = G23, F26 G2's 80 kcal = G12,
+  F27 = G14/G16). Catalog: F05 got G5, G6, B6, B7, M2, E2–E4, I2, R2, U3 for 1.4's correction re-share, duplicate
+  and drink block (new IDs, none renumbered). Review notes kept as-is (not bugs, for the architect): (1) moving a
+  hand-logged caloric drink to another time keeps its linked food's meal slot (he may have moved that food on
+  purpose; the slot is only picked at creation, G13); (2) "לקשר?" is not offered on a correction (the meal keeps the
+  drinks it has) even when he picks "add as new"; (3) a water-only Claude block still isn't recognised on re-share
+  (already in backlog, T420b). Step 5b's fresh reviewer subagent could not be spawned (no subagent tool in this
+  session); the review was done by the builder against the spec, G9–G14/G23 and the constitution — T419's
+  independent re-audit covers the fresh-eyes part.

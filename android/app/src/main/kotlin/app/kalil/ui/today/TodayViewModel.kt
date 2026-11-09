@@ -754,8 +754,9 @@ class TodayViewModel
         }
 
         /**
-         * T414a "−": removes the shown day's newest drink (the top of the timeline), with Undo. The rows come ordered by
-         * time; the minute of day can't order them — 00:30 is after 23:00 on the same logical day (BUG-028).
+         * T414a "−": removes the shown day's newest drink (the top of the timeline), with Undo. The rows come
+         * ordered by time; the minute of day can't order them — 00:30 is after 23:00 on the same logical day
+         * (BUG-028).
          */
         fun removeLastDrink() {
             state.value.waterEntries.lastOrNull()?.let { removeWater(it.id) }
