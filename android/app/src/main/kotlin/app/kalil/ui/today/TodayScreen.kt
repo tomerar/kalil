@@ -137,8 +137,9 @@ fun TodayRoute(
     LaunchedEffect(state.lifeMode) { if (loaded && viewModel.frozenLayout != null) freeze() }
     // Earned celebrations (002 US-D8 #3): checked when the rings or the week change, played once each.
     val celebrate: app.kalil.celebrate.CelebrationViewModel = hiltViewModel()
-    LaunchedEffect(loaded, state.logRing, state.waterRing, state.moveRing, movement.summary?.week) {
-        if (loaded) celebrate.check(listOf(state.logRing, state.waterRing, state.moveRing))
+    LaunchedEffect(loaded, state.day, state.logRing, state.waterRing, state.moveRing, movement.summary?.week) {
+        // SM-F-03: only today's rings — a full past day never plays (or uses up) today's moment.
+        if (loaded) celebrate.check(state.day, listOf(state.logRing, state.waterRing, state.moveRing))
     }
     var lifeSheet by rememberSaveable { mutableStateOf(false) }
     val storyVm: app.kalil.ui.story.StoryViewModel = hiltViewModel()
@@ -149,7 +150,7 @@ fun TodayRoute(
         app.kalil.ui.lifemode.LifeModeSheet(
             current = state.lifeMode, // what Today shows (planned end already applied) — never a stale default
             onChoose = { mode, length ->
-                lifeVm.choose(mode, length, java.time.LocalDate.parse(state.day)) { lifeSheet = false }
+                lifeVm.choose(mode, length) { lifeSheet = false } // SM-F-04: from today, not the shown day
             },
             onDismiss = { lifeSheet = false },
         )
@@ -243,15 +244,7 @@ fun TodayRoute(
         remindersLimited = !remindersBlocked && (!battery || missed)
         onPauseOrDispose {}
     }
-    // Back from the background → Today shows today again (an earlier day never lingers unnoticed, review H2).
-    val activity = androidx.activity.compose.LocalActivity.current as? androidx.lifecycle.LifecycleOwner
-    androidx.compose.runtime.DisposableEffect(activity) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) viewModel.toToday()
-        }
-        activity?.lifecycle?.addObserver(observer)
-        onDispose { activity?.lifecycle?.removeObserver(observer) }
-    }
+    // Back from the background → today again after 30 min (G18, review H2): SelectedDay, driven by MainActivity.
     var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
     val scope = rememberCoroutineScope()
     TodayScreen(

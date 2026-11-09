@@ -32,7 +32,6 @@ import app.kalil.core.layout.LifeMode
 import app.kalil.lifemode.LifeModeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import javax.inject.Inject
 
 /** How long the owner expects the mode to last (null = until I switch back). */
@@ -42,10 +41,10 @@ enum class ModeLength(val days: Long?) { OPEN(null), THREE_DAYS(3), ONE_WEEK(7) 
 class LifeModeViewModel
     @Inject
     constructor(private val repo: LifeModeRepository) : ViewModel() {
-        /** Saves the mode; [today] + [length] = the last planned day (inclusive). */
-        fun choose(mode: LifeMode, length: ModeLength, today: LocalDate, done: () -> Unit) {
+        /** Saves the mode for [length] days from today — the repository's today, never the shown day (SM-F-04). */
+        fun choose(mode: LifeMode, length: ModeLength, done: () -> Unit) {
             viewModelScope.launch {
-                repo.set(mode, length.days?.let { today.plusDays(it - 1) }?.takeIf { mode != LifeMode.NORMAL })
+                repo.choose(mode, length.days)
                 done()
             }
         }

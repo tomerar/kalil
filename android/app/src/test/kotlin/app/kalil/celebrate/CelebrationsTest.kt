@@ -47,9 +47,9 @@ class CelebrationsTest {
             },
         )
         val c = Celebrations(t.db, MovementRepository(t.db, t.dayClock), settings, t.dayClock)
-        assertThat(c.next(listOf(0.5f, 0.3f, 0.1f))).isNull()
-        assertThat(c.next(listOf(1f, 0.3f, 0.1f))?.kind).isEqualTo(Milestone.RING_CLOSED)
-        assertThat(c.next(listOf(1f, 1f, 0.1f))).isNull()
+        assertThat(c.next(TODAY, listOf(0.5f, 0.3f, 0.1f))).isNull()
+        assertThat(c.next(TODAY, listOf(1f, 0.3f, 0.1f))?.kind).isEqualTo(Milestone.RING_CLOSED)
+        assertThat(c.next(TODAY, listOf(1f, 1f, 0.1f))).isNull()
     }
 
     @Test
@@ -62,9 +62,23 @@ class CelebrationsTest {
         )
         val c = Celebrations(t.db, MovementRepository(t.db, t.dayClock), settings, t.dayClock)
         val played = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            List(4) { async { c.next(listOf(1f, 0.3f, 0.1f)) } }.awaitAll()
+            List(4) { async { c.next(TODAY, listOf(1f, 0.3f, 0.1f)) } }.awaitAll()
         }
         assertThat(played.count { it?.kind == Milestone.RING_CLOSED }).isEqualTo(1)
+    }
+
+    @Test
+    fun `SM-F-03 a full past day shown on Today plays nothing and leaves today's moment`() = runTest {
+        BackupSeed.seed(t.db)
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                tmp.newFile("s4.preferences_pb").also { it.delete() }
+            },
+        )
+        val c = Celebrations(t.db, MovementRepository(t.db, t.dayClock), settings, t.dayClock)
+        assertThat(c.next("2026-11-06", listOf(1f, 1f, 1f))).isNull() // yesterday, every ring closed
+        assertThat(settings.celebrated()).isEmpty()
+        assertThat(c.next(TODAY, listOf(1f, 0.3f, 0.1f))?.kind).isEqualTo(Milestone.RING_CLOSED)
     }
 
     @Test
@@ -89,5 +103,10 @@ class CelebrationsTest {
         compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
         assertThat(done).isTrue()
+    }
+
+    private companion object {
+        /** TestDb's clock: 2026-11-07 13:00 Bangkok. */
+        const val TODAY = "2026-11-07"
     }
 }

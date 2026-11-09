@@ -43,6 +43,15 @@ class LifeModeRepository
         }
 
         /**
+         * The sheet's choice (SM-F-04): [days] counted from today's logical day (null = until switched back), so a
+         * past day shown on Today can never put the planned end in the past.
+         */
+        suspend fun choose(mode: LifeMode, days: Long?) {
+            val today = LocalDate.parse(clock.today())
+            set(mode, days?.takeIf { it > 0 && mode != LifeMode.NORMAL }?.let { today.plusDays(it - 1) })
+        }
+
+        /**
          * Starts [mode] today (a mid-day start covers the whole day — F17 E1) with an optional planned last
          * day, or goes back to Normal. Any open period ends today.
          */

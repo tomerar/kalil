@@ -170,7 +170,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [x] T443 Onboarding: persisted `OnboardingStep`; "done" only when leaving the last step; start routes to the saved
   step; one-shot events so Back works; coach-mark step increments inside one `dataStore.edit`; celebrations serialized.
   Files: ui/onboarding/*, ui/KalilApp.kt, MainActivity.kt, celebrate/Celebrations.kt [SM-F-01, F-02, F-18]
-- [ ] T444 Absolute selected day: `selectedDay: LocalDate?` (null = today), reset per G18 (ON_START after ≥ 30 min in the
+- [x] T444 Absolute selected day: `selectedDay: LocalDate?` (null = today), reset per G18 (ON_START after ≥ 30 min in the
   background, or when the logical day changes); celebrations only for today; life-mode planned end from `clock.today()`
   in the repository. Files: ui/today/TodayViewModel.kt, TodayScreen.kt, lifemode/LifeModeRepository.kt [SM-F-03, F-04, F-12]
 

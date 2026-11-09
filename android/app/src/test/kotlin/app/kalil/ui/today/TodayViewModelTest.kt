@@ -154,6 +154,7 @@ class TodayViewModelTest {
                     t.dayClock,
                 ),
                 t.db.claudeMessageDao(),
+                SelectedDay(t.dayClock),
             )
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }

@@ -44,7 +44,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -148,6 +147,7 @@ class TodayViewModel
         private val fastingAlarms: app.kalil.habits.FastingAlarms,
         private val cravingTimer: app.kalil.habits.CravingTimer,
         private val claudeMessages: app.kalil.data.dao.ClaudeMessageDao,
+        private val selectedDay: SelectedDay,
     ) : ViewModel() {
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
@@ -232,16 +232,14 @@ class TodayViewModel
             }
         }.distinctUntilChanged()
 
-        /** 0 = today; 1 = yesterday … (‹ day › switcher, T318 — up to a week back). */
-        private val dayOffset = kotlinx.coroutines.flow.MutableStateFlow(0)
+        /** ‹ day › switcher (T318, up to a week back): an absolute date, null = today (SM-F-12, G18). */
+        fun previousDay() = viewModelScope.launch { selectedDay.previous(today()) }
 
-        fun previousDay() = dayOffset.update { (it + 1).coerceAtMost(MAX_DAYS_BACK) }
+        fun nextDay() = viewModelScope.launch { selectedDay.next(today()) }
 
-        fun nextDay() = dayOffset.update { (it - 1).coerceAtLeast(0) }
+        fun toToday() = selectedDay.toToday()
 
-        fun toToday() {
-            dayOffset.value = 0
-        }
+        private suspend fun today() = java.time.LocalDate.parse(clock.today())
 
         /** 003 T319 (U-D-09): the snack sheet's 10-minute wait runs as an alarm + notification. */
         fun cravingEndsAt(): Long? = cravingTimer.endsAt()
@@ -268,11 +266,11 @@ class TodayViewModel
             if (food.softDelete(id)) undoEvents.emit(UndoEvent.Deleted(id))
         }
 
-        private val viewed = combine(now, dayOffset) { (day, minute), off ->
-            if (off == 0) {
-                Triple(day, minute, 0)
-            } else {
-                Triple(java.time.LocalDate.parse(day).minusDays(off.toLong()).toString(), END_OF_DAY, off)
+        private val viewed = combine(now, selectedDay.picks) { (day, minute), _ ->
+            val today = java.time.LocalDate.parse(day)
+            when (val shown = selectedDay.shown(today)) {
+                null -> Triple(day, minute, 0)
+                else -> Triple("$shown", END_OF_DAY, java.time.temporal.ChronoUnit.DAYS.between(shown, today).toInt())
             }
         }
 
@@ -498,6 +496,59 @@ class TodayViewModel
 
             /** A year back is plenty for a streak (and keeps the query small). */
             private const val STREAK_LOOKBACK_DAYS = 366L
+        }
+    }
+
+/**
+ * G18 / SM-F-12: the day Today shows, as a date (null = today) — never "n days back", so a shown day doesn't shift
+ * at the 04:00 rollover. It belongs to the app, not to Today's screen: MainActivity reports start/stop, so the
+ * reset works whatever screen was open. Back to today after ≥ 30 min in the background, or when the logical day
+ * changes; otherwise the chosen date stays.
+ */
+@javax.inject.Singleton
+class SelectedDay
+    @Inject
+    constructor(private val clock: DayClock) {
+        /** The chosen [day], and the logical day [on] which it was chosen. */
+        data class Pick(val day: java.time.LocalDate, val on: java.time.LocalDate)
+
+        private val _picks = kotlinx.coroutines.flow.MutableStateFlow<Pick?>(null)
+        val picks: StateFlow<Pick?> = _picks
+
+        private var stoppedAt: Long? = null
+
+        /** The day to show when the logical day is [today]; null = today (a pick from an earlier day is over). */
+        fun shown(today: java.time.LocalDate): java.time.LocalDate? =
+            _picks.value?.takeIf { it.on == today && it.day < today }?.day
+
+        fun previous(today: java.time.LocalDate) {
+            val from = shown(today) ?: today
+            val oldest = today.minusDays(TodayViewModel.MAX_DAYS_BACK.toLong())
+            _picks.value = Pick(maxOf(from.minusDays(1), oldest), today)
+        }
+
+        fun next(today: java.time.LocalDate) {
+            val day = shown(today)?.plusDays(1)
+            _picks.value = day?.takeIf { it < today }?.let { Pick(it, today) }
+        }
+
+        fun toToday() {
+            _picks.value = null
+        }
+
+        fun onAppStop() {
+            stoppedAt = clock.nowMillis()
+        }
+
+        fun onAppStart() {
+            val at = stoppedAt ?: return
+            stoppedAt = null
+            if (clock.nowMillis() - at >= RESET_AFTER_MS) toToday()
+        }
+
+        companion object {
+            /** G18: 30 minutes in the background. */
+            const val RESET_AFTER_MS = 30 * 60_000L
         }
     }
 

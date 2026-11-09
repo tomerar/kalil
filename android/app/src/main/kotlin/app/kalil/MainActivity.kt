@@ -36,6 +36,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var claudeMeals: app.kalil.claude.ClaudeMealInbox
 
+    /** G18: Today's chosen day resets after a long time in the background, whatever screen was open. */
+    @Inject lateinit var selectedDay: app.kalil.ui.today.SelectedDay
+
     /** E-07: a weekly summary / target notification opens Progress, where the week is. */
     private val openProgress = androidx.compose.runtime.mutableIntStateOf(0)
 
@@ -160,12 +163,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        selectedDay.onAppStart()
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
     }
 
     /** Where the app opens: [onboarding] null = Today. */
     private data class Start(val onboarding: app.kalil.core.onboarding.OnboardingProgress?)
+
+    override fun onStop() {
+        super.onStop()
+        selectedDay.onAppStop()
+    }
 
     companion object {
         const val ACTION_OPEN_PROGRESS = "app.kalil.OPEN_PROGRESS"

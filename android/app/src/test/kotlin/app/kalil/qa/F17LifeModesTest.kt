@@ -156,4 +156,14 @@ class F17LifeModesTest : FlowTest() {
         assertThat(modes.current()).isEqualTo(LifeMode.NORMAL)
         assertThat(t.db.lifeModeDao().all().single { it.id == "merged" }.endedDay).isEqualTo("2026-11-07")
     }
+
+    @Test
+    fun `SM-F-04 life mode chosen while a past day is shown ends three days from today`() = runTest {
+        // Today shows a week ago; the sheet passes only the mode and the length — the repository counts from today.
+        modes.choose(LifeMode.TRAVEL, days = 3)
+        assertThat(modes.current()).isEqualTo(LifeMode.TRAVEL) // not expired at once
+        assertThat(modes.open()!!.plannedEndDay).isEqualTo("2026-11-09")
+        modes.choose(LifeMode.NORMAL, days = 3) // Normal never has a planned end
+        assertThat(modes.current()).isEqualTo(LifeMode.NORMAL)
+    }
 }

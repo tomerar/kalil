@@ -37,8 +37,10 @@ class Celebrations
         /** SM-F-18: one check at a time — "already celebrated?" and "mark it" never interleave. */
         private val lock = kotlinx.coroutines.sync.Mutex()
 
-        suspend fun next(rings: List<Float>): Earned? = lock.withLock {
+        /** [shownDay] is the day Today shows: only today celebrates (SM-F-03); an earlier day marks nothing. */
+        suspend fun next(shownDay: String, rings: List<Float>): Earned? = lock.withLock {
             val day = LocalDate.parse(clock.today())
+            if (shownDay != "$day") return@withLock null
             val due = Milestones.due(facts(day, rings), settings.celebrated())
             if (due.isNotEmpty()) settings.markCelebrated(due.map { it.key })
             due.firstOrNull()
@@ -71,10 +73,10 @@ class CelebrationViewModel
         var playing by androidx.compose.runtime.mutableStateOf<app.kalil.core.celebrate.Milestone?>(null)
             private set
 
-        fun check(rings: List<Float>) {
+        fun check(day: String, rings: List<Float>) {
             if (playing != null) return
             viewModelScope.launch {
-                runCatching { celebrations.next(rings) }.getOrNull()?.let { playing = it.kind }
+                runCatching { celebrations.next(day, rings) }.getOrNull()?.let { playing = it.kind }
             }
         }
 

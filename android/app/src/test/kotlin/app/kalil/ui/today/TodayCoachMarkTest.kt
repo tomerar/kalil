@@ -52,7 +52,11 @@ class TodayCoachMarkTest {
 }
 
 /** A TodayViewModel on the test database (T443/T444 tests). */
-fun todayViewModel(t: TestDb, settings: SettingsStore): TodayViewModel {
+fun todayViewModel(
+    t: TestDb,
+    settings: SettingsStore,
+    selected: SelectedDay = SelectedDay(t.dayClock),
+): TodayViewModel {
     val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
     val food = FoodRepository(t.db, t.dayClock)
     val habits = app.kalil.habits.HabitsRepository(t.db, t.dayClock)
@@ -72,5 +76,6 @@ fun todayViewModel(t: TestDb, settings: SettingsStore): TodayViewModel {
         app.kalil.habits.FastingAlarms(ctx, habits, app.kalil.notify.ReminderRepository(t.db, t.dayClock), t.dayClock),
         app.kalil.habits.CravingTimer(ctx, t.dayClock),
         t.db.claudeMessageDao(),
+        selected,
     )
 }
