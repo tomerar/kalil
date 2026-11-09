@@ -1,7 +1,6 @@
 package app.kalil.notify
 
 import android.Manifest
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -17,13 +16,20 @@ import app.kalil.R
 import app.kalil.claude.ClaudeActions
 import app.kalil.core.messages.DeliveryConfig
 import app.kalil.core.messages.MessageDeliveryPolicy
+import app.kalil.core.messages.MessageLifecycle
 import app.kalil.core.messages.Notify
 import app.kalil.core.messages.PendingMessage
 import app.kalil.core.model.MessageState
 import app.kalil.core.model.MessageType
+import app.kalil.core.notify.AlarmChannel
+import app.kalil.core.notify.ChannelInput
+import app.kalil.core.notify.Due
+import app.kalil.core.notify.GateDecision
+import app.kalil.core.notify.NotificationKind
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.WriteClock
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.sync.withLock
@@ -32,8 +38,9 @@ import javax.inject.Singleton
 
 /**
  * Shows Claude messages as notifications at the right moment (T055): every evaluation applies
- * [MessageDeliveryPolicy], posts what is due, records outcomes (FR-086) and sets one exact alarm
- * for the next moment something becomes due. Runs after each pull, on the alarm and after boot.
+ * [MessageDeliveryPolicy], posts what is due — through the gate (T447a) — and records outcomes (FR-086). As a
+ * planner (T446b) it tells [AlarmCoordinator] when something becomes due next; the coordinator arms it, also after
+ * a clock or zone change and a quiet-hours edit (SM-T-11). Runs after each pull, on the alarm and after boot.
  */
 @Singleton
 class ClaudeNotifier
@@ -44,8 +51,17 @@ class ClaudeNotifier
         private val settings: SettingsStore,
         private val clock: DayClock,
         private val writes: app.kalil.claude.ClaudeMessageLock = app.kalil.claude.ClaudeMessageLock(),
-    ) {
+        private val coordinator: AlarmCoordinator = AlarmCoordinator.local(context, db, clock),
+        /** B1: message updates are stamped by the one WriteClock. */
+        private val stamps: WriteClock = WriteClock.unanchored(clock),
+    ) : AlarmPlanner {
+        init {
+            coordinator.attach(this)
+        }
+
         private val dao get() = db.claudeMessageDao()
+
+        override val channels = setOf(AlarmChannel.CLAUDE)
 
         fun createChannels() {
             val nm = context.getSystemService(NotificationManager::class.java)
@@ -69,42 +85,69 @@ class ClaudeNotifier
          * One evaluation at a time (alarm, boot, app start and sync can all call this, review M2), and
          * never interleaved with an owner reaction (shared claude_message write lock).
          */
-        suspend fun deliver() = writes.mutex.withLock { deliverLocked() }
+        suspend fun deliver() {
+            deliverNow()
+            coordinator.recompute()
+        }
+
+        /** The CLAUDE alarm: deliver what is due now; the coordinator re-arms afterwards. */
+        override suspend fun fire(channel: AlarmChannel, ctx: FireContext) = deliverNow()
+
+        private suspend fun deliverNow() = writes.mutex.withLock { deliverLocked() }
+
+        /**
+         * The next moment something becomes due (read-only). Due now and allowed (quiet hours just ended or were
+         * edited, a zone change — SM-T-11) → right away; held by the gate → when the hold ends.
+         */
+        override suspend fun inputs(ctx: PlanContext): List<ChannelInput> {
+            val (_, plan) = evaluate(dao.all().filter { it.deletedAt == null }, ctx.now)
+            val gate = if (plan.notify.isEmpty()) null else coordinator.decide(NotificationKind.CLAUDE)
+            val dueNow = (ctx.now + 1).takeIf { gate is GateDecision.Post && canNotify() }
+            val next = listOfNotNull(plan.nextWakeAt, (gate as? GateDecision.HoldUntil)?.at, dueNow).minOrNull()
+            return listOf(ChannelInput(AlarmChannel.CLAUDE, next?.let { Due.At(it) }))
+        }
+
+        private suspend fun evaluate(
+            all: List<ClaudeMessageEntity>,
+            now: Long,
+        ): Pair<Map<String, ClaudeMessageEntity>, app.kalil.core.messages.DeliveryPlan> {
+            // A correction for a meal deleted meanwhile has nothing left to act on (T254, A11).
+            val gone = all.filter { it.isOpenState() && entryGone(it) }.map { it.id }.toSet()
+            val byId = all.filter { it.id !in gone }.associateBy { it.id }
+            val sent = all.filter { it.type != MessageType.SUMMARY }.mapNotNull { it.notifiedAt }.distinct()
+            return byId to MessageDeliveryPolicy.plan(byId.values.map(::pending), sent, now, config())
+        }
 
         private suspend fun deliverLocked() {
             val now = clock.nowMillis()
             val all = dao.all().filter { it.deletedAt == null }
             recordOutcomes(all, now)
-            // A correction for a meal deleted meanwhile has nothing left to act on (T254, A11).
-            val gone = all.filter { it.isOpenState() && entryGone(it) }.map { it.id }.toSet()
-            val byId = all.filter { it.id !in gone }.associateBy { it.id }
-            val config = config()
-            val sent = all.filter { it.type != MessageType.SUMMARY }.mapNotNull { it.notifiedAt }.distinct()
-            val plan = MessageDeliveryPolicy.plan(byId.values.map(::pending), sent, now, config)
+            val (byId, plan) = evaluate(all, now)
+            val gone = all.filter { it.isOpenState() && it.id !in byId }.map { it.id }.toSet()
 
             // Expired or superseded → closed even when already notified/read: no stale Accept (review H3).
             val stale = plan.superseded.toSet()
             all.filter { m ->
                 m.isOpenState() &&
-                    (m.id in stale || m.id in gone || (m.expiresAt != null && m.expiresAt <= now))
+                    (m.id in stale || m.id in gone || MessageLifecycle.shouldExpire(lifecycleRow(m), now))
             }.forEach {
-                dao.upsert(it.copy(state = MessageState.EXPIRED, updatedAt = now))
+                dao.expire(it.id, stamps.stamp(it.updatedAt)) // SM-D-13: one column, never a stale row written back
                 cancel(it.id)
             }
-            if (canNotify()) {
+            // T447a: the gate decides (quiet hours → held: nothing is marked, the alarm wakes at their end).
+            val open = plan.notify.isNotEmpty() && coordinator.decide(NotificationKind.CLAUDE) is GateDecision.Post
+            if (canNotify() && open) {
                 for (n in plan.notify) {
                     val messages = when (n) {
                         is Notify.Single -> listOfNotNull(byId[n.id])
                         is Notify.Bundle -> n.ids.mapNotNull { byId[it] }
                     }
-                    if (messages.isEmpty()) continue
-                    post(messages)
-                    messages.forEach {
-                        dao.upsert(it.copy(state = MessageState.NOTIFIED, notifiedAt = now, updatedAt = now))
-                    }
+                    // SM-T-17: NOTIFIED is saved first, and only the rows that really moved are posted — a run
+                    // that dies after posting can never post the same message again.
+                    val marked = messages.filter { dao.markNotified(it.id, now, stamps.stamp(it.updatedAt)) == 1 }
+                    if (marked.isNotEmpty()) post(marked)
                 }
             }
-            schedule(plan.nextWakeAt)
         }
 
         /** One quiet-hours setting for everything (reminder settings, T064) + the owner's limit/intensity. */
@@ -119,7 +162,8 @@ class ClaudeNotifier
                 quietStartMin = quiet.startMin,
                 quietEndMin = quiet.endMin,
                 hourlyLimit = settings.current().claudeHourlyLimit,
-                intensity = db.profileDao().get()?.notificationIntensity ?: DeliveryConfig(clock.zone()).intensity,
+                // DR-02: the Settings › Reminders intensity scales Claude's hourly limit too.
+                intensity = coordinator.intensity(),
             )
         }
 
@@ -138,7 +182,7 @@ class ClaudeNotifier
         private suspend fun recordOutcomes(all: List<ClaudeMessageEntity>, now: Long) {
             all.filter { it.outcome == null && it.notifiedAt != null }.forEach { m ->
                 MessageDeliveryPolicy.outcome(m.notifiedAt, m.actedAt, m.expiresAt, now)?.let {
-                    dao.upsert(m.copy(outcome = it, updatedAt = now))
+                    dao.recordOutcome(m.id, it.name, stamps.stamp(m.updatedAt))
                 }
             }
         }
@@ -158,8 +202,7 @@ class ClaudeNotifier
             val builder = NotificationCompat.Builder(context, if (summary) CHANNEL_SUMMARY else CHANNEL_NORMAL)
                 .setSmallIcon(R.drawable.ic_stat_kalil)
                 .setColor(context.getColor(R.color.data_claude)) // 002 T226: Claude's accent
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
+                .setAutoCancel(true) // SM-T-04: every post is a new firing — it alerts
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setContentIntent(openIntent(single?.id))
             if (single != null) {
@@ -234,28 +277,6 @@ class ClaudeNotifier
             )
         }
 
-        private fun schedule(at: Long?) {
-            val am = context.getSystemService(AlarmManager::class.java)
-            val pi = PendingIntent.getBroadcast(
-                context,
-                ALARM_REQUEST,
-                Intent(context, ClaudeAlarmReceiver::class.java).setAction(ACTION_DELIVER),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            am.cancel(pi)
-            if (at == null) return
-            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
-            if (exact) {
-                am.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    at,
-                    pi,
-                )
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            }
-        }
-
         /** A proposal that can't be applied as-is (entry deleted, values out of range) → review in the feed. */
         @android.annotation.SuppressLint("MissingPermission") // checked in canNotify()
         fun postReviewNeeded(messageId: String) {
@@ -267,6 +288,31 @@ class ClaudeNotifier
                 .setContentIntent(openIntent(messageId))
                 .build()
             NotificationManagerCompat.from(context).notify(messageId.hashCode(), n)
+        }
+
+        /** SM-D-19 (G24, B12): what MessageLifecycle needs — STALE is derived here, never stored. */
+        private suspend fun lifecycleRow(m: ClaudeMessageEntity): MessageLifecycle.Row {
+            val entryId = ClaudeActions.parseProposal(m.proposedChangeJson)?.entryIdOrNull
+            return MessageLifecycle.Row(
+                state = m.state,
+                deliverAt = m.deliverAt,
+                expiresAt = m.expiresAt,
+                proposesForEntry = entryId != null,
+                mealChanged = entryId != null && mealChanged(m, entryId),
+            )
+        }
+
+        /** The meal changed after Claude looked (same rule as Accept: CorrectionStaleness, A3). */
+        private suspend fun mealChanged(m: ClaudeMessageEntity, entryId: String): Boolean {
+            val e = db.foodEntryDao().get(entryId)?.takeIf { it.deletedAt == null } ?: return false
+            val items = db.foodItemDao().forEntry(entryId)
+            val lastChange = (listOf(e.updatedAt) + items.map { it.updatedAt }).max()
+            val basedOn = ClaudeActions.basedOnUpdatedAt(m.proposedChangeJson, entryId)
+            return app.kalil.core.claude.CorrectionStaleness.isStale(
+                app.kalil.core.claude.CorrectionStaleness.Meal(e.createdAt, e.updatedAt, lastChange),
+                basedOn,
+                m.createdAt,
+            )
         }
 
         private suspend fun entryGone(m: ClaudeMessageEntity): Boolean {
@@ -310,11 +356,14 @@ class ClaudeNotifier
             const val ACTION_DISMISS = "app.kalil.CLAUDE_DISMISS"
             const val EXTRA_MESSAGE_ID = "messageId"
             private const val EXTRA_BUNDLE_IDS = "app.kalil.bundleIds"
-            private const val ALARM_REQUEST = 4201
 
-            /** One id per single message (so actions can cancel it); bundles share one slot. */
+            /**
+             * One id per single message (so actions can cancel it); a bundle's id comes from its messages (SM-T-04),
+             * so a second bundle never silently replaces one still in the shade.
+             */
             fun notificationId(messages: List<ClaudeMessageEntity>) =
-                messages.singleOrNull()?.id?.hashCode() ?: "claude-bundle".hashCode()
+                messages.singleOrNull()?.id?.hashCode()
+                    ?: ("claude-bundle:" + messages.map { it.id }.sorted().joinToString(",")).hashCode()
 
             /** Notifications show plain text: strip the light Markdown Claude uses. */
             fun plain(md: String) = md.replace(Regex("[*_`#>]"), "").replace(Regex("\\[(.+?)]\\(.+?\\)"), "$1").trim()

@@ -13,6 +13,7 @@ Dates that represent a "logical day" are stored as `TEXT yyyy-MM-dd` computed wi
 day-start hour at write time. Timestamps keep the original UTC offset in `tzOffsetMin`.
 
 ## Entities
+Columns added in schema v3 (1.4.0) are listed under **Schema v3** below, not repeated here.
 
 ### profile (single row)
 `sex, birthYear, heightCm, activityLevel(SEDENTARY|LIGHT|MODERATE|ACTIVE),
@@ -26,6 +27,13 @@ notificationIntensity(CALM|NORMAL|INTENSE, default INTENSE)`
 source(PHOTO|TEXT|LIBRARY|BARCODE|MANUAL), photoPath?, aiStatus(NONE|PENDING|
 PROPOSED|CONFIRMED|FAILED), offSchedule(bool), note?`
 → 1..n `food_item`
+
+A Claude import in 1.3 is saved as `source = TEXT`, `aiStatus = CONFIRMED`, with items of
+`origin = AI`: the same values the old Gemini text path wrote (`ClaudeMealViewModel`,
+`ReviewProposalViewModel`). So 1.3 Claude meals can be told apart from pre-D-52 Gemini text meals
+only by date. From 1.4 new imports get `source = CLAUDE` (see v3 below; no backfill, B13). Since
+D-52 nothing new becomes PENDING or PROPOSED; ≤ 1.2 PENDING rows became FAILED ("enter manually",
+photo kept) on first start (`claude/RecognitionRetired.kt`).
 
 ### food_item
 `entryId → food_entry.id, name, grams?, kcal, proteinG, carbsG, fatG,
@@ -58,6 +66,9 @@ source(MANUAL|HEALTH_CONNECT)`
 ### micro_exercise
 `name, amount, unit(REPS|SECONDS), enabled` (seed: push-ups 10, squats 20, plank 30 s,
 lunges 10/leg, stairs 2 floors)
+There is no floors unit: stairs is stored as `("@stairs", 2, REPS)`, where REPS = floors; the label
+comes from the plural string `micro_stairs` ("2 floors of stairs"). Seed names start with `@` and are
+translated at display (`movement/MovementRepository.kt`).
 
 ### micro_workout_log
 `loggedAt, logicalDay, exerciseId, amount, status(DONE|SKIPPED)`
@@ -67,7 +78,11 @@ lunges 10/leg, stairs 2 floors)
 
 ### reminder_config
 `type(WATER|MEAL|WEIGH_IN|WORKOUT|WALK), enabled, scheduleJson, quietStartMin,
-quietEndMin`
+quietEndMin` — movement settings live here, with no table of their own (DD-02): the WORKOUT row
+(`enabled` = workout reminders; `scheduleJson` `{nudge, micro, microPerDay, microStartMin, microEndMin}`)
+and the WALK row (`enabled` = walk reminder; `scheduleJson` `{atMin}`), see `MovementRepository`. The WATER row's
+`scheduleJson` is `{everyMin, startMin, endMin, pace?}` — `pace` (004 T418, absent = true) = nudge only when behind
+pace instead of the fixed interval (no schema change).
 
 ### check_in
 `loggedAt, reason(HUNGRY|BORED|STRESSED|TIRED|SOCIAL|CRAVING|OTHER), entryId?`
@@ -102,10 +117,15 @@ feedback?(UP|DOWN), replyText?, notifiedAt?, actedAt?, outcome?(ACTED|IGNORED)` 
 `weekStart (Monday), cardsJson (WeeklyStory, deterministic), narrative?, viewedAt?` — one live row per week.
 
 ## Not in the database
-- Secrets (AI key, GitHub token): encrypted DataStore, never backed up.
-- Photos: `files/photos/yyyy/MM/<uuid>.jpg` (≤ 300 KB). Included in L2 folder backups as
-  a separate `photos/` directory (optional toggle), excluded from L3; uploaded to L4
-  (`photos/`) only when "Share photos with Claude" is on.
+- Secrets (GitHub token): encrypted DataStore, never backed up. The AI key is gone (D-52: Kalil calls
+  no AI; recognition runs in the owner's Claude app).
+- Photos: `files/photos/yyyy/MM/<uuid>.jpg` (≤ 300 KB), kept as the meal's picture only — photos are no
+  longer sent for analysis (D-52), so `aiStatus` PENDING/PROPOSED/FAILED appear only on legacy rows.
+  Included in L2 folder backups as a separate `photos/` directory (optional toggle), excluded from L3;
+  uploaded to L4 (`photos/`, legacy) only when "Share photos with Claude" is on. A photo file is deleted
+  only when no live entry references it (copies share it, G19).
+- Device-local state (G4, `noBackupFilesDir`, never auto-backed-up or restored): installId, deviceId,
+  adoptedFromChecksum, adopted folder, push cursors, lastBackupCounts, the alarm ledger.
 
 ## Schema v1 notes (builder, T019)
 - Implemented as Room schema **version 1** (`android/app/schemas/app.kalil.data.KalilDatabase/1.json`).
@@ -114,8 +134,47 @@ feedback?(UP|DOWN), replyText?, notifiedAt?, actedAt?, outcome?(ACTED|IGNORED)` 
 - `step_day` and `day_status` have a unique index on `logicalDay` (rows are updated in place).
 - `meal_window.daysMask`: bit 0 = Monday … bit 6 = Sunday (127 = every day).
 
+## Schema v3 (004, v1.4.0 — G5, D-58)
+Additive only: `ALTER TABLE … ADD COLUMN` for each row below (`V3_COLUMNS` in `KalilDatabaseFactory.kt`)
+plus one index. Every `DEFAULT` has a matching `@ColumnInfo(defaultValue = …)`.
+
+| Table | Column | Meaning |
+|---|---|---|
+| `food_entry` | `claudeRef` TEXT? | Claude's meal `ref` from the `kalil` block (never an `ex-` example ref); a correction with the same ref updates this entry (G10). |
+| `food_entry` | `claudeFingerprint` TEXT? + **non-unique** index `index_food_entry_claudeFingerprint` | Fingerprint of the imported block; duplicate check = same fingerprint, not deleted, created in the last 24 h (G9). |
+| `food_entry` | `copiedFromId` TEXT? | Source entry of a copy / duplicate / "כמו אתמול" (G19); such entries never teach meal times (G14). |
+| `food_entry` | `importedAt` INTEGER? | When a Claude meal was imported; edited after import ⇔ `updatedAt > importedAt` (G10). |
+| `food_item` | `qty` REAL? | Count as logged ("4"). |
+| `food_item` | `unit` TEXT? | `piece` · `g` · `ml` · `cup` · `tbsp` · `slice` · `serving` (unknown → shown as `serving`). |
+| `food_item` | `ml` REAL? | A drink item's volume; linked to its `water_entry` (G13). |
+| `library_food` | `basis` TEXT? | `per100g` (values per 100 g, servingGrams = 100) · `perServing` (values per servingGrams) · null = legacy (per servingGrams). |
+| `library_food` | `servingsJson` TEXT? | Named portions `[{"name","grams"}]`. |
+| `library_food` | `archivedAt` INTEGER? | Hidden from recents, search and My foods; past entries keep their values; an "archived" filter restores it. `deletedAt` stays the tombstone (G23). |
+| `library_food` | `totalGrams` REAL? | A recipe's total cooked weight; recipe ⇔ `isMeal && totalGrams != null`, values are for the whole recipe, a share = grams / totalGrams (G23). |
+| `library_food` | `origin` TEXT NOT NULL DEFAULT `'LEARNED'` | `LEARNED` (from logging) · `OWNER` (created in My foods; filter "שלי"). |
+| `library_food` | `lastQty` REAL?, `lastGrams` REAL? | The last amount used, for quick-log; updated in the log transaction (G23). |
+| `water_entry` | `drink` TEXT NOT NULL DEFAULT `'water'` | Drink code: `water` `sparkling` `tea` `coffee` `coffee_milk` `milk` `juice` `soda` `diet_soda` `beer` `other` (unknown → `other`, G12). Every drink counts 100 % toward the fluid goal. |
+| `water_entry` | `foodEntryId` TEXT? | The food entry this caloric drink created (drink side owns it, G13). |
+| `water_entry` | `foodItemId` TEXT? | The Claude food item this drink came from (item side owns it, G13). |
+| `fast_log` | `kind` TEXT NOT NULL DEFAULT `'PLANNED'` | `PLANNED` (by the fasting window) · `EARLY` (by "Start fast"); D-55, G15. |
+| `weekly_summary` | `noticePostedAt` INTEGER? | When its notification was posted (post first, then mark; idempotent, SM-T-17). |
+
+- `food_entry.source` gains `CLAUDE` (append-only enum, no column change). Meals imported by 1.3 stay
+  `TEXT` with no ref; there is no backfill (B13).
+- Push cursor: no column. Every repository write stamps `updatedAt = max(now, hwm + 1, row.updatedAt + 1)`
+  (the DB write clock, B1), so "updatedAt > lastPushed" survives clock jumps.
+
 ## Migrations
 - **1 → 2** (002 T231/T234, `MIGRATION_1_2`): CREATE `life_mode` and `weekly_story` (+ indexes).
   No v1 table or row is touched; `MigrationTest.v1_to_v2_everyRowSurvives…` proves it.
+- **2 → 3** (004 T410, `MIGRATION_2_3`): the v3 columns above + the fingerprint index. No row is rewritten;
+  existing rows get the defaults (null, `LEARNED`, `water`, `PLANNED`).
+- **Freeze rule (D-58):** there is no "one migration per release" rule. Once any build with schema N leaves
+  the branch (alpha, beta or a chat APK), schema N is frozen; a column found missing later is an N → N+1
+  migration, never an edit to N (a changed released schema = Room identity mismatch = data unreachable).
+  A test fails if a released `schemas/…/N.json` changes. No APK with schema 3 leaves the branch before
+  T419 (B3).
+- **Downgrade (G6):** a database opened by an older app is caught at open → "this data needs a newer
+  Kalil" + Export, never a crash loop.
 - Schema exported (`room.schemaLocation`) and committed. Every version bump adds a
   `Migration` + a `MigrationTestHelper` test. Destructive fallback is disabled.

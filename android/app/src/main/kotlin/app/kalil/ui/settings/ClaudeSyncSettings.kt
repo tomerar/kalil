@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -38,6 +39,7 @@ import app.kalil.R
 import app.kalil.backup.RestoreMode
 import app.kalil.backup.ScanResult
 import app.kalil.core.messages.DeliveryConfig
+import app.kalil.core.sync.SyncState
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
@@ -68,6 +70,8 @@ data class ClaudeSyncUiState(
     val hourlyLimit: Int = 6,
     /** R02: the token's expiry date (yyyy-MM-dd) — reminders 14 and 3 days before. */
     val tokenExpiresOn: String? = null,
+    /** D-54: derived from repo, a decryptable key and this install's adoption (SM-D-05, SM-D-06). */
+    val syncState: SyncState = SyncState.NotConfigured,
 )
 
 /** Settings › Claude sync (T050): data repo, token (encrypted), share photos, sync times. */
@@ -84,9 +88,11 @@ class ClaudeSyncViewModel
         val state: StateFlow<ClaudeSyncUiState> = combine(
             settings.settings,
             secrets.observeIsSet(SecretKey.GITHUB_TOKEN),
+            sync.observeState(),
         ) {
             s,
             t,
+            syncState,
             ->
             ClaudeSyncUiState(
                 s.dataRepo.orEmpty(),
@@ -98,6 +104,7 @@ class ClaudeSyncViewModel
                 s.syncError,
                 hourlyLimit = s.claudeHourlyLimit,
                 tokenExpiresOn = s.tokenExpiresOn,
+                syncState = syncState,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeSyncUiState())
 
@@ -171,6 +178,7 @@ fun ClaudeSyncContent(
 ) {
     var repo by remember(state.repo) { mutableStateOf(state.repo) }
     var token by remember { mutableStateOf("") }
+    val tokenFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.settings_claude_sync),
@@ -203,7 +211,7 @@ fun ClaudeSyncContent(
             label = { Text(stringResource(R.string.sync_token_label)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().focusRequester(tokenFocus),
         )
         if (state.tokenSet) TokenExpiryRow(state.tokenExpiresOn, onTokenExpiry)
         LabeledSwitch(stringResource(R.string.sync_share_photos), state.sharePhotos, onSharePhotos)
@@ -227,9 +235,13 @@ fun ClaudeSyncContent(
                 }
             }
         }
-        when (state.error) {
-            null -> Unit
-            SyncService.ERROR_REMOTE_EXISTS -> RemoteExists(onRestoreFromGitHub, onReplaceGitHub)
+        when {
+            // SM-D-06: a repo whose key is missing or unreadable — say so, with the fix.
+            state.syncState == SyncState.TokenMissing -> TokenMissing { tokenFocus.requestFocus() }
+            // SM-D-05: the choice stays until this phone adopts the repo, whatever a pull did meanwhile.
+            state.syncState == SyncState.NeedsChoice && state.error == SyncService.ERROR_REMOTE_EXISTS ->
+                RemoteExists(onRestoreFromGitHub, onReplaceGitHub)
+            state.error == null || state.error == SyncService.ERROR_REMOTE_EXISTS -> Unit
             else -> Text(
                 stringResource(app.kalil.sync.syncErrorText(state.error)),
                 style = MaterialTheme.typography.bodyMedium,
@@ -240,6 +252,20 @@ fun ClaudeSyncContent(
         SyncTime(R.string.sync_last_pull, state.lastPull)
         SyncTime(R.string.sync_last_claude, state.lastClaudeRun)
         HourlyLimit(state.hourlyLimit, onHourlyLimit)
+    }
+}
+
+@Composable
+private fun TokenMissing(onFix: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.sync_error_token_missing),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Button(onClick = onFix, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.sync_fix_token))
+        }
     }
 }
 
@@ -347,6 +373,22 @@ private fun ClaudeKeySteps(onPaste: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // A-05: the private kalil-data repository may not exist yet — create it first, pre-filled.
+        Text(stringResource(R.string.claude_wiz_step0), style = MaterialTheme.typography.titleSmall)
+        OutlinedButton(
+            onClick = {
+                app.kalil.ui.handoff.SystemIntents.launch(
+                    context,
+                    listOf(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/new?name=kalil-data&visibility=private"),
+                        ),
+                    ),
+                )
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.claude_wiz_create_repo)) }
         Text(stringResource(R.string.claude_wiz_step1), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.claude_wiz_step1_how), style = MaterialTheme.typography.bodyMedium)
         Button(

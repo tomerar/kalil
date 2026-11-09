@@ -4,12 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,7 +37,9 @@ class F04TodayDaysTest {
         compose.setContent {
             KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, onDeleteEntry = { deleted = it }) }
         }
-        compose.onNodeWithText("Shakshuka + 2 slices bread").performScrollTo()
+        // Lazy list: bring the row into composition first (the header got a greeting row, DR-32).
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Shakshuka + 2 slices bread"))
+        compose.onNodeWithText("Shakshuka + 2 slices bread")
             .performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
         compose.waitForIdle()
         assertThat(deleted).isEqualTo("e1")
@@ -71,10 +76,13 @@ class F04TodayDaysTest {
     }
 
     @Test
-    fun `F04_U1 on today there is no forward arrow to the future, and at most 7 days back`() {
+    fun `F04_U1 CR-07 forward reaches a week ahead, and back only as far as History reaches (T416)`() {
         var s by androidx.compose.runtime.mutableStateOf(TodaySamples.lunchtime)
         compose.setContent { KalilTheme { TodayScreen(s, {}) } }
         compose.onNodeWithContentDescription("Previous day").assertIsEnabled()
+        // CR-07: › reaches planned meals up to a week ahead, and stops there.
+        compose.onNodeWithContentDescription("Next day").assertIsEnabled()
+        s = TodaySamples.lunchtime.copy(dayOffset = -7)
         compose.onNodeWithContentDescription("Next day").assertDoesNotExistOrNotEnabled()
         s = TodaySamples.lunchtime.copy(dayOffset = app.kalil.ui.today.TodayViewModel.MAX_DAYS_BACK)
         compose.onNodeWithContentDescription("Previous day").assertIsNotEnabled()

@@ -61,11 +61,10 @@ class MainShellTest {
     fun bottomBarShowsFourDestinations_andAvatarOpensSettings() {
         compose.setContent { app.kalil.ui.theme.KalilTheme { KalilApp(startInOnboarding = false) } }
         // Bottom-bar items are selectable tabs; the Today title is plain text.
-        listOf("Today", "Progress").forEach {
+        // T416 (L9): the Diary tab is back as History's day list (the 003 placeholder was hidden, FR-E13).
+        listOf("Today", "Diary", "Progress").forEach {
             compose.onNode(hasText(it) and isSelectable()).assertExists()
         }
-        // 003 FR-E13 (U-D-07): no empty "Diary" tab — past days live behind ‹ › on Today.
-        compose.onNode(hasText("Diary") and isSelectable()).assertDoesNotExist()
         // 003 FR-E10: the Claude tab appears only once Claude is connected.
         compose.onNode(hasText("Claude") and isSelectable()).assertDoesNotExist()
         // No backup folder yet → the Today banner offers a fix that opens Settings › Backups.
@@ -80,5 +79,9 @@ class MainShellTest {
         compose.onNodeWithText("Save a backup file").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Previous day").assertIsDisplayed()
+        // T416 (P8): the Diary tab is History's day list; a fresh install has no days yet.
+        compose.onNode(hasText("Diary") and isSelectable()).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Your days show up here"), timeoutMillis = 10_000)
+        compose.onNodeWithContentDescription("Calendar: go to any day").assertIsDisplayed()
     }
 }

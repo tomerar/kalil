@@ -34,15 +34,22 @@ object CrashLog {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
                 val name = "kalil-crash-${ZonedDateTime.now().format(STAMP)}.txt"
-                pendingDir(app).resolve(name).writeText(report(thread.name, error, recentLog()))
+                save(pendingDir(app), name, report(thread.name, error, recentLog()))
             }
             previous?.uncaughtException(thread, error)
         }
     }
 
+    /** SM-D-18: tmp → rename, so a crash while writing never leaves half a report that looks complete. */
+    internal fun save(dir: File, name: String, text: String) {
+        val tmp = dir.resolve("$name.tmp")
+        tmp.writeText(text)
+        tmp.renameTo(dir.resolve(name))
+    }
+
     /** Copies pending reports out; a report is deleted only after at least one copy succeeded. */
     fun exportPending(context: Context, backupFolder: BackupFolder?): Int {
-        val files = pendingDir(context).listFiles().orEmpty().filter { it.isFile }
+        val files = pendingDir(context).listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".txt") }
         files.forEach { file ->
             val bytes = file.readBytes()
             val toDownloads = runCatching { writeToDownloads(context, file.name, bytes) }.isSuccess
@@ -82,7 +89,7 @@ object CrashLog {
             .use { it.readText() }
     }.getOrElse { "(log unavailable: ${it.message})" }
 
-    private fun writeToDownloads(context: Context, name: String, bytes: ByteArray) {
+    internal fun writeToDownloads(context: Context, name: String, bytes: ByteArray) {
         val values =
             ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)

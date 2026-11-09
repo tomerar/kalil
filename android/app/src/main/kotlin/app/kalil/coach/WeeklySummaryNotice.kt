@@ -2,16 +2,15 @@ package app.kalil.coach
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import app.kalil.MainActivity
 import app.kalil.R
+import app.kalil.core.notify.NotificationKind
 import app.kalil.data.entity.WeeklySummaryEntity
 import app.kalil.movement.formatInt
-import app.kalil.notify.canNotify
+import app.kalil.notify.AlarmCoordinator
+import app.kalil.notify.HeldNotice
 
 /** "Your week in review" — one notification, opens Progress' weekly card. */
 object WeeklySummaryNotice {
@@ -28,31 +27,26 @@ object WeeklySummaryNotice {
         )
     }
 
-    @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
-    fun post(context: Context, row: WeeklySummaryEntity, silent: Boolean = false) {
-        if (!canNotify(context)) return
-        val s = WeeklySummary.parse(row) ?: return
+    /**
+     * T447a: through the gate — in quiet hours it is held until they end (saved in the ledger, so a reboot can't lose
+     * it, B17) instead of the old silent post. True = posted or held: the row counts as announced.
+     */
+    suspend fun post(context: Context, coordinator: AlarmCoordinator, row: WeeklySummaryEntity): Boolean {
+        val s = WeeklySummary.parse(row) ?: return false
         val text = context.getString(
             R.string.weekly_notice_text,
             formatInt(context, s.daysLogged),
             s.avgKcal?.let { formatInt(context, it) } ?: "—",
             s.workouts,
         )
-        val open = PendingIntent.getActivity(
-            context,
+        val open = Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PROGRESS)
+        val notice = HeldNotice(
             ID,
-            Intent(context, MainActivity::class.java).addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
-            ),
-            PendingIntent.FLAG_IMMUTABLE,
+            CHANNEL,
+            context.getString(R.string.weekly_notice_title),
+            text,
+            open.toUri(0),
         )
-        val n = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_kalil)
-            .setContentTitle(context.getString(R.string.weekly_notice_title)).setContentText(text)
-            .setStyle(
-                NotificationCompat.BigTextStyle().bigText(text),
-            ).setContentIntent(open).setAutoCancel(true)
-            .setSilent(silent) // quiet hours: no sound (review M5)
-            .build()
-        NotificationManagerCompat.from(context).notify(ID, n)
+        return coordinator.notice(NotificationKind.WEEKLY_SUMMARY, notice)
     }
 }

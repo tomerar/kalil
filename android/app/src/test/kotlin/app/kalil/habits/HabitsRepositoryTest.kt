@@ -61,7 +61,7 @@ class HabitsRepositoryTest {
         assertThat(habits.shouldAskToBreakFast(eatenKcal = 1600, floorKcal = 1500)).isTrue()
         // Morning part of the fast: today's eating time hasn't come yet → still asked (review H2).
         assertThat(habits.shouldAskToBreakFast(eatenKcal = 600, floorKcal = 1500)).isTrue()
-        habits.breakFastNow()
+        habits.endFastNow()
         assertThat(t.db.fastLogDao().all().single().status).isEqualTo(FastStatus.BROKEN_EARLY)
 
         t.advance(30 * 60_000L) // 13:30, still in the fast: the broken fast isn't recreated (review H1)

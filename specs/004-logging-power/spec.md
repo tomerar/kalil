@@ -74,26 +74,33 @@ time/day can't be fixed, no "My foods", water is +250/+500 only. The best apps m
 ## Functional requirements
 - **FR-L01** `:core` (test-first): `PortionMath.scale` for items by grams / portions / multipliers;
   `LogicalDay` re-stamp on time/day change (incl. offSchedule); `CopyPlan` (target day/slot/time rules).
-- **FR-L02** `FoodRepository`: `update(entry, items)` with optimistic check (exists), `move`, `copy`
+- **FR-L02** `FoodRepository`: `update(entry, items)` with optimistic check (**updatedAt unchanged and not
+  deleted** — `saveIfUnchanged(expectedUpdatedAt)`; on conflict Keep mine / Use theirs, G21), `move`, `copy`
   (new ids, re-stamped), `duplicate`, `softDeleteMany` / `restoreMany` (one undo for a batch).
 - **FR-L03** Edit sheet replaces the manual form for editing (manual form stays for new manual entries).
 - **FR-L04** Selection mode: long-press (≈500 ms) on a row; contextual top bar "N נבחרו", Select all, ✕;
   meal-header checkbox; bottom bar Move / Copy / Delete / Save as meal; Back exits; TalkBack actions.
-- **FR-L05** Swipe direction verified physically in RTL; swipe never conflicts with the day pager.
+- **FR-L05** Swipe direction verified in RTL (Compose test with `LayoutDirection.Rtl`, then the owner on device
+  at T419); swipe is off in selection mode (G22).
 - **FR-L06** Undo: one snackbar per action (single, batch, edit, move); 6 s; survives recomposition.
 - **FR-L07** Amount step + quick calories in the add sheet; "+" quick-log keeps the last amount per food.
 - **FR-L08** My foods screen + create/edit form (per 100 g / per portion, named portions, archive);
   barcode miss → create from label; barcode gets a slot picker.
-- **FR-L09** Migration 2 → 3 (additive): `food_item.qty/unit`, `library_food.basis/servingsJson/
-  archivedAt/totalGrams`, `water_entry.drink`. Backup optional fields; exporter includes drinks/units.
+- **FR-L09** Migration 2 → 3 (additive, D-58 freeze rule; full list with meanings in `data-model.md` › Schema v3,
+  G5): `food_entry.claudeRef/claudeFingerprint/copiedFromId/importedAt` (fingerprint with a non-unique index);
+  `food_item.qty/unit/ml`; `library_food.basis/servingsJson/archivedAt/totalGrams/origin('LEARNED')/lastQty/
+  lastGrams`; `water_entry.drink('water')/foodEntryId/foodItemId`; `fast_log.kind('PLANNED')`;
+  `weekly_summary.noticePostedAt`. Backup `formatVersion` 2 (`backup-format.md`); exporter includes drinks/units.
 - **FR-L10** Drinks (US-L7): cups in DataStore settings (backup PortableSettings); `:core` DrinkCatalog
-  (type → counts toward goal, kcal and macros per 100 ml, editable); drink with kcal → linked food entry
+  (type → counts toward goal, kcal and macros per 100 ml, editable — the values editor is **1.4.1**, D4-12: 1.4.0
+  stores and backs up `drinkOverrides` and uses the G12 catalog values); drink with kcal → linked food entry
   (`water_entry.foodEntryId`), deleting/editing the drink updates it; timeline edit, past days, goal
   setting, notification/widget usual cups with undo.
 - **FR-L12** Smart reminders (US-L9): `:core` FluidPace (expected intake by time between wake and sleep;
   remind only when behind) and MealTimeLearner (median of 14 days, suggestion threshold ≥ 45 min shift);
   notification actions: usual cup, "כמו אתמול", "צלם ב-Claude", snooze, mute today.
-- **FR-L13** Claude meal integration (US-L10): `FoodSource.CLAUDE` (existing TEXT imports stay TEXT),
+- **FR-L13** Claude meal integration (US-L10): `FoodSource.CLAUDE` for new imports (meals imported by 1.3 stay
+  `TEXT` with no ref; no backfill, B13),
   `food_entry.claudeRef` (migration 2→3), update-by-ref and duplicate detection on import, qty/unit kept,
   drink items to the drinks diary; parser accepts optional `ref`, `drink`, `ml` (`v` stays 1).
 - **FR-L11** One-time hints for each gesture (swipe, long-press), shown once, dismissible.

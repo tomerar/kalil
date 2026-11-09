@@ -18,6 +18,7 @@ import app.kalil.sync.OutboxImporterTest
 import app.kalil.sync.SyncService
 import app.kalil.ui.KalilApp
 import app.kalil.ui.createHiltComposeRule
+import app.kalil.ui.eventually
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -85,8 +86,8 @@ class SettingsAndTodayRegressionTest {
         }
         compose.onNodeWithText("עברית").performScrollTo().performClick()
         compose.waitForIdle()
-        // waitUntil pumps the main looper, where the save runs (a sleep loop would block it).
-        compose.waitUntil(30_000) { runBlocking { db.profileDao().get()!!.language } == Language.HE }
+        // Root cause of the old flake: waitUntil + runBlocking could starve the main looper the save resumes on.
+        compose.eventually { runBlocking { db.profileDao().get()!!.language } == Language.HE }
         assertThat(runBlocking { db.profileDao().get()!!.language }).isEqualTo(Language.HE)
     }
 

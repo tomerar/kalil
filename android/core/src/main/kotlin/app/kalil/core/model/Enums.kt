@@ -5,7 +5,8 @@ package app.kalil.core.model
 
 enum class MealSlot { BREAKFAST, LUNCH, DINNER, SNACK, OTHER }
 
-enum class FoodSource { PHOTO, TEXT, LIBRARY, BARCODE, MANUAL }
+/** CLAUDE (T420b, FR-L13): imported from the `kalil-meal` skill by Kalil ≥ 1.4; 1.3 imports stay TEXT (B13). */
+enum class FoodSource { PHOTO, TEXT, LIBRARY, BARCODE, MANUAL, CLAUDE }
 
 enum class AiStatus { NONE, PENDING, PROPOSED, CONFIRMED, FAILED }
 
@@ -26,6 +27,12 @@ enum class CheckInReason { HUNGRY, BORED, STRESSED, TIRED, SOCIAL, CRAVING, OTHE
 enum class FastingMode { OFF, CUTOFF, INTERMITTENT }
 
 enum class FastStatus { ACTIVE, COMPLETED, BROKEN_EARLY }
+
+/** D-55: a fast started by the plan (window) or by "Start fast" before it. Schema v3. */
+enum class FastKind { PLANNED, EARLY }
+
+/** G23: a library food learned from logging, or one the owner made in My foods. Schema v3. */
+enum class FoodOrigin { LEARNED, OWNER }
 
 enum class MessageType { NUDGE, ALERT, CORRECTION, SUMMARY, INSIGHT, QUESTION }
 

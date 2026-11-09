@@ -113,6 +113,21 @@ class TodayViewModelTest {
                 },
             )
 
+        // DR-28: an unread insight from Claude, delivered an hour ago.
+        t.db.claudeMessageDao().upsert(
+            app.kalil.data.entity.ClaudeMessageEntity(
+                "m1",
+                now,
+                now,
+                null,
+                "r1",
+                app.kalil.core.model.MessageType.INSIGHT,
+                title = "Protein is on track",
+                bodyMd = "**Nice** — 24 g by breakfast.\nKeep it up.",
+                deliverAt = now - 3_600_000,
+                dedupeKey = "insight:1",
+            ),
+        )
         val undo = app.kalil.food.UndoEvents()
         val vm =
             TodayViewModel(
@@ -138,6 +153,8 @@ class TodayViewModelTest {
                     androidx.test.core.app.ApplicationProvider.getApplicationContext(),
                     t.dayClock,
                 ),
+                t.db.claudeMessageDao(),
+                SelectedDay(t.dayClock),
             )
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }
@@ -152,12 +169,17 @@ class TodayViewModelTest {
         assertThat(state.nextAction).isEqualTo(NextAction.SnapMeal(MealSlot.LUNCH))
         assertThat(state.backupBroken).isTrue() // no folder chosen in this test
         assertThat(state.waterEntries.single().ml).isEqualTo(500)
+        // DR-32: 13:00 → afternoon; one logged day → a 1-day streak. DR-28: the unread note, markdown stripped.
+        assertThat(state.greeting).isEqualTo(app.kalil.core.today.DayPart.AFTERNOON)
+        assertThat(state.streak.days).isEqualTo(1)
+        assertThat(state.claudeNote)
+            .isEqualTo(ClaudeNoteUi("m1", "Protein is on track", "Nice — 24 g by breakfast."))
 
         // T062: +250 from the sheet, undo it; remove an entry, undo that too.
         suspend fun waitWater(ml: Int) = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { it.waterMl == ml } }
         }
-        vm.addWater(250)
+        vm.addWater(250) // FT-06 (P9): the same drink a moment after the 500 ml is logged at once, with Undo
         assertThat(waitWater(750).waterEntries.map { it.ml }).containsExactly(500, 250).inOrder()
         val added = withContext(Dispatchers.Default) { withTimeout(10_000) { undo.flow.first() } }
         assertThat(added).isInstanceOf(app.kalil.food.UndoEvent.WaterLogged::class.java)
@@ -196,7 +218,13 @@ class TodayViewModelTest {
         assertThat(past.energy.eatenKcal).isEqualTo(0)
         assertThat(past.nextAction).isEqualTo(NextAction.None)
         vm.nextDay()
-        vm.nextDay() // already today → stays
+        vm.nextDay() // CR-07: past today → tomorrow, a day ahead (planned meals)
+        val ahead = withContext(Dispatchers.Default) {
+            withTimeout(10_000) { vm.state.first { it.day == "2026-11-08" } }
+        }
+        assertThat(ahead.dayOffset).isEqualTo(-1)
+        assertThat(ahead.nextAction).isEqualTo(NextAction.None)
+        vm.toToday()
         val back = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { it.day == "2026-11-07" } }
         }

@@ -8,6 +8,7 @@ import app.kalil.backup.BackupService
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import app.kalil.food.PhotoStore
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
@@ -39,16 +40,18 @@ class DataRepoExporterTest {
                     tmp.newFile("s.preferences_pb").also { it.delete() }
                 },
             )
+        val local = testLocal()
         val exporter =
             DataRepoExporter(
                 t.db,
                 FoodRepository(t.db, t.dayClock),
-                BackupService(ctx, t.db, t.clock, t.dayClock, settings) {
+                BackupService(ctx, t.db, t.clock, t.dayClock, settings, local) {
                     error("no folder")
                 },
                 PhotoStore(ctx, t.dayClock),
                 settings,
                 t.dayClock,
+                app.kalil.habits.CravingTimer(ctx, t.dayClock),
             )
 
         // T090: a weekly summary goes to summaries/weekly/<ISO week>.md (the seed's unreadable one is skipped).
@@ -110,9 +113,18 @@ class DataRepoExporterTest {
         assertThat(reply["outcome"]!!.jsonPrimitive.content).isEqualTo("IGNORED")
 
         // Nothing changed since now → only the always-files (+ today/yesterday); no snapshot after it was pushed.
-        settings.recordPush(t.clock.millis(), snapshot = true)
+        local.advancePushCursor(null, t.clock.millis(), snapshot = true)
         val again = exporter.export(sinceMillis = t.clock.millis()).map { it.path }
         assertThat(again).doesNotContain("snapshot/latest.json")
         assertThat(again).doesNotContain("replies/2026-11-07T14:02-lunch-oil.json")
+
+        // SM-D-04: any change after it → the snapshot goes with this push, not up to a day later.
+        val since = t.clock.millis()
+        t.advance(60_000)
+        val w = t.db.weightEntryDao().all().single()
+        t.db.weightEntryDao().upsert(w.copy(kg = 92.1, updatedAt = t.clock.millis()))
+        val changed = exporter.export(sinceMillis = since).associate { it.path to String(it.bytes!!) }
+        assertThat(changed.keys).contains("snapshot/latest.json")
+        assertThat(changed.getValue("snapshot/latest.json")).contains("92.1")
     }
 }

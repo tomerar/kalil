@@ -78,6 +78,28 @@ class WeeklySummaryTest {
     }
 
     @Test
+    fun `SM-T-17 a summary saved just before a crash still gets its notice - once`() = runTest {
+        seed()
+        t.advance(44 * hour) // Mon 11-09 09:00
+        val s = summary()
+        val saved = s.runIfDue()!! // saved… and the process died before the notice was posted
+        assertThat(s.runIfDue()).isNull() // the next run finds nothing new to save
+        assertThat(s.unannounced()?.id).isEqualTo(saved.id) // but the notice is still owed
+        s.announced(saved.id)
+        assertThat(s.unannounced()).isNull() // posted once
+        assertThat(t.db.weeklySummaryDao().all().single { it.id == saved.id }.noticePostedAt).isNotNull()
+    }
+
+    @Test
+    fun `SM-T-17 an old summary without a notice stamp never notifies late`() = runTest {
+        seed()
+        t.advance(44 * hour)
+        summary().runIfDue()
+        t.advance(3 * 24 * hour) // e.g. rows from before 1.4 have no noticePostedAt
+        assertThat(summary().unannounced()).isNull()
+    }
+
+    @Test
     fun `a missed Sunday is caught up on Monday, and a week with nothing logged is skipped`() = runTest {
         seed()
         t.advance(44 * hour) // Mon 11-09 09:00

@@ -8,17 +8,16 @@ import androidx.compose.runtime.ReadOnlyComposable
 
 /**
  * Kalil theme (design-system v2 §A, v1 §3–§7). Five curated themes × light/dark × contrast — no dynamic
- * color, so data colors stay learnable. [trueBlack] = optional OLED setting for dark mode.
+ * color, so data colors stay learnable. No true black (002 clarification, DR-34).
  */
 @Composable
 fun KalilTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    trueBlack: Boolean = false,
     theme: KalilThemeName = KalilThemeName.KALIL,
     contrast: KalilContrast = KalilContrast.STANDARD,
     content: @Composable () -> Unit,
 ) {
-    val spec = KalilThemeSpec(theme, darkTheme, contrast, trueBlack)
+    val spec = KalilThemeSpec(theme, darkTheme, contrast)
     CompositionLocalProvider(LocalKalilDataColors provides spec.dataColors()) {
         MaterialTheme(
             colorScheme = spec.colorScheme(),

@@ -8,6 +8,7 @@ import app.kalil.core.lifemode.LifeModeRules
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.LifeModeEntity
 import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.WriteClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -21,6 +22,8 @@ class LifeModeRepository
     constructor(
         private val db: KalilDatabase,
         private val clock: DayClock,
+        /** B1 (BUG-023): every write is stamped by the one WriteClock, so a clock set back can't hide it from push. */
+        private val stamps: WriteClock = WriteClock.forDatabase(clock, db),
     ) {
         private val dao get() = db.lifeModeDao()
 
@@ -43,6 +46,15 @@ class LifeModeRepository
         }
 
         /**
+         * The sheet's choice (SM-F-04): [days] counted from today's logical day (null = until switched back), so a
+         * past day shown on Today can never put the planned end in the past.
+         */
+        suspend fun choose(mode: LifeMode, days: Long?) {
+            val today = LocalDate.parse(clock.today())
+            set(mode, days?.takeIf { it > 0 && mode != LifeMode.NORMAL }?.let { today.plusDays(it - 1) })
+        }
+
+        /**
          * Starts [mode] today (a mid-day start covers the whole day — F17 E1) with an optional planned last
          * day, or goes back to Normal. Any open period ends today.
          */
@@ -52,11 +64,12 @@ class LifeModeRepository
             expire()
             // Every open period ends (a merge restore can bring a second one — review M6).
             dao.all().filter { it.deletedAt == null && it.endedDay == null }.forEach { o ->
+                val at = stamps.stamp(o.updatedAt)
                 if (o.startDay >= today) {
                     // Changed the same day: the earlier choice simply didn't happen.
-                    dao.upsert(o.copy(deletedAt = now, updatedAt = now))
+                    dao.upsert(o.copy(deletedAt = at, updatedAt = at))
                 } else {
-                    dao.upsert(o.copy(endedDay = today, updatedAt = now))
+                    dao.upsert(o.copy(endedDay = today, updatedAt = at))
                 }
             }
             if (mode != LifeMode.NORMAL) {
@@ -64,7 +77,7 @@ class LifeModeRepository
                     LifeModeEntity(
                         id = DayClock.newId(),
                         createdAt = now,
-                        updatedAt = now,
+                        updatedAt = stamps.stamp(),
                         mode = mode,
                         startDay = today,
                         plannedEndDay = plannedEnd?.toString(),
@@ -75,11 +88,11 @@ class LifeModeRepository
 
         private suspend fun expire() {
             val today = LocalDate.parse(clock.today())
-            val now = clock.nowMillis()
             dao.all().filter { it.deletedAt == null }.forEach { row ->
                 val p = row.period()
                 if (LifeModeRules.expired(p, today)) {
-                    dao.upsert(row.copy(endedDay = p.plannedEnd!!.plusDays(1).toString(), updatedAt = now))
+                    val ended = p.plannedEnd!!.plusDays(1).toString()
+                    dao.upsert(row.copy(endedDay = ended, updatedAt = stamps.stamp(row.updatedAt)))
                 }
             }
         }

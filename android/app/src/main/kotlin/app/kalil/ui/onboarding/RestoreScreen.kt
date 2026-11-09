@@ -261,6 +261,27 @@ private fun FoundCard(summary: BackupSummary, hasLocalData: Boolean, onEvent: (R
                 ).joinToString(stringResource(R.string.list_separator)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (summary.others.isNotEmpty()) {
+                Text(stringResource(R.string.onb_found_others), style = MaterialTheme.typography.titleSmall)
+                summary.others.forEach { other ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(
+                                R.string.onb_found_other_line,
+                                stringResource(appName(other.appId)),
+                                ltr(other.appVersion),
+                                formatExportedAt(other.exportedAt),
+                            ),
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(
+                            onClick = { onEvent(RestoreEvent.PickOther(other.path)) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.onb_use_this_backup)) }
+                    }
+                }
+            }
             if (summary.usedFallback) {
                 Text(stringResource(R.string.onb_used_fallback), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

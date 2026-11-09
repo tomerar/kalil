@@ -517,3 +517,399 @@ Latin Kalil and "סנכרון" in Hebrew).
   Kept (LOW): L11 a ≤ 1.2 backup restored mid-session shows "waiting" until the next start; L13 the yesterday time
   uses today's UTC offset (an hour off only across a DST change — Bangkok has none).
 
+## 2026-11-10 — v1.4.0 run (004 + stability + 1.3 leftovers), builder
+- Question: EGM plugin install isn't possible in this cloud session → Assumed (T450 fallback): EGM cloned to a temp
+  folder outside the repo, skills followed by reading; Goldfish reviewers dispatched by the main session (a subagent can't
+  start subagents here). Nothing from EGM is committed.
+- T452 resolutions B0–B22 (`docs/reviews/2026-11-10_004-goldfish-builder.md`), each logged here:
+  - B0 tasks.md rewritten as the single source (G30 splits as checkboxes, order, glossary, English glosses).
+  - B1 Question: G8's pushSeq needs a per-row sequence the v3 list doesn't have → Assumed: a DB-derived monotonic write
+    clock (`updatedAt = max(now, maxUpdatedAtInDb + 1)`), no schema column; cursor stays updatedAt-based, immune to clock
+    jumps; merge last-write-wins (G8). Meets G8's "clock back 2 h" test.
+  - B2 T433 = G3 table + G4 store (a) and G2 per-app files (b); no cross-app refusal.
+  - B3 No schema-3 APK leaves the branch before T419; T455 cut-off = before T417 starts.
+  - B4 One FoodRepository write path with side-effect steps in one transaction + architecture test (T439).
+  - B5 No coroutine Mutex inside a Room transaction; fast recompute is pure and runs inside the food transaction.
+  - B6 Real upgrade = no installId and a legacy DataStore key present; the blocking choice is persisted.
+  - B7 Notification Undo works after process death (ids in the PendingIntent, idempotent receiver).
+  - B8 Planned entries: PLANNED_ENTRY alarm channel; MealTimeLearner ignores them.
+  - B9 `fastBreakKcal` (Int, default 20) in DataStore + PortableSettings, shown in Settings › Habits.
+  - B10 T453 gets one line per ID after T451.
+  - B11 Reuse: NotificationGate on QuietHours, AlarmLedger = ReminderLog generalised (device-local), device-local store =
+    SyncAdoption generalised, FastLogState = row lifecycle (FastState stays), PortionMath and UndoEvent extended.
+  - B12 STALE is derived; a sweep writes EXPIRED 24 h after deliverAt.
+  - B13 1.3 Claude meals stay TEXT (no backfill).
+  - B14 EntryWithItemsRow with tombstone filter.
+  - B15 T447b right after T410b.
+  - B16 G6 → T410, G25 → T418, G26 → T438.
+  - B17 Held notifications are durable (AlarmLedger).
+  - B18 DST gap/overlap for re-stamps via ZonedDateTime.of.
+  - B19 Jaccard on normalised names.
+  - B20 Lock-timeout outcomes (retry / resume / banner).
+  - B21 T454 uses session credentials only.
+  - B22 T420a (parser) done early with DR-20 — accepted order exception.
+  - Stage 8 (intermediate zoom-out): 0 BLOCKER; 4 MAJOR applied: WriteClock owner (T439/T440/T436), `writeSeq` = write-clock
+    high-water mark, `fastBreakKcal` owners (T433b, T445), T454 = dry run only until T419.
+
+- **T454 (2026-11-09):** the session proxy accepts REST JSON calls but refuses binary bodies to uploads.github.com (415).
+  Assumption: keep `beta-1.1.0.8` as Latest instead of publishing an asset-less release (which would 404 the README
+  link); the README states the newest beta version/date and that it arrives as a chat file. Script + dry run kept for
+  when uploads work.
+- **T453 batch 6 (2026-11-09) assumptions:**
+  - DR-25: the Claude tab shows only with a repo + a stored key GitHub hasn't rejected + ≥ 1 synced review.
+  - DR-04: "Recently deleted" lives under Settings › My backup and in Today's avatar menu (the Diary tab is hidden).
+    Restoring a weight on a day that has a newer live weight sets the newer one aside (it shows in the list) — one live
+    weight per day, nothing lost.
+  - A-05: the weigh-ins sheet's 6-second Undo keeps a newer same-day weight if one was logged meanwhile; the explicit
+    Restore in Recently deleted replaces it (above). Both recoverable.
+  - L6: Robolectric has only the Android 16 jar offline; the subtitle test runs there. Android 12 itself is a manual
+    check (owner is on Android 15).
+  - DR-01: the exporter also writes the 1.4 day-file fields the contract already listed (items qty/unit/ml,
+    fluidsMl, drinks[]); `waterMl` = plain water only.
+  - DR-06: the walk reminder spreads the step goal evenly over the waking day (quiet end → quiet start).
+  - DR-B09: micro-workouts get their own `micro` channel, created with the importance of `movement`.
+  - DR-33 (fasting hero split + editable times) and DR-05 (fast history + streak) land with T445 (fast-log wiring);
+    DR-02 (intensity) with T431/T447a.
+- **T453 Hebrew number runs (bug since 1.0):** `ltr()` kept each inner number's RLM, so "eaten / target" fractions
+  (ring, protein, water card) drew target-first in Hebrew. Now one LRI…PDI isolate with inner marks removed, RTL only
+  (English text is unchanged). Guard: `T453 a fraction keeps eaten before target in Hebrew`.
+- **Flakes seen once under memory pressure (2026-11-09):** F05_B2 (clipboard) — root cause: the test didn't wait
+  for `decline()`'s async write; fixed. F01_I3 (day setup draft after process death) — failed once while the
+  machine was swapping, passes alone and in two full runs; the code path (touched guard) looks correct. Watched in
+  every full gate until T419; if it recurs it is investigated, never retried.
+- **T446a TTLs not given by G17:** craving 30 min; held weekly summary / weekly target / daily check 120 min.
+  Catch-up = at most one per kind, the latest due wins; a kind that fired since is never caught up again.
+- **T443/T444 assumptions:** Welcome is never saved as a step; a saved onboarding step beats "done" (restore marks
+  done before Reminders/Photo); a lost folder permission restarts at Welcome. The selected day is tied to the logical
+  day it was chosen on (lapses at 04:00) and reset after ≥ 30 min in the background (G18).
+- **F02RestoreRearmTest** timed out twice under parallel-build load (passes alone) — on the flake watch list with
+  F01_I3; root cause looked at in T448 if it recurs in a quiet full gate.
+- **T445/DR-05/DR-33 assumptions:** editing a fast's end = "ended at" (a past time between start and now; a future end
+  would need a column); a picked clock time = the latest such time ≤ now; the fasting streak counts completed fasts in a
+  row (broken EARLY never counts against it, D-57); fast history opens from the fasting hero (reachable while fasting —
+  also from Progress later if the owner asks); DR-33 Live Update segments (bonus) not built.
+- **T433–T438 assumptions (data safety):** "real upgrade" (B6) also requires an in-place package update
+  (lastUpdateTime > firstInstallTime) — narrows B6, worst case one extra choice, never a lost backup. Before this app's
+  per-app file exists, the G3 "F" is a legacy `kalil-latest.json` with our appId or none. Keep separate =
+  `kalil-<appId>-<installId8>-latest.json`, answer saved per folder. Push cursor = the DB's newest write stamp
+  (device-local); `last_push` in DataStore is display only. Keys prompt only when a repo is set and its key doesn't
+  decrypt. Writing pull steps (outbox import + cleanup) need an adopted repo. The GitHub export runs under DataMutex
+  (one Room read transaction hung on its flows); the folder snapshot is one transaction. The outbox importer doesn't
+  take DataMutex (rows a Replace wipes come back on the next pull — outbox kept 14 days). DR-08's "other backups in
+  this folder" list is on the onboarding restore screen only. After every restore the WriteClock re-reads its
+  high-water mark (B1 test: `B1 after a restore the write clock stamps newer than every restored row`).
+- **T446b–T447c + DR-02 assumptions (alarms and notifications):**
+  - Life-mode rule (one rule, in `NotificationGate`): G16 is binding for Sick/Break (drop MEAL, MOVEMENT, CRAVING,
+    WEEKLY_TARGET; water, weigh-in, fasting, Claude, weekly summary and daily checks post as in Normal). G16 is silent on
+    Travel and no D-xx decides reminders, so the owner-approved FR-D09 rule stays for Travel: only MEAL is dropped.
+    `LifeModeEffects.allows` is no longer used for notifications. Sick/Break still *pause fasting* (FR-D09 domain state):
+    no fast runs, so the fasting planner plans nothing — that is the fast, not notification gating.
+  - Planners attach to the coordinator in `init` (hand-built in tests) and come from a Hilt `@IntoSet` multibinding read
+    through a `Provider` (no graph cycle). A planner whose inputs fail keeps its alarms (never cancelled by an error).
+  - A channel that is off returns no input: its alarm, any "Later" and its reliability record go (off ≠ "didn't arrive").
+  - A "Later" that would land on the next logical day (e.g. moved past quiet hours to 07:00) is never armed and is dropped
+    at once (SM-T-03, G18) — the old "Later at 22:15 → 07:00" now lapses.
+  - Held notices (weekly target, weekly summary, daily checks) are stored rendered (title, text, tap Intent URI) in the
+    ledger and re-posted as they were; Claude needs no hold record — its own planner re-arms from the messages table.
+    The gate's Claude hourly counter isn't used: MessageDeliveryPolicy keeps owning the limit (one counter).
+  - Reliability: rolling 7 days in the ledger for every counted channel (not Claude, not the ongoing fast); an alert at
+    most once a week, any day (not only Sunday), recorded only after it was posted.
+  - Data changes re-arm through one debounced (1 s) invalidation observer after commit (B5); an explicit recompute still
+    follows each settings/quiet-hours edit and restore.
+  - B7: the notification Undo is on the "+250 saved" answer (water only — the drink/food link is T414b); it keeps the 8 s
+    timeout of R-08.
+  - DR-02: DataStore key `notification_intensity` (default INTENSE = unscaled), in PortableSettings (v2 optional field,
+    contract updated) and exported to Claude; the old `profile.notificationIntensity` column is no longer read (no schema
+    change). No onboarding step: the Reminders step is the permissions hand-off (one job per screen, P1); Intense keeps
+    today's behaviour, so the choice lives in Settings › Reminders only.
+  - DR-07: the exact-alarm notice is a hand-off card in Settings › Reminders (and the Today "reminders limited" banner)
+    shown only on API 31–32 when denied; API 33+ holds USE_EXACT_ALARM. Tests pin API 31 via `exactAlarmSdk`.
+  - ReminderReceivers.kt / ClaudeReceivers.kt were renamed to their single class (ktlint filename rule) after the alarm
+    receivers moved to `AlarmTriggers.kt`.
+
+## 2026-11-10 — T448 F28 robustness suite (builder)
+
+- [T448b] F28 E5 says "04:00 rollover while a past day is shown → **the same date stays shown**", but G18 / T444
+  (binding, built) say the selected day **resets to today when the logical day changes**, and FR-L18 only requires
+  that "today" actions never use a past day. → Followed G18/T444 (the approved decision): at 04:00 Today shows the new
+  today; a past day is never shifted by one (the SM-F-12 bug). Test: `F28_E5 SM-F-12 …` (TodaySelectedDayTest).
+  If E5's wording is the intended behaviour, it needs a new decision (it would re-open G18). — status: open
+- [T448b] F28 I1 Review: a review that opens on an already CONFIRMED meal (the back stack after a process death) is
+  treated as done and returns to Today (BUG-021). Review is only opened for meals that still need review, so no
+  owner path loses an edit. — status: open (assumption)
+- [T448c] F28 E2 "the fast keeps its instants": read as the approved T430/SM-T-08 rule — the same row and start
+  instant, one fast, and an ended fast never comes back; while it runs, its planned end follows the plan in the zone
+  he is in now (Jerusalem → 14:00 Jerusalem). Pinned by `F28_E2 …` (F28TimeRobustnessTest, FastLogTest). If "instants"
+  was meant to freeze the planned end too, that changes T430's design. — status: open
+- [T448c] F28 I6 says the notification "בטל" removes "the drink **and its linked food**". The drink↔food link is
+  T414b (Phase 21, not built yet), so the test covers the drink only (`F28_I6 B7 …`, F06RemindersFlowTest: the row id
+  travels in the PendingIntent, idempotent, nothing in memory). T414b must extend that test to the linked food.
+  — status: open
+- [T448c] F28 E3 "re-stamp into a DST gap": the owner's own re-stamp (pick day + time) is T401 (Phase 21). Today the
+  re-stamp paths are the Claude block's "time" (ClaudeMealTime) and wall-time alarms (AlarmPlan.resolve); both are
+  covered (`F28_E3 …`, F28TimeRulesTest, FastLogTest). T401 adds its own gap test. — status: open
+- [T448c] F28 E4 "23:50 + 15 min → 00:05": no 15-minute rule exists (meal grace is 45 min, "Later" 30 min). Covered
+  both readings: a 15-minute Later from a 23:50 reminder lands on 00:05 of the same logical day and posts; a window
+  ending 23:20 reminds at 00:05 tonight (`F28_E4 …`, F28TimeRulesTest; SM-T-15 tests). — status: open
+- [T448c] BUG-023: hand-built repositories (no Hilt singleton) default to `WriteClock.forDatabase`, which reads the
+  high-water mark at every stamp (a SQL MAX over the tables with `updatedAt`). Only rarely-written rows use it (life
+  mode expiry, step cache in tests); the app's own writes all go through the singleton. — status: open (assumption)
+- **T449 fixes (re-review #1) assumptions:** a cancelled coroutine keeps the pending restore (SM-D-11), but a Replace
+  resumes only over unchanged data (WriteClock high-water mark); otherwise it is held behind a banner ("Keep my
+  current data" drops it). A failure shown to the owner (incl. the 30 s lock timeout) drops the job — narrows B20 to
+  cold-start resumes. After restoring a file that is not this app's own, the first backup keeps a kalil-previous copy
+  (or asks per G3) instead of adopting. kalil-previous names carry the appId; legacy names are pruned among
+  themselves. Notification +250/+500 = one save per firing.
+- **T449 fixes 2 assumptions:** catch-up grace 30 s (an alarm due < 30 s ago waits for its own broadcast); a held notice
+  stuck "being delivered" > 60 s is due again; alarm broadcasts carry their due time (older alarms fall back to the
+  ledger's armed time until re-armed once); restore check + safety copy + Replace = one Room transaction; startup
+  writers wait for the pending-restore resume; the 1.3 fast cut-off follows restores (1.4 backup lowers it).
+- **T411/T414core assumptions:** a recipe = perServing with servingGrams = totalGrams = cooked weight (values for the
+  pot); food density > 900 kcal/100 g is out of range; drink default ml: water/sparkling/tea/coffee_milk/milk/juice/
+  other 250, coffee 200, soda/diet_soda/beer 330; every drink counts 100 % toward fluid (G12); a missing drink code =
+  water, unknown = other (0 kcal until set). FluidPace: ≥ 90 min apart, ≤ 6/day, none in the last 60 min before
+  sleep, quiet hours push to their end. MealTimeLearner: ≥ 7 samples in 14 days, shift ≥ 45 min, one sample per
+  logical day and slot, entries logged > 30 min after eating ignored, "no" = not asked again for 14 days.
+- **T449 fixes 3 assumptions (re-review #3, R3-01…R3-07):** R3-02: the "restore committed" marker lives in the
+  database, written in the Replace/Merge transaction. Kalil has no key/value table and the schema (v3) is frozen, so
+  it is one extra row (id 4201, `kalil-restore:<jobId>`) in Room's own key/value table `room_master_table`; Room only
+  reads/replaces its identity row 42, the row has no `updatedAt` (never moves the high-water mark) and is never
+  exported; it is cleared when the job finishes. The job file's `expected` key (R2-03, never released) is dropped.
+  R3-05: restores never move the 1.3 fast cut-off any more (replaces the R2-05 assumption above); inside the restore
+  transaction a 1.3 backup's hand ends are re-encoded and every restored fast row stamped before the cut-off is
+  re-stamped after it (rows a Merge kept from this phone are untouched). R3-03: a missed alarm is counted only once it
+  is ≥ 30 s past due; an in-grace one whose broadcast never arrives is not counted (rare: same-kind alarms due at one
+  instant). R3-04: a revived held notice retries at its own time; past its TTL from quietEnd it is dropped unposted.
+  R3-07: once the restore holds the data lock it runs to the end (NonCancellable); a kill between a held notice's
+  notify() and posted() re-posts it once under the same id (at-least-once). R3-06: an Undo "showing" is one emit
+  (a token per emit), not data-class equality. — status: open (assumption)
+- **T412/T413/T415 assumptions:** label order = energy, protein, carbs, fat (Israeli label); My foods filters add
+  "All" (default); My foods opens from the add sheet and Settings; a barcode food must have a weight; the barcode miss
+  form is replaced by "Create from the label" (offline keeps the inline form); a recipe starts at a quarter share, pot
+  ≤ 10 kg; a meal with the same name updates the existing one; named portions log as grams (no qty/unit on NewItem yet).
+- **Owner request (2026-11-09, during Phase 21):** every log path keeps qty + unit next to grams (NewItem gains
+  qty/unit; My foods portions, recipes, barcode portions, re-log/quick-log, ×½/×2 scale both); rows show
+  "2 פרוסות · 60 ג׳". Claude imports (T420b) reuse the same path. My foods also opens from Today's menu (P8). Folded
+  into T407.
+- **T407 done (qty/unit):** `NewItem.qty/unit` → `food_item.qty/unit` on every log path (`logMyFood` portions = qty +
+  portion name, servings = "serving"; barcode serving chip = "1 serving"; recipe shares and grams stay by weight; a
+  saved meal's parts by weight). A portion log remembers lastQty + lastGrams and re-logs in the unit of the last item
+  (`LibraryRepository.usual` / `quickLog`). Display "2 slices · 60 g": codes slice/piece/serving/cup/tbsp (+ Hebrew
+  names) get plurals, any other portion name shows as typed ("2 קערה"). No schema change; T420b reuses `NewItem.qty/unit`.
+- **T409 QA F23/F24 (2026-11-09) — builder notes, no owner question:**
+  - BUG-024 (S2) fixed: the edit sheet's "+ Add item" uses manual entry's rules (`itemProblem`: name, kcal 0–2,500,
+    grams optional ≤ 2,000, macros optional ≥ 0); the amount is in grams like manual entry. Save on a meal with no
+    items is refused with the field marked (never an empty "confirmed" meal). Catalog gained F23 G4 and F23 B3 (new IDs,
+    nothing renumbered).
+  - F24 M1 ("the photo stays until no live entry uses it"): no code deletes a photo when a meal is deleted; photos go
+    only by the retention setting after their folder copy is confirmed (SM-D-03, stricter). Tested as "a delete never
+    removes the photo a copy uses"; no reference counting added (YAGNI).
+  - F24 G3 "not teaching meal times": `:core` MealTimeLearner ignores planned entries (B8, tested); the learner is wired
+    in T418, whose test must re-check it with a planned copy.
+  - BUG-026 (S4, open): Hebrew 200 % cuts the "פחמימות" label in item cards (pre-existing since manual entry 1.0);
+    backlog, listed for the 1.4.0 changelog.
+- **T414a–e assumptions:** the "שתייה" card is the existing water tile + its sheet (anchors never move); the tile's
+  action re-logs the last drink; the same drink type within 3 min asks "log again?" (today only); every drink counts
+  100 %; fluid goal in 250 ml steps, 1,000–5,000 ml; past-day drinks at noon. Known follow-ups folded into T420b: a
+  food-side amount edit/copy of a linked drink keeps the drink in step; drink values (overrides) editor is backlog.
+- **T416 History (2026-11-09) — builder notes, no owner question:**
+  - Navigation (P8, two ways): Today's ‹ date › row gets a calendar icon next to the date (in its FlowRow, so at 200 %
+    it moves under the date) → "Go to a day" month sheet; and the **Diary tab is un-hidden** as the day list. Bottom bar =
+    Today · Diary · Progress (+ Claude once connected) = at most 4 tabs. The Diary screen also has the calendar icon.
+  - Tap budget "open a day 3 weeks ago" is not in the 004 table → ≤ 3: calendar (1) · previous month when it is in
+    the last month (2) · the day (3). Tested (`T416 L9 P10 …`).
+  - The ‹ arrow's one-week wall (L9 "history only 7 days") is gone: ‹ and the calendar reach `MAX_DAYS_BACK` = 3653
+    days (ten years, only to keep month paging finite); a picked day stays an absolute date (G18 rules unchanged).
+  - Dots: filled = complete day by `DayTarget.isComplete` (DR-09, marked or ≥ 2 counted meals and ≥ 60 % of that
+    day's target); hollow = any live entry (a pending photo counts as "some logging", not toward kcal); none = nothing.
+    Each day's target = `CurrentTarget` for that day with the latest weight (as Today shows a past day).
+  - One Room query (`FoodEntryDao.observeDayTotals`, entries ⟕ live items grouped by day ∪ marked day_status) feeds
+    both the list and the calendar; no schema change. The list shows days with logging only, newest first.
+  - Weeks follow the locale (`WeekFields`); a language-only Hebrew locale (the app's "iw") is treated as Israel →
+    Sunday. Future days are shown greyed and do not open.
+  - Switching the day from History while Today is in selection mode ends selection (G22), like ‹ ›.
+- **T420b assumptions:** the fingerprint leaves out `ref` (G9; 1.3 blocks have no ref so old fingerprints are
+  unchanged); Keep mine writes nothing; "Add as new" keeps the ref (the newest live meal with it is the next match);
+  "לקשר?" uses G13's ±30 min window, on by default; a water-only Claude block becomes one drinks-diary row (no food
+  row, so its re-share isn't recognised — backlog); rows show Claude's count with the unit plural ("4 יחידות ·
+  720 ג׳") next to the item name; a replace reverses earlier library learns by name.
+- **T418 assumptions:** a notification shows at most 3 actions — meal reminder: "כמו אתמול" (else the favorite), Snap
+  if Claude is installed, Later; "mute today" on the Later answer when there's no room. "כמו אתמול" places the copy by
+  the shared CopyPlan rule. No water nudge within 30 min after a drink (his own Later skips this). Pace on by default
+  (wake = quiet end, sleep = quiet start + 30 min, usual cup = first of his two most-used). "Log favorite" = his most
+  logged favorite at that meal in 14 days. Mute today mutes the whole type until 04:00. Meal-move "no" answers are
+  device-only (not in backups). Undo of "Log favorite" doesn't roll back the use count (backlog).
+- **T455 cut-off (B3):** at the start of T417 there is no `ops/feedback.md` and no report about the owner's 3 real
+  meals, and main has nothing new → nothing to fold into 1.4.0; later feedback goes to 1.4.1.
+- **T417 QA (F25–F27, F05):** no spec ↔ G-/B-amendment conflict found (F25 filters = G23, F26 G2's 80 kcal = G12,
+  F27 = G14/G16). Catalog: F05 got G5, G6, B6, B7, M2, E2–E4, I2, R2, U3 for 1.4's correction re-share, duplicate
+  and drink block (new IDs, none renumbered). Review notes kept as-is (not bugs, for the architect): (1) moving a
+  hand-logged caloric drink to another time keeps its linked food's meal slot (he may have moved that food on
+  purpose; the slot is only picked at creation, G13); (2) "לקשר?" is not offered on a correction (the meal keeps the
+  drinks it has) even when he picks "add as new"; (3) a water-only Claude block still isn't recognised on re-share
+  (already in backlog, T420b). Step 5b's fresh reviewer subagent could not be spawned (no subagent tool in this
+  session); the review was done by the builder against the spec, G9–G14/G23 and the constitution — T419's
+  independent re-audit covers the fresh-eyes part.
+
+## 2026-11-09 — T419 fixes A (data, repository, notifications), builder assumptions
+
+No owner question; each is the smallest reading of the review fix, noted for the architect.
+
+- **CR-01 "the drink's own item":** a drinks-diary drink (water row, `foodItemId` null) stands for the oldest item
+  with a volume (`ml`) in its food (`FoodDrinkStep.ownItem`). Same type + new ml → that item × ratio (his corrected
+  kcal stay his); new type → that item recomputed from the catalog (id and createdAt kept); time only → item untouched.
+  A drink that becomes 0 kcal (latte → black coffee) or is deleted takes only that item when the food has others; a
+  food with nothing else still goes whole. The drink-side ml follow (`sync`) uses the same own item (it used "the only
+  item"), so an amount edited on the food side still reaches the drink when he added sugar.
+- **CR-05:** Replace strips `linkWaterId` (the review's second option) — a correction keeps the drinks it has, as the
+  review screen already does.
+- **CR-06:** learn first, then forget every old name: a name that stays nets 0 uses and keeps its row (favorite,
+  archive, last amount, aliases); a dropped name is still forgotten. Undo reverts in reverse order.
+- **CR-08:** only an entry the app filed as SNACK *and* off-schedule (logged outside every window) is attributed to the
+  nearest window, and only within 180 min of its edge (`MealTimeLearner.MAX_ATTRIBUTE_MIN`); a snack he picked, or a
+  03:00 bite, teaches nothing. A meal he filed under its own slot off-window already counted.
+- **CR-09:** a "drinks-diary food" = a food linked by a water row with no `foodItemId`; it stops counting as a logged
+  meal only while it holds just its one item (a sandwich he added makes it a meal). Today's own log ring
+  (`TodayViewModel`, not in this round's files) still counts it — for the UI round.
+- **CR-11:** a back-filled meal or drink now also stores that day's UTC offset (not today's), so it reads 12:00 on its
+  day. Back-fills written before keep their stamps.
+- **CR-15:** new day-bounded reads only (`FoodEntryDao.liveOnDays`, `liveLoggedSince`, `FoodItemDao.libraryItemsSince`,
+  `WaterEntryDao.liveOnDay`); no schema change.
+- **CR-17:** a value whose text is exactly the rounded display of the exact value keeps the exact value (amount and
+  each of kcal/P/C/F, also when he retypes another value of the same item).
+- **CR-18:** meal "Later"s are kept per slot in the device-only ledger (`MEAL#LUNCH`); the earliest one arms the meal
+  alarm and is used up when it fires; a ledger from before (plain `MEAL`) still counts. Other channels unchanged.
+- **CR-19:** in a meal with food, a Claude item that is plain water (code `water`, 0 kcal, with ml) becomes a drinks-diary
+  row of its own (no food item, not learned); the log's Undo removes it. A block of water alone keeps the DR-22 path.
+  On a **Replace**, plain-water items are dropped (the meal keeps the drink it already has) — a correction that changes
+  only the water amount is not reflected (backlog if it matters).
+- **D4-01:** `kcal > fastBreakKcal` (G15 + contract); "0 = strict" now means any kcal > 0 breaks it, so a 0 kcal entry
+  never does. The two FastLogTest threshold tests that asserted the old `>=` were rewritten to the decision (20 keeps
+  the fast, 21 breaks it; strict: 0 keeps, 1 breaks). Copy: "Up to X kcal" / "עד X קק״ל", the note "up to this
+  amount" / "עד הכמות הזו", strict "Anything with calories ends it" / "כל דבר עם קלוריות מסיים אותו".
+- **D4-02:** defaults for an unknown enum value: FoodSource TEXT, MealSlot OTHER, AiStatus NONE, ItemOrigin MANUAL,
+  MeasureSource MANUAL, WorkoutType OTHER, CheckInReason OTHER, FastingMode OFF, FastStatus COMPLETED, FastKind PLANNED,
+  FoodOrigin LEARNED, MessagePriority NORMAL, MessageState READ (never re-notifies), NotificationIntensity INTENSE; any
+  other enum → its first value. Every `drink` field goes through `DrinkCatalog.code` (unknown → `other`). Applied
+  after the checksum check, before decoding.
+- **D4-08:** an item's `drink` = the drinks-diary row it owns, or for a drinks-diary food its own item's row; null
+  (absent) for food.
+- **D4-09:** the ongoing fast notification's drink action is his first usual cup (same rule as the drinks reminder;
+  default cups when there is no history → "+250 ml" water as before).
+- **D4-04 / D4-10 / FT-10 actions (max 3):** drinks reminder = his two cups + Later (no room: Mute stays on Later's
+  answer); meal = T418's rule; weigh-in = Log weight · Later · Mute today; workout and evening nudge = Done · Later ·
+  Mute today (Later = the workout's Later); walk = Later · Mute today; micro-workout = Done · Later · Skip (no room);
+  fasting heads-ups = End fast (only while a fast runs) · Later (30 min) · Mute today (all three heads-ups, until the
+  day ends). **Tapping the reminder itself opens its settings** (FT-10): drinks/meal/weigh-in → Settings › Reminders,
+  movement → Settings › Workouts, fasting heads-ups → Settings › My day. So a meal reminder's body no longer opens
+  Today; logging stays one tap away on its actions. Answers ("Saved · Undo", "back at …") still open the app.
+- **FT-14:** only the channel name and the reminder type label change ("Drinks" / "שתייה"); the channel id stays
+  `water`, so his system settings for it stay.
+- **T419 FT-10 refinement (main session):** a meal or drinks reminder tap opens Today (logging is what the tap is
+  for); weigh-in, movement and fasting taps open their settings. Mute today stays reachable on each reminder or its
+  Later answer.
+- **T419 fixes B (UI, copy, docs) — narrowed, no owner question:**
+  - **DR-31 (D4-05) narrowed → 1.4.1:** the drinks tile has its today + 7-day sheet in 1.4.0; the weight, steps,
+    workouts and micro tiles keep opening their full screens (weight chart, Progress › Workouts, steps settings) and get
+    their own detail sheets in 1.4.1. Reason: nothing is unreachable today; four new sheets would be new UI with no
+    review round left before the release.
+  - **Editable drink values (FR-L10 / G12, D4-12) → 1.4.1:** `drinkOverrides` is stored, backed up and applied; only
+    its editor waits.
+  - **CR-07 days ahead:** Today ‹ › and History open up to today + 7 (G19's planned limit). A day ahead shows its
+    planned meals (open, ⋮, swipe, delete) and a "Back to today" card; logging something new from there goes back to
+    today first (a planned meal is made by Copy/Move, G19).
+  - **CR-12:** Move/Copy offer the 3 days before the shown day (a meal logged on the wrong day), then up to today + 7.
+  - **FT-08 wording:** "זה אותו קפה?" uses the drink's own name when it reads right in the masculine singular (coffee,
+    coffee with milk, tea, milk, juice, soda, diet soda); water, sparkling water, beer and "other" say "משקה" so the
+    Hebrew stays grammatical ("זה אותו משקה?").
+  - **D4-07:** `badge_ai` in Hebrew = "זיהוי אוטומטי" (old meals recognised by Gemini before D-52).
+  - **FT-05:** dismissing the edit sheet saves a changed draft with "הארוחה עודכנה · בטל"; a draft that can't be saved
+    as typed (or a conflict) brings the sheet back with the problem marked — nothing is dropped silently.
+
+## 2026-11-09 — T419 fixes round 2 (FT2-01…16, CR2-01…10), builder assumptions
+
+No owner question; each is the smallest reading of the round-2 fix, noted for the architect.
+
+- **FT2-03 overrides the FT-10 refinement above:** a weigh-in reminder tap opens the weight dialog
+  (`ACTION_LOG_WEIGHT`); a fasting heads-up tap opens Today (as in 1.3); meal and drinks taps stay on Today. Tuning
+  moved to every "Later" answer ("בסדר, אזכיר ב-…") as a second action "התאם תזכורות" / "Adjust reminders" — reminders
+  → Settings › Reminders, fasting heads-ups → Settings › My day (the fasting Later now answers in place too, 15 s, like
+  the reminders' one). Movement taps still open Settings › Workouts (not in FT2-03).
+- **FT2-01 / CR2-03:** every dismiss (Back, swipe, scrim) closes the sheet; it never bounces back. An empty meal with a
+  blank new-item form closes and writes nothing (no snackbar). A draft that can't be saved — or a meal changed
+  meanwhile — closes with "השינויים לא נשמרו · החזר" / "Changes not saved · Restore" (the Undo snackbar's timing); the
+  meal stays as it was. Restore reopens the same sheet session, so the draft (and its marked problem, or the conflict
+  banner) is back. The draft lives in that sheet's view model / SavedStateHandle until the next opening of a meal.
+- **FT2-16:** a dismiss while a save runs waits for it; a save that then fails takes the "not saved · Restore" path.
+- **FT2-02 copy (the doc had none):** ahead card ends "כל מה שתוסיף מכאן יירשם להיום." / "Anything you add from here
+  goes to today."
+- **FT2-09:** header label "מחר · מתוכנן" for tomorrow, "מתוכנן" further ahead; the hero caption on a day ahead is
+  "נשארו לפי התכנון" / "left as planned" (TalkBack: "…, לפי התכנון"); the day-complete switch is hidden ahead.
+- **FT2-14:** days ahead in the calendar are muted and slanted (italic), TalkBack adds "מתוכנן"; the legend says
+  "מתוכנן" in the same style (a visible word in each cell doesn't fit at 200 %).
+- **FT2-15:** the moved snackbar's date uses the locale's best "d MMM" pattern ("Nov 8" / "8 בנוב׳"); the Move/Copy
+  dialog keeps its "Yesterday · 6.11" labels (not in the finding).
+- **FT2-10:** the English twins changed too ("Drinks reminders only", "weigh-in and drinks reminders").
+- **FT2-11:** when the "הארוחה שמתעדכנת: …" line is shown, the kcal diff no longer repeats the day.
+- **CR2-01 rule (documented in `FoodDrinkStep.isMealWater` / `ownFoodId`):** a water row with `foodItemId == null`
+  linked to a food is that meal's plain water when its code is `water`, and a drinks-diary drink's link to its own
+  food otherwise. Made airtight by pinning plain water at 0 kcal in `DrinkCatalog` (an override can't make it
+  caloric), so the drinks diary never gives plain water a food. "Drink-only food" (Today, reminders, CR2-02) = one item
+  and it is the volume item (`FoodDrinkStep.drinkOnly`). A meal's glass edited in the drinks diary stays with its meal
+  while it stays water; turned into another drink it leaves the meal (and gets its own food if caloric). Deleting it
+  there takes only the glass. A glass he logged by hand and linked ("זה אותו מים?") joins the meal; Undo of the log
+  gives it back unlinked. Plain-water rows written before this fix (no `foodEntryId`) stay as they are (no migration).
+- **CR2-10:** a correction that names water sets the meal's water to its glasses (old rows tombstoned, one Undo puts
+  them back); the same amounts, or no water in the correction, keep the meal's water. A correction of water only keeps
+  the meal's food and changes just the glass.
+- **CR2-05:** a drink whose own item he removed from its food is unlinked on delete (the food is his meal now); on edit
+  it gets a food of its own when caloric; the other food is never touched.
+- **CR2-06:** restoring a drink whose food was deleted after it brings the food back first, then the drink's own
+  item; a meal's glass comes back on its own (the meal stays deleted).
+- **CR2-04:** while fasting (fasting or kitchen closed) the ongoing notification offers the first of his usual cups
+  whose kcal ≤ `fastBreakKcal` (his drink values), else a 250 ml glass of water; each post carries its own action id.
+- **CR2-08:** a heads-up that comes from his "Later" is skipped when the window has closed (or the cut-off passed) by
+  then; on-time heads-ups are unchanged.
+- **CR2-09:** a back-fill is recognised as exactly 12:00 local by its own stored offset on its logical day.
+- **Failing tests from the 0033251 gate:** `LoggingFlowTest` used `performScrollTo` on Save, which FT-05 pinned outside
+  the scroll container (test fixed: `assertIsDisplayed` + click). `TodayViewModelTest` timed out on "tomorrow": two
+  quick `nextDay()` calls each suspend on `clock.today()` (a Room read) and, resuming on different threads, both read
+  the same shown day before either wrote it, landing on +1 instead of +2 — `SelectedDay` steps are now one atomic
+  read-and-write (`MutableStateFlow.update`).
+- **F23_M1 (gate flake, seen again in this round's first full run):** the test tapped "Delete" in the same instant it
+  tapped the row's ⋮ — the menu is a popup window that, under a loaded full run, is composed a frame later (and the rows
+  below a swiped one may still be settling). The test now waits for the ⋮ to stand still and for the menu to exist
+  before tapping, as CR-12's test does. No retry, no weaker assertion; not an app bug (a finger waits for the menu).
+
+## 2026-11-09 — T419 fixes round 3 (CR3-01…08, FT3-01…12), builder assumptions
+
+- **CR3-01:** both suggested fixes, combined. The ongoing fast's cup carries `fromFast`; a logged tap re-posts the
+  ongoing notification (a fresh per-post action id), so a later glass and a glass after Undo log. Double taps: the same
+  post twice is one row (per-post id, also covers a redelivered broadcast); a tap that reaches the re-posted
+  notification within 2 s is dropped when a live row of the same drink and ml was logged in that window
+  (`FAST_CUP_DOUBLE_TAP_MS`). The window applies only to the fast's cup — the water reminder keeps its per-firing id.
+- **CR3-05:** a snoozed "closes soon" / "cut-off soon" is shown only when the close is 1–30 min away (the heads-up lead
+  time, `HEADS_UP_MIN`); "opens" keeps the CR2-08 rule (window still open).
+- **CR3-06 (accepted, no fix):** a process death between a dismiss that couldn't save and Keep editing loses the
+  unsaved draft only; the meal in the database is exactly as it was before the sheet opened. Keeping the draft across
+  process death would need the snackbar's state persisted for a rare edge — not worth it before 1.4.0.
+- **CR3-07:** Undo of a Claude log leaves the meal's tracked plain water (CR2-01 `foodEntryId`) to `setDeleted`, which
+  stamps it with the meal's own tombstone; rows not tracked on the meal still go alone (as before).
+- **CR3-08:** only the orphan case changed — a drinks-diary drink with no volume item left in its food shows 0 kcal; a
+  drink whose own item is there still shows its food's kcal (unchanged).
+- **CR3-03 = FT3-07:** an empty meal with a changed meal / time / note goes the save path; a meal can't be saved with
+  no items (T409), so it closes with "Not saved — an item needs a fix · Keep editing" and the draft waits there.
+- **CR3-02:** the "not saved" snackbar keeps the sheet session it came from; Keep editing restores that session.
+  Route-level (TodayRoute + hiltViewModel), no unit test.
+- **FT3-01:** the reason travels as `NotSaved` (NEEDS_FIX / MEAL_CHANGED, the latter when the save hit a conflict or a
+  deleted meal). The action string id stays `action_restore_draft` (now "Keep editing" / "המשך לעריכה").
+- **FT3-02:** on a day ahead the chip copies **today's** meal (not the previous planned day) so "כמו היום" is true on
+  every day ahead. Card copy (the doc gave none): "…‏״כמו היום״ מעתיק לכאן את הארוחה של היום; כל דבר אחר שתוסיף
+  יירשם להיום." / "…“Same as today” copies today's meal here; anything else you add goes to today."
+- **FT3-03:** on an earlier day the tile's quick cup and "+ last" log onto that day (noon of that day, as the drinks
+  sheet does) with the usual Undo; a day ahead's tile still goes to today (its card says so).
+- **FT3-04:** the ring's TalkBack text on an earlier day says "…that day" / "…ביום הזה" too (`today_ring_cd_past`).
+- **FT3-09:** English twin "over target as planned".
+- **FT3-10:** only the Hebrew button changed ("להזיז ל-%1$s"); English "Move to %1$s" already matched.
+- **FT3-12:** `TodaySamples.tomorrow` — today's breakfast planned there, nothing drunk, "Same as today" under lunch.
+

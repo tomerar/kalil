@@ -16,6 +16,7 @@ import app.kalil.data.entity.StepDayEntity
 import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.entity.WorkoutPlanEntity
 import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.WriteClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
@@ -73,14 +74,16 @@ class MovementRepository
     constructor(
         private val db: KalilDatabase,
         private val clock: DayClock,
+        /** B1 (BUG-023): every write is stamped by the one WriteClock, so a clock set back can't hide it from push. */
+        private val stamps: WriteClock = WriteClock.forDatabase(clock, db),
     ) {
         fun observeSummary(): Flow<MovementSummary> =
             db.invalidationTracker.createFlow("workout_plan", "workout_log", "micro_workout_log", "step_day").map {
                 summary()
             }
 
-        /** Life mode effects for movement nudges (FR-D09). */
-        suspend fun lifeEffects() = app.kalil.lifemode.LifeModeRepository(db, clock).effects()
+        /** For collaborators built by hand around this repository (a local AlarmCoordinator in tests). */
+        val database: KalilDatabase get() = db
 
         suspend fun summary(): MovementSummary {
             val today = LocalDate.parse(clock.stamp().logicalDay)
@@ -175,12 +178,12 @@ class MovementRepository
         }
 
         suspend fun savePlan(plan: WorkoutPlanEntity) = db.workoutPlanDao().upsert(
-            plan.copy(updatedAt = clock.nowMillis()),
+            plan.copy(updatedAt = stamps.stamp(plan.updatedAt)),
         )
 
         suspend fun deletePlan(plan: WorkoutPlanEntity) {
-            val now = clock.nowMillis()
-            db.workoutPlanDao().upsert(plan.copy(deletedAt = now, updatedAt = now))
+            val at = stamps.stamp(plan.updatedAt)
+            db.workoutPlanDao().upsert(plan.copy(deletedAt = at, updatedAt = at))
         }
 
         /** FR-053: run = distance + duration (pace derived); others = type, duration, optional note. */
@@ -192,7 +195,7 @@ class MovementRepository
                 WorkoutLogEntity(
                     id,
                     s.epochMillis,
-                    s.epochMillis,
+                    stamps.stamp(),
                     null,
                     s.logicalDay,
                     type,
@@ -230,21 +233,46 @@ class MovementRepository
         /** Custom exercises are removed (soft delete); seeded ones can only be turned off. */
         suspend fun deleteExercise(e: MicroExerciseEntity) {
             if (e.name.startsWith(SEED_PREFIX)) return
-            val now = clock.nowMillis()
-            db.microExerciseDao().upsert(e.copy(deletedAt = now, updatedAt = now))
+            val at = stamps.stamp(e.updatedAt)
+            db.microExerciseDao().upsert(e.copy(deletedAt = at, updatedAt = at))
         }
 
         /** Undo / correct a workout logged by mistake (review M4): soft delete, travels with backups. */
         suspend fun deleteWorkout(id: String) {
             val row = db.workoutLogDao().all().firstOrNull { it.id == id && it.deletedAt == null } ?: return
-            val now = clock.nowMillis()
-            db.workoutLogDao().upsert(row.copy(deletedAt = now, updatedAt = now))
+            val at = stamps.stamp(row.updatedAt)
+            db.workoutLogDao().upsert(row.copy(deletedAt = at, updatedAt = at))
+        }
+
+        /** DR-04: workouts deleted since [since], newest first. */
+        suspend fun deletedWorkoutsSince(since: Long): List<WorkoutLogEntity> = db.workoutLogDao().deletedSince(since)
+
+        /** DR-04: brings a deleted workout back to its day; updatedAt is newer than the tombstone's (G20). */
+        suspend fun restoreWorkout(id: String): Boolean {
+            val row = db.workoutLogDao().get(id) ?: return false
+            if (row.deletedAt == null) return true
+            // Newer than the tombstone it replaces (G20) and than anything written before (B1).
+            val at = stamps.stamp(row.updatedAt, row.deletedAt ?: Long.MIN_VALUE)
+            db.workoutLogDao().upsert(row.copy(deletedAt = null, updatedAt = at))
+            return true
         }
 
         suspend fun deleteMicro(id: String) {
             val row = db.microWorkoutLogDao().all().firstOrNull { it.id == id && it.deletedAt == null } ?: return
-            val now = clock.nowMillis()
-            db.microWorkoutLogDao().upsert(row.copy(deletedAt = now, updatedAt = now))
+            val at = stamps.stamp(row.updatedAt)
+            db.microWorkoutLogDao().upsert(row.copy(deletedAt = at, updatedAt = at))
+        }
+
+        /** DR-B03: the last [days] days of steps and micro-workouts done, oldest first (Progress › Workouts). */
+        suspend fun history(days: Int): List<app.kalil.core.habits.DayMovement> {
+            val today = LocalDate.parse(clock.stamp().logicalDay)
+            val from = today.minusDays(days.toLong()).toString()
+            val steps = db.stepDayDao().all().filter { it.deletedAt == null && it.logicalDay > from }
+                .associate { LocalDate.parse(it.logicalDay) to it.steps }
+            val micro = db.microWorkoutLogDao().all()
+                .filter { it.deletedAt == null && it.status == MicroStatus.DONE && it.logicalDay > from }
+                .map { LocalDate.parse(it.logicalDay) }
+            return WorkoutStats.dailyMovement(today, days, steps, micro)
         }
 
         /** Today's steps only if read in the last hour — a background reminder never quotes old numbers (review M3). */
@@ -257,14 +285,16 @@ class MovementRepository
         suspend fun exercises(): List<MicroExerciseEntity> = allExercises().filter { it.enabled }
 
         suspend fun saveExercise(e: MicroExerciseEntity) = db.microExerciseDao().upsert(
-            e.copy(updatedAt = clock.nowMillis()),
+            e.copy(updatedAt = stamps.stamp(e.updatedAt)),
         )
 
         suspend fun addExercise(name: String, amount: Int, unit: ExerciseUnit) {
             val clean = name.trim().take(MAX_NAME)
             require(clean.isNotEmpty() && !clean.startsWith(SEED_PREFIX) && amount in 1..MAX_AMOUNT)
             val now = clock.nowMillis()
-            db.microExerciseDao().upsert(MicroExerciseEntity(DayClock.newId(), now, now, null, clean, amount, unit))
+            db.microExerciseDao().upsert(
+                MicroExerciseEntity(DayClock.newId(), now, stamps.stamp(), null, clean, amount, unit),
+            )
         }
 
         fun observeSettings(): Flow<MovementSettings> =
@@ -317,6 +347,7 @@ class MovementRepository
         private suspend fun write(type: ReminderType, enabled: Boolean, schedule: String, quiet: QuietHours) {
             val now = clock.nowMillis()
             val existing = db.reminderConfigDao().all().firstOrNull { it.type == type }
+            val at = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE)
             db.reminderConfigDao().upsert(
                 (
                     existing
@@ -333,7 +364,7 @@ class MovementRepository
                         )
                 )
                     .copy(
-                        updatedAt = now,
+                        updatedAt = at,
                         deletedAt = null,
                         enabled = enabled,
                         scheduleJson = schedule,
@@ -359,7 +390,7 @@ class MovementRepository
                 MicroWorkoutLogEntity(
                     id,
                     s.epochMillis,
-                    s.epochMillis,
+                    stamps.stamp(),
                     null,
                     s.epochMillis,
                     s.logicalDay,
@@ -376,7 +407,7 @@ class MovementRepository
         suspend fun saveStepGoal(goal: Int) {
             val p = db.profileDao().get() ?: return
             db.profileDao().upsert(
-                p.copy(stepGoal = goal.coerceIn(MIN_STEP_GOAL, MAX_STEP_GOAL), updatedAt = clock.nowMillis()),
+                p.copy(stepGoal = goal.coerceIn(MIN_STEP_GOAL, MAX_STEP_GOAL), updatedAt = stamps.stamp(p.updatedAt)),
             )
         }
 
@@ -385,9 +416,10 @@ class MovementRepository
             val now = clock.nowMillis()
             val existing = db.stepDayDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }
             if (existing?.steps == steps) return
+            val at = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE)
             db.stepDayDao().upsert(
-                existing?.copy(steps = steps, updatedAt = now)
-                    ?: StepDayEntity(DayClock.newId(), now, now, null, day, steps),
+                existing?.copy(steps = steps, updatedAt = at)
+                    ?: StepDayEntity(DayClock.newId(), now, at, null, day, steps),
             )
         }
 

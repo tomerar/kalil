@@ -37,6 +37,9 @@
 
 ## Phase 19 — Gemini reliability (hotfix) → v1.2.2
 
+> **Removed by D-52 (1.3.0):** shipped in 1.2.2, then the code was removed in T354 (no Gemini, no AI
+> key, no `AiDiagnostics` in the app). The ticks record what shipped then, not what exists now.
+
 Source: [gemini-review.md](./gemini-review.md) (owner report 2026-11-09: valid key, test ends in
 "no internet or quota" on every model). Test-first; MockWebServer for every HTTP shape; contract
 fixtures for 2.5 and 3.x response shapes (thought parts). Local release per `ops/local-release.md`
@@ -54,21 +57,26 @@ while Actions is unavailable.
 
 ## Phase 19b — model list from real diagnostics → v1.2.3
 
+> **Removed by D-52 (1.3.0):** shipped in 1.2.3; the model list and fallback code were removed in T354.
+
 - [x] T339 🧪 Fallback list = explicit 3.x models measured on the owner's key: `gemini-3.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-3.8-flash`; no 2.5 models. On a 404 whose message says "use models/X", try X next and remember it
 - [x] T340 🧪 Default model: the fastest one that passes the test (Flash-Lite 3.x with `thinkingLevel: "low"`); verify the thinking setting is actually sent for `*-latest` and 3.x names (request-body test per model name)
 - [x] T341 🧪 Settings test on TIMEOUT: try the next faster model once before showing the error; photo analysis keeps a 45 s budget; log every attempt in AiDiagnostics
 - [x] T342 ✅ Local release v1.2.3 → APK to the owner; owner runs "בדוק" + one photo and sends the diagnostics lines
 
-## Phase 19c — photo recognition quality → v1.2.4 — **SUPERSEDED by D-52 (Phase 20); not built**
+## Phase 19c — photo recognition quality → v1.2.4
+
+> **Superseded by D-52 (2026-11-09):** photo recognition moved to the Claude app (Phase 20, v1.3.0); T343–T347 were never
+> built and are closed without implementation. — **SUPERSEDED by D-52 (Phase 20); not built**
 
 Owner 2026-11-09 09:15: photo of 4 packaged Pink Lady apples on `gemini-3.5-flash-lite` → review screen
 with **no items, "אשר · 0 קק״ל" disabled, and no explanation** (P3 violation; cause unknown to him).
 
-- [ ] T343 🧪 Review screen when the answer has 0 items / notFood / invalid / blocked: say what happened in one plain line ("לא זיהינו אוכל בתמונה" / "התשובה של גוגל לא הייתה ברורה") + actions: [נתח שוב במודל המדויק] [הוסף פריט] [סרוק ברקוד] [הזנה ידנית]; the diagnostics line under "פרטים"
-- [ ] T344 🧪 Two model roles: **photos** use the accurate model (`gemini-3.8-flash`, thinkingLevel low, 45 s) and fall back to the fast one on timeout; the **settings test, text entries and coach** use the fast model (`gemini-3.5-flash-lite`). Settings shows both in plain words ("מדויק לתמונות" / "מהיר לטקסט")
-- [ ] T345 🧪 Prompt v2 (contracts/ai-food-analysis.md): count units ("4 apples" → 4 items or quantity), packaged whole foods are food, read visible labels/brands, estimate per piece; when the photo is a packaged product with a barcode, add a note suggesting a barcode scan. Contract fixtures for: packaged fruit, plated meal, drink, non-food
-- [ ] T346 "נתח שוב" on any review (re-runs with the accurate model); keeps the owner's edits if he made any
-- [ ] T347 ✅ Local release v1.2.4 → APK; owner re-tests the apples photo and one plated meal
+- [~] T343 (superseded, D-52) 🧪 Review screen when the answer has 0 items / notFood / invalid / blocked: say what happened in one plain line ("לא זיהינו אוכל בתמונה" / "התשובה של גוגל לא הייתה ברורה") + actions: [נתח שוב במודל המדויק] [הוסף פריט] [סרוק ברקוד] [הזנה ידנית]; the diagnostics line under "פרטים"
+- [~] T344 (superseded, D-52) 🧪 Two model roles: **photos** use the accurate model (`gemini-3.8-flash`, thinkingLevel low, 45 s) and fall back to the fast one on timeout; the **settings test, text entries and coach** use the fast model (`gemini-3.5-flash-lite`). Settings shows both in plain words ("מדויק לתמונות" / "מהיר לטקסט")
+- [~] T345 (superseded, D-52) 🧪 Prompt v2 (contracts/ai-food-analysis.md): count units ("4 apples" → 4 items or quantity), packaged whole foods are food, read visible labels/brands, estimate per piece; when the photo is a packaged product with a barcode, add a note suggesting a barcode scan. Contract fixtures for: packaged fruit, plated meal, drink, non-food
+- [~] T346 (superseded, D-52) "נתח שוב" on any review (re-runs with the accurate model); keeps the owner's edits if he made any
+- [~] T347 (superseded, D-52) ✅ Local release v1.2.4 → APK; owner re-tests the apples photo and one plated meal
 
 ## Phase 20 — Claude does the recognition, Kalil logs (D-52) → v1.3.0
 
@@ -84,4 +92,5 @@ Easy Mode P1–P7 apply to every screen below.
 - [x] T354 Remove in-app recognition: camera/text analysis paths, `GeminiProvider`, AI key storage and settings, the photo-key onboarding step (replace with an optional "Claude מזהה בשבילך" step that explains the flow and links to the skill install guide), AI diagnostics UI. Existing PENDING photo entries become "הזן ידנית" with their photo kept. Backups stay compatible (old AI fields ignored; nothing deleted from history)
 - [x] T355 Coach chat: moves to the Claude tab (Claude companion) or is hidden until Claude is connected; no Gemini anywhere; copy lint forbids "Gemini" in Hebrew UI
 - [x] T356 QA F05 rewritten for the share/clipboard flow in seven shapes (good, malformed block, two shares, copy instead of share, Claude app missing, Hebrew, first-time with no instructions); independent first-time re-audit of the logging flows → 0 S1/S2
-- [ ] T357 ✅ Checkpoint + local release v1.3.0 (APK to the owner); owner logs 3 real meals via the skill; README › "How to log food" updated
+- [x] T357 ✅ Checkpoint + local release v1.3.0 (APK to the owner); owner logs 3 real meals via the skill; README › "How to log food" updated
+  — released (beta-1.3.0.103, PR #18). The owner's 3-real-meals check moved to **T455** (004 tasks.md).

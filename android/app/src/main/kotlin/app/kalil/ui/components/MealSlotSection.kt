@@ -41,41 +41,72 @@ fun MealSlotSection(
     snapLabel: String? = null,
     /** Shown in every state, under the section (003 T319: the Snack section's "Craving something?"). */
     footer: (@Composable () -> Unit)? = null,
+    /** T405: the meal's select checkbox (selection mode), before the name. */
+    headerStart: (@Composable () -> Unit)? = null,
+    /** T406: the "+" (add to this meal), after the kcal. */
+    headerEnd: (@Composable () -> Unit)? = null,
     entries: @Composable () -> Unit = {},
 ) {
     val dim = state == MealSlotState.UPCOMING
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics(mergeDescendants = true) { heading() },
+            Modifier.padding(
+                start = if (headerStart !=
+                    null
+                ) {
+                    4.dp
+                } else {
+                    16.dp
+                },
+                end = if (headerEnd != null) 4.dp else 16.dp,
+            )
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // At large font sizes the time range moves under the name as a whole — never split mid-number.
-            FlowRow(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (dim) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
-                )
-                Text(
-                    ltr(timeRange),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    softWrap = false,
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                )
-            }
-            if (kcal != null && kcal > 0) {
-                Text(
-                    "${formatNumber(kcal)} ${stringResource(R.string.unit_kcal)}",
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
+            headerStart?.invoke()
+            MealHeading(title, timeRange, kcal, dim, Modifier.weight(1f))
+            headerEnd?.invoke()
         }
+        MealBody(state, onSnap, snapLabel, entries)
+        footer?.invoke()
+    }
+}
+
+@Composable
+private fun MealHeading(title: String, timeRange: String, kcal: Int?, dim: Boolean, modifier: Modifier) {
+    Row(modifier.semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
+        // At large font sizes the time range moves under the name as a whole — never split mid-number.
+        FlowRow(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (dim) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
+            )
+            Text(
+                ltr(timeRange),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                softWrap = false,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+        }
+        if (kcal != null && kcal > 0) {
+            Text(
+                "${formatNumber(kcal)} ${stringResource(R.string.unit_kcal)}",
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MealBody(state: MealSlotState, onSnap: () -> Unit, snapLabel: String?, entries: @Composable () -> Unit) {
+    Column {
         when (state) {
             MealSlotState.LOGGED -> entries()
             MealSlotState.MISSED -> Row(
@@ -100,7 +131,6 @@ fun MealSlotSection(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        footer?.invoke()
     }
 }
 

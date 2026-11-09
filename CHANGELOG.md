@@ -5,6 +5,27 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-11-09 — logging like the best apps (004) + stability (D-53, D-54)
+### Added
+- **Edit any meal**: tap it — amounts (grams, portions, pieces), ×½ / ×2, meal, day and time, note; Save is
+  always visible and swiping the sheet away keeps your change. Move or copy to another meal or day (up to a week
+  ahead as "planned"), duplicate, and **"כמו אתמול"** in one tap. Long-press to select several; one Undo for all.
+- **My foods & recipes**: per 100 g or per portion, named portions ("2 slices · 60 g"), create from a label when a
+  barcode isn't found, recipes logged by grams or share; re-log with your last amount.
+- **Drinks**: your usual cups, coffee/tea/juice with their calories (linked: delete one, both go; Undo brings both),
+  a drinks timeline, the fluid goal explained, notification and widget cups with "נשמר · בטל".
+- **Smart reminders**: water follows your pace; meal reminders offer "רשום כמו אתמול", your favorite, "צלם ב-Claude"
+  (when installed), Later and Mute today; a "move your usual lunch time?" card.
+- **Claude meals are first-class**: a corrected re-share updates the meal (one Undo, kcal diff), duplicates are
+  caught, Claude's quantities are kept, drinks go to the drinks diary.
+- **History**: a calendar to any day and the Diary day list; Recently deleted (30 days); fix or remove past weigh-ins.
+### Fixed
+- Stability (D-54): 55 state-machine findings — backups never overwrite newer data, restores resume safely,
+  one alarm owner (reminders survive reboot, time and zone changes, no double posts), a double tap logs once,
+  Undo reverses everything a log changed (incl. a broken fast), DST-correct fasting.
+- Hebrew numbers read eaten-first ("1,130 / 1,950"); fasting threshold "up to X kcal".
+- עברית: קליל 1.4 — עריכה, העברה והעתקה עם ביטול אחד, המאכלים שלי, שתייה עם קלוריות, תזכורות חכמות, ארוחות Claude מתעדכנות.
+
 ## [1.3.0] — 2026-11-09 — food recognition moves to Claude (D-52)
 ### Changed
 - **Snap and describe meals in the Claude app.** With the `kalil-meal` skill, Claude answers in one Hebrew line

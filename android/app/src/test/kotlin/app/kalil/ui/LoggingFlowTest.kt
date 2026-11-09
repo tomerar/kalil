@@ -1,17 +1,18 @@
 package app.kalil.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.model.AiStatus
@@ -74,8 +75,9 @@ class LoggingFlowTest {
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.onNodeWithText("Recent or search").performTouchInput { click() }
         compose.waitUntilAtLeastOneExists(hasText("Shakshuka + bread"), timeoutMillis = 10_000)
-        // Shown under Favorites and Recent; tap the Favorites one.
-        compose.onAllNodesWithText("Shakshuka + bread")[0].performClick()
+        // Shown under Favorites and Recent; T407: the Favorites row's "+" logs its usual amount (a tap on the name
+        // opens the amount step instead).
+        compose.onAllNodes(hasContentDescription("Log Shakshuka + bread, the usual amount"))[0].performClick()
 
         compose.waitUntilAtLeastOneExists(hasText("Logged"), timeoutMillis = 10_000)
         val logged = runBlocking { food.observeDay(dayClock.today()).first() }
@@ -102,18 +104,28 @@ class LoggingFlowTest {
         compose.waitUntilAtLeastOneExists(hasText("Enter manually"), timeoutMillis = 10_000)
         compose.onNodeWithText("Enter manually").performClick()
 
-        compose.waitUntilAtLeastOneExists(hasText("Edit entry"), timeoutMillis = 10_000)
-        // Item fields in order: food, calories, amount, protein, carbs, fat.
-        val fields = compose.onAllNodes(hasSetTextAction())
-        fields[0].performTextReplacement("Omelette")
-        fields[1].performTextReplacement("310")
-        compose.onNodeWithText("Save").performClick()
+        // T403 (G21): "Enter manually" opens Today's edit sheet for this meal. T409 (BUG-024): a pending photo has
+        // no items, so the sheet opens on its "Add item" form; he types the food one character at a time and saves.
+        compose.waitUntilAtLeastOneExists(hasText("Edit meal · 0 kcal"), timeoutMillis = 10_000)
+        assertThat(runBlocking { food.get(id)!!.counts }).isFalse() // nothing confirmed by opening it
+
+        fun type(label: String, text: String) {
+            val field = compose.onNode(hasSetTextAction() and hasText(label))
+            field.performScrollTo()
+            text.forEach { field.performTextInput(it.toString()) }
+        }
+        type("Food", "Omelette")
+        type("Calories", "310")
+        type("Amount", "150")
+        // FT-05 pinned Save under the scrolling fields: it is on screen, not inside a scroll container.
+        compose.onNodeWithText("Save").assertIsDisplayed().performClick()
 
         // Back on Today once the save finished (Room works off the main thread).
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), timeoutMillis = 30_000)
+        compose.eventually(30_000) { runBlocking { food.get(id)!!.entry.aiStatus } == AiStatus.CONFIRMED }
         val saved = runBlocking { food.get(id)!! }
-        assertThat(saved.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
         assertThat(saved.counts).isTrue()
         assertThat(saved.kcal).isEqualTo(310.0)
+        assertThat(saved.items.single().name).isEqualTo("Omelette")
+        assertThat(saved.items.single().grams).isEqualTo(150.0)
     }
 }

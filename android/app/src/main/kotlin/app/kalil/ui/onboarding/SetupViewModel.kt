@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import app.kalil.core.habits.DefaultSchedule
 import app.kalil.core.model.Language
+import app.kalil.core.onboarding.OnboardingStep
 import app.kalil.core.target.ActivityLevel
 import app.kalil.core.target.Sex
 import app.kalil.core.target.TargetCalculator
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -104,12 +106,15 @@ class SetupViewModel
         private val weights: WeightRepository,
         private val settings: SettingsStore,
         private val clock: DayClock,
+        /** B1 (BUG-023): the profile and the first meal windows are stamped by the one WriteClock. */
+        private val stamps: app.kalil.data.repo.WriteClock = app.kalil.data.repo.WriteClock.forDatabase(clock, db),
     ) : ViewModel() {
         private val _state = MutableStateFlow(SetupUiState())
         val state: StateFlow<SetupUiState> = _state.asStateFlow()
 
-        private val _done = MutableStateFlow(false)
-        val done: StateFlow<Boolean> = _done.asStateFlow()
+        /** SM-F-02: one event per save, consumed once — Back to this step never bounces forward again. */
+        private val _done = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.BUFFERED)
+        val done: kotlinx.coroutines.flow.Flow<Unit> = _done.receiveAsFlow()
 
         init {
             handle.get<String>(DRAFT)?.let {
@@ -130,7 +135,7 @@ class SetupViewModel
                     )
                 }
                 recompute()
-            }
+            } ?: viewModelScope.launch { resumeSaved() }
             // Every change is mirrored into the saved state.
             viewModelScope.launch {
                 _state.collect { s ->
@@ -183,6 +188,32 @@ class SetupViewModel
 
         private var editing = false
 
+        /**
+         * SM-F-01: onboarding resumed at this step after a swipe-away. The typed values are gone with the process;
+         * a profile saved earlier (Back from Day) fills the form, and the goal sub-step comes back only then.
+         */
+        private suspend fun resumeSaved() {
+            val sub = settings.onboardingProgress()?.takeIf { it.step == OnboardingStep.PROFILE }?.profileSubStep
+            val p = profiles.get()
+            if (sub == null || p == null || editing) return
+            val kg = weights.observeLatest().first()?.kg ?: return
+            _state.update {
+                it.copy(
+                    step = sub,
+                    sex = p.sex,
+                    birthYear = p.birthYear.toString(),
+                    heightCm = p.heightCm.fmtKg(),
+                    weightKg = kg.fmtKg(),
+                    activity = p.activityLevel,
+                    goalWeightKg = p.goalWeightKg.fmtKg(),
+                    paceKgPerWeek = p.paceKgPerWeek,
+                    manualTargetOn = p.manualTargetKcal != null,
+                    manualTarget = p.manualTargetKcal?.toString().orEmpty(),
+                )
+            }
+            recompute()
+        }
+
         /** The last weigh-in shown when editing: saving the same number again is not a new weigh-in. */
         private var loadedWeight: Double? = null
 
@@ -194,7 +225,10 @@ class SetupViewModel
                 is SetupEvent.ManualTargetToggled -> update { copy(manualTargetOn = e.on) }
                 is SetupEvent.Field -> update { withField(e.key, e.value) }
                 SetupEvent.Next -> next()
-                SetupEvent.Back -> _state.update { it.copy(step = 0) }
+                SetupEvent.Back -> {
+                    _state.update { it.copy(step = 0) }
+                    viewModelScope.launch { settings.setOnboardingProfileSubStep(0) }
+                }
                 is SetupEvent.Finish -> finish(e.language)
             }
         }
@@ -212,6 +246,7 @@ class SetupViewModel
             val errs = validateProfile(_state.value)
             _state.update { it.copy(errors = errs, step = if (errs.isEmpty()) 1 else 0) }
             recompute()
+            if (errs.isEmpty()) viewModelScope.launch { settings.setOnboardingProfileSubStep(1) }
         }
 
         private fun update(block: SetupUiState.() -> SetupUiState) {
@@ -299,9 +334,10 @@ class SetupViewModel
             val now = clock.nowMillis()
             val existing = profiles.get()
             db.withTransaction {
+                val at = stamps.stampAll(listOfNotNull(existing?.updatedAt))
                 profiles.save(
                     existing?.copy(
-                        updatedAt = now,
+                        updatedAt = at,
                         sex = s.sex,
                         birthYear = s.birthYear.toInt(),
                         heightCm = height,
@@ -311,7 +347,7 @@ class SetupViewModel
                         manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
                     ) ?: ProfileEntity(
                         createdAt = now,
-                        updatedAt = now,
+                        updatedAt = at,
                         sex = s.sex,
                         birthYear = s.birthYear.toInt(),
                         heightCm = height,
@@ -324,17 +360,18 @@ class SetupViewModel
                     ),
                 )
                 if (!editing || weight != loadedWeight) weights.logToday(weight)
-                seedMealWindows(now)
+                seedMealWindows(now, at)
             }
-            settings.setOnboardingDone(true)
-            _done.value = true
+            // SM-F-01: not "done" yet — that is written only when he leaves the last onboarding step.
+            _state.update { it.copy(saving = false) }
+            _done.send(Unit)
         }
 
-        private suspend fun seedMealWindows(now: Long) {
+        private suspend fun seedMealWindows(now: Long, at: Long) {
             if (db.mealWindowDao().all().isNotEmpty()) return
             db.mealWindowDao().upsertAll(
                 DefaultSchedule.mealWindows.map {
-                    MealWindowEntity(DayClock.newId(), now, now, null, it.slot.name, it.slot, it.startMin, it.endMin)
+                    MealWindowEntity(DayClock.newId(), now, at, null, it.slot.name, it.slot, it.startMin, it.endMin)
                 },
             )
         }

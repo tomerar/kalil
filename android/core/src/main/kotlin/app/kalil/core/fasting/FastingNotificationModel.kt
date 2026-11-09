@@ -4,7 +4,7 @@ import app.kalil.core.habits.FastState
 
 /**
  * The ongoing fasting notification (002 US-D6 #1, T222): content from the fast state, and when to re-post —
- * at the next phase edge, otherwise at most every 15 minutes (the chronometer counts in between; no drain).
+ * only at the next phase edge (SM-T-13: the system chronometer counts in between; no 15-minute wake-ups).
  */
 object FastingNotificationModel {
     enum class Phase { FASTING, KITCHEN_CLOSED, EATING }
@@ -19,7 +19,6 @@ object FastingNotificationModel {
     )
 
     private const val MINUTE = 60_000L
-    private const val MAX_INTERVAL = 15 * MINUTE
 
     /** null = no ongoing notification (no plan, or a cut-off day with the kitchen still open). */
     fun content(state: FastState, nowMillis: Long): Content? {
@@ -42,9 +41,8 @@ object FastingNotificationModel {
         is FastState.Open, FastState.Off -> null
     }
 
-    /** Only a fast has a progress bar to move: other phases wake only at their edge (no needless wake-ups). */
-    fun nextUpdateAt(content: Content, now: Long): Long =
-        if (content.phase == Phase.FASTING) minOf(content.endsAt, now + MAX_INTERVAL) else content.endsAt
+    /** SM-T-13: every phase wakes only at its edge; the chronometer counts down without re-posting. */
+    fun nextUpdateAt(content: Content): Long = content.endsAt
 
     /** When the state changes next even without a notification (a cut-off kitchen closes), or null. */
     fun nextEdgeAt(state: FastState, nowMillis: Long): Long? {

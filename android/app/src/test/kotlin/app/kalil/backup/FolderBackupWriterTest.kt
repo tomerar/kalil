@@ -19,7 +19,9 @@ class FolderBackupWriterTest {
         when {
             "NEWER" in s -> Inspection.NewerFormat
             !s.startsWith("{") || "BAD" in s -> Inspection.Invalid
-            else -> Inspection.Valid(s.removePrefix("{").substringBefore("|").substringBefore("}"))
+            else -> Inspection.Valid(
+                BackupMeta(1, 1, "test", s.removePrefix("{").substringBefore("|").substringBefore("}"), "test"),
+            )
         }
     }
     private val writer by lazy { FolderBackupWriter(folder, inspect) }
@@ -52,6 +54,29 @@ class FolderBackupWriterTest {
     }
 
     @Test
+    fun `SM-D-14 killed between delete latest and rename tmp - the next run never overwrites the only good copy`() {
+        writer.write(at(7, "v1"), "2026-11-07")
+        // The v2 run died after deleting latest: its verified tmp is now the only good copy.
+        File(root, "kalil-latest.json").delete()
+        File(root, "kalil-latest.json.tmp").writeText(at(8, "v2"))
+        // The next run fails verification (e.g. a corrupting provider): v2 must still be there.
+        assertThrows(IllegalStateException::class.java) { writer.write("{BAD}", "2026-11-09") }
+        assertThat(File(root, "kalil-latest.json").readText()).isEqualTo(at(8, "v2"))
+        val found = writer.scan() as FolderBackupWriter.Scan.Found
+        assertThat(found.json).isEqualTo(at(8, "v2"))
+    }
+
+    @Test
+    fun `SM-D-14 kalil-previous copies are pruned to the newest 10`() {
+        writer.write(at(7), "2026-11-07")
+        (1..12).forEach { writer.preserveExisting("20261107-1000%02d".format(it)) }
+        val kept = root.list()!!.filter { it.startsWith("kalil-previous-") }.sorted()
+        assertThat(kept).hasSize(FolderBackupWriter.KEEP_PREVIOUS)
+        assertThat(kept.first()).isEqualTo("kalil-previous-20261107-100003.json")
+        assertThat(kept.last()).isEqualTo("kalil-previous-20261107-100012.json")
+    }
+
+    @Test
     fun `never overwrites a backup made by a newer app`() {
         File(root, "kalil-latest.json").writeText("{NEWER}")
         assertThrows(NewerFormatInFolderException::class.java) { writer.write(at(7), "2026-11-07") }
@@ -68,6 +93,23 @@ class FolderBackupWriterTest {
         assertThat(
             FolderBackupWriter(FileBackupFolder(tmp.newFolder("empty")), inspect).preserveExisting("x"),
         ).isFalse()
+    }
+
+    @Test
+    fun `R3-01 two previous copies in the same second never overwrite each other`() {
+        File(root, "kalil-latest.json").writeText(at(1, "F"))
+        assertThat(writer.preserveExisting("20261109-120000")).isTrue()
+        writer.write(at(7, "stale"), "2026-11-07")
+        assertThat(writer.preserveExisting("20261109-120000")).isTrue() // the R2-07 retry, same second
+        writer.write(at(7, "restored"), "2026-11-07")
+        val kept = root.list()!!.filter { it.startsWith("kalil-previous-") }
+        assertThat(kept.map { File(root, it).readText() }).containsExactly(at(1, "F"), at(7, "stale"))
+        // Pruning orders the suffixed copy after its first: the oldest goes first, never F's same-second twin.
+        (1..9).forEach { writer.preserveExisting("20261109-1201%02d".format(it)) }
+        val left = root.list()!!.filter { it.startsWith("kalil-previous-") }
+        assertThat(left).hasSize(FolderBackupWriter.KEEP_PREVIOUS)
+        assertThat(left).doesNotContain("kalil-previous-20261109-120000.json")
+        assertThat(left).contains("kalil-previous-20261109-120000-2.json")
     }
 
     @Test

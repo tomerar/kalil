@@ -20,6 +20,8 @@ https://claude.ai/artifact/B85XBbDGqU3ub3ef6En9dw
 - **Data colors are fixed, not harmonized.** Distinctness test (FR-D04): CIEDE2000 ΔE ≥ 12
   between every pair of data colors and between each data color and the theme primary, in
   every scheme. If a seed fails, adjust the seed, never the data colors.
+  Known exceptions: calories/claude, protein/fasting, carbs/water and water/fasting are held at ΔE ≥ 7.5
+  and never share one chart (`ThemeQualityTest.KNOWN_CLOSE`; see `docs/design-system.md` Part A §A).
 
 ## B. Data colors — v2 "strong" tones for light theme
 Graphics must reach ≥ 3:1 against the card surface (WCAG 1.4.11).
@@ -112,6 +114,8 @@ Bento hero number = displayMedium (45/52); greeting = headlineSmall (24/32); til
 `KalilFloatingToolbar`, `KalilLoadingIndicator`, `ConfirmMorphButton`, `ConfidenceBadge`,
 `ThemeSwatch`, `LifeModeSheet`, `StoryPager` + `StoryCard`, `FastingOngoingNotification`
 (+ `FastingLiveUpdate` on API 36+), `KalilHaptics`.
+Real names in code: `docs/design-system.md` Part A §I (e.g. `ThemeSwatch` = `Swatch`, `StoryPager`/`StoryCard` =
+`StoryScreen`/`StoryPage`, both fasting notifications = `habits/FastingOngoing.kt`).
 
 ## J. Copy additions
 Time-of-day greeting; Life-mode copy states exactly what pauses; Weekly Story headline in

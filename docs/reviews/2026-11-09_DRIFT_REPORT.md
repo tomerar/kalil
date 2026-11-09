@@ -178,3 +178,47 @@ QA coverage: no drift. All 195 cases in qa-flows have a matching test ID (checke
   - §11 widget = Snap in Claude.
   - §12 no "AI pending".
 - **DD-25** README: local releases (D-50), not GitHub Actions; with T454.
+
+## Part 3: builder EGM run (T451, 2026-11-10)
+
+Fresh-context `egm-drift-report` over 001, 002, 003, contracts, design-system and the skill, against the 1.3.0 code.
+Only items **not** already listed above. Details and evidence are in
+[2026-11-10_DRIFT_REPORT_builder.md](./2026-11-10_DRIFT_REPORT_builder.md). The architect's items above win on any
+conflict.
+
+- **Code drift:**
+  - S3: DR-B01 (Claude meals get the "AI" badge), DR-B02, DR-B03, DR-B09, DR-B10.
+  - S4: DR-B04 to DR-B08, DR-B11.
+- **Doc drift:**
+  - S3: DD-B05, DD-B06, DD-B09.
+  - S4: DD-B01 to DD-B04, DD-B07, DD-B08, DD-B10, DD-B11.
+- **Counts:** S1 0 · S2 0 · S3 8 · S4 14. All of it is fixed under T453 (code) or in the doc (doc drift).
+
+
+## Doc drift status (T453)
+
+- DD-01 ✓ (doc) `001/spec.md`: D-52 status banner and notes (US1, US7, FR-002…006, FR-060…063, edge cases, SC-001, Assumptions); cut −150/week with no upward clamp; Release Mapping "what shipped".
+- DD-02 ✓ (doc, already in T410b) `001/data-model.md`.
+- DD-03 ✓ (doc) `001/plan.md`: §3 superseded by D-52, source tree, JDK 21 / bytecode 17, versionCode `base*1000+n`, alpha/beta/local channels, L4 photos.
+- DD-04 ✓ (doc) `001/tasks.md`: T041–T044, T046, T089 retired by D-52 (T354); T006–T008 notes; T047 path; T090 21:00.
+- DD-05 ✓ (doc) `001/tasks-qa.md`: T102 `FakeAiProvider`, T106 photo/AI and T110 R03 retired.
+- DD-06 ✓ (doc) `001/qa-flows.md` header: seven shapes incl. U = first-time (D-48).
+- DD-07 ✓ (doc, already in T410b) `backup-format.md`.
+- DD-08 ✓ (doc, already in T410b) `data-repo-layout.md`.
+- DD-09 ✓ (doc, already in T410b) `claude-meal-share.md`, `ai-food-analysis.md`.
+- DD-10 ✓ (doc) `quickstart.md` §3, `research.md` D4, `ux-flows.md` (capture flow, §9 onboarding, §10 Settings, §12).
+- DD-20 ✓ (doc, already in T410b) contract and SKILL.md.
+- DD-21 ✓ (doc) `003`: Phase 19/19b "removed by D-52", superseded banner on `gemini-review.md`, FR-E08/E09/E10, US-E1/E4, SC-E1, copy-fixes #18–26 and #30 marked ⊘, T357 note (owner check → T455).
+- DD-22 ✓ (doc) `002`: spec US-D4/US-D5/SC-D2, qa-flows F16 G1/B1, real paths in tasks.md and plan.md (`habits/FastingOngoing.kt`, `BackupSettings.kt`, `KalilSchemes.kt`, `Shape.kt`).
+- DD-23 ✓ (doc, already in T410b) `design-system.md` Part A §L.
+- DD-24 ✓ (doc) `ux-flows.md` §1 tabs, §3 capture, §4 day switcher, §10 Settings, §11 widget, §12 no "AI pending".
+- DD-25 ✓ (doc) `README.md` › Releases: local releases (D-50, `ops/local-release.md`); version rows up to 1.4.
+- DD-B01 ✓ (doc) `data-model.md` › micro_exercise: stairs = REPS = floors; also the 1.3 Claude-import mapping (TEXT/CONFIRMED/AI) under food_entry.
+- DD-B02 ✓ (doc) `backup-format.md` › Folder safety rules: restore-safety copies never pruned, mirrored to `<folder>/restore-safety/`.
+- DD-B03 — skipped here: `data-repo-layout.md` is done by another agent.
+- DD-B04 ✓ (doc) `claude-meal-share.md` `slot`/`time` rows (hint → window → SNACK; 15-min skew / yesterday); SKILL.md rows updated to match.
+- DD-B05, DD-B06, DD-B07 ✓ (skill, already in T453 batch 5) SKILL.md: item limits, 0.4, 25 %.
+- DD-B08 ✓ (doc) `002/spec.md` Key Entities LifeMode: startDay / plannedEndDay / endedDay.
+- DD-B09 ✓ (doc) `design-system.md` §A, `design-system-v2.md` §A, 002 FR-D04: the four exempt pairs, the 7.5 floor and the "never in one chart" rule.
+- DD-B10 ✓ (doc) `design-system.md` §I real names (and `design-system-v2.md` pointer); Part B §8 `TrendChart` = `WeightChart` in `ProgressScreen.kt`.
+- DD-B11 ✓ (doc) `design-system.md` Part B §3: "Use wallpaper colors" removed.

@@ -1,5 +1,8 @@
 package app.kalil.ui.claude
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,9 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
@@ -21,6 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,10 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,7 +64,11 @@ import app.kalil.ui.components.Feedback
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.ProgressRow
 import app.kalil.ui.components.ProposalCard
+import app.kalil.ui.components.byContent
 import app.kalil.ui.components.ltr
+import app.kalil.ui.navigation.ProvideNavScope
+import app.kalil.ui.navigation.SharedKeys
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.KalilTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -97,6 +115,7 @@ fun ClaudeFeedRoute(
             onFeedback = { id, f -> viewModel.feedback(id, f) },
             onOpenCoach = onOpenCoach,
             onSetUp = onSetUp,
+            onRefresh = viewModel::refresh,
         ),
         snackbar,
     )
@@ -112,6 +131,8 @@ class FeedActions(
     val onOpenCoach: () -> Unit = {},
     /** Not connected yet → Settings › Claude (FR-E06/E10). */
     val onSetUp: () -> Unit = {},
+    /** DR-35: pull-to-refresh → a pull from the data repo. */
+    val onRefresh: () -> Unit = {},
 )
 
 /** Claude Feed (ux-flows §6): header, filters, pinned proposals, cards grouped by day. */
@@ -122,24 +143,35 @@ fun ClaudeFeedScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var editing by remember { mutableStateOf<FeedItem?>(null) }
+    // US-D5 #1 / DR-34: the open message (card → detail, shared element); back returns to the feed.
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    val open = openId?.let { id -> state.days.flatMap { it.items }.firstOrNull { it.id == id } }?.id
+    BackHandler(enabled = open != null) { openId = null }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column {
             Header(state, actions.onOpenCoach, actions.onSetUp)
-            Filters(state.filter, actions.onFilter)
             if (!state.syncConfigured) {
+                Filters(state.filter, actions.onFilter)
                 // P6 / U-D-04: a setup card with a button, never a sentence pointing at Settings.
                 app.kalil.ui.components.NoticeBanner(
                     stringResource(R.string.feed_not_set_up),
                     stringResource(R.string.feed_how_to_connect),
                     onAction = actions.onSetUp,
                 )
-            } else if (state.pinned.isEmpty() && state.days.isEmpty()) {
-                EmptyState(
-                    title = stringResource(R.string.feed_empty_title),
-                    body = stringResource(R.string.feed_empty_body),
-                )
             } else {
-                Feed(state, actions) { editing = it }
+                AnimatedContent(targetState = open, label = "claude-detail", modifier = Modifier.weight(1f)) { id ->
+                    ProvideNavScope {
+                        val item = id?.let { i -> state.days.flatMap { it.items }.firstOrNull { it.id == i } }
+                        if (item == null) {
+                            Column {
+                                Filters(state.filter, actions.onFilter)
+                                Feed(state, actions, onOpen = { openId = it }) { editing = it }
+                            }
+                        } else {
+                            MessageDetail(item, actions) { openId = null }
+                        }
+                    }
+                }
             }
             SnackbarHost(snackbar)
         }
@@ -161,7 +193,7 @@ private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit, onSetUp: (
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            // In-app Gemini coach (T089) — instant answers between Claude's hourly reviews.
+            // "Ask Claude" opens the Claude app (T355, D-52).
             androidx.compose.material3.FilledTonalButton(
                 onClick = onOpenCoach,
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -221,13 +253,49 @@ private fun Filters(selected: FeedFilter, onFilter: (FeedFilter) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Feed(state: ClaudeFeedUiState, actions: FeedActions, onEdit: (FeedItem) -> Unit) {
+private fun Feed(state: ClaudeFeedUiState, actions: FeedActions, onOpen: (String) -> Unit, onEdit: (FeedItem) -> Unit) {
+    val refreshLabel = stringResource(R.string.feed_refresh)
+    // DR-35: pull down → a pull from the data repo; TalkBack gets the same as an action (P8: two ways).
+    PullToRefreshBox(
+        isRefreshing = state.refreshing,
+        onRefresh = actions.onRefresh,
+        modifier = Modifier.fillMaxSize().semantics {
+            customActions = listOf(
+                CustomAccessibilityAction(refreshLabel) {
+                    actions.onRefresh()
+                    true
+                },
+            )
+        },
+    ) {
+        FeedList(state, actions, onOpen, onEdit)
+    }
+}
+
+@Composable
+private fun FeedList(
+    state: ClaudeFeedUiState,
+    actions: FeedActions,
+    onOpen: (String) -> Unit,
+    onEdit: (FeedItem) -> Unit,
+) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxSize(),
     ) {
+        state.focus?.let { focus -> item(key = "focus") { FocusCard(focus) } }
+        if (state.pinned.isEmpty() && state.days.isEmpty()) {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.feed_empty_title),
+                    body = stringResource(R.string.feed_empty_body),
+                    modifier = Modifier.fillParentMaxHeight(if (state.focus == null) 1f else EMPTY_UNDER_FOCUS),
+                )
+            }
+        }
         items(state.pinned, key = { "p" + it.id }) { item ->
             ProposalCard(
                 title = item.title,
@@ -247,17 +315,68 @@ private fun Feed(state: ClaudeFeedUiState, actions: FeedActions, onEdit: (FeedIt
                     modifier = Modifier.padding(top = 8.dp).semantics { heading() },
                 )
             }
-            items(day.items, key = { it.id }) { item -> FeedCard(item, actions) }
+            items(day.items, key = { it.id }) { item -> FeedCard(item, actions, onOpen) }
         }
     }
 }
 
+/** DR-03: "Claude's current focus" — the coach notes Claude keeps, first lines with Show more / Show less. */
 @Composable
-private fun FeedCard(item: FeedItem, actions: FeedActions) {
+private fun FocusCard(text: String) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var overflows by remember(text) { mutableStateOf(false) }
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.fillMaxWidth().testTag(FOCUS_TAG),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.feed_focus_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyLarge.byContent(), // Claude writes in either language
+                maxLines = if (expanded) Int.MAX_VALUE else FOCUS_LINES,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
+            )
+            if (expanded || overflows) {
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(if (expanded) R.string.feed_focus_less else R.string.feed_focus_more))
+                }
+            }
+        }
+    }
+}
+
+/** US-D5 #1: one message on its own; the card travels here from the feed (shared element). */
+@Composable
+private fun MessageDetail(item: FeedItem, actions: FeedActions, onClose: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+            Text(stringResource(R.string.feed_back_to_feed), modifier = Modifier.padding(start = 8.dp))
+        }
+        FeedCard(item, actions, onOpen = null)
+    }
+}
+
+@Composable
+private fun FeedCard(item: FeedItem, actions: FeedActions, onOpen: ((String) -> Unit)?) {
     var replying by rememberSaveable(item.id) { mutableStateOf(false) }
     var text by rememberSaveable(item.id) { mutableStateOf("") }
+    val openLabel = stringResource(R.string.feed_open_message)
+    val shared = Modifier.kalilShared(SharedKeys.claude(item.id))
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ClaudeCard(
+            modifier = if (onOpen == null) shared else shared.clickable(onClickLabel = openLabel) { onOpen(item.id) },
             title = item.title,
             body = item.body,
             time = ltr(item.time),
@@ -354,6 +473,11 @@ private fun NumberField(value: String, onChange: (String) -> Unit, label: Int) {
 }
 
 private const val MAX_REPLY = 500
+private const val FOCUS_LINES = 4
+private const val EMPTY_UNDER_FOCUS = 0.6f
+
+/** Test tag of the "Claude's current focus" card (DR-03). */
+const val FOCUS_TAG = "claude_focus"
 
 private fun num(d: Double) = if (d % 1.0 == 0.0) d.toLong().toString() else d.toString()
 
@@ -392,6 +516,7 @@ object FeedSamples {
         lastRunAt = null,
         nextRun = "15:00",
         syncConfigured = true,
+        focus = "Focus this week: protein at breakfast.\n• Eggs or yogurt first thing\n• Water before lunch",
         pinned = listOf(
             item(
                 "c",

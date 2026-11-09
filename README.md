@@ -17,9 +17,11 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.3.0 in testing — food recognition in Claude (D-52).** Kalil no longer recognises food itself (no Gemini, no
-key): the owner snaps or describes a meal in the Claude app, shares the answer to Kalil, checks it and confirms.
-Builds on Easy Mode (1.1–1.2). QA: 243 flow cases.
+🧪 **v1.4.0 in testing (beta 1.4.0, run 104, 2026-11-09) — logging like the best apps (004).** Edit, move, copy and
+delete anything with one Undo; repeat yesterday in one tap; My foods and recipes; drinks with their calories; smart
+reminders; Claude corrections update the meal instead of duplicating it; a calendar to any day. Built on a stability
+pass (55 state-machine findings fixed, schema 3). QA: 337 flow cases. **Download:** this beta arrives as a chat file;
+the "Latest" link below still points to 1.1.0.8 until release uploads work from the build session (T454).
 
 ## How to log food
 
@@ -72,9 +74,13 @@ spec and plan.
 
 ## Releases
 
-APK builds are produced by GitHub Actions: every push to `main` → dev pre-release,
-every `v*` tag → release. All signed with the same key so updates install in place and
-data is never lost.
+**Releases are local (D-50).** GitHub Actions minutes ran out in Nov 2026, so the workflows don't
+run. The builder gates locally (fresh, `--rerun-tasks`), merges the PR via the REST API, builds the
+beta locally with the fixed key (run numbers 100+) and publishes it as the **Latest** release via
+REST. If uploads are blocked, the APK goes to the owner as a chat file. Steps:
+[`ops/local-release.md`](ops/local-release.md). Alpha builds are skipped while Actions is down.
+Every build is signed with the same fixed key (D-43), so updates install in place and data is
+never lost.
 
 | Version | Theme |
 |---|---|
@@ -88,3 +94,7 @@ data is never lost.
 | v0.7.x | **Stable** — Phase 12 full QA & hardening — **v0.7.1 candidate, owner QA pass** |
 | v0.8–v1.0 | Design refresh (002) → Kalil 1.0 |
 | v1.0.0 | Stable after 4 weeks of real use |
+| v1.1.0–v1.2.0 | Easy Mode (003) |
+| v1.2.1–v1.2.3 | Gemini hotfixes (local builds) |
+| v1.3.0 | Food recognition in Claude (D-52); Gemini and in-app coach chat removed |
+| v1.4.0 | Logging power (004) + stability — in progress |

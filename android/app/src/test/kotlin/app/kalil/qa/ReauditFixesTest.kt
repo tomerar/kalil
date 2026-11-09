@@ -40,10 +40,10 @@ class ReauditFixesTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun `F04_M4 on yesterday, a meal's camera goes to that day and +250 water first returns to today`() {
+    fun `F04_M4 FT3-03 on yesterday, a meal's camera goes to that day and +250 water logs onto that day`() {
         val addedTo = mutableListOf<String>()
         var toToday = 0
-        var water = 0
+        var water = ""
         compose.setContent {
             KalilTheme {
                 TodayScreen(
@@ -51,14 +51,15 @@ class ReauditFixesTest {
                     {},
                     onAddToDay = { day, slot -> addedTo += "$day/$slot" },
                     onToday = { toToday++ },
-                    onAddWater = { water += it },
+                    onAddDrinkOnDay = { drink, ml, _, day -> water = "$drink $ml $day" },
                 )
             }
         }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("+250", substring = true))
         compose.onNodeWithText("+250", substring = true).performClick()
-        assertThat(toToday).isEqualTo(1) // never quietly onto a day he isn't looking at
-        assertThat(water).isEqualTo(250)
+        // FT3-03 (supersedes the old "returns to today"): the day he is looking at, with Undo, as "More drinks" does.
+        assertThat(toToday).isEqualTo(0)
+        assertThat(water).isEqualTo("water 250 2026-11-06")
         // Re-audit E-10: on an earlier day the meal button says what it does.
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Add to this day"))
         compose.onAllNodesWithText("Add to this day").onFirst().performClick()
@@ -83,7 +84,6 @@ class ReauditFixesTest {
                     {},
                     {},
                     {},
-                    {},
                 )
             }
         }
@@ -99,7 +99,6 @@ class ReauditFixesTest {
                     ManualEntryUiState(items = listOf(ItemForm(kcal = "300")), invalid = setOf(0)),
                     {},
                     { _, _ -> },
-                    {},
                     {},
                     {},
                     {},

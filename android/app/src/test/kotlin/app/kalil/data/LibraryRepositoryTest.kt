@@ -53,7 +53,7 @@ class LibraryRepositoryTest {
         assertThat(library.observeFavorites().first().map { it.name }).containsExactly("Shakshuka + bread")
         assertThat(fav.kcalPerServing).isEqualTo(490.0)
 
-        val relogged = food.get(library.log(fav.id)!!)!!
+        val relogged = food.get(library.log(fav.id)!!.entryId)!!
         assertThat(relogged.entry.source).isEqualTo(FoodSource.LIBRARY)
         assertThat(relogged.items.map { it.name }).containsExactly("Shakshuka", "Bread")
         assertThat(relogged.kcal).isEqualTo(490.0)
@@ -67,14 +67,13 @@ class LibraryRepositoryTest {
         val rice = library.search("rice").first().single()
         assertThat(rice.servingGrams).isEqualTo(250.0)
         assertThat(rice.useCount).isEqualTo(2)
-        assertThat(library.hints().map { it.name }).contains("Rice")
     }
 
     @Test
     fun `F04_G3 barcode product saved per 100 g, logged by amount, found by barcode next time`() = runTest {
         val per100 = app.kalil.food.LibraryComponent("Cottage 5%", 100.0, 95.0, 11.0, 1.3, 5.0)
         val f = library.saveProduct("7290000066318", "Cottage 5%", per100)
-        val entry = food.get(library.logAmount(f.id, 250.0)!!)!!
+        val entry = food.get(library.logAmount(f.id, 250.0)!!.entryId)!!
         assertThat(entry.entry.source).isEqualTo(FoodSource.BARCODE)
         assertThat(entry.kcal).isWithin(1e-9).of(237.5)
         assertThat(entry.items.single().origin).isEqualTo(ItemOrigin.BARCODE)

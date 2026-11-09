@@ -23,19 +23,24 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.kalil.core.model.MealSlot
+import app.kalil.core.onboarding.OnboardingPath
+import app.kalil.core.onboarding.OnboardingProgress
+import app.kalil.core.onboarding.OnboardingStep
 import app.kalil.ui.add.AddFoodRoute
 import app.kalil.ui.add.BarcodeRoute
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.add.ManualEntryRoute
 import app.kalil.ui.add.ReviewProposalRoute
 import app.kalil.ui.claude.ClaudeFeedRoute
-import app.kalil.ui.diary.DiaryScreen
+import app.kalil.ui.diary.DiaryRoute
 import app.kalil.ui.navigation.AddFoodDest
 import app.kalil.ui.navigation.BarcodeDest
 import app.kalil.ui.navigation.ClaudeMealDest
 import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
+import app.kalil.ui.navigation.MyFoodEditDest
+import app.kalil.ui.navigation.MyFoodsDest
 import app.kalil.ui.navigation.OnboardingDayRoute
 import app.kalil.ui.navigation.OnboardingFolderRoute
 import app.kalil.ui.navigation.OnboardingRemindersRoute
@@ -51,6 +56,7 @@ import app.kalil.ui.onboarding.BackupFolderRoute
 import app.kalil.ui.onboarding.RemindersStepRoute
 import app.kalil.ui.onboarding.RestoreRoute
 import app.kalil.ui.onboarding.SetupRoute
+import app.kalil.ui.onboarding.route
 import app.kalil.ui.progress.ProgressRoute
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.today.TodayRoute
@@ -62,6 +68,8 @@ fun KalilApp(
     navController: NavHostController = rememberNavController(),
     /** Incremented when a Claude notification was tapped → show the feed. */
     openFeedRequest: Int = 0,
+    /** E-07: a weekly notification was tapped → Progress. */
+    openProgressRequest: Int = 0,
     /** "📷 Snap" from a meal reminder (counter) → the Claude app, where food is recognised (D-52). */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
     /** Share → Kalil with a Claude answer (counter; the text waits in ClaudeMealInbox) → "Meal from Claude". */
@@ -69,6 +77,8 @@ fun KalilApp(
     weightRequest: Int = 0,
     /** A notification asked for a Settings section (counter, section). */
     settingsRequest: Pair<Int, app.kalil.ui.navigation.SettingsSection?> = 0 to null,
+    /** SM-F-01: the saved onboarding step to resume at (with [startInOnboarding]); null = Welcome. */
+    onboardingResume: OnboardingProgress? = null,
 ) {
     // Re-audit A-01: "in onboarding" is where he is now, not how this activity started — after the last step,
     // notification taps (camera, fix-it, weight) must work without restarting the app.
@@ -77,6 +87,14 @@ fun KalilApp(
     androidx.compose.runtime.LaunchedEffect(settingsRequest.first, inOnboarding) {
         if (settingsRequest.first > 0 && !inOnboarding) {
             navController.navigate(SettingsRoute(settingsRequest.second?.name)) { launchSingleTop = true }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(openProgressRequest, inOnboarding) {
+        if (openProgressRequest > 0 && !inOnboarding) {
+            navController.navigate(ProgressRoute) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+            }
         }
     }
     androidx.compose.runtime.LaunchedEffect(openFeedRequest, inOnboarding) {
@@ -108,8 +126,8 @@ fun KalilApp(
     val cantOpen = stringResource(app.kalil.R.string.claude_guide_open_failed)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val launchClaude = app.kalil.claude.LocalOpenClaude.current
-    val openClaude: (MealSlot?) -> Unit = { slot ->
-        claudeFood.mealHint(slot?.name)
+    val openClaude: (MealSlot?, String?) -> Unit = { slot, day ->
+        claudeFood.mealHint(slot?.name, day)
         if (guideSeen != true) {
             showGuide = true
         } else if (!launchClaude(context)) {
@@ -132,14 +150,14 @@ fun KalilApp(
             onDismiss = { showGuide = false },
         )
     }
-    val pasteFromClaude: (MealSlot?) -> Unit = { slot ->
-        claudeFood.mealHint(slot?.name)
+    val pasteFromClaude: (MealSlot?, String?) -> Unit = { slot, day ->
+        claudeFood.mealHint(slot?.name, day)
         claudeFood.paste()
         navController.openClaudeMeal()
     }
     // A "Snap" notification opens Claude once onboarding is over (review M10: nothing before that).
     androidx.compose.runtime.LaunchedEffect(snapRequest.first, inOnboarding, guideSeen != null) {
-        if (snapRequest.first > 0 && !inOnboarding && guideSeen != null) openClaude(snapRequest.second)
+        if (snapRequest.first > 0 && !inOnboarding && guideSeen != null) openClaude(snapRequest.second, null)
     }
     // Share → Kalil (T351): the review opens over whatever he was doing; after onboarding if it's still running.
     androidx.compose.runtime.LaunchedEffect(claudeMealRequest, inOnboarding) {
@@ -151,9 +169,9 @@ fun KalilApp(
             if (showBottomBar) {
                 NavigationBar {
                     // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
-                    // 003: Claude once connected (FR-E10); no unfinished Diary tab — Today's ‹ day › (T318).
+                    // T416 (L9): the Diary tab is back as History's day list — at most 4 tabs with Claude.
                     val tabs = TopLevelDestination.entries.filter {
-                        it != TopLevelDestination.DIARY && (it != TopLevelDestination.CLAUDE || claudeVisible)
+                        it != TopLevelDestination.CLAUDE || claudeVisible
                     }
                     tabs.forEach { top ->
                         val selected = destination?.hasRoute(top.route::class) == true
@@ -177,7 +195,15 @@ fun KalilApp(
         val reduced = app.kalil.ui.theme.rememberReduceMotion()
         // 003 U-O-17: "Step X of Y" follows the way he took through onboarding (fresh, restored, existing).
         var path by androidx.compose.runtime.saveable.rememberSaveable {
-            androidx.compose.runtime.mutableStateOf(app.kalil.ui.onboarding.OnboardingPath.FRESH)
+            androidx.compose.runtime.mutableStateOf(onboardingResume?.path ?: OnboardingPath.FRESH)
+        }
+        // T443: each step is saved as it is reached; "done" only when he leaves the last one (SM-F-01).
+        val progress: app.kalil.ui.onboarding.OnboardingProgressViewModel = hiltViewModel()
+        val onboardingScope = androidx.compose.runtime.rememberCoroutineScope()
+
+        @Composable
+        fun Reached(step: OnboardingStep) = androidx.compose.runtime.LaunchedEffect(Unit) {
+            progress.reached(path, step)
         }
         androidx.compose.animation.SharedTransitionLayout {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -192,7 +218,9 @@ fun KalilApp(
                     popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
                     popExitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
                 ) {
-                    composable<TodayRoute> {
+                    composable<TodayRoute> { todayEntry ->
+                        val editRequest by todayEntry.savedStateHandle.getStateFlow<String?>(EDIT_REQUEST, null)
+                            .collectAsStateWithLifecycle()
                         ProvideNavScope {
                             androidx.compose.foundation.layout.Column {
                                 app.kalil.ui.claudemeal.ClaudeClipboardBanner(onImport = {
@@ -210,6 +238,10 @@ fun KalilApp(
                                             navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
                                         },
                                         onOpenSettings = { navController.navigate(SettingsRoute()) },
+                                        onOpenRecentlyDeleted = {
+                                            navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+                                        },
+                                        onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
                                         onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
                                         onOpenProgress = {
                                             navController.navigate(ProgressRoute) {
@@ -224,28 +256,58 @@ fun KalilApp(
                                         onCapture = { method, slot ->
                                             navController.capture(method, slot, openClaude, pasteFromClaude)
                                         },
-                                        onOpenEntry = { e ->
-                                            navController.navigate(
-                                                if (e.needsReview) {
-                                                    ReviewDest(
-                                                        e.id,
-                                                    )
-                                                } else {
-                                                    ManualEntryDest(entryId = e.id)
-                                                },
-                                            )
+                                        // T408 (L9): on an earlier day, Claude, paste, barcode and the add sheet
+                                        // log onto that day.
+                                        onCaptureOnDay = { method, slot, day ->
+                                            navController.capture(method, slot, openClaude, pasteFromClaude, day)
                                         },
+                                        // DR-28: the Claude note / NUDGE → the Claude feed (a top-level tab).
+                                        onOpenClaude = {
+                                            navController.navigate(ClaudeRoute) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        // A logged meal opens the edit sheet inside Today (T403).
+                                        onOpenEntry = { e -> navController.navigate(ReviewDest(e.id)) },
+                                        editRequest = editRequest,
+                                        onEditRequestHandled = { todayEntry.savedStateHandle[EDIT_REQUEST] = null },
                                     )
                                 }
                             }
                         }
                     }
-                    composable<AddFoodDest> {
+                    composable<AddFoodDest> { entry ->
+                        val day = entry.toRoute<AddFoodDest>().day // T408: the sheet's other ways keep the day
                         AddFoodRoute(
                             onBack = { navController.popBackStack() },
                             onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
                             onMethod = { method, slot ->
-                                navController.capture(method, slot, openClaude, pasteFromClaude)
+                                navController.capture(method, slot, openClaude, pasteFromClaude, day)
+                            },
+                            onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name)) },
+                        )
+                    }
+                    composable<MyFoodsDest> {
+                        app.kalil.ui.library.MyFoodsRoute(
+                            onBack = { navController.popBackStack() },
+                            onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
+                            onEdit = { id, kind, copy -> navController.navigate(MyFoodEditDest(id, kind.name, copy)) },
+                        )
+                    }
+                    composable<MyFoodEditDest> {
+                        app.kalil.ui.library.MyFoodEditRoute(
+                            onBack = { navController.popBackStack() },
+                            // T413: a food from the label is logged too → Today shows its Undo.
+                            onSaved = { logged ->
+                                if (logged) {
+                                    navController.popBackStack(TodayRoute, inclusive = false)
+                                } else {
+                                    navController.popBackStack()
+                                }
                             },
                         )
                     }
@@ -255,14 +317,25 @@ fun KalilApp(
                             ReviewProposalRoute(
                                 onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
                                 onBack = { navController.popBackStack(TodayRoute, inclusive = false) },
-                                onManual = { navController.navigate(ManualEntryDest(entryId = entryId)) },
+                                // T403: "Enter manually" edits this meal in Today's edit sheet.
+                                onManual = {
+                                    navController.getBackStackEntry<TodayRoute>().savedStateHandle[EDIT_REQUEST] =
+                                        entryId
+                                    navController.popBackStack(TodayRoute, inclusive = false)
+                                },
                             )
                         }
                     }
-                    composable<BarcodeDest> {
-                        BarcodeRoute(onDone = {
-                            navController.popBackStack(TodayRoute, inclusive = false)
-                        }, onBack = { navController.popBackStack() })
+                    composable<BarcodeDest> { entry ->
+                        val slot = entry.toRoute<BarcodeDest>().slot
+                        BarcodeRoute(
+                            onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                            onBack = { navController.popBackStack() },
+                            // T413 (G30): a miss → the My food form with the barcode only; Save logs it.
+                            onCreateFromLabel = { code ->
+                                navController.navigate(MyFoodEditDest(barcode = code, slot = slot))
+                            },
+                        )
                     }
                     composable<ClaudeMealDest> {
                         ProvideNavScope {
@@ -276,21 +349,45 @@ fun KalilApp(
                                         popUpTo<ClaudeMealDest> { inclusive = true }
                                     }
                                 },
-                            )
-                        }
-                    }
-                    composable<ManualEntryDest> { entry ->
-                        ProvideNavScope {
-                            ManualEntryRoute(
-                                onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
-                                onBack = { navController.popBackStack() },
-                                sharedKey = entry.toRoute<ManualEntryDest>().entryId?.let {
-                                    app.kalil.ui.navigation.SharedKeys.entry(it)
+                                // D4-03: "Open it" edits the meal it was already added as, in Today's sheet.
+                                onOpenMeal = { entryId ->
+                                    val today = runCatching {
+                                        navController.getBackStackEntry<TodayRoute>()
+                                    }.getOrNull()
+                                    if (today != null) {
+                                        today.savedStateHandle[EDIT_REQUEST] = entryId
+                                        navController.popBackStack(TodayRoute, inclusive = false)
+                                    } else { // opened from a share: Today isn't under it yet
+                                        navController.navigate(TodayRoute) {
+                                            popUpTo<ClaudeMealDest> { inclusive = true }
+                                        }
+                                        navController.currentBackStackEntry?.savedStateHandle?.set(
+                                            EDIT_REQUEST,
+                                            entryId,
+                                        )
+                                    }
                                 },
                             )
                         }
                     }
-                    composable<DiaryRoute> { DiaryScreen() }
+                    composable<ManualEntryDest> {
+                        ProvideNavScope {
+                            ManualEntryRoute(
+                                onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+                    }
+                    composable<DiaryRoute> {
+                        // T416: a tapped day opens on Today (SelectedDay), as the Today tab.
+                        DiaryRoute(onOpenDay = {
+                            navController.navigate(TodayRoute) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        })
+                    }
                     composable<ProgressRoute> {
                         ProvideNavScope {
                             ProgressRoute(onOpenStory = {
@@ -320,33 +417,41 @@ fun KalilApp(
                         SettingsScreen(
                             onBack = { navController.popBackStack() },
                             section = section,
-                            onPasteFromClaude = { pasteFromClaude(null) },
+                            onPasteFromClaude = { pasteFromClaude(null, null) },
+                            onOpenRecentlyDeleted = {
+                                navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+                            },
+                            onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
                         )
+                    }
+                    composable<app.kalil.ui.navigation.RecentlyDeletedDest> {
+                        app.kalil.ui.deleted.RecentlyDeletedRoute(onBack = { navController.popBackStack() })
                     }
                     composable<OnboardingRestoreRoute> { entry ->
                         val folderToRestore by entry.savedStateHandle.getStateFlow<String?>(RESTORE_FOLDER, null)
                             .collectAsStateWithLifecycle()
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.WELCOME, path) {
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.WELCOME, path) {
                             RestoreRoute(
                                 folderToRestore = folderToRestore,
                                 onFolderTaken = { entry.savedStateHandle[RESTORE_FOLDER] = null },
                                 onDone = {
-                                    path = app.kalil.ui.onboarding.OnboardingPath.RESTORED
+                                    path = OnboardingPath.RESTORED
                                     navController.navigate(OnboardingRemindersRoute)
                                 },
                                 onStartFresh = {
-                                    path = app.kalil.ui.onboarding.OnboardingPath.FRESH
+                                    path = OnboardingPath.FRESH
                                     navController.navigate(OnboardingFolderRoute)
                                 },
                             )
                         }
                     }
                     composable<OnboardingFolderRoute> {
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.FOLDER, path) {
+                        Reached(OnboardingStep.FOLDER)
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.FOLDER, path) {
                             BackupFolderRoute(
                                 onContinue = { navController.navigate(OnboardingSetupRoute) },
                                 onAlreadySetUp = {
-                                    path = app.kalil.ui.onboarding.OnboardingPath.EXISTING
+                                    path = OnboardingPath.EXISTING
                                     navController.navigate(OnboardingRemindersRoute)
                                 },
                                 onRestoreFolder = { uri ->
@@ -360,20 +465,23 @@ fun KalilApp(
                         }
                     }
                     composable<OnboardingSetupRoute> {
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.PROFILE, path) {
+                        Reached(OnboardingStep.PROFILE)
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PROFILE, path) {
                             SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
                         }
                     }
                     composable<OnboardingDayRoute> {
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.DAY, path) {
+                        Reached(OnboardingStep.DAY)
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.DAY, path) {
                             app.kalil.ui.onboarding.DaySetupRoute(onDone = {
                                 navController.navigate(OnboardingRemindersRoute)
                             })
                         }
                     }
                     composable<OnboardingRemindersRoute> {
+                        Reached(OnboardingStep.REMINDERS)
                         app.kalil.ui.onboarding.OnboardingFrame(
-                            app.kalil.ui.onboarding.OnboardingStep.REMINDERS,
+                            OnboardingStep.REMINDERS,
                             path,
                         ) {
                             RemindersStepRoute(onDone = {
@@ -382,10 +490,25 @@ fun KalilApp(
                         }
                     }
                     composable<app.kalil.ui.navigation.OnboardingPhotoRoute> {
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.PHOTO, path) {
-                            app.kalil.ui.claudemeal.ClaudeFoodStep(onDone = { navController.enterMain() })
+                        Reached(OnboardingStep.PHOTO)
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PHOTO, path) {
+                            app.kalil.ui.claudemeal.ClaudeFoodStep(onDone = {
+                                onboardingScope.launch {
+                                    progress.finish()
+                                    navController.enterMain()
+                                }
+                            })
                         }
                     }
+                }
+                // SM-F-01: a swiped-away onboarding opens where he was, with the earlier steps behind it for Back.
+                var resumed by androidx.compose.runtime.saveable.rememberSaveable {
+                    androidx.compose.runtime.mutableStateOf(false)
+                }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    val at = onboardingResume?.takeIf { startInOnboarding && !resumed }
+                    resumed = true
+                    at?.let { app.kalil.ui.onboarding.resumeStack(it) }?.forEach { navController.navigate(it.route()) }
                 }
             }
         }
@@ -406,15 +529,17 @@ private fun NavHostController.enterMain() = navigate(TodayRoute) {
 private fun NavHostController.capture(
     method: CaptureMethod,
     slot: MealSlot?,
-    openClaude: (MealSlot?) -> Unit,
-    pasteFromClaude: (MealSlot?) -> Unit,
+    openClaude: (MealSlot?, String?) -> Unit,
+    pasteFromClaude: (MealSlot?, String?) -> Unit,
+    /** T408 (L9): an earlier day from Today's ‹ day › — every way of logging lands on it; null = now. */
+    day: String? = null,
 ) {
     when (method) {
-        CaptureMethod.CLAUDE -> openClaude(slot)
-        CaptureMethod.PASTE -> pasteFromClaude(slot)
-        CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name))
-        CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name))
-        else -> navigate(AddFoodDest(slot = slot?.name))
+        CaptureMethod.CLAUDE -> openClaude(slot, day)
+        CaptureMethod.PASTE -> pasteFromClaude(slot, day)
+        CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name, day = day))
+        CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name, day = day))
+        else -> navigate(AddFoodDest(slot = slot?.name, day = day))
     }
 }
 
@@ -429,3 +554,6 @@ private val ONBOARDING_ROUTES = listOf(
     OnboardingRemindersRoute::class,
     app.kalil.ui.navigation.OnboardingPhotoRoute::class,
 )
+
+/** T403: Review › "Enter manually" asks Today to open its edit sheet for that meal. */
+private const val EDIT_REQUEST = "edit_request"

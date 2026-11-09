@@ -52,6 +52,8 @@ data class WeeklySummaryEntity(
     val statsJson: String,
     val narrative: String? = null,
     val generatedAt: Long,
+    /** v3 (SM-T-17): when its notification was posted — post first, then mark (idempotent). */
+    val noticePostedAt: Long? = null,
 ) : Versioned
 
 @Serializable

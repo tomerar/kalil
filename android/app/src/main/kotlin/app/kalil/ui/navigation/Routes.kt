@@ -68,7 +68,7 @@ object SettingsLinks {
 @Serializable data object OnboardingPhotoRoute
 
 /** Add Food hub; [slot] = MealSlot name or null for automatic. */
-@Serializable data class AddFoodDest(val slot: String? = null)
+@Serializable data class AddFoodDest(val slot: String? = null, val day: String? = null)
 
 /** Review an AI-analysed (or pending) entry. */
 @Serializable data class ReviewDest(val entryId: String)
@@ -76,14 +76,33 @@ object SettingsLinks {
 /** 002 T235: one stored Weekly Story. */
 @Serializable data class StoryDest(val id: String)
 
+/** DR-04: meals, water, weights and workouts deleted in the last 30 days, with Restore. */
+@Serializable data object RecentlyDeletedDest
+
 /** Barcode scan + lookup. */
-@Serializable data class BarcodeDest(val slot: String? = null)
+@Serializable data class BarcodeDest(val slot: String? = null, val day: String? = null)
 
 /** 003 T351 "Meal from Claude": the answer waits in ClaudeMealInbox (Share, clipboard banner, paste). */
 @Serializable data object ClaudeMealDest
 
-/** Manual entry (new) or edit ([entryId] set). */
-@Serializable data class ManualEntryDest(val entryId: String? = null, val slot: String? = null, val day: String? = null)
+/** T412 My foods; [slot] = the meal to log into (MealSlot name), null = by the time. */
+@Serializable data class MyFoodsDest(val slot: String? = null)
+
+/**
+ * T412/T413/T415 My food form: [id] to edit ([copy] = Duplicate & edit), [kind] = MyFoodKind name, [barcode] = T413
+ * create from the label (saved, then logged into [slot]).
+ */
+@Serializable
+data class MyFoodEditDest(
+    val id: String? = null,
+    val kind: String = "FOOD",
+    val copy: Boolean = false,
+    val barcode: String? = null,
+    val slot: String? = null,
+)
+
+/** Manual entry of a new meal (editing a logged one is Today's edit sheet, T403). */
+@Serializable data class ManualEntryDest(val slot: String? = null, val day: String? = null)
 
 /** The 4 bottom-navigation destinations, in ux-flows §1 order. */
 enum class TopLevelDestination(

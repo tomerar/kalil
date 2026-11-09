@@ -36,6 +36,18 @@ class ClaudeMealInbox
 
         fun takeMealHint(now: Long): String? = meal?.takeIf { now - it.second < HINT_MS }?.first.also { meal = null }
 
+        @Volatile private var day: Pair<String, Long>? = null
+
+        /**
+         * T408 (L9): the earlier day Today showed when he went to Claude (yyyy-MM-dd); the imported meal goes there.
+         * Null = now. Forgotten after [HINT_MS] like the meal hint.
+         */
+        fun dayHint(value: String?, now: Long) {
+            day = value?.let { it to now }
+        }
+
+        fun takeDayHint(now: Long): String? = day?.takeIf { now - it.second < HINT_MS }?.first.also { day = null }
+
         private companion object {
             const val HINT_MS = 3 * 60 * 60_000L
         }
@@ -63,6 +75,21 @@ object ClaudeApp {
     }
 
     fun openUpdate(context: Context): Boolean = start(context, view(UPDATE_URL))
+
+    /**
+     * C-10: hand an old photo to Claude. A copy goes to the shared capture folder (the only path the FileProvider
+     * exposes); Claude if installed, otherwise the share sheet.
+     */
+    fun sharePhoto(context: Context, photo: java.io.File): Boolean = runCatching {
+        val dir = java.io.File(context.cacheDir, "capture").apply { mkdirs() }
+        val copy = java.io.File(dir, "share-${photo.name}").also { photo.copyTo(it, overwrite = true) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
+        val send = Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val toClaude = Intent(send).setPackage(PACKAGE)
+        start(context, toClaude.takeIf { installed(context) }) ||
+            start(context, Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.getOrDefault(false)
 
     private fun view(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 

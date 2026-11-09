@@ -4,9 +4,10 @@ import app.kalil.core.model.MessageOutcome
 import app.kalil.core.model.MessagePriority
 import app.kalil.core.model.MessageType
 import app.kalil.core.model.NotificationIntensity
-import java.time.Instant
+import app.kalil.core.notify.NotificationGate
+import app.kalil.core.notify.NotificationIntensityRules
+import app.kalil.core.reminders.QuietHours
 import java.time.ZoneId
-import kotlin.math.ceil
 
 /** What the policy needs to know about one Claude message (claude_message row). */
 data class PendingMessage(
@@ -29,24 +30,14 @@ data class DeliveryConfig(
     val hourlyLimit: Int = DEFAULT_LIMIT,
     val intensity: NotificationIntensity = NotificationIntensity.INTENSE,
 ) {
-    val effectiveLimit: Int
-        get() {
-            val limit = hourlyLimit.coerceIn(1, MAX_LIMIT)
-            val scaled = when (intensity) {
-                NotificationIntensity.INTENSE -> limit.toDouble()
-                NotificationIntensity.NORMAL -> ceil(limit * NORMAL_SHARE)
-                NotificationIntensity.CALM -> ceil(limit * CALM_SHARE)
-            }
-            return scaled.toInt().coerceAtLeast(1)
-        }
+    /** FR-086: the owner's limit scaled by intensity ([NotificationIntensityRules]). */
+    val effectiveLimit: Int get() = NotificationIntensityRules.claudeHourlyLimit(hourlyLimit, intensity)
 
     companion object {
-        const val DEFAULT_LIMIT = 6
-        const val MAX_LIMIT = 10
+        const val DEFAULT_LIMIT = NotificationIntensityRules.DEFAULT_CLAUDE_LIMIT
+        const val MAX_LIMIT = NotificationIntensityRules.MAX_CLAUDE_LIMIT
         const val DEFAULT_QUIET_START = 22 * 60 + 30
         const val DEFAULT_QUIET_END = 7 * 60
-        private const val NORMAL_SHARE = 2 / 3.0
-        private const val CALM_SHARE = 1 / 3.0
     }
 }
 
@@ -81,8 +72,6 @@ object MessageDeliveryPolicy {
     private const val BUNDLE_WINDOW = 5 * MINUTE
     private const val SUMMARY_GRACE = 60 * MINUTE
     private const val IGNORED_AFTER = 3 * HOUR
-    private const val MINUTES_PER_DAY = 24 * 60
-    private const val MINUTES_PER_HOUR = 60
 
     fun plan(messages: List<PendingMessage>, sentAt: List<Long>, now: Long, config: DeliveryConfig): DeliveryPlan {
         val expired = messages.filter { it.notifiedAt == null && it.expiresAt != null && it.expiresAt <= now }
@@ -130,26 +119,11 @@ object MessageDeliveryPolicy {
         return if (now >= windowEnd) MessageOutcome.IGNORED else null
     }
 
-    private fun minuteOfDay(millis: Long, zone: ZoneId): Int =
-        Instant.ofEpochMilli(millis).atZone(zone).toLocalTime().let { it.hour * MINUTES_PER_HOUR + it.minute }
+    /** Quiet hours via the shared [NotificationGate] (T431); kept for callers until T447a. */
+    fun isQuiet(now: Long, c: DeliveryConfig): Boolean = NotificationGate.isQuiet(now, c.zone, c.quiet)
 
-    fun isQuiet(now: Long, c: DeliveryConfig): Boolean {
-        val m = minuteOfDay(now, c.zone)
-        return if (c.quietStartMin <=
-            c.quietEndMin
-        ) {
-            m in c.quietStartMin until c.quietEndMin
-        } else {
-            m >= c.quietStartMin || m < c.quietEndMin
-        }
-    }
+    /** DST-correct end of quiet hours (SM-T-05), from [NotificationGate]. */
+    private fun quietEnd(now: Long, c: DeliveryConfig): Long = NotificationGate.quietEnd(now, c.zone, c.quiet)
 
-    private fun quietEnd(now: Long, c: DeliveryConfig): Long {
-        val local = Instant.ofEpochMilli(now).atZone(c.zone)
-        val m = local.hour * MINUTES_PER_HOUR + local.minute
-        val endToday = local.toLocalDate().atStartOfDay(c.zone).plusMinutes(c.quietEndMin.toLong())
-        val end = if (m < c.quietEndMin) endToday else endToday.plusDays(1)
-        check(c.quietEndMin < MINUTES_PER_DAY)
-        return end.toInstant().toEpochMilli()
-    }
+    private val DeliveryConfig.quiet get() = QuietHours(quietStartMin, quietEndMin)
 }

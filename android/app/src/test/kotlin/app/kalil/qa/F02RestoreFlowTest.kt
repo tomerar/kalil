@@ -24,12 +24,12 @@ import app.kalil.data.entity.FoodEntryEntity
 import app.kalil.data.entity.FoodItemEntity
 import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.data.secrets.SecretStore
+import app.kalil.data.testLocal
 import app.kalil.sync.DataRepoExporter
 import app.kalil.sync.FakeGitHub
 import app.kalil.sync.GitHubClient
 import app.kalil.sync.GitHubClientFactory
 import app.kalil.sync.GitHubRestore
-import app.kalil.sync.SyncAdoption
 import app.kalil.ui.onboarding.FailReason
 import app.kalil.ui.onboarding.RestoreEvent
 import app.kalil.ui.onboarding.RestorePhase
@@ -96,7 +96,7 @@ class F02RestoreFlowTest : FlowTest() {
         private fun open(uri: String): BackupFolder = FileBackupFolder(folders.getValue(uri))
 
         val settings = settings(scope)
-        val backup = BackupService(ctx, t.db, t.clock, t.dayClock, settings) { open(it) }
+        val backup = BackupService(ctx, t.db, t.clock, t.dayClock, settings, testLocal()) { open(it) }
         val restore = RestoreService(t.db, backup, settings, { open(it) }, t.clock)
         private val secrets = SecretStore(
             PreferenceDataStoreFactory.create(scope = scope) { File(tmp.newFolder(), "k.preferences_pb") },
@@ -105,7 +105,7 @@ class F02RestoreFlowTest : FlowTest() {
         private val clients = GitHubClientFactory { token, repo ->
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
-        val gitHub = GitHubRestore(clients, restore, backup, settings, secrets, SyncAdoption(tmp.newFolder()))
+        val gitHub = GitHubRestore(clients, restore, backup, secrets)
 
         fun screen() = RestoreViewModel(ctx, restore, settings, gitHub)
     }
@@ -192,7 +192,8 @@ class F02RestoreFlowTest : FlowTest() {
         runTest {
             val root = tmp.newFolder("Newer")
             BackupSeed.seed(oldPhone.db)
-            val future = oldSerializer().export().replace("\"formatVersion\":1", "\"formatVersion\":99")
+            val current = "\"formatVersion\":${app.kalil.backup.FormatConverters.CURRENT}"
+            val future = oldSerializer().export().replace(current, "\"formatVersion\":99")
             File(root, "kalil-latest.json").writeText(future)
             val before = root.walkTopDown().filter { it.isFile }.associate { it.path to it.readBytes().toList() }
             val phone = Phone(backgroundScope, mapOf("content://newer" to root))
@@ -395,7 +396,7 @@ class F02RestoreFlowTest : FlowTest() {
             t.dayClock,
         )
         app.kalil.ui.onboarding.RemindersStepViewModel(phone.settings, reminders).finish()
-        assertThat(FakeAlarms.armed(app.kalil.notify.ReminderReceiver::class.java)).isNotEmpty()
+        assertThat(FakeAlarms.keys().keys).contains("WATER")
     }
 
     private companion object {
@@ -411,6 +412,7 @@ class F02RestoreFlowTest : FlowTest() {
         BackupSeed.seed(oldPhone.db) // profile language HE, water reminder on
         oldPhoneBacksUp(root)
         val phone = Phone(backgroundScope, mapOf("content://k" to root))
+        phone.settings.setDataRepo("owner/kalil-data") // as a backup with the Claude repo brings it back
         val vm = phone.screen()
         vm.onEvent(RestoreEvent.FolderPicked(Uri.parse("content://k")))
         vm.await { it is RestorePhase.Found }
@@ -424,7 +426,7 @@ class F02RestoreFlowTest : FlowTest() {
             t.dayClock,
         )
         app.kalil.ui.onboarding.RemindersStepViewModel(phone.settings, reminders).finish()
-        assertThat(FakeAlarms.armed(app.kalil.notify.ReminderReceiver::class.java)).isNotEmpty()
+        assertThat(FakeAlarms.keys().keys).contains("WATER")
         // The restored profile is Hebrew → the app switches to Hebrew.
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertThat(app.kalil.i18n.AppLanguage.lastApplied).isEqualTo(app.kalil.i18n.AppLanguage.HEBREW)

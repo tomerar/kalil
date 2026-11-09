@@ -95,8 +95,8 @@ class F01OnboardingFlowTest {
 
     private fun fillProfile(year: String = "1988", height: String = "178", weight: String = "92") {
         type("Birth year", year)
-        type("Height", height)
-        type("Weight today", weight)
+        type("Height (cm)", height)
+        type("Weight today (kg)", weight)
     }
 
     private fun fmt(n: Int) = NumberFormat.getNumberInstance(Locale.ENGLISH).format(n)
@@ -123,7 +123,7 @@ class F01OnboardingFlowTest {
         fillProfile()
         tap("Continue")
         waitFor("Your goal")
-        type("Goal weight", "80")
+        type("Goal weight (kg)", "80")
         val target = fmt(expectedTarget())
         compose.onNodeWithText(target).performScrollTo().assertIsDisplayed() // live preview
         tap("Start using Kalil")
@@ -161,14 +161,14 @@ class F01OnboardingFlowTest {
         tap("המשך")
         waitFor("קצת עליך")
         type("שנת לידה", "1988")
-        type("גובה", "178")
-        type("המשקל היום", "92")
+        type("גובה (ס״מ)", "178")
+        type("המשקל היום (ק״ג)", "92")
         tap("המשך")
         waitFor("היעד שלך")
         // Numbers inside Hebrew sentences are wrapped LTR (U+202A … U+202C, BidiFormatter).
         val pace = compose.onNode(hasText("קצב:", substring = true)).fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.Text)!!.joinToString { it.text }
-        assertThat(pace).contains("\u202A0.5\u202C")
+        assertThat(pace).contains("\u20660.5\u2069")
     }
 
     @Test
@@ -194,12 +194,12 @@ class F01OnboardingFlowTest {
         fillProfile(height = "50", weight = "600")
         tap("Continue")
         compose.onNodeWithText("About you").assertIsDisplayed()
-        field("Height").assertTextContains("Height in cm, between 120 and 230", substring = true)
-        field("Weight today").assertTextContains("Weight in kg, between 25 and 350", substring = true)
+        field("Height (cm)").assertTextContains("Height in cm, between 120 and 230", substring = true)
+        field("Weight today (kg)").assertTextContains("Weight in kg, between 25 and 350", substring = true)
         compose.onNodeWithText("Your goal").assertDoesNotExist()
         // Fixing the typos lets the owner continue.
-        type("Height", "178")
-        type("Weight today", "92")
+        type("Height (cm)", "178")
+        type("Weight today (kg)", "92")
         tap("Continue")
         waitFor("Your goal")
     }
@@ -209,12 +209,12 @@ class F01OnboardingFlowTest {
         startFreshAndPickFolder()
         // A small, older, sedentary owner: even the max pace must not undercut the floor.
         type("Birth year", "1960")
-        type("Height", "160")
-        type("Weight today", "60")
+        type("Height (cm)", "160")
+        type("Weight today (kg)", "60")
         compose.onNodeWithText("Mostly sitting").performScrollTo().performClick()
         tap("Continue")
         waitFor("Your goal")
-        type("Goal weight", "50")
+        type("Goal weight (kg)", "50")
         compose.onNode(hasSetProgressAction()).performScrollTo()
             .performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
         compose.onNodeWithText("Pace: 0.6 kg per week", substring = true).assertIsDisplayed()
@@ -229,7 +229,7 @@ class F01OnboardingFlowTest {
         fillProfile()
         tap("Continue")
         waitFor("Your goal")
-        type("Goal weight", "80")
+        type("Goal weight (kg)", "80")
         tap("Use my own target (e.g. from a dietitian)")
         type("Daily target", "1200")
         compose.onNodeWithText("1,500").performScrollTo().assertIsDisplayed()
@@ -253,7 +253,7 @@ class F01OnboardingFlowTest {
         fillProfile()
         tap("Continue")
         waitFor("Your goal")
-        type("Goal weight", "80")
+        type("Goal weight (kg)", "80")
         tap("Start using Kalil")
         waitFor("Your day")
         tap("Continue")
@@ -291,12 +291,12 @@ class F01OnboardingFlowTest {
         fillProfile()
         tap("Continue")
         waitFor("Your goal")
-        type("Goal weight", "80")
+        type("Goal weight (kg)", "80")
         // In-app Back from the goal step → profile with values.
         tap("Back")
         waitFor("About you")
         field("Birth year").assertTextContains("1988")
-        field("Weight today").assertTextContains("92")
+        field("Weight today (kg)").assertTextContains("92")
         // System back to the folder step and the Welcome screen, then forward again.
         Espresso.pressBack()
         waitFor("Choose a backup folder")
@@ -308,11 +308,11 @@ class F01OnboardingFlowTest {
         tap("Continue")
         waitFor("About you")
         field("Birth year").assertTextContains("1988")
-        field("Height").assertTextContains("178")
-        field("Weight today").assertTextContains("92")
+        field("Height (cm)").assertTextContains("178")
+        field("Weight today (kg)").assertTextContains("92")
         tap("Continue")
         waitFor("Your goal")
-        field("Goal weight").assertTextContains("80")
+        field("Goal weight (kg)").assertTextContains("80")
     }
 
     @Test
@@ -321,16 +321,16 @@ class F01OnboardingFlowTest {
         fillProfile()
         tap("Continue")
         waitFor("Your goal")
-        type("Goal weight", "80")
+        type("Goal weight (kg)", "80")
         // Process death: saved state survives, every ViewModel does not.
         compose.activityRule.scenario.onActivity { it.viewModelStore.clear() }
         compose.activityRule.scenario.recreate()
         waitFor("Your goal")
-        field("Goal weight").assertTextContains("80")
+        field("Goal weight (kg)").assertTextContains("80")
         tap("Back")
         waitFor("About you")
         field("Birth year").assertTextContains("1988")
-        field("Weight today").assertTextContains("92")
+        field("Weight today (kg)").assertTextContains("92")
     }
 
     @Test
@@ -339,10 +339,10 @@ class F01OnboardingFlowTest {
         fillProfile() // 92 kg today
         tap("Continue")
         waitFor("Your goal")
-        type("Goal weight", "95")
+        type("Goal weight (kg)", "95")
         tap("Start using Kalil")
         compose.waitForIdle()
-        field("Goal weight").assertTextContains("Your goal should be below today's weight", substring = true)
+        field("Goal weight (kg)").assertTextContains("Your goal should be below today's weight", substring = true)
         compose.onNodeWithText("Reminders that actually arrive").assertDoesNotExist()
     }
 }

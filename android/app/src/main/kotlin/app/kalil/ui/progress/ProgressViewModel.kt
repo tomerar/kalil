@@ -67,6 +67,7 @@ class ProgressViewModel
         private val weekly: app.kalil.target.WeeklyTarget,
         private val insights: app.kalil.habits.InsightsLoader,
         private val weeklyRows: app.kalil.data.dao.WeeklySummaryDao,
+        private val clock: app.kalil.data.repo.DayClock,
     ) : ViewModel() {
         /** The latest weekly summary (T090), loaded when Progress opens. */
         val weeklyReview = kotlinx.coroutines.flow.MutableStateFlow<WeeklyReviewUi?>(null)
@@ -77,7 +78,8 @@ class ProgressViewModel
         fun loadPatterns() = viewModelScope.launch {
             patterns.value = insights.load()
             // Only last week's summary: an old one isn't shown as "this week's review" (review L5).
-            val recent = java.time.LocalDate.now().minusDays(RECENT_DAYS).toString()
+            // DR-10: the logical day from DayClock (04:00 day start, injected clock), never LocalDate.now().
+            val recent = java.time.LocalDate.parse(clock.today()).minusDays(RECENT_DAYS).toString()
             weeklyReview.value = weeklyRows.all().filter { it.deletedAt == null && it.weekStart >= recent }
                 .maxByOrNull { it.weekStart }
                 ?.let { row ->

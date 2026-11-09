@@ -6,7 +6,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import app.kalil.data.KalilDatabase
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -53,10 +52,10 @@ class BackupScheduler
         /** Called on every DB change. */
         suspend fun onDataChanged() {
             // Never block a thread on WorkManager's future (it deadlocked under test); time-boxed.
-            val state = kotlinx.coroutines.withTimeoutOrNull(WM_TIMEOUT_MS) {
+            val states = kotlinx.coroutines.withTimeoutOrNull(WM_TIMEOUT_MS) {
                 workManager.getWorkInfosForUniqueWorkFlow(DEBOUNCED).first()
-            }?.firstOrNull()?.state
-            if (state == WorkInfo.State.ENQUEUED || state == WorkInfo.State.BLOCKED) return // already covered
+            }.orEmpty().map { it.state }
+            if (SyncScheduler.covered(states)) return // already covered (SM-D-15: any run in the chain)
             val request = OneTimeWorkRequestBuilder<BackupWorker>()
                 .setInitialDelay(DEBOUNCE_MINUTES, TimeUnit.MINUTES)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)

@@ -41,6 +41,13 @@ enum class BackupMessage {
     NO_FOLDER,
     RESTORE_NONE,
     NEWER_FORMAT,
+
+    /** A-04: the monthly drill — the folder's backup opened and verified (read-only). */
+    CHECK_OK,
+    CHECK_FAILED,
+
+    /** R2-04: "Finish the restore" found no waiting restore (it was dropped meanwhile): nothing was changed. */
+    RESTORE_GONE,
 }
 
 data class BackupSettingsUiState(
@@ -56,7 +63,12 @@ data class BackupSettingsUiState(
     val photoKeepDays: Int? = null,
     /** T256 (A9): copies kept before each Replace restore, newest first. */
     val safetyCopies: List<app.kalil.backup.SafetyCopy> = emptyList(),
+    /** NEW-01 (T449): a cut-short Replace waits for his answer — Finish the restore / Keep my current data. */
+    val restoreHeld: Boolean = false,
 )
+
+/** G3's one blocking choice when the folder holds this app's backup from another install. */
+enum class FolderChoice { RESTORE, REPLACE, SEPARATE }
 
 data class PendingImport(val exportedAt: String, val records: Int)
 
@@ -68,14 +80,21 @@ class BackupSettingsViewModel
         private val settings: SettingsStore,
         private val backup: BackupService,
         private val restore: RestoreService,
+        private val clock: app.kalil.data.repo.DayClock,
     ) : ViewModel() {
+        /** DR-10: the export file is named after the logical day (DayClock), not LocalDate.now(). */
+        suspend fun exportName(): String = "kalil-export-${clock.today()}.json"
+
         private val transient = MutableStateFlow(BackupSettingsUiState())
         private var parsedImport: ParsedBackup? = null
         private var importFolder: String? = null
 
-        val state: StateFlow<BackupSettingsUiState> = combine(settings.settings, transient) { s, t -> t.from(s) }
-            .flowOn(kotlinx.coroutines.Dispatchers.IO) // photo sizes walk the files
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), BackupSettingsUiState())
+        val state: StateFlow<BackupSettingsUiState> =
+            combine(settings.settings, transient, RestoreService.held) { s, t, held ->
+                t.from(s).copy(restoreHeld = held)
+            }
+                .flowOn(kotlinx.coroutines.Dispatchers.IO) // photo sizes walk the files
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), BackupSettingsUiState())
 
         private fun BackupSettingsUiState.from(s: AppSettings) = copy(
             folderName = s.backupFolderUri?.let { folderLabel(it) },
@@ -101,6 +120,23 @@ class BackupSettingsViewModel
             if (parsed == null) show(BackupMessage.IMPORT_FAILED) else offer(parsed, folder = null)
         }
 
+        /** NEW-01: "Finish the restore" — a fresh safety copy of today's data first, then the Replace. */
+        fun finishHeldRestore() = launchBusy {
+            val message = try {
+                // R2-04: null = no restore waits any more — never reported as a success.
+                if (restore.finishHeld() != null) BackupMessage.IMPORTED else BackupMessage.RESTORE_GONE
+            } catch (
+                @Suppress("TooGenericExceptionCaught") _: Exception,
+            ) {
+                BackupMessage.IMPORT_FAILED
+            }
+            show(message)
+            refreshSafetyCopies()
+        }
+
+        /** NEW-01: "Keep my current data" — the waiting restore is dropped for good. */
+        fun keepCurrentData() = launchBusy { restore.discardHeld() }
+
         /** The owner confirmed deleting this copy. */
         fun deleteSafetyCopy(name: String) = launchBusy {
             restore.deleteSafetyCopy(name)
@@ -113,6 +149,38 @@ class BackupSettingsViewModel
                     is BackupOutcome.Written -> BackupMessage.BACKED_UP
                     BackupOutcome.NoFolder -> BackupMessage.NO_FOLDER
                     is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED
+                },
+            )
+        }
+
+        /** G3: his answer to "this folder already has a Kalil backup"; persisted by the service, asked once. */
+        fun folderChoice(choice: FolderChoice) = launchBusy {
+            val uri = settings.current().backupFolderUri ?: return@launchBusy show(BackupMessage.NO_FOLDER)
+            when (choice) {
+                FolderChoice.RESTORE -> when (val scan = restore.scanFolder(uri)) {
+                    is ScanResult.Found -> offer(scan.backup, folder = uri)
+                    ScanResult.NewerFormat -> show(BackupMessage.NEWER_FORMAT)
+                    else -> show(BackupMessage.RESTORE_NONE)
+                }
+                FolderChoice.REPLACE -> show(written(backup.replaceFolderWithThisPhone()))
+                FolderChoice.SEPARATE -> show(written(backup.keepSeparate()))
+            }
+        }
+
+        private fun written(outcome: BackupOutcome) = when (outcome) {
+            is BackupOutcome.Written -> BackupMessage.BACKED_UP
+            BackupOutcome.NoFolder -> BackupMessage.NO_FOLDER
+            is BackupOutcome.Failed -> BackupMessage.BACKUP_FAILED
+        }
+
+        /** A-04: "check the backup" = read and verify the folder's latest file, writing nothing. */
+        fun checkBackup() = launchBusy {
+            val uri = settings.current().backupFolderUri
+            show(
+                when {
+                    uri == null -> BackupMessage.NO_FOLDER
+                    restore.scanFolder(uri) is app.kalil.backup.ScanResult.Found -> BackupMessage.CHECK_OK
+                    else -> BackupMessage.CHECK_FAILED
                 },
             )
         }

@@ -2,6 +2,9 @@ package app.kalil.backup
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.data.TestDb
+import app.kalil.data.settings.CupSetting
+import app.kalil.data.settings.DrinkNutrition
+import app.kalil.data.settings.PortableSettings
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.test.runTest
@@ -54,6 +57,32 @@ class BackupFixtureTest {
         assertThat(t.db.claudeMessageDao().all().single().title).isEqualTo("תיקון לארוחת הצהריים")
     }
 
+    @Test
+    fun `G1 the v1 fixture converts to v2 - the new columns get their defaults`() = runTest {
+        val s = serializer()
+        val parsed = s.parse(File("src/test/resources/fixtures/backup-v1.json").readText())
+        assertThat(parsed.meta.formatVersion).isEqualTo(1)
+        s.restore(parsed, RestoreMode.REPLACE)
+        assertThat(t.db.waterEntryDao().all().single().drink).isEqualTo("water")
+        assertThat(t.db.fastLogDao().all().single().kind).isEqualTo(app.kalil.core.model.FastKind.PLANNED)
+        val food = t.db.libraryFoodDao().all().single()
+        assertThat(food.origin).isEqualTo(app.kalil.core.model.FoodOrigin.LEARNED)
+        assertThat(food.servingsJson).isNull()
+        assertThat(t.db.foodEntryDao().get("e1")!!.claudeFingerprint).isNull()
+        assertThat(parsed.data.settings?.fastBreakKcal).isNull() // absent = the phone keeps its own
+    }
+
+    @Test
+    fun `G1 the v2 fixture keeps the new settings`() = runTest {
+        val parsed = serializer().parse(File("src/test/resources/fixtures/backup-v2.json").readText())
+        assertThat(parsed.meta.formatVersion).isEqualTo(2)
+        assertThat(parsed.meta.installId).isEqualTo("fixture-install")
+        val settings = parsed.data.settings!!
+        assertThat(settings.fastBreakKcal).isEqualTo(10)
+        assertThat(settings.cups!!.map { it.ml }).containsExactly(250, 500).inOrder()
+        assertThat(settings.drinkOverrides!!.getValue("cola").kcal).isEqualTo(42.0)
+    }
+
     /** One-off generator: KALIL_WRITE_FIXTURE=1 ./gradlew :app:testDebugUnitTest --tests '*BackupFixture*'. */
     @Test
     fun `write current fixture`() = runTest {
@@ -62,10 +91,25 @@ class BackupFixtureTest {
         val target = File("src/test/resources/fixtures/backup-v${FormatConverters.CURRENT}.json")
         check(!target.exists()) { "Fixtures are frozen; never overwrite ${target.name}" }
         val pretty = kotlinx.serialization.json.Json { prettyPrint = true }
+        // v2 (1.4.0): the new settings fields and the installId travel too.
+        val v2 = PortableSettings(
+            fastBreakKcal = 10,
+            cups = listOf(CupSetting("c1", "Glass", "water", 250, 0), CupSetting("c2", "Bottle", "water", 500, 1)),
+            drinkOverrides = mapOf("cola" to DrinkNutrition(kcal = 42.0, carbsG = 10.6)),
+        )
+        val writer = BackupSerializer(
+            t.db,
+            t.clock,
+            appVersion = "1.4.0",
+            deviceId = "fixture-device",
+            portableSettings = { v2 },
+            appId = "app.kalil.beta",
+            installId = "fixture-install",
+        )
         target.writeText(
             pretty.encodeToString(
                 kotlinx.serialization.json.JsonElement.serializer(),
-                kotlinx.serialization.json.Json.parseToJsonElement(serializer().export()),
+                kotlinx.serialization.json.Json.parseToJsonElement(writer.export()),
             ) + "\n",
         )
     }

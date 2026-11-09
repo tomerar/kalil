@@ -2,7 +2,7 @@ package app.kalil.core.food
 
 import kotlin.math.abs
 
-/** One food item as proposed by AI (Gemini) or Claude, before the owner confirms it. */
+/** One food item as proposed by Claude (or an old ≤ 1.2 analysis), before the owner confirms it. */
 data class NutritionItem(
     val name: String,
     val grams: Double?,
@@ -37,8 +37,8 @@ sealed interface ValidationResult {
 }
 
 /**
- * Deterministic sanity checks shared by Gemini analysis and Claude proposals
- * (contracts/ai-food-analysis.md › Validation, Constitution II). Never guesses a value.
+ * Deterministic sanity checks for Claude meals, Claude proposals and manual items
+ * (contracts/claude-meal-share.md › Validation, Constitution II). Never guesses a value.
  */
 object NutritionValidator {
     const val MAX_KCAL_PER_ITEM = 2500.0
@@ -83,8 +83,9 @@ object NutritionValidator {
         proteinG + carbsG + fatG > 0 && abs(kcal - macroKcal(proteinG, carbsG, fatG)) > MACRO_TOLERANCE * kcal
 
     private fun flags(i: NutritionItem): Set<ItemFlag> = buildSet {
-        if (abs(i.kcal - macroKcal(i.proteinG, i.carbsG, i.fatG)) >
-            MACRO_TOLERANCE * i.kcal
+        // DR-24: only when macros are given (P+C+F > 0) — a 2-kcal black coffee is never "mismatched".
+        if (i.proteinG + i.carbsG + i.fatG > 0 &&
+            abs(i.kcal - macroKcal(i.proteinG, i.carbsG, i.fatG)) > MACRO_TOLERANCE * i.kcal
         ) {
             add(ItemFlag.MACRO_MISMATCH)
         }

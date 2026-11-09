@@ -4,20 +4,21 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.core.food.NutritionValidator
-import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.LogOutcome
+import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
-import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -36,26 +37,23 @@ data class ItemForm(
 )
 
 data class ManualEntryUiState(
-    val editing: Boolean = false,
     val slot: MealSlot? = null,
     val items: List<ItemForm> = listOf(ItemForm()),
     val saveAsFavorite: Boolean = false,
     /** Indexes of items with invalid numbers. */
     val invalid: Set<Int> = emptySet(),
-    /** The meal changed while editing; the form was reloaded with the latest version. */
-    val conflict: Boolean = false,
-    /** The conflict is a delete: the meal was deleted while the form was open (review). */
-    val entryDeleted: Boolean = false,
     /** F04 B2: items whose kcal and macros disagree by > 25 % — a warning, saving still allowed. */
     val mismatch: Set<Int> = emptySet(),
     val done: Boolean = false,
-    /** A save went through (morph + CONFIRM + "Saved"); [done] alone = leave without saving (delete). */
+    /** A save went through (morph + CONFIRM + "Saved"). */
     val saved: Boolean = false,
     /** Bumped on every refused save: one REJECT + shake per attempt. */
     val rejects: Int = 0,
+    /** A save is running: a second tap does nothing (SM-F-05). */
+    val saving: Boolean = false,
 )
 
-/** Manual entry + edit/delete (T038, FR-008). Deletes are soft and undoable from Today. */
+/** Manual entry of a new meal (T038). Editing a logged meal is the edit sheet's job (T403, G21). */
 @HiltViewModel
 class ManualEntryViewModel
     @Inject
@@ -64,17 +62,20 @@ class ManualEntryViewModel
         private val food: FoodRepository,
         private val library: LibraryRepository,
         private val undo: UndoEvents,
-        private val clock: DayClock,
     ) : ViewModel() {
-        private val entryId: String? = handle.get<String>("entryId")
-
         /** A forgotten meal for an earlier day (Today's ‹ day › view, T318). */
         private val day: String? = handle.get<String>("day")
+
+        /** A new meal's id: made once and kept in the saved state, so a repeated save logs it once (SM-F-05). */
+        private val newEntryId: String = handle.get<String>(NEW_ID) ?: DayClock.newId().also { handle[NEW_ID] = it }
         private val _state = MutableStateFlow(
             ManualEntryUiState(
-                slot = handle.get<String>("slot")?.let { s ->
+                // SM-F-10: the chosen meal and "save as favorite" survive process death (the "slot" route arg is
+                // only the start value).
+                slot = (handle.get<String>(SLOT) ?: handle.get<String>("slot"))?.let { s ->
                     MealSlot.entries.firstOrNull { it.name == s }
                 },
+                saveAsFavorite = handle.get<Boolean>(FAVORITE) == true,
             ),
         )
         val state: StateFlow<ManualEntryUiState> = _state.asStateFlow()
@@ -84,42 +85,8 @@ class ManualEntryViewModel
             val saved = handle.get<String>(FORM)?.let {
                 runCatching { json.decodeFromString<List<ItemForm>>(it) }.getOrNull()
             }
-            if (saved != null) {
-                _state.update { it.copy(items = saved, editing = entryId != null, mismatch = mismatches(saved)) }
-            } else if (entryId != null) {
-                viewModelScope.launch { load(entryId) }
-            }
+            if (saved != null) _state.update { it.copy(items = saved, mismatch = mismatches(saved)) }
         }
-
-        /** Loads the meal and remembers its version, so a change made meanwhile is never overwritten. */
-        private suspend fun load(id: String, conflict: Boolean = false) {
-            val e = food.get(id) ?: return
-            handle[LOADED] = version(e)
-            val items = e.items.ifEmpty { null }?.map { i ->
-                ItemForm(
-                    i.id,
-                    i.name,
-                    i.grams?.fmt().orEmpty(),
-                    i.kcal.fmt(),
-                    i.proteinG.fmt(),
-                    i.carbsG.fmt(),
-                    i.fatG.fmt(),
-                    i.origin,
-                )
-            } ?: listOf(ItemForm(name = e.entry.note.orEmpty()))
-            _state.update {
-                it.copy(
-                    editing = true,
-                    slot = e.entry.mealSlot,
-                    items = items,
-                    mismatch = mismatches(items),
-                    conflict = conflict,
-                )
-            }
-            handle.remove<String>(FORM)
-        }
-
-        private fun version(e: app.kalil.data.repo.EntryWithItems): Long = e.version()
 
         fun onItem(index: Int, item: ItemForm) = edit {
             val items = it.items.toMutableList().also { l -> l[index] = item }
@@ -151,77 +118,46 @@ class ManualEntryViewModel
             }
         }
 
-        fun onSlot(slot: MealSlot?) = _state.update { it.copy(slot = slot) }
+        fun onSlot(slot: MealSlot?) {
+            _state.update { it.copy(slot = slot) }
+            handle[SLOT] = slot?.name ?: NO_SLOT
+        }
 
-        fun onFavorite(on: Boolean) = _state.update { it.copy(saveAsFavorite = on) }
+        fun onFavorite(on: Boolean) {
+            _state.update { it.copy(saveAsFavorite = on) }
+            handle[FAVORITE] = on
+        }
 
         fun save() = viewModelScope.launch {
             val s = _state.value
+            if (s.saving || s.done) return@launch // a double tap saves once (SM-F-05)
             val parsed = s.items.map { it.parse() }
             val invalid = parsed.indices.filter { parsed[it] == null }.toSet()
             if (invalid.isNotEmpty()) {
                 _state.update { it.copy(invalid = invalid, rejects = it.rejects + 1) }
                 return@launch
             }
-            val items = parsed.filterNotNull()
-            val id = if (entryId == null) {
-                food.log(FoodSource.MANUAL, items, s.slot, day = day).also { undo.emit(UndoEvent.Logged(it)) }
-            } else {
-                // QA C3-1 / A10: the version check and the save are one transaction. If the meal changed while
-                // the form was open (e.g. a Claude correction accepted from a notification), nothing is written,
-                // the owner's draft stays, and he chooses "Keep mine" or "Use latest".
-                val loaded = handle.get<Long>(LOADED) ?: food.get(entryId)?.let(::version) ?: return@launch
-                val saved = food.saveIfUnchanged(entryId, loaded) { existing ->
-                    val now = clock.nowMillis()
-                    // Entering values for a pending/failed photo is the owner's confirmation (Constitution II).
-                    val status = if (existing.entry.aiStatus == AiStatus.NONE) AiStatus.NONE else AiStatus.CONFIRMED
-                    existing.entry.copy(mealSlot = s.slot ?: existing.entry.mealSlot, aiStatus = status) to
-                        s.items.zip(items).map { (form, item) ->
-                            val entity = item.toEntity(entryId, now)
-                            if (form.id != null) entity.copy(id = form.id) else entity
-                        }
-                }
-                if (!saved) {
-                    val deleted = food.get(entryId)?.entry?.deletedAt != null
-                    _state.update { it.copy(conflict = true, entryDeleted = deleted) }
-                    return@launch
-                }
-                entryId
+            _state.update { it.copy(saving = true) }
+            try {
+                persist(s, parsed.filterNotNull())
+            } finally {
+                _state.update { it.copy(saving = false) }
             }
+        }
+
+        private suspend fun persist(s: ManualEntryUiState, items: List<NewItem>) {
+            val outcome = food.log(LogRequest(FoodSource.MANUAL, items, s.slot, day = day, entryId = newEntryId))
+            undo.emit(outcome)
+            // A save repeated after a process death (the meal is already there): nothing is counted twice.
+            val retried = outcome is LogOutcome.AlreadySaved
             if (s.saveAsFavorite) {
-                food.get(id)?.let {
-                    library.saveAsFavorite(it, items.joinToString(" + ") { i -> i.name })
-                }
+                val name = items.joinToString(" + ") { i -> i.name }
+                // BUG-022 (F28 I1): a retry saves the favorite only if the first save died before it did.
+                val saved = retried &&
+                    library.observeFavorites().first().any { it.name.equals(name, ignoreCase = true) }
+                if (!saved) food.get(newEntryId)?.let { library.saveAsFavorite(it, name) }
             }
             _state.update { it.copy(done = true, saved = true) }
-        }
-
-        /** "Use latest": drop the draft, show the meal as it is now. */
-        fun useLatest() = viewModelScope.launch {
-            val id = entryId ?: return@launch
-            // Deleted meanwhile: "the latest" is no meal — close, the delete stands.
-            if (_state.value.entryDeleted) _state.update { it.copy(done = true) } else load(id)
-        }
-
-        /** "Keep mine": the owner chose his draft over the newer meal — save it against the current version. */
-        fun keepMine() = viewModelScope.launch {
-            val id = entryId ?: return@launch
-            if (_state.value.entryDeleted) {
-                // The meal was deleted meanwhile: his draft is kept as a new meal, never lost.
-                val items = _state.value.items.mapNotNull { it.parse() }
-                if (items.isNotEmpty()) food.log(FoodSource.MANUAL, items, _state.value.slot)
-                _state.update { it.copy(done = true, saved = true) }
-                return@launch
-            }
-            food.get(id)?.let { handle[LOADED] = version(it) }
-            _state.update { it.copy(conflict = false) }
-            save().join()
-        }
-
-        fun delete() = viewModelScope.launch {
-            val id = entryId ?: return@launch
-            if (food.softDelete(id)) undo.emit(UndoEvent.Deleted(id))
-            _state.update { it.copy(done = true) }
         }
 
         private fun ItemForm.parse(): NewItem? {
@@ -241,11 +177,14 @@ class ManualEntryViewModel
 
         private companion object {
             const val FORM = "form"
-            const val LOADED = "loaded_version"
+            const val NEW_ID = "new_entry_id"
+            const val SLOT = "form_slot"
+            const val FAVORITE = "form_favorite"
+
+            /** "By time" chosen explicitly (null slot) — distinct from "not chosen yet". */
+            const val NO_SLOT = "-"
             val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         }
-
-        private fun Double.fmt(): String = if (this % 1.0 == 0.0) toLong().toString() else toString()
     }
 
 /** Which field of a meal item is wrong, first problem first (003 re-audit R-03); null = the item is fine. */

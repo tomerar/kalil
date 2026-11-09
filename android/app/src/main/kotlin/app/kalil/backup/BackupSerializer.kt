@@ -10,6 +10,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -31,9 +32,14 @@ data class BackupMeta(
     val deviceId: String,
     /** Which Kalil wrote it (app.kalil, .beta, .dev) — optional, older files have none (U-S-18). */
     val appId: String = "",
+    /** The writing install (G3); null = written by ≤ 1.3. */
+    val installId: String? = null,
+    /** The envelope checksum: adoptedFromChecksum compares it (G3). */
+    val checksum: String = "",
 )
 
-data class ParsedBackup(val meta: BackupMeta, val data: BackupData)
+/** [raw] = the file's text, kept so a restore can resume from its own copy (G7, SM-D-11). */
+data class ParsedBackup(val meta: BackupMeta, val data: BackupData, val raw: String = "")
 
 /** [skippedOrphans]: items whose meal entry is missing from both sides (cannot be stored). */
 data class RestoreReport(val totalRecords: Int, val written: Int, val skippedOrphans: Int = 0)
@@ -43,7 +49,7 @@ class BackupException(val reason: Reason, message: String, cause: Throwable? = n
 }
 
 /**
- * Backup format v1 (contracts/backup-format.md): envelope + `data`, checksum = SHA-256 of the
+ * Backup format v2 (contracts/backup-format.md, G1): envelope + `data`, checksum = SHA-256 of the
  * canonical JSON of `data` (keys sorted, no whitespace), so formatting never breaks a backup.
  * A newer app restores every older formatVersion through [FormatConverters] (Constitution I).
  */
@@ -57,6 +63,8 @@ class BackupSerializer(
     private val appearance: (suspend () -> app.kalil.data.settings.AppearanceSettings)? = null,
     /** The writing app's id (beta and alpha can share a folder — the restore screen says which one wrote it). */
     private val appId: String = "",
+    /** This install's random id (G3), stamped on every file it writes. */
+    private val installId: String = "",
 ) {
     /** Reads every table in ONE transaction, so the snapshot is consistent (no orphan items). */
     suspend fun snapshot(): BackupData = db.withTransaction { readAll() }
@@ -88,10 +96,13 @@ class BackupSerializer(
     ).sorted()
 
     /** Full backup as compact JSON text. */
-    suspend fun export(): String {
+    suspend fun export(): String = export(snapshot())
+
+    /** [snapshot] read earlier (one read transaction, G7); settings are added now. */
+    suspend fun export(snapshot: BackupData): String {
         val data = json.encodeToJsonElement(
             BackupData.serializer(),
-            snapshot().copy(settings = portableSettings?.invoke(), appearance = appearance?.invoke()),
+            snapshot.copy(settings = portableSettings?.invoke(), appearance = appearance?.invoke()),
         )
         val envelope = buildJsonObject {
             put("app", APP)
@@ -101,6 +112,8 @@ class BackupSerializer(
             put("exportedAt", OffsetDateTime.now(clock).withNano(0).toString())
             put("deviceId", deviceId)
             if (appId.isNotEmpty()) put("appId", appId)
+            if (installId.isNotEmpty()) put("installId", installId)
+            put("writeSeq", snapshot.maxStamp())
             put("checksum", checksum(data))
             put("data", data)
         }
@@ -112,6 +125,11 @@ class BackupSerializer(
         val root = parseRoot(text)
         if (root.string("app") != APP) fail(BackupException.Reason.NOT_KALIL, "not a Kalil backup")
         val format = checkFormat(root["formatVersion"]?.jsonPrimitive?.intOrNull)
+        val schema = root["schemaVersion"]?.jsonPrimitive?.intOrNull ?: 0
+        if (schema > KalilDatabase.VERSION) {
+            // G1: a newer schema's columns would be dropped silently — refuse like a newer format.
+            fail(BackupException.Reason.NEWER_FORMAT, "backup schema $schema is newer than this app")
+        }
         val rawData = root["data"] as? JsonObject ?: fail(BackupException.Reason.INVALID_DATA, "missing data")
         if (root.string("checksum") != checksum(rawData)) {
             fail(BackupException.Reason.CHECKSUM_MISMATCH, "checksum mismatch — file is damaged")
@@ -119,13 +137,15 @@ class BackupSerializer(
         val data = decodeData(FormatConverters.upgrade(rawData, from = format))
         val meta = BackupMeta(
             formatVersion = format,
-            schemaVersion = root["schemaVersion"]?.jsonPrimitive?.intOrNull ?: 0,
+            schemaVersion = schema,
             appVersion = root.string("appVersion").orEmpty(),
             exportedAt = root.string("exportedAt").orEmpty(),
             deviceId = root.string("deviceId").orEmpty(),
             appId = root.string("appId").orEmpty(),
+            installId = root.string("installId")?.takeIf { it.isNotEmpty() },
+            checksum = root.string("checksum").orEmpty(),
         )
-        return ParsedBackup(meta, data)
+        return ParsedBackup(meta, data, text)
     }
 
     private fun parseRoot(text: String): JsonObject {
@@ -145,7 +165,9 @@ class BackupSerializer(
     }
 
     private fun decodeData(data: JsonObject): BackupData = try {
-        json.decodeFromJsonElement(BackupData.serializer(), data)
+        // D4-02: an enum value from a newer Kalil restores as its default, never fails the restore.
+        val tolerant = EnumTolerance.sanitize(data, BackupData.serializer().descriptor)
+        json.decodeFromJsonElement(BackupData.serializer(), tolerant)
     } catch (e: SerializationException) {
         fail(BackupException.Reason.INVALID_DATA, e.message ?: "invalid data", e)
     } catch (e: IllegalArgumentException) {
@@ -327,14 +349,40 @@ class BackupSerializer(
 }
 
 /**
- * Registry of format converters n → n+1 operating on the raw `data` object. To add format 2:
- * bump [CURRENT], add `1 to { data -> ...v2 data... }`, and commit fixture backup-v2.json
+ * Registry of format converters n → n+1 operating on the raw `data` object. To add a format:
+ * bump [CURRENT], add `n to { data -> ...n+1 data... }`, and commit fixture backup-v<n+1>.json
  * (skill kalil-migration). Old fixtures must keep restoring.
  */
 object FormatConverters {
-    const val CURRENT = 1
+    /** v2 (1.4.0, D-56): 1.3's guard refuses it, so an older app never drops the new fields. */
+    const val CURRENT = 2
 
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = emptyMap()
+    /** The schema-3 columns a v1 record lacks, with their defaults (data-model.md, G5). */
+    private val V2_DEFAULTS: Map<String, Map<String, JsonElement>> = mapOf(
+        "foodEntries" to nulls("claudeRef", "claudeFingerprint", "copiedFromId", "importedAt"),
+        "foodItems" to nulls("qty", "unit", "ml"),
+        "libraryFoods" to nulls("basis", "servingsJson", "archivedAt", "totalGrams", "lastQty", "lastGrams") +
+            ("origin" to JsonPrimitive("LEARNED")),
+        "waterEntries" to nulls("foodEntryId", "foodItemId") + ("drink" to JsonPrimitive("water")),
+        "fastLogs" to mapOf("kind" to JsonPrimitive("PLANNED")),
+        "weeklySummaries" to nulls("noticePostedAt"),
+    )
+
+    private fun nulls(vararg keys: String): Map<String, JsonElement> = keys.associateWith { JsonNull }
+
+    /** 1 → 2 only fills defaults: a value the record already has always wins. */
+    private fun v1ToV2(data: JsonObject): JsonObject = JsonObject(
+        data.mapValues { (key, value) ->
+            val defaults = V2_DEFAULTS[key]
+            if (defaults == null || value !is JsonArray) {
+                value
+            } else {
+                JsonArray(value.map { row -> if (row is JsonObject) JsonObject(defaults + row) else row })
+            }
+        },
+    )
+
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2)
 
     fun upgrade(data: JsonObject, from: Int): JsonObject {
         var current = data

@@ -17,6 +17,7 @@ import app.kalil.data.repo.WeightRepository
 import app.kalil.data.settings.SettingsStore
 import app.kalil.habits.HabitsRepository
 import app.kalil.movement.MovementRepository
+import app.kalil.notify.AlarmTriggerReceiver
 import kotlinx.coroutines.CoroutineScope
 import org.junit.After
 import org.robolectric.Shadows.shadowOf
@@ -42,6 +43,16 @@ class FakeHealthConnect(private val t: TestDb) {
 }
 
 object FakeAlarms {
+    /** T446b: what the AlarmCoordinator armed — request key (`MEAL`, `HELD:CLAUDE`…) → trigger time. */
+    fun keys(): Map<String, Long> {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        return shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
+            .mapNotNull { a ->
+                val intent = shadowOf(a.operation).savedIntent
+                intent.getStringExtra(AlarmTriggerReceiver.EXTRA_KEY)?.let { it to a.triggerAtTime }
+            }.toMap()
+    }
+
     /** Intents armed for [receiver], e.g. `MovementReceiver::class.java`. */
     fun armed(receiver: Class<*>): List<Intent> {
         val app = ApplicationProvider.getApplicationContext<Application>()

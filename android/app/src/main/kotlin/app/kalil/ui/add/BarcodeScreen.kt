@@ -46,7 +46,12 @@ import app.kalil.ui.theme.KalilTheme
 import java.io.File
 
 @Composable
-fun BarcodeRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: BarcodeViewModel = hiltViewModel()) {
+fun BarcodeRoute(
+    onDone: () -> Unit,
+    onBack: () -> Unit,
+    onCreateFromLabel: (String) -> Unit = {},
+    viewModel: BarcodeViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -79,6 +84,7 @@ fun BarcodeRoute(onDone: () -> Unit, onBack: () -> Unit, viewModel: BarcodeViewM
         onRetry = viewModel::retry,
         onLog = viewModel::log,
         onFinished = onDone,
+        onCreateFromLabel = onCreateFromLabel,
     )
 }
 
@@ -93,6 +99,7 @@ fun BarcodeScreen(
     onRetry: () -> Unit,
     onLog: () -> Unit,
     onFinished: () -> Unit = {},
+    onCreateFromLabel: (String) -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -123,8 +130,15 @@ fun BarcodeScreen(
                 }
                 BarcodePhase.FOUND -> ProductForm(state, onEdit, onLog, unknown = false, onFinished = onFinished)
                 BarcodePhase.NOT_FOUND -> {
+                    // T413 (G30): a miss → "Create from the label": the My food form with the barcode only.
                     Text(stringResource(R.string.barcode_unknown, ltr(state.barcode.orEmpty())))
-                    ProductForm(state, onEdit, onLog, unknown = true, onFinished = onFinished)
+                    Button(
+                        onClick = { state.barcode?.let(onCreateFromLabel) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    ) { Text(stringResource(R.string.barcode_create_from_label)) }
+                    OutlinedButton(onClick = onScan, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.barcode_scan_again))
+                    }
                 }
             }
         }
@@ -186,6 +200,9 @@ private fun ProductForm(
         }, { Text(stringResource(R.string.barcode_100g)) })
     }
     Field(state.grams, R.string.manual_grams, R.string.unit_g) { v -> onEdit { copy(grams = v) } }
+    // T407 (L5): the meal it goes to — by the time unless he picks one (a meal card's "+" pre-picks it).
+    Text(stringResource(R.string.edit_meal), style = MaterialTheme.typography.titleMedium)
+    SlotChips(state.slot, { s -> onEdit { copy(slot = s) } })
     if (state.invalid) {
         Text(
             stringResource(

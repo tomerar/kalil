@@ -1,0 +1,52 @@
+# Kalil Baseline Profile (002 FR-D12, DR-34): hand-written rules for startup -> Today -> Diary.
+# AGP compiles this into the release APK; androidx.profileinstaller installs it on first launch.
+# Libraries (Compose, Room, Hilt, Navigation) ship their own profiles; these rules cover Kalil's code.
+# Regenerate with :benchmark (BaselineProfileGenerator) when the startup path changes.
+
+# Startup: application, Hilt graph, activity, theme
+HSPLapp/kalil/KalilApplication;->**(**)**
+Lapp/kalil/KalilApplication;
+HSPLapp/kalil/MainActivity;->**(**)**
+Lapp/kalil/MainActivity;
+HSPLapp/kalil/Hilt_KalilApplication;->**(**)**
+HSPLapp/kalil/Hilt_MainActivity;->**(**)**
+HSPLapp/kalil/DaggerKalilApplication_HiltComponents_SingletonC**;->**(**)**
+Lapp/kalil/DaggerKalilApplication_HiltComponents_SingletonC**;
+HSPLapp/kalil/di/**;->**(**)**
+Lapp/kalil/di/**;
+HSPLapp/kalil/ui/theme/**;->**(**)**
+Lapp/kalil/ui/theme/**;
+HSPLapp/kalil/data/settings/**;->**(**)**
+Lapp/kalil/data/settings/**;
+HSPLapp/kalil/data/repo/**;->**(**)**
+Lapp/kalil/data/repo/**;
+HSPLapp/kalil/data/KalilDatabase**;->**(**)**
+Lapp/kalil/data/KalilDatabase**;
+HSPLapp/kalil/data/dao/**;->**(**)**
+Lapp/kalil/data/dao/**;
+HSPLapp/kalil/data/entity/**;->**(**)**
+Lapp/kalil/data/entity/**;
+
+# Navigation shell, shared elements, common components
+HSPLapp/kalil/ui/KalilApp**;->**(**)**
+Lapp/kalil/ui/KalilApp**;
+HSPLapp/kalil/ui/navigation/**;->**(**)**
+Lapp/kalil/ui/navigation/**;
+HSPLapp/kalil/ui/components/**;->**(**)**
+Lapp/kalil/ui/components/**;
+HSPLapp/kalil/ui/haptics/**;->**(**)**
+Lapp/kalil/ui/haptics/**;
+
+# Today (first screen)
+HSPLapp/kalil/ui/today/**;->**(**)**
+Lapp/kalil/ui/today/**;
+HSPLapp/kalil/domain/**;->**(**)**
+Lapp/kalil/domain/**;
+
+# Diary
+HSPLapp/kalil/ui/diary/**;->**(**)**
+Lapp/kalil/ui/diary/**;
+
+# :core calculations used on Today and Diary (targets, trend, logical day, layout)
+HSPLapp/kalil/core/**;->**(**)**
+Lapp/kalil/core/**;

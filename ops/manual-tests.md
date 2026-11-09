@@ -333,3 +333,115 @@ Install the 1.3 beta **over** the current one. Once: add the skill `kalil-meal` 
    then Today with your data.
 6. A photo that was waiting from 1.2 (if any) now says "הזן ידנית" and still has its photo.
 
+
+## QA pass 1.4 (F28 device steps)
+OnePlus 10T, Hebrew. The automated half of each case is in `ops/qa/coverage.md` (F28). Before you start: Settings ›
+Backup › "גבה עכשיו" on the beta you use every day, and note today's meals (you will compare them).
+
+1. **F28 B1** — reinstall → same folder (≈ 10 min, uses the **alpha**, never the daily beta).
+   1. Alpha installed with a few meals; Settings › Backup › "גבה עכשיו". Note the newest meal.
+   2. Log one more meal in the alpha and back up again (the folder file is now newer than anything older).
+   3. Uninstall the alpha, install the same alpha APK again. If Android offers to restore app data, accept it.
+   4. Onboarding › choose the **same** backup folder.
+   - Expected: Kalil never writes over the folder file silently. It offers to restore (or says "בתיקייה הזאת כבר יש
+     גיבוי של קליל מהתקנה אחרת. שום דבר לא נמחק. מה תרצה לעשות?"). After a restore the meal from step 2 is there.
+     Open the folder in Files: `kalil-app.kalil.alpha-latest.json` still holds the step-2 meal (date/time unchanged
+     until you choose).
+2. **F28 B2** — alpha and beta in one folder (≈ 5 min, both apps installed, both pointed at the same folder).
+   1. In the beta: "גבה עכשיו". In the alpha: "גבה עכשיו".
+   2. Files app › the backup folder.
+   - Expected: two separate files, `kalil-app.kalil.beta-latest.json` and `kalil-app.kalil.alpha-latest.json`
+     (plus their own `daily/` copies); neither app changed the other's file (check the modified times).
+   3. Alpha › Settings › Backup › "שחזר מתיקייה".
+   - Expected: the list shows both apps' backups; the newest is suggested; nothing is restored until you pick one.
+3. **F28 I2** — onboarding killed at every step (≈ 10 min, alpha on a second profile, fresh install each round).
+   For each step in order — 2 folder, 3 about you (also after the goal part), 4 your day, 5 reminders, 6 Claude:
+   1. Reach the step ("שלב X מתוך 6" at the top), fill nothing more.
+   2. Recents → swipe Kalil away. Open Kalil again.
+   - Expected: it opens on the same step (same "שלב X מתוך 6"), with what you already entered; Back walks to the
+     earlier steps. Today appears only after "המשך" on the last step (6); before that, never.
+4. **F28 I3** — Share from Claude while Kalil is open (≈ 3 min, the daily beta).
+   1. Open Kalil on Today, then Add › Manual and type one item (don't save). Home button (Kalil stays open).
+   2. In Claude: photo or text of a meal → the answer with the `kalil` block → Share → **קליל**.
+   - Expected: the same Kalil comes to the front (no second Kalil in Recents) on "ארוחה מ-Claude" with Claude's items.
+     אשר → the meal is on Today once, with one "בטל" (Undo) snackbar on Today — not on the hidden manual form.
+   3. Back to the manual form (if it is still in the back stack): your typed item is still there, nothing was saved
+     from it.
+
+## QA pass 1.4 (F23/F24)
+OnePlus 10T, Hebrew, the 1.4.0 build at T419 (no schema-3 APK leaves the branch before, B3). ≈ 15 min. The automated
+half of every case is in `ops/qa/coverage.md` (F23, F24); these steps are what only a real phone can show.
+
+1. **F23 U1** — swipe direction and the hints (≈ 3 min).
+   1. Today with two meals logged. The first time you see Today with meals: a tip "טיפ: החלק ארוחה הצידה…" → "הבנתי".
+   2. Swipe one meal row **from left to right** (toward the start of the line in Hebrew).
+   - Expected: the row slides away, it is gone from the day, a snackbar "…נמחק · בטל" shows for about 6 s, no question.
+   3. Tap "בטל". - Expected: the meal is back with all its items and the day total is as before.
+   4. Swipe a row **from right to left**. - Expected: nothing is deleted (the row springs back).
+   5. Android's back gesture from the screen edge. - Expected: it goes back as usual, never deletes a row.
+   6. The next Today: the second tip "טיפ: לחץ לחיצה ארוכה…" once → "הבנתי"; after that no tips.
+2. **F23 U2** — TalkBack (≈ 5 min). Settings › Accessibility › TalkBack on.
+   1. Focus a meal row on Today. Swipe up then right (or the TalkBack menu) › Actions.
+   - Expected: "ערוך", "העבר", "העתק", "שכפל", "מחק", "בחר" are listed; "מחק" deletes that meal.
+   2. - Expected: the "בטל" snackbar stays until you act on it or close it (no 6 s timeout while TalkBack is on);
+     closing it keeps the delete, "בטל" brings the meal back.
+   3. Double-tap a row → the edit sheet. - Expected: TalkBack reads "כמות של …" on the amount and "עריכת ארוחה · N
+     קק״ל" as the heading; the values line is read again when you change the amount.
+   4. TalkBack off.
+3. **F23 G1** — the keypad (≈ 2 min). Tap a meal row.
+   - Expected: the sheet opens with the number keypad already up on the first amount, its digits selected; typing
+     "150" replaces them and the calories line changes while you type; the keypad's ✓ saves and closes the sheet; the
+     ring on Today shows the new total.
+4. **F23 G4 / F05 R1** — an old waiting photo (only if one from ≤ 1.2 is still on the phone, else skip).
+   1. Tap the "ממתין לניתוח" row → "הזן ידנית".
+   - Expected: the sheet says "אין עדיין כלום בארוחה הזו. כתוב מה אכלת ושמור." with empty מאכל / קלוריות / כמות fields.
+   2. Type a food and its calories → "שמור". - Expected: the row now counts in the day total; no "ממתין" badge.
+5. **F24 U1** — selection with real fingers (≈ 3 min).
+   1. Press and hold a meal row about half a second. - Expected: a short vibration, the top bar "1 נבחר", the bottom
+     bar העבר · העתק · מחק · שמור כארוחה, the round "+" button is gone.
+   2. Tap a second row. - Expected: "2 נבחרו".
+   3. Android back gesture. - Expected: selection ends, nothing changed, the "+" button is back.
+   4. Hold a row again → "העבר" → "ארוחת ערב". - Expected: it moves to Dinner with one "בטל" snackbar; "בטל" puts it back.
+
+## QA pass 1.4 (F25–F27, F05)
+OnePlus 10T, Hebrew, the 1.4.0 build at T419 (B3: no schema-3 APK before). ≈ 20 min. Every case of F25, F26, F27 and
+the new F05 cases is automated (`ops/qa/coverage.md`); these steps are what only the phone, the Claude app and the
+notification shade can show. Write down anything that surprised you, even if it "worked".
+
+1. **F05 G5** — a correction from the real Claude app (≈ 4 min).
+   1. In the Claude app (skill kalil-meal): photograph or describe 4 apples → share the answer to Kalil → "הוסף".
+   - Expected: one row on Today with the "Claude" badge and "4 יחידות".
+   2. In the same Claude chat write "היו רק 2" → share the new answer to Kalil.
+   - Expected: the review shows "היה 380 ← עכשיו 190 קק״ל" (the arrow points left, from "was" to "now") and
+     "עדכן את הארוחה" selected; the button says "עדכן · 190 קק״ל".
+   3. Tap it. - Expected: still ONE apples row on Today, now 190 kcal and "2 יחידות"; a "בטל" snackbar; "בטל" brings
+     back 4 apples / 380.
+2. **F05 B7 / F26 B1** — a latte you already logged by hand (≈ 3 min).
+   1. Today › שתייה › the coffee-with-milk cup (or "אחר…" → קפה עם חלב, 250).
+   2. Within half an hour, ask Claude about "לאטה גדול" and share the answer to Kalil.
+   - Expected: "קפה עם חלב כבר רשום בשתייה — לקשר?" with "לקשר" chosen. Confirm.
+   - Expected: the drinks timeline still has ONE coffee; its calories are Claude's (not the cup's 100 on top).
+3. **F26 G1 / E1** — the drinks card with real taps (≈ 3 min).
+   1. Tap your usual cup on the Today tile once. - Expected: +250 ml at once, "✓ נשמרו…" with "בטל".
+   2. Open שתייה, tap "+ אחרון". - Expected: the same drink again.
+   3. Tap "−" twice. - Expected: the newest drink goes first (the top of the timeline), then the next; a caloric drink
+     takes its calories with it; on an empty day "−" is greyed out.
+4. **F26 U1** — your cups in Hebrew (≈ 3 min). שתייה › "ערוך כוסות".
+   1. Rename a cup, change its size, pick another drink, move it up with ↑, turn off "הצג בכרטיס", "שמור".
+   - Expected: every label is Hebrew and readable at your font size; the hidden cup leaves the Today tile and shows
+     "מוסתרת" in the editor; the renamed cup shows its new name on the tile.
+5. **F26 I1** — Undo from the notification after the app was swiped away (≈ 2 min).
+   1. Wait for (or trigger from Settings › תזכורות) a water reminder; tap a cup action in the notification.
+   2. Swipe Kalil away from Recents. 3. Tap "בטל" on the "✓ נשמר" notification.
+   - Expected: the drink and (for a caloric drink) its calories are gone from Today; tapping "בטל" again changes nothing.
+6. **F27 G1 / G3 / U1** — reminders on a real day (passive, over one afternoon).
+   1. Settings › תזכורות › מים: "לפי הקצב שלי" is on and explained in one sentence; the fixed times are hidden.
+   2. Drink little until mid-afternoon. - Expected: one water reminder with your two usual cups; none while you keep
+     pace; none in quiet hours; at least 90 min between them.
+   3. On a meal reminder: "כמו אתמול" logs yesterday's meal once (tapping twice still logs once); "צלם ב-Claude" shows
+     only when the Claude app is installed; "אחר כך" comes back in 30 min; "השתק להיום" silences that kind until 04:00.
+7. **F27 I1** — restart the phone mid-day (≈ 2 min). - Expected: the next water reminder still comes at its time; a
+   "אחר כך" from before the restart still comes back.
+8. **F25 G3** — a real package (≈ 3 min). Add › barcode › scan a product Kalil doesn't know → "צור מהתווית".
+   - Expected: only the barcode is filled in; type the label (per 100 g) and how much you ate → "שמור ורשום"; it is on
+     Today; scanning it again finds it.

@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -84,6 +87,19 @@ fun ReviewProposalRoute(
         onManual = onManual,
         onConfirm = { viewModel.confirm(oil) },
         onFinished = onDone,
+        header = { state.notice?.let { ReviewNoticeLine(it) } },
+    )
+}
+
+/** SM-F-14: Confirm wrote nothing because the meal changed (the latest is shown) or was deleted meanwhile. */
+@Composable
+private fun ReviewNoticeLine(notice: ReviewNotice) {
+    Text(
+        stringResource(if (notice == ReviewNotice.CHANGED) R.string.review_changed else R.string.review_gone),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
@@ -105,6 +121,8 @@ fun ReviewProposalScreen(
     /** 003 T351: "Meal from Claude" uses the same screen with its own title and a line about time / dropped items. */
     title: Int = R.string.review_title,
     header: @Composable () -> Unit = {},
+    /** T420b: what Confirm does when it isn't a plain confirm ("Update · 540 kcal", "Keep my meal"). */
+    confirmText: String? = null,
 ) {
     Scaffold(
         modifier = Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // from the FAB
@@ -125,7 +143,7 @@ fun ReviewProposalScreen(
                     Text(stringResource(R.string.review_manual))
                 }
                 app.kalil.ui.components.ConfirmMorphButton(
-                    text = stringResource(R.string.review_confirm, formatNumber(state.totalKcal)),
+                    text = confirmText ?: stringResource(R.string.review_confirm, formatNumber(state.totalKcal)),
                     confirmed = state.done,
                     onClick = onConfirm,
                     onFinished = onFinished,
@@ -180,11 +198,20 @@ fun ReviewProposalScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                ReviewPhase.FAILED -> Text(
-                    stringResource(R.string.review_failed),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                ReviewPhase.LOADING -> Unit // local read, instant — never a "waiting" flash (C-11)
+                ReviewPhase.FAILED -> Column(
+                    Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.review_failed), style = MaterialTheme.typography.bodyLarge)
+                    // C-10: an old (≤ 1.2) photo can still be recognised — in Claude.
+                    state.photoPath?.let { path ->
+                        OutlinedButton(
+                            onClick = { app.kalil.claude.ClaudeApp.sharePhoto(context, File(context.filesDir, path)) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        ) { Text(stringResource(R.string.review_send_to_claude)) }
+                    }
+                }
                 ReviewPhase.PROPOSED -> {
                     var editing by remember { mutableStateOf<Int?>(null) }
                     val reduced = app.kalil.ui.theme.rememberReduceMotion()

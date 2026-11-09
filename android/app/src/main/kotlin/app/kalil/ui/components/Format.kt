@@ -3,6 +3,7 @@ package app.kalil.ui.components
 import android.icu.text.NumberFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.withStyle
 import androidx.core.text.BidiFormatter
@@ -13,6 +14,29 @@ import androidx.core.text.BidiFormatter
 fun formatNumber(value: Int): String {
     val locale = LocalConfiguration.current.locales[0]
     return BidiFormatter.getInstance(locale).unicodeWrap(NumberFormat.getIntegerInstance(locale).format(value))
+}
+
+/** DR-30: a compact, localized number for tiles ("8.4k" / "8.4 אלף", design-system v2 §G), bidi-isolated. */
+@Composable
+@ReadOnlyComposable
+fun formatCompact(value: Int): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return BidiFormatter.getInstance(locale).unicodeWrap(app.kalil.core.today.CompactNumber.format(value, locale))
+}
+
+/**
+ * DR-30: a number that rolls to its new value on the value spring (never overshoots, so it never shows a
+ * wrong number); the first frame shows [target] at once. Reduce motion → it just updates (no roll).
+ */
+@Composable
+fun animatedCount(target: Int, label: String = "count"): Int {
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
+    val value by androidx.compose.animation.core.animateIntAsState(
+        target,
+        app.kalil.ui.theme.KalilMotion.ringFill(reduced),
+        label = label,
+    )
+    return value
 }
 
 /**
@@ -28,9 +52,19 @@ fun isolate(text: String): String = if (text.isEmpty()) text else "\u2068$text\u
 @Composable
 @ReadOnlyComposable
 fun ltr(text: String): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return BidiFormatter.getInstance(locale).unicodeWrap(text, androidx.core.text.TextDirectionHeuristicsCompat.LTR)
+    val rtl = android.text.TextUtils.getLayoutDirectionFromLocale(LocalConfiguration.current.locales[0]) ==
+        android.view.View.LAYOUT_DIRECTION_RTL
+    return if (rtl) ltrRun(text) else text
 }
+
+/**
+ * T453 (bug since 1.0): the old BidiFormatter wrap kept each inner number's own marks (a trailing RLM in Hebrew),
+ * so "1,130 / 1,950" drew as "1,950 / 1,130". One LRI…PDI isolate around the run, inner marks removed.
+ */
+fun ltrRun(text: String): String =
+    if (text.isEmpty()) text else "\u2066" + text.filterNot { it in BIDI_MARKS } + "\u2069"
+
+private const val BIDI_MARKS = "\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069"
 
 /**
  * Free text whose language is unknown (food names, Claude messages): paragraph direction follows

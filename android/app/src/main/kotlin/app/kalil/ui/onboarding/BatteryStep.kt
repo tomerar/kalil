@@ -49,7 +49,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.kalil.R
 import app.kalil.core.model.ReminderType
 import app.kalil.data.settings.SettingsStore
-import app.kalil.notify.ReminderLog
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
 import app.kalil.ui.components.KalilPreviews
@@ -67,15 +66,20 @@ data class ReminderAccess(
     val batteryUnrestricted: Boolean,
     /** Reminders that were due but never fired (OS killed the alarm). */
     val missed: List<ReminderType> = emptyList(),
+    /** DR-07 (API 31–32): exact alarms are off for Kalil — reminders may arrive late. */
+    val exactAlarmsDenied: Boolean = false,
 )
 
 fun reminderAccess(context: Context): ReminderAccess {
     val notifications = app.kalil.notify.canNotify(context)
     val power = context.getSystemService(PowerManager::class.java)
     val battery = power?.isIgnoringBatteryOptimizations(context.packageName) ?: true
-    // Recorded by the scheduler before a stale schedule is overwritten; cleared when a type is off.
-    val missed = ReminderRepository.TYPES.filter { ReminderLog.read(context, it).missedRecently }
-    return ReminderAccess(notifications, battery, missed)
+    // Recorded by the AlarmCoordinator before a stale alarm is replaced (the device-local AlarmLedger).
+    val ledger = app.kalil.notify.AlarmLedger(context).read()
+    val missed = ReminderRepository.TYPES.filter { type ->
+        ReminderScheduler.channelOf(type)?.let { ledger.missedRecently(it) } == true
+    }
+    return ReminderAccess(notifications, battery, missed, app.kalil.notify.exactAlarmsDenied(context))
 }
 
 /** Re-checks every time the screen comes back (the owner returns from system settings). */
@@ -91,7 +95,13 @@ fun rememberReminderAccess(): ReminderAccess {
 }
 
 /** System screens for the fixes (003 FR-E05/E07); every launch goes through [SystemIntents] (never a crash). */
-class ReminderFixes(val askNotifications: () -> Unit, val exemptBattery: () -> Unit, val openAppSettings: () -> Unit)
+class ReminderFixes(
+    val askNotifications: () -> Unit,
+    val exemptBattery: () -> Unit,
+    val openAppSettings: () -> Unit,
+    /** DR-07: Settings › Alarms & reminders for Kalil (API 31–32). */
+    val allowExactAlarms: () -> Unit = {},
+)
 
 @Composable
 fun rememberReminderFixes(onAsked: () -> Unit = {}): ReminderFixes {
@@ -119,6 +129,7 @@ fun rememberReminderFixes(onAsked: () -> Unit = {}): ReminderFixes {
             },
             exemptBattery = { SystemIntents.launch(context, SystemIntents.battery(context)) },
             openAppSettings = { SystemIntents.launch(context, SystemIntents.onePlus(context)) },
+            allowExactAlarms = { SystemIntents.launch(context, SystemIntents.exactAlarms(context)) },
         )
     }
 }
@@ -264,6 +275,19 @@ fun ReminderAccessCard(access: ReminderAccess, fixes: ReminderFixes, onOnePlusCo
                     setOnePlusConfirmed(context)
                     onOnePlusConfirmed()
                 },
+            )
+        }
+        if (access.exactAlarmsDenied) {
+            // DR-07 (SM-T-16): with exact alarms off, reminders still come — only late; the fix is one switch.
+            SystemHandoffCard(
+                title = stringResource(R.string.handoff_exact_title),
+                why = stringResource(R.string.handoff_exact_why),
+                steps = listOf(stringResource(R.string.handoff_exact_step1)),
+                openLabel = stringResource(R.string.handoff_exact_open),
+                check = {
+                    if (reminderAccess(context).exactAlarmsDenied) HandoffStatus.NOT_YET else HandoffStatus.DONE
+                },
+                onOpen = fixes.allowExactAlarms,
             )
         }
         if (access.missed.isNotEmpty()) {

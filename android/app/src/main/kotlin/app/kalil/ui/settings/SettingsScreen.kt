@@ -18,6 +18,8 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,19 +57,19 @@ import app.kalil.ui.navigation.SettingsSection as S
 /** 003 FR-E11 (audit §5): six places, each with its current state, + Advanced. Deep links open a place directly. */
 enum class SettingsPlace { BACKUP, GOAL, REMINDERS, MY_DAY, WORKOUTS, PHOTO_AI, APPEARANCE, ADVANCED }
 
-/** A deep-linked section lives in one place (Claude and steps are under Advanced). */
+/** A deep-linked section lives in one place (Claude under Advanced; steps and scale weight under Workouts, N-07). */
 fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = when (section) {
     app.kalil.ui.navigation.SettingsSection.BACKUP -> SettingsPlace.BACKUP
     app.kalil.ui.navigation.SettingsSection.REMINDERS -> SettingsPlace.REMINDERS
     app.kalil.ui.navigation.SettingsSection.MY_DAY -> SettingsPlace.MY_DAY
-    app.kalil.ui.navigation.SettingsSection.WORKOUTS, app.kalil.ui.navigation.SettingsSection.STEPS ->
-        SettingsPlace.WORKOUTS
+    app.kalil.ui.navigation.SettingsSection.WORKOUTS,
+    app.kalil.ui.navigation.SettingsSection.STEPS,
+    app.kalil.ui.navigation.SettingsSection.HEALTH,
+    -> SettingsPlace.WORKOUTS
     app.kalil.ui.navigation.SettingsSection.PHOTO_AI -> SettingsPlace.PHOTO_AI
     app.kalil.ui.navigation.SettingsSection.LANGUAGE, app.kalil.ui.navigation.SettingsSection.APPEARANCE ->
         SettingsPlace.APPEARANCE
-    app.kalil.ui.navigation.SettingsSection.HEALTH,
-    app.kalil.ui.navigation.SettingsSection.CLAUDE,
-    -> SettingsPlace.ADVANCED
+    app.kalil.ui.navigation.SettingsSection.CLAUDE -> SettingsPlace.ADVANCED
 }
 
 /** Each place's one-line current state (FR-E11: "each shows its current value"). */
@@ -152,6 +154,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     section: app.kalil.ui.navigation.SettingsSection? = null,
     onPasteFromClaude: () -> Unit = {},
+    onOpenRecentlyDeleted: () -> Unit = {},
+    onOpenMyFoods: () -> Unit = {},
 ) {
     // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
@@ -159,7 +163,7 @@ fun SettingsScreen(
     androidx.activity.compose.BackHandler(enabled = place != null && !fromLink) { place = null }
     val current = place
     if (current == null) {
-        SettingsHub(onBack = onBack, onOpen = { place = it })
+        SettingsHub(onBack = onBack, onOpen = { place = it }, onOpenMyFoods = onOpenMyFoods)
     } else {
         SettingsPlaceScreen(
             current,
@@ -167,6 +171,7 @@ fun SettingsScreen(
             onBack = { if (fromLink) onBack() else place = null },
             onOpenPlace = { place = it },
             onPasteFromClaude = onPasteFromClaude,
+            onOpenRecentlyDeleted = onOpenRecentlyDeleted,
         )
     }
 }
@@ -176,6 +181,7 @@ fun SettingsScreen(
 private fun SettingsHub(
     onBack: () -> Unit,
     onOpen: (SettingsPlace) -> Unit,
+    onOpenMyFoods: () -> Unit = {},
     viewModel: SettingsHubViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     val hub by viewModel.state.collectAsStateWithLifecycle()
@@ -194,6 +200,13 @@ private fun SettingsHub(
             HubRow(Icons.Rounded.FitnessCenter, R.string.hub_workouts_title, hub.workouts) {
                 onOpen(SettingsPlace.WORKOUTS)
             }
+            // T412: My foods — foods, meals and recipes (also from the add sheet).
+            HubRow(
+                Icons.Rounded.Restaurant,
+                R.string.my_foods_title,
+                stringResource(R.string.my_foods_sub),
+                onClick = onOpenMyFoods,
+            )
             HubRow(Icons.Rounded.PhotoCamera, R.string.settings_ai, hub.photo) { onOpen(SettingsPlace.PHOTO_AI) }
             HubRow(Icons.Rounded.Palette, R.string.hub_appearance, hub.appearance) { onOpen(SettingsPlace.APPEARANCE) }
             HubRow(Icons.Rounded.Tune, R.string.hub_advanced, stringResource(R.string.hub_advanced_sub)) {
@@ -253,6 +266,7 @@ private fun SettingsPlaceScreen(
     onBack: () -> Unit,
     onOpenPlace: (SettingsPlace) -> Unit = {},
     onPasteFromClaude: () -> Unit = {},
+    onOpenRecentlyDeleted: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -312,23 +326,37 @@ private fun SettingsPlaceScreen(
                 app.kalil.ui.onboarding.DaySetupRoute(
                     onDone = {},
                     fromSettings = true,
-                    footer = { HabitSettingsSection(showMeals = false) },
+                    footer = {
+                        FluidGoalSection() // T414d (L7): the daily drinks goal, with how drinks count
+                        HabitSettingsSection(showMeals = false)
+                    },
                 )
             }
             return@Scaffold
         }
         Column(Modifier.padding(padding).verticalScroll(scroll).padding(bottom = 24.dp)) {
             when (place) {
-                SettingsPlace.BACKUP -> Anchor(S.BACKUP) {
-                    BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+                SettingsPlace.BACKUP -> {
+                    Anchor(S.BACKUP) {
+                        BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+                    }
+                    // DR-04 (FR-008): what he deleted in the last 30 days, with Restore.
+                    HubRow(
+                        Icons.Rounded.RestoreFromTrash,
+                        R.string.recently_deleted_title,
+                        stringResource(R.string.recently_deleted_sub),
+                        onClick = onOpenRecentlyDeleted,
+                    )
                 }
                 SettingsPlace.REMINDERS -> Anchor(S.REMINDERS) {
                     ReminderSettingsSection(onOpenMyDay = { onOpenPlace(SettingsPlace.MY_DAY) })
                 }
                 SettingsPlace.MY_DAY -> Unit // handled above
                 SettingsPlace.GOAL -> Unit // handled above
-                SettingsPlace.WORKOUTS -> Anchor(S.WORKOUTS) {
-                    MovementSettingsSection(stepsFirst = section == S.STEPS)
+                SettingsPlace.WORKOUTS -> {
+                    Anchor(S.WORKOUTS) { MovementSettingsSection(stepsFirst = section == S.STEPS) }
+                    // N-07: weight from his smart scale sits next to steps, not hidden under Advanced.
+                    Anchor(S.HEALTH) { HealthSettingsSection() }
                 }
                 SettingsPlace.PHOTO_AI -> Anchor(S.PHOTO_AI) {
                     app.kalil.ui.claudemeal.ClaudeFoodSettingsSection(onPaste = onPasteFromClaude)
@@ -339,7 +367,6 @@ private fun SettingsPlaceScreen(
                 }
                 SettingsPlace.ADVANCED -> {
                     Anchor(S.CLAUDE) { ClaudeSyncSection() }
-                    Anchor(S.HEALTH) { HealthSettingsSection() }
                     AboutSection()
                 }
             }
@@ -393,7 +420,7 @@ class LanguageViewModel
     constructor(
         private val profiles: app.kalil.data.repo.ProfileRepository,
     ) : androidx.lifecycle.ViewModel() {
-        /** Saves the profile first (backup, AI prompts), then switches the UI — a recreate can't race the save. */
+        /** Saves the profile first (backup, Claude review), then switches the UI — a recreate can't race the save. */
         fun choose(language: AppLanguage) {
             viewModelScope.launch {
                 val lang = if (language ==

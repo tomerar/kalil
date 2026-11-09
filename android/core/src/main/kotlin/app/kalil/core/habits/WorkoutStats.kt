@@ -10,6 +10,9 @@ data class Adherence(val done: Int, val planned: Int) {
     val met: Boolean get() = planned > 0 && done >= planned
 }
 
+/** One day of the Progress › Workouts charts (DR-B03): steps (null = not known) and micro-workouts done. */
+data class DayMovement(val day: LocalDate, val steps: Int?, val microDone: Int)
+
 /** Workout rules (US6, FR-050…FR-055): adherence, week streaks, evening nudge, run pace. */
 object WorkoutStats {
     /** "Still possible — even 15 minutes counts" goes out once at 19:00 on a planned day. */
@@ -45,6 +48,24 @@ object WorkoutStats {
         val micro = if (microTarget > 0) microDone.toFloat() / microTarget else 0f
         val walk = if (steps != null && stepGoal > 0) steps.toFloat() / stepGoal else 0f
         return maxOf(micro, walk).coerceIn(0f, 1f)
+    }
+
+    /**
+     * DR-B03: the last [days] days ending [today], oldest first — so the charts run left → right in time.
+     * [steps] holds one total per day; [microDone] one entry per micro-workout done.
+     */
+    fun dailyMovement(
+        today: LocalDate,
+        days: Int,
+        steps: Map<LocalDate, Int>,
+        microDone: List<LocalDate>,
+    ): List<DayMovement> {
+        if (days <= 0) return emptyList()
+        val micro = microDone.groupingBy { it }.eachCount()
+        return (days - 1 downTo 0).map { back ->
+            val day = today.minusDays(back.toLong())
+            DayMovement(day, steps[day], micro[day] ?: 0)
+        }
     }
 
     /** Seconds per km, or null without a distance. */

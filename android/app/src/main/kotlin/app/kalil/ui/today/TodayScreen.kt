@@ -24,6 +24,9 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
@@ -31,17 +34,17 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -68,10 +72,12 @@ import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.SlotState
 import app.kalil.food.UndoEvent
+import app.kalil.food.collectLatestWhileResumed
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction
 import app.kalil.ui.components.EntryRow
+import app.kalil.ui.components.EntryRowMenu
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.KalilRing
 import app.kalil.ui.components.MealSlotSection
@@ -79,7 +85,10 @@ import app.kalil.ui.components.MealSlotState
 import app.kalil.ui.components.MetricTile
 import app.kalil.ui.components.NextActionCard
 import app.kalil.ui.components.TripleRings
+import app.kalil.ui.components.animatedCount
+import app.kalil.ui.components.formatCompact
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.itemAmountText
 import app.kalil.ui.components.ltr
 import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.KalilTheme
@@ -98,6 +107,8 @@ fun TodayRoute(
     onOpenSection: (app.kalil.ui.navigation.SettingsSection) -> Unit = { onOpenSettings() },
     /** A forgotten meal for an earlier day → manual entry for that day (T318). */
     onAddToDay: (String, MealSlot?) -> Unit = { _, _ -> },
+    /** T408 (L9): an earlier day's Claude, paste, barcode and add sheet log onto that day. */
+    onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit = { _, slot, day -> onAddToDay(day, slot) },
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onOpenProgress: () -> Unit = {},
@@ -108,9 +119,58 @@ fun TodayRoute(
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
     /** Re-audit E-04: the coach, from the avatar menu and the snack sheet. */
     onOpenCoach: () -> Unit = {},
+    /** DR-04: Recently deleted, from the avatar menu. */
+    onOpenRecentlyDeleted: () -> Unit = {},
+    /** P8 (owner): My foods, from the avatar menu. */
+    onOpenMyFoods: () -> Unit = {},
+    /** DR-28: the Claude note spotlight and a Claude NUDGE open the Claude feed. */
+    onOpenClaude: () -> Unit = {},
+    /** T403: open the edit sheet for this meal (e.g. Review › "Enter manually"); [onEditRequestHandled] clears it. */
+    editRequest: String? = null,
+    onEditRequestHandled: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // T403 (US-L1, G21): a logged meal opens the edit sheet over Today. A new session per opening = a fresh form.
+    var editEntry by rememberSaveable { mutableStateOf<String?>(null) }
+    var editSession by rememberSaveable { mutableStateOf("") }
+    var calendarSheet by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(editRequest) {
+        editRequest?.let {
+            editSession = app.kalil.data.repo.DayClock.newId()
+            editEntry = it
+            onEditRequestHandled()
+        }
+    }
+    val snackbar = remember { SnackbarHostState() }
+    val sheetScope = rememberCoroutineScope()
+    val notSavedText = stringResource(R.string.snack_edit_not_saved)
+    val changedText = stringResource(R.string.snack_edit_not_saved_changed)
+    val restoreLabel = stringResource(R.string.action_restore_draft)
+    val sheetContext = LocalContext.current
+    editEntry?.let { id ->
+        val sheet = hiltViewModel<app.kalil.ui.edit.EditEntryViewModel>(key = "edit-$editSession")
+        LaunchedEffect(sheet, id) { sheet.open(id) }
+        app.kalil.ui.edit.EditEntrySheet(
+            sheet,
+            onClose = { editEntry = null },
+            // FT2-01: the meal stays as it was; Keep editing reopens the same sheet (same session) with his draft.
+            // FT3-01: the snackbar says why. CR3-02: the session travels with the event - a stale snackbar's Keep
+            // editing reopens this draft, never another meal's sheet opened since.
+            onNotSaved = { why ->
+                val session = editSession
+                editEntry = null
+                val text = if (why == app.kalil.ui.edit.NotSaved.MEAL_CHANGED) changedText else notSavedText
+                sheetScope.launch {
+                    if (snackbar.showUndo(text, restoreLabel, talkBackOn(sheetContext))) {
+                        editSession = session
+                        editEntry = id
+                    }
+                }
+            },
+        )
+    }
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
+    val fastEditRefused by viewModel.fastEditRefused.collectAsStateWithLifecycle()
     // US-D3 #3: the layout is decided when the data first arrives and then only on resume — never while
     // the owner is looking (a fast ending, a window opening don't move anything until the next visit).
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -119,9 +179,8 @@ fun TodayRoute(
     val loaded = state.day.isNotEmpty() && movement.summary != null
 
     fun freeze() {
-        val now = java.time.LocalTime.now()
-        viewModel.frozenLayout =
-            todayLayoutOf(latest.first, latest.second, now.hour * MINUTES_PER_HOUR + now.minute, fontScale)
+        // DR-10: "now" from the injected DayClock (time zone and tests), not LocalTime.now().
+        viewModel.frozenLayout = todayLayoutOf(latest.first, latest.second, viewModel.minuteOfDayNow(), fontScale)
     }
     // Held in the ViewModel: returning from another screen keeps the layout (no 13:00 fallback frame).
     LaunchedEffect(loaded, fontScale) { if (loaded && viewModel.frozenLayout == null) freeze() }
@@ -129,8 +188,9 @@ fun TodayRoute(
     LaunchedEffect(state.lifeMode) { if (loaded && viewModel.frozenLayout != null) freeze() }
     // Earned celebrations (002 US-D8 #3): checked when the rings or the week change, played once each.
     val celebrate: app.kalil.celebrate.CelebrationViewModel = hiltViewModel()
-    LaunchedEffect(loaded, state.logRing, state.waterRing, state.moveRing, movement.summary?.week) {
-        if (loaded) celebrate.check(listOf(state.logRing, state.waterRing, state.moveRing))
+    LaunchedEffect(loaded, state.day, state.logRing, state.waterRing, state.moveRing, movement.summary?.week) {
+        // SM-F-03: only today's rings — a full past day never plays (or uses up) today's moment.
+        if (loaded) celebrate.check(state.day, listOf(state.logRing, state.waterRing, state.moveRing))
     }
     var lifeSheet by rememberSaveable { mutableStateOf(false) }
     val storyVm: app.kalil.ui.story.StoryViewModel = hiltViewModel()
@@ -141,7 +201,7 @@ fun TodayRoute(
         app.kalil.ui.lifemode.LifeModeSheet(
             current = state.lifeMode, // what Today shows (planned end already applied) — never a stale default
             onChoose = { mode, length ->
-                lifeVm.choose(mode, length, java.time.LocalDate.parse(state.day)) { lifeSheet = false }
+                lifeVm.choose(mode, length) { lifeSheet = false } // SM-F-04: from today, not the shown day
             },
             onDismiss = { lifeSheet = false },
         )
@@ -151,7 +211,6 @@ fun TodayRoute(
         onPauseOrDispose {}
     }
     var workoutDialog by rememberSaveable { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
     var weightDialog by remember { mutableStateOf(false) }
     // Each widget tap opens the dialog once: coming back to Today never reopens it (review).
     var handledWeight by rememberSaveable { mutableStateOf(0) }
@@ -164,28 +223,87 @@ fun TodayRoute(
     val logged = stringResource(R.string.snack_logged)
     val deleted = stringResource(R.string.snack_deleted)
     val undoLabel = stringResource(R.string.action_undo)
-    val waterAdded = stringResource(R.string.snack_water_added)
-    val waterRemoved = stringResource(R.string.snack_water_removed)
+    val waterRemoved = stringResource(R.string.snack_drink_removed)
+    val mlUnit = stringResource(R.string.unit_ml)
+    val edited = stringResource(R.string.snack_edited)
+    val moved = stringResource(R.string.snack_moved)
+    val copied = stringResource(R.string.snack_copied)
+    val replaced = stringResource(R.string.snack_claude_updated)
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var waterSheet by rememberSaveable { mutableStateOf(false) }
     var focusEntry by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        viewModel.undo.collect { event ->
-            viewModel.undoShown()
-            if (event is UndoEvent.Logged) {
+    // DR-35: the new entry glows for 2 s (ux-flows §2 "after any log … a 2-second highlight").
+    var highlightEntry by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(highlightEntry) {
+        if (highlightEntry != null) {
+            kotlinx.coroutines.delay(app.kalil.ui.theme.KalilMotion.HIGHLIGHT_MILLIS)
+            highlightEntry = null
+        }
+    }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    // NEW-10, R2-08: an Undo offered again (Today left RESUMED while its snackbar showed, or was recreated by a
+    // rotation) does its one-time steps once.
+    val context = LocalContext.current
+    LaunchedEffect(lifecycle) {
+        // G20: a new action replaces the shown snackbar (latest wins: the older one is simply kept, never undone).
+        viewModel.undo.collectLatestWhileResumed(lifecycle) { event ->
+            if (viewModel.firstShow(event) && event is UndoEvent.Logged) {
                 viewModel.onLogged(event.entryId) // off-schedule → check-in
                 focusEntry = event.entryId // F16 M1: Today scrolls to the new entry
+                highlightEntry = event.entryId
             }
             val text = when (event) {
                 is UndoEvent.Logged -> logged
-                is UndoEvent.Deleted -> deleted
-                is UndoEvent.WaterLogged -> waterAdded
+                // CR-13 / FT-03 (G11): "Item deleted", or "Meal deleted · 3 items".
+                is UndoEvent.Deleted -> viewModel.deletedItemCount(listOf(event.entryId)).let { n ->
+                    if (n > 1) resources.getQuantityString(R.plurals.snack_deleted_meal, n, n) else deleted
+                }
+                // T414e: "נשמר · בטל" — Saved · Coffee · 200 ml, with Undo.
+                is UndoEvent.WaterLogged -> resources.getString(
+                    R.string.snack_drink_saved,
+                    resources.getString(
+                        R.string.drinks_amount,
+                        resources.getString(drinkNameRes(event.drink)),
+                        app.kalil.ui.components.ltrRun("${event.ml} $mlUnit"),
+                    ),
+                )
                 is UndoEvent.WaterDeleted -> waterRemoved
+                is UndoEvent.DrinkEdited -> edited
+                is UndoEvent.Edited -> edited
+                // FT-21: says where — "Moved to Lunch", with the day when it is another one.
+                is UndoEvent.Moved -> viewModel.movedTo(event)?.let { (slot, day) ->
+                    val meal = resources.getString(slotName(slot))
+                    val locale = resources.configuration.locales[0]
+                    val where = if (day == viewModel.state.value.day) meal else "$meal · ${movedDay(day, locale)}"
+                    resources.getString(R.string.snack_moved_to, where)
+                } ?: moved
+                is UndoEvent.Copied -> copied
+                is UndoEvent.Replaced -> replaced // T420b: a Claude correction updated the meal (G10)
+                is UndoEvent.DeletedMany -> viewModel.deletedItemCount(
+                    event.entryIds,
+                ).coerceAtLeast(event.entryIds.size)
+                    .let { n -> resources.getQuantityString(R.plurals.snack_deleted_many, n, n) }
             }
-            if (snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
-                SnackbarResult.ActionPerformed
-            ) {
-                viewModel.undo(event)
-            }
+            // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).
+            val undo = viewModel.offerUndo(event) { snackbar.showUndo(text, undoLabel, talkBackOn(context)) }
+            if (undo) viewModel.undo(event)
+        }
+    }
+    // T405: selection mode lives in the view model (it survives rotation); its plain messages go to the snackbar.
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val allSelected by viewModel.allPicked.collectAsStateWithLifecycle()
+    val selectionCleared = stringResource(R.string.select_cleared)
+    val savedAsMeal = stringResource(R.string.select_saved_meal)
+    LaunchedEffect(Unit) {
+        viewModel.notices.collect { n ->
+            snackbar.showSnackbar(if (n == TodayNotice.SELECTION_CLEARED) selectionCleared else savedAsMeal)
+        }
+    }
+    // FT-09: "Meal time moved · Undo" after Move on the "you usually eat…" card.
+    val mealMoved = stringResource(R.string.snack_meal_time_moved)
+    LaunchedEffect(Unit) {
+        viewModel.mealMoveUndo.collect { before ->
+            if (snackbar.showUndo(mealMoved, undoLabel, talkBackOn(context))) viewModel.undoMealMove(before)
         }
     }
     val workoutLogged = stringResource(R.string.snack_workout_logged)
@@ -193,14 +311,11 @@ fun TodayRoute(
     LaunchedEffect(Unit) {
         movementViewModel.undo.collect { u ->
             val text = if (u is app.kalil.ui.movement.MovementUndo.Workout) workoutLogged else microLogged
-            if (snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
-                SnackbarResult.ActionPerformed
-            ) {
-                movementViewModel.undo(u)
-            }
+            if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) movementViewModel.undo(u) // G20
         }
     }
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
+    val mealMove by viewModel.mealMove.collectAsStateWithLifecycle()
     var snackSheet by rememberSaveable { mutableStateOf(false) }
     var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
     // Reloaded whenever the sheet is shown, including after rotation (review L2).
@@ -210,22 +325,24 @@ fun TodayRoute(
         if (viewModel.cravingAnswerDue() && state.dayOffset == 0) snackSheet = true
         onPauseOrDispose {}
     }
+    val restoreHeld by app.kalil.backup.RestoreService.held.collectAsStateWithLifecycle()
     // Re-audit A-04: checked on every return (he may have just allowed notifications in Android's settings).
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var remindersBlocked by remember { mutableStateOf(false) }
+    // N-02: notifications on, but the phone limits Kalil in the background (battery) or reminders went missing.
+    var remindersLimited by remember { mutableStateOf(false) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         remindersBlocked = !app.kalil.notify.canNotify(appContext)
+        val power = appContext.getSystemService(android.os.PowerManager::class.java)
+        val battery = power?.isIgnoringBatteryOptimizations(appContext.packageName) ?: true
+        val ledger = app.kalil.notify.AlarmLedger(appContext).read()
+        val missed = app.kalil.notify.ReminderRepository.TYPES.any { type ->
+            app.kalil.notify.ReminderScheduler.channelOf(type)?.let { ledger.missedRecently(it) } == true
+        }
+        remindersLimited = !remindersBlocked && (!battery || missed || app.kalil.notify.exactAlarmsDenied(appContext))
         onPauseOrDispose {}
     }
-    // Back from the background → Today shows today again (an earlier day never lingers unnoticed, review H2).
-    val activity = androidx.activity.compose.LocalActivity.current as? androidx.lifecycle.LifecycleOwner
-    androidx.compose.runtime.DisposableEffect(activity) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) viewModel.toToday()
-        }
-        activity?.lifecycle?.addObserver(observer)
-        onDispose { activity?.lifecycle?.removeObserver(observer) }
-    }
+    // Back from the background → today again after 30 min (G18, review H2): SelectedDay, driven by MainActivity.
     var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
     val scope = rememberCoroutineScope()
     TodayScreen(
@@ -235,6 +352,8 @@ fun TodayRoute(
         onOpenProgress = onOpenProgress,
         focusEntryId = focusEntry,
         onFocused = { focusEntry = null }, // scroll once, never again on later list changes (review)
+        highlightEntryId = highlightEntry,
+        onOpenClaude = onOpenClaude,
         onMicroDone = movementViewModel::microDone,
         onKeysPrompt = viewModel::keysPromptSeen,
         onCoachNext = { viewModel.coachNext() },
@@ -245,18 +364,27 @@ fun TodayRoute(
         onPreviousDay = viewModel::previousDay,
         onNextDay = viewModel::nextDay,
         onAddToDay = onAddToDay,
+        onCaptureOnDay = onCaptureOnDay,
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCraving = { snackSheet = true },
         onToday = viewModel::toToday,
         onOpenCoach = onOpenCoach,
-        remindersBlocked = remindersBlocked,
+        onOpenRecentlyDeleted = onOpenRecentlyDeleted,
+        onOpenMyFoods = onOpenMyFoods,
+        onOpenCalendar = { calendarSheet = true },
+        remindersBlocked = remindersBlocked || remindersLimited,
+        remindersLimited = remindersLimited,
+        restoreHeld = restoreHeld,
         onStartFast = viewModel::startFast,
         onEndFast = viewModel::endFast,
+        onEditFastStart = viewModel::editFastStart,
+        onEditFastEnd = viewModel::editFastEnd,
+        fastEditRefused = fastEditRefused,
         newStory = newStory,
         onOpenStory = onOpenStory,
         onCapture = { method, slot ->
             when (method) {
-                CaptureMethod.WATER -> viewModel.addWater(WATER_STEP_ML)
+                CaptureMethod.WATER -> waterSheet = true // FT-01: "+" › Drinks opens the drinks sheet
                 CaptureMethod.WEIGHT -> weightDialog = true
                 CaptureMethod.SNACK -> snackSheet = true
                 CaptureMethod.WORKOUT -> workoutDialog = true
@@ -266,16 +394,37 @@ fun TodayRoute(
                 }
             }
         },
-        onOpenEntry = onOpenEntry,
+        onOpenEntry = { e ->
+            if (e.needsReview) {
+                onOpenEntry(e)
+            } else {
+                editSession = app.kalil.data.repo.DayClock.newId()
+                editEntry = e.id
+            }
+        },
         onAddWater = viewModel::addWater,
+        onAddDrink = { drink, ml, name -> viewModel.addDrink(drink, ml, name) },
+        onAddDrinkOnDay = { drink, ml, name, day -> viewModel.addDrink(drink, ml, name, day) },
         onOpenWater = { waterSheet = true },
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
+        entryActions = remember(viewModel) { viewModel.entryActions() },
+        selection = selection,
+        allSelected = allSelected,
+        mealMove = mealMove,
+        onMealMove = viewModel::answerMealMove,
     )
     celebrate.playing?.let { m ->
         app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
     }
     checkIn?.let { CheckInSheet(onAnswer = viewModel::answerCheckIn) }
+    if (calendarSheet) {
+        // T416 (L9): the calendar to any past day; a tap shows that day here (SelectedDay).
+        app.kalil.ui.diary.HistoryCalendarRoute(
+            shown = runCatching { LocalDate.parse(state.day) }.getOrNull(),
+            onDismiss = { calendarSheet = false },
+        )
+    }
     if (snackSheet) {
         SnackSheet(
             remainingKcal = state.energy.remainingKcal,
@@ -326,7 +475,16 @@ fun TodayRoute(
     }
     app.kalil.ui.settings.WhatsNewOnUpdate()
     if (waterSheet) {
-        WaterSheet(state, viewModel::addWater, viewModel::removeWater) { waterSheet = false }
+        // T414a–c: on an earlier day the sheet's cups log onto that day (its date is shown in the sheet).
+        val day = state.day.takeIf { state.dayOffset > 0 }
+        val drinkActions = DrinksActions(
+            onAdd = { drink, ml, name -> viewModel.addDrink(drink, ml, name, day) },
+            onRemoveLast = viewModel::removeLastDrink,
+            onRemove = viewModel::removeWater,
+            onEdit = viewModel::editDrink,
+            onSaveCups = viewModel::saveCups,
+        )
+        WaterSheet(state, drinkActions) { waterSheet = false }
     }
     if (weightDialog) {
         app.kalil.ui.components.WeightDialog(initial = state.weightKg, referenceKg = state.weightKg, onDismiss = {
@@ -353,6 +511,10 @@ fun TodayScreen(
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
+    /** T414a "+ אחרון": the tile logs his last drink again (drink code, ml, its name). */
+    onAddDrink: (String, Int, String) -> Unit = { _, ml, _ -> onAddWater(ml) },
+    /** FT3-03: on an earlier day the tile's "+250" / "+ last" log onto that day (drink, ml, name, day). */
+    onAddDrinkOnDay: (String, Int, String, String) -> Unit = { drink, ml, name, _ -> onAddDrink(drink, ml, name) },
     onOpenWater: () -> Unit = {},
     onDayComplete: (Boolean) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -367,26 +529,60 @@ fun TodayScreen(
     onPreviousDay: () -> Unit = {},
     onNextDay: () -> Unit = {},
     onAddToDay: (String, MealSlot?) -> Unit = { _, _ -> },
+    /** T408 (L9): on an earlier day, Claude / paste / barcode / the add sheet log onto that day. */
+    onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit = { _, slot, day -> onAddToDay(day, slot) },
     onDeleteEntry: (String) -> Unit = {},
     /** 003 T319: "Craving something?" (afternoon/evening, in the Snack section) and the fasting card's buttons. */
     onCraving: () -> Unit = {},
     onStartFast: () -> Unit = {},
     onEndFast: () -> Unit = {},
+    /** DR-33: the fasting hero's edited start / end (minute of the day) and whether the last edit was refused. */
+    onEditFastStart: (Int) -> Unit = {},
+    onEditFastEnd: (Int) -> Unit = {},
+    fastEditRefused: Boolean = false,
     /** An unseen Weekly Story (Monday): a calm card under the next step. */
     newStory: String? = null,
     onOpenStory: (String) -> Unit = {},
     onToday: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
+    onOpenRecentlyDeleted: () -> Unit = {},
+    /** P8 (owner): My foods from the avatar menu. */
+    onOpenMyFoods: () -> Unit = {},
+    /** T416 (L9): the calendar icon by the date — any past day. */
+    onOpenCalendar: () -> Unit = {},
     remindersBlocked: Boolean = false,
+    remindersLimited: Boolean = false,
+    /** NEW-01 (T449): a cut-short Replace restore waits for his answer in Settings › Backups. */
+    restoreHeld: Boolean = false,
+    /** DR-35: the entry just logged, highlighted for [app.kalil.ui.theme.KalilMotion.HIGHLIGHT_MILLIS]. */
+    highlightEntryId: String? = null,
+    onOpenClaude: () -> Unit = {},
+    /** 004 Phase 21: the rows' ⋮ menu, selection mode and move/copy targets. */
+    entryActions: TodayEntryActions = TodayEntryActions(),
+    /** T405: the selected meals (empty = not in selection mode); [allSelected] = it came from "Select all". */
+    selection: Set<String> = emptySet(),
+    allSelected: Boolean = false,
+    /** T418 "להזיז?": his usual time for a meal is far from its window (today only); null = no card. */
+    mealMove: app.kalil.core.reminders.MoveSuggestion? = null,
+    onMealMove: (Boolean) -> Unit = {},
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
     val past = state.dayOffset > 0
+    // CR-07: a day ahead shows its planned meals (open, ⋮, swipe); logging something new happens on today.
+    val ahead = state.dayOffset < 0
     val capture: (CaptureMethod, MealSlot?) -> Unit = if (!past) {
-        onCapture
+        { method, slot ->
+            if (ahead) onToday()
+            if (method == CaptureMethod.WATER) onOpenWater() else onCapture(method, slot)
+        }
     } else {
         { method, slot ->
-            if (method in PAST_DAY_FOOD) {
+            if (method == CaptureMethod.WATER) {
+                onOpenWater() // FT-01: the drinks sheet, which logs onto the day on screen
+            } else if (method in PAST_DAY_ON_DAY) {
+                onCaptureOnDay(method, slot, state.day) // T408 (L9): Claude, paste, barcode, recents → that day
+            } else if (method in PAST_DAY_FOOD) {
                 onAddToDay(state.day, slot) // the meal he tapped stays that meal (re-audit E-06)
             } else {
                 onToday()
@@ -394,15 +590,64 @@ fun TodayScreen(
             }
         }
     }
-    val addWater: (Int) -> Unit = if (!past) {
-        onAddWater
-    } else {
-        { ml ->
+    // FT3-03: an earlier day's tile logs onto that day (with Undo), as its "More drinks" does; a day ahead's goes to
+    // today (its card says so).
+    val addWater: (Int) -> Unit = when {
+        state.dayOffset == 0 -> onAddWater
+        state.dayOffset > 0 -> { ml -> onAddDrinkOnDay(app.kalil.core.food.DrinkCatalog.WATER, ml, "", state.day) }
+        else -> { ml ->
             onToday()
             onAddWater(ml)
         }
     }
+    val addDrink: (String, Int, String) -> Unit = when {
+        state.dayOffset == 0 -> onAddDrink
+        state.dayOffset > 0 -> { drink, ml, name -> onAddDrinkOnDay(drink, ml, name, state.day) }
+        else -> { drink, ml, name ->
+            onToday()
+            onAddDrink(drink, ml, name)
+        }
+    }
     var fabExpanded by remember { mutableStateOf(false) }
+    // T404/T406: the ⋮ Move / Copy picker for these rows.
+    var picker by remember { mutableStateOf<MoveCopyRequest?>(null) }
+    picker?.takeIf { state.day.isNotEmpty() }?.let { request ->
+        val shown = LocalDate.parse(state.day)
+        val today = shown.plusDays(state.dayOffset.toLong())
+        MoveCopyDialog(
+            request,
+            days = targetDays(shown, today),
+            today = today,
+            onPick = { days, slot ->
+                picker = null
+                entryActions.onMoveCopy(request.ids, request.copy, days, slot)
+            },
+            onDismiss = { picker = null },
+            shown = shown,
+        )
+    }
+    val selecting = selection.isNotEmpty()
+    // T405: the contextual bars' heights (px), top to bottom; 0 when not selecting.
+    var bars by remember { mutableStateOf(0 to 0) }
+    if (!selecting && bars != (0 to 0)) bars = 0 to 0
+    var confirmDeleteAll by remember { mutableStateOf(false) }
+    var saveMeal by remember { mutableStateOf<String?>(null) }
+    // G22: Back leaves selection mode first.
+    androidx.activity.compose.BackHandler(enabled = selecting) { entryActions.onClearSelection() }
+    if (confirmDeleteAll && selecting) {
+        // D4-06: the dialog counts food items, as the snackbar after it does.
+        val items = state.meals.flatMap { it.entries }.filter { it.id in selection }.sumOf { it.itemCount }
+        DeleteAllDialog(items.coerceAtLeast(selection.size), onDelete = {
+            confirmDeleteAll = false
+            entryActions.onDeleteSelected()
+        }, onKeep = { confirmDeleteAll = false })
+    }
+    saveMeal?.let { name ->
+        SaveMealDialog(name, onSave = {
+            saveMeal = null
+            entryActions.onSaveSelected(it)
+        }, onDismiss = { saveMeal = null })
+    }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     val plan =
         // FALLBACK_MINUTE: only before the first freeze (empty state) and in previews/tests — deterministic.
@@ -414,28 +659,62 @@ fun TodayScreen(
             LaunchedEffect(focusEntryId, state.meals) {
                 val meal = state.meals.indexOfFirst { m -> m.entries.any { it.id == focusEntryId } }
                 if (focusEntryId != null && meal >= 0) {
-                    val index = itemsBeforeMeals(state, plan, remindersBlocked) + meal
+                    val index = itemsBeforeMeals(state, plan, remindersBlocked, restoreHeld) + meal
                     if (reducedMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
                     onFocused()
                 }
             }
+            // T405: while selecting, the list sits between the contextual bars — no row hides behind them.
+            val density = androidx.compose.ui.platform.LocalDensity.current
             LazyColumn(
+                modifier = Modifier.padding(
+                    top = with(density) { bars.first.toDp() },
+                    bottom = with(density) { bars.second.toDp() },
+                ),
                 state = listState,
                 // Bottom padding = FAB (64) + its margin (16) + 16 dp: the last text never sits under it (US-D3 #5).
                 contentPadding = PaddingValues(bottom = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(BENTO_GAP), // design-system v2 §E (DR-B07)
             ) {
-                item { Header(state, onOpenSettings, onOpenLifeMode, onPreviousDay, onNextDay, onOpenCoach) }
+                item {
+                    Header(
+                        state,
+                        onOpenSettings,
+                        onOpenLifeMode,
+                        onPreviousDay,
+                        onNextDay,
+                        onOpenCoach,
+                        onOpenRecentlyDeleted,
+                        onOpenMyFoods,
+                        onOpenCalendar,
+                    )
+                }
                 if (state.backupBroken) {
                     item {
                         BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
+                    }
+                }
+                // NEW-01 (T449, B20): an unfinished restore never applies by itself over newer data; he chooses.
+                if (restoreHeld) {
+                    item {
+                        app.kalil.ui.components.NoticeBanner(
+                            stringResource(R.string.restore_held_banner),
+                            stringResource(R.string.restore_held_action),
+                            onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) },
+                        )
                     }
                 }
                 // Re-audit A-04: reminders that can't arrive are said out loud, with the fix.
                 if (remindersBlocked) {
                     item {
                         app.kalil.ui.components.NoticeBanner(
-                            stringResource(R.string.reminders_blocked_banner),
+                            stringResource(
+                                if (remindersLimited) {
+                                    R.string.reminders_limited_banner
+                                } else {
+                                    R.string.reminders_blocked_banner
+                                },
+                            ),
                             stringResource(R.string.action_fix),
                             onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.REMINDERS) },
                         )
@@ -466,7 +745,14 @@ fun TodayScreen(
                 if (state.coachMark == 0 || state.coachMark == 2) {
                     item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
-                item(key = "hero") { HeroSlot(plan.hero, state, onOpenProgress, FastActions(onStartFast, onEndFast)) }
+                item(key = "hero") {
+                    HeroSlot(
+                        plan.hero,
+                        state,
+                        onOpenProgress,
+                        FastActions(onStartFast, onEndFast, onEditFastStart, onEditFastEnd, fastEditRefused),
+                    )
+                }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
                 if (state.dayOffset > 0) {
                     item(key = "past") {
@@ -477,16 +763,27 @@ fun TodayScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
+                } else if (ahead) {
+                    item(key = "ahead") {
+                        NextActionCard(
+                            text = stringResource(R.string.ahead_day_text),
+                            actionLabel = stringResource(R.string.ahead_day_today),
+                            onAction = onToday,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
                 } else {
-                    item(key = "next") { NextAction(state.nextAction, capture, onOpenLifeMode) }
+                    item(key = "next") {
+                        NextAction(state.nextAction, capture, NextActions(onOpenLifeMode, addWater, onOpenClaude))
+                    }
                 }
                 item(key = "anchors") {
                     Anchors(
                         plan.columns,
                         state,
                         movement,
-                        addWater,
-                        onOpenWater,
+                        addDrink,
+                        if (ahead) ({ capture(CaptureMethod.WATER, null) }) else onOpenWater,
                         capture,
                         onMicroDone,
                         { onOpenSection(app.kalil.ui.navigation.SettingsSection.STEPS) },
@@ -494,13 +791,38 @@ fun TodayScreen(
                     )
                 }
                 plan.spotlight?.let { spot ->
-                    item(key = "spotlight") { Spotlight(spot, movement, capture, onMicroDone) }
+                    item(key = "spotlight") {
+                        Spotlight(spot, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
+                    }
                 }
+                if (showGestureHint(state)) {
+                    item(key = "gesture-hint") { GestureHint(state.gestureHint ?: 0, entryActions.onHintSeen) }
+                }
+                val rows = MealRows(
+                    onOpenEntry,
+                    onDeleteEntry,
+                    { picker = it },
+                    entryActions,
+                    selection,
+                    sameAsToday = state.dayOffset < 0,
+                )
                 items(state.meals, key = {
                     it.slot.name
                 }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
-                    Meal(section, capture, onOpenEntry, onDeleteEntry, onCraving.takeIf { craving }, pastDay = past)
+                    Meal(
+                        section,
+                        capture,
+                        rows,
+                        onCraving.takeIf { craving },
+                        pastDay = past,
+                        highlightEntryId = highlightEntryId,
+                        aheadDay = ahead,
+                    )
+                }
+                // T418: like the story, under the meals — appearing never moves the anchors.
+                mealMove?.takeIf { state.dayOffset == 0 }?.let { move ->
+                    item(key = "meal-move") { MealMoveCard(move, onMealMove) }
                 }
                 // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
                 newStory?.let { id ->
@@ -513,17 +835,53 @@ fun TodayScreen(
                         )
                     }
                 }
-                item { DayFooter(state.dayComplete, onDayComplete) }
+                // FT2-09: a day ahead can't be marked complete (it hasn't happened).
+                if (ahead) {
+                    item { Spacer(Modifier.padding(bottom = 96.dp)) } // room above the FAB, as the footer leaves
+                } else {
+                    item { DayFooter(state.dayComplete, onDayComplete) }
+                }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
-            app.kalil.ui.components.KalilFabMenu(
-                expanded = fabExpanded,
-                onExpandedChange = { fabExpanded = it },
-                onPrimary = { capture(CaptureMethod.CLAUDE, null) }, // long-press: straight to Claude (D-52)
-                items = captureActions(capture),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-                    .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
-            )
+            if (selecting) {
+                SelectionTopBar(
+                    selection.size,
+                    onClose = entryActions.onClearSelection,
+                    onSelectAll = entryActions.onSelectAll,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                        .onSizeChanged { bars = it.height to bars.second },
+                )
+                val slots = state.meals.filter { m -> m.entries.any { it.id in selection } }.map { it.slot }.toSet()
+                SelectionBottomBar(
+                    onMove = { picker = MoveCopyRequest(selection.toList(), copy = false, slots) },
+                    onCopy = { picker = MoveCopyRequest(selection.toList(), copy = true, slots) },
+                    onDelete = {
+                        if (allSelected &&
+                            selection.size > 1
+                        ) {
+                            confirmDeleteAll = true
+                        } else {
+                            entryActions.onDeleteSelected()
+                        }
+                    },
+                    onSaveMeal = {
+                        saveMeal = state.meals.flatMap { it.entries }.filter { it.id in selection }
+                            .joinToString(" + ") { it.name }.take(SAVED_NAME_CHARS)
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .onSizeChanged { bars = bars.first to it.height },
+                )
+            } else if (!ahead) {
+                // FT3-05: no FAB on a day ahead — its card's "Back to today" is the way to add (it never hides it).
+                app.kalil.ui.components.KalilFabMenu(
+                    expanded = fabExpanded,
+                    onExpandedChange = { fabExpanded = it },
+                    onPrimary = { capture(CaptureMethod.CLAUDE, null) }, // long-press: straight to Claude (D-52)
+                    items = captureActions(capture),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+                        .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
+                )
+            }
         }
     }
 }
@@ -569,9 +927,12 @@ private fun Header(
     onPreviousDay: () -> Unit = {},
     onNextDay: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
+    onOpenRecentlyDeleted: () -> Unit = {},
+    onOpenMyFoods: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // ‹ day › (T318, U-D-06): look back up to a week to fix a forgotten meal.
+        // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal; the calendar by the date jumps (T416).
         IconButton(
             onClick = onPreviousDay,
             enabled = state.dayOffset < TodayViewModel.MAX_DAYS_BACK,
@@ -582,7 +943,53 @@ private fun Header(
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(formatDay(state.day), style = MaterialTheme.typography.headlineSmall)
+            // DR-32: a time-of-day greeting (headlineSmall, §H), the date under it, and the logging streak.
+            val greeting = state.greeting?.let { stringResource(greetingRes(it)) }
+            if (greeting != null) {
+                Text(greeting, style = MaterialTheme.typography.headlineSmall)
+            }
+            // A FlowRow: at 200 % text the streak chip moves under the date instead of squeezing its number.
+            androidx.compose.foundation.layout.FlowRow(
+                itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    formatDay(state.day),
+                    style = if (greeting != null) {
+                        MaterialTheme.typography.bodyMedium
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
+                    color = if (greeting != null) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+                // T416 (L9, P8): the calendar to any past day, next to the date it changes (the Diary tab is the other
+                // way). In the FlowRow: at 200 % it moves under the date instead of squeezing it.
+                IconButton(onClick = onOpenCalendar) {
+                    Icon(
+                        Icons.Rounded.CalendarMonth,
+                        contentDescription = stringResource(R.string.history_open_calendar),
+                    )
+                }
+                // FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today.
+                if (state.dayOffset < 0) {
+                    Text(
+                        stringResource(
+                            if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned,
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
+                // Supportive: no "0" chip on a fresh start, and none in Sick/Break (streaks are paused).
+                val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
+                if (state.streak.days > 0 && state.dayOffset == 0 && !paused) {
+                    app.kalil.ui.components.StreakChip(state.streak.days, state.streak.freezeAvailable)
+                }
+            }
             if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
                 // A neutral chip (never a data colour) that says which mode is on; tap to change.
                 val name = stringResource(app.kalil.ui.lifemode.modeName(state.lifeMode))
@@ -594,7 +1001,7 @@ private fun Header(
                 )
             }
         }
-        if (state.dayOffset > 0) {
+        if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
             IconButton(onClick = onNextDay) {
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -610,6 +1017,10 @@ private fun Header(
             contentAlignment = Alignment.Center,
         ) { TripleRings(state.logRing, state.waterRing, state.moveRing) }
         if (legend) RingsLegend(state, onDismiss = { legend = false })
+        // R-17 / A-09: Settings has its own visible gear (P5); the menu keeps life mode and Claude.
+        IconButton(onClick = onOpenSettings) {
+            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
+        }
         // Avatar → Settings & Life mode (002 US-D3 #1).
         var menu by remember { mutableStateOf(false) }
         Box {
@@ -639,6 +1050,22 @@ private fun Header(
                         onOpenCoach()
                     },
                 )
+                // DR-04: deleted meals, water, weights and workouts come back from here (30 days).
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.recently_deleted_title)) },
+                    onClick = {
+                        menu = false
+                        onOpenRecentlyDeleted()
+                    },
+                )
+                // P8 (owner): My foods from Today too, not only from the add sheet and Settings.
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(R.string.my_foods_title)) },
+                    onClick = {
+                        menu = false
+                        onOpenMyFoods()
+                    },
+                )
             }
         }
     }
@@ -648,14 +1075,21 @@ private fun Header(
 private fun Hero(state: TodayUiState) {
     val e = state.energy
     val over = e.overKcal > 0
-    val value = if (over) "+${formatNumber(e.overKcal)}" else formatNumber(e.remainingKcal)
-    val caption = stringResource(if (over) R.string.today_over_caption else R.string.today_left_caption)
-    val fraction = ltr("${formatNumber(e.eatenKcal)} / ${formatNumber(e.targetKcal)}")
+    // DR-30: the hero numbers roll on the value spring; TalkBack reads the exact numbers (cd below).
+    val shown = animatedCount(if (over) e.overKcal else e.remainingKcal, "hero")
+    val eaten = animatedCount(e.eatenKcal, "eaten")
+    val value = if (over) "+${formatNumber(shown)}" else formatNumber(shown)
+    val caption = stringResource(leftCaption(state, over))
+    val fraction = ltr("${formatNumber(eaten)} / ${formatNumber(e.targetKcal)}")
     val consumed = stringResource(R.string.today_consumed_of, fraction)
     val cd = if (over) {
         stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
     } else {
-        stringResource(R.string.today_ring_cd, formatNumber(e.remainingKcal), formatNumber(e.targetKcal))
+        stringResource(
+            ringCd(state), // FT2-09, FT3-04
+            formatNumber(e.remainingKcal),
+            formatNumber(e.targetKcal),
+        )
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         KalilRing(
@@ -665,6 +1099,7 @@ private fun Hero(state: TodayUiState) {
             caption = "$caption\n$consumed",
             contentDescription = cd,
             size = 220.dp,
+            hero = true,
         )
         val proteinText = stringResource(
             R.string.today_protein,
@@ -677,16 +1112,20 @@ private fun Hero(state: TodayUiState) {
             },
         ) {
             Text(proteinText, style = MaterialTheme.typography.labelLarge)
-            LinearProgressIndicator(
-                progress = {
-                    if (state.proteinTargetG >
-                        0
-                    ) {
-                        (state.proteinG.toFloat() / state.proteinTargetG).coerceIn(0f, 1f)
-                    } else {
-                        0f
-                    }
+            val reduced = app.kalil.ui.theme.rememberReduceMotion()
+            val protein by androidx.compose.animation.core.animateFloatAsState(
+                if (state.proteinTargetG >
+                    0
+                ) {
+                    (state.proteinG.toFloat() / state.proteinTargetG).coerceIn(0f, 1f)
+                } else {
+                    0f
                 },
+                app.kalil.ui.theme.KalilMotion.ringFill(reduced),
+                label = "protein",
+            )
+            LinearProgressIndicator(
+                progress = { protein },
                 color = KalilTheme.data.protein,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -696,32 +1135,98 @@ private fun Hero(state: TodayUiState) {
     }
 }
 
+/** DR-33: the kcal ring on the end side of the fasting split hero (no protein bar: there is no room). */
 @Composable
-private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit, onOpenLifeMode: () -> Unit) {
-    if (action == NextAction.SuggestLifeMode) {
-        NextActionCard(
-            text = stringResource(R.string.next_life_mode_text),
-            actionLabel = stringResource(R.string.next_life_mode_action),
-            onAction = onOpenLifeMode,
-            modifier = Modifier.padding(horizontal = 16.dp),
+private fun CompactRing(state: TodayUiState) {
+    val e = state.energy
+    val over = e.overKcal > 0
+    val value = formatNumber(if (over) e.overKcal else e.remainingKcal).let { if (over) "+$it" else it }
+    val cd = if (over) {
+        stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
+    } else {
+        stringResource(
+            ringCd(state), // FT2-09, FT3-04
+            formatNumber(e.remainingKcal),
+            formatNumber(e.targetKcal),
         )
-        return
     }
-    val (text, slot) = when (action) {
-        NextAction.SnapFirstMeal -> stringResource(R.string.next_snap_first) to null
-        is NextAction.SnapMeal -> stringResource(R.string.next_snap_meal, stringResource(slotName(action.slot))) to
-            action.slot
-        is NextAction.LogMissed -> stringResource(R.string.next_log_missed, stringResource(slotName(action.slot))) to
-            action.slot
-        // The card is an anchor (US-D3 #2): with nothing to do it stays, calmly.
-        NextAction.None, NextAction.SuggestLifeMode -> stringResource(R.string.next_none) to null
-    }
-    NextActionCard(
-        text = text,
-        actionLabel = stringResource(R.string.action_snap),
-        onAction = { onCapture(CaptureMethod.CLAUDE, slot) },
-        modifier = Modifier.padding(horizontal = 16.dp),
+    KalilRing(
+        progress = e.progress,
+        value = value,
+        unit = stringResource(R.string.unit_kcal),
+        caption = stringResource(leftCaption(state, over)),
+        contentDescription = cd,
+        size = 120.dp,
     )
+}
+
+/**
+ * FT2-09: a day ahead is planned, not "left today" (FT3-09: over target there is "as planned", no "tomorrow"). FT3-04:
+ * an earlier day says "left that day".
+ */
+private fun ringCd(state: TodayUiState): Int = when {
+    state.dayOffset < 0 -> R.string.today_ring_cd_planned
+    state.dayOffset > 0 -> R.string.today_ring_cd_past
+    else -> R.string.today_ring_cd
+}
+
+internal fun leftCaption(state: TodayUiState, over: Boolean): Int = when {
+    over && state.dayOffset < 0 -> R.string.today_planned_over_caption
+    over -> R.string.today_over_caption
+    state.dayOffset < 0 -> R.string.today_planned_caption
+    state.dayOffset > 0 -> R.string.past_left_caption
+    else -> R.string.today_left_caption
+}
+
+/** The NextActionCard's non-capture buttons (DR-B02). */
+private class NextActions(val onOpenLifeMode: () -> Unit, val onAddWater: (Int) -> Unit, val onOpenClaude: () -> Unit)
+
+@Composable
+private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit, more: NextActions) {
+    val m = Modifier.padding(horizontal = 16.dp)
+    val snap = stringResource(R.string.action_snap)
+    when (action) {
+        NextAction.SuggestLifeMode -> NextActionCard(
+            stringResource(R.string.next_life_mode_text),
+            stringResource(R.string.next_life_mode_action),
+            more.onOpenLifeMode,
+            m,
+        )
+        is NextAction.FastClosesSoon -> NextActionCard(
+            stringResource(
+                if (action.cutOff) R.string.next_cutoff_closes else R.string.next_fast_closes,
+                formatNumber(action.minutes),
+            ),
+            snap,
+            { onCapture(CaptureMethod.CLAUDE, null) },
+            m,
+        )
+        // ux-flows §2.3 example: "💧 a glass of water — 1,250/2,500".
+        is NextAction.DrinkWater -> NextActionCard(
+            stringResource(R.string.next_water, ltr("${formatNumber(action.ml)}/${formatNumber(action.goalMl)}")),
+            ltr(stringResource(R.string.water_add_250)),
+            { more.onAddWater(WATER_STEP_ML) },
+            m,
+        )
+        is NextAction.ClaudeNudge -> NextActionCard(
+            action.title,
+            stringResource(R.string.next_claude_open),
+            more.onOpenClaude,
+            m,
+        )
+        else -> {
+            val (text, slot) = when (action) {
+                NextAction.SnapFirstMeal -> stringResource(R.string.next_snap_first) to null
+                is NextAction.SnapMeal ->
+                    stringResource(R.string.next_snap_meal, stringResource(slotName(action.slot))) to action.slot
+                is NextAction.LogMissed ->
+                    stringResource(R.string.next_log_missed, stringResource(slotName(action.slot))) to action.slot
+                // The card is an anchor (US-D3 #2): with nothing to do it stays, calmly.
+                else -> stringResource(R.string.next_none) to null
+            }
+            NextActionCard(text, snap, { onCapture(CaptureMethod.CLAUDE, slot) }, m)
+        }
+    }
 }
 
 /** How many LazyColumn items precede the meals — mirrors the `item {}` calls in [TodayScreen] exactly. */
@@ -729,9 +1234,11 @@ private fun itemsBeforeMeals(
     state: TodayUiState,
     plan: app.kalil.core.layout.TodayLayout,
     remindersBlocked: Boolean = false,
+    restoreHeld: Boolean = false,
 ): Int = listOf(
     true, // header
     state.backupBroken,
+    restoreHeld,
     remindersBlocked,
     state.syncTokenRejected,
     state.keysPrompt && state.claudeRepoRestored, // re-audit A-10: every banner above the meals counts
@@ -741,7 +1248,12 @@ private fun itemsBeforeMeals(
     true, // next action
     true, // anchors
     plan.spotlight != null,
+    showGestureHint(state),
 ).count { it }
+
+/** FR-L11: the gesture hint shows once the first-Today tips are done and there is a row to try it on. */
+private fun showGestureHint(state: TodayUiState): Boolean =
+    state.gestureHint != null && state.coachMark == null && state.meals.any { it.entries.isNotEmpty() }
 
 @Composable
 private fun RingsLegend(state: TodayUiState, onDismiss: () -> Unit) {
@@ -795,6 +1307,7 @@ private fun HeroContent(
 ) {
     // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
     var timeline by remember { mutableStateOf(false) }
+    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     when (hero) {
         // Ring → Progress › target (shared element, US-D5 #1).
@@ -804,7 +1317,11 @@ private fun HeroContent(
                     onClickLabel = stringResource(R.string.cd_open_progress),
                     onClick = onOpenProgress,
                     onLongClickLabel = stringResource(R.string.timeline_title),
-                    onLongClick = { timeline = true },
+                    onLongClick = {
+                        haptics.perform(app.kalil.ui.haptics.KalilHaptic.LONG_PRESS) // DR-29
+                        timeline = true
+                    },
+                    hapticFeedbackEnabled = false,
                 ),
         ) {
             Column {
@@ -824,19 +1341,24 @@ private fun HeroContent(
             }
         }
         // The fasting hero while fasting; if the fast ended while Today was open, the ring (never an empty box).
-        app.kalil.core.layout.Hero.FASTING ->
-            if (state.fasting is app.kalil.core.habits.FastState.Fasting ||
-                state.fasting is app.kalil.core.habits.FastState.KitchenClosed
-            ) {
+        app.kalil.core.layout.Hero.FASTING -> when (val fasting = state.fasting) {
+            // DR-33: the split hero — the fasting timer (start side) and the kcal ring (end side).
+            is app.kalil.core.habits.FastState.Fasting -> FastingSplitHero(
+                fasting,
+                state.fastTimes,
+                state.fastStreak,
+                state.fastHistory,
+                fast.takeIf { state.dayOffset == 0 },
+            ) { CompactRing(state) }
+            is app.kalil.core.habits.FastState.KitchenClosed ->
                 FastingCard(
                     state.fasting,
                     state.fastLiftedToday,
                     Modifier.padding(horizontal = 16.dp),
                     fast.takeIf { state.dayOffset == 0 },
                 )
-            } else {
-                Hero(state)
-            }
+            else -> Hero(state)
+        }
         app.kalil.core.layout.Hero.CALM -> app.kalil.ui.components.SpotlightTile(
             icon = Icons.Rounded.SelfImprovement,
             title = stringResource(R.string.calm_title),
@@ -855,7 +1377,7 @@ private fun Anchors(
     columns: Int,
     state: TodayUiState,
     movement: app.kalil.ui.movement.MovementUi,
-    onAddWater: (Int) -> Unit,
+    onAddDrink: (String, Int, String) -> Unit,
     onOpenWater: () -> Unit,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
     onMicroDone: () -> Unit,
@@ -865,28 +1387,42 @@ private fun Anchors(
     val ml = stringResource(R.string.unit_ml)
     val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     val sum = movement.summary
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // DR-30: tile numbers roll on the value spring (instant with reduce motion).
+    val waterMl = animatedCount(state.waterMl, "water")
+    val steps = animatedCount(sum?.steps ?: 0, "steps")
+    val micro = animatedCount(sum?.microDone ?: 0, "micro")
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(BENTO_GAP)) {
         app.kalil.ui.components.BentoGrid(
             columns,
             start = { m ->
+                // T414a "+ אחרון" (P10: one tap): his last drink again; none yet → his first cup.
+                val last = state.lastDrink ?: app.kalil.core.food.DrinkCups.last(emptyList(), state.cups)!!
+                val lastName = drinkName(last.drink)
+                val plus = ltr("+${formatNumber(last.ml)}")
+                val again = stringResource(
+                    R.string.drinks_add_again_cd,
+                    stringResource(R.string.drinks_amount, lastName, mlText(last.ml)),
+                )
                 app.kalil.ui.components.WaterAnchorTile(
                     icon = Icons.Rounded.WaterDrop,
-                    label = stringResource(R.string.ring_water),
-                    value = "${formatNumber(state.waterMl)} $ml",
+                    label = stringResource(R.string.drinks_title),
+                    value = "${formatNumber(waterMl)} $ml",
                     goal = "${formatNumber(state.waterGoalMl)} $ml",
                     progress = if (state.waterGoalMl > 0) state.waterMl.toFloat() / state.waterGoalMl else 0f,
                     color = KalilTheme.data.water,
-                    actionLabel = ltr(stringResource(R.string.water_add_250)),
+                    actionLabel = if (last.drink == app.kalil.core.food.DrinkCatalog.WATER) plus else "$lastName $plus",
+                    actionDescription = again,
                     onAction = {
                         haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_TICK) // every tap counts and ticks
-                        onAddWater(WATER_STEP_ML)
+                        onAddDrink(last.drink, last.ml, lastName)
                     },
                     onClick = onOpenWater,
                     modifier = m,
+                    moreLabel = stringResource(R.string.drinks_more),
                 )
             },
             end = { m ->
-                Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(m, verticalArrangement = Arrangement.spacedBy(BENTO_GAP)) {
                     MetricTile(
                         Icons.Rounded.MonitorWeight,
                         stringResource(R.string.capture_weight),
@@ -901,10 +1437,11 @@ private fun Anchors(
                     MetricTile(
                         Icons.AutoMirrored.Rounded.DirectionsRun,
                         stringResource(R.string.tile_steps),
-                        sum?.steps?.takeIf { movement.stepsOn }?.let { formatNumber(it) } ?: "—",
+                        sum?.steps?.takeIf { movement.stepsOn }?.let { formatNumber(steps) } ?: "—",
                         KalilTheme.data.movement,
                         modifier = Modifier.fillMaxWidth(),
-                        goal = if (movement.stepsOn) formatNumber(movement.stepGoal) else null,
+                        // §G compact goal ("10k" / "10 אלף"); the count itself stays exact.
+                        goal = if (movement.stepsOn) formatCompact(movement.stepGoal) else null,
                         actionLabel = if (movement.stepsOn) null else stringResource(R.string.tile_steps_enable),
                         onAction = if (movement.stepsOn) null else onOpenSettings,
                     )
@@ -932,7 +1469,7 @@ private fun Anchors(
                     MetricTile(
                         Icons.Rounded.SelfImprovement,
                         stringResource(R.string.tile_micro),
-                        formatNumber(sum?.microDone ?: 0),
+                        formatNumber(micro),
                         KalilTheme.data.movement,
                         modifier = m,
                         goal = formatNumber(movement.microTarget),
@@ -954,6 +1491,8 @@ private fun Spotlight(
     movement: app.kalil.ui.movement.MovementUi,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
     onMicroDone: () -> Unit,
+    note: ClaudeNoteUi? = null,
+    onOpenClaude: () -> Unit = {},
 ) {
     val m = Modifier.padding(horizontal = 16.dp)
     when (spot) {
@@ -990,7 +1529,21 @@ private fun Spotlight(
             onMicroDone,
             m,
         )
-        app.kalil.core.layout.Spotlight.ClaudeNote -> Unit // Claude notes live in the feed until Phase 16
+        // DR-28 (ux-flows §2.6): the latest unread Claude card, collapsed, with "All messages".
+        app.kalil.core.layout.Spotlight.ClaudeNote -> if (note != null) {
+            app.kalil.ui.components.SpotlightTile(
+                Icons.Rounded.AutoAwesome,
+                note.title.ifBlank { stringResource(R.string.spot_claude_title) },
+                note.body.ifBlank { stringResource(R.string.spot_claude_title) },
+                MaterialTheme.colorScheme.onSecondaryContainer, // neutral: Claude is not a data color
+                stringResource(R.string.spot_claude_all),
+                onOpenClaude,
+                m,
+                onClick = onOpenClaude,
+                onClickLabel = stringResource(R.string.cd_open_claude),
+                bodyMaxLines = 2,
+            )
+        }
     }
 }
 
@@ -998,10 +1551,12 @@ private fun Spotlight(
 private fun Meal(
     section: MealSectionUi,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
-    onOpenEntry: (EntryUi) -> Unit,
-    onDeleteEntry: (String) -> Unit = {},
+    rows: MealRows,
     onCraving: (() -> Unit)? = null,
     pastDay: Boolean = false,
+    highlightEntryId: String? = null,
+    /** FT2-02: a day ahead — no per-meal "+" (anything added from there goes to today, the card says so). */
+    aheadDay: Boolean = false,
 ) {
     val context = LocalContext.current
     val range = if (section.startMin != null &&
@@ -1022,17 +1577,34 @@ private fun Meal(
             SlotState.NOW -> MealSlotState.MISSED
             SlotState.UPCOMING -> MealSlotState.UPCOMING
         },
-        onSnap = { onCapture(CaptureMethod.CLAUDE, section.slot) },
+        // An earlier day's "Add" stays manual entry for that day (re-audit E-10); today it is Claude.
+        onSnap = { onCapture(if (pastDay) CaptureMethod.MANUAL else CaptureMethod.CLAUDE, section.slot) },
         // Re-audit E-10: on an earlier day the button adds a meal to that day — it says so.
         snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
-        footer = onCraving?.let { open ->
+        footer = mealChips(section, onCraving, rows),
+        // T406: "+" adds to this meal (the add sheet with the meal chosen) — ≤ 2 taps with the row's "+" (P10).
+        headerEnd = if (rows.selecting || aheadDay) {
+            null
+        } else {
             {
-                androidx.compose.material3.AssistChip(
-                    onClick = open,
-                    label = { Text(stringResource(R.string.craving_chip)) },
-                    modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
+                val cd = stringResource(R.string.add_to_meal_cd, stringResource(slotName(section.slot)))
+                IconButton(onClick = { onCapture(CaptureMethod.FAVORITE, section.slot) }) {
+                    Icon(Icons.Rounded.Add, contentDescription = cd)
+                }
+            }
+        },
+        headerStart = if (rows.selecting && section.entries.isNotEmpty()) {
+            {
+                val name = stringResource(slotName(section.slot))
+                val cd = stringResource(R.string.select_meal_cd, name)
+                androidx.compose.material3.TriStateCheckbox(
+                    state = rows.mealState(section),
+                    onClick = { rows.actions.onToggleMeal(section.slot) },
+                    modifier = Modifier.semantics { contentDescription = cd },
                 )
             }
+        } else {
+            null
         },
     ) {
         section.entries.forEach { e ->
@@ -1044,8 +1616,12 @@ private fun Meal(
                 fatG = e.fatG,
                 photo = e.photoPath?.let { rememberAsyncImagePainter(File(context.filesDir, it)) },
                 badge = e.badge,
-                onClick = { onOpenEntry(e) },
-                onDelete = { onDeleteEntry(e.id) }, // swipe or TalkBack action; Undo in the snackbar
+                onClick = { rows.click(e) },
+                onDelete = { rows.onDelete(e.id) }, // swipe, ⋮ or TalkBack action; Undo in the snackbar (T404)
+                menu = rows.menuFor(e, section.slot),
+                onLongClick = { rows.actions.onSelect(e.id) }, // T405: long-press = selection mode only (G22)
+                selected = rows.selected(e),
+                amount = if (e.qty != null) itemAmountText(e.qty, e.unit, e.grams) else null,
                 // Meal row → entry detail (shared element; reviews use the capture transform).
                 modifier = if (e.needsReview) {
                     Modifier
@@ -1053,9 +1629,86 @@ private fun Meal(
                     Modifier.kalilShared(
                         app.kalil.ui.navigation.SharedKeys.entry(e.id),
                     )
-                },
+                }.highlighted(e.id == highlightEntryId),
             )
         }
+    }
+}
+
+/** The chips under a meal: "כמו אתמול" (T406, while yesterday's meal isn't copied yet) and "Craving something?". */
+private fun mealChips(
+    section: MealSectionUi,
+    onCraving: (() -> Unit)?,
+    rows: MealRows,
+): (@Composable () -> Unit)? {
+    val again = section.yesterdayIds.isNotEmpty() && !rows.selecting
+    if (!again && onCraving == null) return null
+    return {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (again) {
+                androidx.compose.material3.AssistChip(
+                    onClick = { rows.actions.onSameAsYesterday(section.slot) },
+                    label = {
+                        val chip = if (rows.sameAsToday) R.string.same_as_today else R.string.same_as_yesterday
+                        Text(stringResource(chip))
+                    },
+                    leadingIcon = { Icon(Icons.Rounded.Replay, null) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+            onCraving?.let { open ->
+                androidx.compose.material3.AssistChip(
+                    onClick = open,
+                    label = { Text(stringResource(R.string.craving_chip)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * T404/T405: what a meal row does — open (edit sheet), delete, the ⋮ Move/Copy picker and Duplicate; in selection mode
+ * a tap toggles it instead, and the meal header gets a checkbox.
+ */
+private class MealRows(
+    val onOpen: (EntryUi) -> Unit,
+    val onDelete: (String) -> Unit,
+    val onPick: (MoveCopyRequest) -> Unit,
+    val actions: TodayEntryActions,
+    val selection: Set<String>,
+    /** FT3-02: on a day ahead the chip copies today's meal ("Same as today"). */
+    val sameAsToday: Boolean = false,
+) {
+    val selecting: Boolean get() = selection.isNotEmpty()
+
+    fun click(e: EntryUi) = if (selecting) actions.onToggle(e.id) else onOpen(e)
+
+    fun selected(e: EntryUi): Boolean? = if (selecting) e.id in selection else null
+
+    /** The meal header's checkbox state: all, some or none of its rows selected. */
+    fun mealState(section: MealSectionUi): androidx.compose.ui.state.ToggleableState {
+        val n = section.entries.count { it.id in selection }
+        return when (n) {
+            0 -> androidx.compose.ui.state.ToggleableState.Off
+            section.entries.size -> androidx.compose.ui.state.ToggleableState.On
+            else -> androidx.compose.ui.state.ToggleableState.Indeterminate
+        }
+    }
+
+    /** A meal still waiting for review only opens, deletes or is selected (it isn't counted, so it isn't copied). */
+    fun menuFor(e: EntryUi, slot: MealSlot): EntryRowMenu = if (e.needsReview) {
+        EntryRowMenu(onSelect = { actions.onSelect(e.id) })
+    } else {
+        EntryRowMenu(
+            onMove = { onPick(MoveCopyRequest(listOf(e.id), copy = false, setOf(slot))) },
+            onCopy = { onPick(MoveCopyRequest(listOf(e.id), copy = true, setOf(slot))) },
+            onDuplicate = { actions.onDuplicate(e.id) },
+            onSelect = { actions.onSelect(e.id) },
+        )
     }
 }
 
@@ -1065,6 +1718,25 @@ fun slotName(slot: MealSlot) = when (slot) {
     MealSlot.DINNER -> R.string.slot_dinner
     MealSlot.SNACK -> R.string.slot_snack
     MealSlot.OTHER -> R.string.slot_other
+}
+
+/** DR-35: a soft tint behind the entry just logged; it fades in and out (a plain fade with reduce motion). */
+@Composable
+private fun Modifier.highlighted(on: Boolean): Modifier {
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
+    val color by androidx.compose.animation.animateColorAsState(
+        if (on) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        app.kalil.ui.theme.KalilMotion.fade(reduced),
+        label = "highlight",
+    )
+    return background(color, app.kalil.ui.theme.KalilShapeScale.medium)
+}
+
+private fun greetingRes(part: app.kalil.core.today.DayPart) = when (part) {
+    app.kalil.core.today.DayPart.MORNING -> R.string.greeting_morning
+    app.kalil.core.today.DayPart.AFTERNOON -> R.string.greeting_afternoon
+    app.kalil.core.today.DayPart.EVENING -> R.string.greeting_evening
+    app.kalil.core.today.DayPart.NIGHT -> R.string.greeting_night
 }
 
 private fun hhmm(min: Int) = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
@@ -1080,6 +1752,69 @@ private fun formatDay(day: String): String {
 @Composable
 private fun formatKg(kg: Double): String =
     NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 1 }.format(kg)
+
+/**
+ * T418 (US-L9, G14) "אתה בדרך כלל אוכל ארוחת צהריים ב-14:00. להזיז?" — two answers, both one tap: move the window
+ * (and its reminder) to his usual time, or keep it (not asked again for 14 days).
+ */
+@Composable
+internal fun MealMoveCard(move: app.kalil.core.reminders.MoveSuggestion, onAnswer: (Boolean) -> Unit) {
+    val name = stringResource(slotName(move.slot)).lowercase(LocalConfiguration.current.locales[0])
+    val at = app.kalil.ui.components.ltrRun(hhmm(move.suggested.startMin))
+    Surface(
+        shape = app.kalil.ui.theme.HeroShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.meal_move_text, name, at),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            // FT2-04: at large text the two answers stack (full width), so neither breaks mid-word.
+            val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_FONT
+            val no: @Composable () -> Unit = {
+                androidx.compose.material3.TextButton(
+                    onClick = { onAnswer(false) },
+                    modifier = Modifier.heightIn(min = 48.dp).then(if (stacked) Modifier.fillMaxWidth() else Modifier),
+                ) { Text(stringResource(R.string.meal_move_no)) }
+            }
+            val yes: @Composable () -> Unit = {
+                androidx.compose.material3.Button(
+                    onClick = { onAnswer(true) },
+                    modifier = Modifier.heightIn(min = 48.dp).then(if (stacked) Modifier.fillMaxWidth() else Modifier),
+                ) { Text(stringResource(R.string.meal_move_yes, at)) }
+            }
+            if (stacked) {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    yes()
+                    no()
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) {
+                    no()
+                    yes()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * FT-21 / FT2-15: a moved meal's day, short and in his language ("Nov 8" / "8 בנוב׳") — never an ambiguous "8.11"
+ * (the snackbar names the meal and, for another day, its date).
+ */
+internal fun movedDay(day: String, locale: java.util.Locale): String = runCatching {
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
+    LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
+}.getOrDefault(day)
 
 /** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
 @Composable
@@ -1112,6 +1847,13 @@ private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 private const val WATER_STEP_ML = 250
+
+/** FT2-04: from this font scale the meal-move answers stack. */
+private const val LARGE_FONT = 1.5f
+
+/** T405: the suggested name for "Save as meal" (the items' names joined) is cut here; he can edit it. */
+private const val SAVED_NAME_CHARS = 60
+private val BENTO_GAP = 12.dp
 private const val PERCENT = 100
 private val PAST_DAY_FOOD = setOf(
     CaptureMethod.CLAUDE,
@@ -1120,6 +1862,14 @@ private val PAST_DAY_FOOD = setOf(
     CaptureMethod.BARCODE,
     CaptureMethod.MANUAL,
     CaptureMethod.SNACK,
+)
+
+/** T408 (L9): on an earlier day these ways log straight onto that day (the others open manual entry for it). */
+private val PAST_DAY_ON_DAY = setOf(
+    CaptureMethod.CLAUDE,
+    CaptureMethod.PASTE,
+    CaptureMethod.FAVORITE,
+    CaptureMethod.BARCODE,
 )
 private const val MINUTES_PER_HOUR = 60
 private val HERO_MIN_HEIGHT = 300.dp

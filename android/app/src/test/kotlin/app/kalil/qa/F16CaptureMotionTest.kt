@@ -57,7 +57,7 @@ class F16CaptureMotionTest {
             "Barcode",
             "manually",
             "snack",
-            "Water",
+            "Drinks", // FT-01: "+" › Drinks opens the drinks sheet
             "Weight",
             "Workout",
         ).forEach {

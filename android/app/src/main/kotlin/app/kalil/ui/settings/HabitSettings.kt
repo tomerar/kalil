@@ -28,11 +28,13 @@ import app.kalil.core.habits.FastingPlan
 import app.kalil.core.habits.FloorSafety
 import app.kalil.core.model.FastingMode
 import app.kalil.data.entity.MealWindowEntity
+import app.kalil.data.settings.SettingsStore
 import app.kalil.habits.FastingAlarms
 import app.kalil.habits.HabitsRepository
 import app.kalil.notify.ReminderScheduler
 import app.kalil.notify.ReminderScheduler.Companion.slotName
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.formatNumber
 import app.kalil.ui.theme.KalilTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,6 +51,7 @@ class HabitSettingsViewModel
         private val habits: HabitsRepository,
         private val reminders: ReminderScheduler,
         private val fastingAlarms: FastingAlarms,
+        private val settings: SettingsStore,
     ) : ViewModel() {
         val windows: StateFlow<List<MealWindowEntity>> =
             habits.observeWindows().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
@@ -59,14 +62,26 @@ class HabitSettingsViewModel
                 FastingPlan(FastingMode.OFF),
             )
 
+        /** B9: "food and drinks under N kcal don't break the fast" (0 = strict). */
+        val fastBreakKcal: StateFlow<Int> = settings.fastBreakKcal.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT),
+            SettingsStore.DEFAULT_FAST_BREAK,
+        )
+
+        /** A new threshold re-judges the recent fasts at once (G15: broken iff food over the threshold). */
+        fun setFastBreakKcal(kcal: Int) = viewModelScope.launch {
+            settings.setFastBreakKcal(kcal)
+            habits.syncFastLog()
+        }
+
         fun saveWindow(w: MealWindowEntity) = viewModelScope.launch {
             habits.saveWindow(w)
             reminders.rescheduleAll() // meal reminders follow the windows
         }
 
         fun savePlan(p: FastingPlan, preset: String? = null) = viewModelScope.launch {
-            habits.savePlan(p, preset)
-            habits.syncFastLog()
+            habits.savePlan(p, preset) // the fast log follows in the same transaction (T445)
             fastingAlarms.rescheduleAll()
         }
 
@@ -79,12 +94,15 @@ class HabitSettingsViewModel
 fun HabitSettingsSection(showMeals: Boolean = true, viewModel: HabitSettingsViewModel = hiltViewModel()) {
     val windows by viewModel.windows.collectAsStateWithLifecycle()
     val plan by viewModel.plan.collectAsStateWithLifecycle()
-    HabitSettingsContent(if (showMeals) windows else emptyList(), plan, viewModel::saveWindow, showMeals = showMeals) {
-        p,
-        preset,
-        ->
-        viewModel.savePlan(p, preset)
-    }
+    val fastBreak by viewModel.fastBreakKcal.collectAsStateWithLifecycle()
+    HabitSettingsContent(
+        if (showMeals) windows else emptyList(),
+        plan,
+        viewModel::saveWindow,
+        showMeals = showMeals,
+        fastBreakKcal = fastBreak,
+        onFastBreak = viewModel::setFastBreakKcal,
+    ) { p, preset -> viewModel.savePlan(p, preset) }
 }
 
 @Composable
@@ -93,6 +111,8 @@ fun HabitSettingsContent(
     plan: FastingPlan,
     onWindow: (MealWindowEntity) -> Unit,
     showMeals: Boolean = true,
+    fastBreakKcal: Int = SettingsStore.DEFAULT_FAST_BREAK,
+    onFastBreak: (Int) -> Unit = {},
     onPlan: (FastingPlan, String?) -> Unit,
 ) {
     var picking by remember { mutableStateOf<Pair<Int, (Int) -> Unit>?>(null) }
@@ -173,6 +193,7 @@ fun HabitSettingsContent(
             }
             FastingMode.OFF -> Unit
         }
+        if (plan.mode == FastingMode.INTERMITTENT) FastBreakRow(fastBreakKcal, onFastBreak)
         if (FloorSafety.windowTooShort(plan)) {
             Text(
                 stringResource(R.string.fasting_window_short),
@@ -194,6 +215,37 @@ fun HabitSettingsContent(
     }
 }
 
+/** B9 / D-57: Settings › Habits — what may pass during a fast without ending it (0 = strict, 20, 50 kcal). */
+@Composable
+private fun FastBreakRow(kcal: Int, onPick: (Int) -> Unit) {
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.fast_break_title), style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FAST_BREAK_CHOICES.forEach { choice ->
+                FilterChip(
+                    kcal == choice,
+                    onClick = { onPick(choice) },
+                    label = {
+                        Text(
+                            if (choice == 0) {
+                                stringResource(R.string.fast_break_strict)
+                            } else {
+                                stringResource(R.string.fast_break_under, formatNumber(choice))
+                            },
+                        )
+                    },
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.fast_break_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private val FAST_BREAK_CHOICES = listOf(0, 20, 50)
 private val PRESETS = listOf("14:10", "16:8", "18:6")
 private const val DEFAULT_START = 12 * 60
 private const val DEFAULT_CUTOFF = 21 * 60

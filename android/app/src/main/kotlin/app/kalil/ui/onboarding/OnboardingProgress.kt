@@ -15,25 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.kalil.R
-
-/** The onboarding steps, in order (003 U-O-17: "Step 3 of 6"). */
-enum class OnboardingStep { WELCOME, FOLDER, PROFILE, DAY, REMINDERS, PHOTO }
-
-/** Which way through onboarding he took — a restored phone skips the steps it already has. */
-enum class OnboardingPath(val steps: List<OnboardingStep>) {
-    FRESH(OnboardingStep.entries),
-    RESTORED(listOf(OnboardingStep.WELCOME, OnboardingStep.REMINDERS, OnboardingStep.PHOTO)),
-
-    /** The folder already held a profile (e.g. Auto Backup restored it). */
-    EXISTING(listOf(OnboardingStep.WELCOME, OnboardingStep.FOLDER, OnboardingStep.REMINDERS, OnboardingStep.PHOTO)),
-    ;
-
-    /** 1-based position and the total on this path; a step not on it counts as the next one (never "4 of 3"). */
-    fun position(step: OnboardingStep): Pair<Int, Int> {
-        val i = steps.indexOf(step).takeIf { it >= 0 } ?: steps.count { it.ordinal < step.ordinal }
-        return (i + 1).coerceAtMost(steps.size) to steps.size
-    }
-}
+import app.kalil.core.onboarding.OnboardingPath
+import app.kalil.core.onboarding.OnboardingProgress
+import app.kalil.core.onboarding.OnboardingStep
+import app.kalil.data.settings.SettingsStore
+import app.kalil.ui.navigation.OnboardingDayRoute
+import app.kalil.ui.navigation.OnboardingFolderRoute
+import app.kalil.ui.navigation.OnboardingPhotoRoute
+import app.kalil.ui.navigation.OnboardingRemindersRoute
+import app.kalil.ui.navigation.OnboardingRestoreRoute
+import app.kalil.ui.navigation.OnboardingSetupRoute
+import javax.inject.Inject
 
 /** "Step X of Y" and a thin bar above an onboarding screen; the screen keeps the rest of the space. */
 @Composable
@@ -57,3 +49,44 @@ fun OnboardingFrame(step: OnboardingStep, path: OnboardingPath, content: @Compos
         }
     }
 }
+
+/**
+ * Where the app opens (SM-F-01): null = Today; otherwise the onboarding step to resume. A saved step wins over
+ * "done" (a restore marks done before Reminders and Photo); a backup folder whose permission is gone always
+ * restarts at Welcome, so the newer folder backup is offered (review US2 #6).
+ */
+fun onboardingStart(done: Boolean, saved: OnboardingProgress?, folderAccessOk: Boolean): OnboardingProgress? =
+    when {
+        !folderAccessOk -> OnboardingProgress()
+        saved != null -> saved.normalized()
+        done -> null
+        else -> OnboardingProgress()
+    }
+
+/** The screen of each step. */
+fun OnboardingStep.route(): Any = when (this) {
+    OnboardingStep.WELCOME -> OnboardingRestoreRoute
+    OnboardingStep.FOLDER -> OnboardingFolderRoute
+    OnboardingStep.PROFILE -> OnboardingSetupRoute
+    OnboardingStep.DAY -> OnboardingDayRoute
+    OnboardingStep.REMINDERS -> OnboardingRemindersRoute
+    OnboardingStep.PHOTO -> OnboardingPhotoRoute
+}
+
+/** The screens to open on top of Welcome to resume at [progress] (Back then walks the same way, SM-F-02). */
+fun resumeStack(progress: OnboardingProgress): List<OnboardingStep> =
+    progress.path.steps.drop(1).filter { it.ordinal <= progress.step.ordinal }
+
+/** Persists each step as it is reached; "done" only when he leaves the last step (T443, SM-F-01). */
+@dagger.hilt.android.lifecycle.HiltViewModel
+class OnboardingProgressViewModel
+    @Inject
+    constructor(private val settings: SettingsStore) : androidx.lifecycle.ViewModel() {
+        /** The profile step keeps its saved sub-step when it is re-entered (resume after a swipe-away). */
+        suspend fun reached(path: OnboardingPath, step: OnboardingStep) {
+            val sub = settings.onboardingProgress()?.takeIf { it.step == step }?.profileSubStep ?: 0
+            settings.setOnboardingProgress(OnboardingProgress(path, step, sub))
+        }
+
+        suspend fun finish() = settings.finishOnboarding()
+    }

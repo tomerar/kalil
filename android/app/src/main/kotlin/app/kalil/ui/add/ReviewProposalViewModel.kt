@@ -10,10 +10,10 @@ import app.kalil.core.food.PortionMath
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
+import app.kalil.data.repo.ConfirmOutcome
+import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
-import app.kalil.food.LibraryRepository
-import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +32,9 @@ data class ReviewItem(
     val lowConfidence: Boolean,
     val matchedLibraryId: String?,
     val amount: ItemAmount? = null,
+    /** T420b (G12, G13): a Claude drink item's code and volume — it also goes to the drinks diary. */
+    val drink: String? = null,
+    val ml: Double? = null,
 ) {
     /** Shape + text badge (US-D4 #3); a mismatch flagged as low stays low. */
     val confidence: app.kalil.core.food.Confidence
@@ -47,10 +50,14 @@ data class ReviewItem(
 /** Claude's count of an item: [qty] of [unit] (`piece`, `g`, `ml`, `cup`, `tbsp`, `slice`, `serving`). */
 data class ItemAmount(val qty: Double, val unit: String?)
 
-enum class ReviewPhase { WAITING, PROPOSED, FAILED }
+/** SM-F-14: why Confirm wrote nothing — the meal changed (the latest is shown) or was deleted meanwhile. */
+enum class ReviewNotice { CHANGED, GONE }
+
+/** C-11: LOADING = the entry isn't read yet (no "waiting for analysis" flash on old entries). */
+enum class ReviewPhase { LOADING, WAITING, PROPOSED, FAILED }
 
 data class ReviewUiState(
-    val phase: ReviewPhase = ReviewPhase.WAITING,
+    val phase: ReviewPhase = ReviewPhase.LOADING,
     val photoPath: String? = null,
     val description: String? = null,
     val items: List<ReviewItem> = emptyList(),
@@ -58,6 +65,7 @@ data class ReviewUiState(
     val slot: MealSlot = MealSlot.OTHER,
     val done: Boolean = false,
     val saving: Boolean = false,
+    val notice: ReviewNotice? = null,
 ) {
     val totalKcal: Int get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).toInt()
 }
@@ -72,8 +80,6 @@ class ReviewProposalViewModel
     constructor(
         handle: SavedStateHandle,
         private val food: FoodRepository,
-        private val library: LibraryRepository,
-        private val clock: app.kalil.data.repo.DayClock,
         private val undo: UndoEvents,
     ) : ViewModel() {
         private val entryId: String = checkNotNull(handle["entryId"])
@@ -81,42 +87,51 @@ class ReviewProposalViewModel
         val state: StateFlow<ReviewUiState> = _state.asStateFlow()
         private var initialized = false
 
+        /** The version the screen shows; Confirm writes only over this one (SM-F-14). */
+        private var shownVersion: Long? = null
+
         init {
             viewModelScope.launch {
                 food.observe(entryId).collect { e ->
                     if (e == null || initialized) return@collect
-                    val phase = when (e.entry.aiStatus) {
-                        AiStatus.PROPOSED -> ReviewPhase.PROPOSED
-                        AiStatus.FAILED -> ReviewPhase.FAILED
-                        AiStatus.CONFIRMED, AiStatus.NONE -> ReviewPhase.PROPOSED
-                        AiStatus.PENDING -> ReviewPhase.WAITING
+                    if (e.entry.aiStatus == AiStatus.CONFIRMED) {
+                        // BUG-021 (F28 I1): the screen came back after a process death, its Confirm already saved:
+                        // it is done — a second Confirm would rewrite the items and learn every one twice.
+                        initialized = true
+                        _state.update { it.copy(done = true) }
+                        return@collect
                     }
-                    _state.update {
-                        it.copy(
-                            phase = phase,
-                            photoPath = e.entry.photoPath,
-                            description = e.entry.note,
-                            slot = e.entry.mealSlot,
-                            items = e.items.map { i ->
-                                ReviewItem(
-                                    NutritionItem(
-                                        i.name,
-                                        i.grams,
-                                        i.kcal,
-                                        i.proteinG,
-                                        i.carbsG,
-                                        i.fatG,
-                                        i.aiConfidence,
-                                    ),
-                                    lowConfidence = (i.aiConfidence ?: 1.0) < NutritionValidator.LOW_CONFIDENCE_BELOW,
-                                    matchedLibraryId = i.libraryFoodId,
-                                )
-                            },
-                        )
-                    }
+                    show(e)
                     // Edits start once the proposal is there; later DB updates must not wipe them.
-                    if (phase != ReviewPhase.WAITING) initialized = true
+                    if (_state.value.phase != ReviewPhase.WAITING) initialized = true
                 }
+            }
+        }
+
+        private fun show(e: EntryWithItems, notice: ReviewNotice? = null) {
+            shownVersion = e.version()
+            val phase = when (e.entry.aiStatus) {
+                AiStatus.PROPOSED -> ReviewPhase.PROPOSED
+                AiStatus.FAILED -> ReviewPhase.FAILED
+                AiStatus.CONFIRMED, AiStatus.NONE -> ReviewPhase.PROPOSED
+                AiStatus.PENDING -> ReviewPhase.WAITING
+            }
+            _state.update {
+                it.copy(
+                    phase = phase,
+                    photoPath = e.entry.photoPath,
+                    description = e.entry.note,
+                    slot = e.entry.mealSlot,
+                    items = e.items.map { i ->
+                        ReviewItem(
+                            NutritionItem(i.name, i.grams, i.kcal, i.proteinG, i.carbsG, i.fatG, i.aiConfidence),
+                            lowConfidence = (i.aiConfidence ?: 1.0) < NutritionValidator.LOW_CONFIDENCE_BELOW,
+                            matchedLibraryId = i.libraryFoodId,
+                        )
+                    },
+                    notice = notice,
+                    saving = false,
+                )
             }
         }
 
@@ -139,15 +154,18 @@ class ReviewProposalViewModel
             val items = s.toNewItems(oilName)
             if (items.isEmpty()) return@launch
             _state.update { it.copy(saving = true) }
-            // Owner tapped Confirm: final items replace the proposal; all are remembered (FR-005).
-            val e = food.get(entryId) ?: return@launch _state.update { it.copy(saving = false) }
-            food.save(
-                e.entry.copy(aiStatus = AiStatus.CONFIRMED, mealSlot = s.slot),
-                items.map { it.toEntity(entryId, clock.nowMillis()) },
-            )
-            items.forEach { library.learn(it) }
-            undo.emit(UndoEvent.Logged(entryId))
-            _state.update { it.copy(done = true) }
+            // Owner tapped Confirm: final items replace the proposal, all remembered (FR-005) — one transaction,
+            // NonCancellable (SM-F-09); its Undo puts the proposal back.
+            val version = shownVersion ?: return@launch _state.update { it.copy(saving = false) }
+            when (val r = food.confirmProposal(entryId, version, s.slot, items)) {
+                is ConfirmOutcome.Confirmed -> {
+                    undo.emit(r.undo)
+                    _state.update { it.copy(done = true, notice = null) }
+                }
+                // Never over a newer meal: show the latest, he checks it and confirms again.
+                is ConfirmOutcome.Changed -> show(r.latest, ReviewNotice.CHANGED)
+                ConfirmOutcome.Gone -> _state.update { it.copy(saving = false, notice = ReviewNotice.GONE) }
+            }
         }
     }
 
@@ -156,10 +174,11 @@ class ReviewProposalViewModel
 internal fun ReviewUiState.withGrams(index: Int, grams: Double) = copy(
     // A new weight means Claude's count ("4 pieces") no longer holds.
     items = items.mapIndexed { i, r ->
-        if (i ==
-            index
-        ) {
-            r.copy(item = PortionMath.scale(r.item, grams), amount = null)
+        if (i == index) {
+            val old = r.item.grams
+            // T420b: a drink's volume follows its new weight (same ratio); no weight before = the volume stays.
+            val ml = r.ml?.let { ml -> old?.takeIf { it > 0 }?.let { ml * grams / it } ?: ml }
+            r.copy(item = PortionMath.scale(r.item, grams), amount = null, ml = ml)
         } else {
             r
         }
@@ -184,7 +203,22 @@ internal fun ReviewUiState.without(index: Int) = copy(items = items.filterIndexe
 /** The items to save on Confirm: the reviewed ones (origin AI) plus the hidden-fat answer. */
 internal fun ReviewUiState.toNewItems(oilName: String): List<NewItem> = items.map { r ->
     val i = r.item
-    NewItem(i.name, i.grams, i.kcal, i.proteinG, i.carbsG, i.fatG, ItemOrigin.AI, i.confidence, r.matchedLibraryId)
+    NewItem(
+        i.name,
+        i.grams,
+        i.kcal,
+        i.proteinG,
+        i.carbsG,
+        i.fatG,
+        ItemOrigin.AI,
+        i.confidence,
+        r.matchedLibraryId,
+        // T420b: Claude's count ("4 piece") is saved with the grams, and a drink keeps its code and volume.
+        qty = r.amount?.qty,
+        unit = r.amount?.unit,
+        drink = r.drink?.takeIf { r.ml != null },
+        ml = r.ml?.takeIf { r.drink != null },
+    )
 } + listOfNotNull(
     PortionMath.hiddenFat(hiddenFat, oilName)?.let {
         NewItem(it.name, it.grams, it.kcal, 0.0, 0.0, it.fatG, ItemOrigin.MANUAL)

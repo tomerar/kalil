@@ -14,7 +14,6 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
-import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvents
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +34,6 @@ class ReviewProposalViewModelTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val t = TestDb()
     private val food = FoodRepository(t.db, t.dayClock)
-    private val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -51,14 +49,14 @@ class ReviewProposalViewModelTest {
     }
 
     @Test
-    fun `F05_G1 edit grams (scales), add an item, hidden fat, confirm once`() = runTest {
+    fun `F05_G1 F28_B7 edit grams (scales), add an item, hidden fat, a double tap confirms once`() = runTest {
         val id = food.log(
             FoodSource.PHOTO,
             listOf(NewItem("Rice", 150.0, 195.0, 4.0, 42.0, 0.5, ItemOrigin.AI, 0.4)),
             aiStatus = AiStatus.PROPOSED,
         )
         val vm =
-            ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to id)), food, library, t.dayClock, UndoEvents())
+            ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to id)), food, UndoEvents())
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.items.isNotEmpty() } } }
 
         vm.update(0, vm.state.value.items[0].item.copy(grams = 250.0)) // grams only → scaled

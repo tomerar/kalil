@@ -1,7 +1,10 @@
 package app.kalil.data.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Query
+import androidx.room.Relation
+import androidx.room.Transaction
 import app.kalil.data.entity.CheckInEntity
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.entity.CoachNoteEntity
@@ -24,6 +27,31 @@ import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.entity.WorkoutPlanEntity
 import kotlinx.coroutines.flow.Flow
+
+/**
+ * B14 (SM-F-19): an entry and its items read in ONE query (@Embedded + @Relation in one @Transaction), so Today never
+ * sees an entry without its items (a momentary 0-kcal meal). The relation loads tombstoned items too; the repository
+ * filters them (`deletedAt != null` → hidden).
+ */
+data class EntryWithItemsRow(
+    @Embedded val entry: FoodEntryEntity,
+    @Relation(parentColumn = "id", entityColumn = "entryId") val items: List<FoodItemEntity>,
+)
+
+/** A counted entry's time and kcal (live items only), for the fast recompute (T439, G15). */
+data class EntryKcal(val loggedAt: Long, val kcal: Double)
+
+/**
+ * T416: one logical day's totals for History — counted kcal and meals (manual or confirmed, the adaptive target's
+ * inputs), every live entry, and whether he marked the day complete.
+ */
+data class DayTotalsRow(
+    val logicalDay: String,
+    val kcal: Double,
+    val meals: Int,
+    val entries: Int,
+    val markedComplete: Boolean,
+)
 
 // Every DAO exposes `all()` (including tombstones, for backup) and `clear()` (Replace restore,
 // inside a transaction). UI reads always filter `deletedAt IS NULL`.
@@ -57,17 +85,81 @@ interface FastingConfigDao : BaseDao<FastingConfigEntity> {
 
 @Dao
 interface FoodEntryDao : BaseDao<FoodEntryEntity> {
+    @Transaction
     @Query("SELECT * FROM food_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
-    fun observeDay(day: String): Flow<List<FoodEntryEntity>>
+    fun observeDayWithItems(day: String): Flow<List<EntryWithItemsRow>>
+
+    @Transaction
+    @Query("SELECT * FROM food_entry WHERE id = :id")
+    fun observeWithItems(id: String): Flow<EntryWithItemsRow?>
 
     @Query("SELECT * FROM food_entry WHERE id = :id")
     suspend fun get(id: String): FoodEntryEntity?
 
-    @Query("SELECT * FROM food_entry WHERE id = :id")
-    fun observe(id: String): Flow<FoodEntryEntity?>
+    /** G9: a live entry imported from this Claude block within the window (non-unique index on the column). */
+    @Query(
+        "SELECT * FROM food_entry WHERE claudeFingerprint = :fingerprint AND deletedAt IS NULL " +
+            "AND createdAt > :since ORDER BY createdAt DESC LIMIT 1",
+    )
+    suspend fun liveByFingerprint(fingerprint: String, since: Long): FoodEntryEntity?
+
+    /** T420b (G10): entries imported with Claude's [ref] since [since], live or not, newest first. */
+    @Query("SELECT * FROM food_entry WHERE claudeRef = :ref AND createdAt > :since ORDER BY createdAt DESC")
+    suspend fun byClaudeRef(ref: String, since: Long): List<FoodEntryEntity>
+
+    /** Counted entries (manual or confirmed) since [since], with the kcal of their live items. */
+    @Query(
+        "SELECT e.loggedAt AS loggedAt, COALESCE(SUM(i.kcal), 0) AS kcal FROM food_entry e " +
+            "LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
+            "WHERE e.deletedAt IS NULL AND e.aiStatus IN ('NONE', 'CONFIRMED') AND e.loggedAt >= :since " +
+            "GROUP BY e.id",
+    )
+    suspend fun kcalSince(since: Long): List<EntryKcal>
+
+    /** When every entry since [since] was eaten, deleted ones included (a fast broken by food ends at one of them). */
+    @Query("SELECT loggedAt FROM food_entry WHERE loggedAt >= :since")
+    suspend fun loggedTimesSince(since: Long): List<Long>
 
     @Query("SELECT * FROM food_entry WHERE aiStatus = 'PENDING' AND deletedAt IS NULL ORDER BY loggedAt")
     suspend fun pending(): List<FoodEntryEntity>
+
+    /** CR-15: the live entries of [days] (a reminder reads today and yesterday, never every row). */
+    @Query("SELECT * FROM food_entry WHERE logicalDay IN (:days) AND deletedAt IS NULL ORDER BY loggedAt")
+    suspend fun liveOnDays(days: List<String>): List<FoodEntryEntity>
+
+    /** CR-15: live entries eaten since [since] (the meal reminder's favorite, last 14 days). */
+    @Query("SELECT * FROM food_entry WHERE deletedAt IS NULL AND loggedAt >= :since")
+    suspend fun liveLoggedSince(since: Long): List<FoodEntryEntity>
+
+    /** DR-04: tombstones since [since] (Recently deleted), newest first. */
+    @Query("SELECT * FROM food_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
+    suspend fun deletedSince(since: Long): List<FoodEntryEntity>
+
+    /**
+     * T416 (L9): every day's totals since [since] in ONE query (no per-day reads): live entries with their live items
+     * grouped by day, plus days only marked complete. Observed: any food or day-status write refreshes History.
+     */
+    @Query(
+        "SELECT logicalDay, SUM(kcal) AS kcal, SUM(meals) AS meals, SUM(entries) AS entries, " +
+            "MAX(marked) AS markedComplete FROM (" +
+            "SELECT e.logicalDay AS logicalDay, " +
+            "COALESCE(SUM(CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN i.kcal END), 0) AS kcal, " +
+            "COUNT(DISTINCT CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN e.id END) AS meals, " +
+            "COUNT(DISTINCT e.id) AS entries, 0 AS marked " +
+            "FROM food_entry e LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
+            "WHERE e.deletedAt IS NULL AND e.logicalDay >= :since GROUP BY e.logicalDay " +
+            "UNION ALL SELECT logicalDay, 0, 0, 0, 1 FROM day_status " +
+            "WHERE deletedAt IS NULL AND markedComplete = 1 AND logicalDay >= :since" +
+            ") GROUP BY logicalDay ORDER BY logicalDay DESC",
+    )
+    fun observeDayTotals(since: String): Flow<List<DayTotalsRow>>
+
+    /** DR-32: logical days with at least one counted entry (confirmed or manual), for the logging streak. */
+    @Query(
+        "SELECT DISTINCT logicalDay FROM food_entry WHERE deletedAt IS NULL AND logicalDay >= :since " +
+            "AND aiStatus IN ('NONE', 'CONFIRMED')",
+    )
+    fun observeLoggedDays(since: String): Flow<List<String>>
 
     @Query("SELECT * FROM food_entry")
     suspend fun all(): List<FoodEntryEntity>
@@ -78,20 +170,29 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
 
 @Dao
 interface FoodItemDao : BaseDao<FoodItemEntity> {
-    @Query(
-        "SELECT i.* FROM food_item i JOIN food_entry e ON e.id = i.entryId " +
-            "WHERE e.logicalDay = :day AND i.deletedAt IS NULL AND e.deletedAt IS NULL",
-    )
-    fun observeDay(day: String): Flow<List<FoodItemEntity>>
-
     @Query("SELECT * FROM food_item WHERE entryId = :entryId AND deletedAt IS NULL")
     suspend fun forEntry(entryId: String): List<FoodItemEntity>
 
-    @Query("SELECT * FROM food_item WHERE entryId = :entryId AND deletedAt IS NULL")
-    fun observeForEntry(entryId: String): Flow<List<FoodItemEntity>>
+    /** DR-04: every item of an entry, tombstones included. */
+    @Query("SELECT * FROM food_item WHERE entryId = :entryId")
+    suspend fun allForEntry(entryId: String): List<FoodItemEntity>
 
     @Query("SELECT * FROM food_item")
     suspend fun all(): List<FoodItemEntity>
+
+    /** T407: the unit of the newest live item logged from library food [foodId] ("slice"), for its re-log. */
+    @Query(
+        "SELECT unit FROM food_item WHERE libraryFoodId = :foodId AND deletedAt IS NULL " +
+            "ORDER BY createdAt DESC LIMIT 1",
+    )
+    suspend fun lastUnit(foodId: String): String?
+
+    /** CR-15: the live items logged from a library food since [since] (the meal reminder's favorite). */
+    @Query(
+        "SELECT i.* FROM food_item i JOIN food_entry e ON e.id = i.entryId WHERE i.deletedAt IS NULL " +
+            "AND e.deletedAt IS NULL AND i.libraryFoodId IS NOT NULL AND e.loggedAt >= :since",
+    )
+    suspend fun libraryItemsSince(since: Long): List<FoodItemEntity>
 
     @Query("DELETE FROM food_item")
     suspend fun clear()
@@ -100,24 +201,26 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
 @Dao
 interface LibraryFoodDao : BaseDao<LibraryFoodEntity> {
     @Query(
-        "SELECT * FROM library_food WHERE favorite = 1 AND deletedAt IS NULL ORDER BY lastUsedAt DESC, useCount DESC",
+        "SELECT * FROM library_food WHERE favorite = 1 AND deletedAt IS NULL AND archivedAt IS NULL " +
+            "ORDER BY lastUsedAt DESC, useCount DESC",
     )
     fun observeFavorites(): Flow<List<LibraryFoodEntity>>
 
     @Query(
-        "SELECT * FROM library_food WHERE deletedAt IS NULL AND lastUsedAt IS NOT NULL " +
+        "SELECT * FROM library_food WHERE deletedAt IS NULL AND archivedAt IS NULL AND lastUsedAt IS NOT NULL " +
             "ORDER BY lastUsedAt DESC LIMIT :limit",
     )
     fun observeRecents(limit: Int): Flow<List<LibraryFoodEntity>>
 
     @Query(
-        "SELECT * FROM library_food WHERE deletedAt IS NULL AND (name LIKE '%' || :q || '%' " +
+        "SELECT * FROM library_food WHERE deletedAt IS NULL AND archivedAt IS NULL AND (name LIKE '%' || :q || '%' " +
             "OR aliasesJson LIKE '%' || :q || '%') ORDER BY useCount DESC LIMIT 50",
     )
     fun search(q: String): Flow<List<LibraryFoodEntity>>
 
-    @Query("SELECT * FROM library_food WHERE deletedAt IS NULL ORDER BY useCount DESC, lastUsedAt DESC LIMIT :limit")
-    suspend fun topByUse(limit: Int): List<LibraryFoodEntity>
+    /** T412 My foods: every live food, archived ones too (the screen filters, G23). */
+    @Query("SELECT * FROM library_food WHERE deletedAt IS NULL ORDER BY favorite DESC, lastUsedAt DESC, name")
+    fun observeLive(): Flow<List<LibraryFoodEntity>>
 
     @Query("SELECT * FROM library_food WHERE barcode = :barcode AND deletedAt IS NULL LIMIT 1")
     suspend fun byBarcode(barcode: String): LibraryFoodEntity?
@@ -140,8 +243,42 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
     @Query("SELECT * FROM water_entry WHERE id = :id")
     suspend fun get(id: String): WaterEntryEntity?
 
+    /** NEW-13: a row whose id already exists is left as it is (-1); one notification tap adds water once. */
+    @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(row: WaterEntryEntity): Long
+
     @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
     fun observeDay(day: String): Flow<List<WaterEntryEntity>>
+
+    /** CR-09: the live drinks of [day], once. */
+    @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
+    suspend fun liveOnDay(day: String): List<WaterEntryEntity>
+
+    /** DR-04: tombstones since [since], newest first. */
+    @Query("SELECT * FROM water_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
+    suspend fun deletedSince(since: Long): List<WaterEntryEntity>
+
+    /** G13: the drinks (live or not) linked to food entry [entryId] — they follow its delete, restore and move. */
+    @Query("SELECT * FROM water_entry WHERE foodEntryId = :entryId")
+    suspend fun forFoodEntry(entryId: String): List<WaterEntryEntity>
+
+    /** T420b (G13): the drinks (live or not) owned by these food items (a Claude drink item). */
+    @Query("SELECT * FROM water_entry WHERE foodItemId IN (:itemIds)")
+    suspend fun forFoodItems(itemIds: List<String>): List<WaterEntryEntity>
+
+    /** T414a/b/e: live drinks logged since [since] (+ last, the usual cups, the possible-duplicate check). */
+    @Query("SELECT * FROM water_entry WHERE deletedAt IS NULL AND loggedAt >= :since ORDER BY loggedAt")
+    suspend fun liveSince(since: Long): List<WaterEntryEntity>
+
+    @Query("SELECT * FROM water_entry WHERE deletedAt IS NULL AND loggedAt >= :since ORDER BY loggedAt")
+    fun observeLiveSince(since: Long): Flow<List<WaterEntryEntity>>
+
+    /** DR-31: each day's total between [from] and [to] (yyyy-MM-dd), for the 7-day sparkline. */
+    @Query(
+        "SELECT logicalDay AS day, SUM(ml) AS ml FROM water_entry WHERE deletedAt IS NULL " +
+            "AND logicalDay BETWEEN :from AND :to GROUP BY logicalDay",
+    )
+    fun observeDayTotals(from: String, to: String): Flow<List<DayMl>>
 
     @Query("SELECT * FROM water_entry")
     suspend fun all(): List<WaterEntryEntity>
@@ -149,6 +286,9 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
     @Query("DELETE FROM water_entry")
     suspend fun clear()
 }
+
+/** DR-31: one day's drink total. */
+data class DayMl(val day: String, val ml: Int)
 
 @Dao
 interface WeightEntryDao : BaseDao<WeightEntryEntity> {
@@ -160,6 +300,13 @@ interface WeightEntryDao : BaseDao<WeightEntryEntity> {
 
     @Query("SELECT * FROM weight_entry WHERE deletedAt IS NULL ORDER BY logicalDay DESC LIMIT 1")
     fun observeLatest(): Flow<WeightEntryEntity?>
+
+    @Query("SELECT * FROM weight_entry WHERE id = :id")
+    suspend fun get(id: String): WeightEntryEntity?
+
+    /** DR-04: tombstones since [since], newest first. */
+    @Query("SELECT * FROM weight_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
+    suspend fun deletedSince(since: Long): List<WeightEntryEntity>
 
     @Query("SELECT * FROM weight_entry")
     suspend fun all(): List<WeightEntryEntity>
@@ -205,6 +352,13 @@ interface WorkoutPlanDao : BaseDao<WorkoutPlanEntity> {
 interface WorkoutLogDao : BaseDao<WorkoutLogEntity> {
     @Query("SELECT * FROM workout_log WHERE logicalDay = :day AND deletedAt IS NULL")
     fun observeDay(day: String): Flow<List<WorkoutLogEntity>>
+
+    @Query("SELECT * FROM workout_log WHERE id = :id")
+    suspend fun get(id: String): WorkoutLogEntity?
+
+    /** DR-04: tombstones since [since], newest first. */
+    @Query("SELECT * FROM workout_log WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
+    suspend fun deletedSince(since: Long): List<WorkoutLogEntity>
 
     @Query("SELECT * FROM workout_log")
     suspend fun all(): List<WorkoutLogEntity>
@@ -298,12 +452,80 @@ interface ClaudeMessageDao : BaseDao<ClaudeMessageEntity> {
 
     @Query("DELETE FROM claude_message")
     suspend fun clear()
+
+    /*
+     * SM-D-13 (G7): the notifier writes single-column UPDATEs, never a whole row read earlier — so it can't
+     * overwrite a newer change (a reply, a restore) or bring back a row that is gone. Each returns rows changed.
+     */
+
+    /** An open message closes as EXPIRED (G24); closed states are final. */
+    @Query(
+        "UPDATE claude_message SET state = 'EXPIRED', updatedAt = :now " +
+            "WHERE id = :id AND state IN ('NEW', 'NOTIFIED', 'READ')",
+    )
+    suspend fun expire(id: String, now: Long): Int
+
+    /** NEW → NOTIFIED, saved before the notification is posted (SM-T-17); [stamp] = the WriteClock's updatedAt (B1). */
+    @Query(
+        "UPDATE claude_message SET state = 'NOTIFIED', notifiedAt = :now, updatedAt = :stamp " +
+            "WHERE id = :id AND state = 'NEW'",
+    )
+    suspend fun markNotified(id: String, now: Long, stamp: Long): Int
+
+    /** FR-086 outcome, written once. */
+    @Query("UPDATE claude_message SET outcome = :outcome, updatedAt = :now WHERE id = :id AND outcome IS NULL")
+    suspend fun recordOutcome(id: String, outcome: String, now: Long): Int
+
+    /*
+     * T449 (SM-D-13, SM-D-19, NEW-07): owner reactions are single-column UPDATEs too. A state moves only from the
+     * states MessageLifecycle.canMove allows ([from]); closed states are final; a row that is gone stays gone.
+     */
+
+    /** Accept / dismiss / open: the new state, the FR-086 outcome and the first actedAt. */
+    @Query(
+        "UPDATE claude_message SET state = :to, outcome = :outcome, actedAt = COALESCE(actedAt, :now), " +
+            "updatedAt = :stamp WHERE id = :id AND state IN (:from)",
+    )
+    suspend fun react(id: String, from: List<String>, to: String, outcome: String, now: Long, stamp: Long): Int
+
+    /** An accept, with the proposal as accepted (`acceptedEdited`, G24). */
+    @Query(
+        "UPDATE claude_message SET state = 'ACCEPTED', outcome = 'ACTED', actedAt = COALESCE(actedAt, :now), " +
+            "proposedChangeJson = :json, updatedAt = :stamp WHERE id = :id AND state IN (:from)",
+    )
+    suspend fun accept(id: String, from: List<String>, json: String?, now: Long, stamp: Long): Int
+
+    /** Seen in the feed: NEW / NOTIFIED → READ, no outcome by itself (review M4). */
+    @Query(
+        "UPDATE claude_message SET state = 'READ', updatedAt = :stamp WHERE id = :id AND state IN ('NEW', 'NOTIFIED')",
+    )
+    suspend fun markRead(id: String, stamp: Long): Int
+
+    /** A reply: an action; NEW / NOTIFIED become READ, any other state stays (closed states are final). */
+    @Query(
+        "UPDATE claude_message SET replyText = :text, outcome = 'ACTED', actedAt = COALESCE(actedAt, :now), " +
+            "state = CASE WHEN state IN ('NEW', 'NOTIFIED') THEN 'READ' ELSE state END, updatedAt = :stamp " +
+            "WHERE id = :id",
+    )
+    suspend fun reply(id: String, text: String, now: Long, stamp: Long): Int
+
+    /** 👍 / 👎: an action; NEW / NOTIFIED become READ, any other state stays. */
+    @Query(
+        "UPDATE claude_message SET feedback = :feedback, outcome = 'ACTED', actedAt = COALESCE(actedAt, :now), " +
+            "state = CASE WHEN state IN ('NEW', 'NOTIFIED') THEN 'READ' ELSE state END, updatedAt = :stamp " +
+            "WHERE id = :id",
+    )
+    suspend fun feedback(id: String, feedback: String, now: Long, stamp: Long): Int
 }
 
 @Dao
 interface WeeklySummaryDao : BaseDao<WeeklySummaryEntity> {
     @Query("SELECT * FROM weekly_summary")
     suspend fun all(): List<WeeklySummaryEntity>
+
+    /** SM-T-17 (G5 `noticePostedAt`): the summary's notice was posted. */
+    @Query("UPDATE weekly_summary SET noticePostedAt = :at WHERE id = :id AND noticePostedAt IS NULL")
+    suspend fun markNoticePosted(id: String, at: Long): Int
 
     @Query("DELETE FROM weekly_summary")
     suspend fun clear()

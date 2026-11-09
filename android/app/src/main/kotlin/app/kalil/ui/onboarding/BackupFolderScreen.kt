@@ -74,11 +74,20 @@ class BackupFolderViewModel
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         fun onFolderPicked(uri: android.net.Uri) = viewModelScope.launch {
-            runCatching {
+            val granted = runCatching {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
+            }.isSuccess
+            // N-10: without lasting access the folder would be cleared silently on the next start — say so instead.
+            if (!granted) {
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(app.kalil.R.string.backup_folder_no_access),
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+                return@launch
             }
             settings.setBackupFolder(uri.toString())
             existingBackup.value = (restore.scanFolder(uri.toString()) as? ScanResult.Found)?.backup?.meta?.exportedAt

@@ -67,8 +67,9 @@ fun SetupRoute(
     ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val done by viewModel.done.collectAsStateWithLifecycle()
-    LaunchedEffect(done) { if (done) onDone() }
+    // SM-F-02: a one-shot event — coming Back to this step later doesn't move on again by itself.
+    val latestOnDone by androidx.compose.runtime.rememberUpdatedState(onDone)
+    LaunchedEffect(viewModel) { viewModel.done.collect { latestOnDone() } }
     val language = when (AppLanguage.fromTag(LocalConfiguration.current.locales[0].language)) {
         AppLanguage.HEBREW -> Language.HE
         AppLanguage.ENGLISH -> Language.EN

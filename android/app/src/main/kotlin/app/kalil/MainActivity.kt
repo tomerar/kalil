@@ -36,6 +36,12 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var claudeMeals: app.kalil.claude.ClaudeMealInbox
 
+    /** G18: Today's chosen day resets after a long time in the background, whatever screen was open. */
+    @Inject lateinit var selectedDay: app.kalil.ui.today.SelectedDay
+
+    /** E-07: a weekly summary / target notification opens Progress, where the week is. */
+    private val openProgress = androidx.compose.runtime.mutableIntStateOf(0)
+
     /** Bumped by Share → Kalil with a Claude answer (003 T351). */
     private val claudeMeal = androidx.compose.runtime.mutableIntStateOf(0)
 
@@ -66,6 +72,7 @@ class MainActivity : AppCompatActivity() {
                 settingsSection.value = (settingsSection.value.first + 1) to section
             }
             app.kalil.widget.ACTION_LOG_WEIGHT -> weight.intValue += 1 // Today opens the weight dialog (widgets)
+            ACTION_OPEN_PROGRESS -> openProgress.intValue += 1
             app.kalil.notify.ReminderScheduler.ACTION_SNAP -> {
                 val slot = intent.getStringExtra(app.kalil.notify.ReminderScheduler.EXTRA_SLOT)
                     ?.let { s -> app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == s } }
@@ -100,10 +107,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) {
+            setContent { KalilTheme { app.kalil.ui.NewerDataScreen() } }
+            return
+        }
         if (savedInstanceState == null) handle(intent)
         setContent {
             val appearance by settings.appearanceFlow.collectAsState(initial = null)
-            val trueBlack by produceState(false) { settings.settings.collect { value = it.trueBlack } }
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             val a = appearance ?: app.kalil.data.settings.AppearanceSettings()
             val reveal = androidx.compose.runtime.remember { app.kalil.ui.theme.ThemeRevealState() }
@@ -113,7 +123,6 @@ class MainActivity : AppCompatActivity() {
                     "DARK" -> true
                     else -> systemDark
                 },
-                trueBlack = trueBlack,
                 theme = app.kalil.ui.theme.KalilThemeName.valueOf(a.theme),
                 contrast = app.kalil.ui.theme.resolveContrast(a.contrast, this),
             ) {
@@ -122,17 +131,23 @@ class MainActivity : AppCompatActivity() {
                     app.kalil.ui.theme.LocalThemeReveal provides reveal,
                 ) {
                     Box(Modifier.fillMaxSize().dismissKeyboardOnTapOutside()) {
-                        // Local DataStore read (no network) — decides restore-first onboarding vs Today.
-                        val onboardingDone by produceState<Boolean?>(null) {
-                            value =
-                                settings.current().onboardingDone &&
-                                folderAccessOk()
+                        // Local DataStore read (no network) — Today, or onboarding at the saved step (SM-F-01).
+                        val start by produceState<Start?>(null) {
+                            value = Start(
+                                app.kalil.ui.onboarding.onboardingStart(
+                                    settings.current().onboardingDone,
+                                    settings.onboardingProgress(),
+                                    folderAccessOk(),
+                                ),
+                            )
                         }
-                        when (val done = onboardingDone) {
+                        when (val s = start) {
                             null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                             else -> KalilApp(
-                                startInOnboarding = !done,
+                                startInOnboarding = s.onboarding != null,
+                                onboardingResume = s.onboarding,
                                 openFeedRequest = openFeed.intValue,
+                                openProgressRequest = openProgress.intValue,
                                 snapRequest = snap.value,
                                 claudeMealRequest = claudeMeal.intValue,
                                 weightRequest = weight.intValue,
@@ -148,6 +163,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        selectedDay.onAppStart()
+        if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
+    }
+
+    /** Where the app opens: [onboarding] null = Today. */
+    private data class Start(val onboarding: app.kalil.core.onboarding.OnboardingProgress?)
+
+    override fun onStop() {
+        super.onStop()
+        selectedDay.onAppStop()
+    }
+
+    companion object {
+        const val ACTION_OPEN_PROGRESS = "app.kalil.OPEN_PROGRESS"
     }
 }

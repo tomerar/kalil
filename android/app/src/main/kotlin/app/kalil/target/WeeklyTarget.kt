@@ -9,6 +9,7 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.TargetHistoryEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.WriteClock
 import app.kalil.domain.ConfirmedWeights
 import app.kalil.domain.CurrentTarget
 import kotlinx.coroutines.flow.first
@@ -34,6 +35,8 @@ class WeeklyTarget
         private val db: KalilDatabase,
         private val food: FoodRepository,
         private val clock: DayClock,
+        /** B1: the one stamper (Hilt injects the app's singleton; hand-built ones use the unanchored default). */
+        private val stamps: WriteClock = WriteClock.unanchored(clock),
     ) {
         suspend fun runIfDue(): WeeklyOutcome? {
             val today = LocalDate.parse(clock.stamp().logicalDay)
@@ -62,11 +65,12 @@ class WeeklyTarget
                 ),
             )
             val now = clock.nowMillis()
+            val stamp = stamps.stamp()
             val entry = when (result) {
                 is AdaptiveResult.Updated -> TargetHistoryEntity(
                     DayClock.newId(),
                     now,
-                    now,
+                    stamp,
                     null,
                     weekStart,
                     result.estimateKcal,
@@ -78,7 +82,7 @@ class WeeklyTarget
                 is AdaptiveResult.NotEnoughData -> TargetHistoryEntity(
                     DayClock.newId(),
                     now,
-                    now,
+                    stamp,
                     null,
                     weekStart,
                     previousEstimate,
@@ -124,6 +128,7 @@ class WeeklyTarget
                 ?: latestKg?.let { CurrentTarget.initial(profile, it, today)?.tdeeKcal } ?: return
             val now = clock.nowMillis()
             val existing = history.firstOrNull { it.weekStart == today }
+            val stamp = existing?.let { stamps.stamp(it.updatedAt) } ?: stamps.stamp()
             val target = maxOf(estimate, profile.calorieFloorKcal)
             db.targetHistoryDao().upsert(
                 (
@@ -142,7 +147,7 @@ class WeeklyTarget
                         )
                 )
                     .copy(
-                        updatedAt = now,
+                        updatedAt = stamp,
                         estimatedTdee = estimate,
                         targetKcal = target,
                         reason = "MAINTENANCE;estimate=$estimate",

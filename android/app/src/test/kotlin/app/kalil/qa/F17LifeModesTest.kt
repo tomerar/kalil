@@ -16,6 +16,7 @@ import app.kalil.core.model.ReminderType
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import app.kalil.food.PhotoStore
 import app.kalil.habits.FastingOngoing
 import app.kalil.notify.ReminderRepository
@@ -133,10 +134,11 @@ class F17LifeModesTest : FlowTest() {
         val exporter = DataRepoExporter(
             t.db,
             FoodRepository(t.db, t.dayClock),
-            BackupService(ctx, t.db, t.clock, t.dayClock, settings) { error("no folder") },
+            BackupService(ctx, t.db, t.clock, t.dayClock, settings, testLocal()) { error("no folder") },
             PhotoStore(ctx, t.dayClock),
             settings,
             t.dayClock,
+            app.kalil.habits.CravingTimer(ctx, t.dayClock),
         )
         val profile = exporter.export(sinceMillis = null).first { it.path == "profile.json" }
         val life = Json.parseToJsonElement(String(profile.bytes!!)).jsonObject["lifeMode"]!!.jsonObject
@@ -154,5 +156,15 @@ class F17LifeModesTest : FlowTest() {
         modes.set(LifeMode.NORMAL)
         assertThat(modes.current()).isEqualTo(LifeMode.NORMAL)
         assertThat(t.db.lifeModeDao().all().single { it.id == "merged" }.endedDay).isEqualTo("2026-11-07")
+    }
+
+    @Test
+    fun `F28_R5 SM-F-04 life mode chosen while a past day is shown ends three days from today`() = runTest {
+        // Today shows a week ago; the sheet passes only the mode and the length — the repository counts from today.
+        modes.choose(LifeMode.TRAVEL, days = 3)
+        assertThat(modes.current()).isEqualTo(LifeMode.TRAVEL) // not expired at once
+        assertThat(modes.open()!!.plannedEndDay).isEqualTo("2026-11-09")
+        modes.choose(LifeMode.NORMAL, days = 3) // Normal never has a planned end
+        assertThat(modes.current()).isEqualTo(LifeMode.NORMAL)
     }
 }

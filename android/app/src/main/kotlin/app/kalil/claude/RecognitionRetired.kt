@@ -29,7 +29,9 @@ class RecognitionRetired
                 food.transaction {
                     val now =
                         food.get(e.entry.id)?.takeIf { it.entry.aiStatus == AiStatus.PENDING } ?: return@transaction
-                    food.save(now.entry.copy(aiStatus = AiStatus.FAILED), now.items)
+                    // SM-F-15: the one sweep rule lives in :core (also run after every restore).
+                    val swept = app.kalil.core.food.AiStatusTransitions.sweep(now.entry.aiStatus)
+                    food.save(now.entry.copy(aiStatus = swept), now.items)
                 }
             }
             secrets.forgetRetired()

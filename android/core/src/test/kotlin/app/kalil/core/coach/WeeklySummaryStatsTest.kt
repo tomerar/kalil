@@ -55,7 +55,7 @@ class WeeklySummaryStatsTest {
         assertThat(md).contains("1800")
         assertThat(md).doesNotContain("## Coach")
         val withText = WeeklySummaryStats.markdown("2026-11-01", s, "Good week.")
-        assertThat(withText).contains("## Coach (Gemini)")
+        assertThat(withText).contains("## Notes")
         assertThat(withText).doesNotContain("## Narrative") // Claude's section in the repo file
     }
 

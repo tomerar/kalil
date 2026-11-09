@@ -4,6 +4,7 @@ import app.kalil.core.claude.CorrectionStaleness
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.ValidationResult
+import app.kalil.core.messages.MessageLifecycle
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MessageFeedback
 import app.kalil.core.model.MessageOutcome
@@ -121,12 +122,14 @@ class ClaudeActions
                 val r = applyChange(proposal, newItem)
                 if (r == AcceptResult.APPLIED) {
                     library.learn(newItem) // accepted corrections update the food library (US8 #2)
-                    react(current, MessageState.ACCEPTED, MessageOutcome.ACTED)
+                    // SM-D-19 (G24): an edited accept is ACCEPTED + acceptedEdited in proposedChangeJson.
+                    val json = if (edited == null) current.proposedChangeJson else edited(current)
+                    val stamp = food.writeClock.stamp(current.updatedAt) // B1 (BUG-023): always pushed
+                    dao.accept(current.id, from(MessageState.ACCEPTED), json, clock.millis(), stamp)
                 }
-                // The meal is gone: nothing left to accept — the message closes (T254, A11).
-                if (r == AcceptResult.ENTRY_GONE) {
-                    dao.upsert(current.copy(state = MessageState.EXPIRED, updatedAt = clock.millis()))
-                }
+                // The meal is gone: nothing left to accept — the message closes (T254, A11); a single-column
+                // write, so a row that is gone stays gone (G24), stamped by the WriteClock (NEW-06).
+                if (r == AcceptResult.ENTRY_GONE) dao.expire(current.id, food.writeClock.stamp(current.updatedAt))
                 r
             }
         }
@@ -171,8 +174,8 @@ class ClaudeActions
         suspend fun dismiss(messageId: String) = lock.withLock { dismissLocked(messageId) }
 
         private suspend fun dismissLocked(messageId: String) {
-            dao.byId(messageId)?.takeIf { it.state != MessageState.ACCEPTED }
-                ?.let { react(it, MessageState.DISMISSED, MessageOutcome.IGNORED) }
+            // NEW-07 / SM-D-19: only an open message is dismissed — accepted and expired ones stay as they are.
+            dao.byId(messageId)?.let { react(it, MessageState.DISMISSED, MessageOutcome.IGNORED) }
         }
 
         /**
@@ -182,16 +185,18 @@ class ClaudeActions
         suspend fun seen(ids: Collection<String>) = lock.withLock { seenLocked(ids) }
 
         private suspend fun seenLocked(ids: Collection<String>) {
-            val now = clock.millis()
             ids.mapNotNull { dao.byId(it) }.filter { it.state == MessageState.NEW || it.state == MessageState.NOTIFIED }
-                .forEach { dao.upsert(it.copy(state = MessageState.READ, notifiedAt = it.notifiedAt, updatedAt = now)) }
+                .forEach {
+                    // B1 (BUG-023): a read is always pushed; SM-D-13: one column, so nothing written meanwhile is lost.
+                    dao.markRead(it.id, food.writeClock.stamp(it.updatedAt))
+                }
         }
 
         suspend fun reply(messageId: String, text: String) = lock.withLock { replyLocked(messageId, text) }
 
         private suspend fun replyLocked(messageId: String, text: String) {
             val m = dao.byId(messageId) ?: return
-            react(m.copy(replyText = text.trim().take(MAX_REPLY)), m.state.atLeastRead(), MessageOutcome.ACTED)
+            dao.reply(m.id, text.trim().take(MAX_REPLY), clock.millis(), food.writeClock.stamp(m.updatedAt))
         }
 
         suspend fun feedback(messageId: String, feedback: MessageFeedback) = lock.withLock {
@@ -200,7 +205,7 @@ class ClaudeActions
 
         private suspend fun feedbackLocked(messageId: String, feedback: MessageFeedback) {
             val m = dao.byId(messageId) ?: return
-            react(m.copy(feedback = feedback), m.state.atLeastRead(), MessageOutcome.ACTED)
+            dao.feedback(m.id, feedback.name, clock.millis(), food.writeClock.stamp(m.updatedAt))
         }
 
         /** Opened from the notification or read in the feed. */
@@ -213,13 +218,26 @@ class ClaudeActions
             }
         }
 
+        /**
+         * SM-D-13 / SM-D-19 (G7, G24): a single-column UPDATE from the states [MessageLifecycle.canMove] allows —
+         * never a whole-row write of a row read earlier, never out of a closed state, never bringing back a row that is
+         * gone.
+         */
         private suspend fun react(m: ClaudeMessageEntity, state: MessageState, outcome: MessageOutcome) {
-            val now = clock.millis()
-            dao.upsert(m.copy(state = state, outcome = outcome, actedAt = m.actedAt ?: now, updatedAt = now))
+            val at = food.writeClock.stamp(m.updatedAt) // B1 (BUG-023): a reply/read is always pushed
+            dao.react(m.id, from(state), state.name, outcome.name, clock.millis(), at)
         }
 
-        private fun MessageState.atLeastRead() =
-            if (this == MessageState.NEW || this == MessageState.NOTIFIED) MessageState.READ else this
+        /** The stored states a message may move to [to] from (writing the same state again is left out). */
+        private fun from(to: MessageState): List<String> =
+            MessageState.entries.filter { it != to && MessageLifecycle.canMove(it, to) }.map { it.name }
+
+        /** proposedChangeJson + `acceptedEdited: true` (MessageLifecycle.ACCEPTED_EDITED). */
+        private fun edited(m: ClaudeMessageEntity): String? {
+            val o = runCatching { m.proposedChangeJson?.let { json.parseToJsonElement(it).jsonObject } }.getOrNull()
+                ?: return m.proposedChangeJson
+            return JsonObject(o + (MessageLifecycle.ACCEPTED_EDITED to JsonPrimitive(true))).toString()
+        }
 
         companion object {
             private const val MAX_REPLY = 500

@@ -1,9 +1,12 @@
 # QA Flow Catalog — 001-mvp-core
 
-Method: [`docs/qa-strategy.md`](../../docs/qa-strategy.md). Each flow lists cases per shape:
-**G** good · **B** bad · **M** mixed · **E** edge · **I** interruption · **R** recovery.
+Method: [`docs/qa-strategy.md`](../../docs/qa-strategy.md). Each flow lists cases in seven shapes:
+**G** good · **B** bad · **M** mixed · **E** edge · **I** interruption · **R** recovery ·
+**U** first-time (comprehension; added 2026-11-08, D-48).
 `[A]` = must be automated · `[D]` = device manual script · `[A+D]` = both.
-IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPhotoPending`).
+IDs are stable; tests reference them in their names (e.g., `F01_U2_stepCounter`).
+F05 was rewritten for the Claude share/clipboard flow in 1.3.0 (D-52, T356); Gemini-era
+case names such as `F05_B3_quotaKeepsPhotoPending` are history.
 
 ---
 
@@ -97,6 +100,19 @@ The ≤ 1.2 photo-analysis cases (Gemini, queue, model list, key test) were reti
 - **R1** [A] A photo still waiting from ≤ 1.2 → at the next start it becomes "enter manually" with its photo kept; queued analysis is cancelled and the Google key is removed from the phone; manual entry confirms it.
 - **U1** [A] Hebrew clipboard banner with its two buttons (הוסף / לא, תודה).
 - **U2** [A] Hebrew review: "ארוחה מ-Claude", Claude's count ("4 יחידות"), "נאכל ב-13:10", items left out said in words.
+
+Added at T417 (1.4 · US-L10, FR-L13, G9, G10, G13 · contracts/claude-meal-share.md › Kalil behaviour):
+- **G5** [A+D] Correction re-share: he corrects Claude ("only 2") and shares again (same `ref`) → the review shows the one-line kcal diff and "Update the meal"; one tap updates the meal in place (no second meal); explicit slot/time in the correction win. Device: a real correction in the Claude app.
+- **G6** [A] Drink block: a latte (`drink` coffee_milk, 450 ml) → its item goes to the drinks diary, linked, with Claude's kcal; a block of water only goes to drinks, not food (DR-22).
+- **B6** [A] Duplicate: the same meal shared again under another ref within 24 h → "already added" with Add again; nothing saved by itself (G9).
+- **B7** [A] A drink of the same type logged by hand within ±30 min → "כבר רשום בשתייה — לקשר?" with link on by default; one coffee, not two; "another drink" logs both.
+- **M2** [A] He edited (or moved) the meal after import, then a correction comes → Keep mine is the default; Replace replaces; nothing is written over a version changed while the review was open (G21).
+- **E2** [A] An identical re-share → "nothing changed", nothing written.
+- **E3** [A] The earlier version was deleted → added as new and the review says so; another meal under the same ref (Jaccard < 0.5) → add as new by default, update one tap away; a ref older than 24 h matches nothing.
+- **E4** [A] The meal was moved to another day → the diff names that day and Replace keeps it there.
+- **I2** [A] Process death on the Replace / Keep choice (a trip to Claude) → the choice comes back (SM-F-10).
+- **R2** [A] Undo of a Replace → the earlier version, its drink and its library learn come back; a second Undo does nothing.
+- **U3** [A] Hebrew RTL at 200 %: the diff, the choice and "לקשר?" read in Hebrew; TalkBack: radio rows, the other choice is one tap, Confirm says what it does.
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.
@@ -237,6 +253,104 @@ The ≤ 1.2 photo-analysis cases (Gemini, queue, model list, key test) were reti
 
 ---
 - **U3** [A] (003 T323 E-01) Wake 08:30 → the 07:30 weigh-in and the 08:00 water start move to 09:00, and the confirmation says so; Settings › Reminders offers the same move as a button.
+
+## F23 Edit & delete (004 US-L1, US-L2 · FR-L02–L06, G11, G20–G22)
+Runs in Robolectric with real touches; `[D]` also on the OnePlus 10T. Tap budgets are counted by the test (performed actions).
+- **G1** [A] Tap a meal row → the edit sheet; change one item's amount with the keypad → kcal and macros rescale live → Save → Today shows the new total; ≤ 3 actions from Today.
+- **G2** [A] Edit sheet ×½ / ×2 scales every item of the meal; Undo restores the old values (one snackbar, 6 s).
+- **G3** [A] Change the meal and the time/day in the sheet → the entry moves (logical day re-stamped, offSchedule recomputed).
+- **G4** [A] (T409, BUG-024) "+ Add item" in the sheet: name + amount + kcal (macros optional, manual entry's rules) → saved with the meal, one Undo; a meal with no items (an old waiting photo via "Enter manually") opens on this form and is CONFIRMED when saved.
+- **B1** [A] The meal changed elsewhere while the sheet was open (Claude correction, another device) → "Keep mine / Use theirs"; nothing is overwritten silently.
+- **B2** [A] Keep mine on a meal deleted meanwhile → it comes back on its original day.
+- **B3** [A] (T409) Invalid values in the sheet (an impossible amount; a new item with no name, kcal out of 0–2,500 or a negative macro; Save on a meal with no items) → the field is marked, nothing is written; macros may stay empty.
+- **M1** [A] Swipe one row, delete another from its ⋮ menu → two Undo snackbars, the latest replaces the first; each Undo restores exactly its own entry.
+- **E1** [A] Delete a meal that broke a fast → the fast reopens (G15); Undo of the delete → broken again.
+- **E2** [A] Double-tap Save in the sheet → one save (idempotent).
+- **I1** [A] Process death with the sheet open → the draft comes back; nothing saved twice.
+- **R1** [A] Undo after delete restores the entry and all its items with updatedAt = now (pushed again).
+- **U1** [A] First-time, Hebrew RTL: swipe direction correct in RTL (Compose test with LayoutDirection.Rtl), a one-time hint, the ⋮ alternative works; delete one item = 1 action (+ Undo).
+- **U2** [A+D] TalkBack: every row has Edit / Delete custom actions; the snackbar has no timeout while TalkBack is on. Device: swipe direction confirmed by the owner at T419.
+
+## F24 Move / copy / repeat (004 US-L3, US-L4 · FR-L04, FR-L07, G19, G22)
+- **G1** [A] Long-press a row → selection mode; select a second row; Move → Dinner → both move; one Undo restores both; ≤ 3 actions for one item.
+- **G2** [A] "כמו אתמול" (Same as yesterday) on Lunch → yesterday's lunch copied to today at its local time (now if later), `copiedFromId` set, ref/fingerprint cleared; ≤ 2 actions; the chip hides once copied.
+- **G3** [A] Copy to chosen dates (tomorrow + 2 more) → planned entries ("מתוכנן"), counted in their own day, not breaking fasts or teaching meal times until their time passes.
+- **G4** [A] Re-log a recent food → the amount step (last amount pre-filled) → logged; the row's "+" logs the last amount in 1 action.
+- **B1** [A] Select all → Delete asks "מחק N פריטים" / "השאר"; Keep changes nothing.
+- **B2** [A] Switching the day in selection mode clears the selection with a hint (never acts on a hidden day).
+- **M1** [A] Copy a meal that shares a photo, then delete the source → the photo stays until no live entry uses it.
+- **E1** [A] Copy to today at a time later than now → time = now; copy across a DST gap → valid instant (B18).
+- **I1** [A] Process death in selection mode → back on Today with no selection and nothing half-moved.
+- **R1** [A] Undo of a batch move/copy restores every entry (copies are deleted, moves go back).
+- **U1** [A] First-time, Hebrew: long-press hint once; Back exits selection; FAB hidden while selecting; quick calories in the add sheet logs kcal without a food.
+
+## F25 My foods & recipes (004 US-L5, US-L6 · FR-L08, G23)
+- **G1** [A] Create a food from a label (per 100 g, 3 macros, one portion) → ≤ 8 fields + Save → appears under "שלי" (Mine) and logs by grams.
+- **G2** [A] A recipe with 3 ingredients and total cooked weight 900 g → log 300 g → one third of every value.
+- **G3** [A] Barcode miss → "צור מהתווית" (create from the label) with the code pre-filled → saved and logged.
+- **B1** [A] Invalid numbers in the form (negative, kcal far from macros) → the field is marked; saving is blocked only for negatives.
+- **M1** [A] Archive a food used in old meals → hidden from recents/search/My foods; old meals keep their values; the "archived" filter restores it.
+- **E1** [A] Rename and Duplicate & edit → the copy is a new food; past entries keep the old name.
+- **I1** [A] Process death in the create form → the typed values come back.
+- **R1** [A] Save a Claude meal's items as My foods → qty/unit kept ("4 יחידות").
+- **U1** [A] First-time, Hebrew: filters מועדפים · שלי · ארוחות · מתכונים each show the right list; empty states explain how to add.
+
+## F26 Drinks (004 US-L7 · FR-L10, G12–G14)
+- **G1** [A] Tap the usual cup → +250 ml water, 1 action; "+ אחרון" (+ last) repeats the last drink.
+- **G2** [A] Coffee with milk 200 ml → fluids +200 and a linked food entry (80 kcal); delete the drink → its calories disappear too; Undo brings both back.
+- **G3** [A] Claude block with a latte (drink coffee_milk, 450 ml) → a drinks-diary row linked to the item; Claude's kcal win (no catalog kcal).
+- **B1** [A] A drink of the same type within ±30 min of a Claude drink → "כבר רשום בשתייה — לקשר?" (already logged — link?) instead of a double count.
+- **M1** [A] Edit a caloric drink's ml → the linked food rescales; move its time → both move.
+- **E1** [A] "−" removes the last drink (and its linked food); on an empty day it is disabled.
+- **I1** [A] Notification "נשמר · בטל" (Saved · Undo) works after the process was killed (B7).
+- **R1** [A] Past day: add and edit drinks on yesterday; totals for yesterday only.
+- **U1** [A] First-time, Hebrew: the cups editor (name, drink, size, order, hide); the goal explanation in "היום שלי" (My day).
+
+## F27 Smart reminders (004 US-L9 · FR-L12, G14, G16, G17)
+- **G1** [A] Behind pace at 14:00 → one water reminder with the usual cup as an action; on track → none.
+- **G2** [A] 7+ lunches around 14:00 in 14 days → a Today card "אתה בדרך כלל אוכל צהריים ב-14:00 — להזיז?" (move it?); yes moves the window.
+- **G3** [A] Meal reminder actions: "כמו אתמול", "צלם ב-Claude" (hidden when Claude isn't installed), snooze 30 min, mute today.
+- **B1** [A] Quiet hours: water/meal reminders dropped, weekly summary held until quietEnd (G16 matrix).
+- **M1** [A] Sick/Break life mode → meal, movement, craving and weekly-target reminders dropped; water still on.
+- **E1** [A] ≥ 90 min between pace reminders, ≤ 6 per day, none in the last hour before sleep.
+- **I1** [A] Reboot mid-day → the pace alarm is re-armed from saved state (AlarmCoordinator).
+- **R1** [A] "No" to the move suggestion → not asked again about that meal for 14 days.
+- **U1** [A] First-time, Hebrew: pace mode replaces fixed water reminders with one setting, explained in plain words.
+
+## F28 State & time robustness (004 Phase 20.5 · FR-L14–L20, D-54…D-58, B1–B20)
+Fake clock (TestDb / DayClock), Robolectric; `[D]` = also on the device.
+- **G1** [A] Restore then push → push cursors were reset; every restored record is pushed once (SM-D-07).
+- **G2** [A] Clock set back 2 h after an edit → the edit is still pushed (B1 write clock).
+- **G3** [A] Phone off 22:00–08:00 → on boot at most one notification per kind (G17 catch-up).
+- **B1** [A+D] Reinstall → same folder: the older DB never overwrites the newer folder file (G3, B6). Device: real reinstall.
+- **B2** [A+D] Alpha and beta in one folder → each writes its own files; restore lists both (G2). Device: both apps installed.
+- **B3** [A] Photo rename failure → backup reports failure; no local photo is deleted (SM-D-03).
+- **B4** [A] GitHub restore from an older snapshot → the snapshot is pushed with every change; nothing older overwrites newer days (SM-D-04).
+- **B5** [A] remote_exists + pull in one run → the Restore/Replace choice stays until answered (SM-D-05).
+- **B6** [A] Reinstall without the token → "token missing" with a fix, never "set" (SM-D-06).
+- **B7** [A] Double-tap Save (Manual, AddFood, Barcode, Review, Claude) → one entry (SM-F-05).
+- **B8** [A] Fresh 1.4 install → Keep separate → app update → still separate (B6).
+- **M1** [A] Restore during a backup/push → one waits for the other (DataMutex); the export is one snapshot (SM-D-09).
+- **M2** [A] Log a meal while the fasting alarm fires → no deadlock, one ACTIVE fast at most (B5, SM-T-01).
+- **M3** [A] Two concurrent syncFastLog at boot → one ACTIVE fast (SM-T-01).
+- **E1** [A] DST fall-back and spring-forward in Asia/Jerusalem: quietEnd correct, the fast window correct (SM-T-05, SM-T-08).
+- **E2** [A] Time-zone jump mid-fast (Asia/Bangkok ↔ Asia/Jerusalem) → the fast keeps its instants; an ended fast doesn't come back.
+- **E3** [A] Re-stamp into a DST gap (02:30 on the spring-forward night) → a valid instant (B18).
+- **E4** [A] Meal reminder at 23:50 + 15 min → wraps to 00:05, not skipped (SM-T-15).
+- **E5** [A] 04:00 rollover while a past day is shown → the same date stays shown; "today" actions use today (SM-F-12).
+- **I1** [A] Process death mid-confirm (Claude, Review, Barcode, Manual) → no duplicate, no half-saved meal (SM-F-09).
+- **I2** [A+D] Onboarding killed at every step → resumes at that step; "done" only after the last (SM-F-01). Device: swipe away at each step.
+- **I3** [A+D] Share from Claude while Kalil is open → one Kalil, the review replaces nothing else (SM-F-08). Device: real share.
+- **I4** [A] Doze-delayed alarm (fires 20 min late) → still delivered within its TTL; older ones dropped (SM-T-07).
+- **I5** [A] Claude message held across a 03:00 reboot → delivered once after quietEnd (B17).
+- **I6** [A] Notification "בטל" (Undo) after process death → the drink and its linked food are removed (B7). The
+  answer with "בטל" stays for 10 min (`setTimeoutAfter`, G20 — D4-13 confirmed in T419; CR-03 moves the code from 8 s).
+- **R1** [A] Undo of a fast-breaking meal → the fast reopens (SM-T-02).
+- **R2** [A] "Later" across quiet hours and midnight → dropped when its logical day ends (SM-T-03).
+- **R3** [A] Two meal reminders while the first is still in the shade → the second alerts (SM-T-04).
+- **R4** [A] Weekly target at night or in Sick mode → held / dropped by the gate (SM-T-06).
+- **R5** [A] Life mode chosen while a past day is shown → planned end from today (SM-F-04).
+- **U1** [A] Reboot at a window close with two concurrent syncs → one alarm per kind, no burst (G17).
 
 ## Coverage rule
 A flow is **covered** when every listed case is implemented (test name contains the ID)

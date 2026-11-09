@@ -12,6 +12,7 @@ import app.kalil.data.TestDb
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
+import app.kalil.data.testLocal
 import com.google.common.truth.Truth.assertThat
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeysetHandle
@@ -58,7 +59,14 @@ class GitHubRestoreTest {
         )
         BackupSeed.seed(oldPhone.db)
         val oldBackup =
-            BackupService(ctx, oldPhone.db, oldPhone.clock, oldPhone.dayClock, settings("old.preferences_pb")) {
+            BackupService(
+                ctx,
+                oldPhone.db,
+                oldPhone.clock,
+                oldPhone.dayClock,
+                settings("old.preferences_pb"),
+                testLocal(),
+            ) {
                 error("no folder")
             }
 
@@ -74,16 +82,19 @@ class GitHubRestoreTest {
             )
         val newSettings = settings("new.preferences_pb")
         val newBackup =
-            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, newSettings) { error("no folder") }
-        val restore = RestoreService(newPhone.db, newBackup, newSettings, { error("no folder") }, newPhone.clock)
+            BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, newSettings, testLocal()) {
+                error("no folder")
+            }
+        val restore =
+            RestoreService(newPhone.db, newBackup, newSettings, { error("no folder") }, newPhone.clock, secrets)
         val factory = GitHubClientFactory {
             token,
             repo,
             ->
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
-        val adoption = SyncAdoption(tmp.newFolder())
-        val gh = GitHubRestore(factory, restore, newBackup, newSettings, secrets, adoption)
+        val adoption = newBackup.local
+        val gh = GitHubRestore(factory, restore, newBackup, secrets)
 
         assertThat(gh.scan("o/r", "t0k")).isEqualTo(ScanResult.NotFound)
         fake.externalCommit(DataRepoExporter.SNAPSHOT, oldBackup.exportJson())
@@ -98,6 +109,8 @@ class GitHubRestoreTest {
         assertThat(newSettings.current().dataRepo).isEqualTo("o/r")
         assertThat(secrets.get(SecretKey.GITHUB_TOKEN)).isEqualTo("t0k")
         assertThat(adoption.isAdopted("o/r")).isTrue() // restored → this phone may push
+        // SM-D-10: the key he just typed is never asked for again.
+        assertThat(newSettings.current().keysPrompt).isFalse()
 
         fake.tokenOk = false
         assertThat(gh.scan("o/r", "bad")).isEqualTo(ScanResult.Unauthorized)

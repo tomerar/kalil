@@ -97,10 +97,10 @@ class SyncScheduler
 
         suspend fun onDataChanged() {
             // Never block a thread on WorkManager's future (it deadlocked under test); time-boxed.
-            val state = kotlinx.coroutines.withTimeoutOrNull(WM_TIMEOUT_MS) {
+            val states = kotlinx.coroutines.withTimeoutOrNull(WM_TIMEOUT_MS) {
                 workManager.getWorkInfosForUniqueWorkFlow(PUSH).first()
-            }?.firstOrNull()?.state
-            if (state == WorkInfo.State.ENQUEUED || state == WorkInfo.State.BLOCKED) return // already covered
+            }.orEmpty().map { it.state }
+            if (covered(states)) return // already covered
             val delay = SyncWindow.pushDelayMinutes(minuteNow())
             enqueue(PUSH, SyncWorker.MODE_PUSH, delay.toLong(), ExistingWorkPolicy.APPEND_OR_REPLACE)
         }
@@ -138,5 +138,9 @@ class SyncScheduler
             const val OPEN = "sync-open"
             const val NOW = "sync-now"
             const val PULL_MINUTES = 15L
+
+            /** SM-D-15: any waiting run in the chain covers this change (APPEND keeps finished ones in the list). */
+            fun covered(states: List<WorkInfo.State>): Boolean =
+                states.any { it == WorkInfo.State.ENQUEUED || it == WorkInfo.State.BLOCKED }
         }
     }

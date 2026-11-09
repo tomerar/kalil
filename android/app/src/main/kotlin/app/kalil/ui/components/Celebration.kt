@@ -1,8 +1,6 @@
 package app.kalil.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -40,8 +38,8 @@ fun Celebration(milestone: Milestone, reduceMotion: Boolean, onDone: () -> Unit)
     LaunchedEffect(milestone) {
         haptics.perform(KalilHaptic.CONFIRM)
         // Particles ≤ 0.9 s; the line stays long enough to read (also at 200 % font and with TalkBack).
-        if (!reduceMotion) progress.animateTo(1f, tween(DURATION_MS, easing = LinearEasing))
-        delay(LINE_MS - if (reduceMotion) 0L else DURATION_MS.toLong())
+        if (!reduceMotion) progress.animateTo(1f, app.kalil.ui.theme.KalilMotion.Tween.burst())
+        delay(LINE_MS - if (reduceMotion) 0L else app.kalil.ui.theme.KalilMotion.BURST_MILLIS.toLong())
         onDone()
     }
     val colors = listOf(
@@ -88,7 +86,6 @@ fun celebrationText(m: Milestone): Int = when (m) {
     Milestone.NEW_LOW -> R.string.celebrate_low
 }
 
-private const val DURATION_MS = 900
 private const val LINE_MS = 2_500L
 private const val PARTICLES = 18
 private const val FULL_TURN = 360.0

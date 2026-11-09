@@ -8,18 +8,20 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.kalil.core.messages.DeliveryConfig
+import app.kalil.core.model.NotificationIntensity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** Settings that are part of the backup envelope (`data.settings`, optional, formatVersion 1). */
+/** Settings that are part of the backup envelope (`data.settings`, optional; v2 fields added in 1.4.0). */
 @kotlinx.serialization.Serializable
 data class PortableSettings(
     val aiEnabled: Boolean = true,
     val geminiModel: String = AppSettings.DEFAULT_GEMINI_MODEL,
     val theme: String = "SYSTEM",
+    /** DR-34: the true-black setting is gone (002 clarification); kept so backups keep their shape, never read. */
     val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
     /** Added T254 (optional): absent in older backups → the phone keeps its own value. */
@@ -27,7 +29,54 @@ data class PortableSettings(
     val healthConnectSteps: Boolean? = null,
     /** 003 re-audit R-05 (optional): the Claude data repo name ("owner/kalil-data") — not a secret; the token isn't. */
     val dataRepo: String? = null,
+    /** v2 (B9, D-57): food at or under this many kcal doesn't break a fast; absent = the phone keeps its own. */
+    val fastBreakKcal: Int? = null,
+    /** v2 (G14): the drink cups; absent = defaults (stored by T414core). */
+    val cups: List<CupSetting>? = null,
+    /** v2 (G12): the owner's drink catalog changes, drink code → per 100 ml (stored by T414core). */
+    val drinkOverrides: Map<String, DrinkNutrition>? = null,
+    /** v2 (DR-02): CALM | NORMAL | INTENSE; absent or unknown = the phone keeps its own. */
+    val notificationIntensity: String? = null,
 )
+
+/** DR-02: where the planners read Calm / Normal / Intense (SettingsStore in the app; a fixed value in tests). */
+fun interface IntensitySource {
+    suspend fun intensity(): NotificationIntensity
+
+    companion object {
+        /** Intense = the owner's own reminder settings, unscaled (the default). */
+        val DEFAULT = IntensitySource { NotificationIntensity.INTENSE }
+    }
+}
+
+/** One drink cup (backup-format v2 `settings.cups`). */
+@kotlinx.serialization.Serializable
+data class CupSetting(
+    val id: String,
+    val name: String,
+    val drink: String = "water",
+    val ml: Int,
+    val order: Int = 0,
+    val hidden: Boolean = false,
+) {
+    fun toCup() = app.kalil.core.food.Cup(id, name, drink, ml, order, hidden)
+
+    companion object {
+        fun of(c: app.kalil.core.food.Cup) = CupSetting(c.id, c.name, c.drink, c.ml, c.order, c.hidden)
+    }
+}
+
+/** A drink's nutrition per 100 ml (backup-format v2 `settings.drinkOverrides`). */
+@kotlinx.serialization.Serializable
+data class DrinkNutrition(
+    val kcal: Double = 0.0,
+    val proteinG: Double = 0.0,
+    val carbsG: Double = 0.0,
+    val fatG: Double = 0.0,
+) {
+    fun toOverride() =
+        app.kalil.core.food.DrinkOverride(per100Ml = app.kalil.core.food.Nutrients(kcal, proteinG, carbsG, fatG))
+}
 
 /**
  * Settings › Appearance (002 US-D2): theme KALIL|FOREST|OCEAN|SUNSET|MONO, mode SYSTEM|LIGHT|DARK, contrast
@@ -65,23 +114,19 @@ data class AppSettings(
     /** D-52: unused since in-app recognition is gone; kept only so backups keep the same `settings` shape. */
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
     val lastBackupAt: Map<BackupLayer, Long> = emptyMap(),
     /** Error code of the last failed folder backup (BackupErrorCode name), null when OK. */
     val lastBackupError: String? = null,
-    /** The folder this install has written to (or restored from) — see FolderBackupWriter.preserveExisting. */
-    val adoptedFolderUri: String? = null,
     /** Claude sync (US8): "owner/repo" of the private data repo, null = off. Token is in SecretStore. */
     val dataRepo: String? = null,
     /** Send compressed meal photos with each day (FR-080, default on). */
     val sharePhotosWithClaude: Boolean = true,
+    /** When the last push landed (shown in Settings; the push cursor itself is device-local, G4). */
     val lastPushAt: Long? = null,
     val lastPullAt: Long? = null,
     /** When Claude's hourly review last ran (review/last-run.json). */
     val lastClaudeRunAt: Long? = null,
-    /** Last daily full snapshot pushed (snapshot/latest.json at most once a day). */
-    val lastSnapshotPushAt: Long? = null,
     val syncError: String? = null,
     /** Claude notifications per hour, 1–10 (FR-083), scaled by intensity. */
     val claudeHourlyLimit: Int = DeliveryConfig.DEFAULT_LIMIT,
@@ -99,10 +144,10 @@ data class AppSettings(
     val keysPrompt: Boolean = false,
     /** First-Today coach-marks (A8): 0..2 = the tip to show; null = none (done, or not a fresh setup). */
     val coachMark: Int? = null,
+    /** FR-L11 (T404/T405): the one-time row-gesture hint to show — 0 swipe, 1 long-press; null = both seen. */
+    val gestureHint: Int? = 0,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
     val photoKeepDays: Int? = null,
-    /** Live row counts at the last good folder backup (R05 integrity check), "table=n,…". */
-    val lastBackupCounts: Map<String, Int> = emptyMap(),
     /** Base version whose "What's new" the owner has seen (T093); null before the first run. */
     val whatsNewSeen: String? = null,
 ) {
@@ -113,7 +158,7 @@ data class AppSettings(
 }
 
 @Suppress("TooManyFunctions") // one cohesive key/value store; splitting it would only scatter keys
-class SettingsStore(private val dataStore: DataStore<Preferences>) {
+class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySource {
     val settings: Flow<AppSettings> = dataStore.data.map { p ->
         AppSettings(
             onboardingDone = p[ONBOARDING_DONE] ?: false,
@@ -121,19 +166,16 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             aiEnabled = p[AI_ENABLED] ?: true,
             geminiModel = p[GEMINI_MODEL] ?: AppSettings.DEFAULT_GEMINI_MODEL,
             theme = p[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
-            trueBlack = p[TRUE_BLACK] ?: false,
             includePhotosInFolderBackup = p[FOLDER_PHOTOS] ?: true,
             lastBackupAt = BackupLayer.entries.mapNotNull { layer ->
                 p[lastBackupKey(layer)]?.let { layer to it }
             }.toMap(),
             lastBackupError = p[LAST_BACKUP_ERROR],
-            adoptedFolderUri = p[ADOPTED_FOLDER],
             dataRepo = p[DATA_REPO],
             sharePhotosWithClaude = p[SHARE_PHOTOS] ?: true,
             lastPushAt = p[LAST_PUSH],
             lastPullAt = p[LAST_PULL],
             lastClaudeRunAt = p[LAST_CLAUDE_RUN],
-            lastSnapshotPushAt = p[LAST_SNAPSHOT_PUSH],
             syncError = p[SYNC_ERROR],
             claudeHourlyLimit = p[CLAUDE_LIMIT] ?: DeliveryConfig.DEFAULT_LIMIT,
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
@@ -144,36 +186,32 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             tokenExpiresOn = p[TOKEN_EXPIRES],
             keysPrompt = p[KEYS_PROMPT] ?: false,
             coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
+            gestureHint = (p[GESTURE_HINT] ?: 0).takeIf { it in 0 until GESTURE_HINTS },
             tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
-            lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
-                it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
-            }.toMap(),
         )
     }
 
     suspend fun current(): AppSettings = settings.first()
 
-    /** 003 T352: fingerprints of Claude meals already logged (the newest 50) — no duplicates. */
-    suspend fun claudeImported(): Set<String> = fingerprints(dataStore.data.first()[CLAUDE_IMPORTED])
+    /**
+     * G9 (T439): the 1.3 set of imported Claude meals. The fingerprint now lives on the entry row and nothing adds to
+     * this set any more; an import still counts for 24 h after it was stored, so the whole set ends within 24 h of
+     * the upgrade — then the key is deleted.
+     */
+    suspend fun legacyClaudeImported(now: Long): Set<String> {
+        val stored = dataStore.data.first()[CLAUDE_IMPORTED] ?: return emptySet()
+        val fresh = stored.filter { (it.substringBefore('|').toLongOrNull() ?: 0L) > now - LEGACY_IMPORT_MS }
+        if (fresh.isEmpty()) dataStore.edit { it.remove(CLAUDE_IMPORTED) }
+        return fingerprints(fresh.toSet())
+    }
 
     /** Claude meals he said "no" to on the clipboard banner — never offered again. */
     suspend fun claudeDismissed(): Set<String> = fingerprints(dataStore.data.first()[CLAUDE_DISMISSED])
 
-    suspend fun rememberClaudeImport(fingerprint: String, at: Long) = dataStore.edit {
+    /** What 1.3 wrote on every Claude import; only tests seed the legacy set now (G9). */
+    @androidx.annotation.VisibleForTesting
+    internal suspend fun rememberLegacyClaudeImport(fingerprint: String, at: Long) = dataStore.edit {
         it[CLAUDE_IMPORTED] = remember(it[CLAUDE_IMPORTED], fingerprint, at)
-    }
-
-    /**
-     * Review M2: records [fingerprint] and says whether it was new — in one DataStore edit, so two reviews of the
-     * same meal (a share and a copy) can't both save it.
-     */
-    suspend fun claimClaudeImport(fingerprint: String, at: Long): Boolean {
-        var fresh = false
-        dataStore.edit {
-            fresh = fingerprint !in fingerprints(it[CLAUDE_IMPORTED])
-            it[CLAUDE_IMPORTED] = remember(it[CLAUDE_IMPORTED], fingerprint, at)
-        }
-        return fresh
     }
 
     suspend fun dismissClaudeMeal(fingerprint: String, at: Long) = dataStore.edit {
@@ -196,23 +234,66 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setClaudeGuideSeen() = dataStore.edit { it[CLAUDE_GUIDE_SEEN] = true }
 
-    /** Stable random id of this install (backup envelope `deviceId`). */
-    suspend fun deviceId(): String {
-        dataStore.data.first()[DEVICE_ID]?.let { return it }
-        var id = ""
-        dataStore.edit { p -> id = p[DEVICE_ID] ?: java.util.UUID.randomUUID().toString().also { p[DEVICE_ID] = it } }
-        return id
+    /** T433a (B6): the ≤ 1.3 install-specific keys, read for the one-time copy into the device-local store. */
+    suspend fun legacyDeviceLocal(): app.kalil.data.local.LegacyDeviceLocal = dataStore.data.first().let { p ->
+        app.kalil.data.local.LegacyDeviceLocal(
+            adoptedFolder = p[ADOPTED_FOLDER],
+            lastPush = p[LAST_PUSH],
+            lastSnapshotPush = p[LAST_SNAPSHOT_PUSH],
+            backupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
+                it.split('=').takeIf { kv -> kv.size == 2 }?.let { kv -> kv[1].toIntOrNull()?.let { n -> kv[0] to n } }
+            }.toMap(),
+            deviceId = p[DEVICE_ID],
+        )
+    }
+
+    /** G4: install-specific keys never stay in the DataStore (it travels in Auto Backup). */
+    suspend fun clearLegacyDeviceLocal(fresh: Boolean) = dataStore.edit { p ->
+        listOf(ADOPTED_FOLDER, LAST_SNAPSHOT_PUSH, BACKUP_COUNTS, DEVICE_ID).forEach { p.remove(it) }
+        if (fresh) p.remove(LAST_PUSH)
     }
 
     suspend fun setOnboardingDone(done: Boolean) = dataStore.edit { it[ONBOARDING_DONE] = done }
+
+    // T443 (SM-F-01, SM-F-18): onboarding progress and the coach-mark step — each change is one edit.
+
+    /** Where onboarding stands; null = nothing saved (not started, or finished). */
+    suspend fun onboardingProgress(): app.kalil.core.onboarding.OnboardingProgress? =
+        app.kalil.core.onboarding.OnboardingProgress.decode(dataStore.data.first()[ONBOARDING_PROGRESS])
+
+    suspend fun setOnboardingProgress(progress: app.kalil.core.onboarding.OnboardingProgress) =
+        dataStore.edit { it[ONBOARDING_PROGRESS] = progress.encode() }
+
+    /** Profile ↔ goal inside the profile step; a no-op on any other step and outside onboarding. */
+    suspend fun setOnboardingProfileSubStep(sub: Int) = dataStore.edit { p ->
+        val now = app.kalil.core.onboarding.OnboardingProgress.decode(p[ONBOARDING_PROGRESS]) ?: return@edit
+        if (now.step == app.kalil.core.onboarding.OnboardingStep.PROFILE) {
+            p[ONBOARDING_PROGRESS] = now.copy(profileSubStep = sub).encode()
+        }
+    }
+
+    /** Leaving the last step: "done" and the progress cleared together. */
+    suspend fun finishOnboarding() = dataStore.edit {
+        it[ONBOARDING_DONE] = true
+        it.remove(ONBOARDING_PROGRESS)
+    }
+
+    /** FR-L11: the shown gesture hint was read; the next one (or none) comes up. One edit, so no step is lost. */
+    suspend fun advanceGestureHint() = dataStore.edit { p ->
+        p[GESTURE_HINT] = ((p[GESTURE_HINT] ?: 0) + 1).coerceAtMost(GESTURE_HINTS)
+    }
+
+    /** Next tip, read and written in one edit (two taps never lose a step); past the last tip = done. */
+    suspend fun advanceCoachMark() = dataStore.edit { p ->
+        val step = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS } ?: return@edit
+        p[COACH_MARK] = step + 1
+    }
 
     suspend fun setBackupFolder(uri: String?) = dataStore.edit {
         if (uri == null) it.remove(BACKUP_FOLDER) else it[BACKUP_FOLDER] = uri
     }
 
     suspend fun setTheme(theme: ThemeMode) = dataStore.edit { it[THEME] = theme.name }
-
-    suspend fun setTrueBlack(on: Boolean) = dataStore.edit { it[TRUE_BLACK] = on }
 
     suspend fun setIncludePhotos(on: Boolean) = dataStore.edit { it[FOLDER_PHOTOS] = on }
 
@@ -234,21 +315,26 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setSharePhotos(on: Boolean) = dataStore.edit { it[SHARE_PHOTOS] = on }
 
-    suspend fun recordPush(at: Long, snapshot: Boolean) = dataStore.edit {
+    suspend fun recordPush(at: Long) = dataStore.edit {
         it[LAST_PUSH] = at
-        if (snapshot) it[LAST_SNAPSHOT_PUSH] = at
         it.remove(SYNC_ERROR)
     }
 
     suspend fun recordPull(at: Long, claudeRunAt: Long?) = dataStore.edit {
         it[LAST_PULL] = at
         if (claudeRunAt != null) it[LAST_CLAUDE_RUN] = claudeRunAt
-        it.remove(SYNC_ERROR)
+        // SM-D-05: a pull never clears what only the owner can resolve (Restore/Replace, the missing key).
+        if (it[SYNC_ERROR] !in STICKY_SYNC_ERRORS) it.remove(SYNC_ERROR)
     }
 
     suspend fun recordSyncError(code: String) = dataStore.edit { it[SYNC_ERROR] = code }
 
     suspend fun setHealthConnectWeight(on: Boolean) = dataStore.edit { it[HC_WEIGHT] = on }
+
+    /** N-08: he said no to Health Connect weight — the note with "open permissions" stays until resolved. */
+    val healthWeightDenied: Flow<Boolean> = dataStore.data.map { it[HC_WEIGHT_DENIED] == true }
+
+    suspend fun setHealthWeightDenied(on: Boolean) = dataStore.edit { it[HC_WEIGHT_DENIED] = on }
 
     suspend fun setHealthConnectSteps(on: Boolean) = dataStore.edit { it[HC_STEPS] = on }
 
@@ -271,6 +357,91 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setWhatsNewSeen(version: String) = dataStore.edit { it[WHATS_NEW_SEEN] = version }
 
+    /**
+     * B9 / D-57: food and drinks under this many kcal don't break a fast (0 = strict, default 20). Device setting;
+     * PortableSettings carries it in backups (T433b).
+     */
+    val fastBreakKcal: Flow<Int> = dataStore.data.map { it[FAST_BREAK_KCAL]?.coerceAtLeast(0) ?: DEFAULT_FAST_BREAK }
+
+    suspend fun fastBreakKcal(): Int = fastBreakKcal.first()
+
+    suspend fun setFastBreakKcal(kcal: Int) = dataStore.edit { it[FAST_BREAK_KCAL] = kcal.coerceAtLeast(0) }
+
+    /** T414a (G14): his drink cups, cleaned by DrinkCups (none saved → the defaults). */
+    val cups: Flow<List<app.kalil.core.food.Cup>> = dataStore.data.map { p ->
+        app.kalil.core.food.DrinkCups.sanitize(decodeCups(p[CUPS])?.map { it.toCup() })
+    }
+
+    suspend fun cups(): List<app.kalil.core.food.Cup> = cups.first()
+
+    suspend fun setCups(cups: List<app.kalil.core.food.Cup>) = dataStore.edit {
+        it[CUPS] = SETTINGS_JSON.encodeToString(app.kalil.core.food.DrinkCups.sanitize(cups).map(CupSetting::of))
+    }
+
+    /** T414b (G12): his drink catalog changes, drink code → values per 100 ml (absent = the catalog's own). */
+    val drinkOverrides: Flow<Map<String, DrinkNutrition>> = dataStore.data.map { decodeOverrides(it[DRINK_OVERRIDES]) }
+
+    suspend fun drinkCatalog(): app.kalil.core.food.DrinkCatalog =
+        app.kalil.core.food.DrinkCatalog(drinkOverrides.first().mapValues { (_, n) -> n.toOverride() })
+
+    suspend fun setDrinkOverrides(overrides: Map<String, DrinkNutrition>) = dataStore.edit {
+        it[DRINK_OVERRIDES] = SETTINGS_JSON.encodeToString(overrides)
+    }
+
+    private fun decodeCups(json: String?): List<CupSetting>? =
+        json?.let { runCatching { SETTINGS_JSON.decodeFromString<List<CupSetting>>(it) }.getOrNull() }
+
+    private fun decodeOverrides(json: String?): Map<String, DrinkNutrition> = json?.let {
+        runCatching { SETTINGS_JSON.decodeFromString<Map<String, DrinkNutrition>>(it) }.getOrNull()
+    }.orEmpty()
+
+    /**
+     * T418 (G14): when he said "no" to moving each meal ("להזיז?"), slot → epoch millis; not asked again for 14 days.
+     * Device-local (a reinstall may ask once more — harmless).
+     */
+    val mealMoveDeclines: Flow<Map<app.kalil.core.model.MealSlot, Long>> = dataStore.data.map { p ->
+        p[MEAL_MOVE_DECLINED].orEmpty().split(',').mapNotNull { pair ->
+            val (slot, at) = pair.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val s = app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == slot } ?: return@mapNotNull null
+            at.toLongOrNull()?.let { s to it }
+        }.toMap()
+    }
+
+    suspend fun declineMealMove(slot: app.kalil.core.model.MealSlot, at: Long) = dataStore.edit { p ->
+        val current = p[MEAL_MOVE_DECLINED].orEmpty().split(',').filter { it.isNotBlank() }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+        p[MEAL_MOVE_DECLINED] =
+            (current + (slot.name to at.toString())).entries.joinToString(",") { "${it.key}=${it.value}" }
+    }
+
+    /** DR-02 (FR-086): Calm / Normal / Intense scale how often reminders come; Intense (the default) = unscaled. */
+    val notificationIntensity: Flow<NotificationIntensity> =
+        dataStore.data.map { intensityOf(it[NOTIFICATION_INTENSITY]) ?: NotificationIntensity.INTENSE }
+
+    override suspend fun intensity(): NotificationIntensity = notificationIntensity.first()
+
+    suspend fun setNotificationIntensity(value: NotificationIntensity) =
+        dataStore.edit { it[NOTIFICATION_INTENSITY] = value.name }
+
+    private fun intensityOf(name: String?) =
+        NotificationIntensity.entries.firstOrNull { it.name == name }
+
+    /** T445: 1.3's hand-ended fasts were re-encoded once (FastLog.markLegacyHandEnds); never again. */
+    suspend fun legacyFastsMarked(): Boolean = dataStore.data.first()[LEGACY_FASTS_MARKED] == true
+
+    /**
+     * NEW-04: the cut-off recorded with the flag (a WriteClock stamp): fast-log rows stamped before it are 1.3 rows.
+     * Before the re-encoding ran, every row is one (Long.MAX_VALUE).
+     */
+    suspend fun legacyFastsMarkedAt(): Long? = dataStore.data.first()[LEGACY_FASTS_MARKED_AT]
+
+    suspend fun legacyFastsCutoff(): Long = legacyFastsMarkedAt() ?: Long.MAX_VALUE
+
+    suspend fun setLegacyFastsMarked(cutoff: Long) = dataStore.edit {
+        it[LEGACY_FASTS_MARKED] = true
+        it[LEGACY_FASTS_MARKED_AT] = cutoff
+    }
+
     /** Milestones already celebrated (002 US-D8 #3: each once). Device-local; the newest few are kept. */
     suspend fun celebrated(): Set<String> = dataStore.data.first()[CELEBRATED].orEmpty()
 
@@ -278,17 +449,12 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         it[CELEBRATED] = (it[CELEBRATED].orEmpty().toList() + keys).distinct().takeLast(CELEBRATED_KEEP).toSet()
     }
 
-    suspend fun setLastBackupCounts(counts: Map<String, Int>) =
-        dataStore.edit { it[BACKUP_COUNTS] = counts.entries.joinToString(",") { (k, v) -> "$k=$v" } }
-
     suspend fun setNotificationsAsked() = dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
 
     suspend fun setClaudeHourlyLimit(limit: Int) = dataStore.edit {
         it[CLAUDE_LIMIT] =
             limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
     }
-
-    suspend fun setAdoptedFolder(uri: String) = dataStore.edit { it[ADOPTED_FOLDER] = uri }
 
     suspend fun appearance(): AppearanceSettings {
         val p = dataStore.data.first()
@@ -328,11 +494,15 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             it.aiEnabled,
             it.geminiModel,
             it.theme.name,
-            it.trueBlack,
+            trueBlack = false,
             it.includePhotosInFolderBackup,
             claudeHourlyLimit = it.claudeHourlyLimit,
             healthConnectSteps = it.healthConnectSteps,
             dataRepo = it.dataRepo,
+            fastBreakKcal = dataStore.data.first()[FAST_BREAK_KCAL],
+            cups = decodeCups(dataStore.data.first()[CUPS]),
+            drinkOverrides = dataStore.data.first()[DRINK_OVERRIDES]?.let(::decodeOverrides),
+            notificationIntensity = dataStore.data.first()[NOTIFICATION_INTENSITY],
         )
     }
 
@@ -340,13 +510,20 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         it[AI_ENABLED] = p.aiEnabled
         it[GEMINI_MODEL] = p.geminiModel
         it[THEME] = p.theme
-        it[TRUE_BLACK] = p.trueBlack
         it[FOLDER_PHOTOS] = p.includePhotosInFolderBackup
         p.claudeHourlyLimit?.let { limit ->
             it[CLAUDE_LIMIT] = limit.coerceIn(1, DeliveryConfig.MAX_LIMIT)
         }
         p.healthConnectSteps?.let { on -> it[HC_STEPS] = on }
         p.dataRepo?.takeIf { r -> r.contains('/') }?.let { repo -> it[DATA_REPO] = repo }
+        p.fastBreakKcal?.let { kcal -> it[FAST_BREAK_KCAL] = kcal.coerceIn(0, MAX_FAST_BREAK_KCAL) }
+        intensityOf(p.notificationIntensity)?.let { level -> it[NOTIFICATION_INTENSITY] = level.name }
+        // T414a/b (G12, G14): absent = the phone keeps its own; cups are cleaned like the owner's own edit.
+        p.cups?.let { cups ->
+            val clean = app.kalil.core.food.DrinkCups.sanitize(cups.map { c -> c.toCup() }).map(CupSetting::of)
+            it[CUPS] = SETTINGS_JSON.encodeToString(clean)
+        }
+        p.drinkOverrides?.let { o -> it[DRINK_OVERRIDES] = SETTINGS_JSON.encodeToString(o) }
     }
 
     private fun lastBackupKey(layer: BackupLayer) = longPreferencesKey("last_backup_${layer.name.lowercase()}")
@@ -354,8 +531,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     companion object {
         const val DATASTORE_NAME = "settings"
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        private val ONBOARDING_PROGRESS = stringPreferencesKey("onboarding_progress")
         private val CELEBRATED = androidx.datastore.preferences.core.stringSetPreferencesKey("celebrated")
         private const val CELEBRATED_KEEP = 60
+
+        // ≤ 1.3 install-specific keys (G4): read once on a real upgrade, then removed (DeviceLocalStore).
         private val DEVICE_ID = stringPreferencesKey("device_id")
         private val BACKUP_FOLDER = stringPreferencesKey("backup_folder_uri")
         private val AI_ENABLED = booleanPreferencesKey("ai_enabled")
@@ -363,7 +543,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
         /** Device-only: the model was set in this version (picker / fallback), not left over from ≤ 1.2.1. */
         private val THEME = stringPreferencesKey("theme")
-        private val TRUE_BLACK = booleanPreferencesKey("true_black")
+
+        // DR-34: "true_black" may still sit in old installs' DataStore; nothing reads or writes it any more.
         private val THEME_NAME = stringPreferencesKey("theme_name")
         private val CONTRAST = stringPreferencesKey("contrast")
         private val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
@@ -377,9 +558,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val LAST_CLAUDE_RUN = longPreferencesKey("last_claude_run")
         private val LAST_SNAPSHOT_PUSH = longPreferencesKey("last_snapshot_push")
         private val SYNC_ERROR = stringPreferencesKey("sync_error")
+        private val STICKY_SYNC_ERRORS = setOf("remote_exists", "token_missing")
         private val CLAUDE_LIMIT = intPreferencesKey("claude_hourly_limit")
         private val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
         private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")
+        private val HC_WEIGHT_DENIED = booleanPreferencesKey("health_connect_weight_denied")
         private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
         private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
@@ -393,9 +576,22 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         )
         private val CLAUDE_GUIDE_SEEN = booleanPreferencesKey("claude_meal_guide_seen")
         private const val CLAUDE_MEMORY = 50
+        private const val LEGACY_IMPORT_MS = 24L * 60 * 60_000
         private val COACH_MARK = intPreferencesKey("coach_mark")
         const val COACH_MARKS = 3
+        private val GESTURE_HINT = intPreferencesKey("gesture_hint")
+        private val MEAL_MOVE_DECLINED = stringPreferencesKey("meal_move_declined")
+        const val GESTURE_HINTS = 2
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")
         private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")
+        private val FAST_BREAK_KCAL = intPreferencesKey("fast_break_kcal")
+        const val DEFAULT_FAST_BREAK = app.kalil.core.habits.FastLog.DEFAULT_BREAK_KCAL
+        private const val MAX_FAST_BREAK_KCAL = 200
+        private val LEGACY_FASTS_MARKED = booleanPreferencesKey("legacy_fasts_marked")
+        private val LEGACY_FASTS_MARKED_AT = longPreferencesKey("legacy_fasts_marked_at")
+        private val NOTIFICATION_INTENSITY = stringPreferencesKey("notification_intensity")
+        private val CUPS = stringPreferencesKey("drink_cups")
+        private val DRINK_OVERRIDES = stringPreferencesKey("drink_overrides")
+        private val SETTINGS_JSON = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
     }
 }

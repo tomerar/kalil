@@ -20,6 +20,7 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.settings.SettingsStore
 import app.kalil.ui.KalilApp
 import app.kalil.ui.createHiltComposeRule
+import app.kalil.ui.eventually
 import app.kalil.ui.navigation.SettingsSection
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -80,16 +81,7 @@ class F20FirstRunAppTest {
         "\"qty\":4,\"unit\":\"piece\",\"grams\":720,\"kcal\":380,\"proteinG\":2,\"carbsG\":100,\"fatG\":1," +
         "\"confidence\":0.85}],\"hiddenFatLikely\":false,\"notes\":\"4 medium apples\"}\n```"
 
-    /** The save resumes on the main looper: idle it between checks (waitUntil alone would starve it). */
-    private fun eventually(check: () -> Boolean) {
-        val end = System.currentTimeMillis() + 10_000
-        while (true) {
-            compose.waitForIdle()
-            if (check()) return
-            check(System.currentTimeMillis() < end) { "still not true after 10 s" }
-            Thread.sleep(20)
-        }
-    }
+    private fun eventually(check: () -> Boolean) = compose.eventually(check = check)
 
     /** The sheet's "Snap in Claude" (Today's next-step card has a button with the same words, composed first). */
     private fun sheetSnap() = compose.onAllNodesWithText("Snap in Claude").onLast()

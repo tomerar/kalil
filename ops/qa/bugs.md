@@ -2,6 +2,128 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-031 Hebrew: the Claude correction diff arrow points backwards ("היה 820 → עכשיו 570") — S3 — status: verified
+Flow: F05 (shape: first-time, U3 · RTL)  ·  Build: 1.4.0-dev (Phase 22, found by the T417 screenshot pass)
+Steps: Hebrew → import a Claude meal → correct it in Claude and share again → the review's one-line diff.
+Expected: the arrow leads from "was" (right) to "now" (left), like every other Hebrew string ("←").
+Actual: "→" — a neutral character bidi does not mirror, so in RTL it points from "now" back to "was".
+Evidence: `android/app/src/test/screenshots/claude_meal_update_*_he_*.png` (new goldens, T417).
+Fix: `claude_update_diff` / `claude_update_diff_day` in values-iw use "←"; regression test
+T420bClaudeImportUiTest.F05_U3 … Hebrew RTL at 200 percent (asserts the exact Hebrew line) + the new screenshot
+ClaudeScreenshotTest.claudeMealUpdate (8 variants, light/dark × en/he × 100/200 %).
+
+### BUG-030 My foods: an empty filter said only "Nothing in this list yet" — S3 — status: verified
+Flow: F25 (shape: first-time, U1)  ·  Build: 1.4.0-dev (Phase 22)
+Steps: Hebrew → My foods with one food of his own → tap מועדפים / ארוחות / מתכונים / בארכיון.
+Expected (F25 U1, P5): an empty state that explains how to add to that list.        Actual: "עוד אין כלום ברשימה
+הזו." for every filter — no way forward.
+Fix: one line per filter (star a food; New → Meal or Save as meal on Today; New → Recipe; archive from ⋮), the
+generic line only for a search with no match; regression test F25MyFoodsQaTest.F25_U1 … (failed before the fix).
+
+### BUG-029 My food form: a refused macro was not marked on its field — S4 — status: verified
+Flow: F25 (shape: bad, B1)  ·  Build: 1.4.0-dev (Phase 22)
+Steps: New → Food from a label → Protein "1..2" (a typo) → Save.
+Expected (F25 B1): the field is marked, nothing is written.        Actual: the message under the form appeared and
+nothing was written, but no field was red (only a calories problem marked fields).
+Fix: the macro fields are marked on FormProblem.MACROS when their own text is not a number ≥ 0
+(MyFoodEditScreen.macroOk); regression test F25MyFoodsQaTest.F25_B1 a broken macro … (failed before the fix).
+
+### BUG-028 Drinks "−" removed the 23:00 drink instead of the one at 00:30 — S3 — status: verified
+Flow: F26 (shape: edge, E1)  ·  Build: 1.4.0-dev (Phase 22)
+Steps: water at 23:00, a latte at 00:30 (same logical day, it ends at 04:00) → Drinks → "−".
+Expected: the newest drink (the top of the timeline) and its linked calories go, with Undo.
+Actual: the 23:00 water went — "last" was chosen by minute of day (00:30 = 30 < 23:00 = 1380); the latte and
+its 100 kcal stayed. Undo restored it, so nothing was lost.
+Fix: `TodayViewModel.removeLastDrink` takes the last row (rows are ordered by time); regression test
+T414DrinksTodayTest.F26_E1 … (failed before the fix).
+
+### BUG-027 Edit sheet: a change made the moment the meal shows can be wiped by the load — S4 — status: verified
+Flow: F23 (shape: bad, B3)  ·  Build: 1.4.0-dev (Phase 21, found by the T409 full gate under load)
+Steps: open the sheet; type into it as soon as the meal appears; Save at once.
+Expected: the impossible amount is marked.        Actual (1 in a full-suite run): `invalid` came back empty.
+Cause: `load()` showed the form in one state change and reset the flags (invalid, conflict) in a second one; where the
+load resumes off the main thread (the unit tests' Unconfined dispatcher) a save in between was undone. On the phone the
+load resumes on the main thread, so this is a latent race, not seen by the owner.
+Fix: the form, its flags and the empty meal's new-item form are set in one `updateAndGet` (T409 checkpoint commit);
+regression test EditEntryViewModelTest.F23_B3 T403 P3 … (the one that flaked) + F05_R1 … (new item set atomically).
+
+### BUG-026 Hebrew at 200 %: the macro field labels in an item card are cut ("פחמי…") — S4 — status: open (backlog)
+Flow: F23 (shape: first-time, 200 % font)  ·  Build: 1.4.0-dev (Phase 21)
+Steps: Hebrew, font 200 % → Today › an old waiting photo › "הזן ידנית" (or Add › Manual).
+Expected: every label readable.        Actual: three macro fields share one row; "פחמימות" ends in "…" (the label is
+one line with an ellipsis by design since 1.0; the field still works and TalkBack reads the full name).
+Evidence: `android/app/src/test/screenshots/edit_entry_empty_dark_he_200pct.png`, `manual_entry_light_he_200pct.png`.
+Fix: none yet — backlog (S4, cosmetic, pre-existing in manual entry). Candidate: macros on two rows above 1.3× font.
+
+### BUG-025 An empty meal's edit sheet offered ×½ / ×2 and "+ Add another item" — S4 — status: verified
+Flow: F23 (shape: first-time)  ·  Build: 1.4.0-dev (Phase 21, found in the T409 screenshot pass)
+Steps: an old waiting photo → "Enter manually".
+Expected: only what makes sense for a meal with nothing in it.        Actual: ×½ / ×2 (nothing to scale) and
+"another" before any item existed.
+Fix: the scale chips show only when the meal has items; the button says "+ Add item" until one exists. Evidence:
+screenshot goldens `edit_entry_empty_*` (T409 checkpoint commit).
+
+### BUG-024 "Enter manually" on an old waiting photo opens an edit sheet that can't add an item — S2 — status: verified
+Flow: F05 (shape: recovery, R1) / F23 (good, G4)  ·  Build: 1.4.0-dev (Phase 21, T403 replaced the old Edit entry form)
+Steps: 1. A photo still waiting from ≤ 1.2 (no items, PENDING). 2. Today › the "Waiting for analysis" row › "Enter
+manually". 3. Try to type what you ate.
+Expected (F05 R1): the meal is filled in by hand and confirmed.        Actual: the sheet opened with no items and had
+no way to add one — a dead end; the waiting photo could only be deleted.
+Evidence: LoggingFlowTest.F05_R1 (restored end to end) failed before the fix: no "Food" field on the sheet.
+Fix: commit b65059f — the edit sheet gets "+ Add item" (name, amount, kcal, macros optional; manual entry's
+`itemProblem` / NutritionValidator rules; the card is manual entry's `ManualItemCard`); a meal with no items opens on
+it; a typed item is saved with the meal (the AI status becomes CONFIRMED, one Undo puts it back to waiting); the
+half-typed item survives process death. Regression tests: LoggingFlowTest.F05_R1 …, EditEntryViewModelTest.F05_R1 …,
+F23_B3 …, F23_G4 …, F23_I1 … (BUG-024), F23EditDeleteFlowTest.F23_G4 ….
+
+### BUG-023 After the phone's clock is set back, workouts, life modes, Claude replies and setup edits never reach GitHub — S2 — status: verified
+Flow: F28 (shape: good, G2)  ·  Build: 1.4.0-dev (Phase 20.5)
+Steps: 1. Log something; sync. 2. Set the phone's clock back 2 h. 3. Log a workout (or change the life mode, answer a
+Claude question, edit meal times in My day). 4. Sync.
+Expected (B1): every edit gets a write stamp newer than anything stored, so "updatedAt > cursor" pushes it.
+Actual: food, water and weight used the WriteClock, but MovementRepository, LifeModeRepository, ClaudeActions,
+WeeklyStories, the pulled coach note, Day setup and the profile setup still stamped `clock.nowMillis()` (the
+architecture test's "legacy" list). Their edits were 2 h "older" than the push cursor: the snapshot and the reply
+files never carried them, so Claude didn't see the workout or the answer (the data stayed on the phone and in the
+folder backup).
+Evidence: F28DataRobustnessTest.F28_G2 … (snapshot without "Run after the jump").
+Fix: every one of those writers stamps with the WriteClock (Hilt's singleton; by hand `WriteClock.forDatabase`, which
+reads the database's high-water mark at each stamp); the architecture test's legacy list is now empty. Commit "T448c"
++ regression test F28_G2.
+
+### BUG-022 Manual save retried after a process death counts the new favorite twice — S4 — status: verified
+Flow: F28 (shape: interruption, I1)  ·  Build: 1.4.0-dev (Phase 20.5)
+Steps: 1. Add › Manual, one item, "Save as favorite" on, Save. 2. The process dies before the screen shows "Saved".
+3. The system brings the form back; Save again.
+Expected: one meal, one favorite counted once.        Actual: one meal (the saved id is reused), but the favorite's
+use count went to 2 — it ranks above foods he really eats more often.
+Evidence: F28FoodRobustnessTest.F28_I1 Manual - killed after Save wrote the meal … (useCount expected 1, was 2).
+Fix: a save whose log was AlreadySaved (a retry) saves the favorite only if the first save died before it did
+(ManualEntryViewModel.persist). Commit "T448b" + regression test F28_I1 Manual.
+
+### BUG-021 Review reopened after a process death confirms the meal again and learns every item twice — S3 — status: verified
+Flow: F28 (shape: interruption, I1)  ·  Build: 1.4.0-dev (Phase 20.5)
+Steps: 1. A meal waiting for review (≤ 1.2 photo proposal) → Review → אשר. 2. The process dies before the screen
+leaves. 3. The back stack brings the review back on the confirmed meal → אשר again.
+Expected: no second write — the meal is already confirmed.        Actual: the items were rewritten with new ids and
+each one was learned again (library use counts +1 twice); its Undo would go back to the first confirmation.
+Evidence: F28FoodRobustnessTest.F28_I1 Review - killed after Confirm wrote … (item ids replaced).
+Fix: a review that opens on a CONFIRMED meal is done (ReviewProposalViewModel); the screen returns to Today.
+Commit "T448b" + regression test F28_I1 Review.
+
+### BUG-020 Restore during the first push after "Use this phone's data" – restored data never reaches GitHub — S2 — status: verified
+Flow: F28 (shape: mixed, M1)  ·  Build: 1.4.0-dev (Phase 20.5)
+Steps: 1. Settings › Claude sync › GitHub already has data → "Use this phone's data" (push cursors cleared).
+2. While that first push uploads, restore a backup with Replace. 3. Let the next sync run.
+Expected: the restore's cursor reset wins (G7); the next push sends every restored record.
+Actual: the push's compare-and-set compared the cursor value only — null before, null after the restore's reset —
+so it "won", moved the cursor past the pre-restore data, and the restored (older-stamped) rows and the snapshot were
+never pushed: GitHub kept the old phone's data and a later GitHub restore would bring it back.
+Evidence: F28DataRobustnessTest.F28_M1 restore during the first push after Use this phone's data …
+(expected pushCursor null, was 1794031200001).
+Fix: DeviceLocalStore counts cursor resets (`pushEpoch`); SyncService passes the count read with the export to
+`advancePushCursor`, which refuses when either changed. Commit "T448a" + regression test F28_M1 (both variants).
+
 ### BUG-019 200% font: meal-window time split mid-number; workout name squeezed — S3 — status: verified
 Flow: F04/F10 (a11y pass)  ·  Build: 0.7.0
 Actual: "08:00–0 / 9:30" on Today (he, 200%); Hebrew workout name squeezed by the numbers.

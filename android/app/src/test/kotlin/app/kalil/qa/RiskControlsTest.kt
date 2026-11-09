@@ -31,8 +31,14 @@ class RiskControlsTest : FlowTest() {
         checks.run() // same day again: not repeated
         assertThat(notifications()).hasSize(1)
 
-        repeat(6) { app.kalil.notify.ReminderLog.fired(ctx, app.kalil.core.model.ReminderType.WATER, 1L) }
-        repeat(3) { app.kalil.notify.ReminderLog.missed(ctx, app.kalil.core.model.ReminderType.WATER, 1L) }
+        // SM-T-12: a rolling 7-day window in the device-local ledger (6 arrived, 3 never did).
+        val now = t.clock.millis()
+        app.kalil.notify.AlarmLedger(ctx).update { s ->
+            s.copy(
+                outcomes = List(6) { app.kalil.notify.OutcomeRecord("WATER", now - it * 60_000L, true) } +
+                    List(3) { app.kalil.notify.OutcomeRecord("WATER", now - (10 + it) * 60_000L, false) },
+            )
+        }
         hours(24) // Sunday 11-08
         checks.run()
         assertThat(
@@ -40,7 +46,12 @@ class RiskControlsTest : FlowTest() {
                 it.extras.getString("android.title")
             },
         ).contains("Some reminders didn't arrive")
-        assertThat(app.kalil.notify.ReminderLog.week(ctx)).isEqualTo(0 to 0) // counted per week
+        val alerts = {
+            notifications().count { it.extras.getString("android.title") == "Some reminders didn't arrive" }
+        }
+        hours(24)
+        checks.run() // the next day: at most one alert a week
+        assertThat(alerts()).isEqualTo(1)
 
         hours(24 * 24) // 2026-12-02 → passed the 1st; move to the 1st exactly
         t.moveTo(java.time.ZoneId.of("Asia/Bangkok"))

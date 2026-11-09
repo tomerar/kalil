@@ -10,8 +10,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
 import app.kalil.claude.AcceptResult
 import app.kalil.claude.ClaudeActions
+import app.kalil.core.food.NutritionItem
 import app.kalil.core.model.MessageOutcome
 import app.kalil.core.model.MessageState
+import app.kalil.core.reminders.QuietHours
 import app.kalil.data.TestDb
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.FoodRepository
@@ -57,6 +59,80 @@ class ClaudeNotifierTest {
             .copy(deliverAt = now + deliverIn, expiresAt = expiresIn?.let { now + it })
         t.db.claudeMessageDao().upsert(m)
         return m
+    }
+
+    @Test
+    fun `SM-D-13 the notifier never writes back a stale row - outcome and expiry both stay`() = runTest {
+        val n = notifier()
+        val now = t.clock.millis()
+        val m = store("nudge.json", deliverIn = -5 * 60 * minute, expiresIn = -minute)
+        t.db.claudeMessageDao().upsert(
+            m.copy(state = MessageState.NOTIFIED, notifiedAt = now - 4 * 60 * minute),
+        )
+        n.deliver()
+        val after = t.db.claudeMessageDao().byId(m.id)!!
+        assertThat(after.state).isEqualTo(MessageState.EXPIRED)
+        assertThat(after.outcome).isEqualTo(MessageOutcome.IGNORED) // not overwritten by the stale copy
+    }
+
+    @Test
+    fun `SM-D-19 a stale proposal closes 24 h after deliverAt - never stays open forever`() = runTest {
+        BackupSeed.seed(t.db)
+        t.db.claudeMessageDao().clear()
+        val n = notifier()
+        val m = store("correction.json", deliverIn = 0) // no expiresAt of its own
+        t.advance(minute)
+        val food = FoodRepository(t.db, t.dayClock)
+        val meal = food.get("e1")!!
+        food.save(meal.entry, meal.items.map { it.copy(kcal = it.kcal + 50) }) // he changed the meal after
+        n.deliver()
+        assertThat(t.db.claudeMessageDao().byId(m.id)!!.state).isNotEqualTo(MessageState.EXPIRED) // STALE, open
+        t.advance(24 * 60 * minute)
+        n.deliver()
+        assertThat(t.db.claudeMessageDao().byId(m.id)!!.state).isEqualTo(MessageState.EXPIRED)
+    }
+
+    @Test
+    fun `SM-D-19 an edited accept is ACCEPTED plus acceptedEdited, and a gone message writes nothing`() = runTest {
+        BackupSeed.seed(t.db)
+        val food = FoodRepository(t.db, t.dayClock)
+        val actions = ClaudeActions(t.db, food, LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock), t.clock)
+        val m = OutboxImporter.parse(OutboxImporterTest.fixture("correction.json"), t.clock.millis())!!
+            .copy(remoteId = "edited")
+        t.db.claudeMessageDao().upsert(m)
+        val edited = NutritionItem("Oil", 7.0, 60.0, 0.0, 0.0, 7.0, null)
+        assertThat(actions.accept(m.id, edited)).isEqualTo(AcceptResult.APPLIED)
+        val row = t.db.claudeMessageDao().byId(m.id)!!
+        assertThat(row.state).isEqualTo(MessageState.ACCEPTED)
+        assertThat(row.proposedChangeJson).contains("\"acceptedEdited\":true")
+
+        assertThat(actions.accept("never-imported")).isEqualTo(AcceptResult.NO_PROPOSAL)
+        actions.dismiss("never-imported")
+        assertThat(t.db.claudeMessageDao().byId("never-imported")).isNull()
+    }
+
+    @Test
+    fun `SM-T-17 Claude - NOTIFIED is saved with the post, and posted once`() = runTest {
+        val n = notifier()
+        val m = store("nudge.json", deliverIn = -minute)
+        n.deliver()
+        val row = t.db.claudeMessageDao().byId(m.id)!!
+        assertThat(row.state).isEqualTo(MessageState.NOTIFIED)
+        assertThat(row.notifiedAt).isEqualTo(t.clock.millis())
+        n.deliver()
+        assertThat(shadowOf(nm).allNotifications).hasSize(1)
+    }
+
+    @Test
+    fun `SM-D-13 a row that is gone stays gone`() = runTest {
+        val n = notifier()
+        val m = store("nudge.json", deliverIn = -minute, expiresIn = -1)
+        val dao = t.db.claudeMessageDao()
+        dao.clear() // e.g. a Replace restore removed it
+        assertThat(dao.expire(m.id, t.clock.millis())).isEqualTo(0)
+        assertThat(dao.markNotified(m.id, t.clock.millis(), t.clock.millis())).isEqualTo(0)
+        n.deliver()
+        assertThat(dao.all()).isEmpty()
     }
 
     @Test
@@ -158,5 +234,54 @@ class ClaudeNotifierTest {
         assertThat(shadowOf(nm).allNotifications).hasSize(1)
         n.cancel(a.id)
         assertThat(shadowOf(nm).allNotifications).isEmpty()
+    }
+
+    private fun TestScope.notifierOn(c: AlarmCoordinator): ClaudeNotifier {
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.newFolder(), "s.preferences_pb") },
+        )
+        return ClaudeNotifier(app, t.db, settings, t.dayClock, coordinator = c).apply { createChannels() }
+    }
+
+    private fun claudeAlarm(): Long? = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        .firstOrNull { shadowOf(it.operation).savedIntent.getStringExtra(AlarmTriggerReceiver.EXTRA_KEY) == "CLAUDE" }
+        ?.triggerAtTime
+
+    @Test
+    fun `SM-T-11 the Claude alarm follows a quiet-hours edit`() = runTest {
+        val c = AlarmCoordinator.local(app, t.db, t.dayClock)
+        val n = notifierOn(c)
+        t.advance(10 * 60 * minute) // 23:00 Bangkok: quiet (22:30–07:00)
+        store("question.json", deliverIn = -minute)
+        n.deliver()
+        assertThat(shadowOf(nm).allNotifications).isEmpty()
+        assertThat(claudeAlarm()).isEqualTo(java.time.Instant.parse("2026-11-08T00:00:00Z").toEpochMilli()) // 07:00
+
+        ReminderRepository(t.db, t.dayClock).saveQuietHours(QuietHours(23 * 60 + 30, 7 * 60))
+        c.recompute() // what Settings (and the data-change observer) do after the edit, T446c
+        assertThat(claudeAlarm()).isEqualTo(t.clock.millis() + 1) // due now, no longer waiting for 07:00
+        c.onAlarm("CLAUDE")
+        assertThat(shadowOf(nm).allNotifications).hasSize(1)
+    }
+
+    @Test
+    fun `SM-T-11 the Claude alarm follows a time-zone change`() = runTest {
+        val c = AlarmCoordinator.local(app, t.db, t.dayClock)
+        val n = notifierOn(c)
+        t.advance(10 * 60 * minute) // 23:00 Bangkok: quiet → held until 07:00 Bangkok
+        store("question.json", deliverIn = -minute)
+        n.deliver()
+        t.moveTo(java.time.ZoneId.of("Asia/Jerusalem")) // the same instant is 18:00 there: not quiet
+        AlarmTriggers(app, c, t.dayClock).onSystem(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+        assertThat(claudeAlarm()).isEqualTo(t.clock.millis() + 1)
+    }
+
+    @Test
+    fun `SM-T-04 two Claude bundles never share a notification id`() {
+        val m = OutboxImporter.parse(OutboxImporterTest.fixture("nudge.json"), t.clock.millis())!!
+        val first = ClaudeNotifier.notificationId(listOf(m.copy(id = "a"), m.copy(id = "b")))
+        val second = ClaudeNotifier.notificationId(listOf(m.copy(id = "c"), m.copy(id = "d")))
+        assertThat(first).isNotEqualTo(second)
+        assertThat(ClaudeNotifier.notificationId(listOf(m.copy(id = "b"), m.copy(id = "a")))).isEqualTo(first)
     }
 }

@@ -18,7 +18,8 @@ class ClaudeMealParserTest {
 
     @Test
     fun `every example block in SKILL_md parses into a meal`() {
-        assertThat(skillBlocks).hasSize(5) // the field template + 4 examples
+        // DR-20: derived from the file, never a fixed count (the skill grows examples).
+        assertThat(skillBlocks.size).isAtLeast(6) // the field template + apples, shakshuka, hummus, correction, latte
         skillBlocks.forEach { block ->
             val r = ClaudeMealParser.parse("```kalil\n$block```")
             assertThat(r).isInstanceOf(ClaudeMealParse.Meal::class.java)
@@ -166,5 +167,37 @@ class ClaudeMealParserTest {
         val oneLine = "```kalil {\"kalil\":\"meal\",\"v\":1,\"items\":[$item]}```"
         assertThat(meal(oneLine).items).hasSize(1)
         assertThat(meal("""{"kalil":"Meal","v":1,"items":[$item]}""").items).hasSize(1)
+    }
+
+    @Test
+    fun `DR-20 T420a the drink example - drink code and ml kept, coffee_milk known, ex- refs ignored`() {
+        val latte = skillBlocks.map { ClaudeMealParser.parse("```kalil\n$it```") as ClaudeMealParse.Meal }
+            .single { m -> m.items.any { it.drink != null } }
+        val item = latte.items.single()
+        assertThat(item.drink).isEqualTo("coffee_milk")
+        assertThat(item.ml).isEqualTo(450.0)
+        assertThat(item.item.kcal).isEqualTo(190.0)
+        // Skill examples carry ex- refs: Kalil treats them as absent (G10), so a copied example never updates a meal.
+        assertThat(latte.ref).isNull()
+        val real = meal(
+            """{"kalil":"meal","v":1,"ref":"apples-k7q2xz","items":[{"name":"תפוח","kcal":95,""" +
+                """"proteinG":0.5,"carbsG":25,"fatG":0.3,"confidence":0.9,"drink":"lemonade","ml":"300"}]}""",
+        )
+        assertThat(real.ref).isEqualTo("apples-k7q2xz")
+        assertThat(real.items.single().drink).isEqualTo("other") // unknown codes read as other (G12)
+        assertThat(real.items.single().ml).isEqualTo(300.0)
+    }
+
+    @Test
+    fun `DR-24 missing confidence is low, unknown unit is a serving, black coffee is not a macro mismatch`() {
+        val m = meal(
+            """{"kalil":"meal","v":1,"items":[""" +
+                """{"name":"עוגה","kcal":300,"proteinG":5,"carbsG":40,"fatG":13,"unit":"bowlful","qty":1},""" +
+                """{"name":"קפה שחור","kcal":2,"proteinG":0,"carbsG":0,"fatG":0,"confidence":0.9}]}""",
+        )
+        val cake = m.items.first()
+        assertThat(cake.lowConfidence).isTrue()
+        assertThat(cake.unit).isEqualTo("serving")
+        assertThat(m.items.last().lowConfidence).isFalse()
     }
 }

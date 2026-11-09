@@ -47,12 +47,21 @@
   (`MAJOR.MINOR.PATCH`); `versionCode = MAJOR*10000 + MINOR*100 + PATCH` for releases,
   and `(MAJOR*10000 + MINOR*100 + PATCH)*1000 + (GITHUB_RUN_NUMBER % 1000)` for dev builds
   (document in file) — `android/version.properties`, `android/app/build.gradle.kts`
+  *Changed (D-24): `versionCode = base*1000 + n`, `base = MAJOR*10000 + MINOR*100 + PATCH`;
+  dev `n = min(run, 998)`, release `n = 999`, beta `n = run`; a dev build after a tag counts
+  as the next patch.*
 - [x] T007 [P] CI workflow for PRs and feature-branch pushes: JDK 17, Gradle cache,
   `./gradlew lint :core:test :app:testDebugUnitTest :app:assembleDebug` —
   `.github/workflows/ci.yml`
+  *Changed: JDK 21 runtime, bytecode 17 (D-25); push only, no duplicate PR run (D-45); not
+  run since Actions minutes ran out — the builder gates locally (D-50).*
 - [x] T008 [P] Dev build workflow: on push to `main` → signed `assembleRelease` with
   versionName `X.Y.Z-dev.<run>`, upload APK as GitHub **pre-release** `dev-<run>`
   (keep last 10) — `.github/workflows/dev-build.yml`
+  *Changed: publishes `alpha-N` pre-releases of `app.kalil.dev` with the fixed non-secret
+  debug key (D-43); a beta channel `app.kalil.beta` is added in `beta-build.yml` (D-44);
+  no uploaded artifact (D-45). Since D-50 the beta is built and published locally
+  (`ops/local-release.md`).*
 - [x] T009 [P] Release workflow: on tag `v*` → verify tag == `version.properties`,
   signed release APK `kalil-vX.Y.Z.apk`, GitHub Release with notes from commits since
   previous tag — `.github/workflows/release.yml`
@@ -173,23 +182,26 @@ migration test under Robolectric).
   1024 px long side, stored under `files/photos/yyyy/MM/` — `android/app/src/main/kotlin/app/kalil/food/PhotoStore.kt`
 - [x] T041 🧪 [US1] Tests for Gemini response parsing + validation using recorded JSON
   fixtures (valid, malformed, notFood, absurd kcal) —
-  `android/app/src/test/kotlin/app/kalil/ai/GeminiParsingTest.kt`
+  `android/app/src/test/kotlin/app/kalil/ai/GeminiParsingTest.kt` — **retired by D-52 (T354)**
 - [x] T042 [US1] `AiProvider` interface + `GeminiProvider` (REST via OkHttp, structured
   JSON output, model name from settings, prompt per contracts/ai-food-analysis.md incl.
-  library hints) — `android/app/src/main/kotlin/app/kalil/ai/`
+  library hints) — `android/app/src/main/kotlin/app/kalil/ai/` — **retired by D-52 (T354)**
 - [x] T043 [US1] `AiRateLimiter` (4/min, 60/day) in `:core` with tests —
-  `android/core/src/main/kotlin/app/kalil/core/ai/AiRateLimiter.kt`
+  `android/core/src/main/kotlin/app/kalil/core/ai/AiRateLimiter.kt` — **retired by D-52 (T354)**
 - [x] T044 [US1] Photo/Text analysis flow: PENDING entry → `AnalyzeWorker` (network
   constraint, backoff on 429) → PROPOSED → review screen (items editable, hidden-fat
   question adds items) → CONFIRMED; corrections saved to library —
   `android/app/src/main/kotlin/app/kalil/ui/add/ReviewProposalScreen.kt`,
-  `android/app/src/main/kotlin/app/kalil/work/AnalyzeWorker.kt`
+  `android/app/src/main/kotlin/app/kalil/work/AnalyzeWorker.kt` — **retired by D-52 (T354)**;
+  the review screen and the hidden-fat question remain for Claude imports
 - [x] T045 [P] [US1] Barcode: ML Kit scanner + Open Food Facts lookup + amount picker +
   manual add for unknown products — `android/app/src/main/kotlin/app/kalil/food/barcode/`
 - [x] T046 [US1] Settings: Gemini API key entry (encrypted), model name, test-connection
   button, "AI off" toggle — `android/app/src/main/kotlin/app/kalil/ui/settings/AiSettings.kt`
+  — **retired by D-52 (T354)**
 - [x] T047 [US1] Compose UI tests: log favorite in ≤ 2 taps; offline photo stays pending
-  and manual entry works — `android/app/src/androidTest/kotlin/app/kalil/ui/LoggingFlowTest.kt`
+  and manual entry works — `android/app/src/test/kotlin/app/kalil/ui/LoggingFlowTest.kt`
+  (Robolectric, D-25; the "photo stays pending" case is retired by D-52)
 
 ✅ **Checkpoint v0.1.0**: all tests green; set `version.properties` to `0.1.0`; update
 README status; open/refresh PR; when CI is green merge to `main` (dev APK is produced).
@@ -314,9 +326,10 @@ README status; open/refresh PR; when CI is green merge to `main` (dev APK is pro
   includes coach-notes + food-knowledge) — `android/core/src/test/kotlin/app/kalil/core/coach/`
 - [x] T088 [P] [US7] Implement `CoachContextBuilder`
 - [x] T089 [US7] Coach chat screen via `AiProvider.chat` (cannot modify data; suggestions
-  only)
-- [x] T090 [US7] `WeeklySummaryWorker` (Sunday 20:00): deterministic stats + optional AI
-  narrative; push to `summaries/weekly/`
+  only) — **retired by D-52 (T354/T355)**: no in-app chat; the Claude tab is the coach
+- [x] T090 [US7] `WeeklySummaryWorker` (Sunday 21:00, D-38): deterministic stats + optional AI
+  narrative; push to `summaries/weekly/` — `app/kalil/coach/WeeklySummary.kt`; since D-52 the
+  narrative is Claude's `weekly-story-<Monday>` outbox message
 
 ✅ **Checkpoint v0.7.0**
 

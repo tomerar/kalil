@@ -34,6 +34,7 @@ import app.kalil.claude.ClaudeMealInbox
 import app.kalil.core.claude.ClaudeMealParse
 import app.kalil.core.claude.ClaudeMealParser
 import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -45,9 +46,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 003 T352: when Kalil comes to the front with a Claude meal on the clipboard that wasn't imported (or
- * declined) yet, a banner offers to import it. Never saves by itself. Only a new clip is read (its timestamp),
- * so Android's "Kalil pasted from your clipboard" note shows once per copy, not on every return.
+ * 003 T352: when Kalil comes to the front with a Claude meal on the clipboard, a banner offers to import it. Never
+ * saves by itself. T442 (SM-F-07): the offer is derived on EVERY focus — the clip's fingerprint minus the imported
+ * ones (a live entry with it from the last 24 h, or the 1.3 legacy set) minus the ones he said "no" to — so a meal
+ * imported by Share/Paste stops being offered, and one he opened and backed out of is offered again. The clip text is
+ * read only when the clip changes (its timestamp), so Android's "Kalil pasted from your clipboard" note shows once
+ * per copy, not on every return.
  */
 @HiltViewModel
 class ClaudeClipboardViewModel
@@ -57,10 +61,13 @@ class ClaudeClipboardViewModel
         private val settings: SettingsStore,
         private val inbox: ClaudeMealInbox,
         private val clock: DayClock,
+        private val food: FoodRepository,
     ) : ViewModel() {
         private val _offer = MutableStateFlow<Offer?>(null)
         val offer: StateFlow<Offer?> = _offer.asStateFlow()
-        private var lastClip: Long? = null
+
+        /** The last clip read: its timestamp and the meal in it (null = not a Claude meal). */
+        private var clip: Pair<Long, Offer?>? = null
 
         data class Offer(val text: String, val fingerprint: String)
 
@@ -68,25 +75,43 @@ class ClaudeClipboardViewModel
 
         /** Called when the window gets focus (Android only lets a focused app read the clipboard). */
         fun check() = viewModelScope.launch {
-            val clip = clipboard ?: return@launch
-            val description = clip.primaryClipDescription ?: return@launch
+            val candidate = candidate()
+            if (candidate == null) {
+                _offer.value = null
+                return@launch
+            }
+            val fp = candidate.fingerprint
+            val known = food.importedEntry(fp) != null ||
+                fp in settings.legacyClaudeImported(clock.nowMillis()) ||
+                fp in settings.claudeDismissed()
+            _offer.value = candidate.takeUnless { known }
+        }
+
+        /** The meal on the clipboard, re-read only for a new clip. */
+        private fun candidate(): Offer? {
+            val cm = clipboard ?: return null
+            val description = cm.primaryClipDescription ?: return null
             val stamp = description.timestamp
-            if (stamp == lastClip) return@launch
-            lastClip = stamp
+            clip?.takeIf { it.first == stamp }?.let { return it.second }
             // Review M5: only plain text, never a clip another app marked sensitive (passwords, codes).
-            if (!description.hasMimeType("text/*") || description.extras?.getBoolean(SENSITIVE) == true) return@launch
-            val text = runCatching { clip.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
-                ?.takeIf { ClaudeMealParser.mayContain(it) } ?: return@launch
-            val meal = ClaudeMealParser.parse(text) as? ClaudeMealParse.Meal ?: return@launch
-            val known = settings.claudeImported() + settings.claudeDismissed()
-            _offer.value = if (meal.fingerprint in known) null else Offer(text, meal.fingerprint)
+            val readable = description.hasMimeType("text/*") && description.extras?.getBoolean(SENSITIVE) != true
+            val text = if (readable) {
+                runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
+            } else {
+                null
+            }
+            val meal = text?.takeIf { ClaudeMealParser.mayContain(it) }
+                ?.let { ClaudeMealParser.parse(it) as? ClaudeMealParse.Meal }
+            val offer = meal?.let { Offer(text, it.fingerprint) }
+            clip = stamp to offer
+            return offer
         }
 
         private companion object {
             const val SENSITIVE = "android.content.extra.IS_SENSITIVE" // ClipDescription.EXTRA_IS_SENSITIVE (API 33)
         }
 
-        /** "ייבא": hands the answer to the review screen. */
+        /** "ייבא": hands the answer to the review screen. Not remembered: Back without Confirm offers it again. */
         fun accept(): Boolean {
             val o = _offer.value ?: return false
             inbox.put(o.text)

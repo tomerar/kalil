@@ -125,6 +125,9 @@ Android project lives in `android/`.
 - 2026-11-09: 004 Logging like the best apps approved (D-53): one release v1.4.0 after v1.3.0.
   Research, gaps, spec (P8–P10, tap budgets), tasks T401–T419. Builder: `ops/logging-power-prompt.md`.
 
+- 2026-11-09: 1.2.1–1.2.3 Gemini hotfixes (local builds, Actions out of minutes), then D-52: 003 Phase 20 → v1.3.0 (PR #18) —
+  recognition in the Claude app (skill `kalil-meal`), Kalil imports via Share/clipboard; Gemini removed. Local release
+  per `ops/local-release.md`, next run number 104.
 - 2026-11-09: State-machine review of v1.3.0 (`docs/reviews/state-machines-2026-11-09.md`): 55 findings, 4 S1
   (backup). Owner: fix all in v1.4.0 → 004 Phase 20.5 T430–T449 first (D-54 pattern, F28 suite); D-55 fasting.
 - 2026-11-09: v1.3.0 merged (PR #18, beta-1.3.0.103 as chat file). Owner: v1.4.0 = all 1.3 leftovers (Phase 20.4,

@@ -17,6 +17,7 @@ import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockWebServer
@@ -48,7 +49,7 @@ class SyncServiceTest {
 
     private val adoptionDir by lazy { tmp.newFolder("adoption") }
 
-    private suspend fun TestScope.env(configured: Boolean = true): Env {
+    private suspend fun TestScope.env(configured: Boolean = true, steps: Set<PullStep> = emptySet()): Env {
         val dir = tmp.newFolder()
         AeadConfig.register()
         val aead = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM)
@@ -67,15 +68,17 @@ class SyncServiceTest {
             settings.setDataRepo("o/r")
         }
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val local = app.kalil.data.local.DeviceLocalStore(adoptionDir)
         val exporter = DataRepoExporter(
             t.db,
             FoodRepository(t.db, t.dayClock),
-            BackupService(ctx, t.db, t.clock, t.dayClock, settings) {
+            BackupService(ctx, t.db, t.clock, t.dayClock, settings, local) {
                 error("no folder")
             },
             PhotoStore(ctx, t.dayClock),
             settings,
             t.dayClock,
+            app.kalil.habits.CravingTimer(ctx, t.dayClock),
         )
         val factory = GitHubClientFactory {
             token,
@@ -84,7 +87,7 @@ class SyncServiceTest {
             GitHubClient(OkHttpClient(), token, repo, baseUrl = server.url("/").toString())
         }
         return Env(
-            SyncService(t.db, exporter, settings, secrets, t.dayClock, factory, emptySet(), SyncAdoption(adoptionDir)),
+            SyncService(t.db, exporter, settings, secrets, t.dayClock, factory, steps, local),
             settings,
             secrets,
         )
@@ -142,9 +145,102 @@ class SyncServiceTest {
         assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
         assertThat(String(fake.files.getValue("summaries/weekly/2026-W45.md"))).contains("Days logged: 5/7")
         fake.externalCommit("summaries/weekly/2026-W45.md", "# Week\n\n## Narrative\n\nClaude's text")
-        e.settings.recordPush(0, snapshot = false) // e.g. a reinstall: everything is exported again
+        app.kalil.data.local.DeviceLocalStore(adoptionDir).clearPushCursors() // e.g. a restore: all exported again
         assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
         assertThat(String(fake.files.getValue("summaries/weekly/2026-W45.md"))).contains("Claude's text")
+    }
+
+    @Test
+    fun `F28_B5 SM-D-05 a pull never hides the Restore or Replace choice`() = runTest {
+        fake.externalCommit("snapshot/latest.json", "{\"owner\":\"real data\"}")
+        val e = env()
+        BackupSeed.seed(t.db)
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.NeedsChoice)
+        assertThat(e.sync.pull()).isEqualTo(SyncOutcome.Done) // the same worker run pulls right after
+        assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_REMOTE_EXISTS)
+        assertThat(e.sync.state()).isEqualTo(app.kalil.core.sync.SyncState.NeedsChoice)
+        assertThat(e.sync.observeState().first()).isEqualTo(app.kalil.core.sync.SyncState.NeedsChoice)
+        assertThat(fake.commits).isEmpty()
+    }
+
+    @Test
+    fun `F28_B6 SM-D-06 a repo without a usable key says token missing instead of silently doing nothing`() = runTest {
+        val e = env(configured = false)
+        e.settings.setDataRepo("o/r") // the repo name came back with the restore; the key never travels
+        BackupSeed.seed(t.db)
+        assertThat(e.sync.state()).isEqualTo(app.kalil.core.sync.SyncState.TokenMissing)
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.NotConfigured)
+        assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_TOKEN_MISSING)
+        assertThat(e.sync.pull()).isEqualTo(SyncOutcome.NotConfigured)
+        assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_TOKEN_MISSING) // a pull keeps it
+        assertThat(fake.commits).isEmpty()
+    }
+
+    @Test
+    fun `SM-D-16 a phone that hasn't adopted the repo never runs writing pull steps`() = runTest {
+        fake.externalCommit("snapshot/latest.json", "{\"owner\":\"real data\"}")
+        val ran = mutableListOf<String>()
+        val writing = object : PullStep {
+            override val writes = true
+
+            override suspend fun run(client: GitHubClient): GitHubResult<Unit> {
+                ran += "writing"
+                return GitHubResult.Ok(Unit)
+            }
+        }
+        val reading = PullStep {
+            ran += "reading"
+            GitHubResult.Ok(Unit)
+        }
+        val e = env(steps = linkedSetOf(writing, reading))
+        assertThat(e.sync.pull()).isEqualTo(SyncOutcome.Done)
+        assertThat(ran).containsExactly("reading")
+        e.sync.adoptAndReplace()
+        ran.clear()
+        assertThat(e.sync.pull()).isEqualTo(SyncOutcome.Done)
+        assertThat(ran).containsExactly("writing", "reading").inOrder()
+    }
+
+    @Test
+    fun `SM-D-17 the push cursor is the DB's write stamp, never the clock at push time`() = runTest {
+        BackupSeed.seed(t.db)
+        val e = env()
+        val local = app.kalil.data.local.DeviceLocalStore(adoptionDir)
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done) // set up at the right time
+        t.advance(2 * 60 * 60_000L) // later the phone's clock runs 2 h ahead while it pushes
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        val cursor = local.pushCursor()!!
+        assertThat(cursor).isLessThan(t.clock.millis())
+        t.advance(-30 * 60_000L) // corrected (still after the last write); an edit now
+        val w = t.db.weightEntryDao().all().single()
+        t.db.weightEntryDao().upsert(w.copy(kg = 91.7, updatedAt = t.clock.millis()))
+        assertThat(t.clock.millis()).isGreaterThan(cursor) // so "updatedAt > cursor" still pushes it
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(String(fake.files.getValue("snapshot/latest.json"))).contains("91.7")
+    }
+
+    @Test
+    fun `SM-D-04 the snapshot goes with every push that has changes`() = runTest {
+        BackupSeed.seed(t.db)
+        val e = env()
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        t.advance(60_000)
+        val w = t.db.weightEntryDao().all().single()
+        t.db.weightEntryDao().upsert(w.copy(kg = 91.9, updatedAt = t.clock.millis()))
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(String(fake.files.getValue("snapshot/latest.json"))).contains("91.9") // not a day later
+    }
+
+    @Test
+    fun `SM-D-07 Use this phone's data pushes everything again - nothing deleted stays on GitHub`() = runTest {
+        BackupSeed.seed(t.db)
+        val e = env()
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        val local = app.kalil.data.local.DeviceLocalStore(adoptionDir)
+        assertThat(local.pushCursor()).isNotNull()
+        e.sync.adoptAndReplace()
+        assertThat(local.pushCursor()).isNull()
+        assertThat(local.snapshotCursor()).isNull()
     }
 
     @Test

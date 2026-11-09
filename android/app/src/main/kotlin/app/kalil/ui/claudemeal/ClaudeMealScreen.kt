@@ -2,11 +2,14 @@ package app.kalil.ui.claudemeal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -16,16 +19,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -33,7 +39,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.claude.ClaudeApp
+import app.kalil.core.claude.ClaudeUpdate
 import app.kalil.ui.add.ReviewProposalScreen
+import app.kalil.ui.components.formatNumber
 
 @Composable
 fun ClaudeMealRoute(
@@ -41,6 +49,8 @@ fun ClaudeMealRoute(
     onBack: () -> Unit,
     onManual: () -> Unit,
     viewModel: ClaudeMealViewModel = hiltViewModel(),
+    /** D4-03: "Open it" — Today's edit sheet on the meal it was already added as. */
+    onOpenMeal: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val oil = stringResource(R.string.review_oil_item)
@@ -61,6 +71,9 @@ fun ClaudeMealRoute(
             onSlot = viewModel::slot,
             onConfirm = { viewModel.confirm(oil) },
             onFinished = onDone,
+            onChoose = viewModel::choose,
+            onLinkDrinks = viewModel::linkDrinks,
+            onOpenExisting = state.existingEntryId?.let { id -> { onOpenMeal(id) } },
         ),
     )
 }
@@ -79,6 +92,12 @@ data class ClaudeMealActions(
     val onSlot: (app.kalil.core.model.MealSlot) -> Unit = {},
     val onConfirm: () -> Unit = {},
     val onFinished: () -> Unit = {},
+    /** T420b (G10): Replace / add as new / keep mine. */
+    val onChoose: (ClaudeUpdate.Action) -> Unit = {},
+    /** G13 "לקשר?": link his hand-logged drink, or log this one as another drink. */
+    val onLinkDrinks: (Boolean) -> Unit = {},
+    /** D4-03 (G9): "Open it" on the already-added screen; null = the earlier meal isn't known (no button). */
+    val onOpenExisting: (() -> Unit)? = null,
 )
 
 /** 003 T351 "ארוחה מ-Claude": the review (same screen as a photo review), or what went wrong and what to do. */
@@ -100,21 +119,151 @@ fun ClaudeMealScreen(state: ClaudeMealUiState, actions: ClaudeMealActions) {
             onUpdate = actions.onUpdate,
             onAdd = actions.onAdd,
             title = R.string.claude_meal_title,
-            header = { Header(state, actions.onEatenNow) },
+            header = {
+                Header(state, actions.onEatenNow)
+                state.update?.let { UpdateChoice(it, state.review.totalKcal, actions.onChoose) }
+                DrinkLink(state, actions.onLinkDrinks)
+            },
+            confirmText = when (state.update?.choice) {
+                ClaudeUpdate.Action.REPLACE ->
+                    stringResource(R.string.claude_update_confirm, formatNumber(state.review.totalKcal))
+                ClaudeUpdate.Action.KEEP_MINE -> stringResource(R.string.claude_update_keep_confirm)
+                else -> null
+            },
         )
     }
 }
 
+/**
+ * T420b (G10): the meal this correction updates — a one-line kcal diff (naming its day when it is another one) and the
+ * choice, its default first; both are radio rows so TalkBack reads which is on.
+ */
+@Composable
+private fun UpdateChoice(u: ClaudeUpdateUi, kcalAfter: Int, onChoose: (ClaudeUpdate.Action) -> Unit) {
+    val before = formatNumber(u.kcalBefore)
+    val after = formatNumber(kcalAfter)
+    // FT2-11: the "which meal" line already names the day — the diff says it only when that line is missing.
+    val named = u.slot != null && u.day != null
+    val diff = u.otherDay?.takeUnless { named }
+        ?.let { stringResource(R.string.claude_update_diff_day, shortDate(it), before, after) }
+        ?: stringResource(R.string.claude_update_diff, before, after)
+    // FT-21: the meal it updates, by name — its meal, day and time.
+    if (u.slot != null && u.day != null) {
+        Line(
+            stringResource(
+                R.string.claude_update_which,
+                stringResource(app.kalil.ui.today.slotName(u.slot)),
+                shortDate(u.day),
+                app.kalil.ui.components.ltr(u.time),
+            ),
+        )
+    }
+    Text(
+        diff,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+    val options = when (u.default) {
+        ClaudeUpdate.Action.KEEP_MINE -> {
+            Text(
+                stringResource(R.string.claude_update_edited),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            listOf(
+                ClaudeUpdate.Action.KEEP_MINE to stringResource(R.string.claude_update_keep_mine),
+                ClaudeUpdate.Action.REPLACE to stringResource(R.string.claude_update_replace_mine),
+            )
+        }
+        ClaudeUpdate.Action.REPLACE -> listOf(
+            ClaudeUpdate.Action.REPLACE to stringResource(R.string.claude_update_replace),
+            ClaudeUpdate.Action.ADD_NEW to stringResource(R.string.claude_update_add_new),
+        )
+        ClaudeUpdate.Action.ADD_NEW -> listOf(
+            ClaudeUpdate.Action.ADD_NEW to stringResource(R.string.claude_update_add_new),
+            ClaudeUpdate.Action.REPLACE to stringResource(R.string.claude_update_from, u.time),
+        )
+    }
+    Choices(options, u.choice, onChoose)
+}
+
+/** G13 "כבר רשום בשתייה — לקשר?" (default: link), and DR-22's "water goes to your drinks". */
+@Composable
+private fun DrinkLink(state: ClaudeMealUiState, onLink: (Boolean) -> Unit) {
+    if (state.waterOnly) Line(stringResource(R.string.claude_water_only))
+    val code = state.drinkLinks.keys.firstOrNull() ?: return
+    // FT-08: plain words — "You already logged coffee. Is this the same coffee?" — "Yes, the same coffee" / "No,
+    // another coffee". Water, beer and "other" read as "drink" (Hebrew gender and number stay right).
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val name = stringResource(app.kalil.ui.today.drinkNameRes(code)).lowercase(locale)
+    val named = app.kalil.core.food.DrinkCatalog.code(code) in NAMED_LINK
+    val noun = if (named) name else stringResource(R.string.claude_drink_word)
+    Line(stringResource(R.string.claude_drink_same, name, noun), MaterialTheme.colorScheme.onSurface)
+    Choices(
+        listOf(
+            true to stringResource(R.string.claude_drink_same_yes, noun),
+            false to stringResource(R.string.claude_drink_same_no, noun),
+        ),
+        state.linkDrinks,
+        onLink,
+    )
+}
+
+@Composable
+private fun Line(text: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = color,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+}
+
+/** Radio rows (≥ 48 dp, selectable group) — readable at 200 % and announced as "selected / not selected". */
+@Composable
+private fun <T> Choices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    Column(Modifier.selectableGroup().padding(horizontal = 8.dp)) {
+        options.forEach { (value, label) ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .selectable(selected = value == selected, role = Role.RadioButton, onClick = { onSelect(value) })
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = value == selected, onClick = null)
+                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun shortDate(day: String): String = java.time.LocalDate.parse(day).format(
+    java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+        .withLocale(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
+)
+
 @Composable
 private fun Header(state: ClaudeMealUiState, onEatenNow: () -> Unit) {
+    // T408: going to an earlier day — said first, with its date; Claude's clock time doesn't move it.
+    val day = state.day?.let { d ->
+        val date = java.time.LocalDate.parse(d).format(
+            java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                .withLocale(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
+        )
+        stringResource(R.string.past_day_for, date)
+    }
     val lines = listOfNotNull(
-        state.eatenAtMinute?.let {
+        day,
+        state.eatenAtMinute?.takeIf { state.day == null }?.let {
             val hhmm = "%02d:%02d".format(it / MINUTES, it % MINUTES)
             stringResource(
                 if (state.eatenYesterday) R.string.claude_meal_time_yesterday else R.string.claude_meal_time,
                 hhmm,
             )
         },
+        stringResource(R.string.claude_meal_fat_included).takeIf { state.fatIncluded },
+        stringResource(R.string.claude_update_deleted).takeIf { state.earlierDeleted },
         state.droppedNames.takeIf { it.isNotEmpty() }?.let {
             stringResource(R.string.claude_meal_dropped_named, it.joinToString(", "))
         } ?: state.droppedCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.claude_meal_dropped, it, it) },
@@ -127,7 +276,7 @@ private fun Header(state: ClaudeMealUiState, onEatenNow: () -> Unit) {
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
-    if (state.eatenAtMinute != null) {
+    if (state.eatenAtMinute != null && state.day == null) {
         androidx.compose.material3.TextButton(
             onClick = onEatenNow,
             modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp),
@@ -138,7 +287,13 @@ private fun Header(state: ClaudeMealUiState, onEatenNow: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions) {
-    val (title, body) = copy(problem)
+    val (title, copyBody) = copy(problem)
+    // FT3-08: no meal to open (the Open button is hidden) - the body doesn't promise one.
+    val body = if (problem == ClaudeMealProblem.ALREADY_ADDED && actions.onOpenExisting == null) {
+        R.string.claude_problem_already_body_no_open
+    } else {
+        copyBody
+    }
     val context = LocalContext.current
     var skillHelp by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     if (skillHelp) ClaudeSkillHelpDialog(onDismiss = { skillHelp = false })
@@ -166,8 +321,15 @@ private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions
             Text(stringResource(body), style = MaterialTheme.typography.bodyLarge)
             val wide = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             when (problem) {
+                ClaudeMealProblem.UNCHANGED -> Button(onClick = actions.onBack, modifier = wide) {
+                    Text(stringResource(R.string.claude_meal_close))
+                }
                 ClaudeMealProblem.ALREADY_ADDED -> {
-                    Button(onClick = actions.onAddAnyway, modifier = wide) {
+                    // D4-03 (G9): the meal he already has is one tap away — to fix it instead of adding it twice.
+                    actions.onOpenExisting?.let { open ->
+                        Button(onClick = open, modifier = wide) { Text(stringResource(R.string.claude_meal_open_it)) }
+                    }
+                    OutlinedButton(onClick = actions.onAddAnyway, modifier = wide) {
                         Text(stringResource(R.string.claude_meal_add_again))
                     }
                     OutlinedButton(onClick = actions.onBack, modifier = wide) {
@@ -210,6 +372,10 @@ private fun copy(p: ClaudeMealProblem): Pair<Int, Int> = when (p) {
     ClaudeMealProblem.NO_ITEMS -> R.string.claude_problem_no_items to R.string.claude_problem_no_items_body
     ClaudeMealProblem.NEWER_VERSION -> R.string.claude_problem_newer to R.string.claude_problem_newer_body
     ClaudeMealProblem.ALREADY_ADDED -> R.string.claude_problem_already to R.string.claude_problem_already_body
+    ClaudeMealProblem.UNCHANGED -> R.string.claude_problem_unchanged to R.string.claude_problem_unchanged_body
 }
 
 private const val MINUTES = 60
+
+/** FT-08: drinks whose own name reads right in "זה אותו …?" (masculine singular); the rest say "משקה" (drink). */
+private val NAMED_LINK = setOf("coffee", "coffee_milk", "tea", "milk", "juice", "soda", "diet_soda")

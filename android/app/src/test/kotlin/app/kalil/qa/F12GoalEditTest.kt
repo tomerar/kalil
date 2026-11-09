@@ -61,7 +61,7 @@ class F12GoalEditTest : FlowTest() {
         vm.onEvent(SetupEvent.Finish(Language.EN))
         assertThat(vm.state.value.errors).isEmpty()
         assertThat(vm.state.value.weightKg).isNotEmpty()
-        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.done.first { it } } }
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.done.first() } }
 
         val after = profiles.get()!!
         assertThat(after.goalWeightKg).isEqualTo(78.0)

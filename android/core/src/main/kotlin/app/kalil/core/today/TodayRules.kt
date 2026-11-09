@@ -1,7 +1,10 @@
 package app.kalil.core.today
 
+import app.kalil.core.habits.FastState
 import app.kalil.core.habits.WindowSpec
 import app.kalil.core.model.MealSlot
+import app.kalil.core.model.MessageState
+import app.kalil.core.model.MessageType
 
 /** Calories for the day. Over target is reported as a positive overage, never as "negative left". */
 data class Energy(val targetKcal: Int, val eatenKcal: Int, val remainingKcal: Int, val overKcal: Int) {
@@ -11,8 +14,38 @@ data class Energy(val targetKcal: Int, val eatenKcal: Int, val remainingKcal: In
 
 enum class SlotState { LOGGED, NOW, MISSED, UPCOMING }
 
-/** The single most important suggestion on Today (ux-flows §2.3). Habit sources join in later releases. */
+/** A Claude message as Today's rules see it (DR-28, DR-B02). */
+data class NoteRef(
+    val id: String,
+    val type: MessageType,
+    val state: MessageState,
+    val deliverAt: Long,
+    val expiresAt: Long?,
+    val title: String,
+)
+
+/** The non-meal sources of the NextActionCard (DR-B02): water pace, the fast, the latest unread Claude note. */
+data class NextSources(
+    val waterMl: Int = 0,
+    val waterGoalMl: Int = 0,
+    val fast: FastState = FastState.Off,
+    val note: NoteRef? = null,
+)
+
+/**
+ * The single most important suggestion on Today (ux-flows §2.3). Planned workouts and micro-workouts have
+ * their own spotlight (TodayLayoutPolicy), so the card never repeats them.
+ */
 sealed interface NextAction {
+    /** The eating window (or the cut-off) closes within half an hour. */
+    data class FastClosesSoon(val minutes: Int, val cutOff: Boolean) : NextAction
+
+    /** Water is more than two cups behind the day's pace. */
+    data class DrinkWater(val ml: Int, val goalMl: Int) : NextAction
+
+    /** The latest unread Claude NUDGE. */
+    data class ClaudeNudge(val messageId: String, val title: String) : NextAction
+
     data object SnapFirstMeal : NextAction
 
     data class SnapMeal(val slot: MealSlot) : NextAction
@@ -29,6 +62,10 @@ sealed interface NextAction {
 object TodayRules {
     private const val CRAVING_FROM = 14 * 60
     private const val CRAVING_UNTIL = 4 * 60
+    private const val FAST_HEADS_UP_MIN = 30
+
+    /** Two 250 ml cups: a little behind is fine, the card only asks when it matters. */
+    private const val PACE_SLACK_ML = 500
 
     fun energy(targetKcal: Int, eatenKcal: Int) = Energy(
         targetKcal = targetKcal,
@@ -44,7 +81,10 @@ object TodayRules {
         else -> SlotState.UPCOMING
     }
 
-    /** Priority: first meal of an empty day → open window without food → latest missed window. */
+    /**
+     * Priority (ux-flows §2.3, DR-B02): the fast or cut-off closing soon → first meal of an empty day → open
+     * window without food → latest missed window → water behind pace → the latest unread Claude NUDGE.
+     */
     fun nextAction(
         windows: List<WindowSpec>,
         loggedSlots: Set<MealSlot>,
@@ -53,19 +93,66 @@ object TodayRules {
         suggestLifeMode: Boolean = false,
         /** false in a life mode (FR-D09): no meal asks, the card stays calm. */
         mealNudges: Boolean = true,
+        sources: NextSources = NextSources(),
     ): NextAction {
+        if (!mealNudges) return NextAction.None
+        val meal = mealAction(windows, loggedSlots, nowMin, anyEntryToday, suggestLifeMode)
+        val start = windows.minOfOrNull { it.startMin }
+        val end = windows.maxOfOrNull { it.endMin }
+        val thirsty = start != null &&
+            end != null &&
+            waterBehindPace(sources.waterMl, sources.waterGoalMl, nowMin, start, end)
+        return fastEvent(sources.fast)
+            ?: meal
+            ?: NextAction.DrinkWater(sources.waterMl, sources.waterGoalMl).takeIf { thirsty }
+            ?: sources.note?.takeIf { it.type == MessageType.NUDGE }?.let { NextAction.ClaudeNudge(it.id, it.title) }
+            ?: NextAction.None
+    }
+
+    private fun mealAction(
+        windows: List<WindowSpec>,
+        loggedSlots: Set<MealSlot>,
+        nowMin: Int,
+        anyEntryToday: Boolean,
+        suggestLifeMode: Boolean,
+    ): NextAction? {
         val states = windows.sortedBy { it.startMin }.map { it to slotState(it, nowMin, it.slot in loggedSlots) }
         val now = states.firstOrNull { it.second == SlotState.NOW }?.first?.slot
         val missed = states.lastOrNull { it.second == SlotState.MISSED }?.first?.slot
         return when {
-            !mealNudges -> NextAction.None
             !anyEntryToday && suggestLifeMode -> NextAction.SuggestLifeMode
             !anyEntryToday -> NextAction.SnapFirstMeal
             now != null -> NextAction.SnapMeal(now)
             missed != null -> NextAction.LogMissed(missed)
-            else -> NextAction.None
+            else -> null
         }
     }
+
+    private fun fastEvent(fast: FastState): NextAction? {
+        val (minutes, cutOff) = when (fast) {
+            is FastState.Eating -> fast.closesInMin to false
+            is FastState.Open -> fast.closesInMin to true
+            else -> return null
+        }
+        return NextAction.FastClosesSoon(minutes, cutOff).takeIf { minutes in 1..FAST_HEADS_UP_MIN }
+    }
+
+    /**
+     * DR-B02: water pace — the goal spread evenly over the eating day ([dayStartMin]..[dayEndMin], the first
+     * meal window's start to the last one's end). Behind = more than two cups under that line.
+     */
+    fun waterBehindPace(waterMl: Int, goalMl: Int, nowMin: Int, dayStartMin: Int, dayEndMin: Int): Boolean {
+        if (goalMl <= 0 || dayEndMin <= dayStartMin) return false
+        val share = ((nowMin - dayStartMin).toFloat() / (dayEndMin - dayStartMin)).coerceIn(0f, 1f)
+        return goalMl * share - waterMl >= PACE_SLACK_ML
+    }
+
+    /** DR-28: the newest delivered, unexpired Claude message he hasn't read yet. */
+    fun latestUnread(notes: List<NoteRef>, nowMillis: Long): NoteRef? = notes.filter {
+        (it.state == MessageState.NEW || it.state == MessageState.NOTIFIED) &&
+            it.deliverAt <= nowMillis &&
+            (it.expiresAt == null || it.expiresAt > nowMillis)
+    }.maxByOrNull { it.deliverAt }
 
     /**
      * 003 T319 (U-D-09): "Craving something?" on Today from 14:00 until the logical day ends (04:00) — when

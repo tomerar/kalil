@@ -88,6 +88,20 @@ class WeeklySummary
             newest
         }
 
+        /**
+         * SM-T-17: the summary saved but not announced yet (the run died between saving and posting) — the newest
+         * live row without noticePostedAt, made in the last [NOTICE_WINDOW_MS] (older rows never notify late).
+         */
+        suspend fun unannounced(): WeeklySummaryEntity? {
+            val now = clock.stamp().epochMillis
+            return db.weeklySummaryDao().all()
+                .filter { it.deletedAt == null && it.noticePostedAt == null && now - it.createdAt < NOTICE_WINDOW_MS }
+                .maxByOrNull { it.weekStart }
+        }
+
+        /** Single-column write: the notice for [id] was posted. */
+        suspend fun announced(id: String) = db.weeklySummaryDao().markNoticePosted(id, clock.stamp().epochMillis)
+
         /** The week's numbers for the 7 days from [week] (Sun–Sat here; Mon–Sun for the Weekly Story). */
         suspend fun stats(
             week: LocalDate,
@@ -133,6 +147,7 @@ class WeeklySummary
             private const val DAYS = 7
             private const val CATCH_UP_WEEKS = 4
             private const val MINUTES_PER_DAY = 24 * 60
+            private const val NOTICE_WINDOW_MS = 2 * 24 * 60 * 60_000L
             val json = Json { ignoreUnknownKeys = true }
 
             fun parse(row: WeeklySummaryEntity): WeeklyStats? =
@@ -152,16 +167,18 @@ class WeeklySummaryWorker
         @Assisted params: WorkerParameters,
         private val summary: WeeklySummary,
         private val stories: WeeklyStories,
-        private val reminders: app.kalil.notify.ReminderRepository,
-        private val clock: DayClock,
+        private val coordinator: app.kalil.notify.AlarmCoordinator,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             // 002 T234: the Weekly Story is ready from Monday 06:00 (same hourly worker, no extra wake-up).
             runCatching { stories.runIfDue() }
-            summary.runIfDue()?.let {
-                // Quiet hours: posted silently, never a sound at night (review M5).
-                val minute = clock.stamp().let { s -> LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin) }
-                WeeklySummaryNotice.post(applicationContext, it, silent = reminders.quietHours().contains(minute))
+            summary.runIfDue()
+            // SM-T-17: the notice follows the saved row (noticePostedAt), so a run that died after saving still
+            // announces it — once.
+            summary.unannounced()?.let {
+                // T447a: posted, or held through quiet hours and delivered at their end (no sound at night).
+                WeeklySummaryNotice.post(applicationContext, coordinator, it)
+                summary.announced(it.id)
             }
             return Result.success()
         }

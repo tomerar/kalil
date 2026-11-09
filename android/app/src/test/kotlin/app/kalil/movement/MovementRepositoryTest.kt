@@ -16,6 +16,7 @@ import app.kalil.data.TestDb
 import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.settings.SettingsStore
 import app.kalil.notify.ReminderRepository
+import app.kalil.qa.FakeAlarms
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -240,12 +241,9 @@ class MovementRepositoryTest {
         )
         movement.saveSettings(MovementSettings(walkReminder = true), ReminderRepository.DEFAULT_QUIET)
         alarms.rescheduleAll() // what the receiver does on BOOT_COMPLETED / TIME_SET
-        val scheduled = shadowOf(app.getSystemService(android.app.AlarmManager::class.java)).scheduledAlarms
-            .map { shadowOf(it.operation).savedIntent }
-            .filter { it.component?.className == MovementReceiver::class.java.name }
-        // workout, nudge, micro, walk (the app's other alarms are someone else's)
-        assertThat(scheduled.map { it.getStringExtra(MovementAlarms.EXTRA_KIND) })
-            .containsExactly("WORKOUT", "NUDGE", "MICRO", "WALK")
+        // workout, nudge, micro, walk (the app's other alarms are someone else's; Later only after a tap)
+        assertThat(FakeAlarms.keys().keys.filter { it.startsWith("MOVEMENT_") })
+            .containsExactly("MOVEMENT_WORKOUT", "MOVEMENT_NUDGE", "MOVEMENT_MICRO", "MOVEMENT_WALK")
     }
 
     @Test

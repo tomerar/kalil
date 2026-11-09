@@ -26,9 +26,22 @@ class ShellScreenshotTest {
         TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
     }
 
+    /** FT2-02 / FT2-09: tomorrow — "Tomorrow · planned", no per-meal "+", no day-complete switch, adds go to today. */
+    @Test
+    fun todayAhead() = captureMatrix("today_ahead", MATRIX.filter { !it.dark }) {
+        // FT3-12: a realistic tomorrow (planned breakfast, nothing drunk), "Same as today" under lunch (FT3-02).
+        TodayScreen(TodaySamples.tomorrow, {}, movement = MovementSamples.week)
+    }
+
     @Test
     fun todayOverTarget() = captureMatrix("today_over", MATRIX.filter { it.fontScale == 1f }) {
         TodayScreen(TodaySamples.overTarget, {})
+    }
+
+    /** DR-28 Claude note spotlight + DR-B02 water-pace NextAction + DR-32 greeting and streak. */
+    @Test
+    fun `DR28_todayClaudeNote`() = captureMatrix("today_claude_note", MATRIX.filter { it.fontScale == 1f }) {
+        TodayScreen(TodaySamples.claudeNote, {})
     }
 
     @Test
@@ -45,7 +58,6 @@ class ShellScreenshotTest {
             onMode = {},
             onContrast = {},
             onReduceMotion = {},
-            onTrueBlack = {},
         )
     }
 
@@ -89,18 +101,15 @@ class ShellScreenshotTest {
     @Test
     fun waterSheet() = captureMatrix("water_sheet", MATRIX.filter { it.fontScale == 1f || !it.dark }) {
         androidx.compose.material3.Surface {
-            app.kalil.ui.today.WaterCard(
-                1250,
-                2500,
-                listOf(
-                    app.kalil.ui.today.WaterItem("a", "08:10", 250),
-                    app.kalil.ui.today.WaterItem("b", "10:30", 500),
-                    app.kalil.ui.today.WaterItem("c", "13:05", 500),
-                ),
-                {},
-                {},
-            )
+            // T414a–c: the drinks sheet — cups, + last, other…, −, the 7-day sparkline and the timeline.
+            app.kalil.ui.today.DrinksCard(app.kalil.ui.today.TodaySamples.drinks, app.kalil.ui.today.DrinksActions())
         }
+    }
+
+    /** T414d: the daily drinks goal in My day, with how drinks count. */
+    @Test
+    fun fluidGoal() = captureMatrix("settings_fluid_goal", MATRIX.filter { it.fontScale == 1f || !it.dark }) {
+        androidx.compose.material3.Surface { app.kalil.ui.settings.FluidGoalContent(2500) {} }
     }
 
     @Test
@@ -110,6 +119,19 @@ class ShellScreenshotTest {
                 app.kalil.notify.ReminderRepository.TYPES.map { app.kalil.notify.ReminderRepository.default(it) },
                 {},
             )
+        }
+    }
+
+    /** T418 (US-L9, G14): "you usually eat lunch at 14:00 — move it?" under the meals on Today. */
+    @Test
+    fun todayMealMove() = captureMatrix("today_meal_move") {
+        val lunch = app.kalil.core.reminders.MealWindow(app.kalil.core.model.MealSlot.LUNCH, 12 * 60 + 30, 14 * 60)
+        val moved = lunch.copy(startMin = 14 * 60, endMin = 15 * 60 + 30)
+        // In a column, as in Today's list (the harness Surface would stretch it to the full screen).
+        androidx.compose.foundation.layout.Column {
+            app.kalil.ui.today.MealMoveCard(
+                app.kalil.core.reminders.MoveSuggestion(lunch.slot, 14 * 60, lunch, moved, samples = 9),
+            ) {}
         }
     }
 
@@ -234,6 +256,15 @@ class ShellScreenshotTest {
         }
     }
 
+    /**
+     * T405: selection mode — contextual top bar ("1 selected", Select all) and the Move/Copy/Delete/Save bar. T409:
+     * light and dark (F24 cross-cutting pass).
+     */
+    @Test
+    fun `F24_U1 today selection in every theme`() = captureMatrix("today_selection") {
+        TodayScreen(TodaySamples.lunchtime, {}, selection = setOf("e1"))
+    }
+
     @Test
     fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
@@ -261,8 +292,29 @@ class ShellScreenshotTest {
             {},
             {},
             {},
-            {},
         )
+    }
+
+    /** T409 (BUG-024): an empty waiting photo opens on the new item's form — light/dark, en/he, 100/200 %. */
+    @Test
+    fun `F23_U1 edit sheet of an empty meal`() = captureMatrix("edit_entry_empty") {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.edit.EditEntryContent(
+                app.kalil.ui.edit.EditEntrySamples.emptyMeal,
+                app.kalil.ui.edit.EditEntryActions(),
+            )
+        }
+    }
+
+    /** T403: the edit sheet's content (US-L1). */
+    @Test
+    fun editEntry() = captureMatrix("edit_entry") {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.edit.EditEntryContent(
+                app.kalil.ui.edit.EditEntrySamples.lunch,
+                app.kalil.ui.edit.EditEntryActions(),
+            )
+        }
     }
 
     @Test
@@ -336,6 +388,12 @@ object MovementSamples {
             ),
         ),
         microThisWeek = 6,
+        // DR-B03: a fixed week of steps and quick exercises for the charts.
+        history = listOf(7400, 9100, 5200, 8300, 6600, 10200, 6240).zip(listOf(1, 2, 0, 3, 1, 2, 1))
+            .mapIndexed { i, (steps, micro) ->
+                val day = java.time.LocalDate.of(2026, 11, 1).plusDays(i.toLong())
+                app.kalil.core.habits.DayMovement(day, steps, micro)
+            },
     )
     val settings = app.kalil.ui.settings.MovementSettingsUi(
         plans = listOf(plan),

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -81,7 +82,11 @@ fun WhatsNewDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.whats_new_title, ltr(WhatsNew.base(BuildConfig.VERSION_NAME)))) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // FT2-07: the release's own items, and the list scrolls (large text never cuts it off).
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 stringArrayResource(R.array.whats_new_items).forEach {
                     Text("• $it", style = MaterialTheme.typography.bodyMedium)
                 }

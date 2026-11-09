@@ -31,6 +31,8 @@ sealed interface ClaudeMealParse {
     }
 
     data class Meal(
+        /** Claude's id for this meal in its chat (same on a correction); null when absent or an `ex-` example (G10). */
+        val ref: String? = null,
         /** null = Kalil picks by time. */
         val slot: MealSlot?,
         /** Minutes after midnight, local; null = now. */
@@ -40,7 +42,10 @@ sealed interface ClaudeMealParse {
         val dropped: List<DroppedItem>,
         val hiddenFatLikely: Boolean,
         val notes: String,
-        /** Same block shared or copied again → same value (no duplicate import, T352). */
+        /**
+         * Same block shared or copied again → same value (no duplicate import, T352). The `ref` is left out (T420b,
+         * G9): the same meal under a new ref is a possible duplicate, and a 1.3 block (no ref) keeps its value.
+         */
         val fingerprint: String,
     ) : ClaudeMealParse {
         /** Totals are always the app's own sum, never Claude's. */
@@ -54,6 +59,9 @@ data class ClaudeMealItem(
     val qty: Double?,
     val unit: String?,
     val flags: Set<ItemFlag>,
+    /** A drink's code (G12; unknown codes → `other`) and its volume — it also counts toward fluids. */
+    val drink: String? = null,
+    val ml: Double? = null,
 ) {
     /** Highlighted on review: low confidence or kcal that don't match the macros. */
     val lowConfidence: Boolean get() = flags.isNotEmpty()
@@ -70,6 +78,28 @@ object ClaudeMealParser {
     private const val HOURS = 24
     private const val MINUTES = 60
     private const val FINGERPRINT_CHARS = 16
+    private const val EXAMPLE_REF = "ex-"
+    private const val REF = "ref"
+    private const val OTHER = "other"
+    private const val SERVING = "serving"
+
+    /** Units of the contract. */
+    val UNITS = setOf("piece", "g", "ml", "cup", "tbsp", "slice", SERVING)
+
+    /** Drink codes of the contract (skill version c, G12). */
+    val DRINKS = setOf(
+        "water",
+        "sparkling",
+        "tea",
+        "coffee",
+        "coffee_milk",
+        "milk",
+        "juice",
+        "soda",
+        "diet_soda",
+        "beer",
+        OTHER,
+    )
 
     private val FENCE = Regex(
         "```[ \\t]*kalil\\b[ \\t]*\\n?(.*?)(?:```|$)", // the JSON may follow the tag on the same line
@@ -97,31 +127,43 @@ object ClaudeMealParser {
         }
     }
 
+    private fun nutrition(o: JsonObject) = NutritionItem(
+        name = o.string("name").orEmpty().trim(),
+        grams = o.number("grams"),
+        kcal = o.number("kcal") ?: Double.NaN, // required: missing → dropped, never guessed
+        proteinG = o.number("proteinG") ?: Double.NaN,
+        carbsG = o.number("carbsG") ?: Double.NaN,
+        fatG = o.number("fatG") ?: Double.NaN,
+        confidence = o.number("confidence"),
+    )
+
+    private fun item(o: JsonObject, item: NutritionItem, flags: Set<ItemFlag>) = ClaudeMealItem(
+        item,
+        o.string("nameEn"),
+        o.number("qty"),
+        // DR-24: units outside the contract list read as a serving, never "pieces" of a guess.
+        o.string("unit")?.trim()?.lowercase()?.let { u -> u.takeIf { it in UNITS } ?: SERVING },
+        // DR-24: Claude must send a confidence; a missing one is treated as low (check it).
+        if (item.confidence == null) flags + ItemFlag.LOW_CONFIDENCE else flags,
+        drink = o.string("drink")?.trim()?.lowercase()?.let { d -> d.takeIf { it in DRINKS } ?: OTHER },
+        ml = o.number("ml")?.takeIf { it > 0 && it.isFinite() },
+    )
+
     private fun meal(obj: JsonObject): ClaudeMealParse {
         val kept = mutableListOf<ClaudeMealItem>()
         val dropped = mutableListOf<DroppedItem>()
         (obj["items"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().forEach { o ->
-            val item = NutritionItem(
-                name = o.string("name").orEmpty().trim(),
-                grams = o.number("grams"),
-                kcal = o.number("kcal") ?: Double.NaN, // required: missing → dropped, never guessed
-                proteinG = o.number("proteinG") ?: Double.NaN,
-                carbsG = o.number("carbsG") ?: Double.NaN,
-                fatG = o.number("fatG") ?: Double.NaN,
-                confidence = o.number("confidence"),
-            )
-            when (val v = NutritionValidator.validate(listOf(item), notFood = false)) {
+            when (val v = NutritionValidator.validate(listOf(nutrition(o)), notFood = false)) {
                 is ValidationResult.Items -> {
                     dropped += v.dropped
-                    v.items.forEach {
-                        kept += ClaudeMealItem(it.item, o.string("nameEn"), o.number("qty"), o.string("unit"), it.flags)
-                    }
+                    v.items.forEach { kept += item(o, it.item, it.flags) }
                 }
                 ValidationResult.NoFood -> Unit
             }
         }
         if (kept.isEmpty()) return ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NO_ITEMS)
         return ClaudeMealParse.Meal(
+            ref = obj.string(REF)?.trim()?.takeUnless { it.isBlank() || it.startsWith(EXAMPLE_REF) },
             slot = obj.string("slot")?.let { s ->
                 MealSlot.entries.firstOrNull { it != MealSlot.OTHER && it.name.equals(s.trim(), ignoreCase = true) }
             },
@@ -173,7 +215,7 @@ object ClaudeMealParser {
     }
 
     private fun fingerprint(obj: JsonObject): String = MessageDigest.getInstance("SHA-256")
-        .digest(obj.toString().toByteArray())
+        .digest(JsonObject(obj - REF).toString().toByteArray())
         .joinToString("") { "%02x".format(it) }
         .take(FINGERPRINT_CHARS)
 

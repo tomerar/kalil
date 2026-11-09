@@ -12,10 +12,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -52,15 +54,49 @@ fun AddFoodRoute(
     onBack: () -> Unit,
     onLogged: () -> Unit,
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
+    onMyFoods: (MealSlot?) -> Unit = {},
     viewModel: AddFoodViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logged by viewModel.logged.collectAsStateWithLifecycle()
     LaunchedEffect(logged) { if (logged) onLogged() }
-    AddFoodScreen(state, onBack, viewModel::onQuery, viewModel::onSlot, viewModel::log, onMethod)
+    val quickName = stringResource(R.string.quick_kcal_item)
+    AddFoodScreen(
+        state,
+        onBack,
+        viewModel::onQuery,
+        viewModel::onSlot,
+        { viewModel.log(it) },
+        onMyFoods = onMyFoods,
+        onMethod = onMethod,
+        more = AddFoodMore(
+            onOpen = { viewModel.open(it) },
+            onStep = { e ->
+                when (e) {
+                    is app.kalil.ui.library.MyFoodsEvent.Draft -> viewModel.onDraft(e.draft)
+                    is app.kalil.ui.library.MyFoodsEvent.Slot -> viewModel.onSlot(e.slot)
+                    app.kalil.ui.library.MyFoodsEvent.Log -> viewModel.logStep()
+                    else -> viewModel.dismissStep()
+                }
+            },
+            onQuickKcal = viewModel::onQuickKcal,
+            onAddQuickKcal = { viewModel.logQuickKcal(quickName) },
+        ),
+    )
 }
 
-/** Add Food hub (T037, ux-flows §3): one tap on a favorite/recent logs it. */
+/** T407: the add sheet's amount step, "+" quick-log and quick calories. */
+class AddFoodMore(
+    val onOpen: (LibraryFoodEntity) -> Unit = {},
+    val onStep: (app.kalil.ui.library.MyFoodsEvent) -> Unit = {},
+    val onQuickKcal: (String) -> Unit = {},
+    val onAddQuickKcal: () -> Unit = {},
+)
+
+/**
+ * Add Food hub (T037, ux-flows §3, T407): quick calories; a tap on a favorite/recent opens its amount step with the
+ * usual amount (2 taps); its "+" logs the usual amount in one tap.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddFoodScreen(
@@ -69,8 +105,16 @@ fun AddFoodScreen(
     onQuery: (String) -> Unit,
     onSlot: (MealSlot?) -> Unit,
     onLog: (String) -> Unit,
+    onMyFoods: (MealSlot?) -> Unit = {},
+    more: AddFoodMore = AddFoodMore(),
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
 ) {
+    state.step?.let { step ->
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { more.onStep(app.kalil.ui.library.MyFoodsEvent.Dismiss) },
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) { app.kalil.ui.library.AmountStepContent(step, state.slot, more.onStep) }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -85,6 +129,7 @@ fun AddFoodScreen(
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             item { SlotChips(state.slot, onSlot) }
+            item { QuickKcal(state.quickKcal, more.onQuickKcal, more.onAddQuickKcal) }
             item {
                 FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Method(Icons.Rounded.PhotoCamera, R.string.capture_claude) {
@@ -99,6 +144,8 @@ fun AddFoodScreen(
                     Method(Icons.Rounded.Keyboard, R.string.method_manual) {
                         onMethod(CaptureMethod.MANUAL, state.slot)
                     }
+                    // T412: foods, meals and recipes he made — log with an amount, create from a label.
+                    Method(Icons.Rounded.Restaurant, R.string.my_foods_title) { onMyFoods(state.slot) }
                 }
             }
             item {
@@ -112,10 +159,16 @@ fun AddFoodScreen(
                 )
             }
             if (state.query.isNotBlank()) {
-                section(R.string.add_food_results, state.results, onLog, emptyText = R.string.add_food_no_results)
+                section(R.string.add_food_results, state.results, onLog, R.string.add_food_no_results, more.onOpen)
             } else {
-                section(R.string.add_food_favorites, state.favorites, onLog, emptyText = R.string.add_food_no_favorites)
-                section(R.string.add_food_recents, state.recents, onLog, emptyText = null)
+                section(
+                    R.string.add_food_favorites,
+                    state.favorites,
+                    onLog,
+                    R.string.add_food_no_favorites,
+                    more.onOpen,
+                )
+                section(R.string.add_food_recents, state.recents, onLog, null, more.onOpen)
             }
         }
     }
@@ -126,6 +179,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     foods: List<LibraryFoodEntity>,
     onLog: (String) -> Unit,
     emptyText: Int?,
+    onOpen: (LibraryFoodEntity) -> Unit,
 ) {
     if (foods.isEmpty() && emptyText == null) return
     item {
@@ -144,13 +198,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
             )
         }
     }
-    items(foods, key = { "$title-${it.id}" }) { food -> FoodRow(food) { onLog(food.id) } }
+    items(foods, key = { "$title-${it.id}" }) { food ->
+        FoodRow(food, onOpen = { onOpen(food) }, onQuickLog = { onLog(food.id) })
+    }
 }
 
+/** T407 (US-L4): a tap opens the amount step; the "+" logs the usual amount in one tap (P8: two ways). */
 @Composable
-private fun FoodRow(food: LibraryFoodEntity, onClick: () -> Unit) {
+private fun FoodRow(food: LibraryFoodEntity, onOpen: () -> Unit, onQuickLog: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(
+            onClickLabel = stringResource(R.string.relog_amount_label),
+            onClick = onOpen,
+        ).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -165,18 +225,57 @@ private fun FoodRow(food: LibraryFoodEntity, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(start = 12.dp),
         )
+        IconButton(onClick = onQuickLog) {
+            Icon(Icons.Rounded.Add, stringResource(R.string.relog_quick_cd, food.name))
+        }
+    }
+}
+
+/** T407 quick calories (US-L4): a number and Add — logged as "Quick calories", never saved as a food. */
+@Composable
+private fun QuickKcal(text: String, onText: (String) -> Unit, onAdd: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = onText,
+            label = { Text(stringResource(R.string.quick_kcal)) },
+            suffix = { Text(stringResource(R.string.unit_kcal)) },
+            singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+            ),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onAdd() }),
+            modifier = Modifier.weight(1f),
+        )
+        FilledTonalButton(
+            onClick = onAdd,
+            enabled = (text.toIntOrNull() ?: 0) > 0,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.action_add)) }
     }
 }
 
 /** Meal chips wrap onto a second line instead of hiding "Dinner" off-screen (U-D-14); in the day's time order. */
 @Composable
-fun SlotChips(selected: MealSlot?, onSlot: (MealSlot?) -> Unit, allowAuto: Boolean = true) {
+fun SlotChips(
+    selected: MealSlot?,
+    onSlot: (MealSlot?) -> Unit,
+    allowAuto: Boolean = true,
+    /** L14: the edit sheet offers "Other" too (a meal saved as OTHER must show as chosen). */
+    includeOther: Boolean = false,
+) {
     androidx.compose.foundation.layout.FlowRow(
         Modifier.padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (allowAuto) FilterChip(selected == null, { onSlot(null) }, { Text(stringResource(R.string.slot_auto)) })
-        listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER).forEach { slot ->
+        val slots = listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER)
+        (if (includeOther) slots + MealSlot.OTHER else slots).forEach { slot ->
             FilterChip(selected == slot, { onSlot(slot) }, { Text(stringResource(slotName(slot))) })
         }
     }

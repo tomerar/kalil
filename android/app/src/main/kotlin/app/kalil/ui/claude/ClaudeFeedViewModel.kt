@@ -27,9 +27,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -82,6 +84,10 @@ data class ClaudeFeedUiState(
     val reviewLate: Boolean = false,
     /** The owner's logical today, for the "Today / Yesterday" day headers. */
     val today: LocalDate? = null,
+    /** DR-03: Claude's current focus (`memory/coach-notes.md`) as plain text; null = nothing to show. */
+    val focus: String? = null,
+    /** DR-35: a pull-to-refresh sync is running. */
+    val refreshing: Boolean = false,
 )
 
 enum class FeedMessage { APPLIED, INVALID, ENTRY_GONE, CLOSED, STALE }
@@ -106,15 +112,22 @@ class ClaudeFeedViewModel
             }
         }
         private val filter = MutableStateFlow(FeedFilter.ALL)
+        private val refreshing = MutableStateFlow(false)
+        private val settingsFlow = settings.settings
         private val messagesOut = Channel<FeedMessage>(Channel.BUFFERED)
         val messages = messagesOut.receiveAsFlow()
+
+        private val focus = combine(db.coachNoteDao().observeLatest(), refreshing) { note, r ->
+            focusText(note?.content) to r
+        }
 
         val state: StateFlow<ClaudeFeedUiState> = combine(
             db.claudeMessageDao().observeAll(),
             settings.settings,
             filter,
             tick,
-        ) { all, s, f, _ ->
+            focus,
+        ) { all, s, f, _, (focusText, isRefreshing) ->
             val now = clock.nowMillis()
             val zone = clock.zone()
             val visible = all.filter { it.deliverAt <= now && it.state != MessageState.EXPIRED && !expired(it, now) }
@@ -141,11 +154,33 @@ class ClaudeFeedViewModel
                         setUpAt = s.lastPushAt,
                     ),
                 today = LocalDate.parse(stamp.logicalDay),
+                focus = focusText,
+                refreshing = isRefreshing,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeFeedUiState())
 
         fun setFilter(f: FeedFilter) {
             filter.value = f
+        }
+
+        /**
+         * DR-35: pull-to-refresh = the app-open pull (fresh messages and coach notes). The spinner stops when the
+         * pull is recorded (or fails), or after [REFRESH_TIMEOUT] — offline work waits for the network.
+         */
+        fun refresh() {
+            if (refreshing.value) return
+            refreshing.value = true
+            viewModelScope.launch {
+                try {
+                    val before = settingsFlow.first()
+                    sync.pullNow()
+                    withTimeoutOrNull(REFRESH_TIMEOUT) {
+                        settingsFlow.first { it.lastPullAt != before.lastPullAt || it.syncError != before.syncError }
+                    }
+                } finally {
+                    refreshing.value = false
+                }
+            }
         }
 
         fun accept(id: String, edited: NutritionItem? = null) = viewModelScope.launch {
@@ -191,6 +226,27 @@ class ClaudeFeedViewModel
         companion object {
             private const val STOP_TIMEOUT = 5_000L
             private const val TICK_MILLIS = 60_000L
+            private const val REFRESH_TIMEOUT = 10_000L
+
+            /**
+             * DR-03: coach notes as plain text — markdown markers (headings, bullets, emphasis) dropped, blank lines
+             * collapsed. Blank → null, so the focus card hides.
+             */
+            fun focusText(markdown: String?): String? = markdown.orEmpty().lines()
+                .map { line ->
+                    line.trim()
+                        .replace(HEADING, "")
+                        .replace(BULLET, "• ")
+                        .replace(EMPHASIS, "")
+                        .trim()
+                }
+                .filter { it.isNotEmpty() }
+                .joinToString("\n")
+                .takeIf { it.isNotBlank() }
+
+            private val HEADING = Regex("^#{1,6}\\s*")
+            private val BULLET = Regex("^[-*+]\\s+")
+            private val EMPHASIS = Regex("[*_`]{1,3}")
 
             private fun expired(m: ClaudeMessageEntity, now: Long) =
                 m.expiresAt != null &&

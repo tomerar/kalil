@@ -4,7 +4,7 @@ import app.kalil.core.habits.FastState
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 
-/** T222 (US-D6 #1, F19 E1): what the ongoing fasting notification shows, and when it updates (≤ 15 min). */
+/** T222 (US-D6 #1, F19 E1): what the ongoing fasting notification shows, and when it updates (SM-T-13: edges). */
 class FastingNotificationModelTest {
     private val now = 1_000_020_000L // a whole minute (16 667 min)
     private val min = 60_000L
@@ -36,11 +36,11 @@ class FastingNotificationModelTest {
     }
 
     @Test
-    fun `F19_E1 cadence - at most every 15 min, and exactly at the next phase edge`() {
+    fun `SM-T-13 the ongoing notification wakes only at the phase edge - the chronometer counts in between`() {
         val long = FastingNotificationModel.content(FastState.Fasting(opensInMin = 120, fastedMin = 600), now)!!
-        assertThat(FastingNotificationModel.nextUpdateAt(long, now)).isEqualTo(now + 15 * min)
+        assertThat(FastingNotificationModel.nextUpdateAt(long)).isEqualTo(now + 120 * min)
         val soon = FastingNotificationModel.content(FastState.Fasting(opensInMin = 7, fastedMin = 953), now)!!
-        assertThat(FastingNotificationModel.nextUpdateAt(soon, now)).isEqualTo(now + 7 * min)
+        assertThat(FastingNotificationModel.nextUpdateAt(soon)).isEqualTo(now + 7 * min)
     }
 
     @Test
@@ -50,9 +50,9 @@ class FastingNotificationModelTest {
     }
 
     @Test
-    fun `F19_E1 only a fast refreshes every 15 min - other phases wake at their edge, the kitchen closing too`() {
+    fun `F19_E1 every phase wakes at its edge, the kitchen closing too`() {
         val eating = FastingNotificationModel.content(FastState.Eating(closesInMin = 300), now)!!
-        assertThat(FastingNotificationModel.nextUpdateAt(eating, now)).isEqualTo(now + 300 * min)
+        assertThat(FastingNotificationModel.nextUpdateAt(eating)).isEqualTo(now + 300 * min)
         assertThat(FastingNotificationModel.nextEdgeAt(FastState.Open(closesInMin = 90), now)).isEqualTo(now + 90 * min)
         assertThat(FastingNotificationModel.nextEdgeAt(FastState.Off, now)).isNull()
     }

@@ -3,6 +3,12 @@
 Rules: what happened · where · the next step (as a button) · no jargon or file paths · units on every
 number · "קליל" everywhere · Hebrew quotes „…" (or `\"`). English strings get the same treatment.
 
+**⊘ = superseded by D-52 (1.3.0).** Rows 18–26 and 30 were Gemini / AI-key / coach copy. Gemini, the AI key
+and the in-app coach were removed (T354), and these strings are gone, with three exceptions:
+- `settings_ai` (#23) now reads „זיהוי אוכל" (the Claude guide in Settings).
+- `review_waiting_hint` (#24) still exists, used only by the legacy WAITING phase of the review screen.
+- #30 became `keys_prompt_both` („…להדביק שוב את מפתח GitHub של Claude").
+
 | # | String | Current (he) | Proposed (he) |
 |---|---|---|---|
 | 1 | all 14 "כליל" + `whats_new_title` | כליל / Kalil | קליל |
@@ -22,19 +28,19 @@ number · "קליל" everywhere · Hebrew quotes „…" (or `\"`). English stri
 | 15 | `sync_token_banner` | GitHub לא קיבל את טוקן הסנכרון… | Claude לא מקבל נתונים חדשים. הנתונים שלך בטוחים. [חדש גישה] |
 | 16 | `check_drill_text` | …(ops/manual-tests.md › Always — data safety) | בדיקה חודשית: הקש כדי לוודא שהגיבוי נפתח. לוקח דקה. |
 | 17 | `feed_review_late` | …(ops/claude-scheduled-task.md) | Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים. |
-| 18 | `ai_key_missing` | עוד אין מפתח Gemini — קבל מפתח חינמי ב-Google AI Studio | כדי שקליל יזהה אוכל מתמונה צריך מפתח חינמי מגוגל. [קבל מפתח] |
-| 19 | `ai_key_label` | מפתח API של Gemini | מפתח מגוגל (מתחיל ב-AIza) |
-| 20 | `ai_test_bad_key` | המפתח או המודל נדחו — כדאי לבדוק | גוגל לא קיבלה את המפתח. העתק אותו שוב מהדף של גוגל והדבק כאן. |
-| 21 | `ai_test_offline` | אין חיבור או שהמכסה נגמרה… | אין אינטרנט, או שהשימוש החינמי להיום נגמר. נסה שוב בעוד שעה — הארוחות נשמרות. |
-| 22 | `ai_test_ok` | עובד — התמונות ינותחו | ✓ עובד! צלם ארוחה כדי לנסות. |
-| 23 | `settings_ai` | AI (ניתוח תמונות וטקסט) | זיהוי אוכל מתמונה |
-| 24 | `review_waiting_hint` | אין חיבור או מפתח AI?… | נשמר. נזהה את האוכל כשיהיה חיבור — או הזן ידנית עכשיו. |
-| 25 | `coach_error_key` | הוסף מפתח Gemini בהגדרות › AI… | כדי לדבר עם המאמן צריך מפתח מגוגל. [הגדר עכשיו] |
-| 26 | `coach_error_off` | ה-AI כבוי בהגדרות › AI. | זיהוי האוכל כבוי. [הפעל] |
+| 18 ⊘ | `ai_key_missing` | עוד אין מפתח Gemini — קבל מפתח חינמי ב-Google AI Studio | כדי שקליל יזהה אוכל מתמונה צריך מפתח חינמי מגוגל. [קבל מפתח] |
+| 19 ⊘ | `ai_key_label` | מפתח API של Gemini | מפתח מגוגל (מתחיל ב-AIza) |
+| 20 ⊘ | `ai_test_bad_key` | המפתח או המודל נדחו — כדאי לבדוק | גוגל לא קיבלה את המפתח. העתק אותו שוב מהדף של גוגל והדבק כאן. |
+| 21 ⊘ | `ai_test_offline` | אין חיבור או שהמכסה נגמרה… | אין אינטרנט, או שהשימוש החינמי להיום נגמר. נסה שוב בעוד שעה — הארוחות נשמרות. |
+| 22 ⊘ | `ai_test_ok` | עובד — התמונות ינותחו | ✓ עובד! צלם ארוחה כדי לנסות. |
+| 23 ⊘ | `settings_ai` | AI (ניתוח תמונות וטקסט) | זיהוי אוכל מתמונה |
+| 24 ⊘ | `review_waiting_hint` | אין חיבור או מפתח AI?… | נשמר. נזהה את האוכל כשיהיה חיבור — או הזן ידנית עכשיו. |
+| 25 ⊘ | `coach_error_key` | הוסף מפתח Gemini בהגדרות › AI… | כדי לדבר עם המאמן צריך מפתח מגוגל. [הגדר עכשיו] |
+| 26 ⊘ | `coach_error_off` | ה-AI כבוי בהגדרות › AI. | זיהוי האוכל כבוי. [הפעל] |
 | 27 | `sync_error_repo` | המאגר לא נמצא… | לא מצאנו את התיקייה של Claude ב-GitHub. כדאי לבדוק עם מי שהגדיר. |
 | 28 | `sync_error_offline` | אין חיבור ל-GitHub — ננסה שוב | אין אינטרנט כרגע. ננסה שוב לבד. |
 | 29 | `feed_not_set_up` | הגדר סנכרון עם Claude בהגדרות… | Claude עוד לא מחובר. [איך מחברים] |
-| 30 | `keys_prompt` | …מפתח Gemini והטוקן של GitHub אף פעם לא נשמרים בגיבוי… | השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח גוגל. [הדבק עכשיו] |
+| 30 ⊘ | `keys_prompt` | …מפתח Gemini והטוקן של GitHub אף פעם לא נשמרים בגיבוי… | השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח גוגל. [הדבק עכשיו] |
 | 31 | `backup_msg_failed` | הגיבוי נכשל — בדוק את התיקייה | הגיבוי לא נשמר. בחר שוב את תיקיית הגיבוי. [בחר] |
 | 32 | `backup_error_folder_unavailable` | …התיקייה לא זמינה | אין גישה לתיקיית הגיבוי. בחר אותה שוב — זה מחזיר את הגישה. |
 | 33 | `backup_error_integrity` (66 words) | … | נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? [המשך לגבות] לא? [שחזר] |

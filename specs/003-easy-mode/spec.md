@@ -30,6 +30,8 @@ struggle (product brief), every moment of confusion is a reason to stop logging.
 - **US-E1 Unblocked first run (P1).** I finish onboarding in under 5 minutes without help, and at the
   end photo logging, reminders and backup all *work*. *Test*: fresh install, no instructions,
   Hebrew, OnePlus → all three verified working; zero dead ends.
+  *D-52 (1.3.0): "photo logging works" = the optional "Claude מזהה בשבילך" step explained the Claude
+  flow; there is no photo key to verify.*
 - **US-E2 My day, set for me (P1).** I enter wake and sleep; meals, quiet hours and reminders arrive
   pre-set around them; I can adjust any meal; problems appear on the exact meal with a "תקן לי" button.
   *Test*: the 08:30 case → breakfast auto-moves to 09:00–10:30 with an undo note; no error shown.
@@ -37,6 +39,8 @@ struggle (product brief), every moment of confusion is a reason to stop logging.
   place; system hand-offs explain the steps first and confirm success after.
 - **US-E4 Log any way in one tap (P1).** One tap on the main button shows all ways to log, labelled;
   without a photo key I am offered setup (2 min) or logging without a photo — never a stuck spinner.
+  *D-52 (1.3.0): no photo key; the first item is "צלם ב-Claude" (opens the Claude app, or its Play Store
+  page), with "הדבק מ-Claude" next to it.*
 - **US-E5 Words I understand (P2).** All copy follows `copy-fixes.md`; no jargon or developer text.
 - **US-E6 Simple Settings (P2).** Six clear sections + Advanced; each shows its current state.
 - **US-E7 Small daily comforts (P2).** Swipe-to-delete with undo, go back a day, visible craving button,
@@ -61,11 +65,17 @@ struggle (product brief), every moment of confusion is a reason to stop logging.
   permanent denial → app notification settings via `SystemHandoff`.
 - **FR-E08** Photo key wizard (Settings and an optional onboarding step "זיהוי אוכל מתמונה — 2 דקות"):
   open aistudio.google.com/apikey → paste (validates `AIza…`) → automatic test → plain result. Camera
-  entry points check for a key first (US-E4).
+  entry points check for a key first (US-E4). **Removed by D-52 (T354):** no key; the onboarding step is
+  now the optional "Claude מזהה בשבילך" explainer with a link to the skill install guide, and Settings ›
+  "זיהוי אוכל" shows the Claude guide and paste.
 - **FR-E09** Main button: one tap opens a labelled sheet (צלם · מהאחרונים · ברקוד · כתוב מה אכלת ·
   ידני · בא לי לנשנש); long-press opens the camera directly. Coach-mark text matches.
+  *D-52 (T353): the sheet is צלם ב-Claude · הדבק מ-Claude · מהאחרונים / חיפוש · ברקוד · הזנה ידנית · בא לי
+  לנשנש, then water, weight, workout; long-press goes straight to "צלם ב-Claude" (the Claude app).*
 - **FR-E10** Claude tab hidden until sync is configured (owner); coach shows a setup card when no key; no "next review" when
   not set up; every sync error mapped to a specific message; no developer paths anywhere.
+  *D-52: there is no in-app coach (or key) any more. The tab shows only when repo and token are saved, at
+  least one review has synced, and the token isn't refused (`claudeTabVisible`, DR-25).*
 - **FR-E11** Settings IA per `audit.md` §5; backup status card; single Reminders screen with times.
 - **FR-E12** Copy: all entries in `copy-fixes.md`, both languages; lint check that fails the build on
   "כליל", "ops/", ".md", "API", "token" in user-facing Hebrew strings (allow-list for brand names).
@@ -88,6 +98,7 @@ struggle (product brief), every moment of confusion is a reason to stop logging.
 ## Success criteria
 
 - SC-E1 Fresh install → onboarding complete in ≤ 5 min, 0 dead ends, photo/reminders/backup verified.
+  *D-52: "photo" = the Claude flow explained (no key to verify).*
 - SC-E2 0 S1 and 0 S2 findings from `audit.md` open; re-audit finds no new S1.
 - SC-E3 Common logging (photo, recents, water, weight) ≤ 3 taps from Today, all discoverable without
   gestures.

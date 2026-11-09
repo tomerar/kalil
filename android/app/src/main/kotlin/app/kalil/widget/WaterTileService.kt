@@ -24,7 +24,12 @@ class WaterTileService : TileService() {
         scope.launch {
             // The system may unbind the tile right after the tap: the write must still finish (review L8).
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                applicationContext.widgetEntryPoint().water().add(ReminderScheduler.SMALL_ML)
+                // T414e: his usual cup, logged like any drink, then "✓ saved" with Undo (B7).
+                val graph = applicationContext.widgetEntryPoint()
+                val cup = graph.quickDrink().usual().firstOrNull()
+                val drink = cup?.drink ?: app.kalil.core.food.DrinkCatalog.WATER
+                val ml = cup?.ml ?: ReminderScheduler.SMALL_ML
+                graph.quickDrink().log(drink, ml, null)?.let { graph.scheduler().answerWater(ml, it, drink) }
             }
             refresh()
             runCatching { Widgets.updateAll(applicationContext) }
@@ -34,7 +39,8 @@ class WaterTileService : TileService() {
     private fun refresh() = scope.launch {
         val s = applicationContext.widgetEntryPoint().widgetData().snapshot()
         qsTile?.apply {
-            label = getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML))
+            label = s.cups.firstOrNull()?.let { cupLabel(applicationContext, it) }
+                ?: getString(R.string.widget_add_water, num(ReminderScheduler.SMALL_ML))
             subtitle = getString(R.string.widget_water, num(s.waterMl), num(s.waterGoalMl))
             state = Tile.STATE_INACTIVE
             updateTile()

@@ -42,8 +42,17 @@ import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.delay
 
-/** "Start fast" / "End fast" from the card (003 T319, U-D-18); null = no buttons (previews, a past day). */
-data class FastActions(val onStart: () -> Unit = {}, val onEnd: () -> Unit = {})
+/**
+ * "Start fast" / "End fast" from the card (003 T319, U-D-18); null = no buttons (previews, a past day). DR-33:
+ * [onEditStart] / [onEditEnd] get the picked minute of the day; [editRefused] = the last edit was impossible.
+ */
+data class FastActions(
+    val onStart: () -> Unit = {},
+    val onEnd: () -> Unit = {},
+    val onEditStart: (Int) -> Unit = {},
+    val onEditEnd: (Int) -> Unit = {},
+    val editRefused: Boolean = false,
+)
 
 /** Live fasting / cut-off card on Today (T079, ux-flows §2 hero split). Neutral wording only. */
 @Composable
@@ -85,7 +94,7 @@ fun FastingCard(state: FastState, liftedToday: Boolean, modifier: Modifier = Mod
 }
 
 @Composable
-private fun FastButton(state: FastState, actions: FastActions) {
+internal fun FastButton(state: FastState, actions: FastActions) {
     var confirmEnd by rememberSaveable { mutableStateOf(false) }
     when (app.kalil.core.habits.FastControls.button(state)) {
         app.kalil.core.habits.FastControls.Button.START ->

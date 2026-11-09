@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +32,6 @@ import app.kalil.core.layout.LifeMode
 import app.kalil.lifemode.LifeModeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import javax.inject.Inject
 
 /** How long the owner expects the mode to last (null = until I switch back). */
@@ -43,10 +41,10 @@ enum class ModeLength(val days: Long?) { OPEN(null), THREE_DAYS(3), ONE_WEEK(7) 
 class LifeModeViewModel
     @Inject
     constructor(private val repo: LifeModeRepository) : ViewModel() {
-        /** Saves the mode; [today] + [length] = the last planned day (inclusive). */
-        fun choose(mode: LifeMode, length: ModeLength, today: LocalDate, done: () -> Unit) {
+        /** Saves the mode for [length] days from today — the repository's today, never the shown day (SM-F-04). */
+        fun choose(mode: LifeMode, length: ModeLength, done: () -> Unit) {
             viewModelScope.launch {
-                repo.set(mode, length.days?.let { today.plusDays(it - 1) }?.takeIf { mode != LifeMode.NORMAL })
+                repo.choose(mode, length.days)
                 done()
             }
         }
@@ -60,7 +58,9 @@ fun LifeModeSheet(
     onChoose: (LifeMode, ModeLength) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState()
+    app.kalil.ui.haptics.SheetSettleHaptics(sheet) // DR-29
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         LifeModeContent(current, onChoose)
     }
 }
@@ -134,9 +134,10 @@ fun LifeModeContent(current: LifeMode, onChoose: (LifeMode, ModeLength) -> Unit)
                 }
             }
         }
-        TextButton(
+        // A-07: the main action is a full-width button, not a small text link.
+        androidx.compose.material3.Button(
             onClick = { onChoose(selected, length) },
-            modifier = Modifier.align(Alignment.End).padding(vertical = 8.dp).heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.life_mode_save)) }
     }
 }
