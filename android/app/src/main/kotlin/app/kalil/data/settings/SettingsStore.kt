@@ -152,27 +152,25 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun current(): AppSettings = settings.first()
 
-    /** 003 T352: fingerprints of Claude meals already logged (the newest 50) — no duplicates. */
-    suspend fun claudeImported(): Set<String> = fingerprints(dataStore.data.first()[CLAUDE_IMPORTED])
+    /**
+     * G9 (T439): the 1.3 set of imported Claude meals. The fingerprint now lives on the entry row and nothing adds to
+     * this set any more; an import still counts for 24 h after it was stored, so the whole set ends within 24 h of
+     * the upgrade — then the key is deleted.
+     */
+    suspend fun legacyClaudeImported(now: Long): Set<String> {
+        val stored = dataStore.data.first()[CLAUDE_IMPORTED] ?: return emptySet()
+        val fresh = stored.filter { (it.substringBefore('|').toLongOrNull() ?: 0L) > now - LEGACY_IMPORT_MS }
+        if (fresh.isEmpty()) dataStore.edit { it.remove(CLAUDE_IMPORTED) }
+        return fingerprints(fresh.toSet())
+    }
 
     /** Claude meals he said "no" to on the clipboard banner — never offered again. */
     suspend fun claudeDismissed(): Set<String> = fingerprints(dataStore.data.first()[CLAUDE_DISMISSED])
 
-    suspend fun rememberClaudeImport(fingerprint: String, at: Long) = dataStore.edit {
+    /** What 1.3 wrote on every Claude import; only tests seed the legacy set now (G9). */
+    @androidx.annotation.VisibleForTesting
+    internal suspend fun rememberLegacyClaudeImport(fingerprint: String, at: Long) = dataStore.edit {
         it[CLAUDE_IMPORTED] = remember(it[CLAUDE_IMPORTED], fingerprint, at)
-    }
-
-    /**
-     * Review M2: records [fingerprint] and says whether it was new — in one DataStore edit, so two reviews of the
-     * same meal (a share and a copy) can't both save it.
-     */
-    suspend fun claimClaudeImport(fingerprint: String, at: Long): Boolean {
-        var fresh = false
-        dataStore.edit {
-            fresh = fingerprint !in fingerprints(it[CLAUDE_IMPORTED])
-            it[CLAUDE_IMPORTED] = remember(it[CLAUDE_IMPORTED], fingerprint, at)
-        }
-        return fresh
     }
 
     suspend fun dismissClaudeMeal(fingerprint: String, at: Long) = dataStore.edit {
@@ -396,6 +394,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         )
         private val CLAUDE_GUIDE_SEEN = booleanPreferencesKey("claude_meal_guide_seen")
         private const val CLAUDE_MEMORY = 50
+        private const val LEGACY_IMPORT_MS = 24L * 60 * 60_000
         private val COACH_MARK = intPreferencesKey("coach_mark")
         const val COACH_MARKS = 3
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")

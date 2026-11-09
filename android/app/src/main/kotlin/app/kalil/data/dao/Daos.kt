@@ -25,6 +25,9 @@ import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.entity.WorkoutPlanEntity
 import kotlinx.coroutines.flow.Flow
 
+/** A counted entry's time and kcal (live items only), for the fast recompute (T439, G15). */
+data class EntryKcal(val loggedAt: Long, val kcal: Double)
+
 // Every DAO exposes `all()` (including tombstones, for backup) and `clear()` (Replace restore,
 // inside a transaction). UI reads always filter `deletedAt IS NULL`.
 
@@ -62,6 +65,26 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
 
     @Query("SELECT * FROM food_entry WHERE id = :id")
     suspend fun get(id: String): FoodEntryEntity?
+
+    /** G9: a live entry imported from this Claude block within the window (non-unique index on the column). */
+    @Query(
+        "SELECT * FROM food_entry WHERE claudeFingerprint = :fingerprint AND deletedAt IS NULL " +
+            "AND createdAt > :since ORDER BY createdAt DESC LIMIT 1",
+    )
+    suspend fun liveByFingerprint(fingerprint: String, since: Long): FoodEntryEntity?
+
+    /** Counted entries (manual or confirmed) since [since], with the kcal of their live items. */
+    @Query(
+        "SELECT e.loggedAt AS loggedAt, COALESCE(SUM(i.kcal), 0) AS kcal FROM food_entry e " +
+            "LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
+            "WHERE e.deletedAt IS NULL AND e.aiStatus IN ('NONE', 'CONFIRMED') AND e.loggedAt >= :since " +
+            "GROUP BY e.id",
+    )
+    suspend fun kcalSince(since: Long): List<EntryKcal>
+
+    /** When every entry since [since] was eaten, deleted ones included (a fast broken by food ends at one of them). */
+    @Query("SELECT loggedAt FROM food_entry WHERE loggedAt >= :since")
+    suspend fun loggedTimesSince(since: Long): List<Long>
 
     @Query("SELECT * FROM food_entry WHERE id = :id")
     fun observe(id: String): Flow<FoodEntryEntity?>

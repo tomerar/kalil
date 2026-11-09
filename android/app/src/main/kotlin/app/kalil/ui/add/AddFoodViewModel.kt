@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
+import app.kalil.data.repo.DayClock
 import app.kalil.food.LibraryRepository
-import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +35,7 @@ data class AddFoodUiState(
 class AddFoodViewModel
     @Inject
     constructor(
-        handle: SavedStateHandle,
+        private val handle: SavedStateHandle,
         private val library: LibraryRepository,
         private val undo: UndoEvents,
     ) : ViewModel() {
@@ -67,14 +67,26 @@ class AddFoodViewModel
 
         fun onSlot(s: MealSlot?) {
             slot.value = s
+            handle["slot"] = s?.name // SM-F-10: the chosen meal survives process death
         }
 
+        /** One log per screen: its id is made once and kept in the saved state (SM-F-05). */
+        private val entryId: String = handle.get<String>(ENTRY_ID) ?: DayClock.newId().also { handle[ENTRY_ID] = it }
+        private var saving = false
+
         fun log(foodId: String) = viewModelScope.launch {
-            library.log(foodId, slot.value)?.let { undo.emit(UndoEvent.Logged(it)) }
-            _logged.value = true
+            if (saving || _logged.value) return@launch // a double tap logs once
+            saving = true
+            try {
+                library.log(foodId, slot.value, entryId)?.let(undo::emit)
+                _logged.value = true
+            } finally {
+                saving = false
+            }
         }
 
         companion object {
+            private const val ENTRY_ID = "new_entry_id"
             const val FAVORITES_SHOWN = 8
             private const val STOP_TIMEOUT = 5_000L
         }

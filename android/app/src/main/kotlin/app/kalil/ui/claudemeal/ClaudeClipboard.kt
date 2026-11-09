@@ -78,7 +78,7 @@ class ClaudeClipboardViewModel
             val text = runCatching { clip.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
                 ?.takeIf { ClaudeMealParser.mayContain(it) } ?: return@launch
             val meal = ClaudeMealParser.parse(text) as? ClaudeMealParse.Meal ?: return@launch
-            val known = settings.claudeImported() + settings.claudeDismissed()
+            val known = settings.legacyClaudeImported(clock.nowMillis()) + settings.claudeDismissed()
             _offer.value = if (meal.fingerprint in known) null else Offer(text, meal.fingerprint)
         }
 

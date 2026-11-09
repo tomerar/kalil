@@ -146,7 +146,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   res/xml/*backup*rules.xml [SM-D-18, D-19, T-17]
 
 ### Logging & Undo
-- [ ] T439 Idempotent, atomic logging (Manual, AddFood, Library, Barcode, Review, Claude): entry id created once and kept
+- [x] T439 Idempotent, atomic logging (Manual, AddFood, Library, Barcode, Review, Claude): entry id created once and kept
   in SavedStateHandle (upsert); `saving` guard on every save/log button; all food mutations through FoodRepository with
   the side-effect steps in one NonCancellable `withTransaction` (B4: fast recompute, fingerprint on the row with the 24 h
   duplicate check of G9, library deltas, Undo snapshot; alarms/widgets after commit) + architecture test; whole form in

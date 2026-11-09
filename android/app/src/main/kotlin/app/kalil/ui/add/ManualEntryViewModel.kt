@@ -10,6 +10,7 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvent
@@ -53,6 +54,8 @@ data class ManualEntryUiState(
     val saved: Boolean = false,
     /** Bumped on every refused save: one REJECT + shake per attempt. */
     val rejects: Int = 0,
+    /** A save is running: a second tap does nothing (SM-F-05). */
+    val saving: Boolean = false,
 )
 
 /** Manual entry + edit/delete (T038, FR-008). Deletes are soft and undoable from Today. */
@@ -70,11 +73,17 @@ class ManualEntryViewModel
 
         /** A forgotten meal for an earlier day (Today's ‹ day › view, T318). */
         private val day: String? = handle.get<String>("day")
+
+        /** A new meal's id: made once and kept in the saved state, so a repeated save logs it once (SM-F-05). */
+        private val newEntryId: String = handle.get<String>(NEW_ID) ?: DayClock.newId().also { handle[NEW_ID] = it }
         private val _state = MutableStateFlow(
             ManualEntryUiState(
-                slot = handle.get<String>("slot")?.let { s ->
+                // SM-F-10: the chosen meal and "save as favorite" survive process death (the "slot" route arg is
+                // only the start value).
+                slot = (handle.get<String>(SLOT) ?: handle.get<String>("slot"))?.let { s ->
                     MealSlot.entries.firstOrNull { it.name == s }
                 },
+                saveAsFavorite = handle.get<Boolean>(FAVORITE) == true,
             ),
         )
         val state: StateFlow<ManualEntryUiState> = _state.asStateFlow()
@@ -151,26 +160,42 @@ class ManualEntryViewModel
             }
         }
 
-        fun onSlot(slot: MealSlot?) = _state.update { it.copy(slot = slot) }
+        fun onSlot(slot: MealSlot?) {
+            _state.update { it.copy(slot = slot) }
+            handle[SLOT] = slot?.name ?: NO_SLOT
+        }
 
-        fun onFavorite(on: Boolean) = _state.update { it.copy(saveAsFavorite = on) }
+        fun onFavorite(on: Boolean) {
+            _state.update { it.copy(saveAsFavorite = on) }
+            handle[FAVORITE] = on
+        }
 
         fun save() = viewModelScope.launch {
             val s = _state.value
+            if (s.saving || s.done) return@launch // a double tap saves once (SM-F-05)
             val parsed = s.items.map { it.parse() }
             val invalid = parsed.indices.filter { parsed[it] == null }.toSet()
             if (invalid.isNotEmpty()) {
                 _state.update { it.copy(invalid = invalid, rejects = it.rejects + 1) }
                 return@launch
             }
-            val items = parsed.filterNotNull()
+            _state.update { it.copy(saving = true) }
+            try {
+                persist(s, parsed.filterNotNull())
+            } finally {
+                _state.update { it.copy(saving = false) }
+            }
+        }
+
+        private suspend fun persist(s: ManualEntryUiState, items: List<NewItem>) {
             val id = if (entryId == null) {
-                food.log(FoodSource.MANUAL, items, s.slot, day = day).also { undo.emit(UndoEvent.Logged(it)) }
+                undo.emit(food.log(LogRequest(FoodSource.MANUAL, items, s.slot, day = day, entryId = newEntryId)))
+                newEntryId
             } else {
                 // QA C3-1 / A10: the version check and the save are one transaction. If the meal changed while
                 // the form was open (e.g. a Claude correction accepted from a notification), nothing is written,
                 // the owner's draft stays, and he chooses "Keep mine" or "Use latest".
-                val loaded = handle.get<Long>(LOADED) ?: food.get(entryId)?.let(::version) ?: return@launch
+                val loaded = handle.get<Long>(LOADED) ?: food.get(entryId)?.let(::version) ?: return
                 val saved = food.saveIfUnchanged(entryId, loaded) { existing ->
                     val now = clock.nowMillis()
                     // Entering values for a pending/failed photo is the owner's confirmation (Constitution II).
@@ -184,7 +209,7 @@ class ManualEntryViewModel
                 if (!saved) {
                     val deleted = food.get(entryId)?.entry?.deletedAt != null
                     _state.update { it.copy(conflict = true, entryDeleted = deleted) }
-                    return@launch
+                    return
                 }
                 entryId
             }
@@ -241,6 +266,12 @@ class ManualEntryViewModel
 
         private companion object {
             const val FORM = "form"
+            const val NEW_ID = "new_entry_id"
+            const val SLOT = "form_slot"
+            const val FAVORITE = "form_favorite"
+
+            /** "By time" chosen explicitly (null slot) — distinct from "not chosen yet". */
+            const val NO_SLOT = "-"
             const val LOADED = "loaded_version"
             val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         }

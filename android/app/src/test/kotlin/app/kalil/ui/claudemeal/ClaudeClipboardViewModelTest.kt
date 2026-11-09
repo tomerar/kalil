@@ -101,7 +101,7 @@ class ClaudeClipboardViewModelTest {
         }
         val fp = (app.kalil.core.claude.ClaudeMealParser.parse(meal) as app.kalil.core.claude.ClaudeMealParse.Meal)
             .fingerprint
-        real { settings.rememberClaudeImport(fp, 1L) }
+        real { settings.rememberLegacyClaudeImport(fp, t.clock.millis()) }
         copy(meal)
         val vm = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock)
         vm.check()

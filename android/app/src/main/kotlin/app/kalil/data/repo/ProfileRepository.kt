@@ -12,14 +12,17 @@ class ProfileRepository
     constructor(
         private val dao: ProfileDao,
         private val clock: DayClock,
+        /** B1: the one stamper (Hilt injects the app's singleton; tests may leave the unanchored default). */
+        private val stamps: WriteClock = WriteClock.unanchored(clock),
     ) {
         fun observe(): Flow<ProfileEntity?> = dao.observe()
 
         suspend fun get(): ProfileEntity? = dao.get()
 
         suspend fun save(profile: ProfileEntity) {
-            val now = clock.nowMillis()
-            val createdAt = dao.get()?.createdAt ?: now
-            dao.upsert(profile.copy(id = ProfileEntity.SINGLETON_ID, createdAt = createdAt, updatedAt = now))
+            val existing = dao.get()
+            val createdAt = existing?.createdAt ?: clock.nowMillis()
+            val at = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE)
+            dao.upsert(profile.copy(id = ProfileEntity.SINGLETON_ID, createdAt = createdAt, updatedAt = at))
         }
     }

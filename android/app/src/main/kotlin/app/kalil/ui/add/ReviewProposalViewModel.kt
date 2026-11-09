@@ -12,8 +12,6 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
-import app.kalil.food.LibraryRepository
-import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,8 +71,6 @@ class ReviewProposalViewModel
     constructor(
         handle: SavedStateHandle,
         private val food: FoodRepository,
-        private val library: LibraryRepository,
-        private val clock: app.kalil.data.repo.DayClock,
         private val undo: UndoEvents,
     ) : ViewModel() {
         private val entryId: String = checkNotNull(handle["entryId"])
@@ -140,14 +136,11 @@ class ReviewProposalViewModel
             val items = s.toNewItems(oilName)
             if (items.isEmpty()) return@launch
             _state.update { it.copy(saving = true) }
-            // Owner tapped Confirm: final items replace the proposal; all are remembered (FR-005).
-            val e = food.get(entryId) ?: return@launch _state.update { it.copy(saving = false) }
-            food.save(
-                e.entry.copy(aiStatus = AiStatus.CONFIRMED, mealSlot = s.slot),
-                items.map { it.toEntity(entryId, clock.nowMillis()) },
-            )
-            items.forEach { library.learn(it) }
-            undo.emit(UndoEvent.Logged(entryId))
+            // Owner tapped Confirm: final items replace the proposal, all remembered (FR-005) — one transaction,
+            // NonCancellable (SM-F-09); its Undo puts the proposal back.
+            val confirmed = food.confirmProposal(entryId, s.slot, items)
+                ?: return@launch _state.update { it.copy(saving = false) }
+            undo.emit(confirmed)
             _state.update { it.copy(done = true) }
         }
     }

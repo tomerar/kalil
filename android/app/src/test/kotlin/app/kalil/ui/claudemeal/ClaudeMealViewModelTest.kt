@@ -10,7 +10,6 @@ import app.kalil.core.model.MealSlot
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
-import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvents
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +60,6 @@ class ClaudeMealViewModelTest {
             handle,
             ClaudeMealInbox().apply { text?.let(::put) },
             food,
-            LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock),
             settings,
             t.dayClock,
             UndoEvents(),
@@ -190,5 +188,85 @@ class ClaudeMealViewModelTest {
         assertThat(again.state.value.eatenAtMinute).isNull()
         again.confirmAndWait()
         assertThat(t.db.foodEntryDao().all().map { it.logicalDay }).contains("2026-11-07")
+    }
+
+    private fun fingerprint(text: String) =
+        (app.kalil.core.claude.ClaudeMealParser.parse(text) as app.kalil.core.claude.ClaudeMealParse.Meal).fingerprint
+
+    @Test
+    fun `SM-F-09 Confirm writes the meal, its fingerprint and the library in one write`() = runTest {
+        vm(apples, settings()).confirmAndWait()
+        val e = t.db.foodEntryDao().all().single()
+        assertThat(e.claudeFingerprint).isEqualTo(fingerprint(apples)) // on the row, not in a later DataStore write
+        assertThat(e.importedAt).isEqualTo(e.updatedAt)
+        assertThat(t.db.libraryFoodDao().all().single { it.name == "תפוח" }.useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `SM-D-12 start fresh forgets an imported meal - the fingerprint lived on the row`() = runTest {
+        val s = settings()
+        vm(apples, s).confirmAndWait()
+        t.db.clearAllTables() // "start fresh"
+        assertThat(vm(apples, s).state.value.problem).isNull()
+    }
+
+    @Test
+    fun `G9 a deleted import or one older than 24 h is no duplicate - add again still writes the fingerprint`() =
+        runTest {
+            val s = settings()
+            vm(apples, s).confirmAndWait()
+            val first = t.db.foodEntryDao().all().single()
+            food.softDelete(first.id)
+            assertThat(vm(apples, s).state.value.problem).isNull() // deleted → import as new
+            food.restore(first.id)
+            val again = vm(apples, s)
+            assertThat(again.state.value.problem).isEqualTo(ClaudeMealProblem.ALREADY_ADDED)
+            again.addAnyway()
+            again.confirmAndWait()
+            assertThat(t.db.foodEntryDao().all().map { it.claudeFingerprint }.distinct())
+                .containsExactly(fingerprint(apples))
+            t.advance(24 * 3_600_000L + 1)
+            assertThat(vm(apples, s).state.value.problem).isNull()
+        }
+
+    @Test
+    fun `G9 a 1-3 import in the legacy set counts for 24 h, then the set is deleted`() = runTest {
+        val s = settings()
+        s.rememberLegacyClaudeImport(fingerprint(apples), t.clock.millis())
+        assertThat(vm(apples, s).state.value.problem).isEqualTo(ClaudeMealProblem.ALREADY_ADDED)
+        t.advance(24 * 3_600_000L + 1)
+        assertThat(vm(apples, s).state.value.problem).isNull()
+        assertThat(s.legacyClaudeImported(t.clock.millis())).isEmpty()
+    }
+
+    @Test
+    fun `SM-F-10 review edits survive a trip to the Claude app (process death)`() = runTest {
+        val s = settings()
+        val handle = SavedStateHandle()
+        val two = block(
+            """{"name":"שקשוקה","grams":300,"kcal":300,"proteinG":15,"carbsG":14,"fatG":20,"confidence":0.7},""" +
+                """{"name":"לחם","qty":2,"unit":"slice","grams":60,"kcal":150,""" +
+                """"proteinG":5,"carbsG":28,"fatG":2,"confidence":0.8}""",
+        )
+        vm(two, s, handle).apply {
+            remove(0)
+            slot(MealSlot.DINNER)
+            hiddenFat(app.kalil.core.food.HiddenFat.TABLESPOON)
+            eatenNow()
+        }
+        val back = vm(null, s, handle).state.value // new process: the inbox is empty
+        assertThat(back.review.items.map { it.item.name }).containsExactly("לחם")
+        assertThat(back.review.items.single().amount?.qty).isEqualTo(2.0)
+        assertThat(back.review.slot).isEqualTo(MealSlot.DINNER)
+        assertThat(back.review.hiddenFat).isEqualTo(app.kalil.core.food.HiddenFat.TABLESPOON)
+    }
+
+    @Test
+    fun `SM-F-05 a Confirm after process death logs the same meal once`() = runTest {
+        val s = settings()
+        val handle = SavedStateHandle()
+        vm(apples, s, handle).confirmAndWait()
+        vm(null, s, handle).apply { addAnyway() }.confirmAndWait() // the retry reuses the saved entry id
+        assertThat(t.db.foodEntryDao().all()).hasSize(1)
     }
 }

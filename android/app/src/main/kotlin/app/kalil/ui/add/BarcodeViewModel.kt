@@ -7,20 +7,22 @@ import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.Language
 import app.kalil.core.model.MealSlot
 import app.kalil.data.dao.ProfileDao
+import app.kalil.data.repo.DayClock
 import app.kalil.food.LibraryComponent
 import app.kalil.food.LibraryRepository
 import app.kalil.food.PhotoStore
-import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import app.kalil.food.barcode.BarcodeScanner
 import app.kalil.food.barcode.LookupResult
 import app.kalil.food.barcode.OpenFoodFacts
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -55,6 +57,9 @@ class BarcodeViewModel
         private val undo: UndoEvents,
     ) : ViewModel() {
         private val slot = handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } }
+
+        /** One log per scan screen: its id is made once and kept in the saved state (SM-F-05, SM-F-09). */
+        private val entryId: String = handle.get<String>(ENTRY_ID) ?: DayClock.newId().also { handle[ENTRY_ID] = it }
         private val _state = MutableStateFlow(BarcodeUiState())
         val state: StateFlow<BarcodeUiState> = _state.asStateFlow()
 
@@ -128,9 +133,13 @@ class BarcodeViewModel
             val code = s.barcode ?: return@launch
             val v = validated(s) ?: return@launch
             _state.update { it.copy(saving = true) }
-            val food = library.saveProduct(code, s.name.trim(), v.first)
-            library.logAmount(food.id, v.second, slot)?.let { undo.emit(UndoEvent.Logged(it)) }
-            _state.update { it.copy(done = true) }
+            // SM-F-09: Back can't stop it halfway; a retry after a process kill reuses the id (logged once).
+            val logged = withContext(NonCancellable) {
+                val food = library.saveProduct(code, s.name.trim(), v.first)
+                library.logAmount(food.id, v.second, slot, entryId = entryId)
+            }
+            logged?.let(undo::emit)
+            _state.update { it.copy(done = true, saving = false) }
         }
 
         /** Same sanity bounds as everywhere (NutritionValidator); null = invalid input (review P4 #6). */
@@ -171,6 +180,7 @@ class BarcodeViewModel
         }
 
         companion object {
+            private const val ENTRY_ID = "new_entry_id"
             private const val DEFAULT_GRAMS = 100.0
 
             /** Pure fat is ~900 kcal per 100 g; anything above is a typo. */

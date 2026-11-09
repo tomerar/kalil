@@ -211,7 +211,7 @@ class F04LoggingFlowTest : FlowTest() {
         val backup = BackupSerializer(t.db, t.clock, appVersion = "qa", deviceId = "qa").snapshot()
         val items = backup.foodItems.filter { it.entryId == yesterdayId }
         assertThat(items.filter { it.deletedAt == null }.map { it.kcal }).containsExactly(750.0)
-        assertThat(backup.foodEntries.single { it.id == yesterdayId }.updatedAt).isEqualTo(t.clock.millis())
+        assertThat(backup.foodEntries.single { it.id == yesterdayId }.updatedAt).isAtLeast(t.clock.millis()) // B1 stamp
     }
 
     @Test

@@ -20,6 +20,8 @@ class WaterRepository
     constructor(
         private val dao: WaterEntryDao,
         private val clock: DayClock,
+        /** B1: the one stamper (Hilt injects the app's singleton; tests may leave the unanchored default). */
+        private val stamps: WriteClock = WriteClock.unanchored(clock),
     ) {
         fun observeTotal(day: String): Flow<Int> = dao.observeTotal(day)
 
@@ -34,7 +36,7 @@ class WaterRepository
                 WaterEntryEntity(
                     id,
                     s.epochMillis,
-                    s.epochMillis,
+                    stamps.stamp(),
                     null,
                     s.epochMillis,
                     s.tzOffsetMin,
@@ -48,15 +50,15 @@ class WaterRepository
         suspend fun softDelete(id: String) {
             val row = dao.get(id) ?: return
             if (row.deletedAt != null) return
-            val now = clock.nowMillis()
-            dao.upsert(row.copy(deletedAt = now, updatedAt = now))
+            val at = stamps.stamp(row.updatedAt)
+            dao.upsert(row.copy(deletedAt = at, updatedAt = at))
         }
 
         /** Undo of [softDelete] (snackbar, Recently deleted): updatedAt is newer than the tombstone's (G20). */
         suspend fun restore(id: String) {
             val row = dao.get(id) ?: return
             if (row.deletedAt == null) return
-            dao.upsert(row.copy(deletedAt = null, updatedAt = restoredAt(clock.nowMillis(), row.updatedAt)))
+            dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
         }
 
         /** DR-04: water deleted since [since], newest first. */
@@ -74,6 +76,8 @@ class WeightRepository
     constructor(
         private val dao: WeightEntryDao,
         private val clock: DayClock,
+        /** B1: the one stamper (Hilt injects the app's singleton; tests may leave the unanchored default). */
+        private val stamps: WriteClock = WriteClock.unanchored(clock),
     ) {
         private val writeLock = Mutex()
 
@@ -90,8 +94,10 @@ class WeightRepository
             require(kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG) { "kg out of range: $kg" }
             return writeLock.withLock {
                 val now = clock.nowMillis()
-                val row = dao.forDay(day)?.copy(kg = kg, source = source, updatedAt = now)
-                    ?: WeightEntryEntity(DayClock.newId(), now, now, null, day, kg, source)
+                val live = dao.forDay(day)
+                val at = stamps.stamp(live?.updatedAt ?: Long.MIN_VALUE)
+                val row = live?.copy(kg = kg, source = source, updatedAt = at)
+                    ?: WeightEntryEntity(DayClock.newId(), now, at, null, day, kg, source)
                 dao.upsert(row)
                 row
             }
@@ -103,15 +109,15 @@ class WeightRepository
         suspend fun deleteWeight(id: String) = writeLock.withLock {
             val row = dao.get(id) ?: return@withLock
             if (row.deletedAt != null) return@withLock
-            val now = maxOf(clock.nowMillis(), row.updatedAt + 1)
-            dao.upsert(row.copy(deletedAt = now, updatedAt = now))
+            val at = stamps.stamp(row.updatedAt)
+            dao.upsert(row.copy(deletedAt = at, updatedAt = at))
         }
 
         /** Undo of [deleteWeight]; skipped if that day got a new live weigh-in meanwhile (one live row per day). */
         suspend fun restoreWeight(id: String) = writeLock.withLock {
             val row = dao.get(id) ?: return@withLock
             if (row.deletedAt == null || dao.forDay(row.logicalDay) != null) return@withLock
-            dao.upsert(row.copy(deletedAt = null, updatedAt = maxOf(clock.nowMillis(), row.updatedAt + 1)))
+            dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
         }
 
         /** DR-04: weights deleted since [since], newest first. */
@@ -124,11 +130,11 @@ class WeightRepository
         suspend fun restore(id: String): Boolean = writeLock.withLock {
             val row = dao.get(id) ?: return@withLock false
             if (row.deletedAt == null) return@withLock true
-            val now = clock.nowMillis()
             dao.forDay(row.logicalDay)?.let { live ->
-                dao.upsert(live.copy(deletedAt = now, updatedAt = restoredAt(now, live.updatedAt)))
+                val at = stamps.stamp(live.updatedAt)
+                dao.upsert(live.copy(deletedAt = at, updatedAt = at))
             }
-            dao.upsert(row.copy(deletedAt = null, updatedAt = restoredAt(now, row.updatedAt)))
+            dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
             true
         }
     }
@@ -139,15 +145,18 @@ class DayStatusRepository
     constructor(
         private val dao: DayStatusDao,
         private val clock: DayClock,
+        /** B1: the one stamper (Hilt injects the app's singleton; tests may leave the unanchored default). */
+        private val stamps: WriteClock = WriteClock.unanchored(clock),
     ) {
         fun observe(day: String): Flow<DayStatusEntity?> = dao.observeDay(day)
 
         suspend fun setComplete(day: String, complete: Boolean) {
             val now = clock.nowMillis()
             val existing = dao.all().firstOrNull { it.logicalDay == day }
+            val at = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE)
             dao.upsert(
-                existing?.copy(markedComplete = complete, updatedAt = now, deletedAt = null)
-                    ?: DayStatusEntity(DayClock.newId(), now, now, null, day, complete),
+                existing?.copy(markedComplete = complete, updatedAt = at, deletedAt = null)
+                    ?: DayStatusEntity(DayClock.newId(), now, at, null, day, complete),
             )
         }
     }

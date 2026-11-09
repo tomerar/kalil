@@ -203,7 +203,7 @@ class TodayViewModel
 
         fun logSnack(foodId: String) = viewModelScope.launch {
             cravingTimer.clear()
-            library.log(foodId, MealSlot.SNACK)?.let { undoEvents.emit(UndoEvent.Logged(it)) }
+            library.log(foodId, MealSlot.SNACK)?.let(undoEvents::emit)
         }
 
         private val profileAndTargets = combine(profiles.observe(), targetHistory.observeAll()) { p, h -> p to h }
