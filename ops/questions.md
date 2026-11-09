@@ -660,3 +660,7 @@ Latin Kalil and "סנכרון" in Hebrew).
   cold-start resumes. After restoring a file that is not this app's own, the first backup keeps a kalil-previous copy
   (or asks per G3) instead of adopting. kalil-previous names carry the appId; legacy names are pruned among
   themselves. Notification +250/+500 = one save per firing.
+- **T449 fixes 2 assumptions:** catch-up grace 30 s (an alarm due < 30 s ago waits for its own broadcast); a held notice
+  stuck "being delivered" > 60 s is due again; alarm broadcasts carry their due time (older alarms fall back to the
+  ledger's armed time until re-armed once); restore check + safety copy + Replace = one Room transaction; startup
+  writers wait for the pending-restore resume; the 1.3 fast cut-off follows restores (1.4 backup lowers it).
