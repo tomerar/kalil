@@ -664,3 +664,9 @@ Latin Kalil and "סנכרון" in Hebrew).
   stuck "being delivered" > 60 s is due again; alarm broadcasts carry their due time (older alarms fall back to the
   ledger's armed time until re-armed once); restore check + safety copy + Replace = one Room transaction; startup
   writers wait for the pending-restore resume; the 1.3 fast cut-off follows restores (1.4 backup lowers it).
+- **T411/T414core assumptions:** a recipe = perServing with servingGrams = totalGrams = cooked weight (values for the
+  pot); food density > 900 kcal/100 g is out of range; drink default ml: water/sparkling/tea/coffee_milk/milk/juice/
+  other 250, coffee 200, soda/diet_soda/beer 330; every drink counts 100 % toward fluid (G12); a missing drink code =
+  water, unknown = other (0 kcal until set). FluidPace: ≥ 90 min apart, ≤ 6/day, none in the last 60 min before
+  sleep, quiet hours push to their end. MealTimeLearner: ≥ 7 samples in 14 days, shift ≥ 45 min, one sample per
+  logical day and slot, entries logged > 30 min after eating ignored, "no" = not asked again for 14 days.
