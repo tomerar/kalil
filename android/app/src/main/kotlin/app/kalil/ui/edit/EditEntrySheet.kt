@@ -60,8 +60,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.food.AmountUnit
+import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
+import app.kalil.ui.add.ItemForm
+import app.kalil.ui.add.ManualItemCard
 import app.kalil.ui.add.SlotChips
+import app.kalil.ui.add.itemProblem
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
@@ -88,6 +92,9 @@ class EditEntryActions(
     val onDelete: () -> Unit = {},
     val onKeepMine: () -> Unit = {},
     val onUseLatest: () -> Unit = {},
+    val onStartNewItem: () -> Unit = {},
+    val onNewItem: (ItemForm) -> Unit = {},
+    val onCancelNewItem: () -> Unit = {},
 )
 
 fun EditEntryViewModel.actions() = EditEntryActions(
@@ -106,6 +113,9 @@ fun EditEntryViewModel.actions() = EditEntryActions(
     onDelete = { delete() },
     onKeepMine = { keepMine() },
     onUseLatest = { useLatest() },
+    onStartNewItem = ::startNewItem,
+    onNewItem = ::onNewItem,
+    onCancelNewItem = ::cancelNewItem,
 )
 
 /** T403: the one editor for a logged meal (US-L1), as a bottom sheet over Today. Closes when the work is done. */
@@ -152,6 +162,7 @@ fun EditEntryContent(state: EditEntryUiState, actions: EditEntryActions, modifie
                 moveDays = LocalDate.parse(form.day) to LocalDate.parse(form.today),
             )
         }
+        NewItem(state, actions)
         FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val half = stringResource(R.string.edit_half_cd)
             val double = stringResource(R.string.edit_double_cd)
@@ -194,6 +205,45 @@ fun EditEntryContent(state: EditEntryUiState, actions: EditEntryActions, modifie
                 Text(stringResource(R.string.action_save))
             }
         }
+    }
+}
+
+/**
+ * T409 (BUG-T409-01): "+ Add item" and the new item's form (manual entry's card and rules). A meal with no items says
+ * so and opens with the form, so an old pending photo can be filled in here.
+ */
+@Composable
+private fun NewItem(state: EditEntryUiState, actions: EditEntryActions) {
+    val form = state.form ?: return
+    val item = state.newItem
+    if (form.items.isEmpty()) {
+        Text(
+            stringResource(R.string.edit_no_items),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
+    if (item != null) {
+        ManualItemCard(
+            item = item,
+            invalid = state.newItemInvalid,
+            mismatch = itemProblem(item) == null &&
+                NutritionValidator.macroMismatch(
+                    item.kcal.num() ?: 0.0,
+                    item.protein.num() ?: 0.0,
+                    item.carbs.num() ?: 0.0,
+                    item.fat.num() ?: 0.0,
+                ),
+            canRemove = form.items.isNotEmpty(),
+            onChange = actions.onNewItem,
+            onRemove = actions.onCancelNewItem,
+        )
+    }
+    TextButton(
+        onClick = actions.onStartNewItem,
+        modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp),
+    ) {
+        Text(stringResource(if (item == null) R.string.edit_add_item else R.string.manual_add_item))
     }
 }
 

@@ -696,6 +696,8 @@
     <string name="action_duplicate">Duplicate</string>
     <string name="edit_move_item">Move this item</string>
     <string name="edit_values">Edit name and values</string>
+    <string name="edit_add_item">+ Add item</string>
+    <string name="edit_no_items">Nothing in this meal yet. Write what you ate and save.</string>
     <!-- Phase 22 my foods -->
     <string name="my_foods_title">My foods</string>
     <string name="my_foods_sub">Your foods, meals and recipes — logged in two taps</string>

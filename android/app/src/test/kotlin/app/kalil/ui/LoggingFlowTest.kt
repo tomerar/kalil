@@ -4,11 +4,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.model.AiStatus
@@ -100,10 +103,27 @@ class LoggingFlowTest {
         compose.waitUntilAtLeastOneExists(hasText("Enter manually"), timeoutMillis = 10_000)
         compose.onNodeWithText("Enter manually").performClick()
 
-        // T403 (G21): "Enter manually" opens Today's edit sheet for this meal (the old "Edit entry" form is gone).
-        // KNOWN GAP (reported, Phase 21): a pending photo has no items and the sheet can't add one yet, so the
-        // value entry this test used to do can't be done here; it only checks the sheet opens on that meal.
+        // T403 (G21): "Enter manually" opens Today's edit sheet for this meal. T409 (BUG-T409-01): a pending photo has
+        // no items, so the sheet opens on its "Add item" form; he types the food one character at a time and saves.
         compose.waitUntilAtLeastOneExists(hasText("Edit meal · 0 kcal"), timeoutMillis = 10_000)
         assertThat(runBlocking { food.get(id)!!.counts }).isFalse() // nothing confirmed by opening it
+
+        fun type(label: String, text: String) {
+            val field = compose.onNode(hasSetTextAction() and hasText(label))
+            field.performScrollTo()
+            text.forEach { field.performTextInput(it.toString()) }
+        }
+        type("Food", "Omelette")
+        type("Calories", "310")
+        type("Amount", "150")
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+
+        // Back on Today once the save finished (Room works off the main thread).
+        compose.eventually(30_000) { runBlocking { food.get(id)!!.entry.aiStatus } == AiStatus.CONFIRMED }
+        val saved = runBlocking { food.get(id)!! }
+        assertThat(saved.counts).isTrue()
+        assertThat(saved.kcal).isEqualTo(310.0)
+        assertThat(saved.items.single().name).isEqualTo("Omelette")
+        assertThat(saved.items.single().grams).isEqualTo(150.0)
     }
 }

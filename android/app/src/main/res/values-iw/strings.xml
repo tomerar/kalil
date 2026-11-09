@@ -664,6 +664,8 @@
     <string name="action_duplicate">שכפל</string>
     <string name="edit_move_item">העבר את הפריט</string>
     <string name="edit_values">ערוך שם וערכים</string>
+    <string name="edit_add_item">+ הוסף פריט</string>
+    <string name="edit_no_items">אין עדיין כלום בארוחה הזו. כתוב מה אכלת ושמור.</string>
     <!-- Phase 22 my foods -->
     <string name="my_foods_title">האוכל שלי</string>
     <string name="my_foods_sub">המאכלים, הארוחות והמתכונים שלך — נרשמים בשתי נגיעות</string>

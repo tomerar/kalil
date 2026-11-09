@@ -108,7 +108,7 @@ fun ManualEntryScreen(
         ) {
             SlotChips(state.slot, onSlot)
             state.items.forEachIndexed { index, item ->
-                ItemCard(
+                ManualItemCard(
                     item,
                     invalid = index in state.invalid,
                     mismatch = index in state.mismatch,
@@ -133,8 +133,10 @@ fun ManualEntryScreen(
     }
 }
 
+/** One manual item: name, kcal, grams, macros; the wrong field marked (R-03). Also the edit sheet's new item (T409). */
+@Suppress("LongParameterList")
 @Composable
-private fun ItemCard(
+internal fun ManualItemCard(
     item: ItemForm,
     invalid: Boolean,
     mismatch: Boolean,

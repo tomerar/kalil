@@ -246,4 +246,82 @@ class EditEntryViewModelTest {
         assertThat(food.get(id)!!.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
         assertThat(food.get(id)!!.items.single().name).isEqualTo("Brown rice")
     }
+
+    /** Types into the new-item form one character at a time, field by field. */
+    private fun EditEntryViewModel.typeNew(name: String, kcal: String, grams: String = "") {
+        name.forEach { c -> onNewItem(state.value.newItem!!.let { it.copy(name = it.name + c) }) }
+        kcal.forEach { c -> onNewItem(state.value.newItem!!.let { it.copy(kcal = it.kcal + c) }) }
+        grams.forEach { c -> onNewItem(state.value.newItem!!.let { it.copy(grams = it.grams + c) }) }
+    }
+
+    @Test
+    fun `F05_R1 BUG-T409-01 an old pending photo with no items opens on Add item, saves and is confirmed`() = runTest {
+        val id = food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING)
+        val vm = sheet(id)
+        assertThat(vm.state.value.form!!.items).isEmpty()
+        assertThat(vm.state.value.newItem).isNotNull() // the form is open: no dead end
+        vm.typeNew("Omelette", "310", "150")
+        vm.save()
+        vm.awaitDone()
+        val saved = food.get(id)!!
+        assertThat(saved.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
+        assertThat(saved.counts).isTrue()
+        assertThat(saved.items.single().name).isEqualTo("Omelette")
+        assertThat(saved.items.single().grams).isEqualTo(150.0)
+        assertThat(saved.kcal).isEqualTo(310.0)
+        // Its Undo puts the photo back to waiting, with nothing in it.
+        food.undo(undo.flow.first())
+        assertThat(food.get(id)!!.entry.aiStatus).isEqualTo(AiStatus.PENDING)
+        assertThat(food.get(id)!!.items).isEmpty()
+    }
+
+    @Test
+    fun `F23_B3 BUG-T409-01 a new item is checked like manual entry - nothing written until it is right`() = runTest {
+        val id = food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING)
+        val vm = sheet(id)
+        vm.save() // nothing typed: a meal can't be saved empty
+        assertThat(vm.state.value.newItemInvalid).isTrue()
+        assertThat(vm.state.value.rejects).isEqualTo(1)
+        vm.typeNew("", "3000") // no name, kcal above 2,500
+        vm.save()
+        assertThat(vm.state.value.newItemInvalid).isTrue()
+        assertThat(vm.state.value.done).isFalse()
+        assertThat(food.get(id)!!.entry.aiStatus).isEqualTo(AiStatus.PENDING)
+        assertThat(food.get(id)!!.items).isEmpty()
+        vm.onNewItem(vm.state.value.newItem!!.copy(name = "Toast", kcal = "120", protein = "-1"))
+        vm.save() // a negative macro
+        assertThat(vm.state.value.done).isFalse()
+        vm.onNewItem(vm.state.value.newItem!!.copy(protein = ""))
+        vm.save() // macros are optional
+        vm.awaitDone()
+        assertThat(food.get(id)!!.items.single().kcal).isEqualTo(120.0)
+    }
+
+    @Test
+    fun `F23_G4 BUG-T409-01 Add item on a logged meal - two new items join it, one Undo takes both away`() = runTest {
+        val id = food.log(FoodSource.MANUAL, listOf(rice), slot = MealSlot.LUNCH)
+        val vm = sheet(id)
+        assertThat(vm.state.value.newItem).isNull() // a meal with items opens without the form
+        vm.startNewItem()
+        vm.typeNew("Salad", "80")
+        vm.startNewItem() // "+ Add another item" adds the typed one and opens the next
+        assertThat(vm.state.value.form!!.items.map { it.values.name }).containsExactly("Rice", "Salad").inOrder()
+        vm.typeNew("Tahini", "90", "15")
+        vm.save()
+        vm.awaitDone()
+        assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Salad", "Tahini")
+        assertThat(food.get(id)!!.kcal).isEqualTo(430.0)
+        food.undo(undo.flow.first())
+        assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice")
+    }
+
+    @Test
+    fun `F23_I1 BUG-T409-01 a half-typed new item survives process death`() = runTest {
+        val id = food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING)
+        val handle = SavedStateHandle(mapOf("entryId" to id))
+        val vm = sheet(id, handle)
+        vm.typeNew("Omel", "")
+        val again = sheet(id, handle)
+        assertThat(again.state.value.newItem!!.name).isEqualTo("Omel")
+    }
 }

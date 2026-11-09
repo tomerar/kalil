@@ -19,6 +19,8 @@ import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
+import app.kalil.ui.add.ItemForm
+import app.kalil.ui.add.itemProblem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,6 +96,13 @@ data class EditEntryUiState(
     val done: Boolean = false,
     /** Bumped on every refused save: one REJECT + shake per attempt. */
     val rejects: Int = 0,
+    /**
+     * T409 (BUG-T409-01): a new item being typed — name, amount, kcal, macros optional, as in manual entry. A meal
+     * with no items (an old pending photo) opens with it, so "Enter manually" is never a dead end.
+     */
+    val newItem: ItemForm? = null,
+    /** The new item can't be added as typed (the field is marked, the same rules as manual entry). */
+    val newItemInvalid: Boolean = false,
 ) {
     val kcal: Int get() = form?.items?.sumOf { it.values.kcal.num() ?: 0.0 }?.let(Math::round)?.toInt() ?: 0
 
@@ -118,7 +127,7 @@ class EditEntryViewModel
         private val undo: UndoEvents,
         private val clock: DayClock,
     ) : ViewModel() {
-        private val _state = MutableStateFlow(EditEntryUiState(form = restored()))
+        private val _state = MutableStateFlow(EditEntryUiState(form = restored(), newItem = restoredNewItem()))
         val state: StateFlow<EditEntryUiState> = _state.asStateFlow()
 
         init {
@@ -136,14 +145,20 @@ class EditEntryViewModel
         private fun restored(): EditForm? =
             handle.get<String>(FORM)?.let { runCatching { json.decodeFromString<EditForm>(it) }.getOrNull() }
 
+        private fun restoredNewItem(): ItemForm? =
+            handle.get<String>(NEW_ITEM)?.let { runCatching { json.decodeFromString<ItemForm>(it) }.getOrNull() }
+
         private suspend fun load(id: String, conflict: Boolean = false) {
             val e = food.get(id)?.takeIf { it.entry.deletedAt == null }
             if (e == null) {
                 _state.update { it.copy(done = true) }
                 return
             }
-            setForm(formOf(e))
+            val form = formOf(e)
+            setForm(form)
             _state.update { it.copy(conflict = conflict, entryDeleted = false, invalid = emptySet()) }
+            // A meal with nothing in it opens on the new-item form (a typed one restored after process death stays).
+            if (form.items.isEmpty() && _state.value.newItem == null) setNewItem(ItemForm())
         }
 
         private suspend fun formOf(e: EntryWithItems): EditForm {
@@ -220,6 +235,40 @@ class EditEntryViewModel
             if (f.items.size <= 1) f else f.copy(items = f.items.filterIndexed { i, _ -> i != index })
         }.also { _state.update { it.copy(invalid = emptySet()) } }
 
+        private fun setNewItem(item: ItemForm?) {
+            _state.update { it.copy(newItem = item, newItemInvalid = false) }
+            handle[NEW_ITEM] = item?.let { json.encodeToString(it) }
+        }
+
+        /** "+ Add item": opens the new-item form; with one already open, adds it first and opens the next one. */
+        fun startNewItem() {
+            if (_state.value.newItem == null || commitNewItem()) setNewItem(ItemForm())
+        }
+
+        fun onNewItem(item: ItemForm) = setNewItem(item)
+
+        /** The ✕ on the new-item form: nothing is added (a meal with no items keeps its form open). */
+        fun cancelNewItem() {
+            if (_state.value.form?.items?.isEmpty() == true) setNewItem(ItemForm()) else setNewItem(null)
+        }
+
+        /**
+         * The typed new item joins the meal's items (saved with the meal on Save). False = it can't be added as
+         * typed: the field is marked (manual entry's rules, [itemProblem]) and nothing changes.
+         */
+        private fun commitNewItem(): Boolean {
+            val typed = _state.value.newItem ?: return true
+            if (itemProblem(typed) != null) {
+                _state.update { it.copy(newItemInvalid = true) }
+                return false
+            }
+            val form = _state.value.form ?: return false
+            val createdAt = maxOf(clock.nowMillis(), (form.items.maxOfOrNull { it.createdAt } ?: 0L) + 1)
+            setForm(form.copy(items = form.items + typed.toEditItem(createdAt)))
+            setNewItem(null)
+            return true
+        }
+
         fun onSlot(slot: MealSlot) = edit { it.copy(slot = slot) }
 
         fun onNote(note: String) = edit { it.copy(note = note.take(MAX_NOTE)) }
@@ -240,6 +289,18 @@ class EditEntryViewModel
             val s = _state.value
             val form = s.form ?: return false
             if (s.saving || s.done) return false
+            // T409: a typed new item is saved with the meal; a meal can't be saved with no items at all.
+            val typed = s.newItem
+            val mustAdd = typed != null && (!typed.isEmpty() || form.items.isEmpty())
+            if (mustAdd && !commitNewItem()) {
+                _state.update { it.copy(rejects = it.rejects + 1) }
+                return false
+            }
+            if (!mustAdd && typed != null) setNewItem(null)
+            return saveForm(_state.value.form ?: return false)
+        }
+
+        private suspend fun saveForm(form: EditForm): Boolean {
             val invalid = form.items.indices.filter { form.items[it].toEntity(form.entryId) == null }.toSet()
             if (invalid.isNotEmpty()) {
                 _state.update { it.copy(invalid = invalid, rejects = it.rejects + 1) }
@@ -342,6 +403,32 @@ class EditEntryViewModel
             return saved
         }
 
+        /** A checked new item ([itemProblem] is null) as a sheet item: grams when given, origin MANUAL. */
+        private fun ItemForm.toEditItem(createdAt: Long): EditItem {
+            val g = grams.num()
+            val values = ItemValues(
+                name = name.trim(),
+                kcal = (kcal.num() ?: 0.0).fmt(),
+                protein = (protein.num() ?: 0.0).fmt(),
+                carbs = (carbs.num() ?: 0.0).fmt(),
+                fat = (fat.num() ?: 0.0).fmt(),
+            )
+            return EditItem(
+                id = DayClock.newId(),
+                createdAt = createdAt,
+                amount = g?.fmt().orEmpty(),
+                unit = AmountUnit.GRAM,
+                values = values,
+                baseGrams = g,
+                baseQty = null,
+                baseKcal = values.kcal.num() ?: 0.0,
+                baseProtein = values.protein.num() ?: 0.0,
+                baseCarbs = values.carbs.num() ?: 0.0,
+                baseFat = values.fat.num() ?: 0.0,
+                origin = ItemOrigin.MANUAL,
+            )
+        }
+
         private fun FoodItemEntity.toEditItem(): EditItem {
             val unit = when {
                 unit == UNIT_PIECE && qty != null -> AmountUnit.PIECE
@@ -373,6 +460,7 @@ class EditEntryViewModel
         private companion object {
             const val ENTRY_ID = "entryId"
             const val FORM = "edit_form"
+            const val NEW_ITEM = "edit_new_item"
             const val MAX_NOTE = 200
             const val UNIT_PIECE = "piece"
             const val UNIT_SERVING = "serving"
@@ -456,6 +544,9 @@ private fun ItemValues.withNumbers(p: Portion) =
     copy(kcal = p.kcal.fmt(), protein = p.proteinG.fmt(), carbs = p.carbsG.fmt(), fat = p.fatG.fmt())
 
 internal fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+
+/** Nothing typed in the new-item form yet (Save ignores it unless the meal has no items). */
+private fun ItemForm.isEmpty() = listOf(name, grams, kcal, protein, carbs, fat).all { it.isBlank() }
 
 /** One decimal at most, no trailing ".0" (what he reads back is what is saved, rounded). */
 internal fun Double.fmt(): String {
