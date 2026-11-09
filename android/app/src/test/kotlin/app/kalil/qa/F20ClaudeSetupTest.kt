@@ -12,8 +12,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.claude.ClaudeFeedScreen
 import app.kalil.ui.claude.ClaudeFeedUiState
 import app.kalil.ui.claude.FeedActions
-import app.kalil.ui.coach.CoachScreen
-import app.kalil.ui.coach.CoachUiState
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -37,18 +35,6 @@ class F20ClaudeSetupTest {
         compose.onNodeWithText("15:00", substring = true).assertDoesNotExist()
         compose.onNodeWithText("ops/", substring = true).assertDoesNotExist()
         compose.onNodeWithText("How to connect").performTouchInput { click() }
-        assertThat(setUp).isEqualTo(1)
-    }
-
-    @Test
-    fun `F20_U4 coach without a key - says so before he types, offers the fix, send stays off`() {
-        var setUp = 0
-        compose.setContent {
-            KalilTheme { CoachScreen(CoachUiState(), {}, needsSetup = true, onSetUp = { setUp++ }, onSend = {}) }
-        }
-        compose.onNodeWithText("To talk to the coach", substring = true).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
-        compose.onNodeWithText("Set up now").performTouchInput { click() }
         assertThat(setUp).isEqualTo(1)
     }
 }

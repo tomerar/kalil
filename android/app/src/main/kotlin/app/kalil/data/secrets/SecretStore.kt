@@ -13,7 +13,6 @@ import java.security.GeneralSecurityException
 
 /** Secrets the owner enters once. Never in git, never in any backup layer (research D8). */
 enum class SecretKey(val prefName: String) {
-    GEMINI_API_KEY("gemini_api_key"),
     GITHUB_TOKEN("github_token"),
 }
 
@@ -54,6 +53,11 @@ class SecretStore(
         null
     }
 
+    /** D-52: the Google (Gemini) key isn't used any more — removed from the phone, not just hidden. */
+    suspend fun forgetRetired() {
+        dataStore.edit { p -> RETIRED.forEach { p.remove(stringPreferencesKey(it)) } }
+    }
+
     private fun pref(key: SecretKey) = stringPreferencesKey(key.prefName)
 
     companion object {
@@ -64,5 +68,8 @@ class SecretStore(
         const val KEYSET_PREFS = "kalil_secrets_keyset"
         const val KEYSET_NAME = "kalil_secrets"
         const val MASTER_KEY_URI = "android-keystore://kalil_secrets_master"
+
+        /** Prefs of keys Kalil no longer uses (D-52: Gemini). */
+        private val RETIRED = listOf("gemini_api_key")
     }
 }

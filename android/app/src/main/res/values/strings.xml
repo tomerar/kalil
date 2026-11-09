@@ -250,7 +250,7 @@
     <string name="text_analyze">Analyze</string>
 
     <!-- Settings › AI (T046) -->
-    <string name="settings_ai">Photo food recognition</string>
+    <string name="settings_ai">Food recognition</string>
     <string name="ai_enabled">Recognise food from photos and text</string>
     <string name="ai_key_set">Google key saved (encrypted on this phone)</string>
     <string name="ai_key_missing">To recognise food from a photo, Kalil needs a free key from Google. Takes 2 minutes.</string>
@@ -933,7 +933,7 @@
     <string name="error_item_name">Write what you ate — for example “omelette”</string>
     <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
     <string name="error_item_macros">Protein, carbs and fat: a number of grams, or leave empty</string>
-    <string name="keys_prompt_both">Restore done ✓. For security, paste your two keys again: Google (photo recognition) and GitHub (Claude).</string>
+    <string name="keys_prompt_both">Restore done ✓. For security, paste your GitHub key for Claude again.</string>
     <string name="claude_wiz_step1">1. Create a key on GitHub</string>
     <string name="claude_wiz_step1_how">The page opens filled in. Under “Repository access” choose only your kalil-data repository, then tap “Generate token” and copy it.</string>
     <string name="claude_wiz_open">Open GitHub</string>
@@ -979,4 +979,72 @@
     <string name="ai_problem_model_gone">Google no longer offers the photo-recognition model, so photos wait. Your meals are saved.</string>
     <string name="ai_details_copy">Copy details</string>
     <string name="ai_details_copied">Copied ✓ — paste it to us</string>
+    <string name="capture_claude">Snap in Claude</string>
+    <string name="capture_paste_claude">Paste from Claude</string>
+    <string name="claude_open">Open Claude</string>
+    <string name="claude_meal_title">Meal from Claude</string>
+    <string name="claude_meal_time">Eaten at %1$s</string>
+    <string name="claude_meal_add_again">Add it again</string>
+    <string name="claude_meal_close">Close</string>
+    <string name="claude_problem_nothing">Nothing to import</string>
+    <string name="claude_problem_nothing_body">No answer from Claude came in. In Claude, tap Share on the answer and choose Kalil — or copy the answer and tap “Paste from Claude”.</string>
+    <string name="claude_problem_no_block">This answer has no meal to save</string>
+    <string name="claude_problem_no_block_body">If Claude asked a question, answer it and share the new answer. If the kalil-meal skill isn’t added to Claude, Claude doesn’t know how to send a meal to Kalil.</string>
+    <string name="claude_problem_link">A link to the chat was shared</string>
+    <string name="claude_problem_link_body">Kalil needs the answer itself. In Claude, long-press the answer → Copy, then come back here — Kalil offers to import it.</string>
+    <string name="claude_problem_cut_off">The answer was cut off</string>
+    <string name="claude_problem_cut_off_body">The part meant for Kalil is incomplete. Ask Claude “send the Kalil block again” and share the new answer.</string>
+    <string name="claude_problem_no_items">No items Kalil can save</string>
+    <string name="claude_problem_no_items_body">Claude didn’t list any food with numbers that make sense. Ask Claude to try again, or enter it yourself.</string>
+    <string name="claude_problem_newer">Kalil needs an update</string>
+    <string name="claude_problem_newer_body">This meal comes from a newer version of the skill. Update Kalil and share again; meanwhile you can enter it yourself.</string>
+    <string name="claude_problem_already">You already added this meal</string>
+    <string name="claude_problem_already_body">This exact meal is already saved. Ate it again? You can add it once more.</string>
+    <string name="claude_clip_banner">There’s a meal from Claude on the clipboard — import it?</string>
+    <string name="claude_clip_import">Import</string>
+    <string name="claude_clip_no">No</string>
+    <string name="claude_guide_title">Log food with Claude</string>
+    <string name="claude_guide_step1">1. In Claude, take a photo of the food or write what you ate. Claude answers in one short line.</string>
+    <string name="claude_guide_step2">2. On Claude’s answer, tap Share and choose Kalil. (Or Copy — Kalil offers to import it.)</string>
+    <string name="claude_guide_step3">3. In Kalil, check the items and tap Confirm. Only then is the meal saved.</string>
+    <string name="claude_guide_skill">First time? Add the kalil-meal skill to Claude — that’s how Claude knows to send the meal to Kalil.</string>
+    <string name="claude_guide_skill_button">How to add the skill</string>
+    <string name="claude_guide_go">Got it — open Claude</string>
+    <string name="claude_guide_open_failed">Couldn’t open Claude or the Play Store on this phone.</string>
+    <string name="settings_claude_food_status">With Claude</string>
+    <string name="onb_claude_title">Claude recognizes food for you</string>
+    <string name="onb_claude_body">Snap your food in the Claude app, share it to Kalil and confirm. No keys, nothing to set up here.</string>
+    <plurals name="amount_piece">
+        <item quantity="one">%s piece</item>
+        <item quantity="other">%s pieces</item>
+    </plurals>
+    <plurals name="amount_g">
+        <item quantity="one">%s g</item>
+        <item quantity="other">%s g</item>
+    </plurals>
+    <plurals name="amount_ml">
+        <item quantity="one">%s ml</item>
+        <item quantity="other">%s ml</item>
+    </plurals>
+    <plurals name="amount_cup">
+        <item quantity="one">%s cup</item>
+        <item quantity="other">%s cups</item>
+    </plurals>
+    <plurals name="amount_tbsp">
+        <item quantity="one">%s tbsp</item>
+        <item quantity="other">%s tbsp</item>
+    </plurals>
+    <plurals name="amount_slice">
+        <item quantity="one">%s slice</item>
+        <item quantity="other">%s slices</item>
+    </plurals>
+    <plurals name="amount_serving">
+        <item quantity="one">%s serving</item>
+        <item quantity="other">%s servings</item>
+    </plurals>
+    <plurals name="claude_meal_dropped">
+        <item quantity="one">%d item was left out — its numbers didn’t make sense. You can add it yourself.</item>
+        <item quantity="other">%d items were left out — their numbers didn’t make sense. You can add them yourself.</item>
+    </plurals>
+    <string name="share_target_label">Kalil</string>
 </resources>

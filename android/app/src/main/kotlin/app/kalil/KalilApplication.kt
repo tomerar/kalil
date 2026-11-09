@@ -45,6 +45,8 @@ class KalilApplication :
 
     @Inject lateinit var settings: app.kalil.data.settings.SettingsStore
 
+    @Inject lateinit var recognitionRetired: app.kalil.claude.RecognitionRetired
+
     /** Process-wide scope for observers that live as long as the app (backup trigger). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -60,6 +62,7 @@ class KalilApplication :
         exportCrashReports()
         backupScheduler.start(appScope)
         appScope.launch { runCatching { backupService.checkIntegrity() } } // R05
+        appScope.launch { runCatching { recognitionRetired.run() } } // D-52: no in-app recognition any more
         syncScheduler.start(appScope)
         claudeNotifier.createChannels()
         reminderScheduler.createChannels()

@@ -152,14 +152,12 @@ class SyncServiceTest {
         BackupSeed.seed(t.db)
         val e = env()
         val token = "github_pat_11SECRETSECRET0123456789_abcdef"
-        val key = "AIzaSySECRETSECRET1234567890abcdefghi"
         e.secrets.set(SecretKey.GITHUB_TOKEN, token)
-        e.secrets.set(SecretKey.GEMINI_API_KEY, key)
         assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
         assertThat(fake.files.keys).contains("snapshot/latest.json")
         fake.files.forEach { (path, bytes) ->
             val text = String(bytes)
-            listOf(token, key, "SECRETSECRET").forEach {
+            listOf(token, "SECRETSECRET").forEach {
                 com.google.common.truth.Truth.assertWithMessage(path).that(text).doesNotContain(it)
             }
         }

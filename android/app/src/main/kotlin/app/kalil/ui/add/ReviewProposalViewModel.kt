@@ -12,7 +12,7 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
-import app.kalil.food.AnalysisService
+import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,8 +23,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** An item on the review screen; [lowConfidence] highlights it for a closer look. */
-data class ReviewItem(val item: NutritionItem, val lowConfidence: Boolean, val matchedLibraryId: String?) {
+/**
+ * An item on the review screen; [lowConfidence] highlights it for a closer look; [amount] is how Claude counted
+ * it ("4 pieces"), shown under the name (003 T351).
+ */
+data class ReviewItem(
+    val item: NutritionItem,
+    val lowConfidence: Boolean,
+    val matchedLibraryId: String?,
+    val amount: ItemAmount? = null,
+) {
     /** Shape + text badge (US-D4 #3); a mismatch flagged as low stays low. */
     val confidence: app.kalil.core.food.Confidence
         get() = if (lowConfidence) {
@@ -35,6 +43,9 @@ data class ReviewItem(val item: NutritionItem, val lowConfidence: Boolean, val m
             )
         }
 }
+
+/** Claude's count of an item: [qty] of [unit] (`piece`, `g`, `ml`, `cup`, `tbsp`, `slice`, `serving`). */
+data class ItemAmount(val qty: Double, val unit: String?)
 
 enum class ReviewPhase { WAITING, PROPOSED, FAILED }
 
@@ -51,14 +62,18 @@ data class ReviewUiState(
     val totalKcal: Int get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).toInt()
 }
 
-/** Review screen (T044, ux-flows §3). Nothing is saved as CONFIRMED until Confirm (Constitution II). */
+/**
+ * Review screen (T044, ux-flows §3) — since D-52 only for proposals saved by Kalil ≤ 1.2 (photo analysis is gone).
+ * Nothing is saved as CONFIRMED until Confirm (Constitution II).
+ */
 @HiltViewModel
 class ReviewProposalViewModel
     @Inject
     constructor(
         handle: SavedStateHandle,
         private val food: FoodRepository,
-        private val analysis: AnalysisService,
+        private val library: LibraryRepository,
+        private val clock: app.kalil.data.repo.DayClock,
         private val undo: UndoEvents,
     ) : ViewModel() {
         private val entryId: String = checkNotNull(handle["entryId"])
@@ -105,45 +120,14 @@ class ReviewProposalViewModel
             }
         }
 
-        fun changeGrams(index: Int, grams: Double) = _state.update { s ->
-            s.copy(
-                items = s.items.mapIndexed { i, r ->
-                    if (i ==
-                        index
-                    ) {
-                        r.copy(item = PortionMath.scale(r.item, grams))
-                    } else {
-                        r
-                    }
-                },
-            )
-        }
+        fun changeGrams(index: Int, grams: Double) = _state.update { it.withGrams(index, grams) }
 
         /** Replaces an item with the owner's edit; changing only grams scales kcal and macros. */
-        fun update(index: Int, edited: NutritionItem) = _state.update { s ->
-            s.copy(
-                items = s.items.mapIndexed { i, r ->
-                    if (i != index) return@mapIndexed r
-                    val old = r.item
-                    val gramsOnly = edited.grams != old.grams && edited.kcal == old.kcal && edited.grams != null
-                    val item = if (gramsOnly) {
-                        PortionMath.scale(
-                            old,
-                            edited.grams!!,
-                        ).copy(name = edited.name)
-                    } else {
-                        edited
-                    }
-                    r.copy(item = item, lowConfidence = false)
-                },
-            )
-        }
+        fun update(index: Int, edited: NutritionItem) = _state.update { it.withEdit(index, edited) }
 
-        fun add(item: NutritionItem) = _state.update { s ->
-            s.copy(items = s.items + ReviewItem(item, lowConfidence = false, matchedLibraryId = null))
-        }
+        fun add(item: NutritionItem) = _state.update { it.withAdded(item) }
 
-        fun remove(index: Int) = _state.update { s -> s.copy(items = s.items.filterIndexed { i, _ -> i != index }) }
+        fun remove(index: Int) = _state.update { it.without(index) }
 
         fun hiddenFat(amount: HiddenFat) = _state.update { it.copy(hiddenFat = amount) }
 
@@ -153,27 +137,48 @@ class ReviewProposalViewModel
             val s = _state.value
             if (s.saving || s.done) return@launch // double tap
             _state.update { it.copy(saving = true) }
-            val items = s.items.map { r ->
-                val i = r.item
-                NewItem(
-                    i.name,
-                    i.grams,
-                    i.kcal,
-                    i.proteinG,
-                    i.carbsG,
-                    i.fatG,
-                    ItemOrigin.AI,
-                    i.confidence,
-                    r.matchedLibraryId,
-                )
-            } + listOfNotNull(
-                PortionMath.hiddenFat(s.hiddenFat, oilName)?.let {
-                    NewItem(it.name, it.grams, it.kcal, 0.0, 0.0, it.fatG, ItemOrigin.MANUAL)
-                },
-            )
+            val items = s.toNewItems(oilName)
             if (items.isEmpty()) return@launch
-            analysis.confirm(entryId, items, s.slot)
+            // Owner tapped Confirm: final items replace the proposal; all are remembered (FR-005).
+            val e = food.get(entryId) ?: return@launch
+            food.save(
+                e.entry.copy(aiStatus = AiStatus.CONFIRMED, mealSlot = s.slot),
+                items.map { it.toEntity(entryId, clock.nowMillis()) },
+            )
+            items.forEach { library.learn(it) }
             undo.emit(UndoEvent.Logged(entryId))
             _state.update { it.copy(done = true) }
         }
     }
+
+// Shared by the photo review and the Claude meal review (003 T351): the owner's edits, never a guess.
+
+internal fun ReviewUiState.withGrams(index: Int, grams: Double) = copy(
+    // A new weight means Claude's count ("4 pieces") no longer holds.
+    items = items.mapIndexed { i, r -> if (i == index) r.copy(item = PortionMath.scale(r.item, grams), amount = null) else r },
+)
+
+internal fun ReviewUiState.withEdit(index: Int, edited: NutritionItem) = copy(
+    items = items.mapIndexed { i, r ->
+        if (i != index) return@mapIndexed r
+        val old = r.item
+        val gramsOnly = edited.grams != old.grams && edited.kcal == old.kcal && edited.grams != null
+        val item = if (gramsOnly) PortionMath.scale(old, edited.grams!!).copy(name = edited.name) else edited
+        r.copy(item = item, lowConfidence = false, amount = r.amount.takeIf { item == old })
+    },
+)
+
+internal fun ReviewUiState.withAdded(item: NutritionItem) =
+    copy(items = items + ReviewItem(item, lowConfidence = false, matchedLibraryId = null))
+
+internal fun ReviewUiState.without(index: Int) = copy(items = items.filterIndexed { i, _ -> i != index })
+
+/** The items to save on Confirm: the reviewed ones (origin AI) plus the hidden-fat answer. */
+internal fun ReviewUiState.toNewItems(oilName: String): List<NewItem> = items.map { r ->
+    val i = r.item
+    NewItem(i.name, i.grams, i.kcal, i.proteinG, i.carbsG, i.fatG, ItemOrigin.AI, i.confidence, r.matchedLibraryId)
+} + listOfNotNull(
+    PortionMath.hiddenFat(hiddenFat, oilName)?.let {
+        NewItem(it.name, it.grams, it.kcal, 0.0, 0.0, it.fatG, ItemOrigin.MANUAL)
+    },
+)

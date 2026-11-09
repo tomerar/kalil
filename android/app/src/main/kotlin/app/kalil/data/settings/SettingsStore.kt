@@ -62,9 +62,8 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     val backupFolderUri: String? = null,
     val aiEnabled: Boolean = true,
+    /** D-52: unused since in-app recognition is gone; kept only so backups keep the same `settings` shape. */
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
-    /** T341 review M1: picked in Advanced (vs. the default or a fallback) — the test never switches it on a timeout. */
-    val geminiModelPicked: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val trueBlack: Boolean = false,
     val includePhotosInFolderBackup: Boolean = true,
@@ -99,7 +98,6 @@ data class AppSettings(
     /** F02 R1: after a restore, Today asks to add the Gemini key / GitHub token again (never in backups). */
     val keysPrompt: Boolean = false,
     /** Photo recognition refused the last request: "BAD_KEY" / "BAD_REQUEST"; null = fine (re-audit E-02). */
-    val aiProblem: String? = null,
     /** First-Today coach-marks (A8): 0..2 = the tip to show; null = none (done, or not a fresh setup). */
     val coachMark: Int? = null,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
@@ -110,11 +108,8 @@ data class AppSettings(
     val whatsNewSeen: String? = null,
 ) {
     companion object {
-        /**
-         * Default Gemini model (research D4): since 003 G7 a tested stable Flash, not the moving "-latest" alias;
-         * another can be picked in Settings › AI › Advanced.
-         */
-        const val DEFAULT_GEMINI_MODEL = app.kalil.core.ai.GeminiModels.DEFAULT
+        /** D-52: no in-app model any more; the value backups of ≤ 1.2 carried (backup-format v1 compatibility). */
+        const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
     }
 }
 
@@ -125,11 +120,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             onboardingDone = p[ONBOARDING_DONE] ?: false,
             backupFolderUri = p[BACKUP_FOLDER],
             aiEnabled = p[AI_ENABLED] ?: true,
-            // The slow ≤ 1.2.1 alias (also stored by backups and 1.2.2 fallbacks) and the closed 2.x models read as
-            // the default (G7, T339); a fallback that worked is stored as not picked (Phase 19b review M2).
-            geminiModel = app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL]),
-            geminiModelPicked = p[MODEL_CHOSEN] == true &&
-                p[GEMINI_MODEL] == app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL]),
+            geminiModel = p[GEMINI_MODEL] ?: AppSettings.DEFAULT_GEMINI_MODEL,
             theme = p[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             trueBlack = p[TRUE_BLACK] ?: false,
             includePhotosInFolderBackup = p[FOLDER_PHOTOS] ?: true,
@@ -153,7 +144,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             photoKeepDays = p[PHOTO_KEEP_DAYS]?.takeIf { it > 0 },
             tokenExpiresOn = p[TOKEN_EXPIRES],
             keysPrompt = p[KEYS_PROMPT] ?: false,
-            aiProblem = p[AI_PROBLEM],
             coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
             tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
             lastBackupCounts = p[BACKUP_COUNTS].orEmpty().split(',').mapNotNull {
@@ -163,6 +153,34 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun current(): AppSettings = settings.first()
+
+    /** 003 T352: fingerprints of Claude meals already logged (the newest 50) — no duplicates. */
+    suspend fun claudeImported(): Set<String> = fingerprints(dataStore.data.first()[CLAUDE_IMPORTED])
+
+    /** Claude meals he said "no" to on the clipboard banner — never offered again. */
+    suspend fun claudeDismissed(): Set<String> = fingerprints(dataStore.data.first()[CLAUDE_DISMISSED])
+
+    suspend fun rememberClaudeImport(fingerprint: String, at: Long) = dataStore.edit {
+        it[CLAUDE_IMPORTED] = remember(it[CLAUDE_IMPORTED], fingerprint, at)
+    }
+
+    suspend fun dismissClaudeMeal(fingerprint: String, at: Long) = dataStore.edit {
+        it[CLAUDE_DISMISSED] = remember(it[CLAUDE_DISMISSED], fingerprint, at)
+    }
+
+    /** Stored as "millis|fingerprint" so the newest are kept (a set has no order). */
+    private fun remember(stored: Set<String>?, fingerprint: String, at: Long): Set<String> =
+        (stored.orEmpty().filterNot { it.substringAfter('|') == fingerprint } + "$at|$fingerprint")
+            .sortedBy { it.substringBefore('|').toLongOrNull() ?: 0L }
+            .takeLast(CLAUDE_MEMORY)
+            .toSet()
+
+    private fun fingerprints(stored: Set<String>?): Set<String> = stored.orEmpty().map { it.substringAfter('|') }.toSet()
+
+    /** T353: the one-time "how to log with Claude" card was closed. */
+    val claudeGuideSeen: Flow<Boolean> = dataStore.data.map { it[CLAUDE_GUIDE_SEEN] == true }
+
+    suspend fun setClaudeGuideSeen() = dataStore.edit { it[CLAUDE_GUIDE_SEEN] = true }
 
     /** Stable random id of this install (backup envelope `deviceId`). */
     suspend fun deviceId(): String {
@@ -176,14 +194,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setBackupFolder(uri: String?) = dataStore.edit {
         if (uri == null) it.remove(BACKUP_FOLDER) else it[BACKUP_FOLDER] = uri
-    }
-
-    suspend fun setAiEnabled(enabled: Boolean) = dataStore.edit { it[AI_ENABLED] = enabled }
-
-    /** [picked] = chosen in Advanced; a fallback that worked is stored with `picked = false` (review M2). */
-    suspend fun setGeminiModel(model: String, picked: Boolean = true) = dataStore.edit {
-        it[GEMINI_MODEL] = model.trim()
-        it[MODEL_CHOSEN] = picked
     }
 
     suspend fun setTheme(theme: ThemeMode) = dataStore.edit { it[THEME] = theme.name }
@@ -235,17 +245,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setKeysPrompt(on: Boolean) = dataStore.edit { it[KEYS_PROMPT] = on }
-
-    /** Device-only, never in a backup: what photo recognition last said about the key (re-audit E-02). */
-    suspend fun setAiProblem(code: String?) = dataStore.edit {
-        if (code ==
-            null
-        ) {
-            it.remove(AI_PROBLEM)
-        } else {
-            it[AI_PROBLEM] = code
-        }
-    }
 
     /** null ends the tips for good. */
     suspend fun setCoachMark(step: Int?) = dataStore.edit {
@@ -349,7 +348,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val GEMINI_MODEL = stringPreferencesKey("gemini_model")
 
         /** Device-only: the model was set in this version (picker / fallback), not left over from ≤ 1.2.1. */
-        private val MODEL_CHOSEN = booleanPreferencesKey("gemini_model_chosen")
         private val THEME = stringPreferencesKey("theme")
         private val TRUE_BLACK = booleanPreferencesKey("true_black")
         private val THEME_NAME = stringPreferencesKey("theme_name")
@@ -373,7 +371,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
         private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")
         private val KEYS_PROMPT = booleanPreferencesKey("keys_prompt")
-        private val AI_PROBLEM = stringPreferencesKey("ai_problem")
+        private val CLAUDE_IMPORTED = androidx.datastore.preferences.core.stringSetPreferencesKey("claude_meals_imported")
+        private val CLAUDE_DISMISSED = androidx.datastore.preferences.core.stringSetPreferencesKey("claude_meals_dismissed")
+        private val CLAUDE_GUIDE_SEEN = booleanPreferencesKey("claude_meal_guide_seen")
+        private const val CLAUDE_MEMORY = 50
         private val COACH_MARK = intPreferencesKey("coach_mark")
         const val COACH_MARKS = 3
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")

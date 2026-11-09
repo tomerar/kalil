@@ -30,7 +30,6 @@ import app.kalil.ui.add.BarcodePhase
 import app.kalil.ui.add.BarcodeViewModel
 import app.kalil.ui.add.ItemForm
 import app.kalil.ui.add.ManualEntryViewModel
-import app.kalil.ui.add.TextEntryScreen
 import app.kalil.ui.components.EntryBadge
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.EntryUi
@@ -290,15 +289,6 @@ class F04LoggingFlowTest : FlowTest() {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Meal 30"))
         compose.onNodeWithText("Meal 30").assertExists()
         assertThat(renderMs).isLessThan(RENDER_BOUND_MS)
-    }
-
-    @Test
-    fun `F04_I1 text entry keeps what was typed across rotation and process death`() {
-        val restore = StateRestorationTester(compose)
-        restore.setContent { KalilTheme { TextEntryScreen(initialSlot = MealSlot.DINNER, onBack = {}) { _, _ -> } } }
-        compose.onNode(hasSetTextAction()).performTextInput("2 eggs and a slice of bread")
-        restore.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("2 eggs and a slice of bread").assertExists()
     }
 
     private companion object {

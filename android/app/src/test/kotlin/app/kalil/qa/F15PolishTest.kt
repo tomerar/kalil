@@ -1,9 +1,5 @@
 package app.kalil.qa
 
-import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material3.Surface
@@ -14,18 +10,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.kalil.core.model.MealSlot
 import app.kalil.screenshot.MovementSamples
-import app.kalil.ui.add.PhotoCaptureLauncher
 import app.kalil.ui.add.SlotChips
-import app.kalil.ui.add.rememberPhotoCapture
 import app.kalil.ui.components.MetricTile
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
-import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,20 +27,6 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class F15PolishTest : FlowTest() {
     @get:Rule val compose = createComposeRule()
-
-    private val photos by lazy { app.kalil.food.PhotoStore(ctx, t.dayClock) }
-    private val analysis by lazy {
-        app.kalil.food.AnalysisService(
-            ctx,
-            food,
-            photos,
-            app.kalil.food.LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock),
-            ai,
-            app.kalil.core.ai.AiRateLimiter(),
-            t.db.profileDao(),
-            t.dayClock,
-        )
-    }
 
     @Test
     fun `F15_U1 tapping the three rings explains them in words and numbers`() {
@@ -104,43 +81,5 @@ class F15PolishTest : FlowTest() {
             f.isAccessible = true
             (f.get(null) as MutableMap<*, *>).clear()
         }
-    }
-
-    @Test
-    fun `F05_U1 the camera said saved but there is no photo - he is told, with a retry`() {
-        var failedFor: MealSlot? = null
-        var failures = 0
-        lateinit var launcher: PhotoCaptureLauncher
-        // The camera app "succeeds" without writing the file (seen on some phones).
-        val registry = object : ActivityResultRegistry() {
-            override fun <I, O> onLaunch(
-                requestCode: Int,
-                contract: ActivityResultContract<I, O>,
-                input: I,
-                options: ActivityOptionsCompat?,
-            ) {
-                dispatchResult(requestCode, true)
-            }
-        }
-        val owner = object : ActivityResultRegistryOwner {
-            override val activityResultRegistry = registry
-        }
-        val vm = app.kalil.ui.add.PhotoCaptureViewModel(photos, analysis)
-        compose.setContent {
-            androidx.compose.runtime.CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-                launcher = rememberPhotoCapture(
-                    onEntry = {},
-                    viewModel = vm,
-                    onFailed = {
-                        failures++
-                        failedFor = it
-                    },
-                )
-            }
-        }
-        compose.runOnIdle { launcher.launch(MealSlot.LUNCH) }
-        compose.waitForIdle()
-        assertThat(failures).isEqualTo(1)
-        assertThat(failedFor).isEqualTo(MealSlot.LUNCH)
     }
 }

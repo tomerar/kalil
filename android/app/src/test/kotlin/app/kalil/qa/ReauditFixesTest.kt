@@ -179,19 +179,6 @@ class ReauditFixesTest {
     }
 
     @Test
-    fun `F05_B7 Google refused the key - Today says so with a Fix that opens photo recognition`() {
-        var opened: app.kalil.ui.navigation.SettingsSection? = null
-        compose.setContent {
-            KalilTheme {
-                TodayScreen(TodaySamples.lunchtime.copy(aiProblem = "BAD_KEY"), {}, onOpenSection = { opened = it })
-            }
-        }
-        compose.onNodeWithText("Google isn't accepting your photo key", substring = true).assertExists()
-        compose.onNodeWithText("Fix").performClick()
-        assertThat(opened).isEqualTo(app.kalil.ui.navigation.SettingsSection.PHOTO_AI)
-    }
-
-    @Test
     fun `F07_U2 the coach is in Today's menu - no Claude connection needed`() {
         var coach = 0
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, onOpenCoach = { coach++ }) } }

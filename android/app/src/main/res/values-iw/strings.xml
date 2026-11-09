@@ -241,7 +241,7 @@
     <string name="text_hint">מה אכלת? למשל 2 ביצים ופרוסת לחם</string>
     <string name="text_analyze">נתח</string>
 
-    <string name="settings_ai">זיהוי אוכל מתמונה</string>
+    <string name="settings_ai">זיהוי אוכל</string>
     <string name="ai_enabled">זיהוי אוכל מתמונה ומטקסט</string>
     <string name="ai_key_set">המפתח מגוגל נשמר (מוצפן בטלפון)</string>
     <string name="ai_key_missing">כדי שקליל יזהה אוכל מתמונה צריך מפתח חינמי מגוגל. לוקח 2 דקות.</string>
@@ -934,7 +934,7 @@
     <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
     <string name="error_item_kcal">קלוריות למאכל הזה, בין 0 ל-%1$s</string>
     <string name="error_item_macros">חלבון, פחמימות ושומן: מספר גרמים, או להשאיר ריק</string>
-    <string name="keys_prompt_both">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את שני המפתחות: של גוגל (זיהוי מתמונה) ושל GitHub (‏Claude).</string>
+    <string name="keys_prompt_both">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח GitHub של Claude.</string>
     <string name="claude_wiz_step1">1. יצירת מפתח ב-GitHub</string>
     <string name="claude_wiz_step1_how">הדף נפתח כבר ממולא. תחת „Repository access“ בחר רק את המאגר kalil-data שלך, לחץ „Generate token“ והעתק.</string>
     <string name="claude_wiz_open">פתח את GitHub</string>
@@ -980,4 +980,80 @@
     <string name="ai_problem_model_gone">גוגל כבר לא מציעה את מודל הזיהוי, אז התמונות מחכות. הארוחות שמורות.</string>
     <string name="ai_details_copy">העתק פרטים</string>
     <string name="ai_details_copied">הועתק ✓ — אפשר להדביק לנו</string>
+    <string name="capture_claude">צלם ב-Claude</string>
+    <string name="capture_paste_claude">הדבק מ-Claude</string>
+    <string name="claude_open">פתח את Claude</string>
+    <string name="claude_meal_title">ארוחה מ-Claude</string>
+    <string name="claude_meal_time">נאכל ב-%1$s</string>
+    <string name="claude_meal_add_again">הוסף שוב</string>
+    <string name="claude_meal_close">סגור</string>
+    <string name="claude_problem_nothing">אין כאן מה לייבא</string>
+    <string name="claude_problem_nothing_body">לא הגיעה תשובה מ-Claude. ב-Claude לחץ ״שיתוף״ על התשובה ובחר קליל — או העתק את התשובה ולחץ ״הדבק מ-Claude״.</string>
+    <string name="claude_problem_no_block">בתשובה הזו אין ארוחה לשמירה</string>
+    <string name="claude_problem_no_block_body">אם Claude שאל שאלה — ענה לו ושתף את התשובה החדשה. אם הכישור kalil-meal לא נוסף ל-Claude, הוא לא יודע לשלוח ארוחה לקליל.</string>
+    <string name="claude_problem_link">שותף קישור לשיחה</string>
+    <string name="claude_problem_link_body">קליל צריך את התשובה עצמה. ב-Claude לחץ לחיצה ארוכה על התשובה ← העתק, וחזור לכאן — קליל יציע לייבא.</string>
+    <string name="claude_problem_cut_off">התשובה נחתכה</string>
+    <string name="claude_problem_cut_off_body">החלק של קליל בתשובה לא שלם. כתוב ל-Claude ״שלח שוב את הבלוק לקליל״ ושתף את התשובה החדשה.</string>
+    <string name="claude_problem_no_items">אין פריטים שאפשר לשמור</string>
+    <string name="claude_problem_no_items_body">Claude לא מנה מאכל עם מספרים הגיוניים. בקש ממנו לנסות שוב, או הזן ידנית.</string>
+    <string name="claude_problem_newer">צריך לעדכן את קליל</string>
+    <string name="claude_problem_newer_body">הארוחה נשלחה מגרסה חדשה של הכישור. עדכן את קליל ושתף שוב; בינתיים אפשר להזין ידנית.</string>
+    <string name="claude_problem_already">כבר הוספת את הארוחה הזו</string>
+    <string name="claude_problem_already_body">הארוחה הזו בדיוק כבר נשמרה. אכלת אותה שוב? אפשר להוסיף אותה עוד פעם.</string>
+    <string name="claude_clip_banner">יש ארוחה מ-Claude בלוח — לייבא?</string>
+    <string name="claude_clip_import">ייבא</string>
+    <string name="claude_clip_no">לא</string>
+    <string name="claude_guide_title">רישום אוכל עם Claude</string>
+    <string name="claude_guide_step1">1. ב-Claude צלם את האוכל או כתוב מה אכלת. Claude עונה בשורה קצרה.</string>
+    <string name="claude_guide_step2">2. בתשובה של Claude לחץ ״שיתוף״ ובחר קליל. (או ״העתק״ — קליל יציע לייבא.)</string>
+    <string name="claude_guide_step3">3. בקליל בדוק את הפריטים ולחץ ״אשר״. רק אז הארוחה נשמרת.</string>
+    <string name="claude_guide_skill">פעם ראשונה? הוסף ל-Claude את הכישור kalil-meal — כך Claude יודע לשלוח את הארוחה לקליל.</string>
+    <string name="claude_guide_skill_button">איך מוסיפים את הכישור</string>
+    <string name="claude_guide_go">הבנתי — פתח את Claude</string>
+    <string name="claude_guide_open_failed">לא הצלחנו לפתוח את Claude או את חנות Play בטלפון הזה.</string>
+    <string name="settings_claude_food_status">עם Claude</string>
+    <string name="onb_claude_title">Claude מזהה בשבילך</string>
+    <string name="onb_claude_body">מצלמים אוכל באפליקציית Claude, משתפים לקליל ומאשרים. בלי מפתחות ובלי הגדרות כאן.</string>
+    <plurals name="amount_piece">
+        <item quantity="one">%s יחידה</item>
+        <item quantity="two">%s יחידות</item>
+        <item quantity="other">%s יחידות</item>
+    </plurals>
+    <plurals name="amount_g">
+        <item quantity="one">%s ג׳</item>
+        <item quantity="two">%s ג׳</item>
+        <item quantity="other">%s ג׳</item>
+    </plurals>
+    <plurals name="amount_ml">
+        <item quantity="one">%s מ״ל</item>
+        <item quantity="two">%s מ״ל</item>
+        <item quantity="other">%s מ״ל</item>
+    </plurals>
+    <plurals name="amount_cup">
+        <item quantity="one">%s כוס</item>
+        <item quantity="two">%s כוסות</item>
+        <item quantity="other">%s כוסות</item>
+    </plurals>
+    <plurals name="amount_tbsp">
+        <item quantity="one">%s כף</item>
+        <item quantity="two">%s כפות</item>
+        <item quantity="other">%s כפות</item>
+    </plurals>
+    <plurals name="amount_slice">
+        <item quantity="one">%s פרוסה</item>
+        <item quantity="two">%s פרוסות</item>
+        <item quantity="other">%s פרוסות</item>
+    </plurals>
+    <plurals name="amount_serving">
+        <item quantity="one">%s מנה</item>
+        <item quantity="two">%s מנות</item>
+        <item quantity="other">%s מנות</item>
+    </plurals>
+    <plurals name="claude_meal_dropped">
+        <item quantity="one">%d פריט לא נכלל — המספרים שלו לא הגיוניים. אפשר להוסיף אותו ידנית.</item>
+        <item quantity="two">%d פריטים לא נכללו — המספרים שלהם לא הגיוניים. אפשר להוסיף אותם ידנית.</item>
+        <item quantity="other">%d פריטים לא נכללו — המספרים שלהם לא הגיוניים. אפשר להוסיף אותם ידנית.</item>
+    </plurals>
+    <string name="share_target_label">קליל</string>
 </resources>

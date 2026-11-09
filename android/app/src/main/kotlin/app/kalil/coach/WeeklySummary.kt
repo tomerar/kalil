@@ -7,10 +7,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.kalil.ai.AiProvider
-import app.kalil.ai.AiResult
-import app.kalil.ai.ChatTurn
-import app.kalil.core.ai.AiRateLimiter
 import app.kalil.core.coach.WeeklyStats
 import app.kalil.core.coach.WeeklySummaryStats
 import app.kalil.core.habits.WorkoutStats
@@ -35,7 +31,7 @@ import javax.inject.Singleton
 
 /**
  * Weekly summary (T090, US7 #1, #5, FR-063): Sunday 21:00 (or the first run after it) sums up the
- * week that just ended (Sun–Sat). Numbers always; the AI narrative only when AI is available.
+ * week that just ended (Sun–Sat): the numbers (D-52: no in-app AI narrative; old rows keep theirs).
  * Saved in weekly_summary (backed up) and pushed to `summaries/weekly/` by the data-repo sync.
  */
 @Singleton
@@ -44,8 +40,6 @@ class WeeklySummary
     constructor(
         private val db: KalilDatabase,
         private val loader: CoachContextLoader,
-        private val ai: AiProvider,
-        private val limiter: AiRateLimiter,
         private val clock: DayClock,
     ) {
         private val lock = Mutex()
@@ -64,13 +58,11 @@ class WeeklySummary
             val beforeRun = Math.floorMod(minute - start, MINUTES_PER_DAY) < RUN_AT - start
             val lastDue = if (today == thisWeek && beforeRun) thisWeek.minusWeeks(2) else thisWeek.minusWeeks(1)
             val profile = db.profileDao().get() ?: return@withLock null
-            val language = if (profile.language == Language.HE) "he" else "en"
             val rows = db.weeklySummaryDao().all().filter { it.deletedAt == null }
             var newest: WeeklySummaryEntity? = null
             for (back in CATCH_UP_WEEKS - 1 downTo 0) {
                 val week = lastDue.minusWeeks(back.toLong())
                 val existing = rows.firstOrNull { it.weekStart == week.toString() }
-                if (existing != null) retryNarrative(existing, language)
                 val days = if (existing ==
                     null
                 ) {
@@ -88,21 +80,13 @@ class WeeklySummary
                     null,
                     week.toString(),
                     json.encodeToString(WeeklyStats.serializer(), stats),
-                    narrative(language, WeeklySummaryStats.markdown(week.toString(), stats, null)),
+                    null, // D-52: no in-app AI narrative — the numbers are the summary; Claude reviews in his app
                     stamp,
                 )
                 db.weeklySummaryDao().upsert(row)
                 newest = row
             }
             newest
-        }
-
-        /** AI was unavailable when the week was summed up → try again during the following week. */
-        private suspend fun retryNarrative(row: WeeklySummaryEntity, language: String) {
-            if (row.narrative != null || clock.nowMillis() - row.generatedAt > RETRY_MILLIS) return
-            val stats = parse(row) ?: return
-            val text = narrative(language, WeeklySummaryStats.markdown(row.weekStart, stats, null)) ?: return
-            db.weeklySummaryDao().upsert(row.copy(narrative = text, updatedAt = clock.nowMillis()))
         }
 
         /** The week's numbers for the 7 days from [week] (Sun–Sat here; Mon–Sun for the Weekly Story). */
@@ -144,27 +128,12 @@ class WeeklySummary
             )
         }
 
-        /** Optional (US7 #5): any AI problem → no narrative, the numbers still ship. */
-        private suspend fun narrative(language: String, numbers: String): String? {
-            val now = clock.stamp()
-            if (limiter.tryAcquire(now.epochMillis, now.logicalDay) !is AiRateLimiter.Decision.Allowed) return null
-            return when (
-                val r = ai.chat(WeeklySummaryStats.narrativePrompt(language), numbers, listOf(ChatTurn(true, ASK)))
-            ) {
-                is AiResult.Ok -> r.value.take(MAX_NARRATIVE)
-                else -> null
-            }
-        }
-
         companion object {
             /** Sunday 21:00 — before quiet hours, delivered with sound (US7 #1, A1). */
             const val RUN_AT = 21 * 60
             private const val DAYS = 7
             private const val CATCH_UP_WEEKS = 4
             private const val MINUTES_PER_DAY = 24 * 60
-            private const val RETRY_MILLIS = 6 * 24 * 60 * 60_000L
-            private const val MAX_NARRATIVE = 2000
-            private const val ASK = "Write this week's review."
             val json = Json { ignoreUnknownKeys = true }
 
             fun parse(row: WeeklySummaryEntity): WeeklyStats? =

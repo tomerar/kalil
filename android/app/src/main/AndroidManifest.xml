@@ -27,6 +27,8 @@
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- D-52: "Snap in Claude" opens the Claude app. -->
+        <package android:name="com.anthropic.claude" />
     </queries>
 
     <application
@@ -50,6 +52,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 003 T351: Share → Kalil on a Claude answer (the kalil-meal block). -->
+            <intent-filter android:label="@string/share_target_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

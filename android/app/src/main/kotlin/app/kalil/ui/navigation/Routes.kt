@@ -52,9 +52,6 @@ object SettingsLinks {
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
 }
 
-/** Coach chat (T089), opened from the Claude tab. */
-@Serializable data object CoachDest
-
 /** Onboarding (ux-flows §9): restore first, then backup folder, then setup steps. */
 @Serializable data object OnboardingRestoreRoute
 
@@ -67,7 +64,7 @@ object SettingsLinks {
 
 @Serializable data object OnboardingRemindersRoute
 
-/** Optional step: photo food recognition key (003 FR-E08). */
+/** Optional last step: "Claude recognizes food for you" (D-52; was the photo-key step, 003 FR-E08). */
 @Serializable data object OnboardingPhotoRoute
 
 /** Add Food hub; [slot] = MealSlot name or null for automatic. */
@@ -82,8 +79,8 @@ object SettingsLinks {
 /** Barcode scan + lookup. */
 @Serializable data class BarcodeDest(val slot: String? = null)
 
-/** Describe a meal in words. */
-@Serializable data class TextEntryDest(val slot: String? = null)
+/** 003 T351 "Meal from Claude": the answer waits in ClaudeMealInbox (Share, clipboard banner, paste). */
+@Serializable data object ClaudeMealDest
 
 /** Manual entry (new) or edit ([entryId] set). */
 @Serializable data class ManualEntryDest(val entryId: String? = null, val slot: String? = null, val day: String? = null)

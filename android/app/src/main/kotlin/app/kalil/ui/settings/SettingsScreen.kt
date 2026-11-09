@@ -91,7 +91,6 @@ class SettingsHubViewModel
         private val settings: app.kalil.data.settings.SettingsStore,
         private val reminders: app.kalil.notify.ReminderRepository,
         private val movement: app.kalil.movement.MovementRepository,
-        private val secrets: app.kalil.data.secrets.SecretStore,
         private val profiles: app.kalil.data.repo.ProfileRepository,
     ) : androidx.lifecycle.ViewModel() {
         private val _state = kotlinx.coroutines.flow.MutableStateFlow(SettingsHubState())
@@ -122,7 +121,6 @@ class SettingsHubViewModel
                 r.getString(R.string.hub_my_day, hhmm(it.endMin), hhmm(Math.floorMod(it.startMin + HALF_HOUR, DAY)))
             }.orEmpty()
             val plans = movement.plans().count { it.deletedAt == null }
-            val key = secrets.observeIsSet(app.kalil.data.secrets.SecretKey.GEMINI_API_KEY).first()
             val theme = app.kalil.ui.theme.KalilThemeName.entries.firstOrNull { it.name == settings.appearance().theme }
             val goal = profiles.get()?.let { p ->
                 r.getString(R.string.hub_goal, fmtKg(p.goalWeightKg), fmtKg(p.paceKgPerWeek))
@@ -138,13 +136,7 @@ class SettingsHubViewModel
                 },
                 myDay = day,
                 workouts = r.getQuantityString(R.plurals.hub_workouts, plans, plans),
-                photo = r.getString(
-                    when {
-                        !key -> R.string.hub_photo_off
-                        !s.aiEnabled -> R.string.ai_test_off
-                        else -> R.string.ai_status_on
-                    },
-                ),
+                photo = r.getString(R.string.settings_claude_food_status), // D-52: recognition happens in Claude
                 appearance = theme?.let { r.getString(themeLabel(it)) }.orEmpty(),
             )
         }
@@ -157,7 +149,11 @@ class SettingsHubViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, section: app.kalil.ui.navigation.SettingsSection? = null) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    section: app.kalil.ui.navigation.SettingsSection? = null,
+    onPasteFromClaude: () -> Unit = {},
+) {
     // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
     val fromLink = section != null
@@ -171,6 +167,7 @@ fun SettingsScreen(onBack: () -> Unit, section: app.kalil.ui.navigation.Settings
             section,
             onBack = { if (fromLink) onBack() else place = null },
             onOpenPlace = { place = it },
+            onPasteFromClaude = onPasteFromClaude,
         )
     }
 }
@@ -256,6 +253,7 @@ private fun SettingsPlaceScreen(
     section: app.kalil.ui.navigation.SettingsSection?,
     onBack: () -> Unit,
     onOpenPlace: (SettingsPlace) -> Unit = {},
+    onPasteFromClaude: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -333,7 +331,9 @@ private fun SettingsPlaceScreen(
                 SettingsPlace.WORKOUTS -> Anchor(S.WORKOUTS) {
                     MovementSettingsSection(stepsFirst = section == S.STEPS)
                 }
-                SettingsPlace.PHOTO_AI -> Anchor(S.PHOTO_AI) { AiSettingsSection() }
+                SettingsPlace.PHOTO_AI -> Anchor(S.PHOTO_AI) {
+                    app.kalil.ui.claudemeal.ClaudeFoodSettingsSection(onPaste = onPasteFromClaude)
+                }
                 SettingsPlace.APPEARANCE -> {
                     Anchor(S.LANGUAGE) { LanguageSection() }
                     Anchor(S.APPEARANCE) { AppearanceSection() }

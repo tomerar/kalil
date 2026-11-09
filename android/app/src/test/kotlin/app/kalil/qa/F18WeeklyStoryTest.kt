@@ -18,7 +18,6 @@ import app.kalil.coach.CoachContextLoader
 import app.kalil.coach.FoodKnowledge
 import app.kalil.coach.WeeklyStories
 import app.kalil.coach.WeeklySummary
-import app.kalil.core.ai.AiRateLimiter
 import app.kalil.core.coach.WeeklyStats
 import app.kalil.core.story.StoryCard
 import app.kalil.core.story.StoryInput
@@ -74,8 +73,6 @@ class F18WeeklyStoryTest {
                 FoodKnowledge(ctx),
                 t.dayClock,
             ),
-            FakeAiProvider(),
-            AiRateLimiter(),
             t.dayClock,
         ),
         t.dayClock,

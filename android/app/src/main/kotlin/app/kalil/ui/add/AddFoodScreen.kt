@@ -12,7 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -87,13 +87,15 @@ fun AddFoodScreen(
             item { SlotChips(state.slot, onSlot) }
             item {
                 FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Method(Icons.Rounded.PhotoCamera, R.string.method_photo) {
-                        onMethod(CaptureMethod.CAMERA, state.slot)
+                    Method(Icons.Rounded.PhotoCamera, R.string.capture_claude) {
+                        onMethod(CaptureMethod.CLAUDE, state.slot)
+                    }
+                    Method(Icons.Rounded.ContentPaste, R.string.capture_paste_claude) {
+                        onMethod(CaptureMethod.PASTE, state.slot)
                     }
                     Method(Icons.Rounded.QrCodeScanner, R.string.capture_barcode) {
                         onMethod(CaptureMethod.BARCODE, state.slot)
                     }
-                    Method(Icons.Rounded.EditNote, R.string.capture_text) { onMethod(CaptureMethod.TEXT, state.slot) }
                     Method(Icons.Rounded.Keyboard, R.string.method_manual) {
                         onMethod(CaptureMethod.MANUAL, state.slot)
                     }

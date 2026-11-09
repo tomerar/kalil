@@ -34,6 +34,11 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var claudeActions: app.kalil.claude.ClaudeActions
 
+    @Inject lateinit var claudeMeals: app.kalil.claude.ClaudeMealInbox
+
+    /** Bumped by Share → Kalil with a Claude answer (003 T351). */
+    private val claudeMeal = androidx.compose.runtime.mutableIntStateOf(0)
+
     /** Bumped by a tap on a Claude notification (cold start or onNewIntent). */
     private val openFeed = androidx.compose.runtime.mutableIntStateOf(0)
     private val weight = androidx.compose.runtime.mutableIntStateOf(0)
@@ -47,6 +52,12 @@ class MainActivity : AppCompatActivity() {
     )
 
     private fun handle(intent: android.content.Intent?) {
+        if (intent?.action == android.content.Intent.ACTION_SEND) {
+            // Whatever was shared goes to the review screen; it says plainly if it isn't a Claude meal.
+            claudeMeals.put(intent.getCharSequenceExtra(android.content.Intent.EXTRA_TEXT)?.toString().orEmpty())
+            claudeMeal.intValue += 1
+            return
+        }
         if (intent?.action == app.kalil.ui.navigation.SettingsLinks.ACTION_OPEN_SETTINGS) {
             val name = intent.getStringExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_SECTION)
             val section = app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == name }
@@ -124,6 +135,7 @@ class MainActivity : AppCompatActivity() {
                                 startInOnboarding = !done,
                                 openFeedRequest = openFeed.intValue,
                                 snapRequest = snap.value,
+                                claudeMealRequest = claudeMeal.intValue,
                                 weightRequest = weight.intValue,
                                 settingsRequest = settingsSection.value,
                             )

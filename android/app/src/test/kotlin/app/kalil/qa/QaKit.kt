@@ -6,12 +6,6 @@ import android.app.NotificationManager
 import android.content.Intent
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
-import app.kalil.ai.AiProvider
-import app.kalil.ai.AiResult
-import app.kalil.ai.ChatTurn
-import app.kalil.ai.FatalReason
-import app.kalil.ai.FoodAnalysis
-import app.kalil.ai.FoodRequest
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MeasureSource
@@ -30,40 +24,14 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * T102 QA infrastructure (docs/qa-strategy.md §3). Fakes over mocks; tests never hit real Gemini,
- * GitHub or Health Connect. Test names: `F##_<shape><n> <what>` (shape = G B M E I R).
+ * T102 QA infrastructure (docs/qa-strategy.md §3). Fakes over mocks; tests never hit real GitHub or
+ * Health Connect (D-52: no AI service in the app). Test names: `F##_<shape><n> <what>` (shape = G B M E I R).
  *
  * - FakeClock: [TestDb] (fixed Asia/Bangkok clock, [TestDb.advance], [TestDb.moveTo]).
- * - [FakeAiProvider]: scripted food and chat answers incl. 429 / malformed / not food / no key.
  * - FakeGitHub: `app.kalil.sync.FakeGitHub` (MockWebServer dispatcher, Git Data API subset).
  * - [FakeHealthConnect]: writes what an import would (scale weigh-ins, steps) through the real repos.
  * - [FakeAlarms]: what is armed, per receiver, from Robolectric's AlarmManager.
  */
-class FakeAiProvider : AiProvider {
-    val foodScript = ArrayDeque<AiResult<FoodAnalysis>>()
-    val chatScript = ArrayDeque<AiResult<String>>()
-    val foodRequests = mutableListOf<FoodRequest>()
-    val chats = mutableListOf<Triple<String, String, List<ChatTurn>>>()
-
-    override suspend fun analyzeFood(request: FoodRequest): AiResult<FoodAnalysis> {
-        foodRequests += request
-        return foodScript.removeFirstOrNull() ?: AiResult.Fatal(FatalReason.NO_KEY)
-    }
-
-    override suspend fun chat(system: String, context: String, history: List<ChatTurn>): AiResult<String> {
-        chats += Triple(system, context, history)
-        return chatScript.removeFirstOrNull() ?: AiResult.Fatal(FatalReason.NO_KEY)
-    }
-
-    companion object {
-        val quota429: AiResult<Nothing> = AiResult.Retryable("HTTP 429")
-        val offline: AiResult<Nothing> = AiResult.Retryable("UnknownHostException")
-        val badKey: AiResult<Nothing> = AiResult.Fatal(FatalReason.BAD_KEY)
-        val malformed: AiResult<FoodAnalysis> = AiResult.Ok(FoodAnalysis.Invalid("schema: missing kcal"))
-        val notFood: AiResult<FoodAnalysis> = AiResult.Ok(FoodAnalysis.NoFood)
-    }
-}
-
 /** What a Health Connect import writes, without Health Connect (not available under Robolectric). */
 class FakeHealthConnect(private val t: TestDb) {
     suspend fun scaleWeighIn(day: String, kg: Double) =
@@ -91,7 +59,6 @@ abstract class FlowTest {
     protected val weights by lazy { WeightRepository(t.db.weightEntryDao(), t.dayClock) }
     protected val habits by lazy { HabitsRepository(t.db, t.dayClock) }
     protected val movement by lazy { MovementRepository(t.db, t.dayClock) }
-    protected val ai = FakeAiProvider()
     protected val health by lazy { FakeHealthConnect(t) }
 
     @After fun closeDb() = t.close()

@@ -36,13 +36,13 @@ class SecretStoreTest {
     @Test
     fun `round trip and value is not stored in plaintext`() = runTest {
         val (store, file) = store(tmp.newFile("s.preferences_pb").also { it.delete() }, aead())
-        store.set(SecretKey.GEMINI_API_KEY, "  AIza-secret-123 ")
-        assertThat(store.get(SecretKey.GEMINI_API_KEY)).isEqualTo("AIza-secret-123")
-        assertThat(store.observeIsSet(SecretKey.GEMINI_API_KEY).first()).isTrue()
         assertThat(store.observeIsSet(SecretKey.GITHUB_TOKEN).first()).isFalse()
-        assertThat(file.readBytes().toString(Charsets.ISO_8859_1)).doesNotContain("AIza-secret-123")
-        store.clear(SecretKey.GEMINI_API_KEY)
-        assertThat(store.get(SecretKey.GEMINI_API_KEY)).isNull()
+        store.set(SecretKey.GITHUB_TOKEN, "  ghp_secret-123 ")
+        assertThat(store.get(SecretKey.GITHUB_TOKEN)).isEqualTo("ghp_secret-123")
+        assertThat(store.observeIsSet(SecretKey.GITHUB_TOKEN).first()).isTrue()
+        assertThat(file.readBytes().toString(Charsets.ISO_8859_1)).doesNotContain("ghp_secret-123")
+        store.clear(SecretKey.GITHUB_TOKEN)
+        assertThat(store.get(SecretKey.GITHUB_TOKEN)).isNull()
     }
 
     @Test
@@ -54,10 +54,18 @@ class SecretStoreTest {
         // Same file, different key (e.g. Keystore key gone after reinstall).
         val reader = SecretStore(ds, aead())
         assertThat(reader.get(SecretKey.GITHUB_TOKEN)).isNull()
-        // Ciphertext copied to a different secret name fails authentication (associated data).
-        val stolen = ds.data.first()[stringPreferencesKey("github_token")]!!
-        ds.edit { it[stringPreferencesKey("gemini_api_key")] = stolen }
-        assertThat(writer.get(SecretKey.GEMINI_API_KEY)).isNull()
         assertThat(writer.get(SecretKey.GITHUB_TOKEN)).isEqualTo("ghp_x")
+    }
+
+    @Test
+    fun `T354 the retired Google key is removed from the phone, the GitHub key stays`() = runTest {
+        val file = tmp.newFile("s3.preferences_pb").also { it.delete() }
+        val ds = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val store = SecretStore(ds, aead())
+        store.set(SecretKey.GITHUB_TOKEN, "ghp_x")
+        ds.edit { it[stringPreferencesKey("gemini_api_key")] = "encrypted-old-key" }
+        store.forgetRetired()
+        assertThat(ds.data.first()[stringPreferencesKey("gemini_api_key")]).isNull()
+        assertThat(store.get(SecretKey.GITHUB_TOKEN)).isEqualTo("ghp_x")
     }
 }
