@@ -17,6 +17,7 @@ import app.kalil.R
 import app.kalil.claude.ClaudeActions
 import app.kalil.core.messages.DeliveryConfig
 import app.kalil.core.messages.MessageDeliveryPolicy
+import app.kalil.core.messages.MessageLifecycle
 import app.kalil.core.messages.Notify
 import app.kalil.core.messages.PendingMessage
 import app.kalil.core.model.MessageState
@@ -86,7 +87,7 @@ class ClaudeNotifier
             val stale = plan.superseded.toSet()
             all.filter { m ->
                 m.isOpenState() &&
-                    (m.id in stale || m.id in gone || (m.expiresAt != null && m.expiresAt <= now))
+                    (m.id in stale || m.id in gone || MessageLifecycle.shouldExpire(lifecycleRow(m), now))
             }.forEach {
                 dao.expire(it.id, now) // SM-D-13: one column, never a stale row written back
                 cancel(it.id)
@@ -97,9 +98,10 @@ class ClaudeNotifier
                         is Notify.Single -> listOfNotNull(byId[n.id])
                         is Notify.Bundle -> n.ids.mapNotNull { byId[it] }
                     }
-                    if (messages.isEmpty()) continue
-                    post(messages)
-                    messages.forEach { dao.markNotified(it.id, now) }
+                    // SM-T-17: NOTIFIED is saved first, and only the rows that really moved are posted — a run
+                    // that dies after posting can never post the same message again.
+                    val marked = messages.filter { dao.markNotified(it.id, now) == 1 }
+                    if (marked.isNotEmpty()) post(marked)
                 }
             }
             schedule(plan.nextWakeAt)
@@ -265,6 +267,31 @@ class ClaudeNotifier
                 .setContentIntent(openIntent(messageId))
                 .build()
             NotificationManagerCompat.from(context).notify(messageId.hashCode(), n)
+        }
+
+        /** SM-D-19 (G24, B12): what MessageLifecycle needs — STALE is derived here, never stored. */
+        private suspend fun lifecycleRow(m: ClaudeMessageEntity): MessageLifecycle.Row {
+            val entryId = ClaudeActions.parseProposal(m.proposedChangeJson)?.entryIdOrNull
+            return MessageLifecycle.Row(
+                state = m.state,
+                deliverAt = m.deliverAt,
+                expiresAt = m.expiresAt,
+                proposesForEntry = entryId != null,
+                mealChanged = entryId != null && mealChanged(m, entryId),
+            )
+        }
+
+        /** The meal changed after Claude looked (same rule as Accept: CorrectionStaleness, A3). */
+        private suspend fun mealChanged(m: ClaudeMessageEntity, entryId: String): Boolean {
+            val e = db.foodEntryDao().get(entryId)?.takeIf { it.deletedAt == null } ?: return false
+            val items = db.foodItemDao().forEntry(entryId)
+            val lastChange = (listOf(e.updatedAt) + items.map { it.updatedAt }).max()
+            val basedOn = ClaudeActions.basedOnUpdatedAt(m.proposedChangeJson, entryId)
+            return app.kalil.core.claude.CorrectionStaleness.isStale(
+                app.kalil.core.claude.CorrectionStaleness.Meal(e.createdAt, e.updatedAt, lastChange),
+                basedOn,
+                m.createdAt,
+            )
         }
 
         private suspend fun entryGone(m: ClaudeMessageEntity): Boolean {

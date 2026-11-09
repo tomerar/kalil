@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class CrashLogTest {
@@ -35,6 +36,18 @@ class CrashLogTest {
         assertThat(exported).isEqualTo(1)
         assertThat(root.resolve("logs/kalil-crash-1.txt").readText()).isEqualTo("boom")
         assertThat(CrashLog.pendingDir(context).listFiles().orEmpty()).isEmpty()
+    }
+
+    @Test
+    fun `SM-D-18 a report cut off while writing is never shared as a complete one`() {
+        val dir = CrashLog.pendingDir(context)
+        dir.listFiles().orEmpty().forEach { it.delete() }
+        dir.resolve("kalil-crash-2.txt.tmp").writeText("half a rep") // the process died mid-write
+        CrashLog.save(dir, "kalil-crash-3.txt", "whole report")
+        assertThat(dir.list()!!.toList()).containsExactly("kalil-crash-2.txt.tmp", "kalil-crash-3.txt")
+        val root = tmp.newFolder("backup-tmp")
+        assertThat(CrashLog.exportPending(context, FileBackupFolder(root))).isEqualTo(1)
+        assertThat(File(root, "logs").list()!!.toList()).containsExactly("kalil-crash-3.txt")
     }
 
     @Test

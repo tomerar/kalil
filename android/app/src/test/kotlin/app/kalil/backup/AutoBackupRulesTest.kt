@@ -15,6 +15,8 @@ class AutoBackupRulesTest {
         "file:photos/",
         // G4 (T433a): the alarm ledger is install-specific (T446b moves it to the device-local store).
         "sharedpref:reminder_log.xml",
+        // G26 / SM-D-18 (T438): crash reports stay on the phone (shared by the owner, never auto-backed-up).
+        "file:crash/",
     )
 
     private fun excludes(file: String, section: String?): Set<String> {

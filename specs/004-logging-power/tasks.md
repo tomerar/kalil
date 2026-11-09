@@ -139,7 +139,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   unless adopted; "already scheduled?" = any ENQUEUED/BLOCKED; push cursor = DB-derived monotonic write clock (B1, G8;
   merge stays last-write-wins). Files: sync/SyncService.kt, SyncWorker.kt, DataRepoExporter.kt, data/secrets/SecretStore.kt
   [SM-D-05, D-06, D-15, D-16, D-17]
-- [ ] T438 Messages & crash files: `MessageLifecycle` wired (edited accept, STALE sweep, hard-deleted row); save NOTIFIED
+- [x] T438 Messages & crash files: `MessageLifecycle` wired (edited accept, STALE sweep, hard-deleted row); save NOTIFIED
   before posting; weekly summary `noticePostedAt` (post, then mark; idempotent); crash reports tmp → rename; `crash/` and
   `reminder_log` excluded in `data_extraction_rules.xml` and `backup_rules.xml`, with a test parsing both (G26)
   Files: notify/ClaudeNotifier.kt, claude/ClaudeActions.kt, coach/WeeklySummaryNotice.kt, diagnostics/CrashLog.kt,

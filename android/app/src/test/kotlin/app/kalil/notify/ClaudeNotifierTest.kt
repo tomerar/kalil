@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
 import app.kalil.claude.AcceptResult
 import app.kalil.claude.ClaudeActions
+import app.kalil.core.food.NutritionItem
 import app.kalil.core.model.MessageOutcome
 import app.kalil.core.model.MessageState
 import app.kalil.data.TestDb
@@ -71,6 +72,54 @@ class ClaudeNotifierTest {
         val after = t.db.claudeMessageDao().byId(m.id)!!
         assertThat(after.state).isEqualTo(MessageState.EXPIRED)
         assertThat(after.outcome).isEqualTo(MessageOutcome.IGNORED) // not overwritten by the stale copy
+    }
+
+    @Test
+    fun `SM-D-19 a stale proposal closes 24 h after deliverAt - never stays open forever`() = runTest {
+        BackupSeed.seed(t.db)
+        t.db.claudeMessageDao().clear()
+        val n = notifier()
+        val m = store("correction.json", deliverIn = 0) // no expiresAt of its own
+        t.advance(minute)
+        val food = FoodRepository(t.db, t.dayClock)
+        val meal = food.get("e1")!!
+        food.save(meal.entry, meal.items.map { it.copy(kcal = it.kcal + 50) }) // he changed the meal after
+        n.deliver()
+        assertThat(t.db.claudeMessageDao().byId(m.id)!!.state).isNotEqualTo(MessageState.EXPIRED) // STALE, open
+        t.advance(24 * 60 * minute)
+        n.deliver()
+        assertThat(t.db.claudeMessageDao().byId(m.id)!!.state).isEqualTo(MessageState.EXPIRED)
+    }
+
+    @Test
+    fun `SM-D-19 an edited accept is ACCEPTED plus acceptedEdited, and a gone message writes nothing`() = runTest {
+        BackupSeed.seed(t.db)
+        val food = FoodRepository(t.db, t.dayClock)
+        val actions = ClaudeActions(t.db, food, LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock), t.clock)
+        val m = OutboxImporter.parse(OutboxImporterTest.fixture("correction.json"), t.clock.millis())!!
+            .copy(remoteId = "edited")
+        t.db.claudeMessageDao().upsert(m)
+        val edited = NutritionItem("Oil", 7.0, 60.0, 0.0, 0.0, 7.0, null)
+        assertThat(actions.accept(m.id, edited)).isEqualTo(AcceptResult.APPLIED)
+        val row = t.db.claudeMessageDao().byId(m.id)!!
+        assertThat(row.state).isEqualTo(MessageState.ACCEPTED)
+        assertThat(row.proposedChangeJson).contains("\"acceptedEdited\":true")
+
+        assertThat(actions.accept("never-imported")).isEqualTo(AcceptResult.NO_PROPOSAL)
+        actions.dismiss("never-imported")
+        assertThat(t.db.claudeMessageDao().byId("never-imported")).isNull()
+    }
+
+    @Test
+    fun `SM-T-17 Claude - NOTIFIED is saved with the post, and posted once`() = runTest {
+        val n = notifier()
+        val m = store("nudge.json", deliverIn = -minute)
+        n.deliver()
+        val row = t.db.claudeMessageDao().byId(m.id)!!
+        assertThat(row.state).isEqualTo(MessageState.NOTIFIED)
+        assertThat(row.notifiedAt).isEqualTo(t.clock.millis())
+        n.deliver()
+        assertThat(shadowOf(nm).allNotifications).hasSize(1)
     }
 
     @Test

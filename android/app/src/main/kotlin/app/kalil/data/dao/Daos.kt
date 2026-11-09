@@ -387,6 +387,10 @@ interface WeeklySummaryDao : BaseDao<WeeklySummaryEntity> {
     @Query("SELECT * FROM weekly_summary")
     suspend fun all(): List<WeeklySummaryEntity>
 
+    /** SM-T-17 (G5 `noticePostedAt`): the summary's notice was posted. */
+    @Query("UPDATE weekly_summary SET noticePostedAt = :at WHERE id = :id AND noticePostedAt IS NULL")
+    suspend fun markNoticePosted(id: String, at: Long): Int
+
     @Query("DELETE FROM weekly_summary")
     suspend fun clear()
 }

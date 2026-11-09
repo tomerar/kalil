@@ -4,6 +4,7 @@ import app.kalil.core.claude.CorrectionStaleness
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.ValidationResult
+import app.kalil.core.messages.MessageLifecycle
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MessageFeedback
 import app.kalil.core.model.MessageOutcome
@@ -121,12 +122,13 @@ class ClaudeActions
                 val r = applyChange(proposal, newItem)
                 if (r == AcceptResult.APPLIED) {
                     library.learn(newItem) // accepted corrections update the food library (US8 #2)
-                    react(current, MessageState.ACCEPTED, MessageOutcome.ACTED)
+                    // SM-D-19 (G24): an edited accept is ACCEPTED + acceptedEdited in proposedChangeJson.
+                    val accepted = if (edited == null) current else current.copy(proposedChangeJson = edited(current))
+                    react(accepted, MessageState.ACCEPTED, MessageOutcome.ACTED)
                 }
-                // The meal is gone: nothing left to accept — the message closes (T254, A11).
-                if (r == AcceptResult.ENTRY_GONE) {
-                    dao.upsert(current.copy(state = MessageState.EXPIRED, updatedAt = clock.millis()))
-                }
+                // The meal is gone: nothing left to accept — the message closes (T254, A11); a single-column
+                // write, so a row that is gone stays gone (G24).
+                if (r == AcceptResult.ENTRY_GONE) dao.expire(current.id, clock.millis())
                 r
             }
         }
@@ -216,6 +218,13 @@ class ClaudeActions
         private suspend fun react(m: ClaudeMessageEntity, state: MessageState, outcome: MessageOutcome) {
             val now = clock.millis()
             dao.upsert(m.copy(state = state, outcome = outcome, actedAt = m.actedAt ?: now, updatedAt = now))
+        }
+
+        /** proposedChangeJson + `acceptedEdited: true` (MessageLifecycle.ACCEPTED_EDITED). */
+        private fun edited(m: ClaudeMessageEntity): String? {
+            val o = runCatching { m.proposedChangeJson?.let { json.parseToJsonElement(it).jsonObject } }.getOrNull()
+                ?: return m.proposedChangeJson
+            return JsonObject(o + (MessageLifecycle.ACCEPTED_EDITED to JsonPrimitive(true))).toString()
         }
 
         private fun MessageState.atLeastRead() =
