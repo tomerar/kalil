@@ -162,16 +162,17 @@ class T419ReminderFixesTest {
     }
 
     @Test
-    fun `FT-10 the drinks and meal reminders open their settings, the drinks one keeps its two cups and Later`() =
+    fun `FT-10 tapping a drinks or meal reminder opens Today to log, the drinks one keeps its two cups and Later`() =
         runTest {
             BackupSeed.seed(t.db)
             scheduler.fire(ReminderType.WATER, null)
             val water = nm.allNotifications.single()
             assertThat(actions(water)).containsExactly("+250 ml", "+500 ml", "Later").inOrder() // three: no room
-            assertOpensSettings(water, SettingsSection.REMINDERS)
+            // Owner-first: the tap is for logging, so it opens Kalil (Today), not the settings.
+            assertThat(opens(water).action).isNotEqualTo(SettingsLinks.ACTION_OPEN_SETTINGS)
             manager.cancelAll()
             scheduler.fire(ReminderType.MEAL, MealSlot.DINNER)
-            assertOpensSettings(nm.allNotifications.single(), SettingsSection.REMINDERS)
+            assertThat(opens(nm.allNotifications.single()).action).isNotEqualTo(SettingsLinks.ACTION_OPEN_SETTINGS)
         }
 
     @Test

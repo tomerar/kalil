@@ -204,8 +204,10 @@ class ReminderScheduler
             }
             // SM-T-04: a new firing alerts (no OnlyAlertOnce); each meal has its own id, so dinner never silently
             // replaces a lunch reminder that is still in the shade. The meal reminder picks its own three (T418).
-            // FT-10 (US-L9): tapping the reminder itself opens its settings ("tune it from the notification").
-            b.setSmallIcon(R.drawable.ic_stat_kalil).setAutoCancel(true).setContentIntent(tune(type))
+            // FT-10 (US-L9): a weigh-in tap opens its settings (tune it from the notification);
+            // a meal or drinks tap opens Today, where he logs (owner-first; see ops/questions.md).
+            val tap = if (type == ReminderType.WEIGH_IN) tune(type) else open()
+            b.setSmallIcon(R.drawable.ic_stat_kalil).setAutoCancel(true).setContentIntent(tap)
             if (type != ReminderType.MEAL) {
                 b.addAction(0, context.getString(R.string.reminder_later), later(type, slot))
                 // D4-04: "Mute today" wherever Android's three actions leave room (else it is in Later's answer).

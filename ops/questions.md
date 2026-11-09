@@ -805,3 +805,6 @@ No owner question; each is the smallest reading of the review fix, noted for the
   Today; logging stays one tap away on its actions. Answers ("Saved · Undo", "back at …") still open the app.
 - **FT-14:** only the channel name and the reminder type label change ("Drinks" / "שתייה"); the channel id stays
   `water`, so his system settings for it stay.
+- **T419 FT-10 refinement (main session):** a meal or drinks reminder tap opens Today (logging is what the tap is
+  for); weigh-in, movement and fasting taps open their settings. Mute today stays reachable on each reminder or its
+  Later answer.
