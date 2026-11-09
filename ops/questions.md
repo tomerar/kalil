@@ -579,3 +579,8 @@ Latin Kalil and "סנכרון" in Hebrew).
   every full gate until T419; if it recurs it is investigated, never retried.
 - **T446a TTLs not given by G17:** craving 30 min; held weekly summary / weekly target / daily check 120 min.
   Catch-up = at most one per kind, the latest due wins; a kind that fired since is never caught up again.
+- **T443/T444 assumptions:** Welcome is never saved as a step; a saved onboarding step beats "done" (restore marks
+  done before Reminders/Photo); a lost folder permission restarts at Welcome. The selected day is tied to the logical
+  day it was chosen on (lapses at 04:00) and reset after ≥ 30 min in the background (G18).
+- **F02RestoreRearmTest** timed out twice under parallel-build load (passes alone) — on the flake watch list with
+  F01_I3; root cause looked at in T448 if it recurs in a quiet full gate.
