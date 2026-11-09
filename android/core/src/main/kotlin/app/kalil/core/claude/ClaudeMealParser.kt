@@ -31,6 +31,8 @@ sealed interface ClaudeMealParse {
     }
 
     data class Meal(
+        /** Claude's id for this meal in its chat (same on a correction); null when absent or an `ex-` example (G10). */
+        val ref: String? = null,
         /** null = Kalil picks by time. */
         val slot: MealSlot?,
         /** Minutes after midnight, local; null = now. */
@@ -54,6 +56,9 @@ data class ClaudeMealItem(
     val qty: Double?,
     val unit: String?,
     val flags: Set<ItemFlag>,
+    /** A drink's code (G12; unknown codes → `other`) and its volume — it also counts toward fluids. */
+    val drink: String? = null,
+    val ml: Double? = null,
 ) {
     /** Highlighted on review: low confidence or kcal that don't match the macros. */
     val lowConfidence: Boolean get() = flags.isNotEmpty()
@@ -70,6 +75,13 @@ object ClaudeMealParser {
     private const val HOURS = 24
     private const val MINUTES = 60
     private const val FINGERPRINT_CHARS = 16
+    private const val EXAMPLE_REF = "ex-"
+    private const val OTHER = "other"
+
+    /** Drink codes of the contract (skill version c, G12). */
+    val DRINKS = setOf(
+        "water", "sparkling", "tea", "coffee", "coffee_milk", "milk", "juice", "soda", "diet_soda", "beer", OTHER,
+    )
 
     private val FENCE = Regex(
         "```[ \\t]*kalil\\b[ \\t]*\\n?(.*?)(?:```|$)", // the JSON may follow the tag on the same line
@@ -114,7 +126,15 @@ object ClaudeMealParser {
                 is ValidationResult.Items -> {
                     dropped += v.dropped
                     v.items.forEach {
-                        kept += ClaudeMealItem(it.item, o.string("nameEn"), o.number("qty"), o.string("unit"), it.flags)
+                        kept += ClaudeMealItem(
+                            it.item,
+                            o.string("nameEn"),
+                            o.number("qty"),
+                            o.string("unit"),
+                            it.flags,
+                            drink = o.string("drink")?.trim()?.lowercase()?.let { d -> d.takeIf { it in DRINKS } ?: OTHER },
+                            ml = o.number("ml")?.takeIf { it > 0 && it.isFinite() },
+                        )
                     }
                 }
                 ValidationResult.NoFood -> Unit
@@ -122,6 +142,7 @@ object ClaudeMealParser {
         }
         if (kept.isEmpty()) return ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NO_ITEMS)
         return ClaudeMealParse.Meal(
+            ref = obj.string("ref")?.trim()?.takeUnless { it.isBlank() || it.startsWith(EXAMPLE_REF) },
             slot = obj.string("slot")?.let { s ->
                 MealSlot.entries.firstOrNull { it != MealSlot.OTHER && it.name.equals(s.trim(), ignoreCase = true) }
             },
