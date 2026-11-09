@@ -42,7 +42,10 @@ class ClaudeFoodViewModel
         fun guideDone() = viewModelScope.launch { settings.setClaudeGuideSeen() }
 
         /** C-06: the meal he chose before leaving for Claude (null = by time). */
-        fun mealHint(slot: String?) = inbox.mealHint(slot, clock.nowMillis())
+        fun mealHint(slot: String?, day: String? = null) {
+            inbox.mealHint(slot, clock.nowMillis())
+            inbox.dayHint(day, clock.nowMillis()) // T408: an earlier day from Today's ‹ day ›, else now
+        }
 
         /** "הדבק מ-Claude": whatever is on the clipboard goes to the review screen, which says if it isn't a meal. */
         fun paste() {

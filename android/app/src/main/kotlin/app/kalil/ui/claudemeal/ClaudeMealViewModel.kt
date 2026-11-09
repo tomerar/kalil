@@ -73,6 +73,8 @@ data class ClaudeMealUiState(
     val droppedNames: List<String> = emptyList(),
     /** DR-23: Claude already counted oil/sauce it assumed — say so; no extra fat is pre-selected. */
     val fatIncluded: Boolean = false,
+    /** T408 (L9): the earlier day it goes to (yyyy-MM-dd), chosen on Today before going to Claude; null = now. */
+    val day: String? = null,
 )
 
 /** One reviewed item as the owner left it (SM-F-10: kept in the saved state across a trip to the Claude app). */
@@ -152,7 +154,12 @@ class ClaudeMealViewModel
         /** The meal's id, made once and kept in the saved state: Confirm logs it once (SM-F-05, SM-F-09). */
         private val entryId: String = handle.get<String>(ENTRY_ID) ?: DayClock.newId().also { handle[ENTRY_ID] = it }
 
+        /** T408: the earlier day (kept with the screen, like the answer); null = now. */
+        private val day: String? = handle.get<String>(DAY)
+            ?: inbox.takeDayHint(clock.nowMillis())?.also { handle[DAY] = it }
+
         init {
+            _state.update { it.copy(day = day) }
             // Saved with the screen: the answer survives process death; the inbox hands it over only once.
             // Review M6: only the end is kept (the last block wins, and a whole shared chat could exceed a Bundle).
             val text = handle.get<String>(TEXT) ?: inbox.take()?.takeLast(MAX_SAVED_CHARS)?.also { handle[TEXT] = it }
@@ -304,7 +311,8 @@ class ClaudeMealViewModel
                         items,
                         s.slot,
                         aiStatus = AiStatus.CONFIRMED,
-                        eatenAt = eatenAt,
+                        day = day, // T408: on the earlier day he was looking at (noon of that day)
+                        eatenAt = eatenAt.takeIf { day == null },
                         // Claude's assumption ("הנחתי כף שמן") stays with the meal as its note.
                         note = m.notes.ifBlank { null },
                         entryId = entryId,
@@ -327,6 +335,7 @@ class ClaudeMealViewModel
             const val TEXT = "claude_answer"
             const val FORM = "claude_form"
             const val ENTRY_ID = "new_entry_id"
+            const val DAY = "claude_day"
             val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
             const val MAX_SAVED_CHARS = 100_000
             val LINK = Regex("https?://\\S+")

@@ -107,8 +107,17 @@ fun ClaudeMealScreen(state: ClaudeMealUiState, actions: ClaudeMealActions) {
 
 @Composable
 private fun Header(state: ClaudeMealUiState, onEatenNow: () -> Unit) {
+    // T408: going to an earlier day — said first, with its date; Claude's clock time doesn't move it.
+    val day = state.day?.let { d ->
+        val date = java.time.LocalDate.parse(d).format(
+            java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                .withLocale(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
+        )
+        stringResource(R.string.past_day_for, date)
+    }
     val lines = listOfNotNull(
-        state.eatenAtMinute?.let {
+        day,
+        state.eatenAtMinute?.takeIf { state.day == null }?.let {
             val hhmm = "%02d:%02d".format(it / MINUTES, it % MINUTES)
             stringResource(
                 if (state.eatenYesterday) R.string.claude_meal_time_yesterday else R.string.claude_meal_time,
@@ -128,7 +137,7 @@ private fun Header(state: ClaudeMealUiState, onEatenNow: () -> Unit) {
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
-    if (state.eatenAtMinute != null) {
+    if (state.eatenAtMinute != null && state.day == null) {
         androidx.compose.material3.TextButton(
             onClick = onEatenNow,
             modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp),

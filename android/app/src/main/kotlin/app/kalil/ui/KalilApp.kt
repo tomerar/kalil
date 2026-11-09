@@ -126,8 +126,8 @@ fun KalilApp(
     val cantOpen = stringResource(app.kalil.R.string.claude_guide_open_failed)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val launchClaude = app.kalil.claude.LocalOpenClaude.current
-    val openClaude: (MealSlot?) -> Unit = { slot ->
-        claudeFood.mealHint(slot?.name)
+    val openClaude: (MealSlot?, String?) -> Unit = { slot, day ->
+        claudeFood.mealHint(slot?.name, day)
         if (guideSeen != true) {
             showGuide = true
         } else if (!launchClaude(context)) {
@@ -150,14 +150,14 @@ fun KalilApp(
             onDismiss = { showGuide = false },
         )
     }
-    val pasteFromClaude: (MealSlot?) -> Unit = { slot ->
-        claudeFood.mealHint(slot?.name)
+    val pasteFromClaude: (MealSlot?, String?) -> Unit = { slot, day ->
+        claudeFood.mealHint(slot?.name, day)
         claudeFood.paste()
         navController.openClaudeMeal()
     }
     // A "Snap" notification opens Claude once onboarding is over (review M10: nothing before that).
     androidx.compose.runtime.LaunchedEffect(snapRequest.first, inOnboarding, guideSeen != null) {
-        if (snapRequest.first > 0 && !inOnboarding && guideSeen != null) openClaude(snapRequest.second)
+        if (snapRequest.first > 0 && !inOnboarding && guideSeen != null) openClaude(snapRequest.second, null)
     }
     // Share → Kalil (T351): the review opens over whatever he was doing; after onboarding if it's still running.
     androidx.compose.runtime.LaunchedEffect(claudeMealRequest, inOnboarding) {
@@ -256,6 +256,11 @@ fun KalilApp(
                                         onCapture = { method, slot ->
                                             navController.capture(method, slot, openClaude, pasteFromClaude)
                                         },
+                                        // T408 (L9): on an earlier day, Claude, paste, barcode and the add sheet
+                                        // log onto that day.
+                                        onCaptureOnDay = { method, slot, day ->
+                                            navController.capture(method, slot, openClaude, pasteFromClaude, day)
+                                        },
                                         // DR-28: the Claude note / NUDGE → the Claude feed (a top-level tab).
                                         onOpenClaude = {
                                             navController.navigate(ClaudeRoute) {
@@ -275,12 +280,13 @@ fun KalilApp(
                             }
                         }
                     }
-                    composable<AddFoodDest> {
+                    composable<AddFoodDest> { entry ->
+                        val day = entry.toRoute<AddFoodDest>().day // T408: the sheet's other ways keep the day
                         AddFoodRoute(
                             onBack = { navController.popBackStack() },
                             onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
                             onMethod = { method, slot ->
-                                navController.capture(method, slot, openClaude, pasteFromClaude)
+                                navController.capture(method, slot, openClaude, pasteFromClaude, day)
                             },
                             onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name)) },
                         )
@@ -384,7 +390,7 @@ fun KalilApp(
                         SettingsScreen(
                             onBack = { navController.popBackStack() },
                             section = section,
-                            onPasteFromClaude = { pasteFromClaude(null) },
+                            onPasteFromClaude = { pasteFromClaude(null, null) },
                             onOpenRecentlyDeleted = {
                                 navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
                             },
@@ -496,15 +502,17 @@ private fun NavHostController.enterMain() = navigate(TodayRoute) {
 private fun NavHostController.capture(
     method: CaptureMethod,
     slot: MealSlot?,
-    openClaude: (MealSlot?) -> Unit,
-    pasteFromClaude: (MealSlot?) -> Unit,
+    openClaude: (MealSlot?, String?) -> Unit,
+    pasteFromClaude: (MealSlot?, String?) -> Unit,
+    /** T408 (L9): an earlier day from Today's ‹ day › — every way of logging lands on it; null = now. */
+    day: String? = null,
 ) {
     when (method) {
-        CaptureMethod.CLAUDE -> openClaude(slot)
-        CaptureMethod.PASTE -> pasteFromClaude(slot)
-        CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name))
-        CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name))
-        else -> navigate(AddFoodDest(slot = slot?.name))
+        CaptureMethod.CLAUDE -> openClaude(slot, day)
+        CaptureMethod.PASTE -> pasteFromClaude(slot, day)
+        CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name, day = day))
+        CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name, day = day))
+        else -> navigate(AddFoodDest(slot = slot?.name, day = day))
     }
 }
 

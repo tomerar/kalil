@@ -68,7 +68,7 @@ object SettingsLinks {
 @Serializable data object OnboardingPhotoRoute
 
 /** Add Food hub; [slot] = MealSlot name or null for automatic. */
-@Serializable data class AddFoodDest(val slot: String? = null)
+@Serializable data class AddFoodDest(val slot: String? = null, val day: String? = null)
 
 /** Review an AI-analysed (or pending) entry. */
 @Serializable data class ReviewDest(val entryId: String)
@@ -80,7 +80,7 @@ object SettingsLinks {
 @Serializable data object RecentlyDeletedDest
 
 /** Barcode scan + lookup. */
-@Serializable data class BarcodeDest(val slot: String? = null)
+@Serializable data class BarcodeDest(val slot: String? = null, val day: String? = null)
 
 /** 003 T351 "Meal from Claude": the answer waits in ClaudeMealInbox (Share, clipboard banner, paste). */
 @Serializable data object ClaudeMealDest

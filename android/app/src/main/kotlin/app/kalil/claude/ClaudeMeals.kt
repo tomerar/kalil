@@ -36,6 +36,18 @@ class ClaudeMealInbox
 
         fun takeMealHint(now: Long): String? = meal?.takeIf { now - it.second < HINT_MS }?.first.also { meal = null }
 
+        @Volatile private var day: Pair<String, Long>? = null
+
+        /**
+         * T408 (L9): the earlier day Today showed when he went to Claude (yyyy-MM-dd); the imported meal goes there.
+         * Null = now. Forgotten after [HINT_MS] like the meal hint.
+         */
+        fun dayHint(value: String?, now: Long) {
+            day = value?.let { it to now }
+        }
+
+        fun takeDayHint(now: Long): String? = day?.takeIf { now - it.second < HINT_MS }?.first.also { day = null }
+
         private companion object {
             const val HINT_MS = 3 * 60 * 60_000L
         }

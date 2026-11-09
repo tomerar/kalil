@@ -232,7 +232,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   "כמו אתמול" (Same as yesterday) chip and "+" on every meal card [L4, L5]
 - [x] T407 Re-log amount step + "+" quick-log (lastQty/lastGrams, G23) + quick calories in the add sheet; barcode slot
   picker [L1, L5]
-- [ ] T408 Past days: barcode and Claude import target the selected day [L9 part]
+- [x] T408 Past days: barcode and Claude import target the selected day [L9 part]
 - [ ] T409 QA F23 + F24 in seven shapes with tap budgets; ✅ internal checkpoint (no release)
 
 ## Phase 22 — My foods, drinks, smart reminders, Claude meals (run in this order)

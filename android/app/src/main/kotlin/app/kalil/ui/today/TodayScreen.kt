@@ -106,6 +106,8 @@ fun TodayRoute(
     onOpenSection: (app.kalil.ui.navigation.SettingsSection) -> Unit = { onOpenSettings() },
     /** A forgotten meal for an earlier day → manual entry for that day (T318). */
     onAddToDay: (String, MealSlot?) -> Unit = { _, _ -> },
+    /** T408 (L9): an earlier day's Claude, paste, barcode and add sheet log onto that day. */
+    onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit = { _, slot, day -> onAddToDay(day, slot) },
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onOpenProgress: () -> Unit = {},
@@ -308,6 +310,7 @@ fun TodayRoute(
         onPreviousDay = viewModel::previousDay,
         onNextDay = viewModel::nextDay,
         onAddToDay = onAddToDay,
+        onCaptureOnDay = onCaptureOnDay,
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCraving = { snackSheet = true },
         onToday = viewModel::toToday,
@@ -447,6 +450,8 @@ fun TodayScreen(
     onPreviousDay: () -> Unit = {},
     onNextDay: () -> Unit = {},
     onAddToDay: (String, MealSlot?) -> Unit = { _, _ -> },
+    /** T408 (L9): on an earlier day, Claude / paste / barcode / the add sheet log onto that day. */
+    onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit = { _, slot, day -> onAddToDay(day, slot) },
     onDeleteEntry: (String) -> Unit = {},
     /** 003 T319: "Craving something?" (afternoon/evening, in the Snack section) and the fasting card's buttons. */
     onCraving: () -> Unit = {},
@@ -484,7 +489,9 @@ fun TodayScreen(
         onCapture
     } else {
         { method, slot ->
-            if (method in PAST_DAY_FOOD) {
+            if (method in PAST_DAY_ON_DAY) {
+                onCaptureOnDay(method, slot, state.day) // T408 (L9): Claude, paste, barcode, recents → that day
+            } else if (method in PAST_DAY_FOOD) {
                 onAddToDay(state.day, slot) // the meal he tapped stays that meal (re-audit E-06)
             } else {
                 onToday()
@@ -1381,7 +1388,8 @@ private fun Meal(
             SlotState.NOW -> MealSlotState.MISSED
             SlotState.UPCOMING -> MealSlotState.UPCOMING
         },
-        onSnap = { onCapture(CaptureMethod.CLAUDE, section.slot) },
+        // An earlier day's "Add" stays manual entry for that day (re-audit E-10); today it is Claude.
+        onSnap = { onCapture(if (pastDay) CaptureMethod.MANUAL else CaptureMethod.CLAUDE, section.slot) },
         // Re-audit E-10: on an earlier day the button adds a meal to that day — it says so.
         snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
         footer = mealChips(section, onCraving, rows),
@@ -1594,6 +1602,14 @@ private val PAST_DAY_FOOD = setOf(
     CaptureMethod.BARCODE,
     CaptureMethod.MANUAL,
     CaptureMethod.SNACK,
+)
+
+/** T408 (L9): on an earlier day these ways log straight onto that day (the others open manual entry for it). */
+private val PAST_DAY_ON_DAY = setOf(
+    CaptureMethod.CLAUDE,
+    CaptureMethod.PASTE,
+    CaptureMethod.FAVORITE,
+    CaptureMethod.BARCODE,
 )
 private const val MINUTES_PER_HOUR = 60
 private val HERO_MIN_HEIGHT = 300.dp
