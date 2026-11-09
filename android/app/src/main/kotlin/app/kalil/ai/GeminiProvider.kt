@@ -127,7 +127,8 @@ class GeminiProvider(
             val start = budget.left()
             val limit = if (slice) start * FIRST_SHARE_PERCENT / PERCENT else start
             val sliceEnd = System.nanoTime() + limit * NANOS_PER_MS
-            result = attempt(model, key, { minOf(budget.left(), (sliceEnd - System.nanoTime()) / NANOS_PER_MS) }, body)
+            val left = { minOf(budget.left(), (sliceEnd - System.nanoTime()) / NANOS_PER_MS) }
+            result = attempt(model, key, left, body)
             model = nextModel(result, model, tried, budget) ?: break
         }
         if (result is AiResult.Ok && used != first) keep(used, previous = first)
@@ -158,7 +159,8 @@ class GeminiProvider(
         body: (model: String, thinking: Boolean) -> JsonObject,
     ): AiResult<String> {
         if (left() < MIN_ATTEMPT_MS) {
-            return failure(AiFailure(AiFailureKind.TIMEOUT, model, message = "no time left")).also { record(model, it, 0) }
+            val none = failure(AiFailure(AiFailureKind.TIMEOUT, model, message = "no time left"))
+            return none.also { record(model, it, 0) }
         }
         val result = once(model, key, left(), body(model, model !in noThinking))
         if (result.kind() != AiFailureKind.THINKING_REJECTED || model in noThinking || left() < MIN_ATTEMPT_MS) {

@@ -104,7 +104,8 @@ class F05GeminiReliabilityTest : FlowTest() {
     fun `F20_G5 a fallback model took over - said plainly with its name`() {
         compose.setContent {
             KalilTheme {
-                TestResult(AiSettingsUiState(keySet = true, test = AiTest.OK, switchedTo = "gemini-flash-lite-latest"), {})
+                val state = AiSettingsUiState(keySet = true, test = AiTest.OK, switchedTo = "gemini-flash-lite-latest")
+                TestResult(state, {})
             }
         }
         compose.onNodeWithText("now using gemini-flash-lite-latest", substring = true).assertExists()
