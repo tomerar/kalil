@@ -921,6 +921,25 @@
     <string name="history_complete">Complete</string>
     <string name="history_empty_title">Your days show up here</string>
     <string name="history_empty_body">Each day you log appears here, newest first. Tap a day to see it or add a forgotten meal.</string>
+    <!-- Phase 22 claude meals -->
+    <string name="snack_claude_updated">Meal updated</string>
+    <string name="claude_update_diff">Was %1$s → now %2$s kcal</string>
+    <string name="claude_update_diff_day">On %1$s: was %2$s → now %3$s kcal</string>
+    <string name="claude_update_replace">Update the meal</string>
+    <string name="claude_update_add_new">Add as a new meal</string>
+    <string name="claude_update_from">Update the meal from %1$s?</string>
+    <string name="claude_update_edited">You changed this meal — replace your changes?</string>
+    <string name="claude_update_keep_mine">Keep mine</string>
+    <string name="claude_update_replace_mine">Replace</string>
+    <string name="claude_update_confirm">Update · %1$s kcal</string>
+    <string name="claude_update_keep_confirm">Keep my meal</string>
+    <string name="claude_update_deleted">You deleted the earlier version — this one is added as a new meal.</string>
+    <string name="claude_problem_unchanged">Already up to date</string>
+    <string name="claude_problem_unchanged_body">This is the meal you already added, unchanged. Nothing new to save.</string>
+    <string name="claude_drink_link">%1$s is already in your drinks — link?</string>
+    <string name="claude_drink_link_yes">Link</string>
+    <string name="claude_drink_link_no">It\'s another drink</string>
+    <string name="claude_water_only">Water goes to your drinks, not your food.</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

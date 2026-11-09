@@ -34,6 +34,15 @@ data class DrinkEdit(
     val catalog: DrinkCatalog = DrinkCatalog(),
 )
 
+/** T420b (G13): the drinks a Claude import wrote for its drink items — what its Undo must reverse. */
+internal data class ItemDrinks(
+    val created: List<String> = emptyList(),
+    /** His hand-logged drinks as they were before "לקשר?" linked them to an item. */
+    val linkedBefore: List<WaterEntryEntity> = emptyList(),
+    /** The drinks-diary food of a linked drink, soft-deleted so its calories don't count twice. */
+    val unlinkedFoodIds: List<String> = emptyList(),
+)
+
 /** What [FoodRepository.logDrink] did. */
 sealed interface DrinkOutcome {
     data class Logged(val undo: app.kalil.food.UndoEvent.WaterLogged, val foodEntryId: String?) : DrinkOutcome
@@ -121,6 +130,13 @@ internal class FoodDrinkStep(
         return app.kalil.food.UndoEvent.DrinkEdited(before, foodBefore, created)
     }
 
+    /** T420b: an item-owned drink's own type, amount and moment (its item was rescaled by the caller). */
+    suspend fun retag(waterId: String, e: DrinkEdit) {
+        val now = water.get(waterId) ?: return
+        val next = edited(now, e, DrinkCatalog.code(e.drink), now.updatedAt)
+        if (next != now) water.upsert(next.copy(updatedAt = writeClock.stamp(now.updatedAt)))
+    }
+
     /** [before] with its new drink, amount and (when [DrinkEdit.time] is set) moment on its own day. */
     private suspend fun edited(before: WaterEntryEntity, e: DrinkEdit, code: String, at: Long): WaterEntryEntity {
         val placed = e.time?.let {
@@ -151,6 +167,119 @@ internal class FoodDrinkStep(
             putBack(f) || revived
         }
         return !same || removed == true || back == true
+    }
+
+    /**
+     * T420b (G13, item side): a drinks-diary row for each of [entry]'s drink items (`drink` + `ml`), linked to the item
+     * (`foodItemId`) and its entry (`foodEntryId`, so it follows the meal's delete, restore and move). Claude's kcal
+     * win: no catalog kcal is added. An item with [NewItem.linkWaterId] takes over his hand-logged drink instead
+     * ("לקשר?"), whose own drinks-diary food is soft-deleted (no double count).
+     */
+    suspend fun forItems(
+        entry: FoodEntryEntity,
+        rows: List<Pair<FoodItemEntity, NewItem>>,
+        setDeleted: suspend (String, Boolean) -> Boolean,
+    ): ItemDrinks {
+        var out = ItemDrinks()
+        rows.filter { (row, n) -> n.drink != null && row.ml != null }.forEach { (row, n) ->
+            val ml = mlOf(row.ml!!)
+            val hand = n.linkWaterId?.let { water.get(it) }?.takeIf { it.deletedAt == null && it.foodItemId == null }
+            val at = writeClock.stamp(hand?.updatedAt ?: Long.MIN_VALUE)
+            if (hand != null) {
+                water.upsert(hand.copy(foodEntryId = entry.id, foodItemId = row.id, ml = ml, updatedAt = at))
+                val food = hand.foodEntryId?.takeIf { entries.get(it)?.deletedAt == null && setDeleted(it, true) }
+                out = out.copy(
+                    linkedBefore = out.linkedBefore + hand,
+                    unlinkedFoodIds = out.unlinkedFoodIds + listOfNotNull(food),
+                )
+            } else {
+                val id = DayClock.newId()
+                water.upsert(
+                    WaterEntryEntity(
+                        id,
+                        clock.nowMillis(),
+                        at,
+                        null,
+                        entry.loggedAt,
+                        entry.tzOffsetMin,
+                        entry.logicalDay,
+                        ml,
+                        DrinkCatalog.code(n.drink!!),
+                        entry.id,
+                        row.id,
+                    ),
+                )
+                out = out.copy(created = out.created + id)
+            }
+        }
+        return out
+    }
+
+    /** Undo of [forItems]'s links, before the meal itself is deleted: his drinks go back as they were, with their food. */
+    suspend fun unlink(
+        before: List<WaterEntryEntity>,
+        foodIds: List<String>,
+        setDeleted: suspend (String, Boolean) -> Boolean,
+    ) {
+        before.forEach { b ->
+            val now = water.get(b.id) ?: return@forEach
+            water.upsert(b.copy(updatedAt = writeClock.stamp(now.updatedAt)))
+        }
+        foodIds.forEach { setDeleted(it, false) }
+    }
+
+    /**
+     * T420b (G13) after any write of a live [entry] with its [live] items: each item-owned drink lives exactly while
+     * its item does (in this entry; at its moment when it just moved here) with the item's ml; a drinks-diary food's
+     * drink takes its single item's ml (an amount edited on the food side, T414 follow-up).
+     */
+    suspend fun sync(entry: FoodEntryEntity, live: List<FoodItemEntity>, at: Long) {
+        if (entry.deletedAt != null) return
+        val byId = live.associateBy { it.id }
+        val ids = byId.keys.toList()
+        val rows = (water.forFoodEntry(entry.id) + if (ids.isEmpty()) emptyList() else water.forFoodItems(ids))
+            .distinctBy { it.id }
+        rows.forEach { w ->
+            val next = synced(w, entry, byId, at)
+            if (next != w) water.upsert(next.copy(updatedAt = at))
+        }
+    }
+
+    private fun synced(w: WaterEntryEntity, entry: FoodEntryEntity, byId: Map<String, FoodItemEntity>, at: Long) =
+        when (val itemId = w.foodItemId) {
+            null -> {
+                val ml = byId.values.singleOrNull()?.ml?.let(::mlOf)
+                if (ml != null && w.deletedAt == null && w.foodEntryId == entry.id) w.copy(ml = ml) else w
+            }
+            else -> byId[itemId]?.let { item ->
+                val here = w.copy(foodEntryId = entry.id, deletedAt = null, ml = item.ml?.let(::mlOf) ?: w.ml)
+                if (w.foodEntryId == entry.id) {
+                    here
+                } else {
+                    here.copy(loggedAt = entry.loggedAt, tzOffsetMin = entry.tzOffsetMin, logicalDay = entry.logicalDay)
+                }
+            } ?: if (w.foodEntryId == entry.id && w.deletedAt == null) w.copy(deletedAt = at) else w
+        }
+
+    /** T420b (T414 follow-up): copies of [source]'s live drinks for its [copy] (item ids mapped old → new). */
+    suspend fun copyFor(source: String, copy: FoodEntryEntity, itemIds: Map<String, String>) {
+        val rows = water.forFoodEntry(source).filter { it.deletedAt == null }
+        if (rows.isEmpty()) return
+        val at = writeClock.stamp()
+        rows.forEach { w ->
+            water.upsert(
+                w.copy(
+                    id = DayClock.newId(),
+                    createdAt = clock.nowMillis(),
+                    updatedAt = at,
+                    loggedAt = copy.loggedAt,
+                    tzOffsetMin = copy.tzOffsetMin,
+                    logicalDay = copy.logicalDay,
+                    foodEntryId = copy.id,
+                    foodItemId = w.foodItemId?.let { itemIds[it] },
+                ),
+            )
+        }
     }
 
     /** G13 food side: the drinks linked to [entry] follow its new moment (a move to another time or day). */
@@ -232,5 +361,8 @@ internal class FoodDrinkStep(
 
     companion object {
         const val UNIT_ML = "ml"
+
+        /** A drink row's whole ml, inside the diary's range. */
+        fun mlOf(ml: Double): Int = Math.round(ml).toInt().coerceIn(1, WaterRepository.MAX_ML_PER_ENTRY)
     }
 }

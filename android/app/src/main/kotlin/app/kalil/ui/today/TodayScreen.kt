@@ -206,6 +206,7 @@ fun TodayRoute(
     val edited = stringResource(R.string.snack_edited)
     val moved = stringResource(R.string.snack_moved)
     val copied = stringResource(R.string.snack_copied)
+    val replaced = stringResource(R.string.snack_claude_updated)
     val resources = androidx.compose.ui.platform.LocalResources.current
     var waterSheet by rememberSaveable { mutableStateOf(false) }
     var focusEntry by remember { mutableStateOf<String?>(null) }
@@ -246,6 +247,7 @@ fun TodayRoute(
                 is UndoEvent.Edited -> edited
                 is UndoEvent.Moved -> moved
                 is UndoEvent.Copied -> copied
+                is UndoEvent.Replaced -> replaced // T420b: a Claude correction updated the meal (G10)
                 is UndoEvent.DeletedMany ->
                     resources.getQuantityString(R.plurals.snack_deleted_many, event.entryIds.size, event.entryIds.size)
             }

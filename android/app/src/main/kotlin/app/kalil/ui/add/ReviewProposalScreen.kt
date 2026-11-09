@@ -121,6 +121,8 @@ fun ReviewProposalScreen(
     /** 003 T351: "Meal from Claude" uses the same screen with its own title and a line about time / dropped items. */
     title: Int = R.string.review_title,
     header: @Composable () -> Unit = {},
+    /** T420b: what Confirm does when it isn't a plain confirm ("Update · 540 kcal", "Keep my meal"). */
+    confirmText: String? = null,
 ) {
     Scaffold(
         modifier = Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // from the FAB
@@ -141,7 +143,7 @@ fun ReviewProposalScreen(
                     Text(stringResource(R.string.review_manual))
                 }
                 app.kalil.ui.components.ConfirmMorphButton(
-                    text = stringResource(R.string.review_confirm, formatNumber(state.totalKcal)),
+                    text = confirmText ?: stringResource(R.string.review_confirm, formatNumber(state.totalKcal)),
                     confirmed = state.done,
                     onClick = onConfirm,
                     onFinished = onFinished,

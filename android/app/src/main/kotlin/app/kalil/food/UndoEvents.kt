@@ -23,6 +23,12 @@ data class SideEffects(
     /** Review Confirm: the proposal's slot and its item rows (tombstoned by Confirm, revived by Undo). */
     val slotBefore: app.kalil.core.model.MealSlot? = null,
     val itemIdsBefore: List<String> = emptyList(),
+    /**
+     * T420b (G13 "לקשר?"): his hand-logged drinks as they were before the import linked them to its items — Undo puts
+     * them back, and brings back the drinks-diary food each one had ([unlinkedFoodIds]), before deleting the meal.
+     */
+    val drinksBefore: List<app.kalil.data.entity.WaterEntryEntity> = emptyList(),
+    val unlinkedFoodIds: List<String> = emptyList(),
 )
 
 /** Something just happened to an entry that Today offers to undo (snackbar, FR-008). */
@@ -51,6 +57,17 @@ sealed interface UndoEvent {
         val createdIds: List<String> = emptyList(),
     ) : UndoEvent {
         override val entryId: String get() = createdIds.firstOrNull() ?: before.first().entry.id
+    }
+
+    /**
+     * T420b (G10): a Claude correction (same `ref`) replaced the imported meal in place. Undo writes [before] back (its
+     * items, their drinks, its fingerprint and import time) and reverts the library changes ([sideEffects]).
+     */
+    data class Replaced(
+        val before: app.kalil.data.repo.EntryWithItems,
+        val sideEffects: SideEffects = SideEffects(),
+    ) : UndoEvent {
+        override val entryId: String get() = before.entry.id
     }
 
     /** T402: copies or a duplicate (new ids); one Undo deletes them all. */

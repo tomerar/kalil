@@ -8,6 +8,7 @@ import app.kalil.core.habits.FastHistory
 import app.kalil.core.habits.WindowSpec
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.AiStatus
+import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.Energy
@@ -259,7 +260,7 @@ class TodayViewModel
             when (event) {
                 // G20: the inverse of everything the write did (fast, fingerprint, library, Review Confirm).
                 is UndoEvent.Logged, is UndoEvent.Deleted, is UndoEvent.Edited, is UndoEvent.Moved,
-                is UndoEvent.Copied, is UndoEvent.DeletedMany,
+                is UndoEvent.Copied, is UndoEvent.DeletedMany, is UndoEvent.Replaced,
                 -> food.undo(event).also { checkIns.refresh() }
                 // G13: a drink's Undo reverses its linked food too (one FoodRepository function, B4).
                 is UndoEvent.WaterLogged, is UndoEvent.WaterDeleted, is UndoEvent.DrinkEdited -> food.undo(event)
@@ -748,7 +749,9 @@ class TodayViewModel
         /** T414c: the shown day's drinks, each with its linked food's kcal (G13). */
         private fun drinkRows(d: DayData): List<WaterItem> = d.water.map { w ->
             val min = LogicalDay.minuteOfDay(w.loggedAt, w.tzOffsetMin)
-            val kcal = w.foodEntryId?.let { id -> d.entries.firstOrNull { it.entry.id == id } }?.kcal ?: 0.0
+            // T420b: a Claude drink item owns its drink — its own kcal, not the whole meal's.
+            val entry = w.foodEntryId?.let { id -> d.entries.firstOrNull { it.entry.id == id } }
+            val kcal = w.foodItemId?.let { id -> entry?.items?.firstOrNull { it.id == id }?.kcal } ?: entry?.kcal ?: 0.0
             val time = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
             WaterItem(w.id, time, w.ml, w.drink, kcal.roundToIntSafe(), min)
         }
@@ -780,6 +783,7 @@ class TodayViewModel
                     e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.REVIEW
                     e.entry.aiStatus == AiStatus.FAILED -> EntryBadge.MANUAL
                     e.entry.loggedAt > clock.nowMillis() -> EntryBadge.PLANNED // G19: copied ahead, not eaten yet
+                    e.entry.source == FoodSource.CLAUDE -> EntryBadge.CLAUDE // T420b C-13, DR-B01
                     e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI
                     else -> EntryBadge.NONE
                 },

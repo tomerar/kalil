@@ -897,6 +897,25 @@
     <string name="history_complete">מלא</string>
     <string name="history_empty_title">הימים שלך יופיעו כאן</string>
     <string name="history_empty_body">כל יום שתרשום יופיע כאן, החדש ביותר למעלה. הקש על יום כדי לראות אותו או להוסיף ארוחה ששכחת.</string>
+    <!-- Phase 22 claude meals -->
+    <string name="snack_claude_updated">הארוחה עודכנה</string>
+    <string name="claude_update_diff">היה %1$s → עכשיו %2$s קק״ל</string>
+    <string name="claude_update_diff_day">ב-%1$s: היה %2$s → עכשיו %3$s קק״ל</string>
+    <string name="claude_update_replace">עדכן את הארוחה</string>
+    <string name="claude_update_add_new">הוסף כארוחה חדשה</string>
+    <string name="claude_update_from">לעדכן את הארוחה מ-%1$s?</string>
+    <string name="claude_update_edited">שינית את הארוחה — להחליף את השינויים שלך?</string>
+    <string name="claude_update_keep_mine">השאר את שלי</string>
+    <string name="claude_update_replace_mine">החלף</string>
+    <string name="claude_update_confirm">עדכן · %1$s קק״ל</string>
+    <string name="claude_update_keep_confirm">השאר את הארוחה שלי</string>
+    <string name="claude_update_deleted">מחקת את הגרסה הקודמת — הארוחה הזו תתווסף כחדשה.</string>
+    <string name="claude_problem_unchanged">הארוחה כבר מעודכנת</string>
+    <string name="claude_problem_unchanged_body">זו הארוחה שכבר הוספת, בלי שינוי. אין מה לשמור.</string>
+    <string name="claude_drink_link">%1$s כבר רשום בשתייה — לקשר?</string>
+    <string name="claude_drink_link_yes">לקשר</string>
+    <string name="claude_drink_link_no">זה משקה נוסף</string>
+    <string name="claude_water_only">המים נרשמים בשתייה, לא באוכל.</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

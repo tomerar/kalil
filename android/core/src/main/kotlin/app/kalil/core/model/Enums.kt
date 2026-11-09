@@ -5,7 +5,8 @@ package app.kalil.core.model
 
 enum class MealSlot { BREAKFAST, LUNCH, DINNER, SNACK, OTHER }
 
-enum class FoodSource { PHOTO, TEXT, LIBRARY, BARCODE, MANUAL }
+/** CLAUDE (T420b, FR-L13): imported from the `kalil-meal` skill by Kalil ≥ 1.4; 1.3 imports stay TEXT (B13). */
+enum class FoodSource { PHOTO, TEXT, LIBRARY, BARCODE, MANUAL, CLAUDE }
 
 enum class AiStatus { NONE, PENDING, PROPOSED, CONFIRMED, FAILED }
 

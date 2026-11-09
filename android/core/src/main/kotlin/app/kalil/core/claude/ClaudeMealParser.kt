@@ -42,7 +42,10 @@ sealed interface ClaudeMealParse {
         val dropped: List<DroppedItem>,
         val hiddenFatLikely: Boolean,
         val notes: String,
-        /** Same block shared or copied again → same value (no duplicate import, T352). */
+        /**
+         * Same block shared or copied again → same value (no duplicate import, T352). The `ref` is left out (T420b,
+         * G9): the same meal under a new ref is a possible duplicate, and a 1.3 block (no ref) keeps its value.
+         */
         val fingerprint: String,
     ) : ClaudeMealParse {
         /** Totals are always the app's own sum, never Claude's. */
@@ -76,6 +79,7 @@ object ClaudeMealParser {
     private const val MINUTES = 60
     private const val FINGERPRINT_CHARS = 16
     private const val EXAMPLE_REF = "ex-"
+    private const val REF = "ref"
     private const val OTHER = "other"
     private const val SERVING = "serving"
 
@@ -159,7 +163,7 @@ object ClaudeMealParser {
         }
         if (kept.isEmpty()) return ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NO_ITEMS)
         return ClaudeMealParse.Meal(
-            ref = obj.string("ref")?.trim()?.takeUnless { it.isBlank() || it.startsWith(EXAMPLE_REF) },
+            ref = obj.string(REF)?.trim()?.takeUnless { it.isBlank() || it.startsWith(EXAMPLE_REF) },
             slot = obj.string("slot")?.let { s ->
                 MealSlot.entries.firstOrNull { it != MealSlot.OTHER && it.name.equals(s.trim(), ignoreCase = true) }
             },
@@ -211,7 +215,7 @@ object ClaudeMealParser {
     }
 
     private fun fingerprint(obj: JsonObject): String = MessageDigest.getInstance("SHA-256")
-        .digest(obj.toString().toByteArray())
+        .digest(JsonObject(obj - REF).toString().toByteArray())
         .joinToString("") { "%02x".format(it) }
         .take(FINGERPRINT_CHARS)
 

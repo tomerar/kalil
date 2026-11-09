@@ -103,6 +103,10 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     )
     suspend fun liveByFingerprint(fingerprint: String, since: Long): FoodEntryEntity?
 
+    /** T420b (G10): entries imported with Claude's [ref] since [since], live or not, newest first. */
+    @Query("SELECT * FROM food_entry WHERE claudeRef = :ref AND createdAt > :since ORDER BY createdAt DESC")
+    suspend fun byClaudeRef(ref: String, since: Long): List<FoodEntryEntity>
+
     /** Counted entries (manual or confirmed) since [since], with the kcal of their live items. */
     @Query(
         "SELECT e.loggedAt AS loggedAt, COALESCE(SUM(i.kcal), 0) AS kcal FROM food_entry e " +
@@ -238,6 +242,10 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
     /** G13: the drinks (live or not) linked to food entry [entryId] — they follow its delete, restore and move. */
     @Query("SELECT * FROM water_entry WHERE foodEntryId = :entryId")
     suspend fun forFoodEntry(entryId: String): List<WaterEntryEntity>
+
+    /** T420b (G13): the drinks (live or not) owned by these food items (a Claude drink item). */
+    @Query("SELECT * FROM water_entry WHERE foodItemId IN (:itemIds)")
+    suspend fun forFoodItems(itemIds: List<String>): List<WaterEntryEntity>
 
     /** T414a/b/e: live drinks logged since [since] (+ last, the usual cups, the possible-duplicate check). */
     @Query("SELECT * FROM water_entry WHERE deletedAt IS NULL AND loggedAt >= :since ORDER BY loggedAt")

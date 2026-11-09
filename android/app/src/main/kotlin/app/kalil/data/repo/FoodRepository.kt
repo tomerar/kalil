@@ -41,6 +41,11 @@ data class NewItem(
      */
     val qty: Double? = null,
     val unit: String? = null,
+    /** T420b (G12, G13): a Claude drink item's code and volume — it also gets a drinks-diary row, owned by the item. */
+    val drink: String? = null,
+    val ml: Double? = null,
+    /** T420b (G13 "לקשר?"): his hand-logged drink this item is (linked instead of logged twice). */
+    val linkWaterId: String? = null,
 ) {
     fun toEntity(entryId: String, now: Long) = FoodItemEntity(
         DayClock.newId(),
@@ -59,6 +64,7 @@ data class NewItem(
         libraryFoodId,
         qty = qty?.takeIf { unit != null },
         unit = unit?.takeIf { qty != null },
+        ml = ml?.takeIf { drink != null },
     )
 }
 
@@ -100,6 +106,8 @@ data class LogRequest(
     val entryId: String = DayClock.newId(),
     /** G9: the Claude block's fingerprint, written on the row; a live one within 24 h is a duplicate. */
     val fingerprint: String? = null,
+    /** T420b (G10): Claude's meal id (never an `ex-` example) — a correction with the same ref updates this meal. */
+    val claudeRef: String? = null,
     /** "ייבא שוב": he really ate it twice — still writes the fingerprint. */
     val allowDuplicate: Boolean = false,
     /** Remember every item in the library (FR-005), inside the same transaction. */
@@ -150,6 +158,35 @@ sealed interface EditOutcome {
 
     /** Deleted meanwhile: nothing written (Keep mine → [FoodRepository.restoreWithEdit]). */
     data object Gone : EditOutcome
+}
+
+/** T420b (G10): the entries a Claude `ref` matches within 24 h — the live one, or "it was deleted". */
+data class ClaudeMatch(val live: EntryWithItems?, val deleted: Boolean)
+
+/**
+ * T420b (G10) Replace: a Claude correction written over the imported meal [entryId], only while it is still
+ * [expectedUpdatedAt] (what the review showed). [slot]/[minuteOfDay] null = keep the meal's own; explicit values win
+ * (the time on the meal's own day).
+ */
+data class ClaudeReplace(
+    val entryId: String,
+    val expectedUpdatedAt: Long,
+    val items: List<NewItem>,
+    val fingerprint: String,
+    val slot: MealSlot? = null,
+    val minuteOfDay: Int? = null,
+    val note: String? = null,
+)
+
+/** What [FoodRepository.replaceClaude] did. */
+sealed interface ReplaceOutcome {
+    data class Replaced(val undo: UndoEvent.Replaced) : ReplaceOutcome
+
+    /** The meal changed after the review loaded it: nothing written; [latest] is the meal now. */
+    data class Changed(val latest: EntryWithItems) : ReplaceOutcome
+
+    /** Deleted meanwhile: nothing written. */
+    data object Gone : ReplaceOutcome
 }
 
 /** What a Review Confirm did (SM-F-14). */
@@ -255,16 +292,109 @@ class FoodRepository
                 note = request.note,
                 // A back-filled meal isn't "off-schedule now".
                 offSchedule = day == null && offSchedule(minute),
+                claudeRef = request.claudeRef,
                 claudeFingerprint = request.fingerprint,
-                importedAt = request.fingerprint?.let { at },
+                importedAt = (request.fingerprint ?: request.claudeRef)?.let { at },
             )
             entries.upsert(entry)
-            items.upsertAll(request.items.map { it.toEntity(entry.id, s.epochMillis).copy(updatedAt = at) })
+            val rows = request.items.map { it.toEntity(entry.id, s.epochMillis).copy(updatedAt = at) to it }
+            items.upsertAll(rows.map { it.first })
+            // T420b (G13): Claude drink items also go to the drinks diary, linked to their item.
+            val linked = drinks.forItems(entry, rows, ::setDeleted)
             val deltas = buildList {
                 if (request.learn) request.items.forEach { add(library.learn(it)) }
                 request.usedFoodId?.let { library.markUsed(it, request.usedQty, request.usedGrams) }?.let(::add)
             }
-            return LogOutcome.Logged(UndoEvent.Logged(entry.id, SideEffects(request.fingerprint, deltas)))
+            val fx = SideEffects(
+                request.fingerprint,
+                deltas,
+                drinksBefore = linked.linkedBefore,
+                unlinkedFoodIds = linked.unlinkedFoodIds,
+            )
+            return LogOutcome.Logged(UndoEvent.Logged(entry.id, fx))
+        }
+
+        // ---- T420b Claude meals first-class (G9, G10, G13) ----------------------------------------------------------
+
+        /** G10: the meal imported with [ref] within the last 24 h (live), or whether one was deleted. */
+        suspend fun claudeMatch(ref: String): ClaudeMatch {
+            val rows = entries.byClaudeRef(ref, clock.nowMillis() - DUPLICATE_WINDOW)
+            val live = rows.firstOrNull { it.deletedAt == null }?.let { get(it.id) }
+            return ClaudeMatch(live, deleted = live == null && rows.isNotEmpty())
+        }
+
+        /**
+         * G10 Replace, in one transaction: the entry keeps its id (and its day; slot/time only when the correction says
+         * them), its items become the correction's (their drinks follow, G13), the earlier library learns are reversed
+         * and the new items learned, the fingerprint is the new block's, and it counts as "not edited since import".
+         * One [UndoEvent.Replaced] puts the meal back exactly.
+         */
+        suspend fun replaceClaude(r: ClaudeReplace): ReplaceOutcome = write {
+            val current = liveGet(r.entryId)
+            when {
+                current == null -> ReplaceOutcome.Gone
+                current.entry.updatedAt != r.expectedUpdatedAt -> ReplaceOutcome.Changed(current)
+                else -> ReplaceOutcome.Replaced(replaceRows(current, r))
+            }
+        }
+
+        private suspend fun replaceRows(current: EntryWithItems, r: ClaudeReplace): UndoEvent.Replaced {
+            val forgot = current.items.mapNotNull { library.forget(it.name) }
+            val base = current.entry.copy(
+                mealSlot = r.slot ?: current.entry.mealSlot,
+                note = r.note,
+                source = FoodSource.CLAUDE,
+                aiStatus = AiStatus.CONFIRMED,
+                claudeFingerprint = r.fingerprint,
+            )
+            val entry = r.minuteOfDay?.let { m ->
+                val time = java.time.LocalTime.of(m / MINUTES_PER_HOUR, m % MINUTES_PER_HOUR)
+                base.placed(
+                    LogicalDay.restamp(
+                        java.time.LocalDate.parse(base.logicalDay),
+                        time,
+                        clock.zone(),
+                        clock.dayStartHour(),
+                    ),
+                )
+            } ?: base
+            val rows = r.items.map { it.toEntity(entry.id, clock.nowMillis()) to it }
+            saveRows(withOffSchedule(current.entry, entry), rows.map { it.first })
+            val saved = checkNotNull(entries.get(entry.id))
+            drinks.forItems(saved, rows, ::setDeleted)
+            val learned = r.items.map { library.learn(it) }
+            entries.upsert(saved.copy(importedAt = saved.updatedAt)) // not "edited after import" (G10)
+            return UndoEvent.Replaced(current, SideEffects(r.fingerprint, forgot + learned))
+        }
+
+        /** Undo of [replaceClaude]: the meal as it was (items, drinks, fingerprint, import time), library reverted. */
+        private suspend fun undoReplaced(event: UndoEvent.Replaced): Boolean {
+            val before = event.before
+            // A second Undo finds the meal already back (only its stamps differ): nothing to do.
+            val now = liveGet(before.entry.id) ?: return false
+            val back = now.entry.copy(updatedAt = 0, importedAt = 0) == before.entry.copy(updatedAt = 0, importedAt = 0) &&
+                now.items.map { it.copy(updatedAt = 0) }.toSet() == before.items.map { it.copy(updatedAt = 0) }.toSet()
+            if (back || !putBack(before)) return false
+            event.sideEffects.libraryDeltas.asReversed().forEach { library.revert(it) }
+            val e = checkNotNull(entries.get(before.entry.id))
+            val untouched = !app.kalil.core.claude.ClaudeUpdate.editedAfterImport(
+                before.entry.updatedAt,
+                before.entry.importedAt,
+            )
+            if (untouched) entries.upsert(e.copy(importedAt = e.updatedAt))
+            return true
+        }
+
+        /**
+         * G13 "כבר רשום בשתייה — לקשר?": his hand-logged drink of the same type closest to [at] within ±30 min that no
+         * food item owns yet; null = none.
+         */
+        suspend fun linkableDrink(drink: String, at: Long): String? {
+            val window = app.kalil.core.claude.ClaudeUpdate.DRINK_LINK_WINDOW_MS
+            val recent = db.waterEntryDao().liveSince(at - window)
+                .filter { it.loggedAt <= at + window && it.foodItemId == null }
+                .map { it.id to app.kalil.core.food.DrinkLogRef(it.drink, it.ml, it.loggedAt) }
+            return app.kalil.core.claude.ClaudeUpdate.linkableDrink(recent, drink, at)
         }
 
         /** Outside every meal window, or after an enabled cut-off (US4 #4) → the check-in asks why (FR-030). */
@@ -418,7 +548,8 @@ class FoodRepository
                         importedAt = null,
                         offSchedule = false,
                     )
-                    saveRows(split, listOf(item.copy(id = DayClock.newId(), entryId = split.id, createdAt = now)))
+                    // T420b: the item keeps its id, so a drink it owns (G13) moves with it and comes back on Undo.
+                    saveRows(split, listOf(item.copy(entryId = split.id)))
                     UndoEvent.Moved(listOf(source), createdIds = listOf(split.id))
                 }
             }
@@ -452,7 +583,9 @@ class FoodRepository
                 importedAt = null,
                 offSchedule = false,
             )
-            saveRows(copy, e.items.map { it.copy(id = DayClock.newId(), entryId = copy.id, createdAt = now) })
+            val ids = e.items.associate { it.id to DayClock.newId() }
+            saveRows(copy, e.items.map { it.copy(id = ids.getValue(it.id), entryId = copy.id, createdAt = now) })
+            drinks.copyFor(e.entry.id, copy, ids) // T420b (T414 follow-up): a copied latte is a copied drink too
             return copy.id
         }
 
@@ -538,6 +671,7 @@ class FoodRepository
                 (removed + event.before.map { putBack(it) }).any { it }
             }
             is UndoEvent.Copied -> write { event.newIds.map { deleteLive(it) }.any { it } }
+            is UndoEvent.Replaced -> write { undoReplaced(event) }
             is UndoEvent.DeletedMany -> restoreMany(event.entryIds)
             is UndoEvent.WaterLogged -> deleteDrink(event.entryId) != null
             is UndoEvent.WaterDeleted -> restoreDrink(event.entryId)
@@ -561,7 +695,43 @@ class FoodRepository
         /** T414c: edits a drink (type, ml, time); the linked food follows (G13). Null = no such live drink. */
         suspend fun editDrink(waterId: String, edit: DrinkEdit): UndoEvent.DrinkEdited? {
             require(edit.ml in 1..WaterRepository.MAX_ML_PER_ENTRY) { "ml out of range: ${edit.ml}" }
-            return write { drinks.edit(waterId, edit, ::slotAt, ::setDeleted, ::get) }
+            return write {
+                val row = drinks.get(waterId)?.takeIf { it.deletedAt == null }
+                if (row?.foodItemId != null) {
+                    editItemDrink(row, edit)
+                } else {
+                    drinks.edit(waterId, edit, ::slotAt, ::setDeleted, ::get)
+                }
+            }
+        }
+
+        /**
+         * T420b (G13): a drink a Claude item owns, edited in the drinks diary — its item follows the new volume (same
+         * ratio, Claude's values, never catalog kcal); type and time are the drink's own. Undo puts both back.
+         */
+        private suspend fun editItemDrink(
+            row: app.kalil.data.entity.WaterEntryEntity,
+            edit: DrinkEdit,
+        ): UndoEvent.DrinkEdited? {
+            val food = row.foodEntryId?.let { liveGet(it) } ?: return null
+            val item = food.items.firstOrNull { it.id == row.foodItemId } ?: return null
+            val ratio = edit.ml.toDouble() / row.ml
+            val p = app.kalil.core.food.PortionMath.multiply(
+                app.kalil.core.food.Portion(item.grams, item.qty, item.kcal, item.proteinG, item.carbsG, item.fatG),
+                ratio,
+            )
+            val scaled = item.copy(
+                grams = p.grams,
+                qty = if (item.unit == FoodDrinkStep.UNIT_ML) edit.ml.toDouble() else p.qty,
+                kcal = p.kcal,
+                proteinG = p.proteinG,
+                carbsG = p.carbsG,
+                fatG = p.fatG,
+                ml = edit.ml.toDouble(),
+            )
+            saveRows(food.entry, food.items.map { if (it.id == item.id) scaled else it })
+            drinks.retag(row.id, edit)
+            return UndoEvent.DrinkEdited(row, food)
         }
 
         /**
@@ -571,8 +741,14 @@ class FoodRepository
         suspend fun deleteDrink(waterId: String): UndoEvent.WaterDeleted? = write {
             val row = drinks.get(waterId)?.takeIf { it.deletedAt == null }
             val food = row?.foodEntryId?.takeIf { entries.get(it)?.deletedAt == null }
+            val owner = food?.let { liveGet(it) }
             val done = when {
                 row == null -> false
+                // T420b (G13): a Claude item's drink takes only its item; the rest of the meal stays.
+                row.foodItemId != null && owner != null && owner.items.any { it.id != row.foodItemId } -> {
+                    saveRows(owner.entry, owner.items.filter { it.id != row.foodItemId })
+                    true
+                }
                 food != null -> setDeleted(food, deleted = true)
                 else -> drinks.setAlone(waterId, deleted = true)
             }
@@ -583,10 +759,17 @@ class FoodRepository
         suspend fun restoreDrink(waterId: String): Boolean = write {
             val row = drinks.get(waterId)?.takeIf { it.deletedAt != null } ?: return@write false
             val food = row.foodEntryId?.let { entries.get(it) }
-            if (food != null && food.deletedAt == row.deletedAt) {
-                setDeleted(food.id, deleted = false)
-            } else {
-                drinks.setAlone(waterId, deleted = false)
+            val item = row.foodItemId?.takeIf { food?.deletedAt == null }?.let { id ->
+                food?.let { f -> items.allForEntry(f.id).firstOrNull { it.id == id && it.deletedAt == row.deletedAt } }
+            }
+            when {
+                food != null && food.deletedAt == row.deletedAt -> setDeleted(food.id, deleted = false)
+                // T420b: the item it took along comes back with it (the meal's other items never left).
+                food != null && item != null -> {
+                    saveRows(food, items.forEntry(food.id) + item.copy(deletedAt = null))
+                    true
+                }
+                else -> drinks.setAlone(waterId, deleted = false)
             }
         }
 
@@ -618,6 +801,8 @@ class FoodRepository
             val entry = entries.get(event.entryId)?.takeIf { it.deletedAt == null } ?: return false
             val before = fx.aiStatusBefore
             if (before == null) {
+                // T420b (G13): his linked drinks go back to how they were first, so the delete doesn't take them.
+                drinks.unlink(fx.drinksBefore, fx.unlinkedFoodIds, ::setDeleted)
                 setDeleted(entry.id, deleted = true)
             } else {
                 if (entry.aiStatus != AiStatus.CONFIRMED) return false
@@ -668,8 +853,25 @@ class FoodRepository
                 items.upsert(it.copy(deletedAt = at, updatedAt = at))
             }
             entries.upsert(entry.copy(updatedAt = at))
-            items.upsertAll(newItems.map { it.copy(entryId = entry.id, updatedAt = at) })
+            val live = sized(newItems, before).map { it.copy(entryId = entry.id, updatedAt = at) }
+            items.upsertAll(live)
+            drinks.sync(entry, live, at) // T420b (G13): each drink follows its item (lives, dies, ml)
             if (old != null && old.loggedAt != entry.loggedAt) drinks.follow(entry, at) // G13: a moved drink's food
+        }
+
+        /** T420b (T414 follow-up): an item whose amount changed takes its drink's ml along (unless set explicitly). */
+        private fun sized(newItems: List<FoodItemEntity>, before: List<FoodItemEntity>): List<FoodItemEntity> {
+            val prev = before.associateBy { it.id }
+            return newItems.map { n ->
+                val p = prev[n.id]
+                if (p == null || n.ml == null || n.ml != p.ml) {
+                    n
+                } else {
+                    n.copy(
+                        ml = app.kalil.core.claude.ClaudeUpdate.scaledMl(p.ml, p.qty, p.grams, n.unit, n.qty, n.grams),
+                    )
+                }
+            }
         }
 
         /** Soft delete (recoverable for 30 days). Returns false when the entry does not exist. */
@@ -721,6 +923,7 @@ class FoodRepository
             /** G9: the same Claude block within this window is a duplicate. */
             const val DUPLICATE_WINDOW = 24L * 60 * 60_000
             private const val BACKFILL_HOUR = 12
+            private const val MINUTES_PER_HOUR = 60
             private const val SECONDS_PER_MINUTE = 60
         }
     }

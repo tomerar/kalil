@@ -33,6 +33,9 @@ data class LibraryComponent(
     val proteinG: Double,
     val carbsG: Double,
     val fatG: Double,
+    /** T420b: the count as logged ("4 piece") — a Claude meal saved as My food logs back with it. */
+    val qty: Double? = null,
+    val unit: String? = null,
 ) {
     fun toItem() = NutritionItem(name, grams, kcal, proteinG, carbsG, fatG, null)
 
@@ -41,7 +44,16 @@ data class LibraryComponent(
     companion object {
         /** A logged item as a meal or recipe part (selection mode "Save as meal", T405). */
         fun of(item: FoodItemEntity) =
-            LibraryComponent(item.name, item.grams, item.kcal, item.proteinG, item.carbsG, item.fatG)
+            LibraryComponent(
+                item.name,
+                item.grams,
+                item.kcal,
+                item.proteinG,
+                item.carbsG,
+                item.fatG,
+                qty = item.qty,
+                unit = item.unit,
+            )
     }
 }
 
@@ -110,12 +122,34 @@ class LibraryWrites(
         return LibraryDelta(row.id, f, row)
     }
 
-    /** The inverse of [learn] / [markUsed] (Undo, G20), with a new stamp. */
+    /**
+     * T420b (G10 Replace): the inverse of an earlier [learn] of [name] whose delta is gone (Undo is in memory only) —
+     * one use less; a learned food nobody uses any more is removed. The owner's own foods and products are never
+     * touched. Null = no such learned food.
+     */
+    suspend fun forget(name: String): LibraryDelta? {
+        val f = dao.all().firstOrNull {
+            it.deletedAt == null && !it.isMeal && it.barcode == null && it.name.equals(name, ignoreCase = true)
+        }?.takeIf { it.origin != FoodOrigin.OWNER } ?: return null
+        val at = stamps.stamp(f.updatedAt)
+        val uses = (f.useCount - 1).coerceAtLeast(0)
+        val row = f.copy(useCount = uses, updatedAt = at, deletedAt = if (uses == 0) at else null)
+        dao.upsert(row)
+        return LibraryDelta(row.id, f, row)
+    }
+
+    /**
+     * The inverse of [learn] / [markUsed] / [forget] (Undo, G20), with a new stamp. A row still as written (apart from
+     * its stamp) gets [LibraryDelta.before] back; one changed since only gets its use count back.
+     */
     suspend fun revert(delta: LibraryDelta) {
         val row = dao.get(delta.foodId) ?: return
         val at = stamps.stamp(row.updatedAt)
         val back = when {
-            row != delta.written -> row.copy(useCount = (row.useCount - 1).coerceAtLeast(0))
+            row.copy(updatedAt = 0) != delta.written.copy(updatedAt = 0) -> {
+                val change = delta.written.useCount - (delta.before?.useCount ?: 0)
+                row.copy(useCount = (row.useCount - change).coerceAtLeast(0))
+            }
             delta.before == null -> row.copy(deletedAt = at)
             else -> delta.before
         }
@@ -279,6 +313,8 @@ class LibraryRepository
                     it.fatG,
                     ItemOrigin.LIBRARY,
                     libraryFoodId = f.id,
+                    qty = it.qty,
+                    unit = it.unit,
                 )
             }
             return food.log(LogRequest(FoodSource.LIBRARY, items, slot, entryId = entryId, usedFoodId = f.id))

@@ -32,6 +32,9 @@ data class ReviewItem(
     val lowConfidence: Boolean,
     val matchedLibraryId: String?,
     val amount: ItemAmount? = null,
+    /** T420b (G12, G13): a Claude drink item's code and volume — it also goes to the drinks diary. */
+    val drink: String? = null,
+    val ml: Double? = null,
 ) {
     /** Shape + text badge (US-D4 #3); a mismatch flagged as low stays low. */
     val confidence: app.kalil.core.food.Confidence
@@ -171,10 +174,11 @@ class ReviewProposalViewModel
 internal fun ReviewUiState.withGrams(index: Int, grams: Double) = copy(
     // A new weight means Claude's count ("4 pieces") no longer holds.
     items = items.mapIndexed { i, r ->
-        if (i ==
-            index
-        ) {
-            r.copy(item = PortionMath.scale(r.item, grams), amount = null)
+        if (i == index) {
+            val old = r.item.grams
+            // T420b: a drink's volume follows its new weight (same ratio); no weight before = the volume stays.
+            val ml = r.ml?.let { ml -> old?.takeIf { it > 0 }?.let { ml * grams / it } ?: ml }
+            r.copy(item = PortionMath.scale(r.item, grams), amount = null, ml = ml)
         } else {
             r
         }
@@ -199,7 +203,22 @@ internal fun ReviewUiState.without(index: Int) = copy(items = items.filterIndexe
 /** The items to save on Confirm: the reviewed ones (origin AI) plus the hidden-fat answer. */
 internal fun ReviewUiState.toNewItems(oilName: String): List<NewItem> = items.map { r ->
     val i = r.item
-    NewItem(i.name, i.grams, i.kcal, i.proteinG, i.carbsG, i.fatG, ItemOrigin.AI, i.confidence, r.matchedLibraryId)
+    NewItem(
+        i.name,
+        i.grams,
+        i.kcal,
+        i.proteinG,
+        i.carbsG,
+        i.fatG,
+        ItemOrigin.AI,
+        i.confidence,
+        r.matchedLibraryId,
+        // T420b: Claude's count ("4 piece") is saved with the grams, and a drink keeps its code and volume.
+        qty = r.amount?.qty,
+        unit = r.amount?.unit,
+        drink = r.drink?.takeIf { r.ml != null },
+        ml = r.ml?.takeIf { r.drink != null },
+    )
 } + listOfNotNull(
     PortionMath.hiddenFat(hiddenFat, oilName)?.let {
         NewItem(it.name, it.grams, it.kcal, 0.0, 0.0, it.fatG, ItemOrigin.MANUAL)

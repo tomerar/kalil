@@ -7,15 +7,25 @@ import app.kalil.claude.ClaudeMealInbox
 import app.kalil.core.claude.ClaudeMealParse
 import app.kalil.core.claude.ClaudeMealParser
 import app.kalil.core.claude.ClaudeMealTime
+import app.kalil.core.claude.ClaudeUpdate
+import app.kalil.core.food.DrinkCatalog
+import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.food.HiddenFat
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.MealSlot
+import app.kalil.data.repo.ClaudeReplace
 import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.DrinkOutcome
+import app.kalil.data.repo.DrinkRequest
+import app.kalil.data.repo.EntryWithItems
+import app.kalil.data.repo.FoodDrinkStep
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.LogOutcome
 import app.kalil.data.repo.LogRequest
+import app.kalil.data.repo.NewItem
+import app.kalil.data.repo.ReplaceOutcome
 import app.kalil.data.settings.SettingsStore
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.ItemAmount
@@ -57,7 +67,27 @@ enum class ClaudeMealProblem {
 
     /** This exact meal was already logged (T352) — "add again" is offered. */
     ALREADY_ADDED,
+
+    /** T420b (G10): the same ref and nothing changed since he added it — nothing to save. */
+    UNCHANGED,
 }
+
+/**
+ * T420b (G10, D-59): this answer is a correction of a meal he imported in the last 24 h (same `ref`). [choice] is what
+ * Confirm does; it starts at [default] and the other choice is one tap away (P8).
+ */
+data class ClaudeUpdateUi(
+    val entryId: String,
+    /** The meal as the review loaded it: Replace writes only over this version (G21). */
+    val expectedUpdatedAt: Long,
+    val kcalBefore: Int,
+    /** "13:10" — the meal it updates. */
+    val time: String,
+    /** The meal's own day (yyyy-MM-dd) when it is not the day this import goes to (moved, or an earlier day). */
+    val otherDay: String?,
+    val default: ClaudeUpdate.Action,
+    val choice: ClaudeUpdate.Action = default,
+)
 
 data class ClaudeMealUiState(
     val loading: Boolean = true,
@@ -75,6 +105,15 @@ data class ClaudeMealUiState(
     val fatIncluded: Boolean = false,
     /** T408 (L9): the earlier day it goes to (yyyy-MM-dd), chosen on Today before going to Claude; null = now. */
     val day: String? = null,
+    /** T420b (G10): a correction of a meal he already imported; null = a new meal. */
+    val update: ClaudeUpdateUi? = null,
+    /** G10: the earlier version (same ref) was deleted — this one is added as new, and said so. */
+    val earlierDeleted: Boolean = false,
+    /** G13 "לקשר?": drink code → his hand-logged drink of that type near the meal; [linkDrinks] = link them. */
+    val drinkLinks: Map<String, String> = emptyMap(),
+    val linkDrinks: Boolean = true,
+    /** DR-22: a block of water only → the drinks diary, no food entry. */
+    val waterOnly: Boolean = false,
 )
 
 /** One reviewed item as the owner left it (SM-F-10: kept in the saved state across a trip to the Claude app). */
@@ -91,12 +130,16 @@ internal data class SavedItem(
     val matchedLibraryId: String?,
     val qty: Double?,
     val unit: String?,
+    val drink: String? = null,
+    val ml: Double? = null,
 ) {
     fun toReview() = ReviewItem(
         NutritionItem(name, grams, kcal, proteinG, carbsG, fatG, confidence),
         lowConfidence,
         matchedLibraryId,
         qty?.let { ItemAmount(it, unit) },
+        drink,
+        ml,
     )
 
     companion object {
@@ -113,6 +156,8 @@ internal data class SavedItem(
                 r.matchedLibraryId,
                 r.amount?.qty,
                 r.amount?.unit,
+                r.drink,
+                r.ml,
             )
         }
     }
@@ -128,6 +173,9 @@ internal data class SavedMealForm(
     val eatenAtMinute: Int?,
     val eatenYesterday: Boolean,
     val duplicateOk: Boolean,
+    /** T420b: his Replace / add-as-new / keep-mine choice and his "לקשר?" answer. */
+    val choice: ClaudeUpdate.Action? = null,
+    val linkDrinks: Boolean = true,
 )
 
 /**
@@ -170,9 +218,19 @@ class ClaudeMealViewModel
             val problem = when (val r = ClaudeMealParser.parse(text)) {
                 is ClaudeMealParse.Meal -> {
                     meal = r
-                    show(r)
+                    val match = r.ref?.let { food.claudeMatch(it) }
+                    show(r, match?.live)
                     restoreForm()
-                    if (!duplicateOk && imported(r.fingerprint)) ClaudeMealProblem.ALREADY_ADDED else null
+                    drinks(r)
+                    _state.update { it.copy(earlierDeleted = match?.deleted == true) }
+                    val live = match?.live
+                    when {
+                        // G10: the same ref, nothing changed (the fingerprint ignores the ref, G9).
+                        live != null && live.entry.claudeFingerprint == r.fingerprint -> ClaudeMealProblem.UNCHANGED
+                        live != null -> null // a correction: Replace / add as new / keep mine
+                        !duplicateOk && imported(r.fingerprint) -> ClaudeMealProblem.ALREADY_ADDED
+                        else -> null
+                    }
                 }
                 ClaudeMealParse.NoBlock -> when {
                     text.isBlank() -> ClaudeMealProblem.NOTHING
@@ -188,13 +246,16 @@ class ClaudeMealViewModel
             _state.update { it.copy(loading = false, problem = problem) }
         }
 
-        private suspend fun show(m: ClaudeMealParse.Meal) {
+        private suspend fun show(m: ClaudeMealParse.Meal, earlier: EntryWithItems?) {
             val now = clock.nowMillis()
             eatenAt = ClaudeMealTime.eatenAt(m.minuteOfDay, now, clock.zone())
             val yesterday = clock.stamp(eatenAt).logicalDay != clock.stamp(now).logicalDay
-            // Claude's slot → the meal he picked before going to Claude (C-06) → the meal window → snack.
+            // Claude's slot → the meal he picked before going to Claude (C-06) → the meal window → snack. A correction
+            // with no slot keeps the meal's own (G10).
             val hinted = inbox.takeMealHint(now)?.let { h -> MealSlot.entries.firstOrNull { it.name == h } }
-            val slot = m.slot ?: hinted ?: food.slotAt(eatenAt).takeUnless { it == MealSlot.OTHER } ?: MealSlot.SNACK
+            val slot = m.slot ?: earlier?.entry?.mealSlot ?: hinted
+                ?: food.slotAt(eatenAt).takeUnless { it == MealSlot.OTHER } ?: MealSlot.SNACK
+            val update = earlier?.let { updateOf(m, it, day ?: clock.stamp(eatenAt).logicalDay) }
             _state.update {
                 it.copy(
                     eatenAtMinute = m.minuteOfDay,
@@ -202,6 +263,7 @@ class ClaudeMealViewModel
                     fatIncluded = m.hiddenFatLikely,
                     droppedCount = m.dropped.size,
                     droppedNames = m.dropped.map { it.item.name }.filter { it.isNotBlank() },
+                    update = update,
                     review = ReviewUiState(
                         phase = ReviewPhase.PROPOSED,
                         description = m.notes.ifBlank { null },
@@ -211,14 +273,43 @@ class ClaudeMealViewModel
                                 i.item,
                                 i.lowConfidence,
                                 matchedLibraryId = null,
-                                i.qty?.let {
-                                    ItemAmount(it, i.unit)
-                                },
+                                i.qty?.let { ItemAmount(it, i.unit) },
+                                drink = i.drink,
+                                ml = i.ml,
                             )
                         },
                     ),
                 )
             }
+        }
+
+        /** G10 / D-59: what this correction would replace, and the default (Replace / Keep mine / add as new). */
+        private fun updateOf(m: ClaudeMealParse.Meal, e: EntryWithItems, targetDay: String): ClaudeUpdateUi {
+            val minute = LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin)
+            val edited = ClaudeUpdate.editedAfterImport(e.entry.updatedAt, e.entry.importedAt)
+            return ClaudeUpdateUi(
+                entryId = e.entry.id,
+                expectedUpdatedAt = e.entry.updatedAt,
+                kcalBefore = Math.round(e.kcal).toInt(),
+                time = "%02d:%02d".format(minute / MINUTES, minute % MINUTES),
+                otherDay = e.entry.logicalDay.takeIf { it != targetDay },
+                default = ClaudeUpdate.default(e.items.map { it.name }, m.items.map { it.item.name }, edited),
+            )
+        }
+
+        /**
+         * G13 / DR-22: a block of water only goes to the drinks diary; a drink he already logged by hand near the
+         * meal is offered for linking ("לקשר?") instead of a second row.
+         */
+        private suspend fun drinks(m: ClaudeMealParse.Meal) {
+            val drinks = m.items.filter { it.drink != null && it.ml != null }
+            val waterOnly = drinks.size == m.items.size && drinks.all { it.drink == DrinkCatalog.WATER }
+            val links = drinks.mapNotNull { it.drink }.distinct()
+                .takeIf { _state.value.update == null } // a correction keeps the drinks it already has
+                .orEmpty()
+                .mapNotNull { code -> food.linkableDrink(code, eatenAt)?.let { code to it } }
+                .toMap()
+            _state.update { it.copy(waterOnly = waterOnly, drinkLinks = links) }
         }
 
         private var duplicateOk = false
@@ -236,6 +327,8 @@ class ClaudeMealViewModel
             duplicateOk = saved.duplicateOk
             _state.update {
                 it.copy(
+                    update = it.update?.let { u -> u.copy(choice = saved.choice ?: u.choice) },
+                    linkDrinks = saved.linkDrinks,
                     eatenAtMinute = saved.eatenAtMinute,
                     eatenYesterday = saved.eatenYesterday,
                     review = it.review.copy(
@@ -258,8 +351,22 @@ class ClaudeMealViewModel
                     st.eatenAtMinute,
                     st.eatenYesterday,
                     duplicateOk,
+                    st.update?.choice,
+                    st.linkDrinks,
                 ),
             )
+        }
+
+        /** T420b (G10): Replace / add as new / keep mine — what Confirm does with a correction. */
+        fun choose(action: ClaudeUpdate.Action) {
+            _state.update { s -> s.copy(update = s.update?.copy(choice = action)) }
+            saveForm()
+        }
+
+        /** G13 "לקשר?": link his hand-logged drink (default) or log this one as another drink. */
+        fun linkDrinks(link: Boolean) {
+            _state.update { it.copy(linkDrinks = link) }
+            saveForm()
         }
 
         /** "Add again" on ALREADY_ADDED — he really ate it twice. */
@@ -297,9 +404,63 @@ class ClaudeMealViewModel
             val s = _state.value.review
             val m = meal ?: return@launch
             if (s.saving || s.done || _state.value.problem != null) return@launch // double tap
-            val items = s.toNewItems(oilName)
+            val st = _state.value
+            val items = s.toNewItems(oilName).map { n ->
+                n.copy(linkWaterId = n.drink?.takeIf { st.linkDrinks }?.let { st.drinkLinks[it] })
+            }
             if (items.isEmpty()) return@launch
             edit { it.copy(saving = true) }
+            val update = st.update
+            when {
+                update?.choice == ClaudeUpdate.Action.KEEP_MINE -> finish() // his version stays, nothing written
+                update?.choice == ClaudeUpdate.Action.REPLACE -> replace(m, update, items)
+                st.waterOnly -> logWater(items)
+                else -> logNew(m, items)
+            }
+        }
+
+        private fun finish() = edit { it.copy(saving = false, done = true) }
+
+        /** G10 Replace: one transaction, one `Replaced` Undo; a meal changed or deleted meanwhile is said, never lost. */
+        private suspend fun replace(m: ClaudeMealParse.Meal, u: ClaudeUpdateUi, items: List<NewItem>) {
+            val request = ClaudeReplace(
+                u.entryId,
+                u.expectedUpdatedAt,
+                items,
+                m.fingerprint,
+                slot = _state.value.review.slot,
+                minuteOfDay = _state.value.eatenAtMinute,
+                note = m.notes.ifBlank { null },
+            )
+            when (val out = food.replaceClaude(request)) {
+                is ReplaceOutcome.Replaced -> {
+                    undo.emit(out.undo)
+                    finish()
+                }
+                // He (or a sync) changed it after the review loaded: show the new numbers; Keep mine is the default now.
+                is ReplaceOutcome.Changed -> {
+                    val target = day ?: clock.stamp(eatenAt).logicalDay
+                    _state.update { it.copy(update = updateOf(m, out.latest, target)) }
+                    edit { it.copy(saving = false) }
+                }
+                ReplaceOutcome.Gone -> {
+                    _state.update { it.copy(update = null, earlierDeleted = true) }
+                    edit { it.copy(saving = false) }
+                }
+            }
+        }
+
+        /** DR-22: water only → one drinks-diary row (or none, when he links the one he already logged). */
+        private suspend fun logWater(items: List<NewItem>) {
+            if (items.all { it.linkWaterId != null }) return finish()
+            val ml = items.sumOf { it.ml ?: 0.0 }.let(FoodDrinkStep::mlOf)
+            val request = DrinkRequest(DrinkCatalog.WATER, ml, items.first().name, id = entryId, day = day)
+            (food.logDrink(request) as? DrinkOutcome.Logged)?.let { undo.emit(it.undo) }
+            finish()
+        }
+
+        private suspend fun logNew(m: ClaudeMealParse.Meal, items: List<NewItem>) {
+            val s = _state.value.review
             // G9 / SM-F-09: log + learn + fingerprint (+ the 24 h duplicate check) are one NonCancellable transaction,
             // so a share and a copy of the same answer can't both save it, and Back can't leave half a meal.
             val outcome = if (!duplicateOk && m.fingerprint in settings.legacyClaudeImported(clock.nowMillis())) {
@@ -307,7 +468,7 @@ class ClaudeMealViewModel
             } else {
                 food.log(
                     LogRequest(
-                        FoodSource.TEXT,
+                        FoodSource.CLAUDE, // T420b (FR-L13): 1.3 imports stay TEXT (B13)
                         items,
                         s.slot,
                         aiStatus = AiStatus.CONFIRMED,
@@ -317,6 +478,8 @@ class ClaudeMealViewModel
                         note = m.notes.ifBlank { null },
                         entryId = entryId,
                         fingerprint = m.fingerprint,
+                        // A second meal under the same ref (add as new) keeps it: the newest is the one updated next.
+                        claudeRef = m.ref,
                         allowDuplicate = duplicateOk,
                         learn = true,
                     ),
@@ -325,10 +488,10 @@ class ClaudeMealViewModel
             if (outcome == null || outcome is LogOutcome.Duplicate) {
                 edit { it.copy(saving = false) }
                 _state.update { it.copy(problem = ClaudeMealProblem.ALREADY_ADDED) }
-                return@launch
+                return
             }
             undo.emit(outcome)
-            edit { it.copy(saving = false, done = true) }
+            finish()
         }
 
         private companion object {
@@ -338,6 +501,7 @@ class ClaudeMealViewModel
             const val DAY = "claude_day"
             val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
             const val MAX_SAVED_CHARS = 100_000
+            const val MINUTES = 60
             val LINK = Regex("https?://\\S+")
         }
     }
