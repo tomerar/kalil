@@ -117,8 +117,26 @@ fun TodayRoute(
     onOpenRecentlyDeleted: () -> Unit = {},
     /** DR-28: the Claude note spotlight and a Claude NUDGE open the Claude feed. */
     onOpenClaude: () -> Unit = {},
+    /** T403: open the edit sheet for this meal (e.g. Review › "Enter manually"); [onEditRequestHandled] clears it. */
+    editRequest: String? = null,
+    onEditRequestHandled: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // T403 (US-L1, G21): a logged meal opens the edit sheet over Today. A new session per opening = a fresh form.
+    var editEntry by rememberSaveable { mutableStateOf<String?>(null) }
+    var editSession by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(editRequest) {
+        editRequest?.let {
+            editSession = app.kalil.data.repo.DayClock.newId()
+            editEntry = it
+            onEditRequestHandled()
+        }
+    }
+    editEntry?.let { id ->
+        val sheet = hiltViewModel<app.kalil.ui.edit.EditEntryViewModel>(key = "edit-$editSession")
+        LaunchedEffect(sheet, id) { sheet.open(id) }
+        app.kalil.ui.edit.EditEntrySheet(sheet, onClose = { editEntry = null })
+    }
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
     val fastEditRefused by viewModel.fastEditRefused.collectAsStateWithLifecycle()
     // US-D3 #3: the layout is decided when the data first arrives and then only on resume — never while
@@ -307,7 +325,14 @@ fun TodayRoute(
                 }
             }
         },
-        onOpenEntry = onOpenEntry,
+        onOpenEntry = { e ->
+            if (e.needsReview) {
+                onOpenEntry(e)
+            } else {
+                editSession = app.kalil.data.repo.DayClock.newId()
+                editEntry = e.id
+            }
+        },
         onAddWater = viewModel::addWater,
         onOpenWater = { waterSheet = true },
         onDayComplete = viewModel::setDayComplete,

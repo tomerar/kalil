@@ -69,13 +69,15 @@ class F04LoggingFlowTest : FlowTest() {
 
     @After fun resetMain() = Dispatchers.resetMain()
 
-    private fun manual(
-        entryId: String? = null,
-        handle: SavedStateHandle = SavedStateHandle(
-            mapOf("entryId" to entryId),
-        ),
-    ) =
-        ManualEntryViewModel(handle, food, library, undo, t.dayClock)
+    private fun manual(handle: SavedStateHandle = SavedStateHandle()) =
+        ManualEntryViewModel(handle, food, library, undo)
+
+    private fun sheet(entryId: String) = app.kalil.ui.edit.EditEntryViewModel(
+        SavedStateHandle(mapOf("entryId" to entryId)),
+        food,
+        undo,
+        t.dayClock,
+    )
 
     private fun barcode(off: OpenFoodFacts) = BarcodeViewModel(
         SavedStateHandle(),
@@ -196,11 +198,11 @@ class F04LoggingFlowTest : FlowTest() {
         val today = t.dayClock.today()
         assertThat(today).isEqualTo("2026-11-08")
 
-        val edit = manual(yesterdayId)
-        await { edit.state.first { it.editing } }
-        edit.onItem(0, edit.state.value.items[0].copy(kcal = "750"))
+        val edit = sheet(yesterdayId)
+        await { edit.state.first { it.form != null } }
+        edit.onValues(0, edit.state.value.form!!.items[0].values.copy(kcal = "750"))
         edit.save()
-        edit.awaitDone()
+        await { edit.state.first { it.done } }
 
         val yesterday = food.observeDay("2026-11-07").first()
         assertThat(yesterday.single().entry.id).isEqualTo(yesterdayId)
@@ -225,10 +227,10 @@ class F04LoggingFlowTest : FlowTest() {
             ),
         )
         val day = t.dayClock.today()
-        val del = manual(id)
-        await { del.state.first { it.editing } }
+        val del = sheet(id)
+        await { del.state.first { it.form != null } }
         del.delete()
-        del.awaitDone()
+        await { del.state.first { it.done } }
         assertThat(undo.flow.first()).isEqualTo(UndoEvent.Deleted(id))
         assertThat(food.observeDay(day).first().sumOf { it.kcal }).isEqualTo(200.0)
 

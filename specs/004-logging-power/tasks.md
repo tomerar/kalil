@@ -219,7 +219,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   `CopyPlan` (G19) [L2, L3, L4]
 - [x] T402 🧪 FoodRepository: update, move, copy (new ids, re-stamped, `copiedFromId`, ref/fingerprint null), duplicate,
   softDeleteMany/restoreMany; batch Undo events (G20) [L4, L10, L12]
-- [ ] T403 Edit sheet (US-L1, G11, G21): items each with amount (keypad pre-selected) + unit; meal-level ×½ / ×2; meal
+- [x] T403 Edit sheet (US-L1, G11, G21): items each with amount (keypad pre-selected) + unit; meal-level ×½ / ×2; meal
   (incl. "אחר" = Other), time and day, note, Duplicate, Delete, per-item "העבר את הפריט" (move this item); live rescale;
   saves through `saveIfUnchanged(expectedUpdatedAt)` with Keep mine / Use theirs; edit mode removed from ManualEntry;
   Undo for the edit [L2, L3, L12, L14, SM-F-10 edit part, F-11, F-13 slot edit]

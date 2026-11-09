@@ -60,7 +60,7 @@ class FoodWritePathTest {
         withContext(Dispatchers.Default) { withTimeout(10_000) { block() } }
 
     private fun manual(handle: SavedStateHandle = SavedStateHandle()) =
-        ManualEntryViewModel(handle, food, library, undo, t.dayClock)
+        ManualEntryViewModel(handle, food, library, undo)
 
     @Test
     fun `F28_B7 SM-F-05 double tap on Save logs one entry`() = runTest {

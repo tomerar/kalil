@@ -216,7 +216,9 @@ fun KalilApp(
                     popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
                     popExitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
                 ) {
-                    composable<TodayRoute> {
+                    composable<TodayRoute> { todayEntry ->
+                        val editRequest by todayEntry.savedStateHandle.getStateFlow<String?>(EDIT_REQUEST, null)
+                            .collectAsStateWithLifecycle()
                         ProvideNavScope {
                             androidx.compose.foundation.layout.Column {
                                 app.kalil.ui.claudemeal.ClaudeClipboardBanner(onImport = {
@@ -261,17 +263,10 @@ fun KalilApp(
                                                 restoreState = true
                                             }
                                         },
-                                        onOpenEntry = { e ->
-                                            navController.navigate(
-                                                if (e.needsReview) {
-                                                    ReviewDest(
-                                                        e.id,
-                                                    )
-                                                } else {
-                                                    ManualEntryDest(entryId = e.id)
-                                                },
-                                            )
-                                        },
+                                        // A logged meal opens the edit sheet inside Today (T403).
+                                        onOpenEntry = { e -> navController.navigate(ReviewDest(e.id)) },
+                                        editRequest = editRequest,
+                                        onEditRequestHandled = { todayEntry.savedStateHandle[EDIT_REQUEST] = null },
                                     )
                                 }
                             }
@@ -292,7 +287,12 @@ fun KalilApp(
                             ReviewProposalRoute(
                                 onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
                                 onBack = { navController.popBackStack(TodayRoute, inclusive = false) },
-                                onManual = { navController.navigate(ManualEntryDest(entryId = entryId)) },
+                                // T403: "Enter manually" edits this meal in Today's edit sheet.
+                                onManual = {
+                                    navController.getBackStackEntry<TodayRoute>().savedStateHandle[EDIT_REQUEST] =
+                                        entryId
+                                    navController.popBackStack(TodayRoute, inclusive = false)
+                                },
                             )
                         }
                     }
@@ -316,14 +316,11 @@ fun KalilApp(
                             )
                         }
                     }
-                    composable<ManualEntryDest> { entry ->
+                    composable<ManualEntryDest> {
                         ProvideNavScope {
                             ManualEntryRoute(
                                 onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
                                 onBack = { navController.popBackStack() },
-                                sharedKey = entry.toRoute<ManualEntryDest>().entryId?.let {
-                                    app.kalil.ui.navigation.SharedKeys.entry(it)
-                                },
                             )
                         }
                     }
@@ -491,3 +488,6 @@ private val ONBOARDING_ROUTES = listOf(
     OnboardingRemindersRoute::class,
     app.kalil.ui.navigation.OnboardingPhotoRoute::class,
 )
+
+/** T403: Review › "Enter manually" asks Today to open its edit sheet for that meal. */
+private const val EDIT_REQUEST = "edit_request"

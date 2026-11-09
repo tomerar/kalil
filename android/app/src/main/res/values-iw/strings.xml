@@ -642,6 +642,29 @@
         <item quantity="two">נמחקו %1$d ארוחות</item>
         <item quantity="other">נמחקו %1$d ארוחות</item>
     </plurals>
+    <string name="edit_sheet_title">עריכת ארוחה · %1$d קק״ל</string>
+    <string name="edit_amount_of">כמות של %1$s</string>
+    <string name="edit_unit_g">גרם</string>
+    <string name="edit_unit_portion">מנות</string>
+    <string name="edit_unit_piece">יחידות</string>
+    <string name="edit_item_values">%1$s קק״ל · חלבון %2$s ג׳ · פחמימות %3$s ג׳ · שומן %4$s ג׳</string>
+    <string name="edit_item_error">בדוק את הפריט: כמות מעל 0, שם, וקלוריות בין 0 ל-2,500.</string>
+    <string name="edit_half">×½</string>
+    <string name="edit_double">×2</string>
+    <string name="edit_half_cd">חצי מכל מה שבארוחה</string>
+    <string name="edit_double_cd">פי שניים מכל מה שבארוחה</string>
+    <string name="edit_meal">ארוחה</string>
+    <string name="edit_when">יום ושעה</string>
+    <string name="edit_day_earlier">יום קודם</string>
+    <string name="edit_day_later">היום הבא</string>
+    <string name="edit_day_planned">%1$s · מתוכנן</string>
+    <string name="edit_time">מתי אכלת</string>
+    <string name="edit_time_cd">מתי אכלת: %1$s. שנה</string>
+    <string name="edit_note">הערה (לא חובה)</string>
+    <string name="action_duplicate">שכפל</string>
+    <string name="edit_move_item">העבר את הפריט</string>
+    <string name="edit_move_to">העבר ל%1$s</string>
+    <string name="edit_values">ערוך שם וערכים</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

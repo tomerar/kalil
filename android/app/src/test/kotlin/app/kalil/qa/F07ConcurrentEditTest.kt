@@ -11,7 +11,7 @@ import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvents
 import app.kalil.sync.OutboxImporter
-import app.kalil.ui.add.ManualEntryViewModel
+import app.kalil.ui.edit.EditEntryViewModel
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -38,14 +38,12 @@ class F07ConcurrentEditTest : FlowTest() {
     private fun actions() = ClaudeActions(t.db, food, library, t.clock)
 
     private fun editor(entryId: String) =
-        ManualEntryViewModel(SavedStateHandle(mapOf("entryId" to entryId)), food, library, UndoEvents(), t.dayClock)
+        EditEntryViewModel(SavedStateHandle(mapOf("entryId" to entryId)), food, UndoEvents(), t.dayClock)
 
-    private suspend fun ManualEntryViewModel.awaitLoaded() =
-        withContext(Dispatchers.Default) {
-            withTimeout(10_000) { state.first { it.editing && it.items[0].id != null } }
-        }
+    private suspend fun EditEntryViewModel.awaitLoaded() =
+        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.form != null } } }
 
-    private suspend fun ManualEntryViewModel.awaitDone() =
+    private suspend fun EditEntryViewModel.awaitDone() =
         withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.done } } }
 
     private suspend fun claudeProposes(change: String): String {
@@ -74,16 +72,16 @@ class F07ConcurrentEditTest : FlowTest() {
         assertThat(actions().accept(msg)).isEqualTo(AcceptResult.APPLIED) // accepted from the notification
         assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
 
-        form.onItem(0, form.state.value.items[0].copy(grams = "150", kcal = "195"))
+        form.onAmount(0, "150") // 200 g → 150 g: 260 → 195 kcal (live rescale)
         form.save() // the meal changed meanwhile → nothing written, the owner's draft is kept and he chooses
         withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict } } }
-        assertThat(form.state.value.items.single().grams).isEqualTo("150") // his typing is not lost (A10)
+        assertThat(form.state.value.form!!.items.single().amount).isEqualTo("150") // his typing is kept (A10)
         assertThat(form.state.value.done).isFalse()
         assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
 
         form.useLatest() // "Use latest": the meal as it is now, Claude's oil included
         withContext(Dispatchers.Default) {
-            withTimeout(10_000) { form.state.first { !it.conflict && it.items.size == 2 } }
+            withTimeout(10_000) { form.state.first { !it.conflict && it.form!!.items.size == 2 } }
         }
         form.save()
         form.awaitDone()
@@ -100,7 +98,7 @@ class F07ConcurrentEditTest : FlowTest() {
             """{"op":"ADD_ITEM","entryId":"$id","item":{"name":"Oil (estimate)","grams":14,"kcal":120,"fatG":14}}""",
         )
         actions().accept(msg)
-        form.onItem(0, form.state.value.items[0].copy(grams = "150", kcal = "195"))
+        form.onAmount(0, "150")
         form.save()
         withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict } } }
 
@@ -125,7 +123,7 @@ class F07ConcurrentEditTest : FlowTest() {
         // Minutes later the owner corrects the rice himself: 120 g / 156 kcal (same item id is kept).
         val form = editor(id)
         form.awaitLoaded()
-        form.onItem(0, form.state.value.items[0].copy(grams = "120", kcal = "156"))
+        form.onAmount(0, "120") // 156 kcal
         form.save()
         form.awaitDone()
         assertThat(food.get(id)!!.items.single().kcal).isEqualTo(156.0)
@@ -197,7 +195,7 @@ class F07ConcurrentEditTest : FlowTest() {
         val form = editor(id)
         form.awaitLoaded()
         food.softDelete(id) // deleted elsewhere (another screen, a restore)
-        form.onItem(0, form.state.value.items[0].copy(grams = "150", kcal = "195"))
+        form.onAmount(0, "150")
         form.save()
         withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict && it.entryDeleted } } }
         form.keepMine()

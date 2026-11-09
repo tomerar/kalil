@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +38,6 @@ import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
-import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 
@@ -49,7 +45,6 @@ import app.kalil.ui.theme.KalilTheme
 fun ManualEntryRoute(
     onDone: () -> Unit,
     onBack: () -> Unit,
-    sharedKey: String? = null,
     viewModel: ManualEntryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,15 +57,11 @@ fun ManualEntryRoute(
         onSlot = viewModel::onSlot,
         onFavorite = viewModel::onFavorite,
         onSave = viewModel::save,
-        onDelete = viewModel::delete,
-        onKeepMine = { viewModel.keepMine() },
-        onUseLatest = { viewModel.useLatest() },
         onFinished = onDone,
-        modifier = sharedKey?.let { Modifier.kalilShared(it) } ?: Modifier,
     )
 }
 
-/** Manual entry and edit (T038). Save stays visible at the bottom. */
+/** Manual entry of a new meal (T038). Save stays visible at the bottom. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualEntryScreen(
@@ -82,32 +73,18 @@ fun ManualEntryScreen(
     onSlot: (app.kalil.core.model.MealSlot?) -> Unit,
     onFavorite: (Boolean) -> Unit,
     onSave: () -> Unit,
-    onDelete: () -> Unit,
-    onKeepMine: () -> Unit = {},
-    onUseLatest: () -> Unit = {},
     onFinished: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     RejectOnInvalid(state.rejects)
-    // Left without saving (delete, or a meal deleted meanwhile + "Use latest"): no "Saved" morph.
-    androidx.compose.runtime.LaunchedEffect(state.done, state.saved) { if (state.done && !state.saved) onFinished() }
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(stringResource(if (state.editing) R.string.edit_entry_title else R.string.manual_title))
-                },
+                title = { Text(stringResource(R.string.manual_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
-                    }
-                },
-                actions = {
-                    if (state.editing) {
-                        IconButton(onClick = onDelete) {
-                            Icon(Icons.Rounded.Delete, stringResource(R.string.action_delete))
-                        }
                     }
                 },
             )
@@ -125,17 +102,11 @@ fun ManualEntryScreen(
         },
     ) { padding ->
         val scroll = rememberScrollState()
-        // The meal changed while editing: bring the notice into view (review).
-        androidx.compose.runtime.LaunchedEffect(state.conflict) { if (state.conflict) scroll.animateScrollTo(0) }
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.conflict) {
-                // Announced: the owner may have tapped Save scrolled far below the banner (review).
-                ConflictBanner(state.entryDeleted, onKeepMine, onUseLatest)
-            }
-            SlotChips(state.slot, onSlot, allowAuto = !state.editing)
+            SlotChips(state.slot, onSlot)
             state.items.forEachIndexed { index, item ->
                 ItemCard(
                     item,
@@ -314,37 +285,5 @@ private fun ManualPreview() = KalilTheme {
         {},
         {},
         {},
-        {},
     )
-}
-
-/** A10: the meal changed while editing — nothing was saved; the owner chooses (his draft is still here). */
-@Composable
-private fun ConflictBanner(deleted: Boolean, onKeepMine: () -> Unit, onUseLatest: () -> Unit) {
-    androidx.compose.material3.Surface(
-        color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth().semantics {
-            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
-        },
-    ) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
-            Text(
-                stringResource(if (deleted) R.string.manual_conflict_deleted else R.string.manual_conflict),
-                color = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(end = 8.dp),
-            )
-            androidx.compose.foundation.layout.FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                androidx.compose.material3.TextButton(onClick = onUseLatest) {
-                    Text(stringResource(R.string.manual_use_latest))
-                }
-                androidx.compose.material3.TextButton(onClick = onKeepMine) {
-                    Text(stringResource(R.string.manual_keep_mine))
-                }
-            }
-        }
-    }
 }

@@ -85,8 +85,8 @@ object SettingsLinks {
 /** 003 T351 "Meal from Claude": the answer waits in ClaudeMealInbox (Share, clipboard banner, paste). */
 @Serializable data object ClaudeMealDest
 
-/** Manual entry (new) or edit ([entryId] set). */
-@Serializable data class ManualEntryDest(val entryId: String? = null, val slot: String? = null, val day: String? = null)
+/** Manual entry of a new meal (editing a logged one is Today's edit sheet, T403). */
+@Serializable data class ManualEntryDest(val slot: String? = null, val day: String? = null)
 
 /** The 4 bottom-navigation destinations, in ux-flows §1 order. */
 enum class TopLevelDestination(

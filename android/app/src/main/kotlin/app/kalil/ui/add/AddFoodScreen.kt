@@ -170,13 +170,20 @@ private fun FoodRow(food: LibraryFoodEntity, onClick: () -> Unit) {
 
 /** Meal chips wrap onto a second line instead of hiding "Dinner" off-screen (U-D-14); in the day's time order. */
 @Composable
-fun SlotChips(selected: MealSlot?, onSlot: (MealSlot?) -> Unit, allowAuto: Boolean = true) {
+fun SlotChips(
+    selected: MealSlot?,
+    onSlot: (MealSlot?) -> Unit,
+    allowAuto: Boolean = true,
+    /** L14: the edit sheet offers "Other" too (a meal saved as OTHER must show as chosen). */
+    includeOther: Boolean = false,
+) {
     androidx.compose.foundation.layout.FlowRow(
         Modifier.padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (allowAuto) FilterChip(selected == null, { onSlot(null) }, { Text(stringResource(R.string.slot_auto)) })
-        listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER).forEach { slot ->
+        val slots = listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER)
+        (if (includeOther) slots + MealSlot.OTHER else slots).forEach { slot ->
             FilterChip(selected == slot, { onSlot(slot) }, { Text(stringResource(slotName(slot))) })
         }
     }

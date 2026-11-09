@@ -266,8 +266,18 @@ class ShellScreenshotTest {
             {},
             {},
             {},
-            {},
         )
+    }
+
+    /** T403: the edit sheet's content (US-L1). */
+    @Test
+    fun editEntry() = captureMatrix("edit_entry") {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.edit.EditEntryContent(
+                app.kalil.ui.edit.EditEntrySamples.lunch,
+                app.kalil.ui.edit.EditEntryActions(),
+            )
+        }
     }
 
     @Test

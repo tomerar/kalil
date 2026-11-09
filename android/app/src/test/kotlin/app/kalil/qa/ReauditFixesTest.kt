@@ -83,7 +83,6 @@ class ReauditFixesTest {
                     {},
                     {},
                     {},
-                    {},
                 )
             }
         }
@@ -99,7 +98,6 @@ class ReauditFixesTest {
                     ManualEntryUiState(items = listOf(ItemForm(kcal = "300")), invalid = setOf(0)),
                     {},
                     { _, _ -> },
-                    {},
                     {},
                     {},
                     {},

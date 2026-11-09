@@ -35,14 +35,13 @@ class ManualEntryViewModelTest {
         t.close()
     }
 
-    private fun vm(entryId: String? = null) =
-        ManualEntryViewModel(SavedStateHandle(mapOf("entryId" to entryId)), food, library, undo, t.dayClock)
+    private fun vm() = ManualEntryViewModel(SavedStateHandle(), food, library, undo)
 
     private suspend fun ManualEntryViewModel.awaitDone() =
         withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.done } } }
 
     @Test
-    fun `create, edit (remove an item), delete with undo event`() = runTest {
+    fun `create with two items and a favorite, with its undo event`() = runTest {
         val create = vm()
         create.onItem(0, ItemForm(name = "Rice", grams = "200", kcal = "260", protein = "5", carbs = "56", fat = "1"))
         create.addItem()
@@ -54,22 +53,6 @@ class ManualEntryViewModelTest {
         val entry = food.get(logged.entryId)!!
         assertThat(entry.kcal).isEqualTo(510.5)
         assertThat(library.observeFavorites().first().single().name).isEqualTo("Rice + Chicken")
-
-        val edit = vm(logged.entryId)
-        withContext(Dispatchers.Default) {
-            withTimeout(10_000) { edit.state.first { it.editing && it.items.size == 2 } }
-        }
-        edit.removeItem(1)
-        edit.save()
-        edit.awaitDone()
-        assertThat(food.get(logged.entryId)!!.items.map { it.name }).containsExactly("Rice")
-
-        val del = vm(logged.entryId)
-        withContext(Dispatchers.Default) { withTimeout(10_000) { del.state.first { it.editing } } }
-        del.delete()
-        del.awaitDone()
-        assertThat(undo.flow.first()).isEqualTo(UndoEvent.Deleted(logged.entryId))
-        assertThat(food.get(logged.entryId)!!.entry.deletedAt).isNotNull()
     }
 
     @Test

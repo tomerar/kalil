@@ -21,7 +21,7 @@ import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import app.kalil.food.collectWhileResumed
 import app.kalil.food.offer
-import app.kalil.ui.add.ManualEntryViewModel
+import app.kalil.ui.edit.EditEntryViewModel
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -131,11 +131,11 @@ class FoodUndoTest {
         val id = food.log(FoodSource.MANUAL, listOf(rice.copy(origin = ItemOrigin.MANUAL)))
         val day = food.get(id)!!.entry.logicalDay
         val events = UndoEvents()
-        val vm = ManualEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), food, library, events, t.dayClock)
-        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.editing } } }
+        val vm = EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), food, events, t.dayClock)
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.form != null } } }
         food.softDelete(id) // deleted on another screen while the form is open
         t.advance(24 * 3_600_000L) // and he comes back the next day
-        vm.onItem(0, vm.state.value.items[0].copy(kcal = "300"))
+        vm.onValues(0, vm.state.value.form!!.items[0].values.copy(kcal = "300"))
         vm.save()
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.entryDeleted } } }
         vm.keepMine()

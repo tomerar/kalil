@@ -133,7 +133,7 @@ class F28FoodRobustnessTest : FlowTest() {
         assertThat(t.db.foodItemDao().forEntry(barcodeEntries().single().id)).hasSize(1)
     }
 
-    private fun manual(handle: SavedStateHandle) = ManualEntryViewModel(handle, food, library, undo, t.dayClock)
+    private fun manual(handle: SavedStateHandle) = ManualEntryViewModel(handle, food, library, undo)
 
     @Test
     fun `F28_I1 Manual - killed after Save wrote the meal - the reopened form saves it once, the favorite once`() =
