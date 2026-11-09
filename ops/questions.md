@@ -733,3 +733,11 @@ Latin Kalil and "סנכרון" in Hebrew).
   "לקשר?" uses G13's ±30 min window, on by default; a water-only Claude block becomes one drinks-diary row (no food
   row, so its re-share isn't recognised — backlog); rows show Claude's count with the unit plural ("4 יחידות ·
   720 ג׳") next to the item name; a replace reverses earlier library learns by name.
+- **T418 assumptions:** a notification shows at most 3 actions — meal reminder: "כמו אתמול" (else the favorite), Snap
+  if Claude is installed, Later; "mute today" on the Later answer when there's no room. "כמו אתמול" places the copy by
+  the shared CopyPlan rule. No water nudge within 30 min after a drink (his own Later skips this). Pace on by default
+  (wake = quiet end, sleep = quiet start + 30 min, usual cup = first of his two most-used). "Log favorite" = his most
+  logged favorite at that meal in 14 days. Mute today mutes the whole type until 04:00. Meal-move "no" answers are
+  device-only (not in backups). Undo of "Log favorite" doesn't roll back the use count (backlog).
+- **T455 cut-off (B3):** at the start of T417 there is no `ops/feedback.md` and no report about the owner's 3 real
+  meals, and main has nothing new → nothing to fold into 1.4.0; later feedback goes to 1.4.1.

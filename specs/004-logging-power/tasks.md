@@ -90,7 +90,7 @@ EGM artifacts = `docs/reviews/`.
   the chat-file fallback, and the README states the current beta version and date.
   ✓ `android/scripts/publish_release.py` + dry run: REST OK, binary uploads refused by the proxy (415) → chat file; the
   README line with version/date is written at T419 (logged in `ops/local-release.md` and `ops/questions.md`).
-- [ ] T455 The owner's 3 real meals (T357) and `ops/feedback.md` items received **before T417 starts** become fixes in
+- [x] T455 The owner's 3 real meals (T357) and `ops/feedback.md` items received **before T417 starts** become fixes in
   1.4.0; later items go to 1.4.1 (B3).
 
 ## Phase 20.5 — Stability foundation (state machines, D-54)
