@@ -161,7 +161,7 @@ private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit, onSetUp: (
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            // In-app Gemini coach (T089) — instant answers between Claude's hourly reviews.
+            // "Ask Claude" opens the Claude app (T355, D-52).
             androidx.compose.material3.FilledTonalButton(
                 onClick = onOpenCoach,
                 modifier = Modifier.heightIn(min = 48.dp),

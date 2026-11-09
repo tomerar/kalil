@@ -2,7 +2,7 @@ package app.kalil.core.food
 
 import kotlin.math.abs
 
-/** One food item as proposed by AI (Gemini) or Claude, before the owner confirms it. */
+/** One food item as proposed by Claude (or an old ≤ 1.2 analysis), before the owner confirms it. */
 data class NutritionItem(
     val name: String,
     val grams: Double?,
@@ -37,7 +37,7 @@ sealed interface ValidationResult {
 }
 
 /**
- * Deterministic sanity checks shared by Gemini analysis and Claude proposals
+ * Deterministic sanity checks for Claude meals, Claude proposals and manual items
  * (contracts/claude-meal-share.md › Validation, Constitution II). Never guesses a value.
  */
 object NutritionValidator {

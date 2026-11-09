@@ -23,6 +23,7 @@ class ClaudeFoodViewModel
         @param:ApplicationContext private val context: Context,
         private val settings: SettingsStore,
         private val inbox: ClaudeMealInbox,
+        private val clock: app.kalil.data.repo.DayClock,
     ) : ViewModel() {
         /** null until loaded — the first tap must not skip the guide by racing the read. */
         val guideSeen: StateFlow<Boolean?> = settings.claudeGuideSeen
@@ -35,7 +36,7 @@ class ClaudeFoodViewModel
         fun guideDone() = viewModelScope.launch { settings.setClaudeGuideSeen() }
 
         /** C-06: the meal he chose before leaving for Claude (null = by time). */
-        fun mealHint(slot: String?) = inbox.mealHint(slot, System.currentTimeMillis())
+        fun mealHint(slot: String?) = inbox.mealHint(slot, clock.nowMillis())
 
         /** "הדבק מ-Claude": whatever is on the clipboard goes to the review screen, which says if it isn't a meal. */
         fun paste() {

@@ -63,7 +63,7 @@ object WeeklySummaryStats {
         append("- Average steps: ${s.avgSteps ?: "-"}\n")
         append("- Weight trend change: ${s.trendChangeKg?.let { String.format(Locale.ROOT, "%+.1f kg", it) } ?: "-"}\n")
         // "## Narrative" belongs to Claude (data-repo-layout.md); the app's AI text has its own heading (review M1).
-        narrative?.trim()?.takeIf { it.isNotEmpty() }?.let { append("\n## Coach (Gemini)\n\n").append(it).append('\n') }
+        narrative?.trim()?.takeIf { it.isNotEmpty() }?.let { append("\n## Notes\n\n").append(it).append('\n') }
     }
 
     /** "2026-W45" for the week starting Sunday [weekStart] (ISO week of its Monday) — data-repo layout. */

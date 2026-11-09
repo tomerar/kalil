@@ -18,9 +18,7 @@
     <string name="unit_kg">ק״ג</string>
 
     <string name="triple_rings_cd">טבעות יומיות. רישום %1$d%%, מים %2$d%%, תנועה %3$d%%</string>
-    <string name="ring_log">רישום</string>
     <string name="ring_water">מים</string>
-    <string name="ring_move">תנועה</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <plurals name="streak_days">
         <item quantity="one">רצף של יום אחד</item>
@@ -50,7 +48,6 @@
     <string name="fasting_ends">מסתיים %1$s</string>
     <string name="capture_camera">צלם ב-Claude</string>
     <string name="capture_open_menu">רשום משהו</string>
-    <string name="capture_close_menu">סגור</string>
     <string name="capture_favorite">מהאחרונים / חיפוש</string>
     <string name="capture_barcode">ברקוד</string>
     <string name="capture_water">מים</string>
@@ -97,11 +94,9 @@
     </plurals>
 
     <string name="settings_backups">גיבויים</string>
-    <string name="backup_layer_folder">תיקיית גיבוי</string>
     <string name="backup_layer_auto">גיבוי של אנדרואיד (Google)</string>
     <string name="backup_layer_github">מאגר הנתונים ב-GitHub</string>
     <string name="backup_folder_missing">לא נבחרה תיקיית גיבוי</string>
-    <string name="backup_last_success">%1$s · גיבוי אחרון %2$s</string>
     <string name="backup_never">%1$s · עוד אין גיבוי</string>
     <string name="backup_auto_status">מנוהל על ידי אנדרואיד, בערך פעם ביום ב-Wi-Fi בזמן טעינה</string>
     <string name="backup_github_soon">מוגדר בחיבור ל-Claude למטה</string>
@@ -340,15 +335,11 @@
     <string name="reminder_until">עד %1$s</string>
     <string name="reminder_at">ב-%1$s</string>
     <string name="reminder_meal_rule">45 דק׳ אחרי כל חלון ארוחה, רק לארוחה שלא נרשמה.</string>
-    <string name="reminder_quiet">שעות שקט</string>
     <string name="reminder_quiet_note">בחלון הזה אין תזכורות ואין הודעות של Claude. „אחר כך“ דוחה ב-30 דק׳.</string>
     <string name="onb_reminders_title">תזכורות שבאמת מגיעות</string>
     <string name="onb_reminders_body">תזכורות מים וארוחות עוזרות רק כשהן מגיעות בזמן. שתי פעולות קצרות ידאגו לזה.</string>
     <string name="onb_reminders_later">דלג — ייתכן שתזכורות לא יגיעו</string>
-    <string name="onb_notifications_ok">ההתראות פעילות</string>
-    <string name="onb_notifications_off">ההתראות כבויות</string>
     <string name="onb_notifications_allow">אפשר התראות</string>
-    <string name="onb_battery_ok">חיסכון בסוללה לא יעצור תזכורות</string>
     <string name="onb_battery_off">חיסכון בסוללה עלול לעכב או לבטל תזכורות</string>
     <string name="onb_battery_allow">אפשר לקליל לפעול ברקע</string>
     <string name="onb_open_app_settings">פתח את פרטי האפליקציה</string>
@@ -700,7 +691,6 @@
     <string name="chart_range_all">הכול</string>
     <string name="chart_goal">יעד</string>
     <string name="chart_new_low">הכי נמוך עד עכשיו: %1$s</string>
-    <string name="live_kitchen_text">המטבח נפתח שוב כשהטיימר נגמר.</string>
     <string name="life_mode_title">מצב חיים</string>
     <string name="life_mode_intro">החיים קורים. בחר מה מתאים השבוע — קליל מתאים את עצמו ושום דבר לא הולך לאיבוד.</string>
     <string name="life_mode_normal">רגיל</string>
@@ -721,7 +711,6 @@
     <string name="next_life_mode_title">כמה ימים שקטים</string>
     <string name="next_life_mode_text">חולה, בטיול או בהפסקה? מצב חיים משהה רצפים ושומר על היעד שלך מדויק.</string>
     <string name="next_life_mode_action">בחירת מצב</string>
-    <string name="story_title">השבוע שלך</string>
     <string name="story_open">לצפייה בשבוע שלך</string>
     <string name="story_new">סיפור השבוע שלך מוכן</string>
     <string name="story_close">סגירת הסיפור</string>
@@ -801,7 +790,6 @@
     <string name="capture_manual">הזנה ידנית</string>
     <string name="capture_sheet_title">מה לרשום?</string>
     <string name="feed_how_to_connect">איך מחברים</string>
-    <string name="action_set_up_now">הגדר עכשיו</string>
     <string name="onb_day_sleep_set">שעת השינה נקבעה ל-%1$s</string>
     <string name="sync_error_remote_exists">ב-GitHub כבר יש נתונים של קליל. בהגדרות ‹ Claude אפשר לבחור מה לעשות.</string>
     <string name="error_required_field">צריך למלא „%1$s“ כדי לחשב יעד</string>
@@ -876,7 +864,6 @@
     <string name="rings_legend_water">מים: %1$d%%</string>
     <string name="rings_legend_move">תנועה: %1$d%%</string>
     <string name="rings_legend_close">הבנתי</string>
-    <string name="action_try_again">נסה שוב</string>
     <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
     <string name="error_item_kcal">קלוריות למאכל הזה, בין 0 ל-%1$s</string>
     <string name="error_item_macros">חלבון, פחמימות ושומן: מספר גרמים, או להשאיר ריק</string>

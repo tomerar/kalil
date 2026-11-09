@@ -24,9 +24,7 @@
 
     <!-- Components (design-system §8) -->
     <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
-    <string name="ring_log">Log</string>
     <string name="ring_water">Water</string>
-    <string name="ring_move">Move</string>
     <string name="metric_of_goal">of %1$s</string>
     <plurals name="streak_days">
         <item quantity="one">%1$d-day streak</item>
@@ -56,7 +54,6 @@
     <string name="fasting_ends">Ends %1$s</string>
     <string name="capture_camera">Snap in Claude</string>
     <string name="capture_open_menu">Log something</string>
-    <string name="capture_close_menu">Close</string>
     <string name="capture_favorite">Recent or search</string>
     <string name="capture_barcode">Barcode</string>
     <string name="capture_water">Water</string>
@@ -102,11 +99,9 @@
 
     <!-- Settings › Backups (T033) -->
     <string name="settings_backups">Backups</string>
-    <string name="backup_layer_folder">Backup folder</string>
     <string name="backup_layer_auto">Android backup (Google)</string>
     <string name="backup_layer_github">GitHub data repo</string>
     <string name="backup_folder_missing">No backup folder chosen</string>
-    <string name="backup_last_success">%1$s · last backup %2$s</string>
     <string name="backup_never">%1$s · no backup yet</string>
     <string name="backup_auto_status">Managed by Android, about once a day on Wi-Fi while charging</string>
     <string name="backup_github_soon">Set up under Claude sync below</string>
@@ -348,15 +343,11 @@
     <string name="reminder_until">Until %1$s</string>
     <string name="reminder_at">At %1$s</string>
     <string name="reminder_meal_rule">45 min after each meal window, only for a meal with nothing logged.</string>
-    <string name="reminder_quiet">Quiet hours</string>
     <string name="reminder_quiet_note">No reminders and no Claude notifications in this window. “Later” snoozes 30 min.</string>
     <string name="onb_reminders_title">Reminders that actually arrive</string>
     <string name="onb_reminders_body">Water and meal reminders only help when they arrive on time. Two quick steps make sure they do.</string>
     <string name="onb_reminders_later">Skip — reminders might not arrive</string>
-    <string name="onb_notifications_ok">Notifications are on</string>
-    <string name="onb_notifications_off">Notifications are off</string>
     <string name="onb_notifications_allow">Allow notifications</string>
-    <string name="onb_battery_ok">Battery optimization won\'t stop reminders</string>
     <string name="onb_battery_off">Battery optimization may delay or drop reminders</string>
     <string name="onb_battery_allow">Let Kalil run in the background</string>
     <string name="onb_open_app_settings">Open app info</string>
@@ -703,7 +694,6 @@
     <string name="chart_range_all">All</string>
     <string name="chart_goal">Goal</string>
     <string name="chart_new_low">Lowest so far: %1$s</string>
-    <string name="live_kitchen_text">The kitchen opens again when the timer ends.</string>
     <string name="life_mode_title">Life mode</string>
     <string name="life_mode_intro">Life happens. Pick what fits this week — Kalil adjusts and nothing is lost.</string>
     <string name="life_mode_normal">Normal</string>
@@ -724,7 +714,6 @@
     <string name="next_life_mode_title">A couple of quiet days</string>
     <string name="next_life_mode_text">Sick, travelling or taking a break? A life mode pauses streaks and keeps your target honest.</string>
     <string name="next_life_mode_action">Choose a mode</string>
-    <string name="story_title">Your week</string>
     <string name="story_open">See your week</string>
     <string name="story_new">Your week\'s story is ready</string>
     <string name="story_close">Close the story</string>
@@ -802,7 +791,6 @@
     <string name="capture_manual">Enter it manually</string>
     <string name="capture_sheet_title">What to log?</string>
     <string name="feed_how_to_connect">How to connect</string>
-    <string name="action_set_up_now">Set up now</string>
     <string name="onb_day_sleep_set">Bedtime set to %1$s</string>
     <string name="sync_error_remote_exists">GitHub already has Kalil data. Choose what to do in Settings › Claude.</string>
     <string name="error_required_field">Fill in %1$s so we can work out your target</string>
@@ -875,7 +863,6 @@
     <string name="rings_legend_water">Water: %1$d%%</string>
     <string name="rings_legend_move">Movement: %1$d%%</string>
     <string name="rings_legend_close">Got it</string>
-    <string name="action_try_again">Try again</string>
     <string name="error_item_name">Write what you ate — for example “omelette”</string>
     <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
     <string name="error_item_macros">Protein, carbs and fat: a number of grams, or leave empty</string>

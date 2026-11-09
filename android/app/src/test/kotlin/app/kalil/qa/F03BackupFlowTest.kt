@@ -168,6 +168,7 @@ class F03BackupFlowTest : FlowTest() {
             s,
             service,
             RestoreService(t.db, service, s, { FileBackupFolder(root) }, t.clock),
+            t.dayClock,
         )
         settingsVm.folderPicked(Uri.parse("content://re-picked"))
         assertThat(realTime { banner.broken.first { !it } }).isFalse()

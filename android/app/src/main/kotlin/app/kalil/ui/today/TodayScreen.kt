@@ -120,9 +120,8 @@ fun TodayRoute(
     val loaded = state.day.isNotEmpty() && movement.summary != null
 
     fun freeze() {
-        val now = java.time.LocalTime.now()
-        viewModel.frozenLayout =
-            todayLayoutOf(latest.first, latest.second, now.hour * MINUTES_PER_HOUR + now.minute, fontScale)
+        // DR-10: "now" from the injected DayClock (time zone and tests), not LocalTime.now().
+        viewModel.frozenLayout = todayLayoutOf(latest.first, latest.second, viewModel.minuteOfDayNow(), fontScale)
     }
     // Held in the ViewModel: returning from another screen keeps the layout (no 13:00 fallback frame).
     LaunchedEffect(loaded, fontScale) { if (loaded && viewModel.frozenLayout == null) freeze() }

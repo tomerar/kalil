@@ -134,6 +134,15 @@ class TodayViewModel
         private val fastingAlarms: app.kalil.habits.FastingAlarms,
         private val cravingTimer: app.kalil.habits.CravingTimer,
     ) : ViewModel() {
+        /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
+        fun minuteOfDayNow(): Int {
+            val now = clock.nowMillis()
+            return app.kalil.core.logicalday.LogicalDay.minuteOfDay(
+                now,
+                app.kalil.core.logicalday.LogicalDay.offsetMinutes(now, clock.zone()),
+            )
+        }
+
         /**
          * The layout frozen at the last resume (US-D3 #3). Kept here, not in the composable: coming back to
          * Today from another screen shows the same layout instead of recomputing it while visible.

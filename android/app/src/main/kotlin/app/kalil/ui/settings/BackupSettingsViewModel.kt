@@ -72,7 +72,11 @@ class BackupSettingsViewModel
         private val settings: SettingsStore,
         private val backup: BackupService,
         private val restore: RestoreService,
+        private val clock: app.kalil.data.repo.DayClock,
     ) : ViewModel() {
+        /** DR-10: the export file is named after the logical day (DayClock), not LocalDate.now(). */
+        suspend fun exportName(): String = "kalil-export-${clock.today()}.json"
+
         private val transient = MutableStateFlow(BackupSettingsUiState())
         private var parsedImport: ParsedBackup? = null
         private var importFolder: String? = null
