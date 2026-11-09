@@ -58,9 +58,9 @@ EGM artifacts = `docs/reviews/`.
     `:core` rule, Settings › Reminders, onboarding step DR-35) · DR-03 Claude's focus card (coach notes) · DR-04 ✓ "Recently
     deleted" (30 days, Restore via G20) · DR-05 fast history + fasting streak · DR-20 ✓ parser test · DR-21/DR-22 → T420b, T414b.
   - Drift S3: DR-06 ✓ walk reminder pace rule (`:core`) · DR-07 → T446c · DR-08 → T433b · DR-09 ✓ target resolution + day
-    `complete` from `:core` · DR-10 clock bypasses → DayClock · DR-11 ✓ contract narrowed · DR-12 cleanup (gemini fixtures,
-    stale comment) · DR-23 hidden fat already included note · DR-24 import validation (null confidence = LOW, unit list,
-    P+C+F>0 guard) · DR-25 ✓ Claude tab only when token valid + a review synced (ClaudeTabVisibleTest) · DR-26 ✓ (1.3) guard test · DR-27 Gemini
+    `complete` from `:core` · DR-10 ✓ clock bypasses → DayClock · DR-11 ✓ contract narrowed · DR-12 ✓ cleanup (gemini fixtures,
+    stale comment) · DR-23 ✓ hidden fat already included note · DR-24 ✓ import validation (null confidence = LOW, unit list,
+    P+C+F>0 guard) · DR-25 ✓ Claude tab only when token valid + a review synced (ClaudeTabVisibleTest) · DR-26 ✓ (1.3) guard test · DR-27 ✓ Gemini
     leftovers + 12 unused strings · DR-28 Claude note spotlight on Today · DR-29 haptics wiring · DR-30 value spring,
     animated numbers, compact numbers · DR-31 tile detail sheets (with T414c) · DR-32 greeting + streak chip · DR-33
     fasting hero split + editable times · DR-34 baseline profile, Claude card shared element, remove true-black toggle ·
@@ -71,16 +71,16 @@ EGM artifacts = `docs/reviews/`.
     type · DR-B11 fasting notification actions.
   - Doc drift DD-01…DD-10, DD-20…DD-25 and DD-B01…DD-B11 ✓ fixed in the docs (T410b + fb44c82 + DD-B03 in fed4aca; status in the drift report).
   - 003 kept items: R-17 + A-09 gear icon ✓ · R-20 30-day tile text ✓ · L2 ✓ Back inside Settings (Leftovers003GuardTest) · L4 → T444 · L6 ✓
-    hub subtitles (test on API 36; Android 12 itself is manual, owner on 15) · E-07 weekly notifications open Progress ✓ · A-03/N-01 → T443 · A-04 monthly drill
-    "check the backup" button · A-05 Claude wizard create-repo step + plain words, weigh-in jump confirm in the
-    notification + edit/delete past weigh-ins ✓ (WeighInsTest) · A-06 steps permission hand-off · A-07 Undo 6 s (G20) + DR-04, life-mode
-    Save button ✓ · A-08 sheet scrolls ✓, Welcome GitHub restore under "more ways" · N-02 battery/missed banner on
-    Today · N-06 past-day note · N-07 "weight from scale" link + plainer Claude copy · N-08 remembered HC "no" · N-09 units
-    in labels + article · N-10 folder permission check · N-11 ✓ LTR minus (SignedKgRtlTest) · N-12 ring text at 200 % ·
-    N-13 copy pass · Phase 12 S4s: PortableSettings Claude limit + HC steps, ENTRY_GONE closes (T438), bundle summary
-    dismiss, conflict keeps typed text (T403) · C-10 send an old photo to Claude · C-11 no "waiting" flash · C-15
-    Settings wording · L13 zone offset for "yesterday" · flaky F12_G1 ✓ (root cause: waitUntil + runBlocking starved the
-    main looper; shared `eventually`) · Phase 19c superseded.
+    hub subtitles (test on API 36; Android 12 itself is manual, owner on 15) · E-07 weekly notifications open Progress ✓ · A-03/N-01 → T443 · A-04 ✓ monthly drill
+    "check the backup" button · A-05 ✓ Claude wizard create-repo step + plain words, weigh-in jump confirm in the
+    notification + edit/delete past weigh-ins ✓ (WeighInsTest) · A-06 ✓ steps permission hand-off (F15_U4, F10_U1) · A-07 Undo 6 s (G20) + DR-04, life-mode
+    Save button ✓ · A-08 sheet scrolls ✓, Welcome GitHub restore under "more ways" ✓ (WelcomeMoreWaysTest) · N-02 ✓ battery/missed banner on
+    Today · N-06 ✓ past-day note · N-07 ✓ "weight from scale" link + plainer Claude copy · N-08 ✓ remembered HC "no" · N-09 ✓ units
+    in labels + article · N-10 ✓ folder permission check · N-11 ✓ LTR minus (SignedKgRtlTest) · N-12 ✓ ring text at 200 % ·
+    N-13 ✓ copy pass · Phase 12 S4s: PortableSettings Claude limit + HC steps ✓ (already carried), ENTRY_GONE closes (T438), bundle summary
+    dismiss, conflict keeps typed text (T403) · C-10 ✓ send an old photo to Claude · C-11 ✓ no "waiting" flash · C-15 ✓
+    Settings wording · L13 ✓ zone offset for "yesterday" · flaky F12_G1 ✓ (root cause: waitUntil + runBlocking starved the
+    main looper; shared `eventually`) · Phase 19c superseded ✓.
   - Found by the doc-drift pass: ✓ `review_waiting_hint` no longer promises Gemini recognition (D-52 copy) ·
     `kalil-previous-*` safety copies are never pruned but backup-format v2 says "newest 10 kept" → done in T433b (D-56).
   - Obsolete by D-52 (feature removed): N-03, N-04, N-05, A-06 (coach copy), Phase 19 LOWs (403/SSL/picker/thinking).

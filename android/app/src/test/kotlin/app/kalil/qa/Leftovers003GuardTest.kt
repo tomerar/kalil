@@ -67,6 +67,24 @@ class Leftovers003GuardTest {
     }
 }
 
+/** A-08: restoring from GitHub stays one tap away under "More ways", never on the first screen. */
+@RunWith(AndroidJUnit4::class)
+class WelcomeMoreWaysTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun `A-08 GitHub restore is hidden until More ways is tapped`() {
+        compose.setContent {
+            KalilTheme {
+                app.kalil.ui.onboarding.RestoreScreen(app.kalil.ui.onboarding.RestoreUiState(), {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Restore from GitHub (kalil-data)").assertDoesNotExist()
+        compose.onNodeWithText("More ways").performClick()
+        compose.onNodeWithText("Restore from GitHub (kalil-data)").assertIsDisplayed()
+    }
+}
+
 /** N-11: a negative change keeps its minus on the left of the number in Hebrew (LTR run inside RTL text). */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "iw")
