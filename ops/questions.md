@@ -712,3 +712,19 @@ Latin Kalil and "סנכרון" in Hebrew).
   action re-logs the last drink; the same drink type within 3 min asks "log again?" (today only); every drink counts
   100 %; fluid goal in 250 ml steps, 1,000–5,000 ml; past-day drinks at noon. Known follow-ups folded into T420b: a
   food-side amount edit/copy of a linked drink keeps the drink in step; drink values (overrides) editor is backlog.
+- **T416 History (2026-11-09) — builder notes, no owner question:**
+  - Navigation (P8, two ways): Today's ‹ date › row gets a calendar icon next to the date (in its FlowRow, so at 200 %
+    it moves under the date) → "Go to a day" month sheet; and the **Diary tab is un-hidden** as the day list. Bottom bar =
+    Today · Diary · Progress (+ Claude once connected) = at most 4 tabs. The Diary screen also has the calendar icon.
+  - Tap budget "open a day 3 weeks ago" is not in the 004 table → ≤ 3: calendar (1) · previous month when it is in
+    the last month (2) · the day (3). Tested (`T416 L9 P10 …`).
+  - The ‹ arrow's one-week wall (L9 "history only 7 days") is gone: ‹ and the calendar reach `MAX_DAYS_BACK` = 3653
+    days (ten years, only to keep month paging finite); a picked day stays an absolute date (G18 rules unchanged).
+  - Dots: filled = complete day by `DayTarget.isComplete` (DR-09, marked or ≥ 2 counted meals and ≥ 60 % of that
+    day's target); hollow = any live entry (a pending photo counts as "some logging", not toward kcal); none = nothing.
+    Each day's target = `CurrentTarget` for that day with the latest weight (as Today shows a past day).
+  - One Room query (`FoodEntryDao.observeDayTotals`, entries ⟕ live items grouped by day ∪ marked day_status) feeds
+    both the list and the calendar; no schema change. The list shows days with logging only, newest first.
+  - Weeks follow the locale (`WeekFields`); a language-only Hebrew locale (the app's "iw") is treated as Israel →
+    Sunday. Future days are shown greyed and do not open.
+  - Switching the day from History while Today is in selection mode ends selection (G22), like ‹ ›.

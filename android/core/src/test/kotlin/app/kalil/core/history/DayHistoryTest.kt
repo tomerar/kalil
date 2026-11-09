@@ -1,0 +1,79 @@
+package app.kalil.core.history
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+import java.util.Locale
+
+/** T416 (US-L8, L9): the History day list and the month calendar's dots are decided in `:core`. */
+class DayHistoryTest {
+    private val today = LocalDate.of(2026, 11, 9)
+
+    private fun totals(day: String, kcal: Int, meals: Int, entries: Int = meals, marked: Boolean = false) =
+        DayTotals(LocalDate.parse(day), kcal, meals, entries, marked)
+
+    @Test
+    fun `T416 L9 a day is complete by the adaptive target's rule, logged when anything is there, else none`() {
+        assertThat(DayHistory.mark(totals("2026-11-01", 1700, 3), 2000)).isEqualTo(DayMark.COMPLETE)
+        assertThat(DayHistory.mark(totals("2026-11-01", 900, 2), 2000)).isEqualTo(DayMark.LOGGED)
+        // A pending photo (not counted yet) still shows that he logged something.
+        assertThat(DayHistory.mark(totals("2026-11-01", 0, 0, entries = 1), 2000)).isEqualTo(DayMark.LOGGED)
+        assertThat(DayHistory.mark(totals("2026-11-01", 0, 0, entries = 0, marked = true), 2000))
+            .isEqualTo(DayMark.COMPLETE)
+        assertThat(DayHistory.mark(null, 2000)).isEqualTo(DayMark.NONE)
+        assertThat(DayHistory.mark(totals("2026-11-01", 0, 0, entries = 0), 2000)).isEqualTo(DayMark.NONE)
+    }
+
+    @Test
+    fun `T416 L9 the day list is newest first, has kcal vs that day's target, and never a future day`() {
+        val rows = DayHistory.rows(
+            listOf(
+                totals("2026-11-01", 1700, 3),
+                totals("2026-11-08", 900, 2),
+                totals("2026-11-10", 500, 1), // a clock change can leave one in the future: not listed
+                totals("2026-11-05", 0, 0, entries = 0), // nothing live: not listed
+            ),
+            today,
+        ) { day -> if (day < LocalDate.of(2026, 11, 2)) 2000 else 1900 }
+        assertThat(rows.map { it.day.toString() }).containsExactly("2026-11-08", "2026-11-01").inOrder()
+        assertThat(rows[0]).isEqualTo(DayRow(LocalDate.of(2026, 11, 8), 900, 1900, DayMark.LOGGED))
+        assertThat(rows[1]).isEqualTo(DayRow(LocalDate.of(2026, 11, 1), 1700, 2000, DayMark.COMPLETE))
+    }
+
+    @Test
+    fun `T416 L9 the month grid starts on the locale's first weekday, blanks before the 1st, whole weeks`() {
+        // November 2026 starts on a Sunday.
+        val sunday = MonthGrid.weeks(YearMonth.of(2026, 11), DayOfWeek.SUNDAY)
+        assertThat(sunday.first().first()).isEqualTo(LocalDate.of(2026, 11, 1))
+        assertThat(sunday.all { it.size == 7 }).isTrue()
+        assertThat(sunday.flatten().filterNotNull()).hasSize(30)
+        assertThat(sunday.last().filterNotNull().last()).isEqualTo(LocalDate.of(2026, 11, 30))
+        val monday = MonthGrid.weeks(YearMonth.of(2026, 11), DayOfWeek.MONDAY)
+        assertThat(monday.first().take(6).all { it == null }).isTrue() // Mon..Sat blank, Sunday the 1st
+        assertThat(monday.first()[6]).isEqualTo(LocalDate.of(2026, 11, 1))
+    }
+
+    @Test
+    fun `T416 L9 Hebrew weeks start on Sunday even without a country, English follows its region`() {
+        assertThat(MonthGrid.firstDayOfWeek(Locale.forLanguageTag("iw"))).isEqualTo(DayOfWeek.SUNDAY)
+        assertThat(MonthGrid.firstDayOfWeek(Locale.forLanguageTag("he"))).isEqualTo(DayOfWeek.SUNDAY)
+        assertThat(MonthGrid.firstDayOfWeek(Locale.forLanguageTag("iw-IL"))).isEqualTo(DayOfWeek.SUNDAY)
+        assertThat(MonthGrid.firstDayOfWeek(Locale.US)).isEqualTo(DayOfWeek.SUNDAY)
+        assertThat(MonthGrid.firstDayOfWeek(Locale.UK)).isEqualTo(DayOfWeek.MONDAY)
+    }
+
+    @Test
+    fun `T416 L9 a day can be opened from the calendar only up to today, and the months stop at the oldest`() {
+        val oldest = LocalDate.of(2026, 9, 20)
+        assertThat(MonthGrid.canOpen(today, today, oldest)).isTrue()
+        assertThat(MonthGrid.canOpen(today.minusDays(21), today, oldest)).isTrue()
+        assertThat(MonthGrid.canOpen(today.plusDays(1), today, oldest)).isFalse()
+        assertThat(MonthGrid.canOpen(oldest.minusDays(1), today, oldest)).isFalse()
+        assertThat(MonthGrid.hasPrevious(YearMonth.of(2026, 10), oldest)).isTrue()
+        assertThat(MonthGrid.hasPrevious(YearMonth.of(2026, 9), oldest)).isFalse()
+        assertThat(MonthGrid.hasNext(YearMonth.of(2026, 10), today)).isTrue()
+        assertThat(MonthGrid.hasNext(YearMonth.of(2026, 11), today)).isFalse()
+    }
+}

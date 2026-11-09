@@ -73,7 +73,7 @@ class TodaySelectedDayTest {
     }
 
     @Test
-    fun `SM-F-12 never more than a week back, and next from yesterday is today`() = runTest {
+    fun `SM-F-12 T416 never further back than History reaches, and next from yesterday is today`() = runTest {
         val selected = SelectedDay(t.dayClock)
         repeat(TodayViewModel.MAX_DAYS_BACK + 3) { selected.previous(today()) }
         assertThat(selected.shown(today())).isEqualTo(today().minusDays(TodayViewModel.MAX_DAYS_BACK.toLong()))

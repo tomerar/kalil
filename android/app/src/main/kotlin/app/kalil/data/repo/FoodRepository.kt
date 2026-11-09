@@ -190,6 +190,16 @@ class FoodRepository
         fun observeDay(day: String): Flow<List<EntryWithItems>> =
             entries.observeDayWithItems(day).map { rows -> rows.map { it.live() } }
 
+        /** T416: each day's totals since [since] (yyyy-MM-dd), newest first, from one query. */
+        fun observeDayTotals(since: String): Flow<List<app.kalil.core.history.DayTotals>> =
+            entries.observeDayTotals(since).map { rows ->
+                rows.mapNotNull { r ->
+                    runCatching { java.time.LocalDate.parse(r.logicalDay) }.getOrNull()?.let {
+                        app.kalil.core.history.DayTotals(it, r.kcal.toInt(), r.meals, r.entries, r.markedComplete)
+                    }
+                }
+            }
+
         /** DR-32: days with a counted entry since [since] (yyyy-MM-dd), for the logging streak. */
         fun observeLoggedDays(since: String): Flow<List<String>> = entries.observeLoggedDays(since)
 

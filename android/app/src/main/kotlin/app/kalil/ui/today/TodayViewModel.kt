@@ -41,10 +41,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -274,7 +277,7 @@ class TodayViewModel
             }
         }.distinctUntilChanged()
 
-        /** ‹ day › switcher (T318, up to a week back): an absolute date, null = today (SM-F-12, G18). */
+        /** ‹ day › switcher (T318; T416: as far back as History): an absolute date, null = today (SM-F-12, G18). */
         fun previousDay() = viewModelScope.launch {
             leaveSelection()
             selectedDay.previous(today())
@@ -421,6 +424,11 @@ class TodayViewModel
             if (picked.value.ids.isEmpty()) return
             clearSelection()
             _notices.tryEmit(TodayNotice.SELECTION_CLEARED)
+        }
+
+        init {
+            // T416: History (the calendar or the Diary tab) switches the day from outside Today; G22 holds there too.
+            selectedDay.picks.drop(1).onEach { leaveSelection() }.launchIn(viewModelScope)
         }
 
         private val viewed = combine(now, selectedDay.picks) { (day, minute), _ ->
@@ -780,7 +788,12 @@ class TodayViewModel
 
         companion object {
             private const val TICK_MILLIS = 60_000L
-            const val MAX_DAYS_BACK = 7
+
+            /**
+             * How far back ‹ and History's calendar reach (T416, L9: was a week). Ten years = any day he has logged;
+             * the bound only keeps the calendar's month paging finite.
+             */
+            const val MAX_DAYS_BACK = 3653
             private const val END_OF_DAY = 24 * 60 - 1
             private const val PLANNED_SNACKS = 3
             private const val MINUTES_PER_HOUR = 60
@@ -828,6 +841,12 @@ class SelectedDay
 
         fun toToday() {
             _picks.value = null
+        }
+
+        /** T416: History's calendar / day list opens [day] on Today; today (or a future day) = today, null pick. */
+        fun jumpTo(day: java.time.LocalDate, today: java.time.LocalDate) {
+            val oldest = today.minusDays(TodayViewModel.MAX_DAYS_BACK.toLong())
+            _picks.value = day.takeIf { it < today }?.let { Pick(maxOf(it, oldest), today) }
         }
 
         fun onAppStop() {

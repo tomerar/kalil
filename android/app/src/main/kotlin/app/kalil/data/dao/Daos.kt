@@ -41,6 +41,18 @@ data class EntryWithItemsRow(
 /** A counted entry's time and kcal (live items only), for the fast recompute (T439, G15). */
 data class EntryKcal(val loggedAt: Long, val kcal: Double)
 
+/**
+ * T416: one logical day's totals for History — counted kcal and meals (manual or confirmed, the adaptive target's
+ * inputs), every live entry, and whether he marked the day complete.
+ */
+data class DayTotalsRow(
+    val logicalDay: String,
+    val kcal: Double,
+    val meals: Int,
+    val entries: Int,
+    val markedComplete: Boolean,
+)
+
 // Every DAO exposes `all()` (including tombstones, for backup) and `clear()` (Replace restore,
 // inside a transaction). UI reads always filter `deletedAt IS NULL`.
 
@@ -110,6 +122,25 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     /** DR-04: tombstones since [since] (Recently deleted), newest first. */
     @Query("SELECT * FROM food_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
     suspend fun deletedSince(since: Long): List<FoodEntryEntity>
+
+    /**
+     * T416 (L9): every day's totals since [since] in ONE query (no per-day reads): live entries with their live items
+     * grouped by day, plus days only marked complete. Observed: any food or day-status write refreshes History.
+     */
+    @Query(
+        "SELECT logicalDay, SUM(kcal) AS kcal, SUM(meals) AS meals, SUM(entries) AS entries, " +
+            "MAX(marked) AS markedComplete FROM (" +
+            "SELECT e.logicalDay AS logicalDay, " +
+            "COALESCE(SUM(CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN i.kcal END), 0) AS kcal, " +
+            "COUNT(DISTINCT CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN e.id END) AS meals, " +
+            "COUNT(DISTINCT e.id) AS entries, 0 AS marked " +
+            "FROM food_entry e LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
+            "WHERE e.deletedAt IS NULL AND e.logicalDay >= :since GROUP BY e.logicalDay " +
+            "UNION ALL SELECT logicalDay, 0, 0, 0, 1 FROM day_status " +
+            "WHERE deletedAt IS NULL AND markedComplete = 1 AND logicalDay >= :since" +
+            ") GROUP BY logicalDay ORDER BY logicalDay DESC",
+    )
+    fun observeDayTotals(since: String): Flow<List<DayTotalsRow>>
 
     /** DR-32: logical days with at least one counted entry (confirmed or manual), for the logging streak. */
     @Query(

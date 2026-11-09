@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
@@ -105,6 +106,40 @@ class TodayRig(dir: File) {
         )
     }
 
+    /** T416: History on the same data and the same [selected] day. */
+    val history: app.kalil.ui.diary.HistoryViewModel by lazy {
+        historyMade = true
+        app.kalil.ui.diary.HistoryViewModel(
+            t.dayClock,
+            food,
+            app.kalil.data.repo.ProfileRepository(t.db.profileDao(), t.dayClock),
+            app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock),
+            t.db.targetHistoryDao(),
+            selected,
+        )
+    }
+
+    /** T416: Today with its calendar icon wired to History's sheet, as [TodayRoute] does. */
+    @Composable
+    fun TodayWithCalendar() {
+        var open by androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf(false)
+        }
+        Today(onOpenCalendar = { open = true })
+        if (open) {
+            val h by history.state.collectAsStateWithLifecycle()
+            val day by vm.state.collectAsStateWithLifecycle()
+            KalilTheme {
+                app.kalil.ui.diary.HistoryCalendarSheet(
+                    h,
+                    runCatching { java.time.LocalDate.parse(day.day) }.getOrNull(),
+                    onOpen = history::open,
+                    onDismiss = { open = false },
+                )
+            }
+        }
+    }
+
     /** Logs a one-item meal into [slot] (now, or on [day]); returns its id. */
     fun log(name: String, kcal: Double, slot: MealSlot, day: String? = null, grams: Double? = 100.0): String =
         runBlocking {
@@ -128,6 +163,7 @@ class TodayRig(dir: File) {
         snackbar: SnackbarHostState = remember { SnackbarHostState() },
         onCapture: (app.kalil.ui.add.CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
         onOpenEntry: (EntryUi) -> Unit = {},
+        onOpenCalendar: () -> Unit = {},
     ) {
         val state by vm.state.collectAsStateWithLifecycle()
         val selection by vm.selection.collectAsStateWithLifecycle()
@@ -145,6 +181,7 @@ class TodayRig(dir: File) {
                 selection = selection,
                 allSelected = allSelected,
                 entryActions = remember { vm.entryActions() },
+                onOpenCalendar = onOpenCalendar,
             )
         }
     }
@@ -168,10 +205,12 @@ class TodayRig(dir: File) {
     }
 
     private var vmMade = false
+    private var historyMade = false
 
     fun close() {
         // The view model's flows stop before the database closes (a late read would hit a closed connection).
         if (vmMade) vm.viewModelScope.cancel()
+        if (historyMade) history.viewModelScope.cancel()
         // Room's invalidation work may still be on its executor: let it settle before the database closes.
         Thread.sleep(CLOSE_SETTLE_MS)
         scope.cancel()

@@ -881,6 +881,22 @@
     <string name="reminder_add_cup">%2$s +%1$s מ״ל</string>
     <string name="widget_add_cup">%2$s +%1$s</string>
     <string name="drink_saved">✓ נשמרו %1$s מ״ל %4$s · היום %2$s / %3$s מ״ל</string>
+    <!-- Phase 22 history -->
+    <string name="history_open_calendar">לוח שנה: מעבר לכל יום</string>
+    <string name="history_calendar_title">מעבר ליום</string>
+    <string name="history_previous_month">החודש הקודם</string>
+    <string name="history_next_month">החודש הבא</string>
+    <string name="history_legend_complete">יום מלא</string>
+    <string name="history_legend_logged">יש רישום</string>
+    <string name="history_day_cd_complete">%1$s, יום מלא</string>
+    <string name="history_day_cd_logged">%1$s, יש רישום</string>
+    <string name="history_day_cd_none">%1$s, אין רישום</string>
+    <string name="history_day_cd_today">%1$s, היום</string>
+    <string name="history_open_day">פתח את היום</string>
+    <string name="history_row_cd">%1$s: %2$s מתוך %3$s קילוקלוריות</string>
+    <string name="history_complete">מלא</string>
+    <string name="history_empty_title">הימים שלך יופיעו כאן</string>
+    <string name="history_empty_body">כל יום שתרשום יופיע כאן, החדש ביותר למעלה. הקש על יום כדי לראות אותו או להוסיף ארוחה ששכחת.</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

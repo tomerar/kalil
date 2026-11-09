@@ -32,7 +32,7 @@ import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.add.ManualEntryRoute
 import app.kalil.ui.add.ReviewProposalRoute
 import app.kalil.ui.claude.ClaudeFeedRoute
-import app.kalil.ui.diary.DiaryScreen
+import app.kalil.ui.diary.DiaryRoute
 import app.kalil.ui.navigation.AddFoodDest
 import app.kalil.ui.navigation.BarcodeDest
 import app.kalil.ui.navigation.ClaudeMealDest
@@ -169,9 +169,9 @@ fun KalilApp(
             if (showBottomBar) {
                 NavigationBar {
                     // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
-                    // 003: Claude once connected (FR-E10); no unfinished Diary tab — Today's ‹ day › (T318).
+                    // T416 (L9): the Diary tab is back as History's day list — at most 4 tabs with Claude.
                     val tabs = TopLevelDestination.entries.filter {
-                        it != TopLevelDestination.DIARY && (it != TopLevelDestination.CLAUDE || claudeVisible)
+                        it != TopLevelDestination.CLAUDE || claudeVisible
                     }
                     tabs.forEach { top ->
                         val selected = destination?.hasRoute(top.route::class) == true
@@ -360,7 +360,16 @@ fun KalilApp(
                             )
                         }
                     }
-                    composable<DiaryRoute> { DiaryScreen() }
+                    composable<DiaryRoute> {
+                        // T416: a tapped day opens on Today (SelectedDay), as the Today tab.
+                        DiaryRoute(onOpenDay = {
+                            navController.navigate(TodayRoute) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        })
+                    }
                     composable<ProgressRoute> {
                         ProvideNavScope {
                             ProgressRoute(onOpenStory = {

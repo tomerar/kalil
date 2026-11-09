@@ -76,7 +76,7 @@ class F04TodayDaysTest {
     }
 
     @Test
-    fun `F04_U1 on today there is no forward arrow to the future, and at most 7 days back`() {
+    fun `F04_U1 on today there is no forward arrow to the future, and back only as far as History reaches (T416)`() {
         var s by androidx.compose.runtime.mutableStateOf(TodaySamples.lunchtime)
         compose.setContent { KalilTheme { TodayScreen(s, {}) } }
         compose.onNodeWithContentDescription("Previous day").assertIsEnabled()

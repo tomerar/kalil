@@ -905,6 +905,22 @@
     <string name="reminder_add_cup">%2$s +%1$s ml</string>
     <string name="widget_add_cup">%2$s +%1$s</string>
     <string name="drink_saved">✓ %4$s %1$s ml saved · today %2$s / %3$s ml</string>
+    <!-- Phase 22 history -->
+    <string name="history_open_calendar">Calendar: go to any day</string>
+    <string name="history_calendar_title">Go to a day</string>
+    <string name="history_previous_month">Previous month</string>
+    <string name="history_next_month">Next month</string>
+    <string name="history_legend_complete">Complete day</string>
+    <string name="history_legend_logged">Some logging</string>
+    <string name="history_day_cd_complete">%1$s, complete day</string>
+    <string name="history_day_cd_logged">%1$s, some logging</string>
+    <string name="history_day_cd_none">%1$s, nothing logged</string>
+    <string name="history_day_cd_today">%1$s, today</string>
+    <string name="history_open_day">Open this day</string>
+    <string name="history_row_cd">%1$s: %2$s of %3$s kilocalories</string>
+    <string name="history_complete">Complete</string>
+    <string name="history_empty_title">Your days show up here</string>
+    <string name="history_empty_body">Each day you log appears here, newest first. Tap a day to see it or add a forgotten meal.</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

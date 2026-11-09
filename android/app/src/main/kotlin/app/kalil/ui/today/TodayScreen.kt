@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
@@ -132,6 +133,7 @@ fun TodayRoute(
     // T403 (US-L1, G21): a logged meal opens the edit sheet over Today. A new session per opening = a fresh form.
     var editEntry by rememberSaveable { mutableStateOf<String?>(null) }
     var editSession by rememberSaveable { mutableStateOf("") }
+    var calendarSheet by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(editRequest) {
         editRequest?.let {
             editSession = app.kalil.data.repo.DayClock.newId()
@@ -326,6 +328,7 @@ fun TodayRoute(
         onOpenCoach = onOpenCoach,
         onOpenRecentlyDeleted = onOpenRecentlyDeleted,
         onOpenMyFoods = onOpenMyFoods,
+        onOpenCalendar = { calendarSheet = true },
         remindersBlocked = remindersBlocked || remindersLimited,
         remindersLimited = remindersLimited,
         restoreHeld = restoreHeld,
@@ -369,6 +372,13 @@ fun TodayRoute(
         app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
     }
     checkIn?.let { CheckInSheet(onAnswer = viewModel::answerCheckIn) }
+    if (calendarSheet) {
+        // T416 (L9): the calendar to any past day; a tap shows that day here (SelectedDay).
+        app.kalil.ui.diary.HistoryCalendarRoute(
+            shown = runCatching { LocalDate.parse(state.day) }.getOrNull(),
+            onDismiss = { calendarSheet = false },
+        )
+    }
     if (snackSheet) {
         SnackSheet(
             remainingKcal = state.energy.remainingKcal,
@@ -492,6 +502,8 @@ fun TodayScreen(
     onOpenRecentlyDeleted: () -> Unit = {},
     /** P8 (owner): My foods from the avatar menu. */
     onOpenMyFoods: () -> Unit = {},
+    /** T416 (L9): the calendar icon by the date — any past day. */
+    onOpenCalendar: () -> Unit = {},
     remindersBlocked: Boolean = false,
     remindersLimited: Boolean = false,
     /** NEW-01 (T449): a cut-short Replace restore waits for his answer in Settings › Backups. */
@@ -613,6 +625,7 @@ fun TodayScreen(
                         onOpenCoach,
                         onOpenRecentlyDeleted,
                         onOpenMyFoods,
+                        onOpenCalendar,
                     )
                 }
                 if (state.backupBroken) {
@@ -828,9 +841,10 @@ private fun Header(
     onOpenCoach: () -> Unit = {},
     onOpenRecentlyDeleted: () -> Unit = {},
     onOpenMyFoods: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // ‹ day › (T318, U-D-06): look back up to a week to fix a forgotten meal.
+        // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal; the calendar by the date jumps (T416).
         IconButton(
             onClick = onPreviousDay,
             enabled = state.dayOffset < TodayViewModel.MAX_DAYS_BACK,
@@ -864,6 +878,14 @@ private fun Header(
                         MaterialTheme.colorScheme.onSurface
                     },
                 )
+                // T416 (L9, P8): the calendar to any past day, next to the date it changes (the Diary tab is the other
+                // way). In the FlowRow: at 200 % it moves under the date instead of squeezing it.
+                IconButton(onClick = onOpenCalendar) {
+                    Icon(
+                        Icons.Rounded.CalendarMonth,
+                        contentDescription = stringResource(R.string.history_open_calendar),
+                    )
+                }
                 // Supportive: no "0" chip on a fresh start, and none in Sick/Break (streaks are paused).
                 val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
                 if (state.streak.days > 0 && state.dayOffset == 0 && !paused) {
