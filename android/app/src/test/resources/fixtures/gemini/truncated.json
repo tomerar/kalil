@@ -1,0 +1,15 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "{\"items\": [{\"name\": \"שקשוקה\", \"nameEn\": "
+     }
+    ]
+   },
+   "finishReason": "MAX_TOKENS"
+  }
+ ]
+}

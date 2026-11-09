@@ -260,8 +260,8 @@
     <string name="ai_remove_key">Remove key</string>
     <string name="ai_test_running">Testing…</string>
     <string name="ai_test_ok">✓ Works! Snap a meal to try it.</string>
-    <string name="ai_test_bad_key">Google didn\'t accept the key. Copy it again from Google\'s page and paste it here.</string>
-    <string name="ai_test_offline">No internet, or today\'s free use is used up. Try again in an hour — meals are kept.</string>
+    <string name="ai_test_bad_key">Google didn\'t accept the key. Create a new key on Google\'s page and paste it here.</string>
+    <string name="ai_test_offline">No internet connection right now. Meals are saved and recognised when the connection is back.</string>
     <string name="ai_test_off">Photo food recognition is off right now.</string>
     <string name="ai_privacy">Meal photos and descriptions are sent to Google Gemini for analysis. The key is never backed up.</string>
 
@@ -962,4 +962,19 @@
     <string name="hub_goal_title">My goal</string>
     <string name="hub_goal">Goal %1$s kg · %2$s kg a week</string>
     <string name="steps_denied">Kalil didn\'t get access to your steps. You can allow it in Health Connect.</string>
+    <string name="ai_test_running_s">Checking… %1$d s</string>
+    <string name="ai_test_switched">✓ Works — now using %1$s (the previous model isn\'t available on your key).</string>
+    <string name="ai_test_details">Details: %1$s · %2$d s</string>
+    <string name="ai_test_again">Try again</string>
+    <string name="ai_test_timeout">Google didn\'t answer within 25 seconds. Try again — if it keeps happening, we\'ll move to a faster model.</string>
+    <string name="ai_test_quota_today">Today\'s free usage is used up. It resets tomorrow morning — meals are saved.</string>
+    <string name="ai_test_rate_limit">Too many requests in the last minute. Try again in a minute — meals are saved.</string>
+    <string name="ai_test_server">Google\'s servers are busy right now. Kalil tries again by itself — meals are saved.</string>
+    <string name="ai_test_not_free">The model %1$s isn\'t part of the free usage on your key, and neither are the alternatives. Create a new key on Google\'s page.</string>
+    <string name="ai_test_model_gone">Google no longer offers the model %1$s, and the alternatives didn\'t answer. Pick a model under Advanced.</string>
+    <string name="ai_model_current">Model: %1$s</string>
+    <string name="ai_model_choose">Choose another model</string>
+    <string name="ai_model_list_failed">Couldn\'t load Google\'s model list right now. Try again later.</string>
+    <string name="ai_problem_not_free">Photo recognition isn\'t part of the free usage on your Google key, so photos wait. Your meals are saved.</string>
+    <string name="ai_problem_model_gone">Google no longer offers the photo-recognition model, so photos wait. Your meals are saved.</string>
 </resources>

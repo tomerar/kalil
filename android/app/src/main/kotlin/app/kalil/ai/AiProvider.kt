@@ -23,6 +23,8 @@ data class FoodRequest(
     val mealSlot: MealSlot,
     val localTime: String,
     val hints: List<LibraryHint> = emptyList(),
+    /** Whole-call budget (G10): photos 45 s by default, text 30 s; the settings test passes 25 s (G6). */
+    val timeoutMs: Long? = null,
 ) {
     init {
         require(photoJpeg != null || !text.isNullOrBlank()) { "photo or text required" }
@@ -50,17 +52,33 @@ sealed interface FoodAnalysis {
     data class Invalid(val reason: String) : FoodAnalysis
 }
 
+/**
+ * What exactly went wrong (003 G1/G9): the kind, the model, Google's HTTP code and `status`, a short redacted
+ * message, and how long it took. Never the key, never the image.
+ */
+data class AiFailure(
+    val kind: app.kalil.core.ai.AiFailureKind,
+    val model: String,
+    val httpCode: Int? = null,
+    val status: String? = null,
+    val message: String = "",
+    val ms: Long = 0,
+) {
+    /** "QUOTA_TODAY · HTTP 429 · RESOURCE_EXHAUSTED" — the "פרטים" line (G9). */
+    fun details(): String = listOfNotNull(kind.name, httpCode?.let { "HTTP $it" }, status).joinToString(" · ")
+}
+
 sealed interface AiResult<out T> {
     data class Ok<T>(val value: T) : AiResult<T>
 
-    /** Try later (offline, 429 quota, 5xx): the entry stays PENDING (FR-006). */
-    data class Retryable(val reason: String) : AiResult<Nothing>
+    /** Try later (timeout, no network, quota today, rate limit, 5xx): the entry stays PENDING (FR-006, G8). */
+    data class Retryable(val reason: String, val failure: AiFailure? = null) : AiResult<Nothing>
 
-    /** Won't succeed without the owner (no/invalid key, AI turned off). */
-    data class Fatal(val reason: FatalReason) : AiResult<Nothing>
+    /** Won't succeed without the owner (no/invalid key, AI off, not in the free tier, model gone). */
+    data class Fatal(val reason: FatalReason, val failure: AiFailure? = null) : AiResult<Nothing>
 }
 
-enum class FatalReason { NO_KEY, BAD_KEY, AI_OFF, BAD_REQUEST }
+enum class FatalReason { NO_KEY, BAD_KEY, AI_OFF, BAD_REQUEST, NOT_IN_FREE_TIER, MODEL_NOT_FOUND }
 
 /** The single AI entry point (Constitution "AiProvider"); swap vendors without touching features. */
 interface AiProvider {
@@ -72,6 +90,9 @@ interface AiProvider {
      */
     suspend fun chat(system: String, context: String, history: List<ChatTurn>): AiResult<String> =
         AiResult.Fatal(FatalReason.BAD_REQUEST)
+
+    /** Models the key can use for this app (003 G7: the Advanced picker). */
+    suspend fun listModels(): AiResult<List<String>> = AiResult.Fatal(FatalReason.BAD_REQUEST)
 }
 
 /** One message in the coach chat; the last one is the owner's new question. */

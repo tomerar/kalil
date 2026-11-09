@@ -109,7 +109,8 @@ data class AppSettings(
 ) {
     companion object {
         /** Default Gemini Flash model; editable in Settings › AI because names change often (research D4). */
-        const val DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
+        /** 003 G7: a tested stable Flash, not the moving "-latest" alias. */
+        const val DEFAULT_GEMINI_MODEL = app.kalil.core.ai.GeminiModels.DEFAULT
     }
 }
 
@@ -120,7 +121,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             onboardingDone = p[ONBOARDING_DONE] ?: false,
             backupFolderUri = p[BACKUP_FOLDER],
             aiEnabled = p[AI_ENABLED] ?: true,
-            geminiModel = p[GEMINI_MODEL] ?: AppSettings.DEFAULT_GEMINI_MODEL,
+            // The ≤ 1.2.1 default alias (also stored by backups) reads as the stable default (G7).
+            geminiModel = app.kalil.core.ai.GeminiModels.migrate(p[GEMINI_MODEL]),
             theme = p[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             trueBlack = p[TRUE_BLACK] ?: false,
             includePhotosInFolderBackup = p[FOLDER_PHOTOS] ?: true,

@@ -42,12 +42,12 @@ Source: [gemini-review.md](./gemini-review.md) (owner report 2026-11-09: valid k
 fixtures for 2.5 and 3.x response shapes (thought parts). Local release per `ops/local-release.md`
 while Actions is unavailable.
 
-- [ ] T330 🧪 `AiFailure` classification in `call()` (G1) + `AiDiagnostics` ring file and "פרטים" line (G9); redaction tests
-- [ ] T331 🧪 Per-model-family `thinkingConfig` for food and coach, one retry without it on a thinking 400 (G2, G3)
-- [ ] T332 🧪 `parse()` joins all non-thought text parts; `maxOutputTokens`; finish/block reasons mapped (G4, G5)
-- [ ] T333 🧪 Settings test: 25 s timeout, single run, elapsed seconds, specific Hebrew copy per kind (G6, copy in gemini-review.md)
-- [ ] T334 🧪 Stable default model + tested fallback list remembered on NOT_FOUND / NOT_IN_FREE_TIER; Advanced model picker from `GET /v1beta/models` (G7)
-- [ ] T335 🧪 `AnalysisService`: fatal vs retryable per kind; Today banner with a fix button for fatal kinds (G8)
-- [ ] T336 OkHttp: connect 15 s; Gemini photo call 45 s (G10)
-- [ ] T337 QA F05 (photo AI) and F20 (photo key) in seven shapes with every failure kind; independent review of the AI diff
+- [x] T330 🧪 `AiFailure` classification in `call()` (G1) + `AiDiagnostics` ring file and "פרטים" line (G9); redaction tests
+- [x] T331 🧪 Per-model-family `thinkingConfig` for food and coach, one retry without it on a thinking 400 (G2, G3)
+- [x] T332 🧪 `parse()` joins all non-thought text parts; `maxOutputTokens`; finish/block reasons mapped (G4, G5)
+- [x] T333 🧪 Settings test: 25 s timeout, single run, elapsed seconds, specific Hebrew copy per kind (G6, copy in gemini-review.md)
+- [x] T334 🧪 Stable default model + tested fallback list remembered on NOT_FOUND / NOT_IN_FREE_TIER; Advanced model picker from `GET /v1beta/models` (G7)
+- [x] T335 🧪 `AnalysisService`: fatal vs retryable per kind; Today banner with a fix button for fatal kinds (G8)
+- [x] T336 OkHttp: connect 15 s; Gemini photo call 45 s (G10)
+- [x] T337 QA F05 (photo AI) and F20 (photo key) in seven shapes with every failure kind; independent review of the AI diff
 - [ ] T338 ✅ Checkpoint + local release v1.2.2 (APK to the owner as a chat file if publishing is blocked); ask the owner to run the test once and send the "פרטים" line if it still fails

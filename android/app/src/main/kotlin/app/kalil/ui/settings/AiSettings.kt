@@ -3,10 +3,13 @@ package app.kalil.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -42,6 +46,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.food.AnalysisService
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.ltr
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,13 +57,34 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class AiTest { RUNNING, OK, BAD_KEY, NO_KEY, OFFLINE, AI_OFF, UNAVAILABLE }
+/** The settings test's outcome — one per failure kind (003 T333, gemini-review G1/G6). */
+enum class AiTest {
+    RUNNING,
+    OK,
+    NO_KEY,
+    AI_OFF,
+    BAD_KEY,
+    TIMEOUT,
+    NO_NETWORK,
+    QUOTA_TODAY,
+    RATE_LIMIT,
+    SERVER,
+    NOT_IN_FREE_TIER,
+    MODEL_NOT_FOUND,
+    BAD_REQUEST,
+}
 
 data class AiSettingsUiState(
     val enabled: Boolean = true,
     val keySet: Boolean = false,
     val model: String = "",
     val test: AiTest? = null,
+    /** Seconds since the test started (while running) or how long it took (G6). */
+    val testSeconds: Int = 0,
+    /** "QUOTA_TODAY · HTTP 429 · RESOURCE_EXHAUSTED" — the "פרטים" line (G9); null when it worked. */
+    val testDetails: String? = null,
+    /** A fallback model took over during the test (G7): "משתמש ב-…". */
+    val switchedTo: String? = null,
     /** R03: last 7 days of analyses (answers vs failures). */
     val week: app.kalil.core.ai.AiStats.Week = app.kalil.core.ai.AiStats.Week(0, 0),
 )
@@ -75,7 +101,14 @@ class AiSettingsViewModel
         @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
         private val clock: app.kalil.data.repo.DayClock,
     ) : ViewModel() {
-        private val test = MutableStateFlow<AiTest?>(null)
+        private data class TestRun(
+            val result: AiTest? = null,
+            val seconds: Int = 0,
+            val details: String? = null,
+            val switchedTo: String? = null,
+        )
+
+        private val test = MutableStateFlow(TestRun())
 
         val state: StateFlow<AiSettingsUiState> = combine(
             settings.settings,
@@ -83,7 +116,7 @@ class AiSettingsViewModel
             test,
         ) { s, keySet, t ->
             val week = AiStatsFile.week(context, clock.stamp().logicalDay)
-            AiSettingsUiState(s.aiEnabled, keySet, s.geminiModel, t, week)
+            AiSettingsUiState(s.aiEnabled, keySet, s.geminiModel, t.result, t.seconds, t.details, t.switchedTo, week)
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), AiSettingsUiState())
 
@@ -116,29 +149,93 @@ class AiSettingsViewModel
             if (on) analysis.retryPending()
         }
 
-        fun runTest() = viewModelScope.launch {
-            test.value = AiTest.RUNNING
-            val r = ai.analyzeFood(
-                FoodRequest(text = "1 apple", locale = "en-US", mealSlot = MealSlot.SNACK, localTime = "12:00"),
-            )
-            test.value = when (r) {
-                is AiResult.Ok -> AiTest.OK
-                is AiResult.Retryable -> AiTest.OFFLINE
-                is AiResult.Fatal -> when (r.reason) {
-                    FatalReason.NO_KEY -> AiTest.NO_KEY
-                    FatalReason.AI_OFF -> AiTest.AI_OFF
-                    FatalReason.BAD_KEY -> AiTest.BAD_KEY
-                    // Re-audit R-15: Google rejected the request, not the key (e.g. a retired model name).
-                    FatalReason.BAD_REQUEST -> AiTest.UNAVAILABLE
+        private var running: kotlinx.coroutines.Job? = null
+
+        /** Models the key can use (G7: the Advanced picker); null until loaded. */
+        val models = MutableStateFlow<List<String>?>(null)
+
+        fun loadModels() = viewModelScope.launch {
+            models.value = (ai.listModels() as? AiResult.Ok)?.value.orEmpty()
+        }
+
+        /**
+         * 003 T333 (G6): one run at a time, at most [TEST_TIMEOUT_MS], seconds shown while it runs, and a result
+         * named by kind with the "פרטים" line. A fallback model that took over is said ("משתמש ב-…").
+         */
+        fun runTest() {
+            if (running?.isActive == true) return
+            running = viewModelScope.launch {
+                val before = settings.current().geminiModel
+                val started = System.currentTimeMillis()
+
+                fun seconds() = ((System.currentTimeMillis() - started) / MS_PER_SECOND).toInt()
+                test.value = TestRun(AiTest.RUNNING)
+                val ticker = launch {
+                    while (true) {
+                        kotlinx.coroutines.delay(MS_PER_SECOND)
+                        test.value = TestRun(AiTest.RUNNING, seconds())
+                    }
                 }
+                val r = kotlinx.coroutines.withTimeoutOrNull(TEST_TIMEOUT_MS) {
+                    ai.analyzeFood(
+                        FoodRequest(
+                            text = "1 apple",
+                            locale = "en-US",
+                            mealSlot = MealSlot.SNACK,
+                            localTime = "12:00",
+                            timeoutMs = TEST_TIMEOUT_MS,
+                        ),
+                    )
+                }
+                ticker.cancel()
+                val after = settings.current().geminiModel
+                val failure = when (r) {
+                    is AiResult.Retryable -> r.failure
+                    is AiResult.Fatal -> r.failure
+                    else -> null
+                }
+                test.value = TestRun(
+                    result = testResult(r),
+                    seconds = seconds(),
+                    details = when {
+                        r == null -> app.kalil.core.ai.AiFailureKind.TIMEOUT.name
+                        r is AiResult.Ok -> null
+                        else -> failure?.details()
+                    },
+                    switchedTo = after.takeIf { it != before },
+                )
+                if (r is AiResult.Ok) settings.setAiProblem(null) // the Today banner (re-audit E-02) goes away
             }
-            if (r is AiResult.Ok) settings.setAiProblem(null) // the Today banner (re-audit E-02) goes away
         }
 
         companion object {
             private const val STOP_TIMEOUT = 5_000L
+            const val TEST_TIMEOUT_MS = 25_000L
+            private const val MS_PER_SECOND = 1_000L
         }
     }
+
+/** A test answer → what the owner reads (one result per kind; never "no internet" for a quota). */
+internal fun testResult(r: AiResult<*>?): AiTest = when (r) {
+    null -> AiTest.TIMEOUT
+    is AiResult.Ok -> AiTest.OK
+    is AiResult.Retryable -> when (r.failure?.kind) {
+        app.kalil.core.ai.AiFailureKind.TIMEOUT -> AiTest.TIMEOUT
+        app.kalil.core.ai.AiFailureKind.QUOTA_TODAY -> AiTest.QUOTA_TODAY
+        app.kalil.core.ai.AiFailureKind.RATE_LIMIT -> AiTest.RATE_LIMIT
+        app.kalil.core.ai.AiFailureKind.SERVER -> AiTest.SERVER
+        else -> AiTest.NO_NETWORK
+    }
+    is AiResult.Fatal -> when (r.reason) {
+        FatalReason.NO_KEY -> AiTest.NO_KEY
+        FatalReason.AI_OFF -> AiTest.AI_OFF
+        FatalReason.BAD_KEY -> AiTest.BAD_KEY
+        FatalReason.NOT_IN_FREE_TIER -> AiTest.NOT_IN_FREE_TIER
+        FatalReason.MODEL_NOT_FOUND -> AiTest.MODEL_NOT_FOUND
+        // Re-audit R-15: Google rejected the request, not the key.
+        FatalReason.BAD_REQUEST -> AiTest.BAD_REQUEST
+    }
+}
 
 @Composable
 fun AiSettingsSection(viewModel: AiSettingsViewModel = hiltViewModel()) {
@@ -151,7 +248,15 @@ fun AiSettingsSection(viewModel: AiSettingsViewModel = hiltViewModel()) {
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
         PhotoKeyWizard(state, paste, viewModel::pasteKey, viewModel::runTest, onEnable = { viewModel.setEnabled(true) })
-        AiAdvanced(state, viewModel::removeKey, viewModel::setModel, viewModel::setEnabled)
+        val models by viewModel.models.collectAsStateWithLifecycle()
+        AiAdvanced(
+            state,
+            viewModel::removeKey,
+            viewModel::setModel,
+            viewModel::setEnabled,
+            models = models,
+            onLoadModels = { viewModel.loadModels() },
+        )
     }
 }
 
@@ -179,20 +284,13 @@ fun PhotoKeyWizard(
             }
             return@Column
         }
-        if (working && state.test != AiTest.RUNNING) {
-            Text(
-                stringResource(
-                    when (state.test) {
-                        AiTest.OFFLINE -> R.string.ai_test_offline
-                        AiTest.UNAVAILABLE -> R.string.ai_test_unavailable
-                        else -> R.string.ai_status_on
-                    },
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            OutlinedButton(onClick = onTest, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.ai_test))
+        if (working) {
+            if (state.test ==
+                null
+            ) {
+                Text(stringResource(R.string.ai_status_on), style = MaterialTheme.typography.bodyLarge)
             }
+            TestResult(state, onTest)
             return@Column
         }
         // Re-audit E-14: after a refused key, lead with what happened — not the "you need a key" intro.
@@ -240,12 +338,48 @@ fun PhotoKeyWizard(
             )
         }
         // 3. The automatic test's result, in plain words
-        state.test?.let {
+        if (state.test != null) TestResult(state, onTest, showButton = false)
+    }
+}
+
+/**
+ * The test's result (003 T333): "בודק… 7 שנ׳" while it runs (the button waits), then what happened in plain
+ * words with its fix, and a small "פרטים" line (kind · HTTP · Google status · seconds — never the key).
+ */
+@Composable
+fun TestResult(state: AiSettingsUiState, onTest: () -> Unit, showButton: Boolean = true) {
+    val test = state.test
+    if (test != null) {
+        Text(
+            when {
+                test == AiTest.RUNNING -> stringResource(R.string.ai_test_running_s, state.testSeconds)
+                test == AiTest.OK && state.switchedTo != null -> stringResource(
+                    R.string.ai_test_switched,
+                    state.switchedTo,
+                )
+                test == AiTest.NOT_IN_FREE_TIER || test == AiTest.MODEL_NOT_FOUND ->
+                    stringResource(testText(test), state.model)
+                else -> stringResource(testText(test))
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+        )
+        state.testDetails?.takeIf { test != AiTest.RUNNING }?.let {
             Text(
-                stringResource(testText(it)),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                stringResource(R.string.ai_test_details, it, state.testSeconds),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+    if (showButton || test != AiTest.OK) {
+        OutlinedButton(
+            onClick = onTest,
+            enabled = test != AiTest.RUNNING, // G6: one test at a time
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            val again = test != null && test != AiTest.OK && test != AiTest.RUNNING
+            Text(stringResource(if (again) R.string.ai_test_again else R.string.ai_test))
         }
     }
 }
@@ -264,13 +398,15 @@ private fun AiAdvanced(
     onRemoveKey: () -> Unit,
     onModel: (String) -> Unit,
     onEnabled: (Boolean) -> Unit,
+    /** G7: the models Google offers this key (null = not loaded yet). */
+    models: List<String>? = null,
+    onLoadModels: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     androidx.compose.material3.TextButton(onClick = { open = !open }, modifier = Modifier.heightIn(min = 48.dp)) {
         Text(stringResource(R.string.ai_advanced))
     }
     if (!open) return
-    var model by remember(state.model) { mutableStateOf(state.model) }
     LabeledSwitch(stringResource(R.string.ai_enabled), state.enabled, onEnabled)
     val total = state.week.ok + state.week.failed
     if (total > 0) {
@@ -285,19 +421,35 @@ private fun AiAdvanced(
             },
         )
     }
-    OutlinedTextField(
-        value = model,
-        onValueChange = { model = it.trim() },
-        label = { Text(stringResource(R.string.ai_model_label)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (model != state.model) {
-            Button(onClick = { onModel(model) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_save))
+    // G7: a picker from Google's list (generateContent Flash models), not free text.
+    Text(stringResource(R.string.ai_model_current, state.model), style = MaterialTheme.typography.bodyMedium)
+    when {
+        !state.keySet -> Unit
+        models == null -> OutlinedButton(onClick = onLoadModels, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.ai_model_choose))
+        }
+        models.isEmpty() -> Text(
+            stringResource(R.string.ai_model_list_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        else -> Column(Modifier.selectableGroup()) {
+            models.forEach { m ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                        selected = m == state.model,
+                        role = androidx.compose.ui.semantics.Role.RadioButton,
+                        onClick = { onModel(m) },
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.RadioButton(selected = m == state.model, onClick = null)
+                    Text(ltr(m), modifier = Modifier.padding(start = 12.dp))
+                }
             }
         }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.keySet) {
             OutlinedButton(onClick = onRemoveKey, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.ai_remove_key))
@@ -316,9 +468,15 @@ private fun testText(t: AiTest) = when (t) {
     AiTest.OK -> R.string.ai_test_ok
     AiTest.BAD_KEY -> R.string.ai_test_bad_key
     AiTest.NO_KEY -> R.string.ai_key_missing
-    AiTest.OFFLINE -> R.string.ai_test_offline
     AiTest.AI_OFF -> R.string.ai_test_off
-    AiTest.UNAVAILABLE -> R.string.ai_test_unavailable
+    AiTest.TIMEOUT -> R.string.ai_test_timeout
+    AiTest.NO_NETWORK -> R.string.ai_test_offline
+    AiTest.QUOTA_TODAY -> R.string.ai_test_quota_today
+    AiTest.RATE_LIMIT -> R.string.ai_test_rate_limit
+    AiTest.SERVER -> R.string.ai_test_server
+    AiTest.NOT_IN_FREE_TIER -> R.string.ai_test_not_free
+    AiTest.MODEL_NOT_FOUND -> R.string.ai_test_model_gone
+    AiTest.BAD_REQUEST -> R.string.ai_test_unavailable
 }
 
 /** More than a third failing → shown in the error color. */

@@ -5,6 +5,25 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.2.2] — 2026-11-09 — hotfix: photo recognition you can rely on
+### Fixed
+- **The photo-key test says what really happened.** Instead of "no internet or quota" for everything, it names
+  the cause: Google didn't answer in 25 s, no connection, today's free use is over, too many requests this
+  minute, Google busy, the model isn't in your key's free tier, the model is gone, or the key was refused —
+  with a small "Details" line (kind · HTTP code · Google status · seconds; never the key). While it runs it
+  shows the seconds, and it can't be started twice.
+- **Faster, steadier answers.** Default model is the stable Gemini 2.5 Flash (was the moving "latest" alias);
+  thinking is turned down per model family (2.5 Flash: off, Gemini 3: low) for meals and the coach, with one
+  retry without it if Google refuses. Answers in several parts (newer models) are read correctly; cut-off or
+  blocked answers are named.
+- **Automatic fallback.** If a model is gone or not in your free tier, Kalil tries the next tested model and
+  keeps the one that works ("now using …"). Advanced lets you pick a model from Google's list.
+- **Meals never wait forever.** A refused key, a model outside the free tier, or a retired model now stops
+  the retries and shows a Today banner with the fix; only temporary problems are retried.
+- Connections give up after 15 s to connect, photo requests after 45 s. The last 20 AI calls are kept
+  (without key or photo) and included in crash reports.
+- עברית: בדיקת מפתח התמונות אומרת עכשיו בדיוק מה קרה (עם שורת "פרטים"), המודל ברירת המחדל יציב ומהיר יותר, ואם מודל לא זמין קליל עובר לבא בתור.
+
 ## [1.2.1] — 2026-11-09 — hotfix
 ### Fixed
 - **Google's new photo keys work.** AI Studio now issues keys starting with "AQ."; the setup rejected

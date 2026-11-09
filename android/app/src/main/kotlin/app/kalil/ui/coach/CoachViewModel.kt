@@ -87,7 +87,8 @@ class CoachViewModel
                 is AiResult.Fatal -> when (r.reason) {
                     FatalReason.NO_KEY, FatalReason.BAD_KEY -> CoachError.NO_KEY
                     FatalReason.AI_OFF -> CoachError.AI_OFF
-                    FatalReason.BAD_REQUEST -> CoachError.UNAVAILABLE
+                    FatalReason.BAD_REQUEST, FatalReason.NOT_IN_FREE_TIER, FatalReason.MODEL_NOT_FOUND ->
+                        CoachError.UNAVAILABLE
                 }
             }
         }

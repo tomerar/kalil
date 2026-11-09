@@ -148,8 +148,8 @@ class AnalysisService
             val store = settings ?: return
             when {
                 r is AiResult.Ok -> if (store.current().aiProblem != null) store.setAiProblem(null)
-                r is AiResult.Fatal && (r.reason == FatalReason.BAD_KEY || r.reason == FatalReason.BAD_REQUEST) ->
-                    store.setAiProblem(r.reason.name)
+                // G8: the kinds that need the owner get the Today banner with its fix; transient kinds just retry.
+                r is AiResult.Fatal && r.reason in OWNER_FIXES -> store.setAiProblem(r.reason.name)
             }
         }
 
@@ -208,3 +208,11 @@ class AnalysisService
             items.forEach { library.learn(it) }
         }
     }
+
+/** Fatal kinds that the owner can fix (003 G8) → a Today banner with a fix button. */
+private val OWNER_FIXES = setOf(
+    FatalReason.BAD_KEY,
+    FatalReason.BAD_REQUEST,
+    FatalReason.NOT_IN_FREE_TIER,
+    FatalReason.MODEL_NOT_FOUND,
+)

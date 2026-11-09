@@ -251,8 +251,8 @@
     <string name="ai_remove_key">הסר מפתח</string>
     <string name="ai_test_running">בודק…</string>
     <string name="ai_test_ok">✓ עובד! צלם ארוחה כדי לנסות.</string>
-    <string name="ai_test_bad_key">גוגל לא קיבלה את המפתח. העתק אותו שוב מהדף של גוגל והדבק כאן.</string>
-    <string name="ai_test_offline">אין אינטרנט, או שהשימוש החינמי להיום נגמר. נסה שוב בעוד שעה — הארוחות נשמרות.</string>
+    <string name="ai_test_bad_key">גוגל לא קיבלה את המפתח. צור מפתח חדש בדף של גוגל והדבק כאן.</string>
+    <string name="ai_test_offline">אין חיבור לאינטרנט כרגע. הארוחות נשמרות ויזוהו כשיחזור החיבור.</string>
     <string name="ai_test_off">זיהוי האוכל מתמונה כבוי כרגע.</string>
     <string name="ai_privacy">תמונות ותיאורי ארוחות נשלחים ל-Google Gemini לניתוח. המפתח לעולם לא מגובה.</string>
 
@@ -963,4 +963,19 @@
     <string name="hub_goal_title">היעד שלי</string>
     <string name="hub_goal">יעד %1$s ק״ג · %2$s ק״ג בשבוע</string>
     <string name="steps_denied">קליל לא קיבל גישה לצעדים שלך. אפשר לאשר את זה ב-Health Connect.</string>
+    <string name="ai_test_running_s">בודק… %1$d שנ׳</string>
+    <string name="ai_test_switched">✓ עובד — עברנו ל-%1$s (המודל הקודם לא זמין במפתח שלך).</string>
+    <string name="ai_test_details">פרטים: %1$s · %2$d שנ׳</string>
+    <string name="ai_test_again">נסה שוב</string>
+    <string name="ai_test_timeout">גוגל לא ענתה תוך 25 שניות. נסה שוב — אם זה חוזר, נעבור למודל מהיר יותר.</string>
+    <string name="ai_test_quota_today">השימוש החינמי של היום נגמר. מתאפס מחר בבוקר — הארוחות נשמרות.</string>
+    <string name="ai_test_rate_limit">יותר מדי בקשות בדקה האחרונה. נסה שוב בעוד דקה — הארוחות נשמרות.</string>
+    <string name="ai_test_server">השרתים של גוגל עמוסים כרגע. קליל ינסה שוב לבד — הארוחות נשמרות.</string>
+    <string name="ai_test_not_free">המודל %1$s לא כלול בשימוש החינמי במפתח שלך, וגם החלופות לא. צור מפתח חדש בדף של גוגל.</string>
+    <string name="ai_test_model_gone">גוגל כבר לא מציעה את המודל %1$s, וגם החלופות לא ענו. בחר מודל במתקדם.</string>
+    <string name="ai_model_current">מודל: %1$s</string>
+    <string name="ai_model_choose">בחר מודל אחר</string>
+    <string name="ai_model_list_failed">לא הצלחנו לטעון את רשימת המודלים של גוגל כרגע. נסה שוב אחר כך.</string>
+    <string name="ai_problem_not_free">זיהוי מתמונה לא כלול בשימוש החינמי במפתח הגוגל שלך, אז התמונות מחכות. הארוחות שמורות.</string>
+    <string name="ai_problem_model_gone">גוגל כבר לא מציעה את מודל הזיהוי, אז התמונות מחכות. הארוחות שמורות.</string>
 </resources>
