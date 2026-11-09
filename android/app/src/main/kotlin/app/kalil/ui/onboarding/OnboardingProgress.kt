@@ -15,25 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.kalil.R
-
-/** The onboarding steps, in order (003 U-O-17: "Step 3 of 6"). */
-enum class OnboardingStep { WELCOME, FOLDER, PROFILE, DAY, REMINDERS, PHOTO }
-
-/** Which way through onboarding he took — a restored phone skips the steps it already has. */
-enum class OnboardingPath(val steps: List<OnboardingStep>) {
-    FRESH(OnboardingStep.entries),
-    RESTORED(listOf(OnboardingStep.WELCOME, OnboardingStep.REMINDERS, OnboardingStep.PHOTO)),
-
-    /** The folder already held a profile (e.g. Auto Backup restored it). */
-    EXISTING(listOf(OnboardingStep.WELCOME, OnboardingStep.FOLDER, OnboardingStep.REMINDERS, OnboardingStep.PHOTO)),
-    ;
-
-    /** 1-based position and the total on this path; a step not on it counts as the next one (never "4 of 3"). */
-    fun position(step: OnboardingStep): Pair<Int, Int> {
-        val i = steps.indexOf(step).takeIf { it >= 0 } ?: steps.count { it.ordinal < step.ordinal }
-        return (i + 1).coerceAtMost(steps.size) to steps.size
-    }
-}
+import app.kalil.core.onboarding.OnboardingPath
+import app.kalil.core.onboarding.OnboardingStep
 
 /** "Step X of Y" and a thin bar above an onboarding screen; the screen keeps the rest of the space. */
 @Composable

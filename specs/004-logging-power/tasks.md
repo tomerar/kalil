@@ -109,7 +109,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   `MessageDeliveryPolicy.isQuiet/quietEnd` and the per-file quietEnd copies, B11): G16 matrix as a table test; quietEnd
   DST-correct; snooze bound to its logical day; meal-reminder minute wraps at midnight; reliability = rolling 7 days
   [SM-T-03, T-05, T-06, T-12, T-15]
-- [ ] T432 🧪 Sealed `SyncState` (NotConfigured, TokenMissing, NeedsChoice, Adopted), `MessageLifecycle` (edited accept =
+- [x] T432 🧪 Sealed `SyncState` (NotConfigured, TokenMissing, NeedsChoice, Adopted), `MessageLifecycle` (edited accept =
   ACCEPTED + `acceptedEdited`, STALE = derived predicate, EXPIRED 24 h after deliverAt, missing row = gone; G24, B12),
   `AiStatus` transitions, `OnboardingStep` + `OnboardingPath` moved to `core/onboarding/` and persisted (path, step,
   profileSubStep; G27) [SM-D-05, D-06, D-19, F-15, F-01]

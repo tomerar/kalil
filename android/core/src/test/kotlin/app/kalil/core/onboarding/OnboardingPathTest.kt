@@ -1,10 +1,10 @@
-package app.kalil.ui.onboarding
+package app.kalil.core.onboarding
 
 import com.google.common.truth.Truth.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 /** 003 U-O-17 (F01_U2): "Step X of Y" follows the path he took and never overshoots. */
-class OnboardingProgressTest {
+class OnboardingPathTest {
     @Test
     fun `F01_U2 fresh install - six steps in order`() {
         assertThat(OnboardingStep.entries.map { OnboardingPath.FRESH.position(it) })

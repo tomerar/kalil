@@ -23,6 +23,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.kalil.core.model.MealSlot
+import app.kalil.core.onboarding.OnboardingPath
+import app.kalil.core.onboarding.OnboardingStep
 import app.kalil.ui.add.AddFoodRoute
 import app.kalil.ui.add.BarcodeRoute
 import app.kalil.ui.add.CaptureMethod
@@ -187,7 +189,7 @@ fun KalilApp(
         val reduced = app.kalil.ui.theme.rememberReduceMotion()
         // 003 U-O-17: "Step X of Y" follows the way he took through onboarding (fresh, restored, existing).
         var path by androidx.compose.runtime.saveable.rememberSaveable {
-            androidx.compose.runtime.mutableStateOf(app.kalil.ui.onboarding.OnboardingPath.FRESH)
+            androidx.compose.runtime.mutableStateOf(OnboardingPath.FRESH)
         }
         androidx.compose.animation.SharedTransitionLayout {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -345,27 +347,27 @@ fun KalilApp(
                     composable<OnboardingRestoreRoute> { entry ->
                         val folderToRestore by entry.savedStateHandle.getStateFlow<String?>(RESTORE_FOLDER, null)
                             .collectAsStateWithLifecycle()
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.WELCOME, path) {
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.WELCOME, path) {
                             RestoreRoute(
                                 folderToRestore = folderToRestore,
                                 onFolderTaken = { entry.savedStateHandle[RESTORE_FOLDER] = null },
                                 onDone = {
-                                    path = app.kalil.ui.onboarding.OnboardingPath.RESTORED
+                                    path = OnboardingPath.RESTORED
                                     navController.navigate(OnboardingRemindersRoute)
                                 },
                                 onStartFresh = {
-                                    path = app.kalil.ui.onboarding.OnboardingPath.FRESH
+                                    path = OnboardingPath.FRESH
                                     navController.navigate(OnboardingFolderRoute)
                                 },
                             )
                         }
                     }
                     composable<OnboardingFolderRoute> {
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.FOLDER, path) {
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.FOLDER, path) {
                             BackupFolderRoute(
                                 onContinue = { navController.navigate(OnboardingSetupRoute) },
                                 onAlreadySetUp = {
-                                    path = app.kalil.ui.onboarding.OnboardingPath.EXISTING
+                                    path = OnboardingPath.EXISTING
                                     navController.navigate(OnboardingRemindersRoute)
                                 },
                                 onRestoreFolder = { uri ->
@@ -379,12 +381,12 @@ fun KalilApp(
                         }
                     }
                     composable<OnboardingSetupRoute> {
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.PROFILE, path) {
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PROFILE, path) {
                             SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
                         }
                     }
                     composable<OnboardingDayRoute> {
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.DAY, path) {
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.DAY, path) {
                             app.kalil.ui.onboarding.DaySetupRoute(onDone = {
                                 navController.navigate(OnboardingRemindersRoute)
                             })
@@ -392,7 +394,7 @@ fun KalilApp(
                     }
                     composable<OnboardingRemindersRoute> {
                         app.kalil.ui.onboarding.OnboardingFrame(
-                            app.kalil.ui.onboarding.OnboardingStep.REMINDERS,
+                            OnboardingStep.REMINDERS,
                             path,
                         ) {
                             RemindersStepRoute(onDone = {
@@ -401,7 +403,7 @@ fun KalilApp(
                         }
                     }
                     composable<app.kalil.ui.navigation.OnboardingPhotoRoute> {
-                        app.kalil.ui.onboarding.OnboardingFrame(app.kalil.ui.onboarding.OnboardingStep.PHOTO, path) {
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PHOTO, path) {
                             app.kalil.ui.claudemeal.ClaudeFoodStep(onDone = { navController.enterMain() })
                         }
                     }
