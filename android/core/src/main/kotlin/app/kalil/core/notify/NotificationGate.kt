@@ -75,6 +75,12 @@ object NotificationGate {
             NotificationKind.CRAVING,
         )
 
+    /**
+     * Travel (002 FR-D09 "gentler: no meal-window nags"): G16 is silent on Travel, so the owner-approved FR-D09 rule
+     * stays — and lives here, the one gate (T447a); every other kind posts as in Normal.
+     */
+    private val TRAVEL_DROPS = setOf(NotificationKind.MEAL)
+
     fun decide(
         kind: NotificationKind,
         now: Long,
@@ -84,17 +90,23 @@ object NotificationGate {
     ): GateDecision {
         val snooze = state.snooze
         val snoozeDayOver = snooze != null && LogicalDay.of(now, zone, settings.dayStartHour) != snooze.logicalDay
-        val resting = settings.lifeMode == LifeMode.SICK || settings.lifeMode == LifeMode.BREAK
         val claudeHold = if (kind == NotificationKind.CLAUDE) claudeHold(now, settings, state.recentPosts) else null
         return when {
             kind in settings.disabled -> GateDecision.Drop
             snoozeDayOver -> GateDecision.Drop
-            resting && kind in RESTING_DROPS -> GateDecision.Drop
+            restsFrom(settings.lifeMode, kind) -> GateDecision.Drop
             snooze != null && now < snooze.until -> GateDecision.HoldUntil(snooze.until)
             isQuiet(now, zone, settings.quiet) -> inQuiet(kind, now, zone, settings.quiet)
             claudeHold != null -> GateDecision.HoldUntil(claudeHold)
             else -> GateDecision.Post(silent = false)
         }
+    }
+
+    /** Life modes (G16; Travel per FR-D09): the one rule — no poster checks a life mode on its own. */
+    private fun restsFrom(mode: LifeMode, kind: NotificationKind): Boolean = when (mode) {
+        LifeMode.SICK, LifeMode.BREAK -> kind in RESTING_DROPS
+        LifeMode.TRAVEL -> kind in TRAVEL_DROPS
+        LifeMode.NORMAL -> false
     }
 
     private fun inQuiet(kind: NotificationKind, now: Long, zone: ZoneId, quiet: QuietHours): GateDecision =

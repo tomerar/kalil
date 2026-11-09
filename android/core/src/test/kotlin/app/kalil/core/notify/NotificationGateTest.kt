@@ -63,7 +63,7 @@ class NotificationGateTest {
 
     /** kind → expected decision in: quiet/Normal, quiet/Sick, day/Normal, day/Sick, day/Break, day/Travel. */
     private val matrix: Map<NotificationKind, List<GateDecision>> = mapOf(
-        MEAL to listOf(Drop, Drop, loud, Drop, Drop, loud),
+        MEAL to listOf(Drop, Drop, loud, Drop, Drop, Drop),
         WATER to listOf(Drop, Drop, loud, loud, loud, loud),
         WEIGH_IN to listOf(Drop, Drop, loud, loud, loud, loud),
         FAST_PHASE to listOf(Drop, Drop, loud, loud, loud, loud),
@@ -98,6 +98,14 @@ class NotificationGateTest {
                 assertWithMessage("$kind in $name").that(decide(kind, now, settings(mode))).isEqualTo(expected[i])
             }
         }
+    }
+
+    @Test
+    fun `T447a life-mode rule - Travel drops only meal nags (FR-D09), Sick and Break follow G16`() {
+        val travel = NotificationKind.entries.filter { decide(it, noon, settings(LifeMode.TRAVEL)) == Drop }
+        assertThat(travel).containsExactly(MEAL)
+        val sick = NotificationKind.entries.filter { decide(it, noon, settings(LifeMode.SICK)) == Drop }
+        assertThat(sick).containsExactly(MEAL, MOVEMENT, CRAVING, WEEKLY_TARGET)
     }
 
     @Test

@@ -2,11 +2,8 @@ package app.kalil.target
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -15,8 +12,10 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.kalil.MainActivity
 import app.kalil.R
+import app.kalil.core.notify.NotificationKind
 import app.kalil.core.target.AdaptiveResult
-import app.kalil.notify.canNotify
+import app.kalil.notify.AlarmCoordinator
+import app.kalil.notify.HeldNotice
 import app.kalil.widget.num
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -30,9 +29,10 @@ class WeeklyTargetWorker
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
         private val weekly: WeeklyTarget,
+        private val coordinator: AlarmCoordinator,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            weekly.runIfDue()?.let { notify(applicationContext, it) }
+            weekly.runIfDue()?.let { notify(applicationContext, coordinator, it) }
             return Result.success()
         }
 
@@ -55,24 +55,15 @@ class WeeklyTargetWorker
                 )
             }
 
-            @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
-            fun notify(context: Context, o: WeeklyOutcome) {
-                if (!canNotify(context)) return
+            /**
+             * SM-T-06 (T447a): through the gate — quiet hours hold it until they end (saved, survives a reboot),
+             * Sick and Break drop it (no kcal numbers while resting).
+             */
+            suspend fun notify(context: Context, coordinator: AlarmCoordinator, o: WeeklyOutcome): Boolean {
                 val (title, text) = message(context, o)
-                val open = PendingIntent.getActivity(
-                    context,
-                    NOTIFICATION_ID,
-                    Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PROGRESS).addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                    ),
-                    PendingIntent.FLAG_IMMUTABLE,
-                )
-                val n = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_kalil)
-                    .setContentTitle(
-                        title,
-                    ).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                    .setContentIntent(open).setAutoCancel(true).build()
-                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
+                val open = Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PROGRESS)
+                val notice = HeldNotice(NOTIFICATION_ID, CHANNEL, title, text, open.toUri(0))
+                return coordinator.notice(NotificationKind.WEEKLY_TARGET, notice)
             }
 
             /** Supportive, specific copy (Constitution IV): the number, why, and what helps. */

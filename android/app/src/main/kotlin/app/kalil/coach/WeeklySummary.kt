@@ -167,8 +167,7 @@ class WeeklySummaryWorker
         @Assisted params: WorkerParameters,
         private val summary: WeeklySummary,
         private val stories: WeeklyStories,
-        private val reminders: app.kalil.notify.ReminderRepository,
-        private val clock: DayClock,
+        private val coordinator: app.kalil.notify.AlarmCoordinator,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             // 002 T234: the Weekly Story is ready from Monday 06:00 (same hourly worker, no extra wake-up).
@@ -177,9 +176,8 @@ class WeeklySummaryWorker
             // SM-T-17: the notice follows the saved row (noticePostedAt), so a run that died after saving still
             // announces it — once.
             summary.unannounced()?.let {
-                // Quiet hours: posted silently, never a sound at night (review M5).
-                val minute = clock.stamp().let { s -> LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin) }
-                WeeklySummaryNotice.post(applicationContext, it, silent = reminders.quietHours().contains(minute))
+                // T447a: posted, or held through quiet hours and delivered at their end (no sound at night).
+                WeeklySummaryNotice.post(applicationContext, coordinator, it)
                 summary.announced(it.id)
             }
             return Result.success()
