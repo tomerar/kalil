@@ -7,7 +7,7 @@ is the single task list: it already applies both. Where a task body cites a G-/B
 
 **Order = the order of this list** (G30, B15), not the task numbers:
 T450 → T451 → T452 → T410 → T410b → T447b → T453 → T454 → T455 → T430–T449 (✅ T449) → T401–T409 (✅ T409) →
-T411, T412, T413, T414core, T414a–e, T418, T420b, T415, T416, T417 (✅) → T419 (release).
+T411, T412, T413, T414core, T414a–e, T418, T420b, T415, T416, T417 (✅) → T419 (release). T420a was done early (B22).
 
 **Rules**
 - One release (v1.4.0). Internal ✅ checkpoints in run order: T449, T409, T417; the release gate is T419.
@@ -40,7 +40,8 @@ EGM artifacts = `docs/reviews/`.
   set), schema-freeze test (G5), downgrade guard (G6: an older app opening a v3 DB shows "this data needs Kalil ≥ 1.4" +
   Export, never a crash loop). Files: data/entity/*, data/KalilDatabase(.Factory).kt, schemas/3.json, MigrationTest. (kalil-migration)
 - [ ] T410b Docs (G29): data-model.md v3 · backup-format.md v2 (per-app names, installId/writeSeq, the G3 table, keep the
-  newest 10 kalil-previous-*, unknown enum → default: FoodSource → TEXT, drink → other; `geminiModel`/`aiEnabled`
+  newest 10 kalil-previous-*, the G3 table as amended by B6, `writeSeq` = the envelope's write-clock high-water mark
+  (informational, B1; G4's pushSeq is superseded by B1), unknown enum → default: FoodSource → TEXT, drink → other; `geminiModel`/`aiEnabled`
   deprecated, still written) · design-system.md Part A P8–P10 · data-repo-layout.md + ops/claude-review-prompt.md (fluids,
   drink type, qty/unit) · claude-meal-share.md Kalil behaviour G9–G13 · risks.md R27–R31 · spec.md (FR-L02 check =
   "updatedAt unchanged and not deleted", FR-L05 without "pager", FR-L09 = G5) · gaps.md (archivedAt per G23).
@@ -52,7 +53,8 @@ EGM artifacts = `docs/reviews/`.
   wording), L13 (yesterday's time uses the zone offset at that instant), every Kept / Left / "next round" item in
   `ops/questions.md` from the 003 re-audits (Phases 17–20), the flaky Settings language-switch test (root cause, no
   retry), 003 Phase 19c (T343–T347) marked superseded by D-52. C-13 and L11 close in T420b and T436.
-- [ ] T454 Distribution: publish each local beta as the GitHub **Latest** release through the REST API with the session's
+- [ ] T454 Distribution (B3: no schema-3 APK before T419 → here only the script and a dry run; the first real publish is
+  T419's v1.4.0): publish each local beta as the GitHub **Latest** release through the REST API with the session's
   GitHub credentials (never written to the repo, B21); if the proxy blocks uploads, say so in `ops/local-release.md`, keep
   the chat-file fallback, and the README states the current beta version and date.
 - [ ] T455 The owner's 3 real meals (T357) and `ops/feedback.md` items received **before T417 starts** become fixes in
@@ -86,55 +88,64 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   blocking choice (Restore · Replace with this phone · Keep separate), answer persisted [SM-D-01]
 - [ ] T433b Per-app files (G2): `kalil-<appId>-latest.json`, `daily/kalil-<appId>-<date>.json`; legacy names still read;
   restore lists every app's files (appId, version, exportedAt; newest suggested, DR-08); backup format v2 (G1, 1→2
-  converter, fixture) [SM-D-02]
+  converter, fixture) incl. `PortableSettings.fastBreakKcal` (B9), `cups`, `drinkOverrides`. Files: backup/FolderBackupWriter.kt,
+  BackupSerializer.kt, BackupService.kt, RestoreService.kt, fixtures [SM-D-02]
 - [ ] T434 Folder file set: rename checked for photos; a local photo is deleted only after its folder copy exists;
-  at write start, latest missing + tmp valid → rename tmp first; keep the newest 10 kalil-previous-* [SM-D-03, D-14]
+  at write start, latest missing + tmp valid → rename tmp first; keep the newest 10 kalil-previous-*. Files:
+  backup/FolderBackupWriter.kt, BackupService.kt [SM-D-03, D-14]
 - [ ] T435 One `DataMutex` for backup, restore, push (G7: no network/SAF I/O while holding it; read snapshot → release →
   upload → re-lock → compare-and-set cursor); export inside one read transaction; restore copies its source to
   `files/restore-pending/` and resumes idempotently; message writes are single-column UPDATEs; 30 s timeout outcome per
-  B20 [SM-D-09, D-11, D-13]
-- [ ] T436 After every restore / adopt: push cursors cleared, lastBackupCounts = live counts, AiStatus sweep, keys
+  B20. Files: Create backup/DataMutex.kt; Modify BackupService, RestoreService, SyncService, DataRepoExporter,
+  ClaudeNotifier [SM-D-09, D-11, D-13]
+- [ ] T436 After every restore / adopt: the write-clock high-water mark reloaded (B1), push cursors cleared, lastBackupCounts = live counts, AiStatus sweep, keys
   prompt only for keys really missing; snapshot pushed with every push that has changes; BackupWorker doesn't retry
   INTEGRITY_PAUSED / NEWER_FORMAT [SM-D-04, D-07, D-08, D-10, F-15, L11]
 - [ ] T437 Sync wiring from `SyncState`: the Restore/Replace choice from `!isAdopted(repo)`; pull never clears
   remote_exists; token_missing with a fix button; `observeIsSet` = decryptable; pull steps that write to GitHub skipped
   unless adopted; "already scheduled?" = any ENQUEUED/BLOCKED; push cursor = DB-derived monotonic write clock (B1, G8;
-  merge stays last-write-wins) [SM-D-05, D-06, D-15, D-16, D-17]
+  merge stays last-write-wins). Files: sync/SyncService.kt, SyncWorker.kt, DataRepoExporter.kt, data/secrets/SecretStore.kt
+  [SM-D-05, D-06, D-15, D-16, D-17]
 - [ ] T438 Messages & crash files: `MessageLifecycle` wired (edited accept, STALE sweep, hard-deleted row); save NOTIFIED
   before posting; weekly summary `noticePostedAt` (post, then mark; idempotent); crash reports tmp → rename; `crash/` and
   `reminder_log` excluded in `data_extraction_rules.xml` and `backup_rules.xml`, with a test parsing both (G26)
-  [SM-D-18, D-19, T-17]
+  Files: notify/ClaudeNotifier.kt, claude/ClaudeActions.kt, coach/WeeklySummaryNotice.kt, diagnostics/CrashLog.kt,
+  res/xml/*backup*rules.xml [SM-D-18, D-19, T-17]
 
 ### Logging & Undo
 - [ ] T439 Idempotent, atomic logging (Manual, AddFood, Library, Barcode, Review, Claude): entry id created once and kept
   in SavedStateHandle (upsert); `saving` guard on every save/log button; all food mutations through FoodRepository with
   the side-effect steps in one NonCancellable `withTransaction` (B4: fast recompute, fingerprint on the row with the 24 h
   duplicate check of G9, library deltas, Undo snapshot; alarms/widgets after commit) + architecture test; whole form in
-  SavedStateHandle; library `useCount + 1` and find-or-create in one DAO transaction; `logAmount` respects deletedAt
-  [SM-F-05, F-09, F-10, F-16, D-12]
+  SavedStateHandle; library `useCount + 1` and find-or-create in one DAO transaction; `logAmount` respects deletedAt;
+  **WriteClock** (B1): one injected stamper for every repository `updatedAt`, `max(now, hwm + 1, row.updatedAt + 1)`, plus an
+  architecture test banning raw `updatedAt = clock…` stamps. Files: data/repo/*, food/LibraryRepository.kt, ui/add/*,
+  ui/claudemeal/ClaudeMealViewModel.kt [SM-F-05, F-09, F-10, F-16, D-12]
 - [ ] T440 Undo = inverse (G20; Modify the sealed `UndoEvent` in food/UndoEvents.kt, keep replay/consume): `FoodRepository.undo(event)`
   reverses entry, broken fast (reopen), fingerprint, library deltas, Review confirm (back to PROPOSED) in one transaction,
-  writing updatedAt = now; UI events collected only while RESUMED; singleTask guard test (fixed in ca132a7)
+  writing updatedAt from the WriteClock (B1); UI events collected only while RESUMED; singleTask guard test (fixed in ca132a7)
   [SM-F-06, F-08, F-11, T-02]
 - [ ] T441 Form correctness: Review Confirm version check (`saveIfUnchanged`; the `saving` reset is fixed in ca132a7 →
   guard test); offSchedule recomputed when slot/time changes; check-in re-checks deletedAt and queues more than one;
-  `observeDay` = one query via `EntryWithItemsRow` (@Embedded + @Relation, deleted items filtered, B14) [SM-F-13, F-14, F-19]
+  `observeDay` = one query via `EntryWithItemsRow` (@Embedded + @Relation, deleted items filtered, B14). Files:
+  ui/add/ReviewProposalViewModel.kt, data/repo/FoodRepository.kt, data/dao/Daos.kt [SM-F-13, F-14, F-19]
 - [ ] T442 Claude clipboard banner: offer = clip fingerprint minus imported (live entry with that fingerprint in 24 h, or
   the legacy set) minus dismissed, re-checked on every focus; Gemini leftovers deleted; `geminiModel`/`aiEnabled`
-  deprecated in the contract (still written) [SM-F-07, F-17]
+  deprecated in the contract (still written). Files: ui/claudemeal/ClaudeClipboard.kt [SM-F-07, F-17]
 
 ### Flows & day
 - [ ] T443 Onboarding: persisted `OnboardingStep`; "done" only when leaving the last step; start routes to the saved
-  step; one-shot events so Back works; coach-mark step increments inside one `dataStore.edit`; celebrations serialized
-  [SM-F-01, F-02, F-18]
+  step; one-shot events so Back works; coach-mark step increments inside one `dataStore.edit`; celebrations serialized.
+  Files: ui/onboarding/*, ui/KalilApp.kt, MainActivity.kt, celebrate/Celebrations.kt [SM-F-01, F-02, F-18]
 - [ ] T444 Absolute selected day: `selectedDay: LocalDate?` (null = today), reset per G18 (ON_START after ≥ 30 min in the
   background, or when the logical day changes); celebrations only for today; life-mode planned end from `clock.today()`
-  in the repository [SM-F-03, F-04, F-12]
+  in the repository. Files: ui/today/TodayViewModel.kt, TodayScreen.kt, lifemode/LifeModeRepository.kt [SM-F-03, F-04, F-12]
 
 ### Time
 - [ ] T445 Fast log wiring: recompute (T430) inside the food-write transaction (B5); early vs planned per D-55/G15;
   "window closes soon" skipped while a manual fast is active; the ongoing notification uses a system Chronometer and is
-  updated only at phase edges [SM-T-01, T-08, T-09, T-13]
+  updated only at phase edges; `fastBreakKcal` DataStore key + Settings › Habits row (B9). Files: habits/HabitsRepository.kt,
+  FastingAlarms.kt, FastingOngoing.kt, data/settings/SettingsStore.kt, ui/settings/HabitSettings.kt [SM-T-01, T-08, T-09, T-13]
 - [ ] T446a 🧪 `:core` AlarmPlan: next alarm per channel from saved state + catch-up rule (G17 TTLs; at most one per kind;
   the condition must still hold), channels incl. PLANNED_ENTRY (B8) and held notifications (B17)
 - [ ] T446b `AlarmCoordinator` owns AlarmManager (one mutex, idempotent recompute); existing schedulers
@@ -142,12 +153,14 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   ReminderLog generalised, device-local (B11); snoozes persisted; legacy request codes cancelled once on MY_PACKAGE_REPLACED
   [SM-T-07, T-10]
 - [ ] T446c One receiver for every trigger (boot, update, TIME_SET, TIMEZONE_CHANGED, settings, quiet-hours edit,
-  restore) + the API 31–32 exact-alarm permission receiver; exact-alarm-denied notice with a fix (DR-07) [SM-T-11, T-16]
+  restore) + the API 31–32 exact-alarm permission receiver; exact-alarm-denied notice with a fix (DR-07). Files: Create
+  notify/AlarmTriggers.kt; Modify AndroidManifest.xml, notify/ReminderReceivers.kt [SM-T-11, T-16]
 - [ ] T447a Every poster goes through `NotificationGate` (reminders, WeeklyTarget, DailyChecks, weekly summary, Claude,
-  fasting) [SM-T-03, T-05, T-06, T-12]
+  fasting). Files: notify/*, target/WeeklyTargetWorker.kt, health/DailyChecksWorker.kt, coach/WeeklySummaryNotice.kt,
+  habits/FastingAlarms.kt [SM-T-03, T-05, T-06, T-12]
 - [ ] T447c Notification ids and alerting: new firings alert (OnlyAlertOnce only for in-place updates); per-slot meal
   ids; unique Claude bundle ids; reliability counters reset only after posting; widgets also update at day start and
-  meal-window edges [SM-T-04, T-12, T-14, T-15]
+  meal-window edges. Files: notify/ReminderScheduler.kt, ClaudeNotifier.kt, widget/* [SM-T-04, T-12, T-14, T-15]
 
 ### QA & gate
 - [ ] T448a F28 data cases (reinstall → same folder [D]; alpha + beta in one folder [D]; photo rename failure; GitHub
@@ -197,13 +210,14 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 - [ ] T414core 🧪 `:core` DrinkCatalog (G12, 100 % toward the goal, owner overrides), FluidPace (G14), MealTimeLearner
   (G14; ignores copies and planned entries, B8) [US-L7, US-L9]
 - [ ] T414a Cups (G14): "שתייה" (Drinks) card with editable cups, "+ אחרון" (+ last), "אחר…" (other…), "−" [L7]
-- [ ] T414b Drink types and the caloric link (G13): one repository function owns both sides; possible-duplicate prompt [L7, L11]
+- [ ] T414b Drink types and the caloric link (G13): one FoodRepository function owns both sides (B4); possible-duplicate
+  prompt [L7, L11]
 - [ ] T414c Drinks timeline: edit, swipe, Undo, past days (shared detail-sheet pattern, DR-31) [L7]
 - [ ] T414d Fluid goal in "היום שלי" (My day) with a plain explanation [L7]
 - [ ] T414e Notification + widget usual cups with "נשמר · בטל" (Saved · Undo; idempotent receiver, B7) [L7]
 - [ ] T418 Smart reminders (US-L9, G14): FluidPace alarm via AlarmCoordinator, meal-time "להזיז?" (Move it?) card, actions
   usual cup / כמו אתמול / צלם ב-Claude (hidden when Claude isn't installed, G25) / snooze 30 min / mute today [US-L9, G14]
-- [ ] T420a 🧪 Parser accepts `ref` (ex- ignored) / `drink` (G12 codes, unknown → other) / `ml`; fixtures = every SKILL.md
+- [x] T420a 🧪 Parser accepts `ref` (ex- ignored) / `drink` (G12 codes, unknown → other) / `ml`; fixtures = every SKILL.md
   example (done early with DR-20, B22)
 - [ ] T420b Claude meals first-class (US-L10, FR-L13): FoodSource.CLAUDE (1.3 imports stay TEXT, B13); update-by-ref per
   G10 (Jaccard on normalised names, B19; one `Replaced` Undo; one-line kcal diff); duplicate detection (G9); qty/unit

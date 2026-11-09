@@ -548,4 +548,6 @@ Latin Kalil and "סנכרון" in Hebrew).
   - B20 Lock-timeout outcomes (retry / resume / banner).
   - B21 T454 uses session credentials only.
   - B22 T420a (parser) done early with DR-20 — accepted order exception.
+  - Stage 8 (intermediate zoom-out): 0 BLOCKER; 4 MAJOR applied: WriteClock owner (T439/T440/T436), `writeSeq` = write-clock
+    high-water mark, `fastBreakKcal` owners (T433b, T445), T454 = dry run only until T419.
 

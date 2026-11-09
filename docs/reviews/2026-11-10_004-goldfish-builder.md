@@ -56,4 +56,13 @@ rewritten as the single source (B0), and each resolution is logged in `ops/quest
   T449); 7 → B11; 8 → B0.
 
 ## Stage 8 (intermediate zoom-out, on the revised tasks.md)
-See the end of this file (appended after the re-check).
+No BLOCKER remains; every B0–B22 resolution has a home in tasks.md. Four MAJORs were found and applied:
+- **B1 owner:** the WriteClock is one injected stamper in T439, with an architecture test. T440's Undo uses it, and
+  T436 reloads the high-water mark after a restore or adopt. The stamp is `max(now, hwm + 1, row.updatedAt + 1)`.
+- **`writeSeq` defined:** it is the envelope's write-clock high-water mark (informational). G4's pushSeq is superseded
+  by B1.
+- **B9 owners:** T433b (PortableSettings + v2 fixture) and T445 (the DataStore key + the Settings › Habits row).
+- **T454 vs B3:** T454 is now only the script and a dry run; the first real publish is v1.4.0 at T419.
+
+Also applied: "Files:" clauses on the remaining Phase 20.5 tasks, T420a ticked (B22), "the G3 table as amended by B6" in
+T410b, and T414b goes through FoodRepository (B4).
