@@ -588,3 +588,13 @@ Latin Kalil and "סנכרון" in Hebrew).
   would need a column); a picked clock time = the latest such time ≤ now; the fasting streak counts completed fasts in a
   row (broken EARLY never counts against it, D-57); fast history opens from the fasting hero (reachable while fasting —
   also from Progress later if the owner asks); DR-33 Live Update segments (bonus) not built.
+- **T433–T438 assumptions (data safety):** "real upgrade" (B6) also requires an in-place package update
+  (lastUpdateTime > firstInstallTime) — narrows B6, worst case one extra choice, never a lost backup. Before this app's
+  per-app file exists, the G3 "F" is a legacy `kalil-latest.json` with our appId or none. Keep separate =
+  `kalil-<appId>-<installId8>-latest.json`, answer saved per folder. Push cursor = the DB's newest write stamp
+  (device-local); `last_push` in DataStore is display only. Keys prompt only when a repo is set and its key doesn't
+  decrypt. Writing pull steps (outbox import + cleanup) need an adopted repo. The GitHub export runs under DataMutex
+  (one Room read transaction hung on its flows); the folder snapshot is one transaction. The outbox importer doesn't
+  take DataMutex (rows a Replace wipes come back on the next pull — outbox kept 14 days). DR-08's "other backups in
+  this folder" list is on the onboarding restore screen only. After every restore the WriteClock re-reads its
+  high-water mark (B1 test: `B1 after a restore the write clock stamps newer than every restored row`).

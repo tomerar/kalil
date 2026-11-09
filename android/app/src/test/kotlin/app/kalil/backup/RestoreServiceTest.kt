@@ -213,6 +213,28 @@ class RestoreServiceTest {
     }
 
     @Test
+    fun `B1 after a restore the write clock stamps newer than every restored row`() = runTest {
+        BackupSeed.seed(oldPhone.db)
+        val future = oldPhone.clock.millis() + 86_400_000L
+        val e = oldPhone.db.foodEntryDao().get("e1")!!
+        oldPhone.db.foodEntryDao().upsert(e.copy(updatedAt = future))
+        val parsed = BackupSerializer(oldPhone.db, oldPhone.clock, "1.4.0", "old").let { it.parse(it.export()) }
+        val (backup, _) = newPhone()
+        val clock = app.kalil.data.repo.WriteClock(newPhone.dayClock, newPhone.db)
+        clock.stamp() // anchored on the empty new phone, before the restore
+        val restore = RestoreService(
+            newPhone.db,
+            backup,
+            lastSettings!!,
+            { error("no folder") },
+            newPhone.clock,
+            writeClock = clock,
+        )
+        restore.restore(parsed, RestoreMode.MERGE)
+        assertThat(clock.stamp()).isGreaterThan(future)
+    }
+
+    @Test
     fun `SM-D-07 every restore clears the push cursors`() = runTest {
         val parsed = oldBackup()
         val (backup, restore) = newPhone()

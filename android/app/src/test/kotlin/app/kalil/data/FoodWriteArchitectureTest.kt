@@ -20,6 +20,8 @@ class FoodWriteArchitectureTest {
         "data/repo/FoodFastStep.kt",
         "food/LibraryRepository.kt",
         "backup/BackupSerializer.kt",
+        // B4: restore is the third allowed food writer (its AiStatus sweep, SM-F-15).
+        "backup/RestoreService.kt",
         "data/KalilDatabase.kt",
         "data/dao/Daos.kt",
         "di/DatabaseModule.kt",

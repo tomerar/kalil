@@ -56,6 +56,8 @@ class RestoreService
         private val clock: Clock,
         /** SM-D-10: only to see whether the GitHub key is really missing after a restore. */
         private val secrets: SecretStore? = null,
+        /** B1: restored rows carry older stamps; the clock's high-water mark is re-read after every restore. */
+        private val writeClock: app.kalil.data.repo.WriteClock? = null,
     ) {
         /** True when the DB already holds the owner's data (e.g. Auto Backup restored it) → ask Replace/Merge. */
         suspend fun hasLocalData(): Boolean =
@@ -176,9 +178,10 @@ class RestoreService
             backup.local.clearPushCursors()
             // SM-D-08: the restored data is the new baseline — a smaller Replace never pauses backups.
             backup.local.setLastBackupCounts(backup.liveCounts())
+            // B1: the write clock re-reads its high-water mark first, so every later stamp is newer than the restore.
+            writeClock?.reload()
             // SM-F-15 (L11): a ≤ 1.2 backup's PENDING meals become "enter manually" now, not at the next start.
             sweepAiStatus()
-            // B1: WriteClock (T439) reloads its high-water mark here, after every restore and adopt.
             // SM-D-10: secrets never travel (research D8) — Today asks only for a key that is really missing.
             val repo = settings.current().dataRepo
             settings.setKeysPrompt(repo != null && secrets?.get(SecretKey.GITHUB_TOKEN) == null)
@@ -186,11 +189,13 @@ class RestoreService
 
         /** AiStatusTransitions.sweep over the restored entries, in one transaction (restore may write entries, B4). */
         private suspend fun sweepAiStatus() {
-            val now = clock.millis()
             db.withTransaction {
                 db.foodEntryDao().pending().forEach { e ->
                     val swept = AiStatusTransitions.sweep(e.aiStatus)
-                    if (swept != e.aiStatus) db.foodEntryDao().upsert(e.copy(aiStatus = swept, updatedAt = now))
+                    if (swept != e.aiStatus) {
+                        val at = writeClock?.stamp(e.updatedAt) ?: maxOf(clock.millis(), e.updatedAt + 1)
+                        db.foodEntryDao().upsert(e.copy(aiStatus = swept, updatedAt = at))
+                    }
                 }
             }
         }
