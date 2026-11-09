@@ -38,7 +38,7 @@ class F05GeminiReliabilityTest : FlowTest() {
     @get:Rule val compose = createComposeRule()
 
     private fun fail(kind: AiFailureKind, code: Int? = null, status: String? = null) =
-        AiFailure(kind, "gemini-2.5-flash", code, status, "", 2_000)
+        AiFailure(kind, "gemini-3.5-flash-lite", code, status, "", 2_000)
 
     private fun result(kind: AiFailureKind): AiResult<Nothing> =
         app.kalil.ai.GeminiProvider.failure(fail(kind))
@@ -104,10 +104,11 @@ class F05GeminiReliabilityTest : FlowTest() {
     fun `F20_G5 a fallback model took over - said plainly with its name`() {
         compose.setContent {
             KalilTheme {
-                TestResult(AiSettingsUiState(keySet = true, test = AiTest.OK, switchedTo = "gemini-2.5-flash-lite"), {})
+                val state = AiSettingsUiState(keySet = true, test = AiTest.OK, switchedTo = "gemini-flash-lite-latest")
+                TestResult(state, {})
             }
         }
-        compose.onNodeWithText("now using gemini-2.5-flash-lite", substring = true).assertExists()
+        compose.onNodeWithText("now using gemini-flash-lite-latest", substring = true).assertExists()
     }
 
     @Test

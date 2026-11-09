@@ -461,3 +461,23 @@ Latin Kalil and "סנכרון" in Hebrew).
   the picker hides preview models; thinking refusals are remembered per process only.
   Question: how does the owner send diagnostics? → Assumed: "העתק פרטים" under the test result copies the last 20
   redacted calls to the clipboard (and they are in crash reports).
+
+## 2026-11-09 — 003 Phase 19b (T339–T342, from the owner's 1.2.2 diagnostics)
+- Question: a 2.5 model the owner picked on purpose (MODEL_CHOSEN) — keep it? → Assumed: no; every 2.x name reads as
+  the 3.x default (Google answers 404 for new keys, so keeping it only costs a round trip). The picker hides 2.x.
+  The slow `gemini-flash-latest` alias also always reads as the default: the picker never lists aliases, so only a
+  1.2.2 fallback (which marked it "chosen") can have stored it.
+- Question: how to fit "try a faster model" into the 25 s test? → Assumed: while a faster model exists, the first
+  model gets 60 % of the time left (15 s), the faster one the rest; only once per test; photos never switch on a
+  timeout (45 s on one model, retried later by the queue).
+- Question: follow any "use models/X" hint? → Assumed: only `gemini-…` names (charset-checked), never one already
+  tried in this call; it is kept like any fallback that works.
+- Question: the thinking level for 3.x Flash-Lite? → Assumed: "low" (as for 3.x Flash); if Google refuses it, the
+  existing one-retry-without-thinking path (F05_B9) covers it.- Independent review of the Phase 19b diff: 2 MEDIUM fixed with tests — M1 a test timeout cut short and replaced a
+  model the owner picked (now: a pick gets the whole 25 s and is never swapped, F20_B7); M2 fallbacks were stored as
+  "picked" (now `setGeminiModel(model, picked = false)` for fallbacks). L3 fixed: the hint is read in any case and
+  never names a closed 2.x or preview model. Kept (LOW): a stored 2.x value is replaced only when read (shown as the
+  default everywhere, rewritten on the next fallback/pick); the default (already the fastest) has nothing faster to
+  try on a timeout — the error is shown with its "פרטים"; keep() is check-then-set outside one DataStore edit
+  (unchanged from 1.2.2, tiny window).
+

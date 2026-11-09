@@ -25,6 +25,8 @@ data class FoodRequest(
     val hints: List<LibraryHint> = emptyList(),
     /** Whole-call budget (G10): photos 45 s by default, text 30 s; the settings test passes 25 s (G6). */
     val timeoutMs: Long? = null,
+    /** T341 (settings test only): on a timeout, try one faster model inside the same budget. */
+    val fasterOnTimeout: Boolean = false,
 ) {
     init {
         require(photoJpeg != null || !text.isNullOrBlank()) { "photo or text required" }

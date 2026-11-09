@@ -47,7 +47,8 @@ class GeminiProvider(
 
     override suspend fun analyzeFood(request: FoodRequest): AiResult<FoodAnalysis> {
         val timeout = request.timeoutMs ?: if (request.photoJpeg != null) PHOTO_TIMEOUT_MS else TEXT_TIMEOUT_MS
-        return when (val r = call(timeout) { model, thinking -> requestBody(request, model, thinking) }) {
+        val r = call(timeout, request.fasterOnTimeout) { model, thinking -> requestBody(request, model, thinking) }
+        return when (r) {
             is AiResult.Ok -> AiResult.Ok(parse(r.value))
             is AiResult.Retryable -> r
             is AiResult.Fatal -> r
@@ -87,35 +88,68 @@ class GeminiProvider(
      */
     private suspend fun call(
         timeoutMs: Long,
+        fasterOnTimeout: Boolean = false,
         body: (model: String, thinking: Boolean) -> JsonObject,
     ): AiResult<String> {
         val s = settings.current()
         if (!s.aiEnabled) return AiResult.Fatal(FatalReason.AI_OFF)
         val key = secrets.get(SecretKey.GEMINI_API_KEY) ?: return AiResult.Fatal(FatalReason.NO_KEY)
-        return withFallback(s.geminiModel, key, timeoutMs, body)
+        // Review M1: a model the owner picked is never cut short or swapped on a timeout.
+        return withFallback(s.geminiModel, key, Budget(timeoutMs, fasterOnTimeout && !s.geminiModelPicked), body)
     }
 
-    /** G7: on "model gone" / "not in your free tier", the next tested model — one budget for all (review M2). */
+    /** One deadline for the whole logical call (review M2); with [faster], one faster model after a timeout (T341). */
+    private class Budget(timeoutMs: Long, val faster: Boolean) {
+        private val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
+        var fasterUsed = false
+
+        fun left(): Long = (deadline - System.nanoTime()) / NANOS_PER_MS
+    }
+
+    /**
+     * G7/T339: on "model gone" Google's own "use models/X" first, then the tested list; on "not in your free tier"
+     * the list; T341: after a timeout (settings test only) one faster model — it gets what the slow one left, so
+     * the slow one gets [FIRST_SHARE] of the time while a faster one exists.
+     */
     private suspend fun withFallback(
         first: String,
         key: String,
-        timeoutMs: Long,
+        budget: Budget,
         body: (model: String, thinking: Boolean) -> JsonObject,
     ): AiResult<String> {
-        val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
-        val left = { (deadline - System.nanoTime()) / NANOS_PER_MS }
         val tried = mutableSetOf<String>()
         var model = first
+        var used: String
         var result: AiResult<String>
         while (true) {
             tried += model
+            used = model
+            val slice = budget.faster && !budget.fasterUsed && GeminiModels.faster(model, tried) != null
+            val start = budget.left()
+            val limit = if (slice) start * FIRST_SHARE_PERCENT / PERCENT else start
+            val sliceEnd = System.nanoTime() + limit * NANOS_PER_MS
+            val left = { minOf(budget.left(), (sliceEnd - System.nanoTime()) / NANOS_PER_MS) }
             result = attempt(model, key, left, body)
-            val kind = result.kind()
-            val gone = kind == AiFailureKind.MODEL_NOT_FOUND || kind == AiFailureKind.NOT_IN_FREE_TIER
-            model = (if (gone) GeminiModels.next(tried) else null) ?: break
+            model = nextModel(result, model, tried, budget) ?: break
         }
-        if (result is AiResult.Ok && model != first) keep(model, previous = first)
+        if (result is AiResult.Ok && used != first) keep(used, previous = first)
         return result
+    }
+
+    private fun nextModel(result: AiResult<String>, model: String, tried: Set<String>, budget: Budget): String? {
+        val failure = result.failure() ?: return null
+        return when (failure.kind) {
+            AiFailureKind.MODEL_NOT_FOUND ->
+                GeminiModels.hint(failure.message)?.takeIf { it !in tried } ?: GeminiModels.next(tried)
+            AiFailureKind.NOT_IN_FREE_TIER -> GeminiModels.next(tried)
+            AiFailureKind.TIMEOUT -> if (budget.faster && !budget.fasterUsed) {
+                budget.fasterUsed = true
+                GeminiModels.faster(model, tried)
+            } else {
+                null
+            }
+            else -> null
+        }
     }
 
     /** One model: its thinking setting per family, once more without it if Google refuses that (G2). */
@@ -125,7 +159,10 @@ class GeminiProvider(
         left: () -> Long,
         body: (model: String, thinking: Boolean) -> JsonObject,
     ): AiResult<String> {
-        if (left() < MIN_ATTEMPT_MS) return failure(AiFailure(AiFailureKind.TIMEOUT, model))
+        if (left() < MIN_ATTEMPT_MS) {
+            val none = failure(AiFailure(AiFailureKind.TIMEOUT, model, message = "no time left"))
+            return none.also { record(model, it, 0) }
+        }
         val result = once(model, key, left(), body(model, model !in noThinking))
         if (result.kind() != AiFailureKind.THINKING_REJECTED || model in noThinking || left() < MIN_ATTEMPT_MS) {
             return result
@@ -136,7 +173,9 @@ class GeminiProvider(
 
     /** "משתמש ב-…" (G7) — but never over a model the owner picked while this call ran (review M6). */
     private suspend fun keep(model: String, previous: String) {
-        runCatching { if (settings.current().geminiModel == previous) settings.setGeminiModel(model) }
+        runCatching {
+            if (settings.current().geminiModel == previous) settings.setGeminiModel(model, picked = false)
+        }
     }
 
     private suspend fun once(model: String, key: String, timeoutMs: Long, body: JsonObject): AiResult<String> {
@@ -209,11 +248,16 @@ class GeminiProvider(
         private const val MODELS_PAGE = 200
         private const val MODELS_LABEL = "models.list"
 
-        private fun AiResult<*>.kind(): AiFailureKind? = when (this) {
-            is AiResult.Retryable -> failure?.kind
-            is AiResult.Fatal -> failure?.kind
+        private const val FIRST_SHARE_PERCENT = 60L // T341: 15 s of the 25 s test, 10 s left for the faster model
+        private const val PERCENT = 100L
+
+        private fun AiResult<*>.failure(): AiFailure? = when (this) {
+            is AiResult.Retryable -> failure
+            is AiResult.Fatal -> failure
             else -> null
         }
+
+        private fun AiResult<*>.kind(): AiFailureKind? = failure()?.kind
 
         /** G8: transient kinds retry later; the rest need the owner. */
         internal fun failure(f: AiFailure): AiResult<Nothing> = if (f.kind.retryable) {

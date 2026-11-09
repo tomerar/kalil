@@ -193,6 +193,7 @@ class AiSettingsViewModel
                             mealSlot = MealSlot.SNACK,
                             localTime = "12:00",
                             timeoutMs = TEST_TIMEOUT_MS,
+                            fasterOnTimeout = true, // T341
                         ),
                     )
                 }

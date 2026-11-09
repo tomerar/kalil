@@ -50,11 +50,11 @@ while Actions is unavailable.
 - [x] T335 🧪 `AnalysisService`: fatal vs retryable per kind; Today banner with a fix button for fatal kinds (G8)
 - [x] T336 OkHttp: connect 15 s; Gemini photo call 45 s (G10)
 - [x] T337 QA F05 (photo AI) and F20 (photo key) in seven shapes with every failure kind; independent review of the AI diff
-- [ ] T338 ✅ Checkpoint + local release v1.2.2 (APK to the owner as a chat file if publishing is blocked); ask the owner to run the test once and send the "פרטים" line if it still fails
+- [x] T338 ✅ Checkpoint + local release v1.2.2 (APK to the owner as a chat file if publishing is blocked); ask the owner to run the test once and send the "פרטים" line if it still fails
 
 ## Phase 19b — model list from real diagnostics → v1.2.3
 
-- [ ] T339 🧪 Fallback list = explicit 3.x models measured on the owner's key: `gemini-3.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-3.8-flash`; no 2.5 models. On a 404 whose message says "use models/X", try X next and remember it
-- [ ] T340 🧪 Default model: the fastest one that passes the test (Flash-Lite 3.x with `thinkingLevel: "low"`); verify the thinking setting is actually sent for `*-latest` and 3.x names (request-body test per model name)
-- [ ] T341 🧪 Settings test on TIMEOUT: try the next faster model once before showing the error; photo analysis keeps a 45 s budget; log every attempt in AiDiagnostics
+- [x] T339 🧪 Fallback list = explicit 3.x models measured on the owner's key: `gemini-3.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-3.8-flash`; no 2.5 models. On a 404 whose message says "use models/X", try X next and remember it
+- [x] T340 🧪 Default model: the fastest one that passes the test (Flash-Lite 3.x with `thinkingLevel: "low"`); verify the thinking setting is actually sent for `*-latest` and 3.x names (request-body test per model name)
+- [x] T341 🧪 Settings test on TIMEOUT: try the next faster model once before showing the error; photo analysis keeps a 45 s budget; log every attempt in AiDiagnostics
 - [ ] T342 ✅ Local release v1.2.3 → APK to the owner; owner runs "בדוק" + one photo and sends the diagnostics lines

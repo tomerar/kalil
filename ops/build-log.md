@@ -1,8 +1,14 @@
 # Build Log
 
-## Status: v1.2.1 merged (PR #15, e1d3a75), beta-1.2.1.100 built locally and sent to the owner as a file (D-50); not published as a release — previously: v1.2.0 merged (PR #14, e37ab4e); Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
+## Status: v1.2.2 merged (PR #16, 3495752), beta-1.2.2.101 built locally and sent to the owner as a file (D-50/D-51) — previously: v1.2.1 merged (PR #15, e1d3a75), beta-1.2.1.100 sent as a file; v1.2.0 merged (PR #14, e37ab4e); Kalil 1.1.0 released as beta-1.1.0.8 (PR #13, bd16078); Kalil 1.0 released as beta-1.0.0.5 (PR #10, 6a66c65); session 2 — v0.10.0 merged (PR #9, d2c4a4d); 002 Phase 16 in progress (life modes, DB v2, Weekly Story done; celebrations, delights, full QA → v1.0.0 next) — updated 2026-11-08
 
 ## Morning report
+- **v1.2.2 — Gemini reliability (003 Phase 19, T330–T338).** PR #16 merged (`3495752`) after the full fresh local
+  gate at f500e23 (83/83 tasks, + Roborazzi + assembleDebug); CI unavailable. Beta from main: `app.kalil.beta`
+  1.2.2-beta.101, versionCode 10202101, 17.5 MB, fixed key (3f247ba3…3d11684), smoke OK, APK SHA-256
+  040b751ab5a5fd28592d3c7b74c83050597cf9723fb9437c13e804cb6f2c6931 — sent to the owner as a chat file.
+  **Owner:** install over the beta, run Settings › Photo recognition › "Check it works" once; if it fails, send the
+  "פרטים" line (or "העתק פרטים"). Next local beta run number: 102.
 - **v1.2.1 (= 1.2.0 + Google "AQ." photo-key fix) — built locally, delivered as a chat file.** PR #15 merged
   (`e1d3a75`) after the full local gate (`clean … --rerun-tasks`, 83/83 tasks, + Roborazzi + assembleDebug) at d0b6018;
   CI unavailable (Actions quota). Beta from main: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=100` → `app.kalil.beta`
@@ -274,3 +280,6 @@
 - 2026-11-08 22:25 Local release (D-50): PR #15 gate green at d0b6018 → merged e1d3a75 (comment on PR: CI unavailable,
   local gate green). beta 1.2.1.100 built from main + smoke OK; delivered as a chat file (release publishing not
   available from this session). Next local beta build: run number 101.
+- 2026-11-09 Phase 19 (T330–T338): Gemini failures classified, thinking per family, stable default + fallback,
+  25 s test with details, diagnostics, fatal vs retry. Independent review 1 HIGH + 6 MEDIUM fixed. PR #16 merged,
+  beta 1.2.2.101 built locally and delivered as a file.

@@ -95,7 +95,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **U1** [A] (003 T322) The camera said "saved" but no photo exists → "The photo wasn't saved" with Try again (never a silent return).
 - **B7** [A] (003 T323 E-02) Google refuses the key (or the request) → a Today banner says so with Fix → photo recognition; never "waiting for a connection" forever.
 - **G2** [A] (003 T332, G4) Gemini 3.x answer split over several parts with a thought part → the proposal is read (contract fixture).
-- **B8** [A] (003 T331, G2/G3) Default is the stable 2.5 Flash with `thinkingBudget: 0` and `maxOutputTokens`; Gemini 3.x / `*-latest` get `thinkingLevel: "low"` — food and coach.
+- **B8** [A] (003 T331, G2/G3; T340) Default is the 3.x Flash-Lite (`gemini-3.5-flash-lite`) with `thinkingLevel: "low"` inside `generationConfig` and `maxOutputTokens`; every 3.x / `*-latest` name gets the level (request-body test per name), 2.5 Flash a zero budget — food and coach.
 - **B9** [A] (003 T331) Google refuses the thinking setting (400) → one retry without it, remembered for that model.
 - **B10** [A] (003 T334, G7) Model gone (404) or not in the free tier (429 "limit: 0") → next model in the tested list, the first that works is kept; all refused → fatal, no loop.
 - **B11** [A] (003 T335, G8) Photo queue: TIMEOUT / NO_NETWORK / SERVER / QUOTA_TODAY / RATE_LIMIT retry; NOT_IN_FREE_TIER / MODEL_NOT_FOUND / BAD_KEY stop with a Today banner and a fix; the meal is kept.
@@ -103,6 +103,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **E2** [A] (003 T330, G9) AI diagnostics keep the last 20 calls (kind, HTTP, Google status, ms), never the key or the photo.
 - **B12** [A] (003 T337 review H1) A fallback to an alias model sticks; the next meal goes straight to it.
 - **I3** [A] (003 T337 review M2) One time budget for the whole call — slow fallbacks never add up past it.
+- **B13** [A] (003 T339, 1.2.2 diagnostics) 404 "no longer available to new users … use models/X" → X is tried next and kept; a hint naming a model already tried → the list goes on; a stored 2.5 model reads as the 3.x default.
 
 ## F06 Water & habit reminders (US3 · FR-020–FR-024)
 - **G1** [A+D] Reminder fires → +250 from notification → total updates without opening app.
@@ -233,6 +234,7 @@ IDs are stable; tests reference them in their names (e.g., `F05_B3_quotaKeepsPho
 - **B5** [A] (003 T333, G1) Every failure kind has its own test result — never "no internet" for a quota or a timeout.
 - **B6** [A] (003 T333) Quota today (he) → the plain reason, "נסה שוב", and "פרטים: QUOTA_TODAY · HTTP 429 · RESOURCE_EXHAUSTED · 2 שנ׳".
 - **I3** [A] (003 T333, G6) While the test runs: "בודק… 7 שנ׳", the button waits; at most 25 s, then TIMEOUT.
+- **B7** [A] (003 T341) The test times out on a slow model → one faster model inside the same 25 s (the slow one gets 60 %), kept when it passes ("now using …"); only once; a model the owner picked keeps the whole 25 s and is never swapped; photos keep their full 45 s on one model.
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").
