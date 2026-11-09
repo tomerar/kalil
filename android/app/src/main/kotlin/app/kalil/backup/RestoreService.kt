@@ -2,11 +2,15 @@ package app.kalil.backup
 
 import androidx.room.withTransaction
 import app.kalil.core.food.AiStatusTransitions
+import app.kalil.core.habits.FastFood
+import app.kalil.core.habits.FastLog
+import app.kalil.core.habits.FastRow
 import app.kalil.data.KalilDatabase
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -149,8 +153,10 @@ class RestoreService
             return when {
                 // The data went in before the cut: only the steps after the lock are left.
                 job.applied != null -> null.also { finish(job, safetyJson = null) }
-                // R2-03: committed, then cut before `applied` was saved — the data is exactly what the Replace left.
-                job.expected != null && now == job.expected -> null.also { finishApplied(parsed, job) }
+                // R2-03 / R3-02: committed, then cut before `applied` was saved. The marker row was written in the
+                // restore's own transaction, so it says "committed" whatever was written since (a high-water match
+                // could not: a later write hid a commit, and a rolled-back Merge of older rows looked committed).
+                RestoreMarker.read(db) == job.id -> null.also { finishApplied(parsed, job) }
                 job.held -> null.also { mutableHeld.value = true }
                 // R2-02: the mark is checked again inside the Replace's own transaction (a startup write may land).
                 job.mode == RestoreMode.MERGE || now == job.mark -> run(
@@ -227,15 +233,21 @@ class RestoreService
             val folder = job.fromFolderUri ?: settings.current().backupFolderUri
             // SAF reads before the lock (G7): the folder file this restore adopts.
             val folderChecksum = folder?.let { backup.folderChecksum(it) }
+            val legacyCutoff = settings.legacyFastsMarkedAt() // read before the transaction (B5), R3-05
             var safetyJson: String? = null
             val report = try {
                 backup.dataMutex.withLock("restore") {
-                    val applied = replaceAtomically(parsed, job, keepSafety, expectMark) ?: return@withLock null
-                    safetyJson = applied.safetyJson
-                    afterReplace?.invoke()
-                    afterRestoreLocked(parsed, job, folder, folderChecksum)
-                    updatePending(applied.job.copy(applied = highWater()))
-                    applied.report
+                    // R3-07: once the lock is his, the restore runs to its end — Back after the commit never leaves the
+                    // after-restore steps for the next cold start (only waiting for the lock can be cancelled).
+                    withContext(NonCancellable) {
+                        val applied = replaceAtomically(parsed, job, keepSafety, expectMark, legacyCutoff)
+                            ?: return@withContext null
+                        safetyJson = applied.safetyJson
+                        afterReplace?.invoke()
+                        afterRestoreLocked(parsed, job, folder, folderChecksum)
+                        updatePending(applied.job.copy(applied = highWater()))
+                        applied.report
+                    }
                 }
             } catch (e: DataMutexTimeout) {
                 // B20 + NEW-01: the screen says it failed → dropped; at a cold start it stays and is tried again.
@@ -253,7 +265,7 @@ class RestoreService
                 hold(job) // R2-02: written to since the job was saved — his data is kept, the job waits for him
                 return null
             }
-            finish(job, safetyJson)
+            withContext(NonCancellable) { finish(job, safetyJson) } // R3-07: the data is in; finish it too
             return report
         }
 
@@ -264,14 +276,15 @@ class RestoreService
          * R2-02: the check, the safety copy and the restore in ONE Room transaction. Room serializes every writer, so
          * no write can land between them: whatever a Replace wipes is in the safety copy taken in this transaction (or
          * in the earlier one at [expectMark], when nothing changed since). Null = the database moved past
-         * [expectMark]: nothing was written. R2-03: the high-water mark the restore leaves is saved in the job before
-         * the commit, so a cut after the commit is recognised at the next start.
+         * [expectMark]: nothing was written. R3-02: the [RestoreMarker] row with the job id commits with the restored
+         * rows, so a cut after the commit is recognised at the next start (and a rollback never looks committed).
          */
         private suspend fun replaceAtomically(
             parsed: ParsedBackup,
             job: PendingRestore,
             keepSafety: Boolean,
             expectMark: Long?,
+            legacyCutoff: Long?,
         ): Applied? = db.withTransaction {
             if (expectMark != null && highWater() != expectMark) return@withTransaction null
             var current = job
@@ -284,9 +297,38 @@ class RestoreService
             val r = backup.serializer().restore(parsed, job.mode)
             // SM-F-15 (L11): a <= 1.2 backup's PENDING meals become "enter manually" in the same transaction.
             sweepAiStatus()
-            current = current.copy(expected = highWater())
+            legacyCutoff?.let { settleRestoredFasts(parsed, it) }
+            RestoreMarker.write(db, job.id)
             updatePending(current)
             Applied(r, json, current)
+        }
+
+        /**
+         * R3-05 (replaces R2-05's global cut-off move, which mixed restores fought over): inside the restore's
+         * transaction, every fast-log row this restore brought in says what it is, and the install's cut-off stays
+         * where T445's one-time re-encoding put it. A 1.3 backup's hand ends are re-encoded explicitly
+         * ([FastLog.markLegacyHandEnds], as the one-time pass did on this phone), then every restored row stamped
+         * before [cutoff] is stamped after it, so the 1.3 heuristic never reads it again. Rows a Merge kept from this
+         * phone are not touched. Only once the cut-off exists: before it, the one-time pass still covers every row.
+         */
+        private suspend fun settleRestoredFasts(parsed: ParsedBackup, cutoff: Long) {
+            val restored = parsed.data.fastLogs.associate { it.id to it.updatedAt }
+            if (restored.isEmpty()) return
+            val dao = db.fastLogDao()
+            val mine = dao.all().filter { it.deletedAt == null && restored[it.id] == it.updatedAt }
+            val handEnds = if (parsed.meta.formatVersion < FORMAT_1_4) {
+                val rows = mine.map { FastRow(it.id, it.kind, it.startAt, it.plannedEndAt, it.actualEndAt, it.status) }
+                val eaten = db.foodEntryDao().loggedTimesSince(Long.MIN_VALUE).map { FastFood(it, 0) }
+                FastLog.markLegacyHandEnds(rows, eaten).associateBy { it.id }
+            } else {
+                emptyMap()
+            }
+            mine.filter { it.id in handEnds || it.updatedAt < cutoff }.forEach { row ->
+                val at = writeClock?.stamp(row.updatedAt, cutoff - 1)
+                    ?: maxOf(clock.millis(), row.updatedAt + 1, cutoff)
+                val planned = handEnds[row.id]?.plannedEndAt ?: row.plannedEndAt
+                dao.upsert(row.copy(plannedEndAt = planned, updatedAt = at))
+            }
         }
 
         /** After the lock: SAF and UI work, then the job is done. */
@@ -296,6 +338,7 @@ class RestoreService
                 job.fromFolderUri?.let { restorePhotos(it) }
                 applyLanguage()
             } finally {
+                runCatching { RestoreMarker.clear(db, job.id) } // `applied` is saved: the marker is not needed (R3-02)
                 clearPending(job.id)
                 mutableHeld.value = false
                 // The data is restored: the app re-arms every alarm from it, even if a later step failed (QA C2-1).
@@ -339,28 +382,9 @@ class RestoreService
             backup.local.setLastBackupCounts(backup.liveCounts())
             // B1: the write clock re-reads its high-water mark first, so every later stamp is newer than the restore.
             writeClock?.reload()
-            // R2-05: the 1.3 fast heuristic follows what was restored, not only when this install was updated.
-            moveLegacyFastsCutoff(parsed)
             // SM-D-10: secrets never travel (research D8) — Today asks only for a key that is really missing.
             val repo = settings.current().dataRepo
             settings.setKeysPrompt(repo != null && secrets?.get(SecretKey.GITHUB_TOKEN) == null)
-        }
-
-        /**
-         * R2-05: fast-log rows stamped before the cut-off count as 1.3 rows (NEW-04). A >= 1.4 backup (format 2) says
-         * what each row is, so the cut-off moves down to its oldest row; a 1.3 backup's rows all count as 1.3, so it
-         * moves up past its newest. Only once the cut-off exists: before the re-encoding every row counts as 1.3.
-         */
-        private suspend fun moveLegacyFastsCutoff(parsed: ParsedBackup) {
-            val cutoff = settings.legacyFastsMarkedAt() ?: return
-            val stamps = parsed.data.fastLogs.map { it.updatedAt }
-            if (stamps.isEmpty()) return
-            val moved = if (parsed.meta.formatVersion >= FORMAT_1_4) {
-                minOf(cutoff, stamps.min())
-            } else {
-                maxOf(cutoff, stamps.max() + 1)
-            }
-            if (moved != cutoff) settings.setLegacyFastsMarked(moved)
         }
 
         /** AiStatusTransitions.sweep over the restored entries, in one transaction (restore may write entries, B4). */
@@ -400,8 +424,6 @@ class RestoreService
             val mark: Long?,
             /** The high-water mark the restored data left: the data is in, only the steps after the lock are left. */
             val applied: Long? = null,
-            /** R2-03: the high-water mark the restore leaves, saved before its commit; a match = it committed. */
-            val expected: Long? = null,
             /** A safety copy of the data before it was kept for this job. */
             val safety: Boolean = false,
             /** NEW-01: the data changed since; the job waits for the owner's answer. */
@@ -438,7 +460,6 @@ class RestoreService
                 job.adoptRepo?.let { setProperty("repo", it) }
                 job.mark?.let { setProperty("mark", it.toString()) }
                 job.applied?.let { setProperty("applied", it.toString()) }
-                job.expected?.let { setProperty("expected", it.toString()) }
                 if (job.safety) setProperty("safety", "1")
                 if (job.held) setProperty("held", "1")
             }
@@ -465,7 +486,6 @@ class RestoreService
                 adoptRepo = p.getProperty("repo"),
                 mark = p.getProperty("mark")?.toLongOrNull(),
                 applied = p.getProperty("applied")?.toLongOrNull(),
-                expected = p.getProperty("expected")?.toLongOrNull(),
                 safety = p.getProperty("safety") == "1",
                 held = p.getProperty("held") == "1",
             ) to raw

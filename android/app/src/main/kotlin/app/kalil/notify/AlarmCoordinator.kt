@@ -142,7 +142,9 @@ class AlarmCoordinator(
             }
             val state = AlarmState(
                 channels = inputs,
-                held = fresh.held.mapNotNull { (k, r) -> kindOf(k)?.let { HeldNotification(it, r.until) } },
+                held = fresh.held.mapNotNull { (k, r) ->
+                    kindOf(k)?.let { HeldNotification(it, r.until, retryAt = r.retryAt) }
+                },
                 plannedEntries = plannedEntries,
                 ledger = fresh.planLedger(),
                 dayStartHour = dayStart,
@@ -181,21 +183,27 @@ class AlarmCoordinator(
                 // A "Later" lives on the logical day it was asked on (G18): yesterday's is gone at 04:00.
                 channel !in r.managed || (snooze.until > r.now && r.lives(snooze)) || c in catchUpChannels
             },
-            // R2-06: one being delivered stays until it is posted.
-            held = s.held.filter { (k, h) -> h.until > r.now || k in heldCatchUps || h.dispatchedAt != null },
+            // R2-06: one being delivered stays until it is posted. R3-04: a retry waits for its own due time.
+            held = s.held.filter { (k, h) ->
+                maxOf(h.until, h.retryAt ?: h.until) > r.now || k in heldCatchUps || h.dispatchedAt != null
+            },
         )
     }
 
     /**
      * Due, never fired, and not being caught up now: the OS dropped it (R04) — counted once, when it's replaced.
      * NEW-09: only a channel this recompute manages (a planner that threw keeps its entry as it was, so counting it
-     * would repeat at every trigger), and never twice for the same (channel, due time).
+     * would repeat at every trigger), and never twice for the same (channel, due time). R3-03: never one due less than
+     * [AlarmPlan.CATCH_UP_GRACE_MS] ago — its broadcast may still be on its way (two alarms of one kind due at the
+     * same instant are delivered one at a time); when it arrives, its outcome is recorded for that due time.
      */
     private fun missed(s: LedgerState, r: Armed): List<OutcomeRecord> =
         s.entries.mapNotNull { (key, old) ->
             val channel = channelOf(key)?.first?.takeIf { AlarmLedger.counted(it) && it in r.managed }
                 ?: return@mapNotNull null
-            val due = old.scheduledAt?.takeIf { it <= r.now && (old.firedAt == null || old.firedAt < it) }
+            val due = old.scheduledAt?.takeIf {
+                it <= r.now - AlarmPlan.CATCH_UP_GRACE_MS && (old.firedAt == null || old.firedAt < it)
+            }
             due?.takeIf { r.planned[key]?.catchUp != true }?.let { OutcomeRecord(channel.name, it, false) }
         }.filter { m -> s.outcomes.none { it.channel == m.channel && it.scheduledAt == m.scheduledAt } }
             .distinctBy { it.channel to it.scheduledAt }
@@ -272,7 +280,7 @@ class AlarmCoordinator(
                 snooze?.extra,
                 held?.let { before.held[it.name]?.notice },
             )
-            AlarmLedger.firedState(before, key, channel, held, now)
+            AlarmLedger.firedState(before, key, channel, held, now, dueAt) // R3-03: the broadcast's due time
         }
         return dispatch
     }
@@ -292,6 +300,9 @@ class AlarmCoordinator(
                 AlarmChannel.HELD -> d.held?.let { k ->
                     d.heldNotice?.let { notice(k, it, release = true) }
                     // R2-06 (B17): only now, once posted (or held again / dropped), is the record done.
+                    // R3-07 (b), B17: a kill between notify() above and posted() here is the one window left: the
+                    // record survives, [AlarmLedger.revive] retries it within its TTL and it is posted again under
+                    // the same id — at-least-once, so it replaces the first post (or shows again if he had swiped it).
                     ledger.update { AlarmLedger.posted(it, k, d.now) }
                 }
                 AlarmChannel.PLANNED_ENTRY -> planners().forEach { it.onPlannedEntry() }

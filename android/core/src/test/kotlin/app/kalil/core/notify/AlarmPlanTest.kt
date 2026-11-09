@@ -237,6 +237,20 @@ class AlarmPlanTest {
     }
 
     @Test
+    fun `R3-04 (B17) a held retry is due at its own time but its TTL still counts from quietEnd`() {
+        val held = HeldNotification(NotificationKind.CLAUDE, until = at(11, 7, 0), retryAt = at(11, 7, 50))
+        // The 07:00 delivery died; a retry at 07:50 is still within Claude's 60 minutes from 07:00 …
+        val ledger = mapOf("HELD:CLAUDE" to LedgerEntry(at(11, 7, 0), firedAt = at(11, 7, 0)))
+        val retry = plan(AlarmState(held = listOf(held), ledger = ledger), at(11, 7, 50)).of(HELD)
+        assertThat(retry.catchUp).isTrue()
+        assertThat(retry.dueAt).isEqualTo(at(11, 7, 50))
+        // … one at 08:01 is not: the retry never restarted the TTL.
+        val late = held.copy(retryAt = at(11, 8, 1))
+        assertThat(plan(AlarmState(held = listOf(late), ledger = ledger), at(11, 8, 1))).isEmpty()
+        assertThat(AlarmPlan.heldExpired(NotificationKind.CLAUDE, at(11, 7, 0), at(11, 8, 1))).isTrue()
+    }
+
+    @Test
     fun `F28_I5 (B17) a held message missed at quietEnd is delivered once within the TTL counted from quietEnd`() {
         val state = AlarmState(held = listOf(HeldNotification(NotificationKind.CLAUDE, until = at(11, 7, 0))))
         val now = at(11, 7, 40)

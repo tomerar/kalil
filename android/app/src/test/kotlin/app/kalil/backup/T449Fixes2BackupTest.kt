@@ -22,16 +22,13 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -173,12 +170,15 @@ class T449Fixes2BackupTest {
         val backup = service(settings)
         val restore = restoreOf(backup, settings) { error("no folder") }
         log("Toast")
+        val outer = CompletableDeferred<kotlinx.coroutines.Job>()
         restore.afterReplace = {
             restore.afterReplace = null
-            currentCoroutineContext().job.cancel() // the process dies right after the commit
-            yield()
+            // The process dies right after the commit (R3-07: a plain cancel no longer stops the steps after it).
+            outer.await().cancel()
+            throw kotlinx.coroutines.CancellationException("process died")
         }
         val cut = async { restore.restore(parsed, RestoreMode.REPLACE) }
+        outer.complete(cut)
         runCatching { cut.await() }
         assertThat(pendingJob().exists()).isTrue()
 
@@ -288,6 +288,7 @@ class T449Fixes2BackupTest {
         val daily = BackupSerializer(old.db, old.clock, "1.4.0", "old").run { parse(export()) }
         restore.restore(daily, RestoreMode.REPLACE) // a daily file: the next write keeps this app's file first
 
+        val f = root.listFiles()!!.single { it.name.endsWith("-latest.json") }.readText() // F, before the run
         folder.armed = true
         val running = async(Dispatchers.Default) { backup.backUpToFolder() }
         folder.started.await() // the first attempt is writing its (pre-restore) snapshot …
@@ -301,6 +302,8 @@ class T449Fixes2BackupTest {
         // The file the stale attempt left was kept as a kalil-previous copy before the restored data replaced it.
         val previous = root.list()!!.filter { it.startsWith(FolderBackupWriter.PREVIOUS_PREFIX) }
         assertThat(previous.map { File(root, it).readText() }).contains(stale)
+        // R3-01: the retry's copy (same second) never overwrites the first attempt's copy of F.
+        assertThat(previous.map { File(root, it).readText() }).contains(f)
     }
 
     // ---- R2-09 (S4) -----------------------------------------------------------------------------------------------

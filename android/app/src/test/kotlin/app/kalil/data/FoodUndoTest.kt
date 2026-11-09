@@ -229,4 +229,18 @@ class FoodUndoTest {
         assertThat(events.firstShow(logged)).isFalse()
         assertThat(events.firstShow(UndoEvent.Logged("b"))).isTrue() // a newer log is a first showing
     }
+
+    @Test
+    fun `R3-06 a re-confirm after Undo is a new showing - its focus runs again though the event is equal`() {
+        val events = UndoEvents()
+        val first = UndoEvent.Logged("a")
+        events.emit(first)
+        assertThat(events.firstShow(first)).isTrue()
+        // He taps Undo, then confirms the same proposal again: the same entry id, an equal event — a new log.
+        val again = UndoEvent.Logged("a")
+        assertThat(again).isEqualTo(first)
+        events.emit(again)
+        assertThat(events.firstShow(again)).isTrue() // scroll to it and highlight it again
+        assertThat(events.firstShow(again)).isFalse() // its replay after a rotation is still the same showing
+    }
 }

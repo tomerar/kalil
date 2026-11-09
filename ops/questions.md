@@ -670,3 +670,16 @@ Latin Kalil and "סנכרון" in Hebrew).
   water, unknown = other (0 kcal until set). FluidPace: ≥ 90 min apart, ≤ 6/day, none in the last 60 min before
   sleep, quiet hours push to their end. MealTimeLearner: ≥ 7 samples in 14 days, shift ≥ 45 min, one sample per
   logical day and slot, entries logged > 30 min after eating ignored, "no" = not asked again for 14 days.
+- **T449 fixes 3 assumptions (re-review #3, R3-01…R3-07):** R3-02: the "restore committed" marker lives in the
+  database, written in the Replace/Merge transaction. Kalil has no key/value table and the schema (v3) is frozen, so
+  it is one extra row (id 4201, `kalil-restore:<jobId>`) in Room's own key/value table `room_master_table`; Room only
+  reads/replaces its identity row 42, the row has no `updatedAt` (never moves the high-water mark) and is never
+  exported; it is cleared when the job finishes. The job file's `expected` key (R2-03, never released) is dropped.
+  R3-05: restores never move the 1.3 fast cut-off any more (replaces the R2-05 assumption above); inside the restore
+  transaction a 1.3 backup's hand ends are re-encoded and every restored fast row stamped before the cut-off is
+  re-stamped after it (rows a Merge kept from this phone are untouched). R3-03: a missed alarm is counted only once it
+  is ≥ 30 s past due; an in-grace one whose broadcast never arrives is not counted (rare: same-kind alarms due at one
+  instant). R3-04: a revived held notice retries at its own time; past its TTL from quietEnd it is dropped unposted.
+  R3-07: once the restore holds the data lock it runs to the end (NonCancellable); a kill between a held notice's
+  notify() and posted() re-posts it once under the same id (at-least-once). R3-06: an Undo "showing" is one emit
+  (a token per emit), not data-class equality. — status: open (assumption)

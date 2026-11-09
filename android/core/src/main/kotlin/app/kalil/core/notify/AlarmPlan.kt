@@ -69,8 +69,16 @@ data class ChannelInput(
     val conditionHolds: Boolean = true,
 )
 
-/** A notification the gate held until [until] (epoch millis), persisted so a reboot re-arms it (B17). */
-data class HeldNotification(val kind: NotificationKind, val until: Long, val conditionHolds: Boolean = true)
+/**
+ * A notification the gate held until [until] (epoch millis), persisted so a reboot re-arms it (B17). [retryAt]
+ * (R3-04): a delivery that died before it posted is due again then — while the TTL still counts from [until].
+ */
+data class HeldNotification(
+    val kind: NotificationKind,
+    val until: Long,
+    val conditionHolds: Boolean = true,
+    val retryAt: Long? = null,
+)
 
 /** What the AlarmLedger knows about one request: when it was last armed and when it last fired. */
 data class LedgerEntry(val scheduledAt: Long, val firedAt: Long? = null) {
@@ -207,11 +215,15 @@ object AlarmPlan {
         return Slot(input.channel, input.channel.kind, key, code, future, pastDue, input.conditionHolds, entry?.firedAt)
     }
 
-    /** B17: until quietEnd it waits; after it, the TTL counts from quietEnd and it fires once. */
+    /**
+     * B17: until quietEnd it waits; after it, the TTL counts from quietEnd and it fires once. R3-04: a retry is due at
+     * [HeldNotification.retryAt], but its TTL still counts from quietEnd — a retry never restarts it.
+     */
     private fun heldSlot(held: HeldNotification, ledger: Map<String, LedgerEntry>, now: Long): Slot {
         val key = requestKey(AlarmChannel.HELD, held.kind)
-        val future = held.until.takeIf { it > now }
-        val pastDue = held.until.takeIf { it <= now && unfired(ledger[key], it) }
+        val due = maxOf(held.until, held.retryAt ?: held.until)
+        val future = due.takeIf { it > now }
+        val pastDue = due.takeIf { it <= now && unfired(ledger[key], it) }
         return Slot(
             channel = AlarmChannel.HELD,
             kind = held.kind,
@@ -221,7 +233,8 @@ object AlarmPlan {
             pastDue = pastDue,
             conditionHolds = held.conditionHolds,
             firedAt = ledger[key]?.firedAt,
-            ttlMin = ttlOf(held.kind),
+            ttlMin = heldTtlMin(held.kind),
+            ttlFrom = held.until,
         )
     }
 
@@ -238,8 +251,12 @@ object AlarmPlan {
     private fun unfired(entry: LedgerEntry?, due: Long): Boolean = entry?.firedAt?.let { it < due } ?: true
 
     /** Held kinds take the TTL of the channel that posts them (Claude 60); weekly/daily notices 120. */
-    private fun ttlOf(kind: NotificationKind): Int? =
+    fun heldTtlMin(kind: NotificationKind): Int =
         AlarmChannel.entries.firstOrNull { it.kind == kind }?.ttlMin ?: HELD_NOTICE_TTL_MIN
+
+    /** R3-04 (B17): a held [kind] whose TTL from quietEnd [until] is over at [now] is never delivered any more. */
+    fun heldExpired(kind: NotificationKind, until: Long, now: Long): Boolean =
+        now - until > heldTtlMin(kind) * MINUTE_MILLIS
 
     private data class Slot(
         val channel: AlarmChannel,
@@ -251,13 +268,15 @@ object AlarmPlan {
         val conditionHolds: Boolean,
         val firedAt: Long?,
         val ttlMin: Int? = channel.ttlMin,
+        /** Where the TTL counts from (R3-04: a held retry's quietEnd); null = the due time. */
+        val ttlFrom: Long? = null,
     ) {
         /** Catch-ups are limited per notification kind; a recompute trigger is its own group. */
         val group: Any get() = kind ?: key
 
         fun catchUpDue(now: Long, kindLastFired: Long?): Boolean {
             val due = pastDue ?: return false
-            val inTtl = ttlMin == null || now - due <= ttlMin * MINUTE_MILLIS
+            val inTtl = ttlMin == null || now - (ttlFrom ?: due) <= ttlMin * MINUTE_MILLIS
             return conditionHolds && inTtl && (kindLastFired == null || kindLastFired < due)
         }
     }

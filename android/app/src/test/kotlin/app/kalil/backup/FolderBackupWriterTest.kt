@@ -96,6 +96,23 @@ class FolderBackupWriterTest {
     }
 
     @Test
+    fun `R3-01 two previous copies in the same second never overwrite each other`() {
+        File(root, "kalil-latest.json").writeText(at(1, "F"))
+        assertThat(writer.preserveExisting("20261109-120000")).isTrue()
+        writer.write(at(7, "stale"), "2026-11-07")
+        assertThat(writer.preserveExisting("20261109-120000")).isTrue() // the R2-07 retry, same second
+        writer.write(at(7, "restored"), "2026-11-07")
+        val kept = root.list()!!.filter { it.startsWith("kalil-previous-") }
+        assertThat(kept.map { File(root, it).readText() }).containsExactly(at(1, "F"), at(7, "stale"))
+        // Pruning orders the suffixed copy after its first: the oldest goes first, never F's same-second twin.
+        (1..9).forEach { writer.preserveExisting("20261109-1201%02d".format(it)) }
+        val left = root.list()!!.filter { it.startsWith("kalil-previous-") }
+        assertThat(left).hasSize(FolderBackupWriter.KEEP_PREVIOUS)
+        assertThat(left).doesNotContain("kalil-previous-20261109-120000.json")
+        assertThat(left).contains("kalil-previous-20261109-120000-2.json")
+    }
+
+    @Test
     fun `photos are mirrored once, via tmp`() {
         val photo = tmp.newFile("p.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         writer.write(at(7), "2026-11-07", listOf(FolderBackupWriter.PhotoFile("2026/11/e1.jpg", photo)))

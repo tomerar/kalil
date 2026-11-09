@@ -48,6 +48,10 @@ class UndoEvents
         val flow: SharedFlow<UndoEvent> = events.asSharedFlow()
 
         fun emit(event: UndoEvent) {
+            synchronized(this) {
+                offers.addLast(Offer(event, ++lastToken))
+                while (offers.size > RECENT_OFFERS) offers.removeFirst()
+            }
             events.tryEmit(event)
         }
 
@@ -56,15 +60,23 @@ class UndoEvents
             (outcome as? app.kalil.data.repo.LogOutcome.Logged)?.let { emit(it.undo) }
         }
 
-        private var lastShown: UndoEvent? = null
+        /** R3-06: one [emit] = one offer with its own token (the event subtypes stay plain data). */
+        private class Offer(val event: UndoEvent, val token: Long)
+
+        private val offers = ArrayDeque<Offer>()
+        private var lastToken = 0L
+        private var lastShown = 0L
 
         /**
          * R2-08: true the first time Today shows [event] — its one-time steps (scroll, highlight, check-in) run then
          * only. Kept here, not in the composition: an Undo offered again after a rotation or a return to Today is
-         * the same showing.
+         * the same showing. R3-06: a showing is one emit (its token), never data-class equality — a re-confirm after
+         * Undo emits an equal event, and it is a new showing.
          */
         fun firstShow(event: UndoEvent): Boolean = synchronized(this) {
-            (lastShown != event).also { lastShown = event }
+            // The replayed instance is the emitted one; an event never emitted here is always a first showing.
+            val token = offers.lastOrNull { it.event === event }?.token ?: return@synchronized true
+            (token != lastShown).also { lastShown = token }
         }
 
         /**
@@ -74,6 +86,11 @@ class UndoEvents
         @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
         fun consumed(event: UndoEvent) {
             synchronized(this) { if (events.replayCache.lastOrNull() == event) events.resetReplayCache() }
+        }
+
+        private companion object {
+            /** The replay (1) plus the buffer (4): every event a collector can still receive. */
+            const val RECENT_OFFERS = 5
         }
     }
 

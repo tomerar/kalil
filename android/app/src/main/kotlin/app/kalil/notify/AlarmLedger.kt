@@ -31,10 +31,16 @@ data class HeldNotice(val id: Int, val channelId: String, val title: String, val
 
 /**
  * [dispatchedAt] (R2-06, B17): its alarm went off and it is being posted — the record stays until the notice is
- * posted, so a process death in between never loses it ([AlarmLedger.revive]).
+ * posted, so a process death in between never loses it ([AlarmLedger.revive]). [retryAt] (R3-04): when that revived
+ * delivery is due again; [until] stays quietEnd, so the TTL never restarts.
  */
 @Serializable
-data class HeldRecord(val until: Long, val notice: HeldNotice, val dispatchedAt: Long? = null)
+data class HeldRecord(
+    val until: Long,
+    val notice: HeldNotice,
+    val dispatchedAt: Long? = null,
+    val retryAt: Long? = null,
+)
 
 /** A due reminder that fired, or was due and never fired (OS kill, Doze) — the rolling reliability window. */
 @Serializable
@@ -115,24 +121,30 @@ class AlarmLedger(private val file: File) {
 
         fun counted(channel: AlarmChannel) = channel.kind != null && channel.kind !in UNCOUNTED
 
-        /** [s] after the alarm for [key] went off at [now]. */
+        /**
+         * [s] after the alarm for [key] went off at [now]. [dueAt] (R3-03): the due time its broadcast carries — the
+         * outcome is recorded for it (a recompute may have re-armed the entry meanwhile), and replaces a "missed" for
+         * the same (channel, due time).
+         */
         fun firedState(
             s: LedgerState,
             key: String,
             channel: AlarmChannel,
             held: NotificationKind?,
             now: Long,
+            dueAt: Long? = null,
         ): LedgerState {
             val old = s.entries[key] ?: LedgerRecord()
-            val due = old.scheduledAt ?: now
+            val due = dueAt ?: old.scheduledAt ?: now
             val outcome = OutcomeRecord(channel.name, due, true).takeIf { counted(channel) }
+            val earlier = s.outcomes.filterNot { it.channel == channel.name && it.scheduledAt == due && !it.fired }
             // R2-06 (B17): a held notice is only marked; it goes once it was posted ([posted]).
             val dispatched = held?.let { k -> s.held[k.name]?.let { k.name to it.copy(dispatchedAt = now) } }
             return s.copy(
                 entries = s.entries + (key to old.copy(firedAt = now)),
                 snoozes = s.snoozes.filterNot { (c, r) -> c == channel.name && r.until <= now },
                 held = if (dispatched == null) s.held else s.held + dispatched,
-                outcomes = trim(s.outcomes + listOfNotNull(outcome), now),
+                outcomes = trim(earlier + listOfNotNull(outcome), now),
             )
         }
 
@@ -144,12 +156,19 @@ class AlarmLedger(private val file: File) {
 
         /**
          * R2-06 (B17): a held notice dispatched more than [STUCK_MILLIS] ago and never posted — the process died in
-         * between — is due again now (a new due time, so its catch-up is a new firing, delivered once).
+         * between — is due again now (a new due time, so its catch-up is a new firing, delivered once). R3-04: the
+         * retry has its own due time ([HeldRecord.retryAt]); [HeldRecord.until] stays quietEnd, so the TTL counts from
+         * it — and a notice past its TTL is dropped, never retried again.
          */
         fun revive(s: LedgerState, now: Long): LedgerState {
             val stuck = s.held.filterValues { h -> h.dispatchedAt != null && h.dispatchedAt < now - STUCK_MILLIS }
             if (stuck.isEmpty()) return s
-            return s.copy(held = s.held + stuck.mapValues { (_, h) -> h.copy(until = now, dispatchedAt = null) })
+            val expired = stuck.filter { (k, h) ->
+                NotificationKind.entries.firstOrNull { it.name == k }
+                    ?.let { AlarmPlan.heldExpired(it, h.until, now) } ?: true
+            }.keys
+            val retried = (stuck - expired).mapValues { (_, h) -> h.copy(retryAt = now, dispatchedAt = null) }
+            return s.copy(held = s.held - expired + retried)
         }
 
         /** Longer than any delivery takes (a receiver's goAsync gets about 10 s). */

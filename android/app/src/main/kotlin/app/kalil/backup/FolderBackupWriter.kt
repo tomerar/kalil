@@ -37,7 +37,7 @@ class FolderBackupWriter(
     /** NEW-12: `kalil-previous-<appId>[-<installId8>]-`; the ≤ 1.3 writer keeps the legacy `kalil-previous-`. */
     private val previousStem =
         if (base == LEGACY_BASE) PREVIOUS_PREFIX else PREVIOUS_PREFIX + base.removePrefix("$LEGACY_BASE-") + "-"
-    private val previousName = Regex(Regex.escape(previousStem) + """\d{8}-\d{6}\.json""")
+    private val previousName = Regex(Regex.escape(previousStem) + PREVIOUS_STAMP)
 
     /** Writes one backup. Throws on any failure; never leaves the folder without a valid latest/tmp. */
     fun write(json: String, logicalDay: String, photos: List<PhotoFile> = emptyList()) {
@@ -101,13 +101,17 @@ class FolderBackupWriter(
     /**
      * Before the first write into a folder this install did not create, keep whatever backup is
      * already there as `kalil-previous-<appId>-<stamp>.json` (NEW-12: the app id is in the name; the newest
-     * [KEEP_PREVIOUS] of this app are kept) — no folder backup is lost.
+     * [KEEP_PREVIOUS] of this app are kept) — no folder backup is lost. R3-01: a second copy in the same second
+     * takes the next free name (`<stamp>-2`, `-3`, …), never the first copy's.
      */
     fun preserveExisting(stamp: String): Boolean {
         val source =
             listOf(latest, tmp).firstOrNull { path -> folder.read(path)?.let { inspect(it) } is Inspection.Valid }
                 ?: return false
-        folder.write("$previousStem$stamp.json", folder.read(source)!!)
+        val name = generateSequence(1) { it + 1 }
+            .map { n -> previousStem + stamp + (if (n == 1) "" else "-$n") + ".json" }
+            .first { !folder.exists(it) }
+        folder.write(name, folder.read(source)!!)
         prunePrevious()
         return true
     }
@@ -128,7 +132,8 @@ class FolderBackupWriter(
     private fun prunePrevious() {
         val names = folder.list("")
         listOf(previousName, LEGACY_PREVIOUS_NAME).forEach { group ->
-            names.filter { group.matches(it) }.sortedDescending().drop(KEEP_PREVIOUS).forEach { folder.delete(it) }
+            names.filter { group.matches(it) }.sortedWith(PREVIOUS_ORDER.reversed()).drop(KEEP_PREVIOUS)
+                .forEach { folder.delete(it) }
         }
     }
 
@@ -206,7 +211,17 @@ class FolderBackupWriter(
         private val DAILY_ANY = Regex("""kalil(-.+)?-\d{4}-\d{2}-\d{2}\.json""")
 
         /** ≤ 1.3 previous copies (no app id in the name): pruned only among themselves (NEW-12). */
-        private val LEGACY_PREVIOUS_NAME = Regex("""kalil-previous-\d{8}-\d{6}\.json""")
+        private val LEGACY_PREVIOUS_NAME = Regex("kalil-previous-$PREVIOUS_STAMP")
+
+        /** `<yyyyMMdd-HHmmss>[-n].json`: R3-01 adds `-n` to a second copy made in the same second. */
+        private const val PREVIOUS_STAMP = """\d{8}-\d{6}(-\d+)?\.json"""
+        private val PREVIOUS_SUFFIX = Regex("""-(\d{8}-\d{6})(?:-(\d+))?\.json$""")
+
+        /** Oldest first: by stamp, then by the R3-01 suffix (no suffix = 1). */
+        private val PREVIOUS_ORDER: Comparator<String> = compareBy<String>(
+            { PREVIOUS_SUFFIX.find(it)?.groupValues?.get(1) },
+            { PREVIOUS_SUFFIX.find(it)?.groupValues?.get(2)?.ifEmpty { null }?.toIntOrNull() ?: 1 },
+        )
 
         /** This app's own file stem (G2): kalil-<appId>. */
         fun baseFor(appId: String): String = "$LEGACY_BASE-$appId"
