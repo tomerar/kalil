@@ -48,6 +48,8 @@ fun KalilRing(
     overflowColor: Color = KalilTheme.data.caloriesOver,
     size: Dp = 200.dp,
     strokeWidth: Dp = 16.dp,
+    /** Today's hero ring: the number is displayMedium, not scaled by the ring size (DR-B08). */
+    hero: Boolean = false,
 ) {
     val reduced = rememberReducedMotion()
     val animated by animateFloatAsState(progress.coerceAtLeast(0f), KalilMotion.ringFill(reduced), label = "ring")
@@ -63,8 +65,14 @@ fun KalilRing(
         // Text inside a fixed-size ring scales with the ring and caps font scaling at 1.3×, so the
         // hero number never wraps or clips even at 200% font (§4); TalkBack reads the full sentence.
         val fontScale = LocalDensity.current.fontScale
-        val factor = (size / 200.dp) * (minOf(fontScale, MAX_RING_FONT_SCALE) / fontScale)
-        val valueStyle = MaterialTheme.typography.displaySmall.let { it.copy(fontSize = it.fontSize * factor) }
+        val cap = minOf(fontScale, MAX_RING_FONT_SCALE) / fontScale
+        val factor = (size / 200.dp) * cap
+        // DR-B08: the hero number is displayMedium (45/52, design-system v2 §H), font scale capped at 1.3×.
+        val valueStyle = if (hero) {
+            MaterialTheme.typography.displayMedium.let { it.copy(fontSize = it.fontSize * cap) }
+        } else {
+            MaterialTheme.typography.displaySmall.let { it.copy(fontSize = it.fontSize * factor) }
+        }
         val unitStyle = MaterialTheme.typography.labelSmall.let { it.copy(fontSize = it.fontSize * factor) }
         val captionStyle = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * factor) }
         // N-12: an inner margin past the stroke, so "1,950 / 1,130" never touches it at 200 % text.
@@ -73,13 +81,28 @@ fun KalilRing(
             modifier = Modifier.padding(strokeWidth + RING_TEXT_MARGIN),
         ) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    ltr(value),
-                    style = valueStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    softWrap = false,
-                )
+                if (hero) {
+                    // Measured after the unit, shrinking (never clipping) a long "+1,234" at 1.3× text.
+                    androidx.compose.foundation.text.BasicText(
+                        ltr(value),
+                        style = valueStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                            minFontSize = valueStyle.fontSize * MIN_HERO_SHRINK,
+                            maxFontSize = valueStyle.fontSize,
+                        ),
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                } else {
+                    Text(
+                        ltr(value),
+                        style = valueStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
                 if (unit.isNotEmpty()) {
                     Text(
                         unit,
@@ -104,6 +127,7 @@ fun KalilRing(
 }
 
 private const val MAX_RING_FONT_SCALE = 1.3f
+private const val MIN_HERO_SHRINK = 0.6f
 private const val FULL_CIRCLE = 360f
 private const val TOP_ANGLE = -90f
 

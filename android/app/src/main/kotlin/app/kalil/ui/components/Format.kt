@@ -3,6 +3,7 @@ package app.kalil.ui.components
 import android.icu.text.NumberFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.withStyle
 import androidx.core.text.BidiFormatter
@@ -13,6 +14,29 @@ import androidx.core.text.BidiFormatter
 fun formatNumber(value: Int): String {
     val locale = LocalConfiguration.current.locales[0]
     return BidiFormatter.getInstance(locale).unicodeWrap(NumberFormat.getIntegerInstance(locale).format(value))
+}
+
+/** DR-30: a compact, localized number for tiles ("8.4k" / "8.4 אלף", design-system v2 §G), bidi-isolated. */
+@Composable
+@ReadOnlyComposable
+fun formatCompact(value: Int): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return BidiFormatter.getInstance(locale).unicodeWrap(app.kalil.core.today.CompactNumber.format(value, locale))
+}
+
+/**
+ * DR-30: a number that rolls to its new value on the value spring (never overshoots, so it never shows a
+ * wrong number); the first frame shows [target] at once. Reduce motion → it just updates (no roll).
+ */
+@Composable
+fun animatedCount(target: Int, label: String = "count"): Int {
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
+    val value by androidx.compose.animation.core.animateIntAsState(
+        target,
+        app.kalil.ui.theme.KalilMotion.ringFill(reduced),
+        label = label,
+    )
+    return value
 }
 
 /**

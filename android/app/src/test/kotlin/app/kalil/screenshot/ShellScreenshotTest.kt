@@ -31,6 +31,12 @@ class ShellScreenshotTest {
         TodayScreen(TodaySamples.overTarget, {})
     }
 
+    /** DR-28 Claude note spotlight + DR-B02 water-pace NextAction + DR-32 greeting and streak. */
+    @Test
+    fun `DR28_todayClaudeNote`() = captureMatrix("today_claude_note", MATRIX.filter { it.fontScale == 1f }) {
+        TodayScreen(TodaySamples.claudeNote, {})
+    }
+
     @Test
     fun todayEmptyWithBackupBanner() = captureMatrix("today_empty_banner", MATRIX.filter { it.fontScale == 1f }) {
         TodayScreen(TodaySamples.emptyDay.copy(backupBroken = true), {})

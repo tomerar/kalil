@@ -4,12 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,7 +37,9 @@ class F04TodayDaysTest {
         compose.setContent {
             KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, onDeleteEntry = { deleted = it }) }
         }
-        compose.onNodeWithText("Shakshuka + 2 slices bread").performScrollTo()
+        // Lazy list: bring the row into composition first (the header got a greeting row, DR-32).
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Shakshuka + 2 slices bread"))
+        compose.onNodeWithText("Shakshuka + 2 slices bread")
             .performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
         compose.waitForIdle()
         assertThat(deleted).isEqualTo("e1")

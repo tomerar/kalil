@@ -13,13 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.kalil.ui.theme.CardShape
+import app.kalil.ui.theme.HeroShape
 import app.kalil.ui.theme.KalilTheme
 
 /** Exactly one suggestion with exactly one button — the single most important action now (§8). */
 @Composable
 fun NextActionCard(text: String, actionLabel: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(shape = CardShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = modifier.fillMaxWidth()) {
+    Surface(shape = HeroShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = modifier.fillMaxWidth()) {
         Row(
             Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -20,6 +20,8 @@ object TodaySamples {
         waterGoalMl = 2500,
         weightKg = 92.4,
         nextAction = NextAction.SnapMeal(MealSlot.LUNCH),
+        greeting = app.kalil.core.today.DayPart.AFTERNOON,
+        streak = app.kalil.core.today.Streak(12, freezeAvailable = true),
         meals = listOf(
             MealSectionUi(
                 MealSlot.BREAKFAST,
@@ -36,6 +38,26 @@ object TodaySamples {
     )
 
     val overTarget = lunchtime.copy(energy = TodayRules.energy(1950, 2100), nextAction = NextAction.None)
+
+    /** DR-28 / DR-B02: lunch logged, water behind pace on the card, an unread Claude note in the spotlight. */
+    val claudeNote = lunchtime.copy(
+        energy = TodayRules.energy(1950, 1650),
+        waterMl = 500,
+        waterRing = 0.2f,
+        nextAction = NextAction.DrinkWater(500, 2500),
+        claudeNote = ClaudeNoteUi("m1", "Protein is on track", "Nice — 85 g by lunch. A yogurt tonight closes it."),
+        meals = lunchtime.meals.map {
+            if (it.slot != MealSlot.LUNCH) {
+                it
+            } else {
+                it.copy(
+                    state = SlotState.LOGGED,
+                    kcal = 1130,
+                    entries = listOf(EntryUi("e2", "Chicken salad", 1130, 61, 40, 30, null, EntryBadge.NONE)),
+                )
+            }
+        },
+    )
 
     val emptyDay = TodayUiState(
         loading = false,

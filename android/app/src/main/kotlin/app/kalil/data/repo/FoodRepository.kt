@@ -82,6 +82,9 @@ class FoodRepository
                 e.map { EntryWithItems(it, byEntry[it.id].orEmpty()) }
             }
 
+        /** DR-32: days with a counted entry since [since] (yyyy-MM-dd), for the logging streak. */
+        fun observeLoggedDays(since: String): Flow<List<String>> = entries.observeLoggedDays(since)
+
         /**
          * Logs a new entry now. Slot = the given one, or the current meal window (MealTiming);
          * outside every window the entry is marked off-schedule (FR-030). Returns the entry id.

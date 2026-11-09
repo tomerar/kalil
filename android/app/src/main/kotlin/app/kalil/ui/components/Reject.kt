@@ -1,7 +1,6 @@
 package app.kalil.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.keyframes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -25,7 +24,6 @@ fun RejectOnInvalid(attempts: Int) {
 }
 
 /** One short horizontal shake when [trigger] becomes non-empty/true; none with reduce motion. */
-@Suppress("MagicNumber") // keyframe fractions of the shake
 fun Modifier.shakeOn(trigger: Any?): Modifier = composed {
     val reduced = rememberReduceMotion()
     val offset = remember { Animatable(0f) }
@@ -38,19 +36,10 @@ fun Modifier.shakeOn(trigger: Any?): Modifier = composed {
     }
     LaunchedEffect(trigger) {
         if (active && !reduced) {
-            offset.animateTo(
-                0f,
-                keyframes {
-                    durationMillis = SHAKE_MS
-                    px at SHAKE_MS / 6
-                    -px at SHAKE_MS / 2
-                    px / 2 at SHAKE_MS * 5 / 6
-                },
-            )
+            offset.animateTo(0f, app.kalil.ui.theme.KalilMotion.shake(px))
         }
     }
     graphicsLayer { translationX = offset.value }
 }
 
-private const val SHAKE_MS = 300
 private const val SHAKE_DP = 8f

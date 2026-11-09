@@ -5,6 +5,9 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.KeyframesSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -48,6 +51,21 @@ object KalilMotion {
         fun <T> fade(): FiniteAnimationSpec<T> = tween(durationMillis = 150, easing = FastOutSlowInEasing)
 
         fun <T> reveal(): FiniteAnimationSpec<T> = tween(durationMillis = 400, easing = emphasized)
+
+        /** Celebration particle burst (§K: ≤ 0.9 s), linear so the particles drift evenly (DR-30). */
+        fun <T> burst(): FiniteAnimationSpec<T> = tween(durationMillis = BURST_MILLIS, easing = LinearEasing)
+    }
+
+    const val BURST_MILLIS = 900
+    const val SHAKE_MILLIS = 300
+
+    /** Invalid input: one short horizontal shake of [px] (DR-30: a named token, not ad-hoc keyframes). */
+    @Suppress("MagicNumber") // keyframe fractions of the shake
+    fun shake(px: Float): KeyframesSpec<Float> = keyframes {
+        durationMillis = SHAKE_MILLIS
+        px at SHAKE_MILLIS / 6
+        -px at SHAKE_MILLIS / 2
+        px / 2 at SHAKE_MILLIS * 5 / 6
     }
 
     /** First open of the day only: 40 ms between items, at most 6 staggered. */

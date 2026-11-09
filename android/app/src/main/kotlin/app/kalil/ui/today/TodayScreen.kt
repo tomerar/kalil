@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
@@ -80,6 +81,8 @@ import app.kalil.ui.components.MealSlotState
 import app.kalil.ui.components.MetricTile
 import app.kalil.ui.components.NextActionCard
 import app.kalil.ui.components.TripleRings
+import app.kalil.ui.components.animatedCount
+import app.kalil.ui.components.formatCompact
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.navigation.kalilShared
@@ -111,6 +114,8 @@ fun TodayRoute(
     onOpenCoach: () -> Unit = {},
     /** DR-04: Recently deleted, from the avatar menu. */
     onOpenRecentlyDeleted: () -> Unit = {},
+    /** DR-28: the Claude note spotlight and a Claude NUDGE open the Claude feed. */
+    onOpenClaude: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movement by movementViewModel.state.collectAsStateWithLifecycle()
@@ -170,12 +175,21 @@ fun TodayRoute(
     val waterRemoved = stringResource(R.string.snack_water_removed)
     var waterSheet by rememberSaveable { mutableStateOf(false) }
     var focusEntry by remember { mutableStateOf<String?>(null) }
+    // DR-35: the new entry glows for 2 s (ux-flows §2 "after any log … a 2-second highlight").
+    var highlightEntry by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(highlightEntry) {
+        if (highlightEntry != null) {
+            kotlinx.coroutines.delay(app.kalil.ui.theme.KalilMotion.HIGHLIGHT_MILLIS)
+            highlightEntry = null
+        }
+    }
     LaunchedEffect(Unit) {
         viewModel.undo.collect { event ->
             viewModel.undoShown()
             if (event is UndoEvent.Logged) {
                 viewModel.onLogged(event.entryId) // off-schedule → check-in
                 focusEntry = event.entryId // F16 M1: Today scrolls to the new entry
+                highlightEntry = event.entryId
             }
             val text = when (event) {
                 is UndoEvent.Logged -> logged
@@ -245,6 +259,8 @@ fun TodayRoute(
         onOpenProgress = onOpenProgress,
         focusEntryId = focusEntry,
         onFocused = { focusEntry = null }, // scroll once, never again on later list changes (review)
+        highlightEntryId = highlightEntry,
+        onOpenClaude = onOpenClaude,
         onMicroDone = movementViewModel::microDone,
         onKeysPrompt = viewModel::keysPromptSeen,
         onCoachNext = { viewModel.coachNext() },
@@ -392,6 +408,9 @@ fun TodayScreen(
     onOpenRecentlyDeleted: () -> Unit = {},
     remindersBlocked: Boolean = false,
     remindersLimited: Boolean = false,
+    /** DR-35: the entry just logged, highlighted for [app.kalil.ui.theme.KalilMotion.HIGHLIGHT_MILLIS]. */
+    highlightEntryId: String? = null,
+    onOpenClaude: () -> Unit = {},
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -437,7 +456,7 @@ fun TodayScreen(
                 state = listState,
                 // Bottom padding = FAB (64) + its margin (16) + 16 dp: the last text never sits under it (US-D3 #5).
                 contentPadding = PaddingValues(bottom = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(BENTO_GAP), // design-system v2 §E (DR-B07)
             ) {
                 item {
                     Header(
@@ -508,7 +527,9 @@ fun TodayScreen(
                         )
                     }
                 } else {
-                    item(key = "next") { NextAction(state.nextAction, capture, onOpenLifeMode) }
+                    item(key = "next") {
+                        NextAction(state.nextAction, capture, NextActions(onOpenLifeMode, addWater, onOpenClaude))
+                    }
                 }
                 item(key = "anchors") {
                     Anchors(
@@ -524,13 +545,23 @@ fun TodayScreen(
                     )
                 }
                 plan.spotlight?.let { spot ->
-                    item(key = "spotlight") { Spotlight(spot, movement, capture, onMicroDone) }
+                    item(key = "spotlight") {
+                        Spotlight(spot, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
+                    }
                 }
                 items(state.meals, key = {
                     it.slot.name
                 }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
-                    Meal(section, capture, onOpenEntry, onDeleteEntry, onCraving.takeIf { craving }, pastDay = past)
+                    Meal(
+                        section,
+                        capture,
+                        onOpenEntry,
+                        onDeleteEntry,
+                        onCraving.takeIf { craving },
+                        pastDay = past,
+                        highlightEntryId = highlightEntryId,
+                    )
                 }
                 // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
                 newStory?.let { id ->
@@ -613,7 +644,35 @@ private fun Header(
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(formatDay(state.day), style = MaterialTheme.typography.headlineSmall)
+            // DR-32: a time-of-day greeting (headlineSmall, §H), the date under it, and the logging streak.
+            val greeting = state.greeting?.let { stringResource(greetingRes(it)) }
+            if (greeting != null) {
+                Text(greeting, style = MaterialTheme.typography.headlineSmall)
+            }
+            // A FlowRow: at 200 % text the streak chip moves under the date instead of squeezing its number.
+            androidx.compose.foundation.layout.FlowRow(
+                itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    formatDay(state.day),
+                    style = if (greeting != null) {
+                        MaterialTheme.typography.bodyMedium
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
+                    color = if (greeting != null) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+                // Supportive: no "0" chip on a fresh start, and none in Sick/Break (streaks are paused).
+                val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
+                if (state.streak.days > 0 && state.dayOffset == 0 && !paused) {
+                    app.kalil.ui.components.StreakChip(state.streak.days, state.streak.freezeAvailable)
+                }
+            }
             if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
                 // A neutral chip (never a data colour) that says which mode is on; tap to change.
                 val name = stringResource(app.kalil.ui.lifemode.modeName(state.lifeMode))
@@ -691,9 +750,12 @@ private fun Header(
 private fun Hero(state: TodayUiState) {
     val e = state.energy
     val over = e.overKcal > 0
-    val value = if (over) "+${formatNumber(e.overKcal)}" else formatNumber(e.remainingKcal)
+    // DR-30: the hero numbers roll on the value spring; TalkBack reads the exact numbers (cd below).
+    val shown = animatedCount(if (over) e.overKcal else e.remainingKcal, "hero")
+    val eaten = animatedCount(e.eatenKcal, "eaten")
+    val value = if (over) "+${formatNumber(shown)}" else formatNumber(shown)
     val caption = stringResource(if (over) R.string.today_over_caption else R.string.today_left_caption)
-    val fraction = ltr("${formatNumber(e.eatenKcal)} / ${formatNumber(e.targetKcal)}")
+    val fraction = ltr("${formatNumber(eaten)} / ${formatNumber(e.targetKcal)}")
     val consumed = stringResource(R.string.today_consumed_of, fraction)
     val cd = if (over) {
         stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
@@ -708,6 +770,7 @@ private fun Hero(state: TodayUiState) {
             caption = "$caption\n$consumed",
             contentDescription = cd,
             size = 220.dp,
+            hero = true,
         )
         val proteinText = stringResource(
             R.string.today_protein,
@@ -720,16 +783,20 @@ private fun Hero(state: TodayUiState) {
             },
         ) {
             Text(proteinText, style = MaterialTheme.typography.labelLarge)
-            LinearProgressIndicator(
-                progress = {
-                    if (state.proteinTargetG >
-                        0
-                    ) {
-                        (state.proteinG.toFloat() / state.proteinTargetG).coerceIn(0f, 1f)
-                    } else {
-                        0f
-                    }
+            val reduced = app.kalil.ui.theme.rememberReduceMotion()
+            val protein by androidx.compose.animation.core.animateFloatAsState(
+                if (state.proteinTargetG >
+                    0
+                ) {
+                    (state.proteinG.toFloat() / state.proteinTargetG).coerceIn(0f, 1f)
+                } else {
+                    0f
                 },
+                app.kalil.ui.theme.KalilMotion.ringFill(reduced),
+                label = "protein",
+            )
+            LinearProgressIndicator(
+                progress = { protein },
                 color = KalilTheme.data.protein,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -739,32 +806,55 @@ private fun Hero(state: TodayUiState) {
     }
 }
 
+/** The NextActionCard's non-capture buttons (DR-B02). */
+private class NextActions(val onOpenLifeMode: () -> Unit, val onAddWater: (Int) -> Unit, val onOpenClaude: () -> Unit)
+
 @Composable
-private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit, onOpenLifeMode: () -> Unit) {
-    if (action == NextAction.SuggestLifeMode) {
-        NextActionCard(
-            text = stringResource(R.string.next_life_mode_text),
-            actionLabel = stringResource(R.string.next_life_mode_action),
-            onAction = onOpenLifeMode,
-            modifier = Modifier.padding(horizontal = 16.dp),
+private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit, more: NextActions) {
+    val m = Modifier.padding(horizontal = 16.dp)
+    val snap = stringResource(R.string.action_snap)
+    when (action) {
+        NextAction.SuggestLifeMode -> NextActionCard(
+            stringResource(R.string.next_life_mode_text),
+            stringResource(R.string.next_life_mode_action),
+            more.onOpenLifeMode,
+            m,
         )
-        return
+        is NextAction.FastClosesSoon -> NextActionCard(
+            stringResource(
+                if (action.cutOff) R.string.next_cutoff_closes else R.string.next_fast_closes,
+                formatNumber(action.minutes),
+            ),
+            snap,
+            { onCapture(CaptureMethod.CLAUDE, null) },
+            m,
+        )
+        // ux-flows §2.3 example: "💧 a glass of water — 1,250/2,500".
+        is NextAction.DrinkWater -> NextActionCard(
+            stringResource(R.string.next_water, ltr("${formatNumber(action.ml)}/${formatNumber(action.goalMl)}")),
+            ltr(stringResource(R.string.water_add_250)),
+            { more.onAddWater(WATER_STEP_ML) },
+            m,
+        )
+        is NextAction.ClaudeNudge -> NextActionCard(
+            action.title,
+            stringResource(R.string.next_claude_open),
+            more.onOpenClaude,
+            m,
+        )
+        else -> {
+            val (text, slot) = when (action) {
+                NextAction.SnapFirstMeal -> stringResource(R.string.next_snap_first) to null
+                is NextAction.SnapMeal ->
+                    stringResource(R.string.next_snap_meal, stringResource(slotName(action.slot))) to action.slot
+                is NextAction.LogMissed ->
+                    stringResource(R.string.next_log_missed, stringResource(slotName(action.slot))) to action.slot
+                // The card is an anchor (US-D3 #2): with nothing to do it stays, calmly.
+                else -> stringResource(R.string.next_none) to null
+            }
+            NextActionCard(text, snap, { onCapture(CaptureMethod.CLAUDE, slot) }, m)
+        }
     }
-    val (text, slot) = when (action) {
-        NextAction.SnapFirstMeal -> stringResource(R.string.next_snap_first) to null
-        is NextAction.SnapMeal -> stringResource(R.string.next_snap_meal, stringResource(slotName(action.slot))) to
-            action.slot
-        is NextAction.LogMissed -> stringResource(R.string.next_log_missed, stringResource(slotName(action.slot))) to
-            action.slot
-        // The card is an anchor (US-D3 #2): with nothing to do it stays, calmly.
-        NextAction.None, NextAction.SuggestLifeMode -> stringResource(R.string.next_none) to null
-    }
-    NextActionCard(
-        text = text,
-        actionLabel = stringResource(R.string.action_snap),
-        onAction = { onCapture(CaptureMethod.CLAUDE, slot) },
-        modifier = Modifier.padding(horizontal = 16.dp),
-    )
 }
 
 /** How many LazyColumn items precede the meals — mirrors the `item {}` calls in [TodayScreen] exactly. */
@@ -908,14 +998,18 @@ private fun Anchors(
     val ml = stringResource(R.string.unit_ml)
     val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     val sum = movement.summary
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // DR-30: tile numbers roll on the value spring (instant with reduce motion).
+    val waterMl = animatedCount(state.waterMl, "water")
+    val steps = animatedCount(sum?.steps ?: 0, "steps")
+    val micro = animatedCount(sum?.microDone ?: 0, "micro")
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(BENTO_GAP)) {
         app.kalil.ui.components.BentoGrid(
             columns,
             start = { m ->
                 app.kalil.ui.components.WaterAnchorTile(
                     icon = Icons.Rounded.WaterDrop,
                     label = stringResource(R.string.ring_water),
-                    value = "${formatNumber(state.waterMl)} $ml",
+                    value = "${formatNumber(waterMl)} $ml",
                     goal = "${formatNumber(state.waterGoalMl)} $ml",
                     progress = if (state.waterGoalMl > 0) state.waterMl.toFloat() / state.waterGoalMl else 0f,
                     color = KalilTheme.data.water,
@@ -929,7 +1023,7 @@ private fun Anchors(
                 )
             },
             end = { m ->
-                Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(m, verticalArrangement = Arrangement.spacedBy(BENTO_GAP)) {
                     MetricTile(
                         Icons.Rounded.MonitorWeight,
                         stringResource(R.string.capture_weight),
@@ -944,10 +1038,11 @@ private fun Anchors(
                     MetricTile(
                         Icons.AutoMirrored.Rounded.DirectionsRun,
                         stringResource(R.string.tile_steps),
-                        sum?.steps?.takeIf { movement.stepsOn }?.let { formatNumber(it) } ?: "—",
+                        sum?.steps?.takeIf { movement.stepsOn }?.let { formatNumber(steps) } ?: "—",
                         KalilTheme.data.movement,
                         modifier = Modifier.fillMaxWidth(),
-                        goal = if (movement.stepsOn) formatNumber(movement.stepGoal) else null,
+                        // §G compact goal ("10k" / "10 אלף"); the count itself stays exact.
+                        goal = if (movement.stepsOn) formatCompact(movement.stepGoal) else null,
                         actionLabel = if (movement.stepsOn) null else stringResource(R.string.tile_steps_enable),
                         onAction = if (movement.stepsOn) null else onOpenSettings,
                     )
@@ -975,7 +1070,7 @@ private fun Anchors(
                     MetricTile(
                         Icons.Rounded.SelfImprovement,
                         stringResource(R.string.tile_micro),
-                        formatNumber(sum?.microDone ?: 0),
+                        formatNumber(micro),
                         KalilTheme.data.movement,
                         modifier = m,
                         goal = formatNumber(movement.microTarget),
@@ -997,6 +1092,8 @@ private fun Spotlight(
     movement: app.kalil.ui.movement.MovementUi,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
     onMicroDone: () -> Unit,
+    note: ClaudeNoteUi? = null,
+    onOpenClaude: () -> Unit = {},
 ) {
     val m = Modifier.padding(horizontal = 16.dp)
     when (spot) {
@@ -1033,7 +1130,21 @@ private fun Spotlight(
             onMicroDone,
             m,
         )
-        app.kalil.core.layout.Spotlight.ClaudeNote -> Unit // Claude notes live in the feed until Phase 16
+        // DR-28 (ux-flows §2.6): the latest unread Claude card, collapsed, with "All messages".
+        app.kalil.core.layout.Spotlight.ClaudeNote -> if (note != null) {
+            app.kalil.ui.components.SpotlightTile(
+                Icons.Rounded.AutoAwesome,
+                note.title.ifBlank { stringResource(R.string.spot_claude_title) },
+                note.body.ifBlank { stringResource(R.string.spot_claude_title) },
+                MaterialTheme.colorScheme.onSecondaryContainer, // neutral: Claude is not a data color
+                stringResource(R.string.spot_claude_all),
+                onOpenClaude,
+                m,
+                onClick = onOpenClaude,
+                onClickLabel = stringResource(R.string.cd_open_claude),
+                bodyMaxLines = 2,
+            )
+        }
     }
 }
 
@@ -1045,6 +1156,7 @@ private fun Meal(
     onDeleteEntry: (String) -> Unit = {},
     onCraving: (() -> Unit)? = null,
     pastDay: Boolean = false,
+    highlightEntryId: String? = null,
 ) {
     val context = LocalContext.current
     val range = if (section.startMin != null &&
@@ -1096,7 +1208,7 @@ private fun Meal(
                     Modifier.kalilShared(
                         app.kalil.ui.navigation.SharedKeys.entry(e.id),
                     )
-                },
+                }.highlighted(e.id == highlightEntryId),
             )
         }
     }
@@ -1108,6 +1220,25 @@ fun slotName(slot: MealSlot) = when (slot) {
     MealSlot.DINNER -> R.string.slot_dinner
     MealSlot.SNACK -> R.string.slot_snack
     MealSlot.OTHER -> R.string.slot_other
+}
+
+/** DR-35: a soft tint behind the entry just logged; it fades in and out (a plain fade with reduce motion). */
+@Composable
+private fun Modifier.highlighted(on: Boolean): Modifier {
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
+    val color by androidx.compose.animation.animateColorAsState(
+        if (on) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        app.kalil.ui.theme.KalilMotion.fade(reduced),
+        label = "highlight",
+    )
+    return background(color, app.kalil.ui.theme.KalilShapeScale.medium)
+}
+
+private fun greetingRes(part: app.kalil.core.today.DayPart) = when (part) {
+    app.kalil.core.today.DayPart.MORNING -> R.string.greeting_morning
+    app.kalil.core.today.DayPart.AFTERNOON -> R.string.greeting_afternoon
+    app.kalil.core.today.DayPart.EVENING -> R.string.greeting_evening
+    app.kalil.core.today.DayPart.NIGHT -> R.string.greeting_night
 }
 
 private fun hhmm(min: Int) = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
@@ -1155,6 +1286,7 @@ private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 private const val WATER_STEP_ML = 250
+private val BENTO_GAP = 12.dp
 private const val PERCENT = 100
 private val PAST_DAY_FOOD = setOf(
     CaptureMethod.CLAUDE,

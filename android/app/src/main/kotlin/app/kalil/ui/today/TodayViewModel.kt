@@ -10,8 +10,13 @@ import app.kalil.core.model.AiStatus
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.Energy
+import app.kalil.core.today.Greeting
+import app.kalil.core.today.LoggingStreak
 import app.kalil.core.today.NextAction
+import app.kalil.core.today.NextSources
+import app.kalil.core.today.NoteRef
 import app.kalil.core.today.SlotState
+import app.kalil.core.today.Streak
 import app.kalil.core.today.TodayRules
 import app.kalil.data.dao.MealWindowDao
 import app.kalil.data.entity.ProfileEntity
@@ -109,7 +114,16 @@ data class TodayUiState(
     val coachMark: Int? = null,
     /** F07 B3 / R02: GitHub rejected the sync token — Claude sees no new data until it's replaced. */
     val syncTokenRejected: Boolean = false,
+    /** DR-32: the time-of-day greeting (today only; an earlier day shows just its date). */
+    val greeting: app.kalil.core.today.DayPart? = null,
+    /** DR-32: the logging streak for the header's StreakChip. */
+    val streak: app.kalil.core.today.Streak = app.kalil.core.today.Streak(0, freezeAvailable = false),
+    /** DR-28: the latest unread Claude message (the Claude-note spotlight, ux-flows §2.6). */
+    val claudeNote: ClaudeNoteUi? = null,
 )
+
+/** DR-28: a collapsed Claude message on Today. */
+data class ClaudeNoteUi(val id: String, val title: String, val body: String)
 
 /** Today (ux-flows §2, T036). All numbers come from :core rules; this class only combines flows. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -133,6 +147,7 @@ class TodayViewModel
         private val library: app.kalil.food.LibraryRepository,
         private val fastingAlarms: app.kalil.habits.FastingAlarms,
         private val cravingTimer: app.kalil.habits.CravingTimer,
+        private val claudeMessages: app.kalil.data.dao.ClaudeMessageDao,
     ) : ViewModel() {
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
@@ -269,6 +284,35 @@ class TodayViewModel
             }
         }
 
+        /** DR-28: the newest unread Claude message, re-checked every minute (a message is due at its deliverAt). */
+        private val latestNote: Flow<Pair<NoteRef, ClaudeNoteUi>?> =
+            combine(claudeMessages.observeAll(), now) { all, _ ->
+                val refs = all.map { NoteRef(it.id, it.type, it.state, it.deliverAt, it.expiresAt, it.title) }
+                TodayRules.latestUnread(refs, clock.nowMillis())?.let { ref ->
+                    val body = all.first { it.id == ref.id }.bodyMd
+                    val firstLine = app.kalil.ui.components.markdownLite(body).text.lineSequence()
+                        .firstOrNull { it.isNotBlank() }.orEmpty()
+                    ref to ClaudeNoteUi(ref.id, ref.title, firstLine)
+                }
+            }.distinctUntilChanged()
+
+        /** DR-32: the logging streak, recomputed when the day rolls over or a day's first entry lands. */
+        private val streak: Flow<Streak> = now.map { it.first }.distinctUntilChanged().flatMapLatest { day ->
+            val today = java.time.LocalDate.parse(day)
+            food.observeLoggedDays(today.minusDays(STREAK_LOOKBACK_DAYS).toString()).map { days ->
+                val logged = days.mapNotNull { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }.toSet()
+                LoggingStreak.of(logged, today)
+            }
+        }.distinctUntilChanged()
+
+        private data class Extras(
+            val settings: app.kalil.data.settings.AppSettings,
+            val planAndLog: Pair<app.kalil.core.habits.FastingPlan, List<app.kalil.data.entity.FastLogEntity>>,
+            val life: app.kalil.habits.LifeToday,
+            val note: Pair<NoteRef, ClaudeNoteUi>?,
+            val streak: Streak,
+        )
+
         val state: StateFlow<TodayUiState> = combine(
             dayData,
             profileAndTargets,
@@ -278,12 +322,14 @@ class TodayViewModel
                 settings.settings,
                 combine(habits.observePlan(), habits.observeFastLog()) { p, logs -> p to logs },
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
-            ) { s, plan, life -> Triple(s, plan, life) },
-        ) { d, (profile, history), weight, windows, (s, planAndLog, life) ->
+                latestNote,
+                streak,
+            ) { s, plan, life, note, streak -> Extras(s, plan, life, note, streak) },
+        ) { d, (profile, history), weight, windows, x ->
+            val (s, planAndLog, life) = x
             val (plan, fastLog) = planAndLog
             val specs = windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
             val nudges = app.kalil.core.lifemode.LifeModeRules.effects(life.mode).mealNudges
-            val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges)
             // "Start fast" / "End fast" on the card (003 T319) change the current fast; a past day shows the plan.
             val manual = if (d.offset == 0) {
                 app.kalil.habits.HabitsRepository.manualFrom(fastLog, clock.nowMillis())
@@ -291,8 +337,13 @@ class TodayViewModel
                 null
             }
             val fast = app.kalil.core.habits.FastControls.state(plan, d.minute, manual)
+            val sources = NextSources(d.waterMl, profile?.waterGoalMl ?: 0, fast, x.note?.first)
+            val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges, sources)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
+                greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
+                streak = x.streak,
+                claudeNote = x.note?.second,
                 backupBroken = s.backupFolderUri == null ||
                     s.lastBackupError != null ||
                     // R06: silently stopped (no error, just old)
@@ -340,6 +391,7 @@ class TodayViewModel
             windows: List<WindowSpec>,
             suggestLifeMode: Boolean = false,
             mealNudges: Boolean = true,
+            sources: NextSources = NextSources(),
         ): TodayUiState {
             val target = profile?.let { CurrentTarget.kcal(it, weightKg, d.day, history) } ?: 0
             val counted = d.entries.filter { it.counts }
@@ -388,6 +440,7 @@ class TodayViewModel
                     d.entries.isNotEmpty(),
                     suggestLifeMode,
                     mealNudges,
+                    sources,
                 ),
                 meals = sections + otherSection,
                 dayComplete = d.complete,
@@ -443,5 +496,8 @@ class TodayViewModel
             private const val PLANNED_SNACKS = 3
             private const val MINUTES_PER_HOUR = 60
             private const val STOP_TIMEOUT = 5_000L
+
+            /** A year back is plenty for a streak (and keeps the query small). */
+            private const val STREAK_LOOKBACK_DAYS = 366L
         }
     }

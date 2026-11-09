@@ -28,6 +28,9 @@ fun todayLayoutOf(state: TodayUiState, movement: MovementUi, minuteOfDay: Int, f
             workoutPlanned = sum?.plannedToday != null,
             workoutDone = sum?.doneToday == true,
             microDue = microDue,
+            // DR-28: an unread Claude note — unless NextActionCard already shows that very NUDGE.
+            claudeNote = state.claudeNote != null &&
+                (state.nextAction as? NextAction.ClaudeNudge)?.messageId != state.claudeNote.id,
             allDone = state.dayComplete,
             lifeMode = state.lifeMode,
             fontScale = fontScale,

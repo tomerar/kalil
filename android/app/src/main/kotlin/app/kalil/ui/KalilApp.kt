@@ -239,6 +239,16 @@ fun KalilApp(
                                         onCapture = { method, slot ->
                                             navController.capture(method, slot, openClaude, pasteFromClaude)
                                         },
+                                        // DR-28: the Claude note / NUDGE → the Claude feed (a top-level tab).
+                                        onOpenClaude = {
+                                            navController.navigate(ClaudeRoute) {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
                                         onOpenEntry = { e ->
                                             navController.navigate(
                                                 if (e.needsReview) {

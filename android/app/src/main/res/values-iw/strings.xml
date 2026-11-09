@@ -469,6 +469,18 @@
     <string name="recently_deleted_weight">משקל · %1$s ק״ג</string>
     <string name="recently_deleted_workout">%1$s · %2$s דק׳</string>
     <string name="recently_deleted_day">ליום %1$s</string>
+    <!-- T453 Today polish -->
+    <string name="greeting_morning">בוקר טוב</string>
+    <string name="greeting_afternoon">צהריים טובים</string>
+    <string name="greeting_evening">ערב טוב</string>
+    <string name="greeting_night">לילה טוב</string>
+    <string name="next_fast_closes">חלון האכילה נסגר בעוד %1$s דק׳ — זמן טוב למה שתכננת.</string>
+    <string name="next_cutoff_closes">המטבח נסגר בעוד %1$s דק׳ — זמן טוב למה שתכננת.</string>
+    <string name="next_water">💧 כוס מים — %1$s מ״ל</string>
+    <string name="next_claude_open">קרא</string>
+    <string name="spot_claude_title">הודעה חדשה מ-Claude</string>
+    <string name="spot_claude_all">לכל ההודעות</string>
+    <string name="cd_open_claude">פתח את ההודעות של Claude</string>
     <!-- US6 אימונים, תרגילים קצרים, צעדים (T083–T086) -->
     <string name="channel_movement">אימונים והליכות</string>
     <string name="channel_micro">תרגילים קצרים</string>

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -86,13 +85,13 @@ fun CaptureFab(
         }
     }
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = app.kalil.ui.theme.KalilShapeScale.large,
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         shadowElevation = 3.dp,
         modifier = modifier
             .size(64.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(app.kalil.ui.theme.KalilShapeScale.large)
             .semantics {
                 role = Role.Button
                 contentDescription = openLabel

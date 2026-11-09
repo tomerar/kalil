@@ -592,6 +592,18 @@
     <string name="recently_deleted_weight">Weight · %1$s kg</string>
     <string name="recently_deleted_workout">%1$s · %2$s min</string>
     <string name="recently_deleted_day">For %1$s</string>
+    <!-- T453 Today polish -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="greeting_night">Good night</string>
+    <string name="next_fast_closes">Your eating window closes in %1$s min — a good time for what you planned.</string>
+    <string name="next_cutoff_closes">The kitchen closes in %1$s min — a good time for what you planned.</string>
+    <string name="next_water">💧 A glass of water — %1$s ml</string>
+    <string name="next_claude_open">Read</string>
+    <string name="spot_claude_title">A new message from Claude</string>
+    <string name="spot_claude_all">All messages</string>
+    <string name="cd_open_claude">Open Claude\'s messages</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

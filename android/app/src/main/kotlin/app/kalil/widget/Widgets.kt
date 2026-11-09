@@ -181,5 +181,13 @@ private fun nextActionText(context: Context, s: WidgetSnapshot): String? = when 
     is app.kalil.core.today.NextAction.LogMissed ->
         context.getString(R.string.next_log_missed, context.getString(app.kalil.ui.today.slotName(a.slot)))
     app.kalil.core.today.NextAction.SuggestLifeMode -> context.getString(R.string.next_life_mode_title)
+    // DR-B02: the widget's snapshot doesn't feed these sources yet; the texts match Today's card if it ever does.
+    is app.kalil.core.today.NextAction.FastClosesSoon -> context.getString(
+        if (a.cutOff) R.string.next_cutoff_closes else R.string.next_fast_closes,
+        num(a.minutes),
+    )
+    is app.kalil.core.today.NextAction.DrinkWater ->
+        context.getString(R.string.next_water, num(a.ml) + "/" + num(a.goalMl))
+    is app.kalil.core.today.NextAction.ClaudeNudge -> a.title
     app.kalil.core.today.NextAction.None -> null
 }

@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -86,8 +87,15 @@ fun WaterAnchorTile(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // DR-30: the fill moves on the value spring (never overshoots); reduce motion → it just updates.
+            val reduced = app.kalil.ui.theme.rememberReduceMotion()
+            val fill by androidx.compose.animation.core.animateFloatAsState(
+                progress.coerceIn(0f, 1f),
+                app.kalil.ui.theme.KalilMotion.ringFill(reduced),
+                label = "water",
+            )
             LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
+                progress = { fill },
                 color = color,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth(),
@@ -108,11 +116,17 @@ fun SpotlightTile(
     actionLabel: String?,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The whole tile opens the same place as its button (DR-28: the Claude note → the feed). */
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    bodyMaxLines: Int = Int.MAX_VALUE,
 ) {
     Surface(
         shape = HeroShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(
+            if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick) else Modifier,
+        ),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = accent)
@@ -126,6 +140,8 @@ fun SpotlightTile(
                     body,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = bodyMaxLines,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
             if (actionLabel != null) {
@@ -135,4 +151,4 @@ fun SpotlightTile(
     }
 }
 
-private val GAP = 8.dp
+private val GAP = 12.dp // design-system v2 §E: 12 dp gaps (DR-B07)
