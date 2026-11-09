@@ -311,3 +311,9 @@
   not available here → builder review, notes in ops/questions.md. Owner: device steps in ops/manual-tests.md ›
   "QA pass 1.4 (F25–F27, F05)" at T419.
 
+
+## 2026-11-09 — v1.4.0 (T419)
+- Phase 20.4 (EGM, drift, Goldfish), T410 migration 2→3, T453–T455, Phase 20.5 (55 SM findings; 3 fresh re-reviews →
+  PASS), Phases 21–22, T417, T419 (004 drift PASS; first-time re-audit rounds 1–3 → PASS; code review rounds 1–3 →
+  all S2 fixed). Schema 3 frozen (FROZEN_V3_SHA256). QA 337/337. Beta 1.4.0 run 104, local build, APK as chat file
+  (release uploads blocked by the session proxy, T454).

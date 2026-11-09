@@ -13,7 +13,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FLOWS = [ROOT / "specs/001-mvp-core/qa-flows.md", ROOT / "specs/002-design-refresh/qa-flows.md"]
 # 002 flows whose phase isn't built yet: listed, never fail --check. Remove a flow when its phase starts.
-PLANNED: set[str] = {"F28"}  # 004 v1.4 (F23/F24 left at T409, F25–F27 at T417) — emptied at T419
+PLANNED: set[str] = set()  # emptied at T419 (v1.4.0): every flow F01–F28 is covered
 MANUAL = ROOT / "ops/manual-tests.md"
 OUT = ROOT / "ops/qa/coverage.md"
 TESTS = list((ROOT / "android").glob("*/src/test/**/*.kt"))

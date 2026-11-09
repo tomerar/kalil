@@ -289,7 +289,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 
 ## Release v1.4.0
 
-- [ ] T419 EGM drift-report on 004 against the new code (0 S1/S2 drift) + independent first-time re-audit of all logging,
+- [x] T419 EGM drift-report on 004 against the new code (0 S1/S2 drift) + independent first-time re-audit of all logging,
   drinks and reminders + F28 re-run → 0 S1/S2; full gate fresh (`--rerun-tasks`); ✅ checkpoint + local release
   **v1.4.0** (run number ≥ 104, Latest via REST per T454; schema 3 frozen from here: set `FROZEN_V3_SHA256`); README "How
   to log" + What's new

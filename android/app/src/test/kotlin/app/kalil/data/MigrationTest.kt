@@ -284,6 +284,6 @@ class MigrationTest {
 
     private companion object {
         /** Set at T419 (first release of schema 3); from then on 3.json may never change. */
-        val FROZEN_V3_SHA256: String? = null
+        val FROZEN_V3_SHA256: String? = "7c0a7baeafac9ba370cc975a32cc6ece38a1a9cc5dc2573b46c3869cabdfda05" // T419, v1.4.0 (D-58)
     }
 }

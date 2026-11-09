@@ -17,9 +17,11 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.3.0 in testing — food recognition in Claude (D-52).** Kalil no longer recognises food itself (no Gemini, no
-key): the owner snaps or describes a meal in the Claude app, shares the answer to Kalil, checks it and confirms.
-Builds on Easy Mode (1.1–1.2). QA: 243 flow cases.
+🧪 **v1.4.0 in testing (beta 1.4.0, run 104, 2026-11-09) — logging like the best apps (004).** Edit, move, copy and
+delete anything with one Undo; repeat yesterday in one tap; My foods and recipes; drinks with their calories; smart
+reminders; Claude corrections update the meal instead of duplicating it; a calendar to any day. Built on a stability
+pass (55 state-machine findings fixed, schema 3). QA: 337 flow cases. **Download:** this beta arrives as a chat file;
+the "Latest" link below still points to 1.1.0.8 until release uploads work from the build session (T454).
 
 ## How to log food
 
