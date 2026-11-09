@@ -750,3 +750,58 @@ Latin Kalil and "סנכרון" in Hebrew).
   (already in backlog, T420b). Step 5b's fresh reviewer subagent could not be spawned (no subagent tool in this
   session); the review was done by the builder against the spec, G9–G14/G23 and the constitution — T419's
   independent re-audit covers the fresh-eyes part.
+
+## 2026-11-09 — T419 fixes A (data, repository, notifications), builder assumptions
+
+No owner question; each is the smallest reading of the review fix, noted for the architect.
+
+- **CR-01 "the drink's own item":** a drinks-diary drink (water row, `foodItemId` null) stands for the oldest item
+  with a volume (`ml`) in its food (`FoodDrinkStep.ownItem`). Same type + new ml → that item × ratio (his corrected
+  kcal stay his); new type → that item recomputed from the catalog (id and createdAt kept); time only → item untouched.
+  A drink that becomes 0 kcal (latte → black coffee) or is deleted takes only that item when the food has others; a
+  food with nothing else still goes whole. The drink-side ml follow (`sync`) uses the same own item (it used "the only
+  item"), so an amount edited on the food side still reaches the drink when he added sugar.
+- **CR-05:** Replace strips `linkWaterId` (the review's second option) — a correction keeps the drinks it has, as the
+  review screen already does.
+- **CR-06:** learn first, then forget every old name: a name that stays nets 0 uses and keeps its row (favorite,
+  archive, last amount, aliases); a dropped name is still forgotten. Undo reverts in reverse order.
+- **CR-08:** only an entry the app filed as SNACK *and* off-schedule (logged outside every window) is attributed to the
+  nearest window, and only within 180 min of its edge (`MealTimeLearner.MAX_ATTRIBUTE_MIN`); a snack he picked, or a
+  03:00 bite, teaches nothing. A meal he filed under its own slot off-window already counted.
+- **CR-09:** a "drinks-diary food" = a food linked by a water row with no `foodItemId`; it stops counting as a logged
+  meal only while it holds just its one item (a sandwich he added makes it a meal). Today's own log ring
+  (`TodayViewModel`, not in this round's files) still counts it — for the UI round.
+- **CR-11:** a back-filled meal or drink now also stores that day's UTC offset (not today's), so it reads 12:00 on its
+  day. Back-fills written before keep their stamps.
+- **CR-15:** new day-bounded reads only (`FoodEntryDao.liveOnDays`, `liveLoggedSince`, `FoodItemDao.libraryItemsSince`,
+  `WaterEntryDao.liveOnDay`); no schema change.
+- **CR-17:** a value whose text is exactly the rounded display of the exact value keeps the exact value (amount and
+  each of kcal/P/C/F, also when he retypes another value of the same item).
+- **CR-18:** meal "Later"s are kept per slot in the device-only ledger (`MEAL#LUNCH`); the earliest one arms the meal
+  alarm and is used up when it fires; a ledger from before (plain `MEAL`) still counts. Other channels unchanged.
+- **CR-19:** in a meal with food, a Claude item that is plain water (code `water`, 0 kcal, with ml) becomes a drinks-diary
+  row of its own (no food item, not learned); the log's Undo removes it. A block of water alone keeps the DR-22 path.
+  On a **Replace**, plain-water items are dropped (the meal keeps the drink it already has) — a correction that changes
+  only the water amount is not reflected (backlog if it matters).
+- **D4-01:** `kcal > fastBreakKcal` (G15 + contract); "0 = strict" now means any kcal > 0 breaks it, so a 0 kcal entry
+  never does. The two FastLogTest threshold tests that asserted the old `>=` were rewritten to the decision (20 keeps
+  the fast, 21 breaks it; strict: 0 keeps, 1 breaks). Copy: "Up to X kcal" / "עד X קק״ל", the note "up to this
+  amount" / "עד הכמות הזו", strict "Anything with calories ends it" / "כל דבר עם קלוריות מסיים אותו".
+- **D4-02:** defaults for an unknown enum value: FoodSource TEXT, MealSlot OTHER, AiStatus NONE, ItemOrigin MANUAL,
+  MeasureSource MANUAL, WorkoutType OTHER, CheckInReason OTHER, FastingMode OFF, FastStatus COMPLETED, FastKind PLANNED,
+  FoodOrigin LEARNED, MessagePriority NORMAL, MessageState READ (never re-notifies), NotificationIntensity INTENSE; any
+  other enum → its first value. Every `drink` field goes through `DrinkCatalog.code` (unknown → `other`). Applied
+  after the checksum check, before decoding.
+- **D4-08:** an item's `drink` = the drinks-diary row it owns, or for a drinks-diary food its own item's row; null
+  (absent) for food.
+- **D4-09:** the ongoing fast notification's drink action is his first usual cup (same rule as the drinks reminder;
+  default cups when there is no history → "+250 ml" water as before).
+- **D4-04 / D4-10 / FT-10 actions (max 3):** drinks reminder = his two cups + Later (no room: Mute stays on Later's
+  answer); meal = T418's rule; weigh-in = Log weight · Later · Mute today; workout and evening nudge = Done · Later ·
+  Mute today (Later = the workout's Later); walk = Later · Mute today; micro-workout = Done · Later · Skip (no room);
+  fasting heads-ups = End fast (only while a fast runs) · Later (30 min) · Mute today (all three heads-ups, until the
+  day ends). **Tapping the reminder itself opens its settings** (FT-10): drinks/meal/weigh-in → Settings › Reminders,
+  movement → Settings › Workouts, fasting heads-ups → Settings › My day. So a meal reminder's body no longer opens
+  Today; logging stays one tap away on its actions. Answers ("Saved · Undo", "back at …") still open the app.
+- **FT-14:** only the channel name and the reminder type label change ("Drinks" / "שתייה"); the channel id stays
+  `water`, so his system settings for it stay.

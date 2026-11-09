@@ -7,7 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import app.kalil.MainActivity
+import androidx.core.app.NotificationManagerCompat
 import app.kalil.R
 import app.kalil.core.habits.FastingStateMachine
 import app.kalil.core.habits.ReminderKind
@@ -103,6 +103,16 @@ class FastingAlarms
             coordinator.recompute()
         }
 
+        /** D4-04 / D4-10 (DR-B11): the heads-up's own actions — End fast, Later (30 min), Mute today. */
+        suspend fun onHeadsUp(action: String, kind: ReminderKind) {
+            NotificationManagerCompat.from(context).cancel(REQUEST + kind.ordinal)
+            when (action) {
+                ACTION_HEADS_UP_END -> onOngoing(FastingOngoing.ACTION_END)
+                ACTION_HEADS_UP_LATER -> coordinator.snooze(KINDS.getValue(kind), minutes = SNOOZE_MIN)
+                ACTION_HEADS_UP_MUTE -> coordinator.muteToday(*KINDS.values.toTypedArray()) // every heads-up, today
+            }
+        }
+
         /** Boot / update / time change: bring the fast log up to date, then re-arm. */
         suspend fun refresh() {
             habits.syncFastLog()
@@ -117,29 +127,55 @@ class FastingAlarms
             // SM-T-13: he already started fasting by hand — "the window closes soon" would be noise.
             if (kind == ReminderKind.WINDOW_CLOSES_SOON && habits.earlyFastRunning()) return
             if (habits.fastingPaused()) return
+            if (coordinator.mutedToday(KINDS.getValue(kind))) return // D4-04: "Mute today"
             val (title, text) = when (kind) {
                 ReminderKind.WINDOW_OPENS -> R.string.fasting_opens_title to R.string.fasting_opens_text
                 ReminderKind.WINDOW_CLOSES_SOON -> R.string.fasting_closes_title to R.string.fasting_closes_text
                 ReminderKind.CUTOFF_SOON -> R.string.fasting_cutoff_title to R.string.fasting_closes_text
             }
+            // FT-10 (US-L9): tapping it opens its settings — Settings › My day, where fasting is set.
             val open = PendingIntent.getActivity(
                 context,
                 REQUEST + kind.ordinal,
-                Intent(context, MainActivity::class.java).addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                ),
-                PendingIntent.FLAG_IMMUTABLE,
+                app.kalil.ui.navigation.SettingsLinks.intent(context, app.kalil.ui.navigation.SettingsSection.MY_DAY),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+            // D4-10 (DR-B11) + D4-04: End fast (while one runs) · Later · Mute today — Android's three.
+            val endFast = habits.hasActiveFast()
             coordinator.post(NotificationKind.FAST_PHASE, REQUEST + kind.ordinal) { silent ->
                 NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_kalil)
                     .setContentTitle(context.getString(title)).setContentText(context.getString(text))
-                    .setContentIntent(open).setAutoCancel(true).setSilent(silent).build()
+                    .setContentIntent(open).setAutoCancel(true).setSilent(silent)
+                    .apply {
+                        if (endFast) {
+                            addAction(0, context.getString(R.string.live_end_fast), headsUp(ACTION_HEADS_UP_END, kind))
+                        }
+                    }
+                    .addAction(0, context.getString(R.string.reminder_later), headsUp(ACTION_HEADS_UP_LATER, kind))
+                    .addAction(0, context.getString(R.string.reminder_mute_today), headsUp(ACTION_HEADS_UP_MUTE, kind))
+                    .build()
             }
         }
 
+        private fun headsUp(action: String, kind: ReminderKind) = PendingIntent.getBroadcast(
+            context,
+            REQUEST_ACTION + HEADS_UP_ACTIONS.indexOf(action) * ReminderKind.entries.size + kind.ordinal,
+            Intent(context, FastingReceiver::class.java).setAction(action).putExtra(EXTRA_KIND, kind.name),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
         companion object {
             const val CHANNEL = "fasting"
+
+            /** D4-10 (DR-B11) / D4-04: the heads-up actions; [EXTRA_KIND] names the heads-up. */
+            const val ACTION_HEADS_UP_END = "app.kalil.FASTING_HEADS_UP_END"
+            const val ACTION_HEADS_UP_LATER = "app.kalil.FASTING_HEADS_UP_LATER"
+            const val ACTION_HEADS_UP_MUTE = "app.kalil.FASTING_HEADS_UP_MUTE"
+            const val EXTRA_KIND = "kind"
+            private val HEADS_UP_ACTIONS = listOf(ACTION_HEADS_UP_END, ACTION_HEADS_UP_LATER, ACTION_HEADS_UP_MUTE)
+            private const val SNOOZE_MIN = 30
             private const val REQUEST = 7300
+            private const val REQUEST_ACTION = 7310
             private const val HOUR = 60
             private val KINDS = mapOf(
                 ReminderKind.WINDOW_OPENS to AlarmChannel.FAST_WINDOW_OPENS,
@@ -151,17 +187,25 @@ class FastingAlarms
 
 private val fastingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-/** "End fast" from the ongoing notification (alarms and system triggers go to AlarmTriggerReceiver, T446c). */
+/**
+ * "End fast" from the ongoing notification, and the heads-ups' End fast / Later / Mute today (D4-10); alarms and system
+ * triggers go to AlarmTriggerReceiver (T446c).
+ */
 @AndroidEntryPoint
 class FastingReceiver : BroadcastReceiver() {
     @Inject lateinit var alarms: FastingAlarms
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != FastingOngoing.ACTION_END) return
+        val action = intent.action ?: return
+        val kind = intent.getStringExtra(FastingAlarms.EXTRA_KIND)
+            ?.let { k -> ReminderKind.entries.firstOrNull { it.name == k } }
+        if (action != FastingOngoing.ACTION_END && kind == null) return
         val pending = goAsync()
         fastingScope.launch {
             try {
-                runCatching { alarms.onOngoing(intent.action) }
+                runCatching {
+                    if (kind != null) alarms.onHeadsUp(action, kind) else alarms.onOngoing(action)
+                }
                     .onFailure { app.kalil.util.KLog.w("KalilFasting", "fasting action failed", it) }
             } finally {
                 pending.finish()

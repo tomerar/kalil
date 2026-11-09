@@ -47,11 +47,15 @@ class MealMoves
                     copiedFromId = e.copiedFromId,
                     deleted = e.deletedAt != null,
                     normalMode = LifeModeRules.modeOn(day, periods) == LifeMode.NORMAL,
+                    offSchedule = e.offSchedule, // CR-08: a late lunch still teaches lunch
                 )
             }
             val windows = windows().map { MealWindow(it.mealSlot, it.startMin, it.endMin) }
             val declined = settings.mealMoveDeclines.first()
-            return SmartReminders.firstSuggestion(MealTimeLearner.suggestions(samples, windows, now, declined))
+            // CR-16: the learner counts days with his day start, as the life-mode check above does.
+            return SmartReminders.firstSuggestion(
+                MealTimeLearner.suggestions(samples, windows, now, declined, dayStart),
+            )
         }
 
         /** Yes: the meal's window starts at his usual time (same length); its reminder follows. */

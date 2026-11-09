@@ -165,7 +165,9 @@ class BackupSerializer(
     }
 
     private fun decodeData(data: JsonObject): BackupData = try {
-        json.decodeFromJsonElement(BackupData.serializer(), data)
+        // D4-02: an enum value from a newer Kalil restores as its default, never fails the restore.
+        val tolerant = EnumTolerance.sanitize(data, BackupData.serializer().descriptor)
+        json.decodeFromJsonElement(BackupData.serializer(), tolerant)
     } catch (e: SerializationException) {
         fail(BackupException.Reason.INVALID_DATA, e.message ?: "invalid data", e)
     } catch (e: IllegalArgumentException) {

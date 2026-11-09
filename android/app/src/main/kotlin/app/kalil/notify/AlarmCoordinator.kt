@@ -138,7 +138,7 @@ class AlarmCoordinator(
             // R2-06: a held notice whose delivery died before it was posted is due again.
             val fresh = AlarmLedger.revive(saved, now)
             val inputs = raw.map { input ->
-                input.copy(snooze = fresh.snoozes[input.channel.name]?.takeIf(lives)?.snooze())
+                input.copy(snooze = fresh.nextSnooze(input.channel, lives)?.snooze()) // CR-18: per meal slot
             }
             val state = AlarmState(
                 channels = inputs,
@@ -179,9 +179,11 @@ class AlarmCoordinator(
             entries = entriesAfter(s.entries, r),
             outcomes = AlarmLedger.trim(s.outcomes.filterNot { it.channel in r.off } + missed(s, r), r.now),
             snoozes = s.snoozes.filter { (c, snooze) ->
-                val channel = AlarmChannel.entries.firstOrNull { it.name == c }
+                val channel = AlarmChannel.entries.firstOrNull { it.name == AlarmLedger.snoozeChannel(c) }
                 // A "Later" lives on the logical day it was asked on (G18): yesterday's is gone at 04:00.
-                channel !in r.managed || (snooze.until > r.now && r.lives(snooze)) || c in catchUpChannels
+                channel !in r.managed ||
+                    (snooze.until > r.now && r.lives(snooze)) ||
+                    AlarmLedger.snoozeChannel(c) in catchUpChannels
             },
             // R2-06: one being delivered stays until it is posted. R3-04: a retry waits for its own due time.
             held = s.held.filter { (k, h) ->
@@ -270,7 +272,7 @@ class AlarmCoordinator(
             val dueAt = due ?: entry?.scheduledAt
             val fired = entry?.firedAt
             if (dueAt != null && fired != null && fired >= dueAt) return@update before // already delivered
-            val snooze = before.snoozes[channel.name]?.takeIf { it.until <= now }
+            val snooze = before.dueSnoozeKey(channel, now)?.let { before.snoozes[it] }
             dispatch = Dispatch(
                 key,
                 channel,
@@ -318,7 +320,7 @@ class AlarmCoordinator(
         val now = clock.nowMillis()
         val key = AlarmPlan.requestKey(channel)
         val before = ledger.read()
-        val snooze = before.snoozes[channel.name]?.takeIf { it.until <= now }
+        val snooze = before.dueSnoozeKey(channel, now)?.let { before.snoozes[it] }
         ledger.fired(key, channel, null, now)
         planners().firstOrNull { channel in it.channels }
             ?.fire(channel, ctx ?: FireContext(now, before.entries[key]?.scheduledAt ?: now, snooze?.extra))
@@ -340,10 +342,12 @@ class AlarmCoordinator(
 
     /**
      * T418 "mute today": [channel] stays quiet until the logical day ends — persisted in the ledger (a reboot keeps
-     * it), its "Later" dropped, then re-armed (the planner moves its next time past the day end).
+     * it), its "Later" dropped, then re-armed (the planner moves its next time past the day end). D4-04: several
+     * channels of one kind (the fasting heads-ups) are muted together, with one re-arm.
      */
-    suspend fun muteToday(channel: AlarmChannel) {
-        ledger.mute(channel, LogicalDay.of(clock.nowMillis(), clock.zone(), clock.dayStartHour()))
+    suspend fun muteToday(vararg channels: AlarmChannel) {
+        val day = LogicalDay.of(clock.nowMillis(), clock.zone(), clock.dayStartHour())
+        channels.forEach { ledger.mute(it, day) }
         recompute()
     }
 

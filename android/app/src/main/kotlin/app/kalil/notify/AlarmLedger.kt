@@ -63,6 +63,21 @@ data class LedgerState(
 ) {
     fun nudges(channel: AlarmChannel): List<Long> = nudges[channel.name].orEmpty()
 
+    /**
+     * CR-18: [channel]'s "Later"s — one per meal slot for meals (`MEAL#LUNCH`), one for any other channel (its
+     * name); a ledger from before keeps its plain `MEAL` key, which still counts.
+     */
+    fun snoozesOf(channel: AlarmChannel): Map<String, SnoozeRecord> =
+        snoozes.filterKeys { AlarmLedger.snoozeChannel(it) == channel.name }
+
+    /** The "Later" of [channel] due first (among those [keep] lets live); null = none. */
+    fun nextSnooze(channel: AlarmChannel, keep: (SnoozeRecord) -> Boolean = { true }): SnoozeRecord? =
+        snoozesOf(channel).values.filter(keep).minByOrNull { it.until }
+
+    /** The key of the passed "Later" of [channel] to deliver at [now] (the earliest), if any. */
+    fun dueSnoozeKey(channel: AlarmChannel, now: Long): String? =
+        snoozesOf(channel).filterValues { it.until <= now }.minByOrNull { it.value.until }?.key
+
     fun mutedDay(channel: AlarmChannel): LocalDate? =
         mutes[channel.name]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
@@ -104,12 +119,14 @@ class AlarmLedger(private val file: File) {
         update { s -> firedState(s, key, channel, held, now) }
 
     fun snooze(channel: AlarmChannel, snooze: Snooze, extra: String?) = update {
-        it.copy(
-            snoozes = it.snoozes + (channel.name to SnoozeRecord(snooze.until, snooze.logicalDay.toString(), extra)),
-        )
+        val record = SnoozeRecord(snooze.until, snooze.logicalDay.toString(), extra)
+        // CR-18: a dinner "Later" never replaces the lunch one (one per slot); a plain one replaces its own.
+        val key = snoozeKey(channel, extra)
+        val replaced = if (key == channel.name) it.snoozesOf(channel).keys else setOf(key, channel.name)
+        it.copy(snoozes = it.snoozes - replaced + (key to record))
     }
 
-    fun clearSnooze(channel: AlarmChannel) = update { it.copy(snoozes = it.snoozes - channel.name) }
+    fun clearSnooze(channel: AlarmChannel) = update { it.copy(snoozes = it.snoozes - it.snoozesOf(channel).keys) }
 
     /** T418: a smart nudge of [channel] was posted at [at]; only the last two days are kept. */
     fun nudged(channel: AlarmChannel, at: Long) = update {
@@ -119,7 +136,7 @@ class AlarmLedger(private val file: File) {
 
     /** T418 "mute today": [channel] stays quiet for the rest of logical [day]; its "Later" goes too. */
     fun mute(channel: AlarmChannel, day: LocalDate) = update {
-        it.copy(mutes = it.mutes + (channel.name to day.toString()), snoozes = it.snoozes - channel.name)
+        it.copy(mutes = it.mutes + (channel.name to day.toString()), snoozes = it.snoozes - it.snoozesOf(channel).keys)
     }
 
     fun hold(kind: NotificationKind, until: Long, notice: HeldNotice) =
@@ -142,6 +159,20 @@ class AlarmLedger(private val file: File) {
 
         fun counted(channel: AlarmChannel) = channel.kind != null && channel.kind !in UNCOUNTED
 
+        private const val SLOT_SEPARATOR = '#'
+        private val MEAL_SLOTS = app.kalil.core.model.MealSlot.entries.map { it.name }.toSet()
+
+        /** CR-18: where a "Later" is kept — per meal slot for the meal channel, else per channel. */
+        fun snoozeKey(channel: AlarmChannel, extra: String?): String =
+            if (channel == AlarmChannel.MEAL && extra != null && extra in MEAL_SLOTS) {
+                "${channel.name}$SLOT_SEPARATOR$extra"
+            } else {
+                channel.name
+            }
+
+        /** The channel name a snooze key belongs to. */
+        fun snoozeChannel(key: String): String = key.substringBefore(SLOT_SEPARATOR)
+
         /**
          * [s] after the alarm for [key] went off at [now]. [dueAt] (R3-03): the due time its broadcast carries — the
          * outcome is recorded for it (a recompute may have re-armed the entry meanwhile), and replaces a "missed" for
@@ -157,13 +188,15 @@ class AlarmLedger(private val file: File) {
         ): LedgerState {
             val old = s.entries[key] ?: LedgerRecord()
             val due = dueAt ?: old.scheduledAt ?: now
+            // CR-18: the "Later" delivered now is the earliest passed one; another slot's stays for its own time.
+            val usedSnooze = s.dueSnoozeKey(channel, now)
             val outcome = OutcomeRecord(channel.name, due, true).takeIf { counted(channel) }
             val earlier = s.outcomes.filterNot { it.channel == channel.name && it.scheduledAt == due && !it.fired }
             // R2-06 (B17): a held notice is only marked; it goes once it was posted ([posted]).
             val dispatched = held?.let { k -> s.held[k.name]?.let { k.name to it.copy(dispatchedAt = now) } }
             return s.copy(
                 entries = s.entries + (key to old.copy(firedAt = now)),
-                snoozes = s.snoozes.filterNot { (c, r) -> c == channel.name && r.until <= now },
+                snoozes = s.snoozes - setOfNotNull(usedSnooze),
                 held = if (dispatched == null) s.held else s.held + dispatched,
                 outcomes = trim(earlier + listOfNotNull(outcome), now),
             )

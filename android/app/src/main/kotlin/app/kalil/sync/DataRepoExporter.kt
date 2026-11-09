@@ -51,6 +51,8 @@ data class DayItem(
     /** A drink item's volume (1.4). */
     val ml: Double? = null,
     val kcal: Int,
+    /** D4-08 (data-repo-layout): a drink item's code from claude-meal-share.md (its drinks-diary row's). */
+    val drink: String? = null,
 )
 
 /** One row of the day's drinks diary (1.4): `drink` code from claude-meal-share.md. */
@@ -426,6 +428,21 @@ class DataRepoExporter
         /** Every drink of [day] in ml (the fluid goal counts them all). */
         private suspend fun waterOn(day: String) = drinksOn(day).sumOf { it.ml }
 
+        /**
+         * One item of the day file. D4-08: a drink item names its drink — the drinks-diary row it owns (a Claude
+         * drink item), or for a drinks-diary food its own item (the one with a volume); null for food.
+         */
+        private fun dayItem(
+            item: app.kalil.data.entity.FoodItemEntity,
+            meal: EntryWithItems,
+            drinks: List<app.kalil.data.entity.WaterEntryEntity>,
+        ): DayItem {
+            val drink = drinks.firstOrNull { it.foodItemId == item.id }?.drink
+                ?: drinks.firstOrNull { it.foodItemId == null && it.foodEntryId == meal.entry.id }?.drink
+                    ?.takeIf { app.kalil.data.repo.FoodDrinkStep.ownItem(meal.items)?.id == item.id }
+            return DayItem(item.id, item.name, item.qty, item.unit, item.grams, item.ml, item.kcal.roundToInt(), drink)
+        }
+
         private suspend fun drinksOn(day: String) =
             db.waterEntryDao().all().filter { it.deletedAt == null && it.logicalDay == day }.sortedBy { it.loggedAt }
 
@@ -471,9 +488,7 @@ class DataRepoExporter
                         kcal = e.kcal.roundToInt(),
                         source = e.entry.source.name,
                         photo = e.entry.photoPath?.let { photoPath(e) },
-                        items = e.items.map {
-                            DayItem(it.id, it.name, it.qty, it.unit, it.grams, it.ml, it.kcal.roundToInt())
-                        },
+                        items = e.items.map { dayItem(it, e, drinks) },
                         offSchedule = e.entry.offSchedule,
                         checkIn = checkIns[e.entry.id]?.maxByOrNull { it.loggedAt }?.reason?.name,
                         claudeReviewed = "correction:${e.entry.id}" in reviewed,

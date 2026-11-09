@@ -91,13 +91,13 @@ data class FastWindow(val startAt: Long, val endAt: Long)
  * overlap takes the earlier offset, B18), never "now − minutes".
  */
 object FastLog {
-    /** "Food and drinks under 20 kcal don't break the fast" (B9); 0 = strict. */
+    /** "Food and drinks up to 20 kcal don't break the fast" (B9, G15); 0 = strict (anything with calories). */
     const val DEFAULT_BREAK_KCAL = 20
     private const val MINUTES_PER_HOUR = 60
     private const val LOOKAHEAD_DAYS = 2L
 
-    /** A food of [kcal] breaks a fast at threshold [fastBreakKcal] (0 = any food breaks it). */
-    fun breaks(kcal: Int, fastBreakKcal: Int): Boolean = kcal >= fastBreakKcal
+    /** D4-01 (G15): a food breaks a fast only when it has MORE than [fastBreakKcal] (0 = any kcal > 0 breaks it). */
+    fun breaks(kcal: Int, fastBreakKcal: Int): Boolean = kcal > fastBreakKcal
 
     /** Deterministic id: two writers recomputing the same night write the same row (SM-T-01). */
     fun idFor(kind: FastKind, startAt: Long): String =

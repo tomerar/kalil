@@ -123,6 +123,14 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query("SELECT * FROM food_entry WHERE aiStatus = 'PENDING' AND deletedAt IS NULL ORDER BY loggedAt")
     suspend fun pending(): List<FoodEntryEntity>
 
+    /** CR-15: the live entries of [days] (a reminder reads today and yesterday, never every row). */
+    @Query("SELECT * FROM food_entry WHERE logicalDay IN (:days) AND deletedAt IS NULL ORDER BY loggedAt")
+    suspend fun liveOnDays(days: List<String>): List<FoodEntryEntity>
+
+    /** CR-15: live entries eaten since [since] (the meal reminder's favorite, last 14 days). */
+    @Query("SELECT * FROM food_entry WHERE deletedAt IS NULL AND loggedAt >= :since")
+    suspend fun liveLoggedSince(since: Long): List<FoodEntryEntity>
+
     /** DR-04: tombstones since [since] (Recently deleted), newest first. */
     @Query("SELECT * FROM food_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
     suspend fun deletedSince(since: Long): List<FoodEntryEntity>
@@ -179,6 +187,13 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
     )
     suspend fun lastUnit(foodId: String): String?
 
+    /** CR-15: the live items logged from a library food since [since] (the meal reminder's favorite). */
+    @Query(
+        "SELECT i.* FROM food_item i JOIN food_entry e ON e.id = i.entryId WHERE i.deletedAt IS NULL " +
+            "AND e.deletedAt IS NULL AND i.libraryFoodId IS NOT NULL AND e.loggedAt >= :since",
+    )
+    suspend fun libraryItemsSince(since: Long): List<FoodItemEntity>
+
     @Query("DELETE FROM food_item")
     suspend fun clear()
 }
@@ -234,6 +249,10 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
 
     @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
     fun observeDay(day: String): Flow<List<WaterEntryEntity>>
+
+    /** CR-09: the live drinks of [day], once. */
+    @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
+    suspend fun liveOnDay(day: String): List<WaterEntryEntity>
 
     /** DR-04: tombstones since [since], newest first. */
     @Query("SELECT * FROM water_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")

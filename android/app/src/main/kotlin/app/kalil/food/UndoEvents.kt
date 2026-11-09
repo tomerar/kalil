@@ -29,6 +29,8 @@ data class SideEffects(
      */
     val drinksBefore: List<app.kalil.data.entity.WaterEntryEntity> = emptyList(),
     val unlinkedFoodIds: List<String> = emptyList(),
+    /** CR-19: the drinks-diary rows a mixed meal's plain water became — Undo of the log removes them too. */
+    val waterIds: List<String> = emptyList(),
 )
 
 /** Something just happened to an entry that Today offers to undo (snackbar, FR-008). */

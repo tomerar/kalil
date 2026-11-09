@@ -222,11 +222,12 @@ class EditEntryViewModel
         /** Name, kcal or macros typed directly: they become the reference at the current amount. */
         fun onValues(index: Int, values: ItemValues) = editItem(index) { item ->
             val current = item.current()
+            // CR-17: a value he didn't retype stays exact (the text is only its rounded display).
             val typed = current.copy(
-                kcal = values.kcal.num() ?: current.kcal,
-                proteinG = values.protein.num() ?: current.proteinG,
-                carbsG = values.carbs.num() ?: current.carbsG,
-                fatG = values.fat.num() ?: current.fatG,
+                kcal = values.kcal.exactOr(current.kcal),
+                proteinG = values.protein.exactOr(current.proteinG),
+                carbsG = values.carbs.exactOr(current.carbsG),
+                fatG = values.fat.exactOr(current.fatG),
             )
             item.rebased(typed).copy(values = values)
         }
@@ -487,14 +488,19 @@ class EditEntryViewModel
 
         /** The item now: amounts from the typed amount, values from the typed values. */
         private fun EditItem.current(): Portion {
-            val scaled = amount.num()?.let { PortionMath.rescale(base, unit, it) } ?: base
+            // CR-17: what he didn't change keeps its exact value — never re-read from the rounded text he sees.
+            val untouched = amount == PortionMath.amountOf(base, unit)?.fmt().orEmpty()
+            val scaled = if (untouched) base else amount.num()?.let { PortionMath.rescale(base, unit, it) } ?: base
             return scaled.copy(
-                kcal = values.kcal.num() ?: scaled.kcal,
-                proteinG = values.protein.num() ?: scaled.proteinG,
-                carbsG = values.carbs.num() ?: scaled.carbsG,
-                fatG = values.fat.num() ?: scaled.fatG,
+                kcal = values.kcal.exactOr(scaled.kcal),
+                proteinG = values.protein.exactOr(scaled.proteinG),
+                carbsG = values.carbs.exactOr(scaled.carbsG),
+                fatG = values.fat.exactOr(scaled.fatG),
             )
         }
+
+        /** The typed number, unless the text is just [exact] as shown (rounded): then [exact] itself (CR-17). */
+        private fun String.exactOr(exact: Double): Double = if (this == exact.fmt()) exact else num() ?: exact
 
         private fun EditItem.rebased(p: Portion) = copy(
             baseGrams = p.grams,

@@ -196,16 +196,23 @@ class ReminderScheduler
             val setting = reminders.all().firstOrNull { it.type == type }?.takeIf { it.enabled } ?: return
             if (!stillWanted(setting, slot, snoozed)) return
             val pace = type == ReminderType.WATER && setting.pace
-            val b = when (type) {
+            val (b, used) = when (type) {
                 ReminderType.WATER -> water()
-                ReminderType.MEAL -> meal(slot ?: return)
-                ReminderType.WEIGH_IN -> weighIn()
+                ReminderType.MEAL -> meal(slot ?: return) to MAX_ACTIONS
+                ReminderType.WEIGH_IN -> weighIn() to 1
                 else -> return
             }
             // SM-T-04: a new firing alerts (no OnlyAlertOnce); each meal has its own id, so dinner never silently
             // replaces a lunch reminder that is still in the shade. The meal reminder picks its own three (T418).
-            b.setSmallIcon(R.drawable.ic_stat_kalil).setAutoCancel(true)
-            if (type != ReminderType.MEAL) b.addAction(0, context.getString(R.string.reminder_later), later(type, slot))
+            // FT-10 (US-L9): tapping the reminder itself opens its settings ("tune it from the notification").
+            b.setSmallIcon(R.drawable.ic_stat_kalil).setAutoCancel(true).setContentIntent(tune(type))
+            if (type != ReminderType.MEAL) {
+                b.addAction(0, context.getString(R.string.reminder_later), later(type, slot))
+                // D4-04: "Mute today" wherever Android's three actions leave room (else it is in Later's answer).
+                if (used + 1 < MAX_ACTIONS) {
+                    b.addAction(0, context.getString(R.string.reminder_mute_today), action(ACTION_MUTE, type, slot))
+                }
+            }
             val posted = coordinator.post(kindOf(type), notificationId(type, slot)) { silent ->
                 b.setSilent(silent).build()
             }
@@ -260,7 +267,9 @@ class ReminderScheduler
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
         private fun answerSnooze(type: ReminderType, slot: MealSlot?) {
             if (!canNotify(context)) return
-            val until = coordinator.ledger.read().snoozes[channelOf(type)?.name]?.until ?: return
+            val channel = channelOf(type) ?: return
+            val key = AlarmLedger.snoozeKey(channel, slot?.name ?: SNOOZED) // CR-18: this meal's own "Later"
+            val until = coordinator.ledger.read().snoozes[key]?.until ?: return
             val time = java.time.Instant.ofEpochMilli(until).atZone(clock.zone()).toLocalTime()
             val b = NotificationCompat.Builder(context, channelIdOf(type))
                 .setSmallIcon(R.drawable.ic_stat_kalil)
@@ -289,7 +298,7 @@ class ReminderScheduler
                 .setContentTitle(context.getString(R.string.reminder_meal_saved, context.getString(slotName(slot))))
                 .setContentIntent(open())
                 .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
-                .setTimeoutAfter(ANSWER_TIMEOUT_MS)
+                .setTimeoutAfter(UNDO_ANSWER_TIMEOUT_MS) // CR-03 (G20): an answer with Undo stays 10 min
                 .addAction(0, context.getString(R.string.action_undo), undo)
             nm.notify(id, b.build())
         }
@@ -300,8 +309,11 @@ class ReminderScheduler
             val water = db.waterEntryDao().observeTotal(s.logicalDay).first()
             // A meal snapped and waiting for AI is still logged — no "did you eat?" for it (QA C1-1). A planned entry
             // (later than now, G19) counts only once its time has come (B8).
-            val counted = db.foodEntryDao().all().filter {
-                it.deletedAt == null && it.logicalDay == s.logicalDay && it.loggedAt <= s.epochMillis
+            // CR-09: a caloric drink's own food (the drinks diary's latte, nothing else in it) is not a meal.
+            val drinkFoods = db.waterEntryDao().liveOnDay(s.logicalDay)
+                .filter { it.foodItemId == null }.mapNotNull { it.foodEntryId }.toSet()
+            val counted = db.foodEntryDao().liveOnDays(listOf(s.logicalDay)).filter {
+                it.loggedAt <= s.epochMillis && (it.id !in drinkFoods || db.foodItemDao().forEntry(it.id).size > 1)
             }
             return DayFacts(
                 waterMl = water,
@@ -311,7 +323,8 @@ class ReminderScheduler
             )
         }
 
-        private suspend fun water(): NotificationCompat.Builder {
+        /** The water reminder and how many actions it has so far (his cups). */
+        private suspend fun water(): Pair<NotificationCompat.Builder, Int> {
             val f = facts()
             // NEW-13: one id per firing in both actions — the first cup tapped saves, a repeat adds nothing.
             val firing = java.util.UUID.randomUUID().toString()
@@ -333,19 +346,17 @@ class ReminderScheduler
                 )
                 .setContentIntent(open())
                 .apply {
-                    cups.forEachIndexed { i, cup -> addAction(0, cupLabel(cup), water(cup, i, firing)) }
-                }
+                    cups.forEachIndexed { i, cup -> addAction(0, cupLabel(context, cup), water(cup, i, firing)) }
+                } to cups.size
         }
 
-        /** "+250 ml" for water; "Coffee +200 ml" for any other drink (his own cup name first). */
-        private fun cupLabel(cup: app.kalil.core.food.Cup): String = if (cup.drink == DrinkCatalog.WATER &&
-            cup.name.isBlank()
-        ) {
-            context.getString(R.string.reminder_add_ml, app.kalil.widget.num(cup.ml))
-        } else {
-            val name = cup.name.ifBlank { context.getString(app.kalil.ui.today.drinkNameRes(cup.drink)) }
-            context.getString(R.string.reminder_add_cup, app.kalil.widget.num(cup.ml), name)
-        }
+        /** FT-10 (US-L9): the reminder's own settings — Settings › Reminders. */
+        private fun tune(type: ReminderType): PendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_TUNE + type.ordinal,
+            app.kalil.ui.navigation.SettingsLinks.intent(context, app.kalil.ui.navigation.SettingsSection.REMINDERS),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
         /**
          * T418 (US-L9, DR-B10, G25): one tap logs it — "כמו אתמול", else his favorite — or "צלם ב-Claude" (only when
@@ -459,7 +470,8 @@ class ReminderScheduler
                 .setContentTitle(title)
                 .setContentIntent(open())
                 .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
-                .setTimeoutAfter(ANSWER_TIMEOUT_MS)
+                // CR-03 (G20): with Undo it stays 10 min; a plain "saved" leaves after a few seconds (R-08).
+                .setTimeoutAfter(if (entryId != null) UNDO_ANSWER_TIMEOUT_MS else ANSWER_TIMEOUT_MS)
             entryId?.let { b.addAction(0, context.getString(R.string.action_undo), undo(UNDO_WATER, it)) }
             nm.notify(id, b.build())
         }
@@ -571,6 +583,9 @@ class ReminderScheduler
             private const val LAST_DRINK_LOOKBACK_MS = 60 * 60_000L
             private const val REQUEST_MEAL_ACTION = 6100
             private const val ANSWER_TIMEOUT_MS = 8_000L
+
+            /** CR-03 (G20): a notification answer that carries Undo stays this long. */
+            const val UNDO_ANSWER_TIMEOUT_MS = 10 * 60_000L
             const val ACTION_SNAP = "app.kalil.SNAP_MEAL"
             const val EXTRA_TYPE = "type"
             const val EXTRA_SLOT = "slot"
@@ -595,6 +610,10 @@ class ReminderScheduler
             private const val REQUEST_SNAP = 5300
             private const val REQUEST_UNDO = 5400
             private const val REQUEST_WATER = 6000
+            private const val REQUEST_TUNE = 6200
+
+            /** Android shows three actions on a notification. */
+            private const val MAX_ACTIONS = 3
 
             /** SM-T-04 (T447c): one id per type, and one per meal slot — a new meal reminder never replaces another. */
             fun notificationId(type: ReminderType, slot: MealSlot? = null) =

@@ -23,6 +23,16 @@ suspend fun usualCups(db: KalilDatabase, cups: List<Cup>?, nowMillis: Long): Lis
 
 private const val DAY_MS = 24L * 60 * 60_000
 
+/** "+250 ml" for water; "Coffee +200 ml" for any other drink (his own cup name first). */
+fun cupLabel(context: Context, cup: Cup): String = if (cup.drink == app.kalil.core.food.DrinkCatalog.WATER &&
+    cup.name.isBlank()
+) {
+    context.getString(app.kalil.R.string.reminder_add_ml, app.kalil.widget.num(cup.ml))
+} else {
+    val name = cup.name.ifBlank { context.getString(app.kalil.ui.today.drinkNameRes(cup.drink)) }
+    context.getString(app.kalil.R.string.reminder_add_cup, app.kalil.widget.num(cup.ml), name)
+}
+
 /**
  * T414e (US-L7): one cup from outside the app — the notification, the widget, the quick-settings tile. It goes through
  * [FoodRepository.logDrink] (a caloric drink logs its calories too, G13); with an action id (one per notification

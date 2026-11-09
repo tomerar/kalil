@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import app.kalil.MainActivity
 import app.kalil.R
 import app.kalil.core.habits.MicroWorkouts
 import app.kalil.core.habits.WorkoutStats
@@ -147,6 +146,8 @@ class MovementAlarms
         suspend fun fire(kind: MovementKind) = coordinator.fireNow(CHANNELS.getValue(kind))
 
         private suspend fun post(kind: MovementKind, minute: Int) {
+            // D4-04: "Mute today" from the notification keeps this kind quiet until the logical day ends.
+            muteChannelOf(kind)?.let { if (coordinator.mutedToday(it)) return }
             // T447a: Sick / Break drop movement prompts in the gate (G16); Travel keeps them optional.
             val b = when (kind) {
                 MovementKind.WORKOUT, MovementKind.WORKOUT_LATER -> workout()
@@ -170,6 +171,7 @@ class MovementAlarms
                 workoutDone(MovementKind.WORKOUT, plan.type, plan.minDurationMin),
             )
                 .addAction(0, context.getString(R.string.reminder_later), action(ACTION_WORKOUT_LATER))
+                .addAction(0, context.getString(R.string.reminder_mute_today), mute(MovementKind.WORKOUT))
         }
 
         /** 19:00 on a planned day, not done yet, and the plan's time was before 19:00 (US6 #1). */
@@ -184,6 +186,9 @@ class MovementAlarms
                         context.getString(R.string.workout_done),
                         workoutDone(MovementKind.NUDGE, plan.type, NUDGE_MIN),
                     )
+                    // D4-04 (US-L9): Later and Mute today here too.
+                    .addAction(0, context.getString(R.string.reminder_later), action(ACTION_WORKOUT_LATER))
+                    .addAction(0, context.getString(R.string.reminder_mute_today), mute(MovementKind.NUDGE))
             } else {
                 null
             }
@@ -216,7 +221,10 @@ class MovementAlarms
                     context.getString(R.string.walk_text_steps, formatInt(context, it), formatInt(context, goal))
                 }
                     ?: context.getString(R.string.walk_text)
+            // D4-04 (US-L9): Later and Mute today.
             return builder(context.getString(R.string.walk_title), text)
+                .addAction(0, context.getString(R.string.reminder_later), action(ACTION_WALK_LATER))
+                .addAction(0, context.getString(R.string.reminder_mute_today), mute(MovementKind.WALK))
         }
 
         /** Notification buttons — work with the app closed (FR-054). */
@@ -258,18 +266,36 @@ class MovementAlarms
                 }
                 ACTION_WORKOUT_LATER -> {
                     cancel(MovementKind.WORKOUT)
+                    cancel(MovementKind.NUDGE)
                     coordinator.snooze(AlarmChannel.MOVEMENT_WORKOUT_LATER)
                 }
+                ACTION_WALK_LATER -> {
+                    cancel(MovementKind.WALK)
+                    coordinator.snooze(AlarmChannel.MOVEMENT_WALK)
+                }
+                ACTION_MUTE -> intent.getStringExtra(EXTRA_KIND)
+                    ?.let { k -> MovementKind.entries.firstOrNull { it.name == k } }
+                    ?.let { muteToday(it) }
             }
         }
 
         private fun cancel(kind: MovementKind) = NotificationManagerCompat.from(context).cancel(notificationId(kind))
 
+        /** D4-04: this kind (workout and its evening nudge together; walks) stays quiet for the rest of today. */
+        suspend fun muteToday(kind: MovementKind) {
+            val channel = muteChannelOf(kind) ?: return
+            CHANNELS.keys.filter { muteChannelOf(it) == channel }.forEach { cancel(it) }
+            coordinator.muteToday(channel)
+        }
+
+        private fun mute(kind: MovementKind) = action(ACTION_MUTE, kind.ordinal) { putExtra(EXTRA_KIND, kind.name) }
+
         private fun builder(title: String, text: String, channel: String = CHANNEL) =
             NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_kalil).setContentTitle(title).setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setContentIntent(open()).setAutoCancel(true) // SM-T-04: a new firing alerts
+                // FT-10 (US-L9): tapping it opens its settings (Settings › Workouts); SM-T-04: a new firing alerts.
+                .setContentIntent(open()).setAutoCancel(true)
 
         private fun daily(today: LocalDate, minute: Int, atMin: Int) = at(
             if (atMin >
@@ -308,10 +334,8 @@ class MovementAlarms
         private fun open() = PendingIntent.getActivity(
             context,
             REQUEST,
-            Intent(context, MainActivity::class.java).addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
-            ),
-            PendingIntent.FLAG_IMMUTABLE,
+            app.kalil.ui.navigation.SettingsLinks.intent(context, app.kalil.ui.navigation.SettingsSection.WORKOUTS),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
         companion object {
@@ -325,6 +349,11 @@ class MovementAlarms
             const val ACTION_MICRO_SKIP = "app.kalil.MICRO_SKIP"
             const val ACTION_WORKOUT_DONE = "app.kalil.WORKOUT_DONE"
             const val ACTION_WORKOUT_LATER = "app.kalil.WORKOUT_LATER"
+
+            /** D4-04 (US-L9): the walk reminder's Later, and "Mute today" for workouts and walks. */
+            const val ACTION_WALK_LATER = "app.kalil.WALK_LATER"
+            const val ACTION_MUTE = "app.kalil.MOVEMENT_MUTE"
+            const val EXTRA_KIND = "kind"
             const val EXTRA_ID = "id"
             const val EXTRA_TYPE = "type"
             const val EXTRA_MIN = "min"
@@ -347,6 +376,13 @@ class MovementAlarms
 
             /** "Even 15 minutes counts": the nudge's Done logs 15 minutes. */
             private const val NUDGE_MIN = 15
+
+            /** D4-04: the channel "Mute today" is kept under (micro-workouts have no room for it). */
+            fun muteChannelOf(kind: MovementKind): AlarmChannel? = when (kind) {
+                MovementKind.WORKOUT, MovementKind.WORKOUT_LATER, MovementKind.NUDGE -> AlarmChannel.MOVEMENT_WORKOUT
+                MovementKind.WALK -> AlarmChannel.MOVEMENT_WALK
+                MovementKind.MICRO, MovementKind.MICRO_LATER -> null
+            }
 
             fun notificationId(kind: MovementKind) = REQUEST + when (kind) {
                 MovementKind.MICRO_LATER -> MovementKind.MICRO.ordinal

@@ -119,8 +119,8 @@ class T418MealReminderActionsTest {
         val source = yesterdayLunch()
         fireLunch()
         // G25: no Claude app here → no Snap; his favorite takes the free place (DR-B10).
-        assertThat(actions()).containsExactly("Same as yesterday", "Log ⁨Greek salad⁩", "Later").inOrder()
-        val same = action("Same as yesterday")
+        assertThat(actions()).containsExactly("Log same as yesterday", "Log ⁨Greek salad⁩", "Later").inOrder()
+        val same = action("Log same as yesterday")
 
         var taps = 0
         same.send().also { taps++ } // P10: "log same as yesterday from the notification" = 1 tap
@@ -139,7 +139,7 @@ class T418MealReminderActionsTest {
     fun `T418 B7 the Saved Undo removes exactly the copies, even twice, with nothing in memory`() {
         val source = yesterdayLunch()
         fireLunch()
-        action("Same as yesterday").send()
+        action("Log same as yesterday").send()
         awaitTrue { notifications().singleOrNull()?.actions?.any { it.title.toString() == "Undo" } == true }
         val undo = notifications().single().actions.single { it.title.toString() == "Undo" }.actionIntent
         assertThat(shadowOf(undo).savedIntent.getStringExtra(ReminderScheduler.EXTRA_UNDO_KIND)).isEqualTo("FOOD")
@@ -187,7 +187,7 @@ class T418MealReminderActionsTest {
         )
         assertThat(ClaudeApp.installed(ctx)).isTrue()
         fireLunch()
-        assertThat(actions()).containsExactly("Same as yesterday", "📷 Snap in Claude", "Later").inOrder()
+        assertThat(actions()).containsExactly("Log same as yesterday", "📷 Snap in Claude", "Later").inOrder()
     }
 
     @Test

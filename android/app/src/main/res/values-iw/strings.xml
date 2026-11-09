@@ -312,7 +312,7 @@
     <string name="water_remove">הסר %1$s מ״ל מ-%2$s</string>
     <string name="snack_water_added">מים נוספו</string>
     <string name="snack_water_removed">המים הוסרו</string>
-    <string name="channel_water">מים</string>
+    <string name="channel_water">שתייה</string>
     <string name="channel_meals">ארוחות</string>
     <string name="channel_weigh">שקילה</string>
     <string name="reminder_later">אחר כך</string>
@@ -327,7 +327,7 @@
     <string name="reminder_log_weight">רשום משקל</string>
     <string name="reminder_weight_hint">ק״ג</string>
     <string name="settings_reminders">תזכורות</string>
-    <string name="reminder_type_water">מים</string>
+    <string name="reminder_type_water">שתייה</string>
     <string name="reminder_type_meal">ארוחות (רק אם לא נרשם כלום)</string>
     <string name="reminder_type_weigh">שקילת בוקר (רק אם עוד לא נשקלת)</string>
     <string name="reminder_every">כל %1$d דק׳</string>
@@ -582,9 +582,9 @@
     <string name="review_gone">הארוחה נמחקה בינתיים, ולכן לא נשמר כלום.</string>
     <!-- Phase 20.5 fasting -->
     <string name="fast_break_title">דברים קטנים בזמן צום</string>
-    <string name="fast_break_note">אוכל ושתייה מתחת לכמות הזו לא מסיימים את הצום — כמו קפה שחור או תה.</string>
-    <string name="fast_break_strict">כל דבר מסיים אותו</string>
-    <string name="fast_break_under">פחות מ-%1$s קק״ל</string>
+    <string name="fast_break_note">אוכל ושתייה עד הכמות הזו לא מסיימים את הצום — כמו קפה שחור או תה.</string>
+    <string name="fast_break_strict">כל דבר עם קלוריות מסיים אותו</string>
+    <string name="fast_break_under">עד %1$s קק״ל</string>
     <string name="fast_history_title">הצומות שלך</string>
     <string name="fast_history_empty">הצומות שלך יופיעו כאן.</string>
     <string name="fast_history_row">%1$s מתוך %2$s מתוכננות</string>
@@ -922,7 +922,7 @@
     <string name="claude_drink_link_no">זה משקה נוסף</string>
     <string name="claude_water_only">המים נרשמים בשתייה, לא באוכל.</string>
     <!-- Phase 22 smart reminders -->
-    <string name="reminder_same_as_yesterday">כמו אתמול</string>
+    <string name="reminder_same_as_yesterday">רשום כמו אתמול</string>
     <string name="reminder_log_favorite">רשום %1$s</string>
     <string name="reminder_mute_today">השתק להיום</string>
     <string name="reminder_snoozed">בסדר, אזכיר ב-%1$s</string>

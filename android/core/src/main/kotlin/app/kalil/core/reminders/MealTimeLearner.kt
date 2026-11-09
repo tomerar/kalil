@@ -13,6 +13,8 @@ data class MealSample(
     val copiedFromId: String? = null,
     val deleted: Boolean = false,
     val normalMode: Boolean = true,
+    /** CR-08: logged outside every meal window (the app filed it as SNACK, off-schedule). */
+    val offSchedule: Boolean = false,
 )
 
 /** "You usually eat lunch at 14:00 — move it?": [suggested] = [current] shifted to start at [usualMin]. */
@@ -35,6 +37,9 @@ object MealTimeLearner {
     const val SHIFT_MIN = 45
     const val MAX_LOG_DELAY_MIN = 30L
     const val ASK_AGAIN_DAYS = 14L
+
+    /** CR-08: an off-window meal teaches the nearest window only within this many minutes of it. */
+    const val MAX_ATTRIBUTE_MIN = 180
     private const val MINUTE_MS = 60_000L
     private const val DAY_MS = 24 * 60 * MINUTE_MS
     private const val DAY_MIN = 24 * 60
@@ -48,9 +53,37 @@ object MealTimeLearner {
         return live && whileEating && recent
     }
 
+    /**
+     * CR-08: the meal a sample teaches about — its own slot, or for a meal logged outside every window (SNACK,
+     * off-schedule) the nearest window within [MAX_ATTRIBUTE_MIN] (a late lunch is still lunch).
+     */
+    fun slotFor(s: MealSample, windows: List<MealWindow>): MealSlot {
+        if (!s.offSchedule || s.slot != MealSlot.SNACK) return s.slot
+        val minute = LogicalDay.minuteOfDay(s.loggedAt, s.offsetMinutes)
+        val nearest = windows.minByOrNull { distance(minute, it) } ?: return s.slot
+        return if (distance(minute, nearest) <= MAX_ATTRIBUTE_MIN) nearest.slot else s.slot
+    }
+
+    /** Minutes from [minute] to the nearer edge of [w] (0 inside it), across midnight. */
+    private fun distance(minute: Int, w: MealWindow): Int {
+        val inside = if (w.startMin <= w.endMin) {
+            minute in w.startMin..w.endMin
+        } else {
+            minute >= w.startMin || minute <= w.endMin
+        }
+        return if (inside) 0 else minOf(abs(delta(minute - w.startMin)), abs(delta(minute - w.endMin)))
+    }
+
     /** Median minute of day for [window]'s slot, or null with fewer than [MIN_SAMPLES] days. */
-    fun usualMinute(samples: List<MealSample>, window: MealWindow, now: Long): Int? =
-        medianDelta(samples, window, now)?.let { Math.floorMod(window.startMin + it.first, DAY_MIN) }
+    fun usualMinute(
+        samples: List<MealSample>,
+        window: MealWindow,
+        now: Long,
+        windows: List<MealWindow> = listOf(window),
+        dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
+    ): Int? = medianDelta(samples, window, windows, now, dayStartHour)?.let {
+        Math.floorMod(window.startMin + it.first, DAY_MIN)
+    }
 
     /** Windows whose usual time is ≥ [SHIFT_MIN] from their start, skipping slots he said "no" to lately. */
     fun suggestions(
@@ -58,9 +91,12 @@ object MealTimeLearner {
         windows: List<MealWindow>,
         now: Long,
         declinedAt: Map<MealSlot, Long> = emptyMap(),
+        /** CR-16: his day start, as the life-mode days and the rest of the app count days. */
+        dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
     ): List<MoveSuggestion> = windows.mapNotNull { w ->
         val declined = declinedAt[w.slot]?.let { now - it < ASK_AGAIN_DAYS * DAY_MS } ?: false
-        val (delta, count) = medianDelta(samples, w, now)?.takeIf { !declined } ?: return@mapNotNull null
+        val (delta, count) = medianDelta(samples, w, windows, now, dayStartHour)?.takeIf { !declined }
+            ?: return@mapNotNull null
         if (abs(delta) < SHIFT_MIN) return@mapNotNull null
         val start = Math.floorMod(w.startMin + delta, DAY_MIN)
         val end = Math.floorMod(w.endMin + delta, DAY_MIN)
@@ -71,10 +107,16 @@ object MealTimeLearner {
      * Median shift from the window start in minutes (−720…720, so meals around midnight stay close) and the sample
      * count; an even count averages the middle two.
      */
-    private fun medianDelta(samples: List<MealSample>, w: MealWindow, now: Long): Pair<Int, Int>? {
+    private fun medianDelta(
+        samples: List<MealSample>,
+        w: MealWindow,
+        windows: List<MealWindow>,
+        now: Long,
+        dayStartHour: Int,
+    ): Pair<Int, Int>? {
         val deltas = samples.asSequence()
-            .filter { it.slot == w.slot && learns(it, now) }
-            .groupBy { LogicalDay.of(it.loggedAt, it.offsetMinutes) }
+            .filter { learns(it, now) && slotFor(it, windows) == w.slot }
+            .groupBy { LogicalDay.of(it.loggedAt, it.offsetMinutes, dayStartHour) }
             .values.map { day -> day.minBy { it.loggedAt } }
             .map { delta(LogicalDay.minuteOfDay(it.loggedAt, it.offsetMinutes) - w.startMin) }
             .sorted()

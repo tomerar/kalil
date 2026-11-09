@@ -22,7 +22,7 @@ import javax.inject.Singleton
 suspend fun yesterdayMealIds(db: KalilDatabase, clock: DayClock, slot: MealSlot): List<String> {
     val today = clock.today()
     val yesterday = LocalDate.parse(today).minusDays(1).toString()
-    val all = db.foodEntryDao().all().filter { it.deletedAt == null }
+    val all = db.foodEntryDao().liveOnDays(listOf(yesterday, today)) // CR-15: two days, not every row
     val copied = all.filter { it.logicalDay == today }.mapNotNull { it.copiedFromId }.toSet()
     return all.filter {
         it.logicalDay == yesterday &&
@@ -37,10 +37,10 @@ suspend fun favoriteFor(db: KalilDatabase, clock: DayClock, slot: MealSlot): app
     val favorites = db.libraryFoodDao().observeFavorites().first()
     if (favorites.isEmpty()) return null
     val since = clock.nowMillis() - USED_DAYS * DAY_MS
-    val slots = db.foodEntryDao().all().filter { it.deletedAt == null && it.loggedAt >= since }
-        .associate { it.id to it.mealSlot }
-    val used = db.foodItemDao().all().filter { it.deletedAt == null && it.entryId in slots }
-        .mapNotNull { item -> item.libraryFoodId?.let { slots.getValue(item.entryId) to it } }
+    // CR-15: the last 14 days only, from day-bounded queries.
+    val slots = db.foodEntryDao().liveLoggedSince(since).associate { it.id to it.mealSlot }
+    val used = db.foodItemDao().libraryItemsSince(since)
+        .mapNotNull { item -> slots[item.entryId]?.let { slot -> item.libraryFoodId?.let { slot to it } } }
     val id = SmartReminders.favoriteFor(slot, favorites.map { it.id }, used)
     return favorites.firstOrNull { it.id == id }
 }

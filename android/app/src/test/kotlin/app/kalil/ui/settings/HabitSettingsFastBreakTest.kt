@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** 004 T445 / B9: Settings › Habits — "food and drinks under N kcal don't end the fast" (0 = strict, 20, 50). */
+/** 004 T445 / B9: Settings › Habits — "food and drinks up to N kcal don't end the fast" (0 = strict, 20, 50). */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class HabitSettingsFastBreakTest {
@@ -36,11 +36,11 @@ class HabitSettingsFastBreakTest {
                 )
             }
         }
-        compose.onNodeWithText("Under 20 kcal").assertIsSelected()
-        compose.onNodeWithText("Food and drinks under this amount", substring = true).assertExists()
-        compose.onNodeWithText("Anything ends it").performClick()
+        compose.onNodeWithText("Up to 20 kcal").assertIsSelected()
+        compose.onNodeWithText("Food and drinks up to this amount", substring = true).assertExists()
+        compose.onNodeWithText("Anything with calories ends it").performClick()
         assertThat(picked).isEqualTo(0)
-        compose.onNodeWithText("Under 50 kcal").performClick()
+        compose.onNodeWithText("Up to 50 kcal").performClick()
         assertThat(picked).isEqualTo(50)
     }
 
@@ -57,6 +57,6 @@ class HabitSettingsFastBreakTest {
                 )
             }
         }
-        compose.onNodeWithText("Anything ends it").assertDoesNotExist()
+        compose.onNodeWithText("Anything with calories ends it").assertDoesNotExist()
     }
 }

@@ -410,8 +410,13 @@ class ClaudeMealViewModel
             val m = meal ?: return@launch
             if (s.saving || s.done || _state.value.problem != null) return@launch // double tap
             val st = _state.value
+            // CR-10: his hand-logged drink is linked to the first item of its type only; the others are new drinks.
+            val linkedCodes = mutableSetOf<String>()
             val items = s.toNewItems(oilName).map { n ->
-                n.copy(linkWaterId = n.drink?.takeIf { st.linkDrinks }?.let { st.drinkLinks[it] })
+                val link = n.drink?.takeIf { st.linkDrinks }?.let { code ->
+                    st.drinkLinks[code]?.takeIf { linkedCodes.add(code) }
+                }
+                n.copy(linkWaterId = link)
             }
             if (items.isEmpty()) return@launch
             edit { it.copy(saving = true) }
@@ -457,9 +462,10 @@ class ClaudeMealViewModel
 
         /** DR-22: water only → one drinks-diary row (or none, when he links the one he already logged). */
         private suspend fun logWater(items: List<NewItem>) {
-            if (items.all { it.linkWaterId != null }) return finish()
-            val ml = items.sumOf { it.ml ?: 0.0 }.let(FoodDrinkStep::mlOf)
-            val request = DrinkRequest(DrinkCatalog.WATER, ml, items.first().name, id = entryId, day = day)
+            // CR-10: the glasses not linked to one he already logged are logged (one row together).
+            val rest = items.filter { it.linkWaterId == null }.ifEmpty { return finish() }
+            val ml = rest.sumOf { it.ml ?: 0.0 }.let(FoodDrinkStep::mlOf)
+            val request = DrinkRequest(DrinkCatalog.WATER, ml, rest.first().name, id = entryId, day = day)
             (food.logDrink(request) as? DrinkOutcome.Logged)?.let { undo.emit(it.undo) }
             finish()
         }

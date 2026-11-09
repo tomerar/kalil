@@ -42,6 +42,8 @@ class FastingOngoing
         private val clock: DayClock,
         /** T447a: the post goes through the gate (quiet hours → silent, G16). */
         private val coordinator: AlarmCoordinator = AlarmCoordinator.local(context, habits.database, clock),
+        /** D4-09: his cups (the usual one is the drink action); none = the default cups (built in a test). */
+        private val settings: app.kalil.data.settings.SettingsStore? = null,
     ) {
         /** Tests replace the system's promotion check (Robolectric can't grant it). */
         internal var promotionAllowed: () -> Boolean = {
@@ -74,7 +76,8 @@ class FastingOngoing
                 canNotify(context) &&
                 run {
                     createChannel()
-                    coordinator.post(NotificationKind.FAST_ONGOING, NOTIFICATION_ID) { build(content) }
+                    val cup = usualCup()
+                    coordinator.post(NotificationKind.FAST_ONGOING, NOTIFICATION_ID) { build(content, cup) }
                 }
             if (!posted) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
         }
@@ -110,7 +113,12 @@ class FastingOngoing
         /** True when Android 16+ lets this app post a promoted Live Update right now (T224). */
         fun canPromote(): Boolean = Build.VERSION.SDK_INT >= PROMOTED_API && promotionAllowed()
 
-        private fun build(c: FastingNotificationModel.Content): Notification {
+        /** D4-09: his usual cup (most used, last 14 days), as the drink notification offers it. */
+        private suspend fun usualCup(): app.kalil.core.food.Cup =
+            app.kalil.notify.usualCups(habits.database, settings?.cups(), clock.nowMillis()).firstOrNull()
+                ?: app.kalil.core.food.Cup("water", "", app.kalil.core.food.DrinkCatalog.WATER, WATER_ML)
+
+        private fun build(c: FastingNotificationModel.Content, cup: app.kalil.core.food.Cup): Notification {
             // An in-place update of the same fast: OnlyAlertOnce + silent (SM-T-04 keeps that for updates only).
             val title = context.getString(
                 when (c.phase) {
@@ -145,7 +153,7 @@ class FastingOngoing
                 .setContentIntent(open())
             if (c.phase == Phase.FASTING) b.setProgress(PROGRESS_MAX, (c.progress * PROGRESS_MAX).toInt(), false)
             if (c.canEndFast) b.addAction(0, context.getString(R.string.live_end_fast), action(ACTION_END, REQ_END))
-            b.addAction(0, context.getString(R.string.reminder_add_ml, app.kalil.widget.num(WATER_ML)), water())
+            b.addAction(0, app.kalil.notify.cupLabel(context, cup), water(cup))
             if (canPromote()) {
                 // Android 16+ Live Update: one segment for the fast, a tracker at "now" (T224).
                 b.setRequestPromotedOngoing(true).setShortCriticalText(title)
@@ -177,11 +185,12 @@ class FastingOngoing
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private fun water() = PendingIntent.getBroadcast(
+        private fun water(cup: app.kalil.core.food.Cup) = PendingIntent.getBroadcast(
             context,
             REQ_WATER,
             Intent(context, ReminderActionReceiver::class.java)
-                .setAction(ReminderScheduler.ACTION_WATER).putExtra(ReminderScheduler.EXTRA_ML, WATER_ML),
+                .setAction(ReminderScheduler.ACTION_WATER).putExtra(ReminderScheduler.EXTRA_ML, cup.ml)
+                .putExtra(ReminderScheduler.EXTRA_DRINK, cup.drink),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

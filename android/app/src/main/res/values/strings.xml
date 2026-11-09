@@ -320,7 +320,7 @@
     <string name="water_remove">Remove %1$s ml from %2$s</string>
     <string name="snack_water_added">Water added</string>
     <string name="snack_water_removed">Water removed</string>
-    <string name="channel_water">Water</string>
+    <string name="channel_water">Drinks</string>
     <string name="channel_meals">Meals</string>
     <string name="channel_weigh">Weigh-in</string>
     <string name="reminder_later">Later</string>
@@ -335,7 +335,7 @@
     <string name="reminder_log_weight">Log weight</string>
     <string name="reminder_weight_hint">kg</string>
     <string name="settings_reminders">Reminders</string>
-    <string name="reminder_type_water">Water</string>
+    <string name="reminder_type_water">Drinks</string>
     <string name="reminder_type_meal">Meals (only if nothing logged)</string>
     <string name="reminder_type_weigh">Morning weigh-in (only if not weighed)</string>
     <string name="reminder_every">Every %1$d min</string>
@@ -616,9 +616,9 @@
     <string name="review_gone">This meal was deleted meanwhile, so nothing was saved.</string>
     <!-- Phase 20.5 fasting -->
     <string name="fast_break_title">Small things during a fast</string>
-    <string name="fast_break_note">Food and drinks under this amount don\'t end your fast — like black coffee or tea.</string>
-    <string name="fast_break_strict">Anything ends it</string>
-    <string name="fast_break_under">Under %1$s kcal</string>
+    <string name="fast_break_note">Food and drinks up to this amount don\'t end your fast — like black coffee or tea.</string>
+    <string name="fast_break_strict">Anything with calories ends it</string>
+    <string name="fast_break_under">Up to %1$s kcal</string>
     <string name="fast_history_title">Your fasts</string>
     <string name="fast_history_empty">Your fasts will show here.</string>
     <string name="fast_history_row">%1$s of %2$s planned</string>
@@ -946,7 +946,7 @@
     <string name="claude_drink_link_no">It\'s another drink</string>
     <string name="claude_water_only">Water goes to your drinks, not your food.</string>
     <!-- Phase 22 smart reminders -->
-    <string name="reminder_same_as_yesterday">Same as yesterday</string>
+    <string name="reminder_same_as_yesterday">Log same as yesterday</string>
     <string name="reminder_log_favorite">Log %1$s</string>
     <string name="reminder_mute_today">Mute today</string>
     <string name="reminder_snoozed">OK, back at %1$s</string>

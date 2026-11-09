@@ -294,18 +294,24 @@ class FastLogTest {
     // ---- threshold (G15, D-57, B9) -----------------------------------------------------------------------------
 
     @Test
-    fun `G15 food under the threshold does not break the fast, 20 kcal does`() {
+    fun `D4-01 G15 food up to the threshold does not break the fast - exactly 20 kcal keeps it, 21 breaks it`() {
         val night = step(emptyList(), zdt("2026-11-09T21:00"))
         val coffee = step(night, zdt("2026-11-09T22:30"), listOf(food("2026-11-09T22:00", kcal = 19)))
         assertThat(coffee.single().state).isEqualTo(FastLogState.Active)
-        val snack = step(night, zdt("2026-11-09T22:30"), listOf(food("2026-11-09T22:00", kcal = 20)))
+        val boundary = step(night, zdt("2026-11-09T22:30"), listOf(food("2026-11-09T22:00", kcal = 20)))
+        assertThat(boundary.single().state).isEqualTo(FastLogState.Active) // "up to 20 kcal" (G15, contract)
+        val snack = step(night, zdt("2026-11-09T22:30"), listOf(food("2026-11-09T22:00", kcal = 21)))
         assertThat(snack.single().state).isEqualTo(FastLogState.BrokenByFood(ms("2026-11-09T22:00")))
+        assertThat(FastLog.breaks(20, 20)).isFalse()
+        assertThat(FastLog.breaks(21, 20)).isTrue()
     }
 
     @Test
-    fun `G15 threshold 0 is strict - any food breaks the fast`() {
+    fun `D4-01 G15 threshold 0 is strict - anything with calories breaks the fast, 0 kcal does not`() {
         val night = step(emptyList(), zdt("2026-11-09T21:00"), threshold = 0)
-        val tea = step(night, zdt("2026-11-09T22:30"), listOf(food("2026-11-09T22:00", kcal = 0)), threshold = 0)
+        val water = step(night, zdt("2026-11-09T22:30"), listOf(food("2026-11-09T22:00", kcal = 0)), threshold = 0)
+        assertThat(water.single().state).isEqualTo(FastLogState.Active)
+        val tea = step(night, zdt("2026-11-09T22:30"), listOf(food("2026-11-09T22:00", kcal = 1)), threshold = 0)
         assertThat(tea.single().state).isEqualTo(FastLogState.BrokenByFood(ms("2026-11-09T22:00")))
     }
 

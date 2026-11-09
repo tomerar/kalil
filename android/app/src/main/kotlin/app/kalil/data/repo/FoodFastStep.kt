@@ -18,8 +18,8 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 
 /**
- * B9: food and drinks under this many kcal don't break a fast — the `fastBreakKcal` DataStore key (T445; default
- * [FastLog.DEFAULT_BREAK_KCAL], 0 = strict). Read before a food-write transaction starts (B5).
+ * B9 (G15, D4-01): food and drinks up to this many kcal don't break a fast — the `fastBreakKcal` DataStore key (T445;
+ * default [FastLog.DEFAULT_BREAK_KCAL], 0 = strict). Read before a food-write transaction starts (B5).
  */
 open class FastBreakThreshold(
     private val read: suspend () -> Int,
