@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.model.MealSlot
 import app.kalil.food.UndoEvent
@@ -115,7 +116,9 @@ class T406MoveCopyTargetsTest {
         var asked: Pair<CaptureMethod, MealSlot?>? = null
         compose.setContent { rig.Today(onCapture = { m, s -> asked = m to s }) }
         compose.scrollTo("Lunch")
-        compose.onNodeWithContentDescription("Add to Lunch").performClick()
+        compose.onNodeWithContentDescription(
+            "Add to Lunch",
+        ).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) // never under the FAB
         assertThat(asked).isEqualTo(CaptureMethod.FAVORITE to MealSlot.LUNCH)
         compose.onNodeWithContentDescription("Add to Breakfast").assertExists()
         compose.onNodeWithContentDescription("Add to Dinner").assertExists()

@@ -83,8 +83,8 @@ fun MyFoodEditRoute(
     viewModel: MyFoodEditViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { viewModel.start { context.getString(R.string.my_food_copy_name, it) } }
+    val resources = androidx.compose.ui.platform.LocalResources.current // configuration-aware (lint)
+    LaunchedEffect(Unit) { viewModel.start { resources.getString(R.string.my_food_copy_name, it) } }
     LaunchedEffect(state.done) { if (state.done) onSaved(state.logged) }
     MyFoodEditScreen(
         state,

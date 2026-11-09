@@ -200,7 +200,8 @@ private fun RowBody(
                 Text(
                     d.name,
                     style = MaterialTheme.typography.bodyLarge.byContent(),
-                    maxLines = 2,
+                    // Large text: the ⋮ (T404) takes width, so the name gets more lines instead of an ellipsis.
+                    maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > LARGE_FONT) 4 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 d.amount?.let {
@@ -343,3 +344,6 @@ private fun Badge(badge: EntryBadge) {
 private fun EntryRowPreview() = KalilTheme {
     EntryRow("Shakshuka + 2 slices bread", 520, 24, 48, 26, badge = EntryBadge.AI, onDelete = {}, menu = EntryRowMenu())
 }
+
+/** Above this font scale a row's name may take 4 lines (the ⋮ leaves less width). */
+private const val LARGE_FONT = 1.3f

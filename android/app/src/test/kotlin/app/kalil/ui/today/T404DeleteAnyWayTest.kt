@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -190,7 +191,9 @@ class T404DeleteAnyWayTest {
         compose.setContent { rig.Today() }
         compose.scrollTo("הבנתי")
         row("Toast")
-        compose.onNodeWithContentDescription("יותר: Toast").performClick()
+        compose.onNodeWithContentDescription(
+            "יותר: Toast",
+        ).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         listOf("ערוך", "העבר", "העתק", "שכפל", "מחק").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithText("העבר").performClick()
         compose.onNodeWithText("העבר אל").assertExists()
