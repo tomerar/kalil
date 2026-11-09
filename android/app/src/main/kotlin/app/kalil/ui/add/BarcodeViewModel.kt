@@ -88,16 +88,18 @@ class BarcodeViewModel
 
         private suspend fun lookup(code: String) {
             library.byBarcode(code)?.let { f ->
-                val k = LibraryRepository.PER_100 / (f.servingGrams?.takeIf { it > 0 } ?: LibraryRepository.PER_100)
+                // G23: per 100 g whatever the food's basis (a label food may be per portion of known weight).
+                val v = app.kalil.food.MyFoods.definition(f).per100g()
+                    ?: app.kalil.core.food.Nutrients(f.kcalPerServing, f.proteinG, f.carbsG, f.fatG)
                 _state.update {
                     it.copy(
                         phase = BarcodePhase.FOUND,
                         barcode = code,
                         name = f.name,
-                        kcal100 = (f.kcalPerServing * k).fmt(),
-                        protein100 = (f.proteinG * k).fmt(),
-                        carbs100 = (f.carbsG * k).fmt(),
-                        fat100 = (f.fatG * k).fmt(),
+                        kcal100 = v.kcal.fmt(),
+                        protein100 = v.proteinG.fmt(),
+                        carbs100 = v.carbsG.fmt(),
+                        fat100 = v.fatG.fmt(),
                     )
                 }
                 return

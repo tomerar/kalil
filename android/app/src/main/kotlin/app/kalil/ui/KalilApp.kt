@@ -319,10 +319,16 @@ fun KalilApp(
                             )
                         }
                     }
-                    composable<BarcodeDest> {
-                        BarcodeRoute(onDone = {
-                            navController.popBackStack(TodayRoute, inclusive = false)
-                        }, onBack = { navController.popBackStack() })
+                    composable<BarcodeDest> { entry ->
+                        val slot = entry.toRoute<BarcodeDest>().slot
+                        BarcodeRoute(
+                            onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                            onBack = { navController.popBackStack() },
+                            // T413 (G30): a miss → the My food form with the barcode only; Save logs it.
+                            onCreateFromLabel = { code ->
+                                navController.navigate(MyFoodEditDest(barcode = code, slot = slot))
+                            },
+                        )
                     }
                     composable<ClaudeMealDest> {
                         ProvideNavScope {
