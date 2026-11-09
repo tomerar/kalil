@@ -187,16 +187,15 @@ fun TodayRoute(
         }
     }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    // NEW-10: an Undo offered again (Today left RESUMED while its snackbar showed) does its one-time steps once.
-    val firstShown = remember { mutableStateOf<UndoEvent?>(null) }
+    // NEW-10, R2-08: an Undo offered again (Today left RESUMED while its snackbar showed, or was recreated by a
+    // rotation) does its one-time steps once.
     LaunchedEffect(lifecycle) {
         viewModel.undo.collectWhileResumed(lifecycle) { event ->
-            if (event is UndoEvent.Logged && firstShown.value != event) {
+            if (viewModel.firstShow(event) && event is UndoEvent.Logged) {
                 viewModel.onLogged(event.entryId) // off-schedule → check-in
                 focusEntry = event.entryId // F16 M1: Today scrolls to the new entry
                 highlightEntry = event.entryId
             }
-            firstShown.value = event
             val text = when (event) {
                 is UndoEvent.Logged -> logged
                 is UndoEvent.Deleted -> deleted

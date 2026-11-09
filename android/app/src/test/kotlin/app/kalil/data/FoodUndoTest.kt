@@ -218,4 +218,15 @@ class FoodUndoTest {
         assertThat(events.offer(UndoEvent.Logged("a")) { false }).isFalse()
         assertThat(events.flow.replayCache).containsExactly(UndoEvent.Logged("b"))
     }
+
+    @Test
+    fun `R2-08 an Undo offered again after Today is recreated never re-runs its focus and highlight`() {
+        val events = UndoEvents()
+        val logged = UndoEvent.Logged("a")
+        events.emit(logged)
+        assertThat(events.firstShow(logged)).isTrue() // scroll to it, highlight it, offer the check-in
+        // A rotation recreates Today's composition: the replayed Undo is shown again — its one-time steps are not.
+        assertThat(events.firstShow(logged)).isFalse()
+        assertThat(events.firstShow(UndoEvent.Logged("b"))).isTrue() // a newer log is a first showing
+    }
 }

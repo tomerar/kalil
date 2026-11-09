@@ -56,6 +56,17 @@ class UndoEvents
             (outcome as? app.kalil.data.repo.LogOutcome.Logged)?.let { emit(it.undo) }
         }
 
+        private var lastShown: UndoEvent? = null
+
+        /**
+         * R2-08: true the first time Today shows [event] — its one-time steps (scroll, highlight, check-in) run then
+         * only. Kept here, not in the composition: an Undo offered again after a rotation or a return to Today is
+         * the same showing.
+         */
+        fun firstShow(event: UndoEvent): Boolean = synchronized(this) {
+            (lastShown != event).also { lastShown = event }
+        }
+
         /**
          * Today consumed [event] (so it isn't shown again after navigation) — only while it is still the one offered:
          * a newer action's Undo is never dropped (G20).

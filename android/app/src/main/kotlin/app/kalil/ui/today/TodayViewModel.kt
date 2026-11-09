@@ -221,6 +221,9 @@ class TodayViewModel
         /** NEW-10: the snackbar for [event]; consumed only once it ended (see [app.kalil.food.offer]). */
         suspend fun offerUndo(event: UndoEvent, show: suspend () -> Boolean): Boolean = undoEvents.offer(event, show)
 
+        /** R2-08: the first showing of [event] (survives a rotation: kept by the app-wide Undo bus). */
+        fun firstShow(event: UndoEvent): Boolean = undoEvents.firstShow(event)
+
         fun undo(event: UndoEvent) = viewModelScope.launch {
             when (event) {
                 // G20: the inverse of everything the write did (fast, fingerprint, library, Review Confirm).
