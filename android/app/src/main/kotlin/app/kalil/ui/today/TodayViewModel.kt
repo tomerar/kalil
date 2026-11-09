@@ -21,6 +21,7 @@ import app.kalil.core.today.SlotState
 import app.kalil.core.today.Streak
 import app.kalil.core.today.TodayRules
 import app.kalil.data.dao.MealWindowDao
+import app.kalil.data.entity.MealWindowEntity
 import app.kalil.data.entity.ProfileEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.EntryWithItems
@@ -72,6 +73,8 @@ data class EntryUi(
     val qty: Double? = null,
     val unit: String? = null,
     val grams: Double? = null,
+    /** D4-06 (G11): how many food items the meal holds — delete copy counts items. */
+    val itemCount: Int = 1,
 )
 
 data class MealSectionUi(
@@ -97,9 +100,6 @@ data class WaterItem(
     val kcal: Int = 0,
     val minute: Int = 0,
 )
-
-/** T414b: a drink waiting for "log again?" (the same drink a moment ago). */
-data class PendingDrink(val drink: String, val ml: Int, val name: String, val day: String?)
 
 data class TodayUiState(
     val loading: Boolean = true,
@@ -140,7 +140,7 @@ data class TodayUiState(
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
     val nextAction: NextAction = NextAction.None,
-    /** 0 = today, 1 = yesterday … (T318 day switcher). */
+    /** 0 = today, 1 = yesterday … (T318 day switcher); −1 = tomorrow … up to a week ahead (CR-07). */
     val dayOffset: Int = 0,
     /** 002 FR-D09: Sick/Break → calm hero, Travel → gentler spotlight. */
     val lifeMode: app.kalil.core.layout.LifeMode = app.kalil.core.layout.LifeMode.NORMAL,
@@ -178,7 +178,7 @@ class TodayViewModel
         private val food: FoodRepository,
         private val water: WaterRepository,
         private val weights: WeightRepository,
-        mealWindows: MealWindowDao,
+        private val mealWindows: MealWindowDao,
         private val settings: SettingsStore,
         private val undoEvents: UndoEvents,
         private val dayStatus: app.kalil.data.repo.DayStatusRepository,
@@ -360,8 +360,45 @@ class TodayViewModel
                 event?.let(undoEvents::emit)
             }
 
-        /** T404 ⋮ Duplicate: the same meal again, same day and moment (G19); Undo removes the copy. */
-        fun duplicate(id: String) = viewModelScope.launch { food.duplicate(id)?.let(undoEvents::emit) }
+        /**
+         * T404 ⋮ Duplicate: the same meal again, same day and moment (G19); Undo removes the copy. CR-02: once per
+         * showing — a double tap gives one copy.
+         */
+        fun duplicate(id: String) {
+            val action = "duplicate:${showingId()}"
+            guarded("duplicate:$id") {
+                val e = state.value.meals.flatMap { it.entries }.firstOrNull { it.id == id } ?: return@guarded
+                val day = java.time.LocalDate.parse(state.value.day)
+                food.copyOnce(action, listOf(e.id), app.kalil.core.food.CopyPlan.Target(day))?.let(undoEvents::emit)
+            }
+        }
+
+        // CR-02: the actions in flight (a second tap while the first is writing does nothing) …
+        private val inFlight = mutableSetOf<String>()
+
+        // … and the showing they belong to: a new id whenever Today shows a new list of meals (a write, an Undo).
+        private var shownMeals: List<MealSectionUi>? = null
+        private var shownId = ""
+
+        private fun showingId(): String {
+            val meals = state.value.meals
+            if (meals !== shownMeals) {
+                shownMeals = meals
+                shownId = app.kalil.data.repo.DayClock.newId()
+            }
+            return shownId
+        }
+
+        private fun guarded(key: String, block: suspend () -> Unit) {
+            if (!inFlight.add(key)) return
+            viewModelScope.launch {
+                try {
+                    block()
+                } finally {
+                    inFlight.remove(key)
+                }
+            }
+        }
 
         /** FR-L11: the gesture hint was read — the next one (swipe → long-press → none). */
         fun gestureHintSeen() = viewModelScope.launch { settings.advanceGestureHint() }
@@ -410,6 +447,19 @@ class TodayViewModel
             (picked.value.ids intersect dayIds()).toList().also { clearSelection() }
 
         /** Bottom bar Delete: every selected meal, one Undo for the batch ("נמחקו N פריטים · בטל"). */
+        /**
+         * CR-13 / D4-06 (G11): the food items deleted with [ids] just now — the snackbar says "Meal deleted · 3
+         * items". 0 = not known (then the copy counts the meals).
+         */
+        suspend fun deletedItemCount(ids: List<String>): Int = runCatching {
+            food.deletedSince(clock.nowMillis() - DELETED_LOOKBACK_MS).filter { it.entry.id in ids }.sumOf { it.items.size }
+        }.getOrDefault(0)
+
+        /** FT-21: where a move put the meal — its meal and day now; null = gone meanwhile. */
+        suspend fun movedTo(event: UndoEvent.Moved): Pair<MealSlot, String>? =
+            runCatching { food.get(event.entryId)?.entry?.takeIf { it.deletedAt == null } }.getOrNull()
+                ?.let { it.mealSlot to it.logicalDay }
+
         fun deleteSelected() = viewModelScope.launch {
             val ids = takeSelection().ifEmpty { return@launch }
             food.softDeleteMany(ids)?.let(undoEvents::emit)
@@ -439,7 +489,12 @@ class TodayViewModel
             val today = java.time.LocalDate.parse(day)
             when (val shown = selectedDay.shown(today)) {
                 null -> Triple(day, minute, 0)
-                else -> Triple("$shown", END_OF_DAY, java.time.temporal.ChronoUnit.DAYS.between(shown, today).toInt())
+                // A day ahead (CR-07, negative offset) has not started: nothing in it is late yet.
+                else -> Triple(
+                    "$shown",
+                    if (shown < today) END_OF_DAY else 0,
+                    java.time.temporal.ChronoUnit.DAYS.between(shown, today).toInt(),
+                )
             }
         }
 
@@ -539,12 +594,12 @@ class TodayViewModel
                         clock.nowMillis(),
                     ),
                 // A past day shows no live fast (its "now" would be a made-up 23:59, review L3).
-                fasting = if (d.offset > 0) app.kalil.core.habits.FastState.Off else fast,
+                fasting = if (d.offset != 0) app.kalil.core.habits.FastState.Off else fast,
                 lifeMode = life.mode,
                 dayOffset = d.offset,
                 cravingChip = app.kalil.core.today.TodayRules.cravingChip(d.minute),
                 // A past day asks nothing; Today shows "add a forgotten meal" instead.
-                nextAction = if (d.offset > 0) NextAction.None else base.nextAction,
+                nextAction = if (d.offset != 0) NextAction.None else base.nextAction,
                 keysPrompt = s.keysPrompt,
                 claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
                 coachMark = s.coachMark,
@@ -574,12 +629,28 @@ class TodayViewModel
             .mapLatest { runCatching { mealMoves?.suggestion() }.getOrNull() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
-        /** Yes moves the window (its reminder follows); No isn't asked again for 14 days. */
+        /**
+         * Yes moves the window (its reminder follows) — FT-09: with "Meal time moved · Undo" ([mealMoveUndo]); No isn't
+         * asked again for 14 days.
+         */
         fun answerMealMove(move: Boolean) = viewModelScope.launch {
             val s = mealMove.value ?: return@launch
             val moves = mealMoves ?: return@launch
-            if (move) moves.accept(s) else moves.decline(s.slot)
+            if (!move) {
+                moves.decline(s.slot)
+                return@launch
+            }
+            val before = mealWindows.all().firstOrNull { it.mealSlot == s.slot && it.deletedAt == null }
+            moves.accept(s)
+            before?.let { mealMoveUndos.emit(it) }
         }
+
+        private val mealMoveUndos = kotlinx.coroutines.flow.MutableSharedFlow<MealWindowEntity>(extraBufferCapacity = 1)
+
+        /** FT-09: the window as it was before "Move" — Undo puts it back ([undoMealMove]). */
+        val mealMoveUndo: kotlinx.coroutines.flow.SharedFlow<MealWindowEntity> = mealMoveUndos
+
+        fun undoMealMove(before: MealWindowEntity) = viewModelScope.launch { habits.saveWindow(before) }
 
         /** DR-33: the running fast, as minutes of the day in the phone's zone. */
         private fun fastTimes(logs: List<app.kalil.data.entity.FastLogEntity>): FastTimesUi? {
@@ -635,6 +706,10 @@ class TodayViewModel
             val counted = d.entries.filter { it.counts }
             val eaten = counted.sumOf { it.kcal }.toInt()
             val bySlot = d.entries.groupBy { it.entry.mealSlot }
+            // CR-09: a caloric drink's own food (from the drinks diary) counts its calories, but it isn't a meal — it
+            // never marks a meal logged (meal states, the log ring, the next action).
+            val drinkFoods = d.water.filter { it.foodItemId == null }.mapNotNull { it.foodEntryId }.toSet()
+            fun List<EntryWithItems>.meals() = filter { it.entry.id !in drinkFoods }
             val again = sameAsYesterday(d)
             val sections = windows.sortedBy { it.startMin }.map { w ->
                 val entries = bySlot[w.slot].orEmpty()
@@ -642,7 +717,7 @@ class TodayViewModel
                     w.slot,
                     w.startMin,
                     w.endMin,
-                    TodayRules.slotState(w, d.minute, entries.isNotEmpty()),
+                    TodayRules.slotState(w, d.minute, entries.meals().isNotEmpty()),
                     entries.kcal(),
                     entries.ui(),
                     yesterdayIds = again[w.slot].orEmpty(),
@@ -656,7 +731,7 @@ class TodayViewModel
                 listOf(MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui()))
             }
             // Pending/proposed/failed photos don't make a meal "logged" yet (review P4 #11).
-            val loggedSlots = counted.map { it.entry.mealSlot }.toSet()
+            val loggedSlots = counted.meals().map { it.entry.mealSlot }.toSet()
             val passed = windows.filter { it.startMin <= d.minute }
             return TodayUiState(
                 loading = false,
@@ -674,7 +749,7 @@ class TodayViewModel
                     windows,
                     loggedSlots,
                     d.minute,
-                    d.entries.isNotEmpty(),
+                    d.entries.meals().isNotEmpty(),
                     suggestLifeMode,
                     mealNudges,
                     sources,
@@ -696,12 +771,18 @@ class TodayViewModel
                 .groupBy({ it.entry.mealSlot }, { it.entry.id })
         }
 
-        /** T406 "כמו אתמול": yesterday's meal copied into the shown day, same meal; one Undo removes the copies. */
-        fun sameAsYesterday(slot: MealSlot) = viewModelScope.launch {
+        /**
+         * T406 "כמו אתמול": yesterday's meal copied into the shown day, same meal; one Undo removes the copies. CR-02:
+         * idempotent — once per showing of the chip (copyOnce), never while a copy is being written.
+         */
+        fun sameAsYesterday(slot: MealSlot) {
             val s = state.value
-            val ids = s.meals.firstOrNull { it.slot == slot }?.yesterdayIds.orEmpty().ifEmpty { return@launch }
-            val day = java.time.LocalDate.parse(s.day)
-            food.copy(ids, app.kalil.core.food.CopyPlan.Target(day, slot))?.let(undoEvents::emit)
+            val ids = s.meals.firstOrNull { it.slot == slot }?.yesterdayIds.orEmpty().ifEmpty { return }
+            val action = "same-as-yesterday:${showingId()}:$slot"
+            guarded("same-as-yesterday:$slot") {
+                val day = java.time.LocalDate.parse(s.day)
+                food.copyOnce(action, ids, app.kalil.core.food.CopyPlan.Target(day, slot))?.let(undoEvents::emit)
+            }
         }
 
         /** T074: "this day's log is complete" — the weekly target update counts it (plan.md §2). */
@@ -712,37 +793,13 @@ class TodayViewModel
         /** +250 from the tile, the next-action card and the capture sheet (T062): a glass of water, undoable. */
         fun addWater(ml: Int) = addDrink(app.kalil.core.food.DrinkCatalog.WATER, ml, "")
 
-        private val drinkPromptFlow = kotlinx.coroutines.flow.MutableStateFlow<PendingDrink?>(null)
-
-        /** T414b: the drink waiting for "log again?" — null = none. */
-        val drinkPrompt: StateFlow<PendingDrink?> = drinkPromptFlow
-
         /**
-         * T414a/b: one drink (a cup, "+ last", "other…") — on [day] (an earlier day, from the drinks sheet) or now. The
-         * same drink a moment ago asks "log again?" first ([drinkPrompt]) instead of silently doubling it.
+         * T414a/b: one drink (a cup, "+ last", "other…") — on [day] (an earlier day, from the drinks sheet) or now.
+         * FT-06 (P9): a repeat is logged at once, with Undo — never a "log again?" question.
          */
         fun addDrink(drink: String, ml: Int, name: String, day: String? = null) = viewModelScope.launch {
             if (ml !in 1..WaterRepository.MAX_ML_PER_ENTRY) return@launch
-            if (day == null && food.possibleDuplicateDrink(drink)) {
-                drinkPromptFlow.value = PendingDrink(drink, ml, name, null)
-            } else {
-                logDrink(PendingDrink(drink, ml, name, day))
-            }
-        }
-
-        /** T414b: "log again" — he really drank it twice. */
-        fun confirmDrink() = viewModelScope.launch {
-            val pending = drinkPromptFlow.value ?: return@launch
-            drinkPromptFlow.value = null
-            logDrink(pending)
-        }
-
-        fun dismissDrink() {
-            drinkPromptFlow.value = null
-        }
-
-        private suspend fun logDrink(p: PendingDrink) {
-            val request = app.kalil.data.repo.DrinkRequest(p.drink, p.ml, p.name, day = p.day, catalog = catalog())
+            val request = app.kalil.data.repo.DrinkRequest(drink, ml, name, day = day, catalog = catalog())
             (food.logDrink(request) as? app.kalil.data.repo.DrinkOutcome.Logged)?.let { undoEvents.emit(it.undo) }
         }
 
@@ -792,6 +849,7 @@ class TodayViewModel
                 qty = single?.qty,
                 unit = single?.unit,
                 grams = single?.grams,
+                itemCount = e.items.size,
                 id = e.entry.id,
                 name = e.items.joinToString(" + ") { it.name }.ifBlank { e.entry.note.orEmpty() },
                 needsReview = !e.counts,
@@ -818,6 +876,7 @@ class TodayViewModel
 
         companion object {
             private const val TICK_MILLIS = 60_000L
+            private const val DELETED_LOOKBACK_MS = 60 * 60_000L
 
             /**
              * How far back ‹ and History's calendar reach (T416, L9: was a week). Ten years = any day he has logged;
@@ -854,30 +913,32 @@ class SelectedDay
 
         private var stoppedAt: Long? = null
 
-        /** The day to show when the logical day is [today]; null = today (a pick from an earlier day is over). */
+        /**
+         * The day to show when the logical day is [today]; null = today (a pick from an earlier day is over). CR-07:
+         * up to a week ahead too, where planned meals are (G19).
+         */
         fun shown(today: java.time.LocalDate): java.time.LocalDate? =
-            _picks.value?.takeIf { it.on == today && it.day < today }?.day
+            _picks.value?.takeIf { it.on == today && it.day != today && it.day <= latest(today) }?.day
 
-        fun previous(today: java.time.LocalDate) {
-            val from = shown(today) ?: today
-            val oldest = today.minusDays(TodayViewModel.MAX_DAYS_BACK.toLong())
-            _picks.value = Pick(maxOf(from.minusDays(1), oldest), today)
-        }
+        fun previous(today: java.time.LocalDate) = pick(today, (shown(today) ?: today).minusDays(1))
 
-        fun next(today: java.time.LocalDate) {
-            val day = shown(today)?.plusDays(1)
-            _picks.value = day?.takeIf { it < today }?.let { Pick(it, today) }
-        }
+        fun next(today: java.time.LocalDate) = pick(today, (shown(today) ?: today).plusDays(1))
 
         fun toToday() {
             _picks.value = null
         }
 
-        /** T416: History's calendar / day list opens [day] on Today; today (or a future day) = today, null pick. */
-        fun jumpTo(day: java.time.LocalDate, today: java.time.LocalDate) {
+        /** T416: History's calendar / day list opens [day] on Today; today = today, a null pick. */
+        fun jumpTo(day: java.time.LocalDate, today: java.time.LocalDate) = pick(today, day)
+
+        /** Clamped to [oldest back, a week ahead]; today itself = null. */
+        private fun pick(today: java.time.LocalDate, day: java.time.LocalDate) {
             val oldest = today.minusDays(TodayViewModel.MAX_DAYS_BACK.toLong())
-            _picks.value = day.takeIf { it < today }?.let { Pick(maxOf(it, oldest), today) }
+            val clamped = day.coerceIn(oldest, latest(today))
+            _picks.value = clamped.takeIf { it != today }?.let { Pick(it, today) }
         }
+
+        private fun latest(today: java.time.LocalDate) = app.kalil.core.history.MonthGrid.latest(today)
 
         fun onAppStop() {
             stoppedAt = clock.nowMillis()

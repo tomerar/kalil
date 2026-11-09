@@ -179,10 +179,7 @@ class TodayViewModelTest {
         suspend fun waitWater(ml: Int) = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { it.waterMl == ml } }
         }
-        vm.addWater(250)
-        // T414b: the same drink a moment after the 500 ml asks "log again?" first — he confirms.
-        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.drinkPrompt.first { it != null } } }
-        vm.confirmDrink()
+        vm.addWater(250) // FT-06 (P9): the same drink a moment after the 500 ml is logged at once, with Undo
         assertThat(waitWater(750).waterEntries.map { it.ml }).containsExactly(500, 250).inOrder()
         val added = withContext(Dispatchers.Default) { withTimeout(10_000) { undo.flow.first() } }
         assertThat(added).isInstanceOf(app.kalil.food.UndoEvent.WaterLogged::class.java)
@@ -221,7 +218,13 @@ class TodayViewModelTest {
         assertThat(past.energy.eatenKcal).isEqualTo(0)
         assertThat(past.nextAction).isEqualTo(NextAction.None)
         vm.nextDay()
-        vm.nextDay() // already today → stays
+        vm.nextDay() // CR-07: past today → tomorrow, a day ahead (planned meals)
+        val ahead = withContext(Dispatchers.Default) {
+            withTimeout(10_000) { vm.state.first { it.day == "2026-11-08" } }
+        }
+        assertThat(ahead.dayOffset).isEqualTo(-1)
+        assertThat(ahead.nextAction).isEqualTo(NextAction.None)
+        vm.toToday()
         val back = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { it.day == "2026-11-07" } }
         }

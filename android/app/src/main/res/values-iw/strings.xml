@@ -32,7 +32,7 @@
     <string name="meal_later">בהמשך היום</string>
     <string name="action_snap">צלם ב-Claude</string>
     <string name="action_add">הוסף</string>
-    <string name="badge_ai">AI</string>
+    <string name="badge_ai">זיהוי אוטומטי</string>
     <string name="badge_claude">Claude</string>
     <string name="badge_pending">ממתין לניתוח</string>
     <string name="macros_short">חלבון %1$s · פחמימות %2$s · שומן %3$s</string>
@@ -50,7 +50,7 @@
     <string name="capture_open_menu">רשום משהו</string>
     <string name="capture_favorite">מהאחרונים / חיפוש</string>
     <string name="capture_barcode">ברקוד</string>
-    <string name="capture_water">מים</string>
+    <string name="capture_water">שתייה</string>
     <string name="capture_weight">משקל</string>
     <string name="capture_workout">אימון</string>
     <string name="checklist_done">בוצע</string>
@@ -212,7 +212,7 @@
     <string name="action_save">שמור</string>
     <string name="action_undo">בטל</string>
     <string name="snack_logged">נרשם</string>
-    <string name="snack_deleted">הרישום נמחק</string>
+    <string name="snack_deleted">הפריט נמחק</string>
     <string name="weight_dialog_title">המשקל היום</string>
 
     <string name="review_title">בדוק את הארוחה</string>
@@ -465,7 +465,6 @@
     <string name="recently_deleted_failed">לא הצלחנו לשחזר הפעם. נסה שוב.</string>
     <string name="recently_deleted_food">%1$s · %2$s קק״ל</string>
     <string name="recently_deleted_meal">ארוחה</string>
-    <string name="recently_deleted_water">מים · %1$s מ״ל</string>
     <string name="recently_deleted_weight">משקל · %1$s ק״ג</string>
     <string name="recently_deleted_workout">%1$s · %2$s דק׳</string>
     <string name="recently_deleted_day">ליום %1$s</string>
@@ -570,7 +569,7 @@
     <string name="movement_walk">תזכורת להליכה אם אני מאחור בצעדים</string>
     <string name="movement_note">קלוריות של אימונים לא מתווספות לתקציב האכילה — היעד השבועי כבר לומד מהפעילות שלך.</string>
     <string name="cd_less">פחות: %1$s</string>
-    <string name="cd_more">יותר: %1$s</string>
+    <string name="cd_more">עוד אפשרויות: %1$s</string>
     <string name="progress_workouts">אימונים</string>
     <string name="progress_workouts_week">השבוע: %1$s מתוך %2$s</string>
     <string name="progress_workouts_none">עוד לא נרשמו אימונים. אפשר לרשום מהמסך \"היום\".</string>
@@ -616,7 +615,7 @@
     <string name="reminder_intensity_title">כמה תזכורות</string>
     <string name="reminder_intensity_calm">רגוע</string>
     <string name="reminder_intensity_normal">רגיל</string>
-    <string name="reminder_intensity_intense">אינטנסיבי</string>
+    <string name="reminder_intensity_intense">הרבה</string>
     <string name="reminder_intensity_calm_note">בערך שליש מתזכורות המים והתרגילים הקצרים, ופחות הודעות מ-Claude.</string>
     <string name="reminder_intensity_normal_note">בערך שני שלישים מתזכורות המים והתרגילים הקצרים.</string>
     <string name="reminder_intensity_intense_note">כל התזכורות, כמו שהגדרת למטה.</string>
@@ -638,9 +637,9 @@
     <string name="snack_moved">הועבר</string>
     <string name="snack_copied">נוסף עותק</string>
     <plurals name="snack_deleted_many">
-        <item quantity="one">ארוחה אחת נמחקה</item>
-        <item quantity="two">נמחקו %1$d ארוחות</item>
-        <item quantity="other">נמחקו %1$d ארוחות</item>
+        <item quantity="one">פריט אחד נמחק</item>
+        <item quantity="two">נמחקו %1$d פריטים</item>
+        <item quantity="other">נמחקו %1$d פריטים</item>
     </plurals>
     <string name="edit_sheet_title">עריכת ארוחה · %1$d קק״ל</string>
     <string name="edit_amount_of">כמות של %1$s</string>
@@ -678,7 +677,7 @@
     <string name="my_foods_empty">עוד אין כאן כלום. צור מאכל מהתווית, מתכון או ארוחה — ואז הוא נרשם מכאן בשתי נגיעות.</string>
     <string name="my_foods_filter_empty">אין כאן מאכל שמתאים למה שהקלדת.</string>
     <string name="my_foods_empty_favorites">עוד אין מועדפים. הקש על הכוכב ליד מאכל והוא יחכה כאן.</string>
-    <string name="my_foods_empty_mine">עוד אין כאן משלך. הקש חדש כדי ליצור מאכל מהתווית, מתכון או ארוחה.</string>
+    <string name="my_foods_empty_mine">עוד לא יצרת מאכלים משלך. הקש ״חדש״ כדי ליצור מאכל מהתווית, מתכון או ארוחה.</string>
     <string name="my_foods_empty_meals">עוד אין ארוחות שמורות. הקש חדש ← ארוחה, או בחר מאכלים במסך היום והקש שמור כארוחה.</string>
     <string name="my_foods_empty_recipes">עוד אין מתכונים. הקש חדש ← מתכון: המרכיבים ומשקל הסיר המבושל.</string>
     <string name="my_foods_empty_archived">אין כלום בארכיון. מאכל שתעביר לארכיון (מהתפריט ⋮ שלו) יוצא מהחיפוש ומהאחרונים ומחכה כאן.</string>
@@ -763,7 +762,7 @@
     <string name="day_tomorrow">מחר</string>
     <string name="day_yesterday">אתמול</string>
     <string name="day_with_date">%1$s · %2$s</string>
-    <string name="hint_swipe">טיפ: החלק ארוחה הצידה כדי למחוק אותה, או הקש ⋮ לעוד אפשרויות. תמיד אפשר לבטל.</string>
+    <string name="hint_swipe">טיפ: החלק ארוחה ימינה כדי למחוק אותה, או הקש ⋮ לעוד אפשרויות. תמיד אפשר לבטל.</string>
     <string name="hint_long_press">טיפ: לחץ לחיצה ארוכה על ארוחה כדי לבחור כמה, ואז להעביר, להעתיק או למחוק אותן יחד.</string>
     <string name="hint_got_it">הבנתי</string>
     <string name="select_exit">צא מהבחירה</string>
@@ -785,7 +784,7 @@
         <item quantity="other">למחוק את כל %1$d הפריטים של היום הזה?</item>
     </plurals>
     <plurals name="select_delete_n">
-        <item quantity="one">מחק פריט %1$d</item>
+        <item quantity="one">מחק פריט אחד</item>
         <item quantity="two">מחק %1$d פריטים</item>
         <item quantity="other">מחק %1$d פריטים</item>
     </plurals>
@@ -872,10 +871,6 @@
     <string name="drinks_week_cd">שתייה ב-7 הימים האחרונים, מהישן לחדש: %1$s מ״ל</string>
     <string name="drinks_on_day">ביום %1$s</string>
     <string name="drinks_empty">עוד לא נרשמה שתייה ביום הזה</string>
-    <string name="drinks_dup_title">כבר רשום בשתייה</string>
-    <string name="drinks_dup_text">רשמת %1$s לפני רגע. לרשום שוב?</string>
-    <string name="drinks_dup_again">רשום שוב</string>
-    <string name="drinks_dup_skip">לא, דלג</string>
     <string name="snack_drink_saved">נשמר · %1$s</string>
     <string name="snack_drink_removed">המשקה הוסר</string>
     <string name="fluid_goal_title">יעד שתייה יומי</string>
@@ -917,9 +912,6 @@
     <string name="claude_update_deleted">מחקת את הגרסה הקודמת — הארוחה הזו תתווסף כחדשה.</string>
     <string name="claude_problem_unchanged">הארוחה כבר מעודכנת</string>
     <string name="claude_problem_unchanged_body">זו הארוחה שכבר הוספת, בלי שינוי. אין מה לשמור.</string>
-    <string name="claude_drink_link">%1$s כבר רשום בשתייה — לקשר?</string>
-    <string name="claude_drink_link_yes">לקשר</string>
-    <string name="claude_drink_link_no">זה משקה נוסף</string>
     <string name="claude_water_only">המים נרשמים בשתייה, לא באוכל.</string>
     <!-- Phase 22 smart reminders -->
     <string name="reminder_same_as_yesterday">רשום כמו אתמול</string>
@@ -930,9 +922,27 @@
     <string name="reminder_meal_text_app">רשום עכשיו כדי שהיום יישאר מלא</string>
     <string name="reminder_pace">לפי הקצב שלי</string>
     <string name="reminder_pace_explain">קליל משווה את מה ששתית לקצב אחיד עד היעד, מהקימה ועד השינה, ומזכיר רק כשאתה מאחר בכוס. לכל היותר פעם ב-90 דקות, אף פעם לא בשעות השקט.</string>
-    <string name="meal_move_text">אתה בדרך כלל אוכל %1$s ב-%2$s. להזיז?</string>
-    <string name="meal_move_yes">להזיז ל-%1$s</string>
-    <string name="meal_move_no">להשאיר</string>
+    <string name="meal_move_text">בדרך כלל אתה אוכל %1$s בסביבות %2$s. להעביר את השעה של הארוחה הזו ל-%2$s? גם התזכורת שלה תעבור.</string>
+    <string name="meal_move_yes">להעביר ל-%1$s</string>
+    <string name="meal_move_no">להשאיר את השעה</string>
+    <!-- T419 fixes B -->
+    <string name="drinks_more">עוד משקאות</string>
+    <string name="edit_whole_meal">כל הארוחה:</string>
+    <string name="ahead_day_text">היום הזה עוד לא הגיע. ארוחות שהעתקת לכאן מתוכננות — הקש על ארוחה כדי לשנות או למחוק אותה.</string>
+    <string name="ahead_day_today">חזרה להיום</string>
+    <plurals name="snack_deleted_meal">
+        <item quantity="one">נמחקה ארוחה · פריט אחד</item>
+        <item quantity="two">נמחקה ארוחה · %1$d פריטים</item>
+        <item quantity="other">נמחקה ארוחה · %1$d פריטים</item>
+    </plurals>
+    <string name="snack_meal_time_moved">שעת הארוחה הוזזה</string>
+    <string name="snack_moved_to">הועבר ל%1$s</string>
+    <string name="claude_meal_open_it">פתח אותה</string>
+    <string name="claude_update_which">מעדכן את %1$s, %2$s בשעה %3$s</string>
+    <string name="claude_drink_same">כבר רשמת %1$s. זה אותו %2$s?</string>
+    <string name="claude_drink_same_yes">כן, אותו %1$s</string>
+    <string name="claude_drink_same_no">לא, %1$s נוסף</string>
+    <string name="claude_drink_word">משקה</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>
@@ -966,6 +976,12 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
+        <item>מתקנים ארוחה במקום: הקש עליה כדי לשנות כמות, או ⋮ כדי להעביר, להעתיק או לשכפל. תמיד אפשר לבטל.</item>
+        <item>לחיצה ארוכה על ארוחה בוחרת כמה, ואז אפשר להעביר, להעתיק או למחוק אותן יחד.</item>
+        <item>המאכלים שלי: שמור מאכל מהתווית, מתכונים וארוחות משלך — ורשום אותם שוב בשתי נגיעות.</item>
+        <item>שתייה: קפה, תה, מיץ ועוד נספרים ליעד. משקה עם קלוריות נרשם גם באוכל.</item>
+        <item>תזכורות חכמות יותר: רשום ״כמו אתמול״ ישר מההתראה, והזז את שעת הארוחה למתי שאתה באמת אוכל.</item>
+        <item>תיקון מ-Claude מעדכן את הארוחה שכבר הוספת. לוח השנה לוקח אותך לכל יום.</item>
         <item>זיהוי האוכל עבר ל-Claude: מצלמים או מתארים את הארוחה באפליקציית Claude, לוחצים שיתוף ← קליל, בודקים ומאשרים.</item>
         <item>העתקת את התשובה של Claude? קליל יציע לייבא אותה — או לחץ ״הדבק מ-Claude״.</item>
         <item>אין יותר מפתח של גוגל — הוא נמחק מהטלפון. תמונות שחיכו לזיהוי נשארות עם הארוחה; אפשר להזין אותן ידנית.</item>
@@ -1072,7 +1088,7 @@
     <string name="confidence_low">לא בטוח — כדאי לערוך</string>
     <string name="review_analyzing">מסתכל על התמונה…</string>
     <string name="cd_open_progress">פתח התקדמות</string>
-    <string name="cd_open_water">פתח מים</string>
+    <string name="cd_open_water">פתח שתייה</string>
     <string name="review_analyzing_text">קורא את התיאור שלך…</string>
     <string name="channel_fasting_live">צום פעיל</string>
     <string name="live_fasting_title">בצום</string>

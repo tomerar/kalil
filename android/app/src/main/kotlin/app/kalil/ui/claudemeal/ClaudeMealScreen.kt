@@ -49,6 +49,8 @@ fun ClaudeMealRoute(
     onBack: () -> Unit,
     onManual: () -> Unit,
     viewModel: ClaudeMealViewModel = hiltViewModel(),
+    /** D4-03: "Open it" — Today's edit sheet on the meal it was already added as. */
+    onOpenMeal: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val oil = stringResource(R.string.review_oil_item)
@@ -71,6 +73,7 @@ fun ClaudeMealRoute(
             onFinished = onDone,
             onChoose = viewModel::choose,
             onLinkDrinks = viewModel::linkDrinks,
+            onOpenExisting = state.existingEntryId?.let { id -> { onOpenMeal(id) } },
         ),
     )
 }
@@ -93,6 +96,8 @@ data class ClaudeMealActions(
     val onChoose: (ClaudeUpdate.Action) -> Unit = {},
     /** G13 "לקשר?": link his hand-logged drink, or log this one as another drink. */
     val onLinkDrinks: (Boolean) -> Unit = {},
+    /** D4-03 (G9): "Open it" on the already-added screen; null = the earlier meal isn't known (no button). */
+    val onOpenExisting: (() -> Unit)? = null,
 )
 
 /** 003 T351 "ארוחה מ-Claude": the review (same screen as a photo review), or what went wrong and what to do. */
@@ -139,6 +144,17 @@ private fun UpdateChoice(u: ClaudeUpdateUi, kcalAfter: Int, onChoose: (ClaudeUpd
     val after = formatNumber(kcalAfter)
     val diff = u.otherDay?.let { stringResource(R.string.claude_update_diff_day, shortDate(it), before, after) }
         ?: stringResource(R.string.claude_update_diff, before, after)
+    // FT-21: the meal it updates, by name — its meal, day and time.
+    if (u.slot != null && u.day != null) {
+        Line(
+            stringResource(
+                R.string.claude_update_which,
+                stringResource(app.kalil.ui.today.slotName(u.slot)),
+                shortDate(u.day),
+                app.kalil.ui.components.ltr(u.time),
+            ),
+        )
+    }
     Text(
         diff,
         style = MaterialTheme.typography.titleMedium,
@@ -173,14 +189,17 @@ private fun UpdateChoice(u: ClaudeUpdateUi, kcalAfter: Int, onChoose: (ClaudeUpd
 private fun DrinkLink(state: ClaudeMealUiState, onLink: (Boolean) -> Unit) {
     if (state.waterOnly) Line(stringResource(R.string.claude_water_only))
     val code = state.drinkLinks.keys.firstOrNull() ?: return
-    Line(
-        stringResource(R.string.claude_drink_link, stringResource(app.kalil.ui.today.drinkNameRes(code))),
-        MaterialTheme.colorScheme.onSurface,
-    )
+    // FT-08: plain words — "You already logged coffee. Is this the same coffee?" — "Yes, the same coffee" / "No,
+    // another coffee". Water, beer and "other" read as "drink" (Hebrew gender and number stay right).
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val name = stringResource(app.kalil.ui.today.drinkNameRes(code)).lowercase(locale)
+    val named = app.kalil.core.food.DrinkCatalog.code(code) in NAMED_LINK
+    val noun = if (named) name else stringResource(R.string.claude_drink_word)
+    Line(stringResource(R.string.claude_drink_same, name, noun), MaterialTheme.colorScheme.onSurface)
     Choices(
         listOf(
-            true to stringResource(R.string.claude_drink_link_yes),
-            false to stringResource(R.string.claude_drink_link_no),
+            true to stringResource(R.string.claude_drink_same_yes, noun),
+            false to stringResource(R.string.claude_drink_same_no, noun),
         ),
         state.linkDrinks,
         onLink,
@@ -297,7 +316,11 @@ private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions
                     Text(stringResource(R.string.claude_meal_close))
                 }
                 ClaudeMealProblem.ALREADY_ADDED -> {
-                    Button(onClick = actions.onAddAnyway, modifier = wide) {
+                    // D4-03 (G9): the meal he already has is one tap away — to fix it instead of adding it twice.
+                    actions.onOpenExisting?.let { open ->
+                        Button(onClick = open, modifier = wide) { Text(stringResource(R.string.claude_meal_open_it)) }
+                    }
+                    OutlinedButton(onClick = actions.onAddAnyway, modifier = wide) {
                         Text(stringResource(R.string.claude_meal_add_again))
                     }
                     OutlinedButton(onClick = actions.onBack, modifier = wide) {
@@ -344,3 +367,6 @@ private fun copy(p: ClaudeMealProblem): Pair<Int, Int> = when (p) {
 }
 
 private const val MINUTES = 60
+
+/** FT-08: drinks whose own name reads right in "זה אותו …?" (masculine singular); the rest say "משקה" (drink). */
+private val NAMED_LINK = setOf("coffee", "coffee_milk", "tea", "milk", "juice", "soda", "diet_soda")

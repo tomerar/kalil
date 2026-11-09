@@ -343,7 +343,8 @@ Fake clock (TestDb / DayClock), Robolectric; `[D]` = also on the device.
 - **I3** [A+D] Share from Claude while Kalil is open → one Kalil, the review replaces nothing else (SM-F-08). Device: real share.
 - **I4** [A] Doze-delayed alarm (fires 20 min late) → still delivered within its TTL; older ones dropped (SM-T-07).
 - **I5** [A] Claude message held across a 03:00 reboot → delivered once after quietEnd (B17).
-- **I6** [A] Notification "בטל" (Undo) after process death → the drink and its linked food are removed (B7).
+- **I6** [A] Notification "בטל" (Undo) after process death → the drink and its linked food are removed (B7). The
+  answer with "בטל" stays for 10 min (`setTimeoutAfter`, G20 — D4-13 confirmed in T419; CR-03 moves the code from 8 s).
 - **R1** [A] Undo of a fast-breaking meal → the fast reopens (SM-T-02).
 - **R2** [A] "Later" across quiet hours and midnight → dropped when its logical day ends (SM-T-03).
 - **R3** [A] Two meal reminders while the first is still in the shade → the second alerts (SM-T-04).

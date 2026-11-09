@@ -16,6 +16,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -67,6 +68,8 @@ fun WaterAnchorTile(
     modifier: Modifier = Modifier,
     /** T414a: what the action logs, spoken in full ("Log again: Coffee · 200 ml"); null = the label. */
     actionDescription: String? = null,
+    /** FT-01: a visible way into the sheet ("More drinks"): every drink, other amounts, the timeline. */
+    moreLabel: String? = null,
 ) {
     Surface(
         shape = CardShape,
@@ -109,6 +112,9 @@ fun WaterAnchorTile(
                     actionDescription?.let { contentDescription = it }
                 },
             ) { Text(actionLabel) }
+            moreLabel?.let {
+                TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(it) }
+            }
         }
     }
 }
@@ -135,27 +141,39 @@ fun SpotlightTile(
             if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick) else Modifier,
         ),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = accent)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-                Text(
-                    body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    maxLines = bodyMaxLines,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
+        // FT-11: at large text (≥ 150 %) the button goes under the words, full width — nothing is squeezed and a
+        // word like "Claude" never breaks in the middle.
+        val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = accent)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                    Text(
+                        body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = bodyMaxLines,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                if (actionLabel != null && !stacked) SpotlightButton(actionLabel, onAction, Modifier)
             }
-            if (actionLabel != null) {
-                FilledTonalButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) { Text(actionLabel) }
-            }
+            if (actionLabel != null && stacked) SpotlightButton(actionLabel, onAction, Modifier.fillMaxWidth())
         }
     }
 }
+
+@Composable
+private fun SpotlightButton(label: String, onClick: () -> Unit, modifier: Modifier) {
+    FilledTonalButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) { Text(label) }
+}
+
+/** FT-11: from this font scale the spotlight's button sits under its text (as Today's one-column layout, §E). */
+const val STACK_FONT_SCALE = 1.5f
 
 private val GAP = 12.dp // design-system v2 §E: 12 dp gaps (DR-B07)

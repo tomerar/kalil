@@ -71,12 +71,11 @@ class T414DrinksTodayTest {
         rig.food.logDrink(DrinkRequest(drink, ml, name)) as DrinkOutcome.Logged
     }
 
-    /** Today + the drinks sheet + the "log again?" prompt, wired as [TodayRoute] wires them. */
+    /** Today + the drinks sheet, wired as [TodayRoute] wires them (FT-06: no "log again?" prompt). */
     @Composable
     private fun Drinks() {
         val vm = rig.vm
         val state by vm.state.collectAsStateWithLifecycle()
-        val prompt by vm.drinkPrompt.collectAsStateWithLifecycle()
         var sheet by remember { mutableStateOf(false) }
         KalilTheme {
             TodayScreen(
@@ -101,7 +100,6 @@ class T414DrinksTodayTest {
                     ),
                 ) { sheet = false }
             }
-            prompt?.let { DrinkAgainDialog(it, vm::confirmDrink, vm::dismissDrink) }
         }
     }
 
@@ -120,24 +118,24 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `F26_G1 T414a L7 P10 the tile logs his usual cup in 1 tap - the same drink a moment later asks log again`() {
+    fun `F26_G1 T414a L7 P10 FT-06 the tile logs his usual cup in 1 tap - the same drink again logs at once with Undo`() {
         compose.setContent { Drinks() }
         compose.scrollTo("Drinks")
         with(rig) { cd("Log again: Water").tap() }
         until { drinks().map { it.ml } == listOf(250) }
         assertThat(rig.taps).isEqualTo(1)
         until { rig.lastUndo() is UndoEvent.WaterLogged }
+        val first = rig.lastUndo()
 
+        // FT-06 (P9, P10): a moment later, the same drink is logged at once — no "log again?" question — and its
+        // Undo takes back exactly that one, so a mistaken double tap costs one tap to fix.
         cd("Log again: Water").let { with(rig) { it.tap() } }
-        until { runCatching { compose.onNodeWithText("Already in your drinks").assertExists() }.isSuccess }
-        compose.onNodeWithText("No, skip").let { with(rig) { it.tap() } }
-        compose.waitForIdle()
-        assertThat(drinks()).hasSize(1) // never silently doubled
-
-        cd("Log again: Water").let { with(rig) { it.tap() } }
-        until { runCatching { compose.onNodeWithText("Log again").assertExists() }.isSuccess }
-        compose.onNodeWithText("Log again").let { with(rig) { it.tap() } }
-        until { drinks().size == 2 } // he really drank two
+        until { drinks().size == 2 }
+        assertThat(rig.taps).isEqualTo(2)
+        compose.onNodeWithText("Already in your drinks").assertDoesNotExist()
+        until { rig.lastUndo() is UndoEvent.WaterLogged && rig.lastUndo() != first }
+        runBlocking { rig.food.undo(rig.lastUndo()!!) }
+        until { drinks().size == 1 } // never silently doubled: one tap undoes it
     }
 
     @Test

@@ -75,10 +75,11 @@ fun KalilRing(
         }
         val unitStyle = MaterialTheme.typography.labelSmall.let { it.copy(fontSize = it.fontSize * factor) }
         val captionStyle = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * factor) }
-        // N-12: an inner margin past the stroke, so "1,950 / 1,130" never touches it at 200 % text.
+        // N-12: an inner margin past the stroke, so "1,950 / 1,130" never touches it at 200 % text. FT-19: at least the
+        // square that fits inside the circle — the caption sits low, where the ring curves in.
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(strokeWidth + RING_TEXT_MARGIN),
+            modifier = Modifier.padding(maxOf(strokeWidth + RING_TEXT_MARGIN, size * INSCRIBED_INSET)),
         ) {
             Row(verticalAlignment = Alignment.Bottom) {
                 if (hero) {
@@ -114,13 +115,18 @@ fun KalilRing(
                     )
                 }
             }
-            Text(
+            // FT-19: the caption and its fraction shrink to fit their two lines (never clipped, never over the stroke).
+            androidx.compose.foundation.text.BasicText(
                 caption,
-                style = captionStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                style = captionStyle.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                ),
                 maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = captionStyle.fontSize * MIN_HERO_SHRINK,
+                    maxFontSize = captionStyle.fontSize,
+                ),
             )
         }
     }
@@ -128,6 +134,9 @@ fun KalilRing(
 
 private const val MAX_RING_FONT_SCALE = 1.3f
 private const val MIN_HERO_SHRINK = 0.6f
+
+/** FT-19: (1 − 1/√2) / 2 — the margin of the square inscribed in the ring. */
+private const val INSCRIBED_INSET = 0.1465f
 private const val FULL_CIRCLE = 360f
 private const val TOP_ANGLE = -90f
 

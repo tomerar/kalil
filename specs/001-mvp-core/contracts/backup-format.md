@@ -134,7 +134,7 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
 | F's formatVersion or schema is newer than ours | Never write. Banner: "update Kalil". |
 | No F | Write. |
 | F.installId == ours, or checksum(F) == adoptedFromChecksum | Write. |
-| F has no installId, **and** this is a real upgrade: no `installId` exists yet **and** a legacy (≤ 1.3) DataStore key is present (B6) | Adopt F as ours and stamp it, once. This is the normal 1.3 → 1.4 path. |
+| F has no installId, **and** this is a real upgrade: no `installId` exists yet **and** a legacy (≤ 1.3) DataStore key is present **and** the app was updated in place (`lastUpdateTime > firstInstallTime`, B6 as narrowed; D4-15) | Adopt F as ours and stamp it, once. This is the normal 1.3 → 1.4 path. |
 | Anything else (fresh install or reinstall that finds data) | Don't write. Show **one** blocking choice: **Restore** (Merge, the default) · **Replace with this phone** (copies F to `kalil-previous-<stamp>` first) · **Keep separate** (this install gets its own installId-suffixed files). The answer is persisted; no retries until he answers. |
 
 - After an adopt, or a restore **of F itself** (the restored file's checksum is F's): `adoptedFromChecksum =
@@ -144,7 +144,9 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
   (`lastPushed*`) and bumps the device-local restore count, so a backup that read its snapshot before a
   restore never commits its success or counts after it (it is made again from the restored data, NEW-03).
 - `lastUpdateTime > firstInstallTime` alone is **not** a real upgrade (it also matches later updates of a
-  fresh 1.4 install). F28: fresh 1.4 install → Keep separate → update → still separate.
+  fresh 1.4 install), and a legacy key alone isn't either (Android backup can bring 1.3 DataStore keys onto a fresh
+  install): all three conditions are needed, checked once when the install's `installId` is first created
+  (`DeviceLocalStore`, `realUpgrade`). F28: fresh 1.4 install → Keep separate → update → still separate.
 
 ## Folder safety rules
 - A backup written by a **newer** app (`formatVersion` or schema > supported) is never overwritten; the

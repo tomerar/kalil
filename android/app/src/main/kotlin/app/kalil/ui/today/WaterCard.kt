@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -115,9 +114,12 @@ fun drinkNameRes(code: String?): Int = when (DrinkCatalog.code(code)) {
 @Composable
 private fun cupName(cup: Cup) = cup.name.ifBlank { drinkName(cup.drink) }
 
+/** FT-07: only the number is kept left-to-right — "250 מ״ל" reads in Hebrew order (number, then unit). */
 @Composable
-private fun amount(name: String, ml: Int) =
-    stringResource(R.string.drinks_amount, name, ltr("${formatNumber(ml)} ${stringResource(R.string.unit_ml)}"))
+fun mlText(ml: Int) = "${ltr(formatNumber(ml))} ${stringResource(R.string.unit_ml)}"
+
+@Composable
+private fun amount(name: String, ml: Int) = stringResource(R.string.drinks_amount, name, mlText(ml))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -298,10 +300,7 @@ private fun DrinkRow(e: WaterItem, onOpen: () -> Unit, onDelete: () -> Unit) {
                         )
                     }
                 }
-                Text(
-                    ltr("${formatNumber(e.ml)} ${stringResource(R.string.unit_ml)}"),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Text(mlText(e.ml), style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
@@ -516,27 +515,6 @@ private fun CupEditor(cup: Cup, isNew: Boolean, onClose: () -> Unit, onRemove: (
         )
         EditorButtons(amount != null, { save() }, onClose, onRemove.takeIf { !isNew }, R.string.drinks_cup_remove)
     }
-}
-
-/** T414b: the same drink a moment ago — "log again?" (never silently doubled). */
-@Composable
-fun DrinkAgainDialog(pending: PendingDrink, onAgain: () -> Unit, onSkip: () -> Unit) {
-    val label = amount(pending.name.ifBlank { drinkName(pending.drink) }, pending.ml)
-    AlertDialog(
-        onDismissRequest = onSkip,
-        title = { Text(stringResource(R.string.drinks_dup_title)) },
-        text = { Text(stringResource(R.string.drinks_dup_text, label)) },
-        confirmButton = {
-            TextButton(onClick = onAgain, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.drinks_dup_again))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.drinks_dup_skip))
-            }
-        },
-    )
 }
 
 private const val MAX_DIGITS = 4

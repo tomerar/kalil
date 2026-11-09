@@ -129,7 +129,11 @@ private fun rowTitle(row: DeletedRow): String = when (row.kind) {
         row.names.joinToString(", ").ifEmpty { stringResource(R.string.recently_deleted_meal) },
         formatNumber(row.kcal ?: 0),
     )
-    DeletedKind.WATER -> stringResource(R.string.recently_deleted_water, formatNumber(row.ml ?: 0))
+    DeletedKind.WATER -> stringResource(
+        R.string.drinks_amount, // FT-02: named by its type — "Coffee with milk · 250 ml"
+        app.kalil.ui.today.drinkName(row.drink ?: app.kalil.core.food.DrinkCatalog.WATER),
+        app.kalil.ui.today.mlText(row.ml ?: 0),
+    )
     DeletedKind.WEIGHT -> stringResource(R.string.recently_deleted_weight, isolate((row.kg ?: 0.0).toString()))
     DeletedKind.WORKOUT -> stringResource(
         R.string.recently_deleted_workout,

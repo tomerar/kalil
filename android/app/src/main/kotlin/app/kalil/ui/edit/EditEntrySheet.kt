@@ -71,6 +71,7 @@ import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -125,7 +126,13 @@ fun EditEntrySheet(viewModel: EditEntryViewModel, onClose: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onClose() }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // FT-05 (P9): a swipe down or a tap outside keeps his changes — saved with "Meal updated · Undo". A draft that
+    // can't be saved as typed (or a conflict) brings the sheet back with the problem marked.
+    ModalBottomSheet(
+        onDismissRequest = { viewModel.dismiss { scope.launch { sheet.show() } } },
+        sheetState = sheet,
+    ) {
         EditEntryContent(state, viewModel.actions())
     }
 }
@@ -140,58 +147,70 @@ fun EditEntryContent(state: EditEntryUiState, actions: EditEntryActions, modifie
     val firstAmount = remember { FocusRequester() }
     // US-L1: the keypad opens on the first item's amount, its digits selected — typing replaces them.
     LaunchedEffect(form.entryId) { runCatching { firstAmount.requestFocus() } }
-    Column(
-        modifier.fillMaxWidth().verticalScroll(scroll).padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    Column(modifier.fillMaxWidth()) {
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) { EditFields(state, form, actions, firstAmount) }
+        // FT-05: Save stays in view — pinned under the fields, above the keypad.
+        androidx.compose.material3.HorizontalDivider()
+        EditButtons(state, actions)
+    }
+}
+
+@Composable
+private fun EditFields(state: EditEntryUiState, form: EditForm, actions: EditEntryActions, firstAmount: FocusRequester) {
+    Text(
+        stringResource(R.string.edit_sheet_title, state.kcal),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
+    )
+    if (state.conflict) ConflictBanner(state.entryDeleted, actions.onKeepMine, actions.onUseLatest)
+    form.items.forEachIndexed { index, item ->
+        ItemCard(
+            item = item,
+            invalid = index in state.invalid,
+            canRemove = form.items.size > 1,
+            currentSlot = form.slot,
+            focus = firstAmount.takeIf { index == 0 },
+            actions = actions,
+            index = index,
+            moveDays = LocalDate.parse(form.day) to LocalDate.parse(form.today),
+        )
+    }
+    NewItem(state, actions)
+    // ×½ / ×2 have nothing to scale in an empty meal (T409).
+    if (form.items.isNotEmpty()) ScaleChips(actions)
+    Label(R.string.edit_meal)
+    SlotChips(form.slot, { it?.let(actions.onSlot) }, allowAuto = false, includeOther = true)
+    DayAndTime(form, state.canGoLater, actions)
+    OutlinedTextField(
+        value = form.note,
+        onValueChange = actions.onNote,
+        label = { Text(stringResource(R.string.edit_note)) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    )
+}
+
+@Composable
+private fun EditButtons(state: EditEntryUiState, actions: EditEntryActions) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            stringResource(R.string.edit_sheet_title, state.kcal),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
-        )
-        if (state.conflict) ConflictBanner(state.entryDeleted, actions.onKeepMine, actions.onUseLatest)
-        form.items.forEachIndexed { index, item ->
-            ItemCard(
-                item = item,
-                invalid = index in state.invalid,
-                canRemove = form.items.size > 1,
-                currentSlot = form.slot,
-                focus = firstAmount.takeIf { index == 0 },
-                actions = actions,
-                index = index,
-                moveDays = LocalDate.parse(form.day) to LocalDate.parse(form.today),
-            )
+        TextButton(onClick = actions.onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.action_delete))
         }
-        NewItem(state, actions)
-        // ×½ / ×2 have nothing to scale in an empty meal (T409).
-        if (form.items.isNotEmpty()) ScaleChips(actions)
-        Label(R.string.edit_meal)
-        SlotChips(form.slot, { it?.let(actions.onSlot) }, allowAuto = false, includeOther = true)
-        DayAndTime(form, state.canGoLater, actions)
-        OutlinedTextField(
-            value = form.note,
-            onValueChange = actions.onNote,
-            label = { Text(stringResource(R.string.edit_note)) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        )
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        TextButton(onClick = actions.onDuplicate, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.action_duplicate))
+        }
+        Button(
+            onClick = actions.onSave,
+            enabled = !state.saving,
+            modifier = Modifier.heightIn(min = 48.dp).shakeOn(state.rejects),
         ) {
-            TextButton(onClick = actions.onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_delete))
-            }
-            TextButton(onClick = actions.onDuplicate, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_duplicate))
-            }
-            Button(
-                onClick = actions.onSave,
-                enabled = !state.saving,
-                modifier = Modifier.heightIn(min = 48.dp).shakeOn(state.rejects),
-            ) {
-                Text(stringResource(R.string.action_save))
-            }
+            Text(stringResource(R.string.action_save))
         }
     }
 }
@@ -248,7 +267,13 @@ private fun NewItem(state: EditEntryUiState, actions: EditEntryActions) {
 /** Meal-level ×½ / ×2 (every item, amounts included). */
 @Composable
 private fun ScaleChips(actions: EditEntryActions) {
-    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        // FT-04: the chips change every item — said in words next to them.
+        Text(stringResource(R.string.edit_whole_meal), style = MaterialTheme.typography.labelLarge)
         val half = stringResource(R.string.edit_half_cd)
         val double = stringResource(R.string.edit_double_cd)
         AssistChip(
@@ -312,6 +337,7 @@ private fun ItemCard(
                             actions.onMoveItem(index, slot, days.first())
                         },
                         onDismiss = { moving = false },
+                        shown = moveDays.first,
                     )
                 }
             }

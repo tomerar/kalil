@@ -46,7 +46,7 @@ class T406MoveCopyTargetsTest {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         compose.scrollTo("Toast")
-        compose.onNodeWithContentDescription("More: Toast").performClick()
+        compose.onNodeWithContentDescription("More options: Toast").performClick()
         compose.onNodeWithText("Copy").performClick()
         inPicker("Today · 7.11").assertExists()
         inPicker("Saturday · 14.11").assertExists() // up to a week ahead
@@ -75,7 +75,7 @@ class T406MoveCopyTargetsTest {
         val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         compose.scrollTo("Toast")
-        compose.onNodeWithContentDescription("More: Toast").performClick()
+        compose.onNodeWithContentDescription("More options: Toast").performClick()
         compose.onNodeWithText("Move").performClick()
         inPicker("Tomorrow · 8.11").performClick()
         inPicker("Dinner").performClick()
@@ -148,10 +148,11 @@ class T406MoveCopyTargetsTest {
     }
 
     @Test
-    fun `T406 G19 targets run from the shown day to a week after today`() {
+    fun `T406 G19 CR-12 targets run from three days before the shown day to a week after today`() {
         val today = java.time.LocalDate.parse("2026-11-07")
-        assertThat(targetDays(today, today)).hasSize(8)
-        assertThat(targetDays(today.minusDays(3), today).first()).isEqualTo(today.minusDays(3))
+        assertThat(targetDays(today, today)).hasSize(11)
+        assertThat(targetDays(today, today).first()).isEqualTo(today.minusDays(3)) // CR-12: earlier days
+        assertThat(targetDays(today.minusDays(3), today).first()).isEqualTo(today.minusDays(6))
         assertThat(targetDays(today.minusDays(3), today).last()).isEqualTo(today.plusDays(7))
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyAncestor
@@ -140,7 +141,7 @@ class EditEntrySheetTest {
         actions++
         "75".forEach { amount.performTextInput(it.toString()) }
         compose.onNodeWithText("100 kcal · protein 5 g · carbs 5 g · fat 6.5 g").assertExists()
-        compose.onNodeWithText("Save").performScrollTo().tap()
+        compose.onNodeWithText("Save").assertIsDisplayed().tap()
         until { assertThat(item("Shakshuka").kcal).isEqualTo(100.0) }
         assertThat(actions).isEqualTo(3)
     }
@@ -150,7 +151,7 @@ class EditEntrySheetTest {
         logLunch()
         open()
         compose.onNodeWithText("Other").performScrollTo().assertExists()
-        compose.onNodeWithContentDescription("More: Bread").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("More options: Bread").performScrollTo().performClick()
         compose.onNodeWithText("Move this item").performClick()
         // T406: the shared Move picker (a dialog): Dinner on the same day.
         compose.onAllNodes(hasText("Dinner") and hasAnyAncestor(isDialog())).onLast().performClick()
@@ -163,8 +164,8 @@ class EditEntrySheetTest {
         logLunch()
         open()
         compose.onNodeWithText("אחר").performScrollTo().assertExists()
-        compose.onNodeWithText("שכפל").performScrollTo().assertExists()
-        compose.onNodeWithContentDescription("יותר: Bread").performScrollTo().performClick()
+        compose.onNodeWithText("שכפל").assertIsDisplayed().assertExists()
+        compose.onNodeWithContentDescription("עוד אפשרויות: Bread").performScrollTo().performClick()
         compose.onNodeWithText("העבר את הפריט").assertExists()
     }
 
@@ -172,9 +173,9 @@ class EditEntrySheetTest {
     @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `F23_U1 T403 200 percent font - every control is still reachable`() {
         compose.setContent { KalilTheme { EditEntryContent(EditEntrySamples.lunch, EditEntryActions()) } }
-        listOf("Other", "Duplicate", "Delete", "Save").forEach {
-            compose.onNodeWithText(it).performScrollTo().assertExists()
-        }
+        compose.onNodeWithText("Other").performScrollTo().assertExists()
+        // FT-05: the actions are pinned under the fields — on screen without scrolling, even at 200 %.
+        listOf("Duplicate", "Delete", "Save").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNode(hasSetTextAction() and hasText("Note (optional)")).performScrollTo().assertExists()
     }
 }

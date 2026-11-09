@@ -92,7 +92,8 @@ time/day can't be fixed, no "My foods", water is +250/+500 only. The best apps m
   lastGrams`; `water_entry.drink('water')/foodEntryId/foodItemId`; `fast_log.kind('PLANNED')`;
   `weekly_summary.noticePostedAt`. Backup `formatVersion` 2 (`backup-format.md`); exporter includes drinks/units.
 - **FR-L10** Drinks (US-L7): cups in DataStore settings (backup PortableSettings); `:core` DrinkCatalog
-  (type → counts toward goal, kcal and macros per 100 ml, editable); drink with kcal → linked food entry
+  (type → counts toward goal, kcal and macros per 100 ml, editable — the values editor is **1.4.1**, D4-12: 1.4.0
+  stores and backs up `drinkOverrides` and uses the G12 catalog values); drink with kcal → linked food entry
   (`water_entry.foodEntryId`), deleting/editing the drink updates it; timeline edit, past days, goal
   setting, notification/widget usual cups with undo.
 - **FR-L12** Smart reminders (US-L9): `:core` FluidPace (expected intake by time between wake and sleep;

@@ -297,6 +297,16 @@ class EditEntryViewModel
         /** Save: one write (a second tap while saving, or after done, does nothing — SM-F-05). */
         fun save() = viewModelScope.launch { saveNow() }
 
+        /**
+         * FT-05 (P9): the sheet was swiped away or tapped outside. His changes are kept — saved, with Undo on Today
+         * ("Meal updated · Undo"); nothing changed = it just closes. [onKept] runs when the draft stays open instead
+         * (it can't be saved as typed, or the meal changed meanwhile): the sheet comes back with the problem shown.
+         */
+        fun dismiss(onKept: () -> Unit) = viewModelScope.launch {
+            if (_state.value.done) return@launch
+            if (!saveNow() && !_state.value.done) onKept()
+        }
+
         private suspend fun saveNow(): Boolean {
             val s = _state.value
             val form = s.form ?: return false
@@ -395,13 +405,23 @@ class EditEntryViewModel
             _state.update { it.copy(done = true) }
         }
 
-        /** Duplicate the meal as he sees it: a pending edit is saved first. */
-        fun duplicate() = viewModelScope.launch {
-            val form = _state.value.form ?: return@launch
-            if (!saveFirst(form)) return@launch
-            food.duplicate(form.entryId)?.let(undo::emit)
-            _state.update { it.copy(done = true) }
+        /** Duplicate the meal as he sees it: a pending edit is saved first. CR-02: a double tap duplicates once. */
+        fun duplicate() {
+            if (duplicating || _state.value.done) return
+            duplicating = true
+            viewModelScope.launch {
+                try {
+                    val form = _state.value.form ?: return@launch
+                    if (!saveFirst(form)) return@launch
+                    food.duplicate(form.entryId)?.let(undo::emit)
+                    _state.update { it.copy(done = true) }
+                } finally {
+                    duplicating = false
+                }
+            }
         }
+
+        private var duplicating = false
 
         /** G11 "העבר את הפריט": the item becomes its own meal in [slot], same day (a pending edit is saved first). */
         fun moveItem(index: Int, slot: MealSlot?, day: LocalDate? = null) = viewModelScope.launch {

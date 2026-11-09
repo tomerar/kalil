@@ -95,7 +95,7 @@ class F24MoveCopyFlowTest {
     fun `F24_U1 Hebrew - the hints come once, the FAB hides while selecting, Back exits selection`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
-        compose.scrollTo("טיפ: החלק ארוחה הצידה", substring = true)
+        compose.scrollTo("טיפ: החלק ארוחה ימינה", substring = true) // FT-18: names the direction
         compose.onNodeWithText("הבנתי").performClick()
         compose.scrollTo("טיפ: לחץ לחיצה ארוכה", substring = true) // the long-press hint, once
         compose.onNodeWithText("הבנתי").performClick()

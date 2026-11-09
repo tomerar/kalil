@@ -47,7 +47,7 @@ EGM artifacts = `docs/reviews/`.
   "updatedAt unchanged and not deleted", FR-L05 without "pager", FR-L09 = G5) · gaps.md (archivedAt per G23).
 - [x] T447b QA cases first (G28): write F23–F28 in `specs/001-mvp-core/qa-flows.md`; each case: shape, steps, expected
   result, Robolectric or `[D]` (also on the OnePlus 10T).
-- [ ] T453 Fix all 1.3 leftovers. One line per ID is added below after T451 (B10): file · change · regression test, or
+- [x] T453 Fix all 1.3 leftovers. One line per ID is added below after T451 (B10): file · change · regression test, or
   "obsolete: D-52 (reason)". Sources: every code drift in `docs/reviews/*DRIFT_REPORT*.md` (DR-…), every doc drift (DD-…,
   fixed in the doc), C-10 (send an old ≤ 1.2 photo to Claude), C-11 (old review flashes "waiting"), C-15 (Settings
   wording), L13 (yesterday's time uses the zone offset at that instant), every Kept / Left / "next round" item in
@@ -62,11 +62,13 @@ EGM artifacts = `docs/reviews/`.
     stale comment) · DR-23 ✓ hidden fat already included note · DR-24 ✓ import validation (null confidence = LOW, unit list,
     P+C+F>0 guard) · DR-25 ✓ Claude tab only when token valid + a review synced (ClaudeTabVisibleTest) · DR-26 ✓ (1.3) guard test · DR-27 ✓ Gemini
     leftovers + 12 unused strings · DR-28 ✓ Claude note spotlight on Today · DR-29 ✓ haptics wiring · DR-30 ✓ value spring,
-    animated numbers, compact numbers · DR-31 tile detail sheets (with T414c) · DR-32 ✓ greeting + streak chip · DR-33 ✓
+    animated numbers, compact numbers · DR-31 **narrowed** (T419, D4-05): drinks done in 1.4 (today + 7-day sheet,
+    T414c); weight/steps/workouts/micro detail sheets → **1.4.1** (each tile already opens its full screen — weight
+    chart, Progress › Workouts, steps settings — so nothing is unreachable; a sheet per tile is polish, not a gap) · DR-32 ✓ greeting + streak chip · DR-33 ✓
     fasting hero split + editable times · DR-34 ✓ baseline profile, Claude card shared element, remove true-black toggle ·
     DR-35 ✓ highlight after log, pull-to-refresh, segmented Progress tabs (ProgressTabsTest; intensity onboarding step → with DR-02) · DR-B01 ✓ Claude badge (T420b) · DR-B02 ✓
     NextAction water pace / fast event / NUDGE · DR-B03 ✓ steps chart + micro bars · DR-B09 ✓ workout vs micro channels ·
-    DR-B10 meal reminder "Log favorite" (with T418 actions).
+    DR-B10 ✓ meal reminder "Log favorite" (built in T418: `T418MealReminderActionsTest`; D4-11).
   - Drift S4: DR-B04 ✓ `pendingPhotos` · DR-B05 ✓ FAB radius · DR-B06 ✓ NextActionCard radius · DR-B07 ✓ bento gaps · DR-B08 ✓ hero
     type · DR-B11 fasting notification actions.
   - Doc drift DD-01…DD-10, DD-20…DD-25 and DD-B01…DD-B11 ✓ fixed in the docs (T410b + fb44c82 + DD-B03 in fed4aca; status in the drift report).
@@ -84,6 +86,9 @@ EGM artifacts = `docs/reviews/`.
   - Found by the doc-drift pass: ✓ `review_waiting_hint` no longer promises Gemini recognition (D-52 copy) ·
     `kalil-previous-*` safety copies are never pruned but backup-format v2 says "newest 10 kept" → done in T433b (D-56).
   - Obsolete by D-52 (feature removed): N-03, N-04, N-05, A-06 (coach copy), Phase 19 LOWs (403/SSL/picker/thinking).
+  - **Closed in T419 (D4-11).** Moves to **1.4.1**: DR-31 tile sheets for weight, steps, workouts and micro (above);
+    the drink values editor (FR-L10 / G12 "editable drink values", D4-12). DR-B11 fasting notification actions follow
+    T419's D4-10 decision (data/notification fixes). Logged in `ops/questions.md` (T419 fixes B).
 - [x] T454 Distribution (B3: no schema-3 APK before T419 → here only the script and a dry run; the first real publish is
   T419's v1.4.0): publish each local beta as the GitHub **Latest** release through the REST API with the session's
   GitHub credentials (never written to the repo, B21); if the proxy blocks uploads, say so in `ops/local-release.md`, keep

@@ -808,3 +808,20 @@ No owner question; each is the smallest reading of the review fix, noted for the
 - **T419 FT-10 refinement (main session):** a meal or drinks reminder tap opens Today (logging is what the tap is
   for); weigh-in, movement and fasting taps open their settings. Mute today stays reachable on each reminder or its
   Later answer.
+- **T419 fixes B (UI, copy, docs) — narrowed, no owner question:**
+  - **DR-31 (D4-05) narrowed → 1.4.1:** the drinks tile has its today + 7-day sheet in 1.4.0; the weight, steps,
+    workouts and micro tiles keep opening their full screens (weight chart, Progress › Workouts, steps settings) and get
+    their own detail sheets in 1.4.1. Reason: nothing is unreachable today; four new sheets would be new UI with no
+    review round left before the release.
+  - **Editable drink values (FR-L10 / G12, D4-12) → 1.4.1:** `drinkOverrides` is stored, backed up and applied; only
+    its editor waits.
+  - **CR-07 days ahead:** Today ‹ › and History open up to today + 7 (G19's planned limit). A day ahead shows its
+    planned meals (open, ⋮, swipe, delete) and a "Back to today" card; logging something new from there goes back to
+    today first (a planned meal is made by Copy/Move, G19).
+  - **CR-12:** Move/Copy offer the 3 days before the shown day (a meal logged on the wrong day), then up to today + 7.
+  - **FT-08 wording:** "זה אותו קפה?" uses the drink's own name when it reads right in the masculine singular (coffee,
+    coffee with milk, tea, milk, juice, soda, diet soda); water, sparkling water, beer and "other" say "משקה" so the
+    Hebrew stays grammatical ("זה אותו משקה?").
+  - **D4-07:** `badge_ai` in Hebrew = "זיהוי אוטומטי" (old meals recognised by Gemini before D-52).
+  - **FT-05:** dismissing the edit sheet saves a changed draft with "הארוחה עודכנה · בטל"; a draft that can't be saved
+    as typed (or a conflict) brings the sheet back with the problem marked — nothing is dropped silently.

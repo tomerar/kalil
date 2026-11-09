@@ -88,6 +88,9 @@ data class ClaudeUpdateUi(
     val otherDay: String?,
     val default: ClaudeUpdate.Action,
     val choice: ClaudeUpdate.Action = default,
+    /** FT-21: which meal it is — its meal and day, said above the diff. */
+    val slot: app.kalil.core.model.MealSlot? = null,
+    val day: String? = null,
 )
 
 data class ClaudeMealUiState(
@@ -115,6 +118,8 @@ data class ClaudeMealUiState(
     val linkDrinks: Boolean = true,
     /** DR-22: a block of water only → the drinks diary, no food entry. */
     val waterOnly: Boolean = false,
+    /** D4-03 (G9): the meal this one was already added as — "Open it" edits it; null = not known. */
+    val existingEntryId: String? = null,
 )
 
 /** One reviewed item as the owner left it (SM-F-10: kept in the saved state across a trip to the Claude app). */
@@ -245,7 +250,11 @@ class ClaudeMealViewModel
                 // G10: the same ref, nothing changed (the fingerprint ignores the ref, G9).
                 live != null && live.entry.claudeFingerprint == r.fingerprint -> ClaudeMealProblem.UNCHANGED
                 live != null -> null // a correction: Replace / add as new / keep mine
-                !duplicateOk && imported(r.fingerprint) -> ClaudeMealProblem.ALREADY_ADDED
+                !duplicateOk && imported(r.fingerprint) -> {
+                    val existing = food.importedEntry(r.fingerprint)
+                    _state.update { it.copy(existingEntryId = existing) }
+                    ClaudeMealProblem.ALREADY_ADDED
+                }
                 else -> null
             }
         }
@@ -298,6 +307,8 @@ class ClaudeMealViewModel
                 time = "%02d:%02d".format(minute / MINUTES, minute % MINUTES),
                 otherDay = e.entry.logicalDay.takeIf { it != targetDay },
                 default = ClaudeUpdate.default(e.items.map { it.name }, m.items.map { it.item.name }, edited),
+                slot = e.entry.mealSlot,
+                day = e.entry.logicalDay,
             )
         }
 
@@ -498,7 +509,8 @@ class ClaudeMealViewModel
             }
             if (outcome == null || outcome is LogOutcome.Duplicate) {
                 edit { it.copy(saving = false) }
-                _state.update { it.copy(problem = ClaudeMealProblem.ALREADY_ADDED) }
+                val existing = (outcome as? LogOutcome.Duplicate)?.entryId
+                _state.update { it.copy(problem = ClaudeMealProblem.ALREADY_ADDED, existingEntryId = existing) }
                 return
             }
             undo.emit(outcome)

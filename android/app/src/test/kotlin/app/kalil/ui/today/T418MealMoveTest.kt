@@ -108,14 +108,14 @@ class T418MealMoveTest : FlowTest() {
     }
 
     @Test
-    fun `T418 the Today card - Move to answers yes, Keep it answers no`() {
+    fun `T418 the Today card - Move to answers yes, Keep the time answers no`() {
         val lunch = MealWindow(MealSlot.LUNCH, 12 * 60 + 30, 14 * 60)
         val s = MoveSuggestion(MealSlot.LUNCH, 14 * 60, lunch, lunch.copy(startMin = 14 * 60, endMin = 15 * 60 + 30), 9)
         val answers = mutableListOf<Boolean>()
         compose.setContent { KalilTheme { MealMoveCard(s) { answers += it } } }
-        compose.onNodeWithText("You usually eat lunch at", substring = true).assertExists()
+        compose.onNodeWithText("You usually eat lunch around", substring = true).assertExists() // FT-09
         compose.onNodeWithText("Move to", substring = true).performClick()
-        compose.onNodeWithText("Keep it").performClick()
+        compose.onNodeWithText("Keep the time").performClick()
         assertThat(answers).containsExactly(true, false).inOrder()
     }
 

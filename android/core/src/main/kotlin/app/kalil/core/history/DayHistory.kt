@@ -67,9 +67,13 @@ object MonthGrid {
         return WeekFields.of(regional).firstDayOfWeek
     }
 
-    fun canOpen(day: LocalDate, today: LocalDate, oldest: LocalDate): Boolean = day in oldest..today
+    /** Any day back to [oldest], and up to a week ahead (CR-07: planned meals, G19). */
+    fun canOpen(day: LocalDate, today: LocalDate, oldest: LocalDate): Boolean = day in oldest..latest(today)
 
     fun hasPrevious(month: YearMonth, oldest: LocalDate): Boolean = month > YearMonth.from(oldest)
 
-    fun hasNext(month: YearMonth, today: LocalDate): Boolean = month < YearMonth.from(today)
+    fun hasNext(month: YearMonth, today: LocalDate): Boolean = month < YearMonth.from(latest(today))
+
+    /** CR-07: the last day that can be opened — a planned meal can be [CopyPlan.MAX_DAYS_AHEAD] days ahead. */
+    fun latest(today: LocalDate): LocalDate = today.plusDays(app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD)
 }

@@ -103,8 +103,12 @@ class TodayRig(dir: File) {
             app.kalil.habits.CravingTimer(ctx, t.dayClock),
             t.db.claudeMessageDao(),
             selected,
+            app.kalil.habits.MealMoves(t.db, t.dayClock, settings, habits).takeIf { withMealMoves },
         )
     }
+
+    /** T418 / FT-09: build the view model with the "you usually eat…" card (off by default, as before). */
+    var withMealMoves = false
 
     /** T416: History on the same data and the same [selected] day. */
     val history: app.kalil.ui.diary.HistoryViewModel by lazy {

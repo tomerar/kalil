@@ -169,14 +169,14 @@ class T420bClaudeImportUiTest {
         compose.onNode(shows("עדכן את הארוחה") and radio).assertIsSelected()
         scrollTo("הוסף כארוחה חדשה")
 
-        // A latte with a coffee he logged by hand a moment ago: "קפה עם חלב כבר רשום בשתייה — לקשר?".
+        // A latte with a coffee he logged by hand a moment ago — FT-08: "זה אותו קפה עם חלב?", no jargon.
         runBlocking { rig.food.logDrink(app.kalil.data.repo.DrinkRequest("coffee_milk", 250, "קפה עם חלב")) }
         next(SkillFixtures.answer(SkillFixtures.latte, "latte-q8w2e1"))
-        scrollTo("קפה עם חלב כבר רשום בשתייה — לקשר?")
-        scrollTo("לקשר")
-        compose.onNode(shows("לקשר") and radio).assertIsSelected()
-        scrollTo("זה משקה נוסף")
-        compose.onNode(shows("זה משקה נוסף") and radio).assertIsNotSelected()
+        scrollTo("כבר רשמת קפה עם חלב. זה אותו קפה עם חלב?")
+        scrollTo("כן, אותו קפה עם חלב")
+        compose.onNode(shows("כן, אותו קפה עם חלב") and radio).assertIsSelected()
+        scrollTo("לא, קפה עם חלב נוסף")
+        compose.onNode(shows("לא, קפה עם חלב נוסף") and radio).assertIsNotSelected()
     }
 
     @Test

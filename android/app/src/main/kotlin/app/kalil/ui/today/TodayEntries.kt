@@ -75,13 +75,18 @@ class TodayEntryActions(
 )
 
 /**
- * T406 (G19): the days a move/copy can land on — the shown day, then each next day up to a week after today (later
- * days hold planned meals). Never earlier than the shown day: the edit sheet's ‹ › fixes an earlier day.
+ * T406 (G19): the days a move/copy can land on — CR-12: a few days before the shown day (a meal logged on the wrong
+ * day), the shown day, then each next day up to a week after today (later days hold planned meals).
  */
 fun targetDays(shown: LocalDate, today: LocalDate): List<LocalDate> {
     val last = today.plusDays(app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD)
-    return generateSequence(shown) { it.plusDays(1) }.takeWhile { !it.isAfter(last) }.toList()
+    return generateSequence(shown.minusDays(EARLIER_TARGET_DAYS)) { it.plusDays(1) }
+        .takeWhile { !it.isAfter(last) }
+        .toList()
 }
+
+/** CR-12: how many days before the shown one Move/Copy offers. */
+const val EARLIER_TARGET_DAYS = 3L
 
 /** The view model's handlers for Today's rows (the route and the on-screen tests wire the same ones). */
 fun TodayViewModel.entryActions() = TodayEntryActions(
@@ -120,8 +125,9 @@ fun MoveCopyDialog(
     today: LocalDate,
     onPick: (List<LocalDate>, MealSlot?) -> Unit,
     onDismiss: () -> Unit,
+    /** The day the meals are on now (picked first); CR-12: [days] may start a few days before it. */
+    shown: LocalDate = days.first(),
 ) {
-    val shown = days.first()
     var picked by rememberSaveable(request) { mutableStateOf(listOf(shown.toString())) }
     val chosen = picked.map(LocalDate::parse)
     val sameDayMove = !request.copy && chosen == listOf(shown)

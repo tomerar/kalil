@@ -198,7 +198,7 @@ class T416HistoryTest {
     }
 
     @Test
-    fun `T416 L9 English (US) - weeks start on Sunday at the left, and future days do not open`() {
+    fun `T416 L9 CR-07 English (US) - weeks start on Sunday at the left, a week ahead opens, later days do not`() {
         compose.setContent { Calendar(emptyMap()) }
         val s = dayNode(LocalDate.of(2026, 11, 1)).getBoundsInRoot()
         val sat = dayNode(LocalDate.of(2026, 11, 7)).getBoundsInRoot()
@@ -206,7 +206,9 @@ class T416HistoryTest {
         assertThat(
             cd(dayNode(LocalDate.of(2026, 11, 8))),
         ).isEqualTo("${fullDate(LocalDate.of(2026, 11, 8))}, nothing logged")
-        val future = dayNode(LocalDate.of(2026, 11, 8)).fetchSemanticsNode()
+        val ahead = dayNode(LocalDate.of(2026, 11, 8)).fetchSemanticsNode() // CR-07: planned meals, up to +7
+        assertThat(ahead.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)).isTrue()
+        val future = dayNode(LocalDate.of(2026, 11, 15)).fetchSemanticsNode()
         assertThat(future.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)).isFalse()
     }
 
@@ -232,7 +234,7 @@ class T416HistoryTest {
     }
 
     @Test
-    fun `T416 L9 a day picked from History stays, arrows walk from it, today or a future day means today`() {
+    fun `T416 L9 a day picked from History stays, arrows walk from it, today means today, CR-07 a future day up to +7`() {
         val selected = SelectedDay(rig.t.dayClock)
         selected.jumpTo(today.minusDays(40), today)
         assertThat(selected.shown(today)).isEqualTo(today.minusDays(40))
@@ -244,8 +246,10 @@ class T416HistoryTest {
         selected.jumpTo(today, today)
         assertThat(selected.shown(today)).isNull()
         selected.jumpTo(today.minusDays(3), today)
-        selected.jumpTo(today.plusDays(2), today)
-        assertThat(selected.shown(today)).isNull()
+        selected.jumpTo(today.plusDays(2), today) // CR-07: a day ahead opens (planned meals)
+        assertThat(selected.shown(today)).isEqualTo(today.plusDays(2))
+        selected.jumpTo(today.plusDays(9), today) // past the week: the last day that can hold a planned meal
+        assertThat(selected.shown(today)).isEqualTo(today.plusDays(7))
     }
 
     @androidx.compose.runtime.Composable

@@ -232,7 +232,10 @@ fun TodayRoute(
             }
             val text = when (event) {
                 is UndoEvent.Logged -> logged
-                is UndoEvent.Deleted -> deleted
+                // CR-13 / FT-03 (G11): "Item deleted", or "Meal deleted · 3 items".
+                is UndoEvent.Deleted -> viewModel.deletedItemCount(listOf(event.entryId)).let { n ->
+                    if (n > 1) resources.getQuantityString(R.plurals.snack_deleted_meal, n, n) else deleted
+                }
                 // T414e: "נשמר · בטל" — Saved · Coffee · 200 ml, with Undo.
                 is UndoEvent.WaterLogged -> resources.getString(
                     R.string.snack_drink_saved,
@@ -245,11 +248,16 @@ fun TodayRoute(
                 is UndoEvent.WaterDeleted -> waterRemoved
                 is UndoEvent.DrinkEdited -> edited
                 is UndoEvent.Edited -> edited
-                is UndoEvent.Moved -> moved
+                // FT-21: says where — "Moved to Lunch", with the day when it is another one.
+                is UndoEvent.Moved -> viewModel.movedTo(event)?.let { (slot, day) ->
+                    val meal = resources.getString(slotName(slot))
+                    val where = if (day == viewModel.state.value.day) meal else "$meal · ${movedDay(day)}"
+                    resources.getString(R.string.snack_moved_to, where)
+                } ?: moved
                 is UndoEvent.Copied -> copied
                 is UndoEvent.Replaced -> replaced // T420b: a Claude correction updated the meal (G10)
-                is UndoEvent.DeletedMany ->
-                    resources.getQuantityString(R.plurals.snack_deleted_many, event.entryIds.size, event.entryIds.size)
+                is UndoEvent.DeletedMany -> viewModel.deletedItemCount(event.entryIds).coerceAtLeast(event.entryIds.size)
+                    .let { n -> resources.getQuantityString(R.plurals.snack_deleted_many, n, n) }
             }
             // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).
             val undo = viewModel.offerUndo(event) { snackbar.showUndo(text, undoLabel, talkBackOn(context)) }
@@ -264,6 +272,13 @@ fun TodayRoute(
     LaunchedEffect(Unit) {
         viewModel.notices.collect { n ->
             snackbar.showSnackbar(if (n == TodayNotice.SELECTION_CLEARED) selectionCleared else savedAsMeal)
+        }
+    }
+    // FT-09: "Meal time moved · Undo" after Move on the "you usually eat…" card.
+    val mealMoved = stringResource(R.string.snack_meal_time_moved)
+    LaunchedEffect(Unit) {
+        viewModel.mealMoveUndo.collect { before ->
+            if (snackbar.showUndo(mealMoved, undoLabel, talkBackOn(context))) viewModel.undoMealMove(before)
         }
     }
     val workoutLogged = stringResource(R.string.snack_workout_logged)
@@ -344,7 +359,7 @@ fun TodayRoute(
         onOpenStory = onOpenStory,
         onCapture = { method, slot ->
             when (method) {
-                CaptureMethod.WATER -> viewModel.addWater(WATER_STEP_ML)
+                CaptureMethod.WATER -> waterSheet = true // FT-01: "+" › Drinks opens the drinks sheet
                 CaptureMethod.WEIGHT -> weightDialog = true
                 CaptureMethod.SNACK -> snackSheet = true
                 CaptureMethod.WORKOUT -> workoutDialog = true
@@ -445,8 +460,6 @@ fun TodayRoute(
         )
         WaterSheet(state, drinkActions) { waterSheet = false }
     }
-    val drinkPrompt by viewModel.drinkPrompt.collectAsStateWithLifecycle()
-    drinkPrompt?.let { DrinkAgainDialog(it, onAgain = viewModel::confirmDrink, onSkip = viewModel::dismissDrink) }
     if (weightDialog) {
         app.kalil.ui.components.WeightDialog(initial = state.weightKg, referenceKg = state.weightKg, onDismiss = {
             weightDialog =
@@ -528,11 +541,18 @@ fun TodayScreen(
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
     val past = state.dayOffset > 0
+    // CR-07: a day ahead shows its planned meals (open, ⋮, swipe); logging something new happens on today.
+    val ahead = state.dayOffset < 0
     val capture: (CaptureMethod, MealSlot?) -> Unit = if (!past) {
-        onCapture
+        { method, slot ->
+            if (ahead) onToday()
+            if (method == CaptureMethod.WATER) onOpenWater() else onCapture(method, slot)
+        }
     } else {
         { method, slot ->
-            if (method in PAST_DAY_ON_DAY) {
+            if (method == CaptureMethod.WATER) {
+                onOpenWater() // FT-01: the drinks sheet, which logs onto the day on screen
+            } else if (method in PAST_DAY_ON_DAY) {
                 onCaptureOnDay(method, slot, state.day) // T408 (L9): Claude, paste, barcode, recents → that day
             } else if (method in PAST_DAY_FOOD) {
                 onAddToDay(state.day, slot) // the meal he tapped stays that meal (re-audit E-06)
@@ -542,7 +562,7 @@ fun TodayScreen(
             }
         }
     }
-    val addWater: (Int) -> Unit = if (!past) {
+    val addWater: (Int) -> Unit = if (state.dayOffset == 0) {
         onAddWater
     } else {
         { ml ->
@@ -550,7 +570,7 @@ fun TodayScreen(
             onAddWater(ml)
         }
     }
-    val addDrink: (String, Int, String) -> Unit = if (!past) {
+    val addDrink: (String, Int, String) -> Unit = if (state.dayOffset == 0) {
         onAddDrink
     } else {
         { drink, ml, name ->
@@ -573,6 +593,7 @@ fun TodayScreen(
                 entryActions.onMoveCopy(request.ids, request.copy, days, slot)
             },
             onDismiss = { picker = null },
+            shown = shown,
         )
     }
     val selecting = selection.isNotEmpty()
@@ -584,7 +605,9 @@ fun TodayScreen(
     // G22: Back leaves selection mode first.
     androidx.activity.compose.BackHandler(enabled = selecting) { entryActions.onClearSelection() }
     if (confirmDeleteAll && selecting) {
-        DeleteAllDialog(selection.size, onDelete = {
+        // D4-06: the dialog counts food items, as the snackbar after it does.
+        val items = state.meals.flatMap { it.entries }.filter { it.id in selection }.sumOf { it.itemCount }
+        DeleteAllDialog(items.coerceAtLeast(selection.size), onDelete = {
             confirmDeleteAll = false
             entryActions.onDeleteSelected()
         }, onKeep = { confirmDeleteAll = false })
@@ -710,6 +733,15 @@ fun TodayScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
+                } else if (ahead) {
+                    item(key = "ahead") {
+                        NextActionCard(
+                            text = stringResource(R.string.ahead_day_text),
+                            actionLabel = stringResource(R.string.ahead_day_today),
+                            onAction = onToday,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
                 } else {
                     item(key = "next") {
                         NextAction(state.nextAction, capture, NextActions(onOpenLifeMode, addWater, onOpenClaude))
@@ -721,7 +753,7 @@ fun TodayScreen(
                         state,
                         movement,
                         addDrink,
-                        onOpenWater,
+                        if (ahead) ({ capture(CaptureMethod.WATER, null) }) else onOpenWater,
                         capture,
                         onMicroDone,
                         { onOpenSection(app.kalil.ui.navigation.SettingsSection.STEPS) },
@@ -751,7 +783,7 @@ fun TodayScreen(
                     )
                 }
                 // T418: like the story, under the meals — appearing never moves the anchors.
-                mealMove?.takeIf { !past }?.let { move ->
+                mealMove?.takeIf { state.dayOffset == 0 }?.let { move ->
                     item(key = "meal-move") { MealMoveCard(move, onMealMove) }
                 }
                 // Monday's story sits under the meals: appearing while Today is open never moves the anchors.
@@ -915,7 +947,7 @@ private fun Header(
                 )
             }
         }
-        if (state.dayOffset > 0) {
+        if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
             IconButton(onClick = onNextDay) {
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -1289,7 +1321,7 @@ private fun Anchors(
                 val plus = ltr("+${formatNumber(last.ml)}")
                 val again = stringResource(
                     R.string.drinks_add_again_cd,
-                    stringResource(R.string.drinks_amount, lastName, ltr("${formatNumber(last.ml)} $ml")),
+                    stringResource(R.string.drinks_amount, lastName, mlText(last.ml)),
                 )
                 app.kalil.ui.components.WaterAnchorTile(
                     icon = Icons.Rounded.WaterDrop,
@@ -1306,6 +1338,7 @@ private fun Anchors(
                     },
                     onClick = onOpenWater,
                     modifier = m,
+                    moreLabel = stringResource(R.string.drinks_more),
                 )
             },
             end = { m ->
@@ -1668,6 +1701,10 @@ internal fun MealMoveCard(move: app.kalil.core.reminders.MoveSuggestion, onAnswe
         }
     }
 }
+
+/** FT-21: a moved meal's day as "d.M" (the snackbar names the meal and, for another day, its date). */
+private fun movedDay(day: String): String =
+    runCatching { LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern("d.M")) }.getOrDefault(day)
 
 /** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
 @Composable

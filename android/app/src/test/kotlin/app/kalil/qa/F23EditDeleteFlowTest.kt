@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -99,7 +100,7 @@ class F23EditDeleteFlowTest {
             until { runCatching { amount.assertIsFocused() }.isSuccess } // the keypad opens on the amount
             amount.type("150") // replaces the selected 300
             compose.onNodeWithText("200 kcal · protein 5 g · carbs 5 g · fat 2.5 g").assertExists() // live
-            compose.onNodeWithText("Save").performScrollTo().tap()
+            compose.onNodeWithText("Save").assertIsDisplayed().tap()
         }
         until { eaten() == 200 }
         compose.onNodeWithText("Edit meal", substring = true).assertDoesNotExist() // the sheet closed
@@ -116,7 +117,7 @@ class F23EditDeleteFlowTest {
             compose.scrollTo("Rice + Chicken")
             compose.onNodeWithText("Rice + Chicken").tap()
             compose.onNodeWithContentDescription("Half of everything in this meal").performScrollTo().tap()
-            compose.onNodeWithText("Save").performScrollTo().tap()
+            compose.onNodeWithText("Save").assertIsDisplayed().tap()
         }
         until { eaten() == 255 }
         val half = runBlocking { rig.food.get(id)!!.items.associate { it.name to it.grams } }
@@ -131,7 +132,7 @@ class F23EditDeleteFlowTest {
             compose.scrollTo("Rice + Chicken")
             compose.onNodeWithText("Rice + Chicken").tap()
             compose.onNodeWithContentDescription("Double everything in this meal").performScrollTo().tap()
-            compose.onNodeWithText("Save").performScrollTo().tap()
+            compose.onNodeWithText("Save").assertIsDisplayed().tap()
         }
         until { eaten() == 1020 }
         assertThat(runBlocking { rig.food.get(id)!!.items.sumOf { it.proteinG } }).isEqualTo(104.0)
@@ -147,7 +148,7 @@ class F23EditDeleteFlowTest {
         until { rig.live().map { it.entry.id } == listOf(egg) }
         until { rig.lastUndo() == UndoEvent.Deleted(toast) }
         compose.scrollTo("Egg")
-        compose.onNodeWithContentDescription("More: Egg").performScrollTo().let { with(rig) { it.tap() } }
+        compose.onNodeWithContentDescription("More options: Egg").performScrollTo().let { with(rig) { it.tap() } }
         compose.onNodeWithText("Delete").let { with(rig) { it.tap() } }
         until { rig.live().isEmpty() }
         // The second snackbar replaces the first (G20UndoSnackbarTest.F23_M1 …): the newest Undo is the egg's.
@@ -184,7 +185,7 @@ class F23EditDeleteFlowTest {
             field.performScrollTo()
             v.forEach { field.performTextInput(it.toString()) }
         }
-        compose.onNodeWithText("Save").performScrollTo().performTouchInput { click() }
+        compose.onNodeWithText("Save").assertIsDisplayed().performTouchInput { click() }
         until { open == null }
         val saved = runBlocking { rig.food.get(id)!! }
         assertThat(saved.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
@@ -209,6 +210,6 @@ class F23EditDeleteFlowTest {
             compose.onNode(hasSetTextAction() and hasText(it)).performScrollTo().assertExists()
         }
         compose.onNodeWithText("+ הוסף פריט").performScrollTo().assertExists()
-        compose.onNodeWithText("שמור").performScrollTo().assertExists()
+        compose.onNodeWithText("שמור").assertIsDisplayed().assertExists()
     }
 }

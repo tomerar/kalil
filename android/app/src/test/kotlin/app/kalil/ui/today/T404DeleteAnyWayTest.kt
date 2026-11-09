@@ -104,7 +104,7 @@ class T404DeleteAnyWayTest {
         var opened: String? = null
         compose.setContent { rig.Today(onOpenEntry = { opened = it.id }) }
         row("Toast")
-        compose.onNodeWithContentDescription("More: Toast").let { with(rig) { it.tap() } }
+        compose.onNodeWithContentDescription("More options: Toast").let { with(rig) { it.tap() } }
         listOf("Edit", "Move", "Copy", "Duplicate").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithText("Delete").let { with(rig) { it.tap() } }
         until { rig.live().isEmpty() }
@@ -119,7 +119,7 @@ class T404DeleteAnyWayTest {
         compose.setContent { rig.Today() }
         row("Toast")
         with(rig) {
-            compose.onNodeWithContentDescription("More: Toast").tap()
+            compose.onNodeWithContentDescription("More options: Toast").tap()
             compose.onNodeWithText("Move").tap()
             compose.onNode(hasText("Lunch") and hasAnyAncestor(isDialog())).tap()
         }
@@ -137,7 +137,7 @@ class T404DeleteAnyWayTest {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
         row("Toast")
-        compose.onNodeWithContentDescription("More: Toast").performClick()
+        compose.onNodeWithContentDescription("More options: Toast").performClick()
         compose.onNodeWithText("Duplicate").performClick()
         until { rig.live().size == 2 }
         assertThat(rig.live().map { it.entry.mealSlot }.toSet()).containsExactly(MealSlot.BREAKFAST)
@@ -164,7 +164,7 @@ class T404DeleteAnyWayTest {
     fun `F23_U1 F24_U1 T404 FR-L11 the swipe hint shows once, then the long-press hint, then none`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Today() }
-        val swipe = "Tip: swipe a meal toward the side to delete it, or tap ⋮ for more. You can always undo."
+        val swipe = "Tip: swipe a meal to the left to delete it, or tap ⋮ for more. You can always undo." // FT-18
         compose.scrollTo(swipe)
         compose.onNodeWithText("Got it").performClick()
         until { kotlinx.coroutines.runBlocking { rig.settings.current().gestureHint } == 1 }
@@ -192,7 +192,7 @@ class T404DeleteAnyWayTest {
         compose.scrollTo("הבנתי")
         row("Toast")
         compose.onNodeWithContentDescription(
-            "יותר: Toast",
+            "עוד אפשרויות: Toast",
         ).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         listOf("ערוך", "העבר", "העתק", "שכפל", "מחק").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithText("העבר").performClick()

@@ -65,15 +65,20 @@ class DayHistoryTest {
     }
 
     @Test
-    fun `T416 L9 a day can be opened from the calendar only up to today, and the months stop at the oldest`() {
+    fun `T416 CR-07 a day opens from the calendar up to a week ahead, and the months stop at the oldest`() {
         val oldest = LocalDate.of(2026, 9, 20)
         assertThat(MonthGrid.canOpen(today, today, oldest)).isTrue()
         assertThat(MonthGrid.canOpen(today.minusDays(21), today, oldest)).isTrue()
-        assertThat(MonthGrid.canOpen(today.plusDays(1), today, oldest)).isFalse()
+        assertThat(MonthGrid.canOpen(today.plusDays(1), today, oldest)).isTrue() // CR-07: planned meals
+        assertThat(MonthGrid.canOpen(today.plusDays(7), today, oldest)).isTrue()
+        assertThat(MonthGrid.canOpen(today.plusDays(8), today, oldest)).isFalse()
         assertThat(MonthGrid.canOpen(oldest.minusDays(1), today, oldest)).isFalse()
         assertThat(MonthGrid.hasPrevious(YearMonth.of(2026, 10), oldest)).isTrue()
         assertThat(MonthGrid.hasPrevious(YearMonth.of(2026, 9), oldest)).isFalse()
         assertThat(MonthGrid.hasNext(YearMonth.of(2026, 10), today)).isTrue()
         assertThat(MonthGrid.hasNext(YearMonth.of(2026, 11), today)).isFalse()
+        // CR-07: late in a month, the week ahead reaches into the next one.
+        assertThat(MonthGrid.hasNext(YearMonth.of(2026, 11), LocalDate.of(2026, 11, 28))).isTrue()
+        assertThat(MonthGrid.hasNext(YearMonth.of(2026, 12), LocalDate.of(2026, 11, 28))).isFalse()
     }
 }

@@ -33,6 +33,8 @@ data class DeletedRow(
     val names: List<String> = emptyList(),
     val kcal: Int? = null,
     val ml: Int? = null,
+    /** Drinks: the G12 drink code — the row is named by its type ("Coffee with milk · 250 ml"). */
+    val drink: String? = null,
     val kg: Double? = null,
     val workout: WorkoutType? = null,
     val minutes: Int? = null,
@@ -71,7 +73,8 @@ class RecentlyDeletedViewModel
             val ok = runCatching {
                 when (row.kind) {
                     DeletedKind.FOOD -> food.restore(row.id)
-                    DeletedKind.WATER -> water.restore(row.id).let { true }
+                    // FT-02 (G13): the drink and its linked calories come back together.
+                    DeletedKind.WATER -> food.restoreDrink(row.id)
                     DeletedKind.WEIGHT -> weight.restore(row.id)
                     DeletedKind.WORKOUT -> movement.restoreWorkout(row.id)
                 }
@@ -82,7 +85,20 @@ class RecentlyDeletedViewModel
 
         private suspend fun load(): List<DeletedRow> {
             val since = recentlyDeletedSince(clock.nowMillis())
-            val meals = food.deletedSince(since).map { e ->
+            val deletedDrinks = water.deletedSince(since)
+            val deletedMeals = food.deletedSince(since)
+            // FT-02: a drink deleted with its own drink-diary food (one item, the same stamp) is one row, the drink.
+            val drinkFoods = deletedDrinks.mapNotNull { w ->
+                deletedMeals.firstOrNull { it.entry.id == w.foodEntryId && it.entry.deletedAt == w.deletedAt }
+                    ?.takeIf { e -> e.items.all { w.foodItemId == null || it.id == w.foodItemId } && e.items.size <= 1 }
+                    ?.entry?.id
+            }.toSet()
+            // A bigger meal deleted with its drink stays the meal row: its restore brings the drink back too.
+            val mealDrinks = deletedDrinks.filter { w ->
+                w.foodEntryId != null && w.foodEntryId !in drinkFoods &&
+                    deletedMeals.any { it.entry.id == w.foodEntryId && it.entry.deletedAt == w.deletedAt }
+            }.map { it.id }.toSet()
+            val meals = deletedMeals.filter { it.entry.id !in drinkFoods }.map { e ->
                 DeletedRow(
                     DeletedKind.FOOD,
                     e.entry.id,
@@ -92,8 +108,8 @@ class RecentlyDeletedViewModel
                     kcal = e.kcal.roundToInt(),
                 )
             }
-            val drinks = water.deletedSince(since).map {
-                DeletedRow(DeletedKind.WATER, it.id, it.logicalDay, it.deletedAt ?: 0L, ml = it.ml)
+            val drinks = deletedDrinks.filter { it.id !in mealDrinks }.map {
+                DeletedRow(DeletedKind.WATER, it.id, it.logicalDay, it.deletedAt ?: 0L, ml = it.ml, drink = it.drink)
             }
             val weights = weight.deletedSince(since).map {
                 DeletedRow(DeletedKind.WEIGHT, it.id, it.logicalDay, it.deletedAt ?: 0L, kg = it.kg)
