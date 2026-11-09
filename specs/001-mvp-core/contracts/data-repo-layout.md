@@ -13,9 +13,9 @@ kalil-data/
 ├── profile.json                  # Profile, goals, fasting config, meal windows, quietHours {start,end}, dailySummaryAt "HH:mm" (app)
 ├── state/now.json                # "Right now" snapshot: today so far, timers (app, ≤10 min old)
 ├── days/2026/11/2026-11-07.json  # One file per logical day (app)
-├── photos/2026/11/<entryId>.jpg  # Compressed meal photos (app, opt-in)
+├── photos/2026/11/<entryId>.jpg  # Legacy (D-52): meal photos, uploaded only if "Share photos with Claude" is on
 ├── summaries/
-│   ├── weekly/2026-W45.md        # Weekly summary (app deterministic + Claude narrative)
+│   ├── weekly/2026-W45.md        # Weekly summary (app, deterministic)
 │   └── latest.md                 # Rolling 30-day overview (app, deterministic)
 ├── snapshot/latest.json          # Full backup (backup-format.md) for restore (app)
 ├── replies/<messageId>.json      # Owner's replies/feedback to Claude messages (app)
@@ -33,7 +33,14 @@ kalil-data/
 | Path | Writer | Reader |
 |---|---|---|
 | `profile.json`, `state/`, `days/`, `photos/`, `summaries/latest.md`, `snapshot/`, `replies/` | App | Claude |
-| `outbox/`, `review/`, `memory/`, narrative section of `summaries/weekly/` | Claude | App |
+| `outbox/`, `review/`, `memory/` | Claude | App |
+
+- **Weekly narrative (DD-08):** Claude no longer writes into `summaries/weekly/`. The narrative arrives as an
+  outbox `SUMMARY` message with `dedupeKey` `weekly-story-<Monday yyyy-MM-dd>`; the app shows it as the Weekly
+  Story's last card.
+- **Photos are legacy (D-52):** meals are recognised in the owner's Claude app; Kalil sends no photo for
+  analysis. `photos/` and `meals[].photo` exist only for entries that have a photo and only while the share
+  toggle is on.
 
 Each side never edits the other's paths. The app deletes `outbox/<date>/` folders older
 than 14 days after importing them.
@@ -45,10 +52,12 @@ than 14 days after importing them.
   "day": "2026-11-07",
   "targetKcal": 1950, "eatenKcal": 1820, "proteinG": 120,
   "meals": [{ "entryId": "uuid", "updatedAt": 1794100000000, "time": "13:05", "slot": "LUNCH", "kcal": 640,
-              "source": "PHOTO", "photo": "photos/2026/11/uuid.jpg",
-              "items": [{"id": "item-uuid", "name": "אורז", "grams": 200, "kcal": 260}],
+              "source": "CLAUDE", "photo": null,
+              "items": [{"id": "item-uuid", "name": "אורז", "qty": 1, "unit": "cup", "grams": 200, "kcal": 260}],
               "offSchedule": false, "checkIn": null, "claudeReviewed": false }],
-  "waterMl": 2250, "waterGoalMl": 2500,
+  "fluidsMl": 2400, "waterMl": 1900, "waterGoalMl": 2500,
+  "drinks": [{ "time": "08:10", "drink": "coffee_milk", "ml": 200 },
+             { "time": "10:30", "drink": "water", "ml": 500 }],
   "fasting": { "mode": "INTERMITTENT", "window": "12:00-20:00", "status": "EATING" },
   "weightKg": 92.4, "trendKg": 92.9,
   "steps": 7400,
@@ -57,6 +66,16 @@ than 14 days after importing them.
   "complete": true
 }
 ```
+
+Day-file fields added in 1.4.0 (004), all additive:
+- `meals[].items[].qty`, `unit` (`piece` `g` `ml` `cup` `tbsp` `slice` `serving`): the amount as logged
+  (null when unknown); a drink item may also carry `drink` and `ml`.
+- `meals[].source`: also `CLAUDE` (meals imported from the `kalil-meal` skill since 1.4; 1.3 imports stay `TEXT`).
+- `fluidsMl`: every drink of the day (each counts 100 % toward the fluid goal); `waterMl`: plain water
+  (`drink` = `water`) only; `waterGoalMl` is the daily fluid goal (compare it with `fluidsMl`).
+- `drinks[]`: the drinks diary in time order, `{time, drink, ml}`; `drink` is a code from
+  `claude-meal-share.md` (unknown → `other`). A caloric drink's kcal is also in `meals` as its linked food
+  entry — never add the two.
 
 ## Message file (`outbox/YYYY-MM-DD/<messageId>.json`)
 
@@ -105,7 +124,7 @@ than 14 days after importing them.
 
 ## Sync schedule
 - App push: debounced ≤ 10 min after any change (07:00–23:00), plus `state/now.json` at
-  :50 each hour so Claude's run at :00 sees fresh state. Photos uploaded with their entry.
+  :50 each hour so Claude's run at :00 sees fresh state. Photos (legacy) uploaded with their entry.
 - App pull: every 15 min when online, on app open, and right after each push.
 - Claude run: hourly at :00, 07:00–23:00 (scheduled task), instructions from
   `ops/claude-review-prompt.md` in the code repo.

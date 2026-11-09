@@ -1,5 +1,9 @@
 # Contract: AI Food Analysis
 
+> **Superseded (D-52, 1.3.0).** Kalil no longer calls any AI provider; food recognition runs in the owner's
+> Claude app and arrives as a `kalil` block. The current contract, including the **Validation** table, is
+> [`claude-meal-share.md`](./claude-meal-share.md). This file is kept for history only.
+
 Provider-agnostic. `GeminiProvider` (default) and any future provider MUST satisfy it.
 
 ## Request (built by app code)
@@ -37,17 +41,8 @@ Provider-agnostic. `GeminiProvider` (default) and any future provider MUST satis
 }
 ```
 
-## Validation (deterministic, in app)
-
-| Rule | On failure |
-|---|---|
-| Valid JSON & all required fields | Reject → "Couldn't analyze, enter manually / retry" |
-| `notFood == true` or `items` empty | Show "No food detected" |
-| 0 ≤ kcal ≤ 2,500 per item; grams ≤ 2,000 | Drop item, show warning |
-| \|kcal − (4P + 4C + 9F)\| ≤ 25% of kcal | Keep, mark low confidence |
-| confidence < 0.5 | Highlight item for review |
-
-Nothing is persisted as CONFIRMED until the owner taps Confirm (Constitution II).
+## Validation
+Moved to [`claude-meal-share.md` › Validation](./claude-meal-share.md) (DD-09).
 
 ## Rate limiting & queue
 - Client limiter: 4 requests/min, 60/day (configurable).

@@ -20,12 +20,17 @@ keeps all data. Never uninstall first.**
    battery step opens the right screen).
 4. Settings › Backup → choose a folder (e.g. `Documents/Kalil`). Automatic backups go there.
    This is what protects your data and moves it between apps.
-5. Settings › AI → paste a free Gemini key (aistudio.google.com › Get API key) → Test.
-   Without it, photo analysis is off; manual and barcode logging still work.
+5. Food photos: snap the meal in the Claude app (skill `kalil-meal`), then Share → Kalil (D-52; no key
+   needed). Manual and barcode logging always work.
 6. Optional: Health Connect (steps), widgets on the home screen.
 
 ## Update
 Open Releases › Latest → download → install over. Done.
+
+**Never install an older Kalil over a newer one** (for example a 1.3 APK over 1.4). Newer versions change the
+data format, and an older app can't read it. From 1.4 on, an older app that finds newer data does not crash: it
+shows "this data needs a newer Kalil" with an **Export** button — export, then install the newest version again
+(G6).
 
 ## Move data between beta and alpha (or to a new phone)
 In the source app: Settings › Backup › Back up now. In the target app: Settings › Backup →

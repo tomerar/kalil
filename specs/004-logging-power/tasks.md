@@ -39,7 +39,7 @@ EGM artifacts = `docs/reviews/`.
   'PLANNED' · weekly_summary noticePostedAt). No push-sequence column (B1). MigrationTest (every v2 row survives, defaults
   set), schema-freeze test (G5), downgrade guard (G6: an older app opening a v3 DB shows "this data needs Kalil ≥ 1.4" +
   Export, never a crash loop). Files: data/entity/*, data/KalilDatabase(.Factory).kt, schemas/3.json, MigrationTest. (kalil-migration)
-- [ ] T410b Docs (G29): data-model.md v3 · backup-format.md v2 (per-app names, installId/writeSeq, the G3 table, keep the
+- [x] T410b Docs (G29): data-model.md v3 · backup-format.md v2 (per-app names, installId/writeSeq, the G3 table, keep the
   newest 10 kalil-previous-*, the G3 table as amended by B6, `writeSeq` = the envelope's write-clock high-water mark
   (informational, B1; G4's pushSeq is superseded by B1), unknown enum → default: FoodSource → TEXT, drink → other; `geminiModel`/`aiEnabled`
   deprecated, still written) · design-system.md Part A P8–P10 · data-repo-layout.md + ops/claude-review-prompt.md (fluids,

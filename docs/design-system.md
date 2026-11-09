@@ -141,9 +141,32 @@ plain language first, numbers second; rough-week story is kind and forward-looki
 - **P4 Never strand him in Settings:** `SystemHandoff` (explain → most specific screen → detect on return →
   confirm); every in-app "go to Settings" opens the exact section (`SettingsRoute(section)`).
 - **P5 Visible, not hidden:** no primary function behind long-press or swipe only (the main button opens a
-  labelled sheet; long-press = camera is an extra).
-- **P6 Nothing half-set-up is shown as working:** setup cards with the time it takes (photo key, Claude).
+  labelled sheet; long-press **+** = "Snap in Claude" (opens the Claude app) is an extra).
+- **P6 Nothing half-set-up is shown as working:** setup cards with the time it takes (Claude). The photo key is
+  gone (D-52).
 - **P7 One name, one language:** "קליל" everywhere; Hebrew quotes „…“; enforced by `CopyLintTest`.
+
+### M. Logging power principles (004, binding for every UI change — `specs/004-logging-power/spec.md`)
+- **P8 Two ways to everything.** Every core action has a visible way (button/menu) and a fast way
+  (gesture, chip, notification). Every gesture has a visible alternative and a one-time hint. Each food row
+  shows a ⋮ that opens its single-row menu; long-press on a row = selection mode only (G22).
+- **P9 Undo, don't ask.** Deletes, moves and edits are undoable from a snackbar (6 s; no timeout while TalkBack
+  is on; it names what happened, e.g. "נמחקה ארוחה · 3 פריטים · בטל"). Confirm dialogs only for "delete the
+  whole day" / Select all → Delete, with specific labels ("מחק 7 פריטים" / "השאר").
+- **P10 Tap budgets.** Core actions have tap budgets, counted from Today and checked in QA (first-time shape,
+  the UI test counts performed actions) like performance budgets:
+
+| Action | Budget |
+|---|---|
+| Add a recent/favorite food at its usual amount | ≤ 2 |
+| Repeat yesterday's meal | ≤ 2 |
+| Delete one item | 1 (+ undo) |
+| Delete a whole meal | ≤ 3 |
+| Change an item's amount (row → item → keypad) | ≤ 3 |
+| Move an item to another meal | ≤ 3 |
+| Add water (usual cup) | 1 |
+| Edit a drink | ≤ 3 |
+| Create a custom food from a label | ≤ 8 fields + save |
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
@@ -288,7 +311,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 | `FastingTimer` | Large ring timer with phase label, start/end times, actions |
 | `TrendChart` | Weight daily points + trend line (Vico), range chips 2W/1M/3M/All |
 | `StreakChip` | Flame + count + freeze indicator |
-| `CaptureFab` | Expressive FAB: tap = camera; expand = Favorite, Barcode, Text, Water, Weight, Workout |
+| `CaptureFab` | Expressive FAB: tap = the labelled logging sheet (Snap in Claude, Paste from Claude, Recent, Barcode, Manual, Craving, Water, Weight, Workout); long-press = Snap in Claude (D-52) |
 | `EmptyState` | Friendly illustration-free empty states with one clear action |
 
 ### 9. Voice & copy (English default, Hebrew)
@@ -360,3 +383,4 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
 - **v2** (2026-11-08): 002 design refresh delta (`specs/002-design-refresh/design-system-v2.md`,
   approved) merged as Part A by T201. Themes, strong data tones, motion/haptic tokens, bento
   layout, shape scale, RTL/typography/component/copy additions.
+- **v2.1** (2026-11-09): §L Easy Mode P1–P7 (003); §M P8–P10 (004, D-53); §L P5/P6 updated for D-52 (DD-23).

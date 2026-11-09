@@ -43,11 +43,14 @@ S3 nice to have.
 | L15 | Claude imports saved as `TEXT`, no `ref`: a corrected re-share creates a duplicate meal; qty/unit dropped on save; drinks in a block don't reach water | S2 | core ClaudeMealParser, ClaudeMealViewModel, FoodRepository, Enums.FoodSource, FoodEntities (migration) |
 
 ## Data model impact
-- **No migration**: L1–L5, L7, L9, L10, L12, L14, L6 basics (archive = soft delete on `library_food`;
-  `servingGrams = 100` = per 100 g).
+- **No migration**: L1–L5, L7, L9, L10, L12, L14, L6 basics (`servingGrams = 100` = per 100 g).
+  ~~archive = soft delete~~ — corrected by G23: **archive ≠ delete**. `archivedAt` hides a food from recents,
+  search and My foods (an "archived" filter restores it; past entries keep their values); `deletedAt` stays the
+  tombstone.
 - **Room 2 → 3 (additive, defaults, MigrationTest; skill `kalil-migration`)**: `food_item.qty REAL?`,
   `food_item.unit TEXT?` (L8); `library_food.servingsJson TEXT?` (named portions), `library_food.basis
   TEXT?` (`per100g`/`perServing`), `library_food.archivedAt INTEGER?`, `library_food.totalGrams REAL?`
   (recipes); `water_entry.drink TEXT NOT NULL DEFAULT 'water'`, `water_entry.foodEntryId TEXT?` (L11, caloric drinks); `food_entry.claudeRef TEXT?` (L15).
-- **Backup**: optional additive fields; `formatVersion` stays 1, `schemaVersion` 3; fixtures, RecordMerger
-  and `sync/DataRepoExporter.kt` updated so Claude sees drinks and units.
+  The final, complete v3 list (G5) is in `specs/001-mvp-core/data-model.md` › Schema v3.
+- **Backup**: optional additive fields; ~~`formatVersion` stays 1~~ → `formatVersion` 2 (G1, D-56),
+  `schemaVersion` 3; fixtures, RecordMerger and `sync/DataRepoExporter.kt` updated so Claude sees drinks and units.

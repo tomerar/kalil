@@ -38,7 +38,7 @@ sealed interface ValidationResult {
 
 /**
  * Deterministic sanity checks shared by Gemini analysis and Claude proposals
- * (contracts/ai-food-analysis.md › Validation, Constitution II). Never guesses a value.
+ * (contracts/claude-meal-share.md › Validation, Constitution II). Never guesses a value.
  */
 object NutritionValidator {
     const val MAX_KCAL_PER_ITEM = 2500.0
