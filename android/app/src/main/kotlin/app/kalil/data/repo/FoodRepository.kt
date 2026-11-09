@@ -184,6 +184,7 @@ class FoodRepository
         private val items = db.foodItemDao()
         private val library = LibraryWrites(db.libraryFoodDao(), writeClock, clock)
         private val fast = FoodFastStep(db, clock, writeClock)
+        private val drinks = FoodDrinkStep(db, clock, writeClock)
 
         /** The day's live entries, each with its live items, from ONE query (B14, SM-F-19: no 0-kcal flash). */
         fun observeDay(day: String): Flow<List<EntryWithItems>> =
@@ -528,7 +529,63 @@ class FoodRepository
             }
             is UndoEvent.Copied -> write { event.newIds.map { deleteLive(it) }.any { it } }
             is UndoEvent.DeletedMany -> restoreMany(event.entryIds)
-            is UndoEvent.WaterLogged, is UndoEvent.WaterDeleted -> false
+            is UndoEvent.WaterLogged -> deleteDrink(event.entryId) != null
+            is UndoEvent.WaterDeleted -> restoreDrink(event.entryId)
+            is UndoEvent.DrinkEdited -> write { drinks.undoEdit(event, ::setDeleted, ::putBack) }
+        }
+
+        // ---- T414b drinks (G13, B4): the water row and its linked food, always together ----------------------------
+
+        /**
+         * T414b (G13): logs a drink — the water row, and for a caloric drink (catalog kcal > 0) a food entry with one
+         * item named after it (values = catalog × ml / 100; slot = the meal at that time, else SNACK), linked by
+         * `water_entry.foodEntryId`, in ONE transaction with the fast recompute. A repeated [DrinkRequest.id] writes
+         * nothing ([DrinkOutcome.AlreadySaved], B7). Its Undo ([UndoEvent.WaterLogged]) removes both.
+         */
+        suspend fun logDrink(request: DrinkRequest): DrinkOutcome {
+            require(request.ml in 1..WaterRepository.MAX_ML_PER_ENTRY) { "ml out of range: ${request.ml}" }
+            val placedAt = request.day?.let { backfillAt(it, clock.stamp().tzOffsetMin) } ?: clock.nowMillis()
+            return write { drinks.log(request, placedAt, ::slotAt) }
+        }
+
+        /** T414c: edits a drink (type, ml, time); the linked food follows (G13). Null = no such live drink. */
+        suspend fun editDrink(waterId: String, edit: DrinkEdit): UndoEvent.DrinkEdited? {
+            require(edit.ml in 1..WaterRepository.MAX_ML_PER_ENTRY) { "ml out of range: ${edit.ml}" }
+            return write { drinks.edit(waterId, edit, ::slotAt, ::setDeleted, ::get) }
+        }
+
+        /**
+         * T414b/c (G13): deletes a drink and its linked food together (one tombstone stamp). Idempotent; null = no
+         * such live drink. Its Undo is [restoreDrink].
+         */
+        suspend fun deleteDrink(waterId: String): UndoEvent.WaterDeleted? = write {
+            val row = drinks.get(waterId)?.takeIf { it.deletedAt == null }
+            val food = row?.foodEntryId?.takeIf { entries.get(it)?.deletedAt == null }
+            val done = when {
+                row == null -> false
+                food != null -> setDeleted(food, deleted = true)
+                else -> drinks.setAlone(waterId, deleted = true)
+            }
+            UndoEvent.WaterDeleted(waterId).takeIf { done }
+        }
+
+        /** Undo of [deleteDrink]: the drink and its linked food come back together. False = nothing to restore. */
+        suspend fun restoreDrink(waterId: String): Boolean = write {
+            val row = drinks.get(waterId)?.takeIf { it.deletedAt != null } ?: return@write false
+            val food = row.foodEntryId?.let { entries.get(it) }
+            if (food != null && food.deletedAt == row.deletedAt) {
+                setDeleted(food.id, deleted = false)
+            } else {
+                drinks.setAlone(waterId, deleted = false)
+            }
+        }
+
+        /** T414b: the same drink type was logged within a few minutes of now — "log again?" before doubling it. */
+        suspend fun possibleDuplicateDrink(drink: String): Boolean {
+            val now = clock.nowMillis()
+            val recent = db.waterEntryDao().liveSince(now - app.kalil.core.food.DrinkCups.DUPLICATE_WINDOW_MS)
+                .map { app.kalil.core.food.DrinkLogRef(it.drink, it.ml, it.loggedAt) }
+            return app.kalil.core.food.DrinkCups.isPossibleDuplicate(recent, drink, now)
         }
 
         private suspend fun deleteLive(entryId: String): Boolean =
@@ -602,6 +659,7 @@ class FoodRepository
             }
             entries.upsert(entry.copy(updatedAt = at))
             items.upsertAll(newItems.map { it.copy(entryId = entry.id, updatedAt = at) })
+            if (old != null && old.loggedAt != entry.loggedAt) drinks.follow(entry, at) // G13: a moved drink's food
         }
 
         /** Soft delete (recoverable for 30 days). Returns false when the entry does not exist. */
@@ -625,11 +683,14 @@ class FoodRepository
             val all = items.allForEntry(entryId)
             // On restore, revive only items deleted together with the entry (not ones removed earlier by an edit).
             val target = all.filter { it.deletedAt == if (deleted) null else entry.deletedAt }
+            // G13: a caloric drink's water row goes and comes back with its food (deleted from either side).
+            val linked = drinks.linkedFor(entryId, deleted, entry.deletedAt)
             // G20 / B1: newer than the tombstone and every item, even if the clock went back.
-            val at = writeClock.stampAll(target.map { it.updatedAt } + entry.updatedAt)
+            val at = writeClock.stampAll(target.map { it.updatedAt } + linked.map { it.updatedAt } + entry.updatedAt)
             val stamp = if (deleted) at else null
             entries.upsert(entry.copy(deletedAt = stamp, updatedAt = at))
             items.upsertAll(target.map { it.copy(deletedAt = stamp, updatedAt = at) })
+            drinks.setLinked(linked, stamp, at)
             return true
         }
 

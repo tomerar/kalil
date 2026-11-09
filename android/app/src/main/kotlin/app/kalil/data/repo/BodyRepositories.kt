@@ -27,6 +27,16 @@ class WaterRepository
 
         fun observeDay(day: String): Flow<List<WaterEntryEntity>> = dao.observeDay(day)
 
+        /** T414a/e: live drinks since [since] (+ last, the usual cups). */
+        fun observeSince(since: Long): Flow<List<WaterEntryEntity>> = dao.observeLiveSince(since)
+
+        /** T414e: the same, read once (notification, widget). */
+        suspend fun since(since: Long): List<WaterEntryEntity> = dao.liveSince(since)
+
+        /** DR-31: each day's total from [from] to [to] (yyyy-MM-dd), for the 7-day sparkline. */
+        fun observeDayTotals(from: String, to: String): Flow<List<app.kalil.data.dao.DayMl>> =
+            dao.observeDayTotals(from, to)
+
         /** Logs [ml] now; returns the new entry id (for undo). */
         suspend fun add(ml: Int): String {
             val id = DayClock.newId()

@@ -204,12 +204,33 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
     @Query("SELECT * FROM water_entry WHERE deletedAt IS NOT NULL AND deletedAt >= :since ORDER BY deletedAt DESC")
     suspend fun deletedSince(since: Long): List<WaterEntryEntity>
 
+    /** G13: the drinks (live or not) linked to food entry [entryId] — they follow its delete, restore and move. */
+    @Query("SELECT * FROM water_entry WHERE foodEntryId = :entryId")
+    suspend fun forFoodEntry(entryId: String): List<WaterEntryEntity>
+
+    /** T414a/b/e: live drinks logged since [since] (+ last, the usual cups, the possible-duplicate check). */
+    @Query("SELECT * FROM water_entry WHERE deletedAt IS NULL AND loggedAt >= :since ORDER BY loggedAt")
+    suspend fun liveSince(since: Long): List<WaterEntryEntity>
+
+    @Query("SELECT * FROM water_entry WHERE deletedAt IS NULL AND loggedAt >= :since ORDER BY loggedAt")
+    fun observeLiveSince(since: Long): Flow<List<WaterEntryEntity>>
+
+    /** DR-31: each day's total between [from] and [to] (yyyy-MM-dd), for the 7-day sparkline. */
+    @Query(
+        "SELECT logicalDay AS day, SUM(ml) AS ml FROM water_entry WHERE deletedAt IS NULL " +
+            "AND logicalDay BETWEEN :from AND :to GROUP BY logicalDay",
+    )
+    fun observeDayTotals(from: String, to: String): Flow<List<DayMl>>
+
     @Query("SELECT * FROM water_entry")
     suspend fun all(): List<WaterEntryEntity>
 
     @Query("DELETE FROM water_entry")
     suspend fun clear()
 }
+
+/** DR-31: one day's drink total. */
+data class DayMl(val day: String, val ml: Int)
 
 @Dao
 interface WeightEntryDao : BaseDao<WeightEntryEntity> {

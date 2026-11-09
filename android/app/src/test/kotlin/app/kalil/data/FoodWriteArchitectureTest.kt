@@ -18,6 +18,8 @@ class FoodWriteArchitectureTest {
     private val foodWriters = setOf(
         "data/repo/FoodRepository.kt",
         "data/repo/FoodFastStep.kt",
+        // T414b (G13, B4): the drink side of a food write, run only inside FoodRepository's transaction.
+        "data/repo/FoodDrinkStep.kt",
         "food/LibraryRepository.kt",
         "backup/BackupSerializer.kt",
         // B4: restore is the third allowed food writer (its AiStatus sweep, SM-F-15).

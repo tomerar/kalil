@@ -63,10 +63,30 @@ sealed interface UndoEvent {
         override val entryId: String get() = entryIds.first()
     }
 
-    /** Water added from Today (T062) — undo removes it. */
-    data class WaterLogged(override val entryId: String) : UndoEvent
+    /**
+     * A drink logged (T062, T414b; [entryId] = its water row) — Undo removes it and its linked food (G13). [ml] and
+     * [drink] say what for the snackbar.
+     */
+    data class WaterLogged(
+        override val entryId: String,
+        val ml: Int = 0,
+        val drink: String = app.kalil.core.food.DrinkCatalog.WATER,
+    ) : UndoEvent
 
+    /** A drink deleted (from the drinks timeline, or with its linked food) — Undo brings both back (G13). */
     data class WaterDeleted(override val entryId: String) : UndoEvent
+
+    /**
+     * T414c: a drink edited (type, amount, time). Undo writes [before] back, deletes the food the edit created
+     * ([createdFoodId]) and puts the linked food as it was ([foodBefore]) back (G13, G20).
+     */
+    data class DrinkEdited(
+        val before: app.kalil.data.entity.WaterEntryEntity,
+        val foodBefore: app.kalil.data.repo.EntryWithItems? = null,
+        val createdFoodId: String? = null,
+    ) : UndoEvent {
+        override val entryId: String get() = before.id
+    }
 }
 
 /** App-wide bus from logging/editing screens to Today's snackbar. */
