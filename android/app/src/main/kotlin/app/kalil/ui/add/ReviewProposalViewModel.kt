@@ -10,6 +10,8 @@ import app.kalil.core.food.PortionMath
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
+import app.kalil.data.repo.ConfirmOutcome
+import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
 import app.kalil.food.UndoEvents
@@ -45,6 +47,9 @@ data class ReviewItem(
 /** Claude's count of an item: [qty] of [unit] (`piece`, `g`, `ml`, `cup`, `tbsp`, `slice`, `serving`). */
 data class ItemAmount(val qty: Double, val unit: String?)
 
+/** SM-F-14: why Confirm wrote nothing — the meal changed (the latest is shown) or was deleted meanwhile. */
+enum class ReviewNotice { CHANGED, GONE }
+
 /** C-11: LOADING = the entry isn't read yet (no "waiting for analysis" flash on old entries). */
 enum class ReviewPhase { LOADING, WAITING, PROPOSED, FAILED }
 
@@ -57,6 +62,7 @@ data class ReviewUiState(
     val slot: MealSlot = MealSlot.OTHER,
     val done: Boolean = false,
     val saving: Boolean = false,
+    val notice: ReviewNotice? = null,
 ) {
     val totalKcal: Int get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).toInt()
 }
@@ -78,42 +84,44 @@ class ReviewProposalViewModel
         val state: StateFlow<ReviewUiState> = _state.asStateFlow()
         private var initialized = false
 
+        /** The version the screen shows; Confirm writes only over this one (SM-F-14). */
+        private var shownVersion: Long? = null
+
         init {
             viewModelScope.launch {
                 food.observe(entryId).collect { e ->
                     if (e == null || initialized) return@collect
-                    val phase = when (e.entry.aiStatus) {
-                        AiStatus.PROPOSED -> ReviewPhase.PROPOSED
-                        AiStatus.FAILED -> ReviewPhase.FAILED
-                        AiStatus.CONFIRMED, AiStatus.NONE -> ReviewPhase.PROPOSED
-                        AiStatus.PENDING -> ReviewPhase.WAITING
-                    }
-                    _state.update {
-                        it.copy(
-                            phase = phase,
-                            photoPath = e.entry.photoPath,
-                            description = e.entry.note,
-                            slot = e.entry.mealSlot,
-                            items = e.items.map { i ->
-                                ReviewItem(
-                                    NutritionItem(
-                                        i.name,
-                                        i.grams,
-                                        i.kcal,
-                                        i.proteinG,
-                                        i.carbsG,
-                                        i.fatG,
-                                        i.aiConfidence,
-                                    ),
-                                    lowConfidence = (i.aiConfidence ?: 1.0) < NutritionValidator.LOW_CONFIDENCE_BELOW,
-                                    matchedLibraryId = i.libraryFoodId,
-                                )
-                            },
-                        )
-                    }
+                    show(e)
                     // Edits start once the proposal is there; later DB updates must not wipe them.
-                    if (phase != ReviewPhase.WAITING) initialized = true
+                    if (_state.value.phase != ReviewPhase.WAITING) initialized = true
                 }
+            }
+        }
+
+        private fun show(e: EntryWithItems, notice: ReviewNotice? = null) {
+            shownVersion = e.version()
+            val phase = when (e.entry.aiStatus) {
+                AiStatus.PROPOSED -> ReviewPhase.PROPOSED
+                AiStatus.FAILED -> ReviewPhase.FAILED
+                AiStatus.CONFIRMED, AiStatus.NONE -> ReviewPhase.PROPOSED
+                AiStatus.PENDING -> ReviewPhase.WAITING
+            }
+            _state.update {
+                it.copy(
+                    phase = phase,
+                    photoPath = e.entry.photoPath,
+                    description = e.entry.note,
+                    slot = e.entry.mealSlot,
+                    items = e.items.map { i ->
+                        ReviewItem(
+                            NutritionItem(i.name, i.grams, i.kcal, i.proteinG, i.carbsG, i.fatG, i.aiConfidence),
+                            lowConfidence = (i.aiConfidence ?: 1.0) < NutritionValidator.LOW_CONFIDENCE_BELOW,
+                            matchedLibraryId = i.libraryFoodId,
+                        )
+                    },
+                    notice = notice,
+                    saving = false,
+                )
             }
         }
 
@@ -138,10 +146,16 @@ class ReviewProposalViewModel
             _state.update { it.copy(saving = true) }
             // Owner tapped Confirm: final items replace the proposal, all remembered (FR-005) — one transaction,
             // NonCancellable (SM-F-09); its Undo puts the proposal back.
-            val confirmed = food.confirmProposal(entryId, s.slot, items)
-                ?: return@launch _state.update { it.copy(saving = false) }
-            undo.emit(confirmed)
-            _state.update { it.copy(done = true) }
+            val version = shownVersion ?: return@launch _state.update { it.copy(saving = false) }
+            when (val r = food.confirmProposal(entryId, version, s.slot, items)) {
+                is ConfirmOutcome.Confirmed -> {
+                    undo.emit(r.undo)
+                    _state.update { it.copy(done = true, notice = null) }
+                }
+                // Never over a newer meal: show the latest, he checks it and confirms again.
+                is ConfirmOutcome.Changed -> show(r.latest, ReviewNotice.CHANGED)
+                ConfirmOutcome.Gone -> _state.update { it.copy(saving = false, notice = ReviewNotice.GONE) }
+            }
         }
     }
 

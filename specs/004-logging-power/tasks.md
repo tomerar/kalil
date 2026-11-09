@@ -158,7 +158,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   reverses entry, broken fast (reopen), fingerprint, library deltas, Review confirm (back to PROPOSED) in one transaction,
   writing updatedAt from the WriteClock (B1); UI events collected only while RESUMED; singleTask guard test (fixed in ca132a7)
   [SM-F-06, F-08, F-11, T-02]
-- [ ] T441 Form correctness: Review Confirm version check (`saveIfUnchanged`; the `saving` reset is fixed in ca132a7 →
+- [x] T441 Form correctness: Review Confirm version check (`saveIfUnchanged`; the `saving` reset is fixed in ca132a7 →
   guard test); offSchedule recomputed when slot/time changes; check-in re-checks deletedAt and queues more than one;
   `observeDay` = one query via `EntryWithItemsRow` (@Embedded + @Relation, deleted items filtered, B14). Files:
   ui/add/ReviewProposalViewModel.kt, data/repo/FoodRepository.kt, data/dao/Daos.kt [SM-F-13, F-14, F-19]

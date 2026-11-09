@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -84,6 +87,19 @@ fun ReviewProposalRoute(
         onManual = onManual,
         onConfirm = { viewModel.confirm(oil) },
         onFinished = onDone,
+        header = { state.notice?.let { ReviewNoticeLine(it) } },
+    )
+}
+
+/** SM-F-14: Confirm wrote nothing because the meal changed (the latest is shown) or was deleted meanwhile. */
+@Composable
+private fun ReviewNoticeLine(notice: ReviewNotice) {
+    Text(
+        stringResource(if (notice == ReviewNotice.CHANGED) R.string.review_changed else R.string.review_gone),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 

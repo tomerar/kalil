@@ -83,7 +83,10 @@ class FoodUndoTest {
     fun `SM-F-06 Undo after Review Confirm puts the proposal back, it is not deleted`() = runTest {
         val id = food.log(FoodSource.PHOTO, listOf(rice), slot = MealSlot.LUNCH, aiStatus = AiStatus.PROPOSED)
         val proposal = food.get(id)!!
-        val confirmed = food.confirmProposal(id, MealSlot.DINNER, listOf(rice.copy(kcal = 300.0)))!!
+        val confirmed = (
+            food.confirmProposal(id, proposal.version(), MealSlot.DINNER, listOf(rice.copy(kcal = 300.0)))
+                as app.kalil.data.repo.ConfirmOutcome.Confirmed
+        ).undo
         assertThat(food.get(id)!!.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
         val stampBefore = food.get(id)!!.entry.updatedAt
         assertThat(food.undo(confirmed)).isTrue()

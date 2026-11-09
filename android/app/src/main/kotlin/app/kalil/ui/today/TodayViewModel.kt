@@ -173,18 +173,19 @@ class TodayViewModel
 
         fun coachSkip() = viewModelScope.launch { settings.setCoachMark(null) }
 
+        /** SM-F-13: every off-schedule meal is asked (one at a time); an undone one is skipped. */
+        private val checkIns = CheckInQueue(habits::needsCheckIn)
+
         /** An off-schedule entry waiting for its one-tap check-in (FR-030). */
-        private val _checkIn = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-        val checkIn: StateFlow<String?> = _checkIn
+        val checkIn: StateFlow<String?> = checkIns.head
 
         /** After any log: ask "what brought this on?" when it was off-schedule (skippable). */
         fun onLogged(entryId: String) = viewModelScope.launch {
-            if (habits.needsCheckIn(entryId)) _checkIn.value = entryId
+            checkIns.offer(entryId)
         }
 
         fun answerCheckIn(reason: app.kalil.core.model.CheckInReason?) = viewModelScope.launch {
-            val id = _checkIn.value ?: return@launch
-            _checkIn.value = null
+            val id = checkIns.answer() ?: return@launch // gone meanwhile (Undo): nothing is written
             if (reason != null) habits.checkIn(id, reason)
         }
 
@@ -216,7 +217,7 @@ class TodayViewModel
         fun undo(event: UndoEvent) = viewModelScope.launch {
             when (event) {
                 // G20: the inverse of everything the write did (fast, fingerprint, library, Review Confirm).
-                is UndoEvent.Logged, is UndoEvent.Deleted -> food.undo(event)
+                is UndoEvent.Logged, is UndoEvent.Deleted -> food.undo(event).also { checkIns.refresh() }
                 is UndoEvent.WaterLogged -> water.softDelete(event.entryId)
                 is UndoEvent.WaterDeleted -> water.restore(event.entryId)
             }
@@ -501,3 +502,38 @@ class TodayViewModel
             private const val STREAK_LOOKBACK_DAYS = 366L
         }
     }
+
+/**
+ * SM-F-13: off-schedule check-ins wait in line instead of overwriting each other; each is re-checked (live, not yet
+ * answered) when it comes up and when it is answered, so an undone meal is never asked about or written.
+ */
+class CheckInQueue(private val needsCheckIn: suspend (String) -> Boolean) {
+    private val _head = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val head: StateFlow<String?> = _head
+    private val waiting = ArrayDeque<String>()
+
+    suspend fun offer(entryId: String) {
+        if (entryId == _head.value || entryId in waiting || !needsCheckIn(entryId)) return
+        if (_head.value == null) _head.value = entryId else waiting.addLast(entryId)
+    }
+
+    /** The shown entry, if it still needs its answer; the next live one comes up either way. */
+    suspend fun answer(): String? {
+        val id = _head.value ?: return null
+        val live = needsCheckIn(id)
+        _head.value = null
+        while (waiting.isNotEmpty()) {
+            val next = waiting.removeFirst()
+            if (needsCheckIn(next)) {
+                _head.value = next
+                break
+            }
+        }
+        return id.takeIf { live }
+    }
+
+    /** After an Undo: the shown meal is gone → the next one comes up. */
+    suspend fun refresh() {
+        if (_head.value?.let { !needsCheckIn(it) } == true) answer()
+    }
+}

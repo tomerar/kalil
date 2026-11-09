@@ -611,6 +611,9 @@
     <string name="feed_refresh">Check for new messages</string>
     <string name="feed_open_message">Open message</string>
     <string name="feed_back_to_feed">Back to the feed</string>
+    <!-- Phase 20.5 logging -->
+    <string name="review_changed">This meal changed meanwhile — here is the latest version. Check it and tap Confirm again.</string>
+    <string name="review_gone">This meal was deleted meanwhile, so nothing was saved.</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">
@@ -661,7 +664,7 @@
     <string name="sync_token_banner">Claude isn\'t getting new data. Your data is safe.</string>
     <string name="feed_stale">This meal changed after Claude looked, so nothing was applied. Check it — or tap Edit to apply your version.</string>
     <string name="manual_conflict">This meal changed while you were editing (for example, a correction you accepted). Nothing was saved yet — your changes are still here.</string>
-    <string name="manual_conflict_deleted">This meal was deleted while you were editing. “Keep mine” saves your version as a new meal; “Use latest” leaves it deleted.</string>
+    <string name="manual_conflict_deleted">This meal was deleted while you were editing. “Keep mine” brings it back with your changes; “Use latest” leaves it deleted.</string>
     <string name="manual_keep_mine">Keep mine</string>
     <string name="manual_use_latest">Use latest</string>
     <string name="safety_title">Safety copies</string>

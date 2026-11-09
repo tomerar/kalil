@@ -577,6 +577,9 @@
     <string name="progress_run_line">%1$s ק״מ · %2$s לק״מ · %3$s דק׳</string>
     <string name="progress_workout_line">%1$s דק׳</string>
     <string name="progress_micro_week">תרגילים קצרים השבוע: %1$s</string>
+    <!-- Phase 20.5 logging -->
+    <string name="review_changed">הארוחה השתנתה בינתיים — זו הגרסה העדכנית. בדוק אותה ולחץ שוב על אשר.</string>
+    <string name="review_gone">הארוחה נמחקה בינתיים, ולכן לא נשמר כלום.</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>
@@ -658,7 +661,7 @@
     <string name="sync_token_banner">Claude לא מקבל נתונים חדשים. הנתונים שלך בטוחים.</string>
     <string name="feed_stale">הארוחה השתנתה אחרי ש-Claude בדק אותה, ולכן שום דבר לא הוחל. כדאי לבדוק — או ללחוץ עריכה כדי להחיל את הגרסה שלך.</string>
     <string name="manual_conflict">הארוחה השתנתה בזמן העריכה (למשל תיקון שאישרת). עוד לא נשמר כלום — השינויים שלך עדיין כאן.</string>
-    <string name="manual_conflict_deleted">הארוחה נמחקה בזמן העריכה. „שמור את שלי“ שומר את הגרסה שלך כארוחה חדשה; „השתמש בעדכני“ משאיר אותה מחוקה.</string>
+    <string name="manual_conflict_deleted">הארוחה נמחקה בזמן העריכה. „שמור את שלי“ מחזיר אותה עם השינויים שלך; „השתמש בעדכני“ משאיר אותה מחוקה.</string>
     <string name="manual_keep_mine">שמור את שלי</string>
     <string name="manual_use_latest">השתמש בעדכני</string>
     <string name="safety_title">עותקי ביטחון</string>

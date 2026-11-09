@@ -1,7 +1,10 @@
 package app.kalil.data.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Query
+import androidx.room.Relation
+import androidx.room.Transaction
 import app.kalil.data.entity.CheckInEntity
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.entity.CoachNoteEntity
@@ -24,6 +27,16 @@ import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.entity.WorkoutPlanEntity
 import kotlinx.coroutines.flow.Flow
+
+/**
+ * B14 (SM-F-19): an entry and its items read in ONE query (@Embedded + @Relation in one @Transaction), so Today never
+ * sees an entry without its items (a momentary 0-kcal meal). The relation loads tombstoned items too; the repository
+ * filters them (`deletedAt != null` → hidden).
+ */
+data class EntryWithItemsRow(
+    @Embedded val entry: FoodEntryEntity,
+    @Relation(parentColumn = "id", entityColumn = "entryId") val items: List<FoodItemEntity>,
+)
 
 /** A counted entry's time and kcal (live items only), for the fast recompute (T439, G15). */
 data class EntryKcal(val loggedAt: Long, val kcal: Double)
@@ -60,8 +73,13 @@ interface FastingConfigDao : BaseDao<FastingConfigEntity> {
 
 @Dao
 interface FoodEntryDao : BaseDao<FoodEntryEntity> {
+    @Transaction
     @Query("SELECT * FROM food_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
-    fun observeDay(day: String): Flow<List<FoodEntryEntity>>
+    fun observeDayWithItems(day: String): Flow<List<EntryWithItemsRow>>
+
+    @Transaction
+    @Query("SELECT * FROM food_entry WHERE id = :id")
+    fun observeWithItems(id: String): Flow<EntryWithItemsRow?>
 
     @Query("SELECT * FROM food_entry WHERE id = :id")
     suspend fun get(id: String): FoodEntryEntity?
@@ -86,9 +104,6 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query("SELECT loggedAt FROM food_entry WHERE loggedAt >= :since")
     suspend fun loggedTimesSince(since: Long): List<Long>
 
-    @Query("SELECT * FROM food_entry WHERE id = :id")
-    fun observe(id: String): Flow<FoodEntryEntity?>
-
     @Query("SELECT * FROM food_entry WHERE aiStatus = 'PENDING' AND deletedAt IS NULL ORDER BY loggedAt")
     suspend fun pending(): List<FoodEntryEntity>
 
@@ -112,17 +127,8 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
 
 @Dao
 interface FoodItemDao : BaseDao<FoodItemEntity> {
-    @Query(
-        "SELECT i.* FROM food_item i JOIN food_entry e ON e.id = i.entryId " +
-            "WHERE e.logicalDay = :day AND i.deletedAt IS NULL AND e.deletedAt IS NULL",
-    )
-    fun observeDay(day: String): Flow<List<FoodItemEntity>>
-
     @Query("SELECT * FROM food_item WHERE entryId = :entryId AND deletedAt IS NULL")
     suspend fun forEntry(entryId: String): List<FoodItemEntity>
-
-    @Query("SELECT * FROM food_item WHERE entryId = :entryId AND deletedAt IS NULL")
-    fun observeForEntry(entryId: String): Flow<List<FoodItemEntity>>
 
     /** DR-04: every item of an entry, tombstones included. */
     @Query("SELECT * FROM food_item WHERE entryId = :entryId")

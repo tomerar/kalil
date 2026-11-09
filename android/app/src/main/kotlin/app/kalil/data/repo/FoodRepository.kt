@@ -9,6 +9,7 @@ import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.KalilDatabase
+import app.kalil.data.dao.EntryWithItemsRow
 import app.kalil.data.entity.FoodEntryEntity
 import app.kalil.data.entity.FoodItemEntity
 import app.kalil.food.LibraryWrites
@@ -16,7 +17,7 @@ import app.kalil.food.SideEffects
 import app.kalil.food.UndoEvent
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -113,6 +114,17 @@ sealed interface LogOutcome {
     data class Duplicate(override val entryId: String) : LogOutcome
 }
 
+/** What a Review Confirm did (SM-F-14). */
+sealed interface ConfirmOutcome {
+    data class Confirmed(val undo: UndoEvent.Logged) : ConfirmOutcome
+
+    /** The meal changed after the screen loaded it: nothing written; [latest] is what to show. */
+    data class Changed(val latest: EntryWithItems) : ConfirmOutcome
+
+    /** Deleted meanwhile: nothing written. */
+    data object Gone : ConfirmOutcome
+}
+
 /**
  * Food entries + items: the ONE write path for `food_entry`/`food_item` (B4, architecture test). Every write runs its
  * side-effect steps in one NonCancellable transaction — fast recompute, fingerprint, library deltas, Undo snapshot —
@@ -135,11 +147,9 @@ class FoodRepository
         private val library = LibraryWrites(db.libraryFoodDao(), writeClock, clock)
         private val fast = FoodFastStep(db, clock, writeClock)
 
+        /** The day's live entries, each with its live items, from ONE query (B14, SM-F-19: no 0-kcal flash). */
         fun observeDay(day: String): Flow<List<EntryWithItems>> =
-            combine(entries.observeDay(day), items.observeDay(day)) { e, i ->
-                val byEntry = i.groupBy { it.entryId }
-                e.map { EntryWithItems(it, byEntry[it.id].orEmpty()) }
-            }
+            entries.observeDayWithItems(day).map { rows -> rows.map { it.live() } }
 
         /** DR-32: days with a counted entry since [since] (yyyy-MM-dd), for the logging streak. */
         fun observeLoggedDays(since: String): Flow<List<String>> = entries.observeLoggedDays(since)
@@ -235,10 +245,10 @@ class FoodRepository
             java.time.LocalDate.parse(day).atTime(BACKFILL_HOUR, 0)
                 .toInstant(java.time.ZoneOffset.ofTotalSeconds(tzOffsetMin * SECONDS_PER_MINUTE)).toEpochMilli()
 
-        fun observe(entryId: String): Flow<EntryWithItems?> =
-            combine(entries.observe(entryId), items.observeForEntry(entryId)) { e, i ->
-                e?.let { EntryWithItems(it, i) }
-            }
+        fun observe(entryId: String): Flow<EntryWithItems?> = entries.observeWithItems(entryId).map { it?.live() }
+
+        /** B14: deleted items are hidden (the relation loads every item of the entry). */
+        private fun EntryWithItemsRow.live() = EntryWithItems(entry, items.filter { it.deletedAt == null })
 
         /** Runs [block] in one database transaction (read-check-write without races). */
         suspend fun <R> transaction(block: suspend () -> R): R = db.withTransaction { block() }
@@ -254,6 +264,7 @@ class FoodRepository
         /**
          * Optimistic concurrency (T253, A10): in ONE transaction, re-reads the meal and saves [change] only if it
          * is still [expectedVersion]. False = it changed meanwhile (or was deleted) — nothing written.
+         * A new slot or time recomputes off-schedule (SM-F-13).
          */
         suspend fun saveIfUnchanged(
             entryId: String,
@@ -265,20 +276,29 @@ class FoodRepository
                 false
             } else {
                 val (entry, newItems) = change(current)
-                saveRows(entry, newItems)
+                saveRows(withOffSchedule(current.entry, entry), newItems)
                 true
             }
         }
 
         /**
          * Review Confirm (T044): the owner's final [newItems] replace the proposal and are all learned (FR-005), in one
-         * transaction; the Undo snapshot puts the proposal back (G20). Null when the meal is gone.
+         * transaction — only if the meal is still [expectedVersion] (SM-F-14, like [saveIfUnchanged]); the Undo
+         * snapshot puts the proposal back (G20).
          */
-        suspend fun confirmProposal(entryId: String, slot: MealSlot, newItems: List<NewItem>): UndoEvent.Logged? =
-            write {
-                val current = get(entryId)?.takeIf { it.entry.deletedAt == null }
-                current?.let { confirmRows(it, slot, newItems) }
+        suspend fun confirmProposal(
+            entryId: String,
+            expectedVersion: Long,
+            slot: MealSlot,
+            newItems: List<NewItem>,
+        ): ConfirmOutcome = write {
+            val current = get(entryId)?.takeIf { it.entry.deletedAt == null }
+            when {
+                current == null -> ConfirmOutcome.Gone
+                current.version() != expectedVersion -> ConfirmOutcome.Changed(current)
+                else -> ConfirmOutcome.Confirmed(confirmRows(current, slot, newItems))
             }
+        }
 
         private suspend fun confirmRows(
             current: EntryWithItems,
@@ -342,6 +362,14 @@ class FoodRepository
                 saveRows(entry.copy(deletedAt = null, mealSlot = slot ?: entry.mealSlot), draft)
                 UndoEvent.Logged(entryId)
             }
+
+        private suspend fun withOffSchedule(before: FoodEntryEntity, after: FoodEntryEntity): FoodEntryEntity {
+            if (before.mealSlot == after.mealSlot && before.loggedAt == after.loggedAt) return after
+            val minute = LogicalDay.minuteOfDay(after.loggedAt, after.tzOffsetMin)
+            // A back-filled meal (exactly noon of its own day, as [log] places it) is never off-schedule.
+            val backfilled = after.loggedAt == backfillAt(after.logicalDay, after.tzOffsetMin)
+            return after.copy(offSchedule = !backfilled && offSchedule(minute))
+        }
 
         /** Inserts or replaces an entry and its live items atomically; removed items become tombstones. */
         suspend fun save(entry: FoodEntryEntity, newItems: List<FoodItemEntity>) {
