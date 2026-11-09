@@ -33,7 +33,10 @@ Goldfish review (fresh-context reviewers). Artifacts go to `docs/reviews/` (CLAU
 - [ ] T453 Fix all 1.3 leftovers: every code drift from T451 and from the architect's `docs/reviews/2026-11-09_DRIFT_REPORT.md` (DR-01…, DD-01…); kept items C-10 (send an old ≤1.2 photo to Claude),
   C-11 (old review flashes "waiting"), C-15 (Settings wording), L13 ("yesterday" time uses the zone's offset at that
   instant, not today's); C-13 (Claude badge) and L11 are closed by T420 (FoodSource.CLAUDE) and T436 (sweep after
-  restore); the flaky Settings language-switch test — find the root cause (no retry annotations); mark 003 Phase 19c
+  restore); **every item marked Kept / Left / "next round" in `ops/questions.md`** from the 003 re-audits
+  (Phase 17–20: R-17, R-20, L2, L4, L6, E-07, A-03…A-09 of rounds 3–4, N-01…N-08, C-10…C-15, L11, L13 and the
+  S4s) — fix each, or, if D-52 made it obsolete (photo/Gemini items), mark it obsolete with the reason;
+  the flaky Settings language-switch test — find the root cause (no retry annotations); mark 003 Phase 19c
   (T343–T347) superseded by D-52 in its tasks.md.
 - [ ] T454 Distribution: publish each local beta as the GitHub **Latest** release through the REST API (create
   release, upload `kalil-beta.apk` to uploads.github.com) so the README link always gives the newest version; if the

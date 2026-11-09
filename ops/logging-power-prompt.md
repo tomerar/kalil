@@ -44,7 +44,11 @@ ORDER
 4. T410: migration 2→3, additive, with exactly the columns in docs/reviews/004-goldfish-2026-11-09.md G5, then
    T410b (docs). A schema is frozen once a build leaves the branch; later columns = 3→4 (D-58). Write a MigrationTest and run a backup round trip on an old backup. Use the skill kalil-migration.
 5. T453–T455: fix every 1.3 leftover.
-   - every code drift that T451 found;
+   - FIRST: ClaudeMealParserTest is red on main (expects 5 skill blocks, SKILL.md has 6; skill version c
+     changed example refs to ex-… and the latte drink to coffee_milk) → DR-20;
+   - every code drift that T451 found AND every DR-/DD- item in docs/reviews/2026-11-09_DRIFT_REPORT.md;
+   - every item marked Kept / Left / "next round" in ops/questions.md from the 003 re-audits (Phase 17–20) —
+     fix it, or mark it obsolete with the reason if D-52 removed its feature;
    - C-10, C-11, C-15 and L13;
    - the flaky language-switch test: find the root cause, don't add a retry;
    - Phase 19c marked as superseded;
