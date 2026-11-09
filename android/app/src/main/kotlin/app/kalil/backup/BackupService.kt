@@ -123,7 +123,7 @@ class BackupService
             settings.recordBackupSuccess(BackupLayer.FOLDER, now)
             local.setLastBackupCounts(counts)
             // R07: old photos leave the phone only after this backup mirrored them into the folder.
-            if (current.includePhotosInFolderBackup) removeOldPhotos(current.photoKeepDays, now)
+            if (current.includePhotosInFolderBackup) removeOldPhotos(uri, current.photoKeepDays, now)
             BackupOutcome.Written(now)
         }
 
@@ -239,10 +239,19 @@ class BackupService
         /** Bytes of meal photos on this phone (Settings storage meter, R07). */
         fun photoBytes(): Long = photoFiles().sumOf { it.file.length() }
 
-        private fun removeOldPhotos(keepDays: Int?, now: Long) {
+        /** SM-D-03: a phone photo is deleted only when its copy exists in the folder; any doubt keeps it. */
+        private suspend fun removeOldPhotos(uri: String, keepDays: Int?, now: Long) {
             if (keepDays == null) return
-            photoFiles().filter { app.kalil.core.backup.PhotoRetention.expired(it.file.lastModified(), now, keepDays) }
-                .forEach { it.file.delete() }
+            val expired = photoFiles().filter {
+                app.kalil.core.backup.PhotoRetention.expired(it.file.lastModified(), now, keepDays)
+            }
+            if (expired.isEmpty()) return
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val writer = writer(uri, serializer())
+                    expired.filter { writer.hasPhoto(it) }.forEach { it.file.delete() }
+                }
+            }
         }
 
         /** App start (R05): an integrity problem shows on Today at once, not at the next backup. */

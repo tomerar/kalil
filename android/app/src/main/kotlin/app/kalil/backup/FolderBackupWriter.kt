@@ -37,6 +37,7 @@ class FolderBackupWriter(
     /** Writes one backup. Throws on any failure; never leaves the folder without a valid latest/tmp. */
     fun write(json: String, logicalDay: String, photos: List<PhotoFile> = emptyList()) {
         folder.read(latest)?.let { if (inspect(it) == Inspection.NewerFormat) throw NewerFormatInFolderException() }
+        recoverTmp()
         val bytes = json.toByteArray(Charsets.UTF_8)
         folder.write(tmp, bytes)
         val reread = folder.read(tmp) ?: error("Backup temp file vanished")
@@ -49,13 +50,32 @@ class FolderBackupWriter(
         folder.write("$DAILY_DIR/$base-$logicalDay.json", bytes)
         prune()
         photos.forEach { photo ->
-            val target = "$PHOTOS_DIR/${photo.relativePath}"
+            val target = photoPath(photo)
             if (!folder.exists(target)) {
                 // tmp → rename, so an interrupted copy is never mistaken for a complete photo.
                 val tmp = "$target.tmp"
                 folder.delete(tmp)
                 folder.write(tmp, photo.file.readBytes())
-                folder.rename(tmp, target.substringAfterLast('/'))
+                // SM-D-03: a failed rename fails the backup, so the phone's photo is never deleted for it.
+                check(folder.rename(tmp, target.substringAfterLast('/'))) { "Cannot rename photo into place" }
+            }
+        }
+    }
+
+    /** R07 + SM-D-03: the folder really holds this photo (a phone photo may only be deleted then). */
+    fun hasPhoto(photo: PhotoFile): Boolean = folder.exists(photoPath(photo))
+
+    private fun photoPath(photo: PhotoFile) = "$PHOTOS_DIR/${photo.relativePath}"
+
+    /**
+     * SM-D-14: a run killed between "delete latest" and "rename tmp" left the only good copy in tmp. Put it in
+     * place first, so this run's tmp can never overwrite it.
+     */
+    private fun recoverTmp() {
+        if (folder.exists(latest)) return
+        if (folder.read(tmp)?.let(inspect) is Inspection.Valid) {
+            check(folder.rename(tmp, latest)) {
+                "Cannot recover $tmp"
             }
         }
     }

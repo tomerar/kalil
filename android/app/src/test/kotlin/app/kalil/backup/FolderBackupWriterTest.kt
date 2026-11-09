@@ -54,6 +54,29 @@ class FolderBackupWriterTest {
     }
 
     @Test
+    fun `SM-D-14 killed between delete latest and rename tmp - the next run never overwrites the only good copy`() {
+        writer.write(at(7, "v1"), "2026-11-07")
+        // The v2 run died after deleting latest: its verified tmp is now the only good copy.
+        File(root, "kalil-latest.json").delete()
+        File(root, "kalil-latest.json.tmp").writeText(at(8, "v2"))
+        // The next run fails verification (e.g. a corrupting provider): v2 must still be there.
+        assertThrows(IllegalStateException::class.java) { writer.write("{BAD}", "2026-11-09") }
+        assertThat(File(root, "kalil-latest.json").readText()).isEqualTo(at(8, "v2"))
+        val found = writer.scan() as FolderBackupWriter.Scan.Found
+        assertThat(found.json).isEqualTo(at(8, "v2"))
+    }
+
+    @Test
+    fun `SM-D-14 kalil-previous copies are pruned to the newest 10`() {
+        writer.write(at(7), "2026-11-07")
+        (1..12).forEach { writer.preserveExisting("20261107-1000%02d".format(it)) }
+        val kept = root.list()!!.filter { it.startsWith("kalil-previous-") }.sorted()
+        assertThat(kept).hasSize(FolderBackupWriter.KEEP_PREVIOUS)
+        assertThat(kept.first()).isEqualTo("kalil-previous-20261107-100003.json")
+        assertThat(kept.last()).isEqualTo("kalil-previous-20261107-100012.json")
+    }
+
+    @Test
     fun `never overwrites a backup made by a newer app`() {
         File(root, "kalil-latest.json").writeText("{NEWER}")
         assertThrows(NewerFormatInFolderException::class.java) { writer.write(at(7), "2026-11-07") }

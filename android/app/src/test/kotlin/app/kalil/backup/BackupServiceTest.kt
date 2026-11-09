@@ -219,6 +219,49 @@ class BackupServiceTest {
         assertThat(picked.backup.meta.appVersion).isEqualTo("1.3.0")
     }
 
+    /** A folder whose provider can't rename photos (or says it did and didn't). */
+    private class PhotoRenameFails(private val real: BackupFolder, private val lies: Boolean) : BackupFolder by real {
+        override fun rename(path: String, newName: String): Boolean =
+            if (path.startsWith("photos/")) lies else real.rename(path, newName)
+    }
+
+    private fun oldPhoto(): File {
+        val photo =
+            File(
+                ApplicationProvider.getApplicationContext<android.content.Context>().filesDir,
+                "photos/2025/01/old.jpg",
+            )
+        photo.parentFile!!.mkdirs()
+        photo.writeText("old")
+        photo.setLastModified(t.clock.millis() - 400L * 24 * 60 * 60_000)
+        return photo
+    }
+
+    @Test
+    fun `SM-D-03 a photo copy that can't be renamed fails the backup and the photo stays on the phone`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val (svc, settings) = service { PhotoRenameFails(FileBackupFolder(root), lies = false) }
+        settings.setBackupFolder("content://kalil")
+        settings.setPhotoKeepDays(180)
+        val photo = oldPhoto()
+        assertThat(svc.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.VERIFY_FAILED))
+        assertThat(photo.exists()).isTrue()
+        photo.delete()
+    }
+
+    @Test
+    fun `SM-D-03 a phone photo is deleted only after its folder copy exists`() = runTest {
+        val root = tmp.newFolder("Kalil")
+        val (svc, settings) = service { PhotoRenameFails(FileBackupFolder(root), lies = true) }
+        settings.setBackupFolder("content://kalil")
+        settings.setPhotoKeepDays(180)
+        val photo = oldPhoto()
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(File(root, "photos/2025/01/old.jpg").exists()).isFalse() // the provider lied
+        assertThat(photo.exists()).isTrue()
+        photo.delete()
+    }
+
     @Test
     fun `SM-D-02 a newer schema is never overwritten, even with the same format`() = runTest {
         val root = tmp.newFolder("Kalil")

@@ -123,7 +123,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   restore lists every app's files (appId, version, exportedAt; newest suggested, DR-08); backup format v2 (G1, 1→2
   converter, fixture) incl. `PortableSettings.fastBreakKcal` (B9), `cups`, `drinkOverrides`. Files: backup/FolderBackupWriter.kt,
   BackupSerializer.kt, BackupService.kt, RestoreService.kt, fixtures [SM-D-02]
-- [ ] T434 Folder file set: rename checked for photos; a local photo is deleted only after its folder copy exists;
+- [x] T434 Folder file set: rename checked for photos; a local photo is deleted only after its folder copy exists;
   at write start, latest missing + tmp valid → rename tmp first; keep the newest 10 kalil-previous-*. Files:
   backup/FolderBackupWriter.kt, BackupService.kt [SM-D-03, D-14]
 - [ ] T435 One `DataMutex` for backup, restore, push (G7: no network/SAF I/O while holding it; read snapshot → release →
