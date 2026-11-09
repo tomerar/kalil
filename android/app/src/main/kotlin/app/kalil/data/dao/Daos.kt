@@ -161,6 +161,9 @@ interface WeightEntryDao : BaseDao<WeightEntryEntity> {
     @Query("SELECT * FROM weight_entry WHERE deletedAt IS NULL ORDER BY logicalDay DESC LIMIT 1")
     fun observeLatest(): Flow<WeightEntryEntity?>
 
+    @Query("SELECT * FROM weight_entry WHERE id = :id")
+    suspend fun get(id: String): WeightEntryEntity?
+
     @Query("SELECT * FROM weight_entry")
     suspend fun all(): List<WeightEntryEntity>
 

@@ -179,8 +179,10 @@ class ClaudeMealParserTest {
         assertThat(item.item.kcal).isEqualTo(190.0)
         // Skill examples carry ex- refs: Kalil treats them as absent (G10), so a copied example never updates a meal.
         assertThat(latte.ref).isNull()
-        val real = meal("""{"kalil":"meal","v":1,"ref":"apples-k7q2xz","items":[{"name":"תפוח","kcal":95,""" +
-            """"proteinG":0.5,"carbsG":25,"fatG":0.3,"confidence":0.9,"drink":"lemonade","ml":"300"}]}""")
+        val real = meal(
+            """{"kalil":"meal","v":1,"ref":"apples-k7q2xz","items":[{"name":"תפוח","kcal":95,""" +
+                """"proteinG":0.5,"carbsG":25,"fatG":0.3,"confidence":0.9,"drink":"lemonade","ml":"300"}]}""",
+        )
         assertThat(real.ref).isEqualTo("apples-k7q2xz")
         assertThat(real.items.single().drink).isEqualTo("other") // unknown codes read as other (G12)
         assertThat(real.items.single().ml).isEqualTo(300.0)

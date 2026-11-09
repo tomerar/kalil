@@ -95,6 +95,21 @@ class WeightRepository
         }
 
         suspend fun logToday(kg: Double): WeightEntryEntity = logForDay(clock.today(), kg)
+
+        /** A-05: removes a past weigh-in (soft delete, recoverable; Undo = [restoreWeight]). */
+        suspend fun deleteWeight(id: String) = writeLock.withLock {
+            val row = dao.get(id) ?: return@withLock
+            if (row.deletedAt != null) return@withLock
+            val now = maxOf(clock.nowMillis(), row.updatedAt + 1)
+            dao.upsert(row.copy(deletedAt = now, updatedAt = now))
+        }
+
+        /** Undo of [deleteWeight]; skipped if that day got a new live weigh-in meanwhile (one live row per day). */
+        suspend fun restoreWeight(id: String) = writeLock.withLock {
+            val row = dao.get(id) ?: return@withLock
+            if (row.deletedAt == null || dao.forDay(row.logicalDay) != null) return@withLock
+            dao.upsert(row.copy(deletedAt = null, updatedAt = maxOf(clock.nowMillis(), row.updatedAt + 1)))
+        }
     }
 
 @Singleton

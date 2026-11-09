@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ fun ProgressRoute(
     val weekly by viewModel.weeklyReview.collectAsStateWithLifecycle()
     val patterns by viewModel.patterns.collectAsStateWithLifecycle()
     var weighing by remember { mutableStateOf(false) }
+    var weighIns by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPatterns() }
     ProgressScreen(
         state,
@@ -85,7 +87,9 @@ fun ProgressRoute(
         weekly = weekly,
         latestStory = storyViewModel.all.collectAsStateWithLifecycle().value?.firstOrNull()?.row?.id,
         onOpenStory = onOpenStory,
+        onWeighIns = { weighIns = true },
     )
+    if (weighIns) WeighInsSheet(onDismiss = { weighIns = false })
     if (weighing) {
         WeightDialog(initial = null, referenceKg = state.latestTrendKg, onDismiss = { weighing = false }) {
             viewModel.logWeight(it)
@@ -107,6 +111,8 @@ fun ProgressScreen(
     /** 002 FR-D10: the newest stored Weekly Story, viewable any time. */
     latestStory: String? = null,
     onOpenStory: (String) -> Unit = {},
+    /** A-05: fix or remove a past weigh-in. */
+    onWeighIns: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -131,6 +137,13 @@ fun ProgressScreen(
             item {
                 Button(onClick = onLogWeight, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.progress_log_weight))
+                }
+            }
+            if (state.trend.isNotEmpty()) {
+                item {
+                    TextButton(onClick = onWeighIns, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.weigh_ins_open))
+                    }
                 }
             }
             if (state.unconfirmedDays.isNotEmpty()) {

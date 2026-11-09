@@ -11,7 +11,7 @@ class ClaudeTabVisibleTest {
     private val working = AppSettings(dataRepo = "tomer/kalil-data", lastClaudeRunAt = 1L)
 
     @Test
-    fun DR25_visibleOnlyWhenRepoKeyAndOneReview() {
+    fun `DR-25 visible only with a repo, a working key and one synced review`() {
         assertTrue(claudeTabVisible(working, tokenSet = true))
         assertFalse(claudeTabVisible(working.copy(dataRepo = null), tokenSet = true))
         assertFalse(claudeTabVisible(working, tokenSet = false))

@@ -31,8 +31,8 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
@@ -446,7 +446,11 @@ fun TodayScreen(
                     item {
                         app.kalil.ui.components.NoticeBanner(
                             stringResource(
-                                if (remindersLimited) R.string.reminders_limited_banner else R.string.reminders_blocked_banner,
+                                if (remindersLimited) {
+                                    R.string.reminders_limited_banner
+                                } else {
+                                    R.string.reminders_blocked_banner
+                                },
                             ),
                             stringResource(R.string.action_fix),
                             onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.REMINDERS) },

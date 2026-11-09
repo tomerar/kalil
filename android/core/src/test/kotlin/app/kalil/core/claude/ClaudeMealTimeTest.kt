@@ -45,7 +45,9 @@ class ClaudeMealTimeTest {
         // A "02:30" that day exists twice (fall-back): the earlier offset, never a crash.
         val later = java.time.ZonedDateTime.of(2026, 10, 25, 9, 0, 0, 0, jerusalem).toInstant().toEpochMilli()
         val twice = java.time.ZonedDateTime.ofLocal(
-            java.time.LocalDateTime.of(2026, 10, 25, 1, 30), jerusalem, null,
+            java.time.LocalDateTime.of(2026, 10, 25, 1, 30),
+            jerusalem,
+            null,
         ).toInstant().toEpochMilli()
         assertThat(ClaudeMealTime.eatenAt(90, later, jerusalem)).isEqualTo(twice)
     }

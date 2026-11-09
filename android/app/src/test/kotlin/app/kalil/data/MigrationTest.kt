@@ -131,7 +131,8 @@ class MigrationTest {
                     "3, 5, 1)",
             )
             db.execSQL(
-                "INSERT INTO water_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, ml) " +
+                "INSERT INTO water_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, " +
+                    "logicalDay, ml) " +
                     "VALUES ('w1', 1, 2, NULL, 1000, 420, '2026-11-07', 250)",
             )
             db.execSQL(

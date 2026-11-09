@@ -999,4 +999,10 @@
     <string name="weigh_unusual">עוד לא נשמר: %1$s רחוק מהמשקל האחרון (%2$s)</string>
     <string name="weigh_unusual_text">לחץ כדי לבדוק בקליל — לשמור, או לתקן טעות הקלדה.</string>
     <string name="claude_meal_fat_included">השמן או הרוטב ש-Claude הניח כבר כלולים במספרים — הוסף רק אם היה יותר.</string>
+    <string name="weigh_ins_title">שקילות</string>
+    <string name="weigh_ins_open">כל השקילות — לתקן או להסיר</string>
+    <string name="weigh_in_edit">תקן את השקילה של %1$s</string>
+    <string name="weigh_in_delete">הסר את השקילה של %1$s</string>
+    <string name="weigh_in_removed">השקילה הוסרה</string>
+    <string name="weigh_in_kg">%1$s ק״ג</string>
 </resources>

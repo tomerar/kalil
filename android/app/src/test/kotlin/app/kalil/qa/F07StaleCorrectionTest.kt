@@ -18,6 +18,7 @@ import app.kalil.sync.OutboxImporterTest
 import app.kalil.sync.SyncService
 import app.kalil.ui.KalilApp
 import app.kalil.ui.createHiltComposeRule
+import app.kalil.ui.eventually
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -27,7 +28,6 @@ import dagger.hilt.android.testing.HiltTestApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
-import app.kalil.ui.eventually
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

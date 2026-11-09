@@ -27,8 +27,7 @@ data class WaterEntryEntity(
     val tzOffsetMin: Int,
     val logicalDay: String,
     val ml: Int,
-    // ── v3 (G5, G12, G13) ──
-    /** Drink code (water sparkling tea coffee coffee_milk milk juice soda diet_soda beer other). */
+    /** v3 (G5, G12, G13): Drink code (water sparkling tea coffee coffee_milk milk juice soda diet_soda beer other). */
     @ColumnInfo(defaultValue = "water") val drink: String = "water",
     /** The food entry this caloric drink created (drink-side owner). */
     val foodEntryId: String? = null,

@@ -53,5 +53,7 @@ class ClaudeFoodViewModel
 
 /** DR-25: a repo, a stored key GitHub hasn't rejected, and at least one synced review. */
 internal fun claudeTabVisible(s: app.kalil.data.settings.AppSettings, tokenSet: Boolean): Boolean =
-    s.dataRepo != null && tokenSet && s.lastClaudeRunAt != null &&
+    s.dataRepo != null &&
+        tokenSet &&
+        s.lastClaudeRunAt != null &&
         s.syncError != app.kalil.sync.SyncService.ERROR_UNAUTHORIZED

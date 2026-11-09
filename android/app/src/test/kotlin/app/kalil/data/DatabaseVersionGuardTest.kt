@@ -13,7 +13,10 @@ class DatabaseVersionGuardTest {
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     private fun dbAt(version: Int) {
-        val file = ctx.getDatabasePath(KalilDatabase.NAME).apply { parentFile?.mkdirs(); delete() }
+        val file = ctx.getDatabasePath(KalilDatabase.NAME).apply {
+            parentFile?.mkdirs()
+            delete()
+        }
         SQLiteDatabase.openOrCreateDatabase(file, null).use { it.version = version }
     }
 

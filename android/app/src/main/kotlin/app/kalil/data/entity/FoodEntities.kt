@@ -29,8 +29,10 @@ data class FoodEntryEntity(
     val aiStatus: AiStatus = AiStatus.NONE,
     val offSchedule: Boolean = false,
     val note: String? = null,
-    // ── v3 (G5, D-58) ──
-    /** Claude's meal id (contract `ref`, never an `ex-` example) — a correction with the same ref updates (G10). */
+    /**
+     * v3 (G5, D-58): Claude's meal id (contract `ref`, never an `ex-` example) — a correction with the same ref
+     * updates (G10).
+     */
     val claudeRef: String? = null,
     /** The imported block's fingerprint; non-unique index, duplicate check within 24 h (G9). */
     val claudeFingerprint: String? = null,
@@ -65,8 +67,7 @@ data class FoodItemEntity(
     val origin: ItemOrigin,
     val aiConfidence: Double? = null,
     val libraryFoodId: String? = null,
-    // ── v3 (G5) ──
-    /** Count and unit as logged ("4 piece"); unit ∈ piece g ml cup tbsp slice serving. */
+    /** v3 (G5): Count and unit as logged ("4 piece"); unit ∈ piece g ml cup tbsp slice serving. */
     val qty: Double? = null,
     val unit: String? = null,
     /** A drink item's volume — linked to its water_entry (G13). */
@@ -96,8 +97,10 @@ data class LibraryFoodEntity(
     val useCount: Int = 0,
     val lastUsedAt: Long? = null,
     val favorite: Boolean = false,
-    // ── v3 (G5, G23) ──
-    /** `per100g` (values per 100 g, servingGrams = 100) or `perServing`; null = legacy (per servingGrams). */
+    /**
+     * v3 (G5, G23): `per100g` (values per 100 g, servingGrams = 100) or `perServing`; null = legacy (per
+     * servingGrams).
+     */
     val basis: String? = null,
     /** Named portions `[{"name","grams"}]`. */
     val servingsJson: String? = null,

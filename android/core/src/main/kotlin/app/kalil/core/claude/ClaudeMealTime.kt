@@ -17,12 +17,19 @@ object ClaudeMealTime {
     fun eatenAt(minuteOfDay: Int?, nowMillis: Long, zone: ZoneId): Long {
         if (minuteOfDay == null) return nowMillis
         val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
-        val time = java.time.LocalTime.of((minuteOfDay / MINUTES_PER_HOUR).toInt(), (minuteOfDay % MINUTES_PER_HOUR).toInt())
+        val time = java.time.LocalTime.of(
+            (minuteOfDay / MINUTES_PER_HOUR).toInt(),
+            (minuteOfDay % MINUTES_PER_HOUR).toInt(),
+        )
         val today = ZonedDateTime.ofLocal(now.toLocalDate().atTime(time), zone, null)
         return when {
             !today.isAfter(now) -> today.toInstant().toEpochMilli()
             !today.isAfter(now.plusMinutes(SKEW_MINUTES)) -> nowMillis
-            else -> ZonedDateTime.ofLocal(now.toLocalDate().minusDays(1).atTime(time), zone, null).toInstant().toEpochMilli()
+            else -> ZonedDateTime.ofLocal(
+                now.toLocalDate().minusDays(1).atTime(time),
+                zone,
+                null,
+            ).toInstant().toEpochMilli()
         }
     }
 }

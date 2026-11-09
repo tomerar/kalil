@@ -26,8 +26,8 @@ import app.kalil.ui.components.LabeledSwitch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -43,8 +43,10 @@ class HealthSettingsViewModel
         val enabled: StateFlow<Boolean> = settings.settings.map { it.healthConnectWeight }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
 
-        /** The last ask was declined (003 U-O-19): say so and offer the permissions screen — never a silent "off". */
-        /** N-08: remembered (not only in memory) until he allows it or switches it off. */
+        /**
+         * The last ask was declined (003 U-O-19): say so and offer the permissions screen — never a silent "off".
+         * N-08: remembered (not only in memory) until he allows it or switches it off.
+         */
         val denied: StateFlow<Boolean> = settings.healthWeightDenied
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
 

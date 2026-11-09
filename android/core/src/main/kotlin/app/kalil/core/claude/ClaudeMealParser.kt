@@ -84,7 +84,17 @@ object ClaudeMealParser {
 
     /** Drink codes of the contract (skill version c, G12). */
     val DRINKS = setOf(
-        "water", "sparkling", "tea", "coffee", "coffee_milk", "milk", "juice", "soda", "diet_soda", "beer", OTHER,
+        "water",
+        "sparkling",
+        "tea",
+        "coffee",
+        "coffee_milk",
+        "milk",
+        "juice",
+        "soda",
+        "diet_soda",
+        "beer",
+        OTHER,
     )
 
     private val FENCE = Regex(
@@ -113,35 +123,36 @@ object ClaudeMealParser {
         }
     }
 
+    private fun nutrition(o: JsonObject) = NutritionItem(
+        name = o.string("name").orEmpty().trim(),
+        grams = o.number("grams"),
+        kcal = o.number("kcal") ?: Double.NaN, // required: missing → dropped, never guessed
+        proteinG = o.number("proteinG") ?: Double.NaN,
+        carbsG = o.number("carbsG") ?: Double.NaN,
+        fatG = o.number("fatG") ?: Double.NaN,
+        confidence = o.number("confidence"),
+    )
+
+    private fun item(o: JsonObject, item: NutritionItem, flags: Set<ItemFlag>) = ClaudeMealItem(
+        item,
+        o.string("nameEn"),
+        o.number("qty"),
+        // DR-24: units outside the contract list read as a serving, never "pieces" of a guess.
+        o.string("unit")?.trim()?.lowercase()?.let { u -> u.takeIf { it in UNITS } ?: SERVING },
+        // DR-24: Claude must send a confidence; a missing one is treated as low (check it).
+        if (item.confidence == null) flags + ItemFlag.LOW_CONFIDENCE else flags,
+        drink = o.string("drink")?.trim()?.lowercase()?.let { d -> d.takeIf { it in DRINKS } ?: OTHER },
+        ml = o.number("ml")?.takeIf { it > 0 && it.isFinite() },
+    )
+
     private fun meal(obj: JsonObject): ClaudeMealParse {
         val kept = mutableListOf<ClaudeMealItem>()
         val dropped = mutableListOf<DroppedItem>()
         (obj["items"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().forEach { o ->
-            val item = NutritionItem(
-                name = o.string("name").orEmpty().trim(),
-                grams = o.number("grams"),
-                kcal = o.number("kcal") ?: Double.NaN, // required: missing → dropped, never guessed
-                proteinG = o.number("proteinG") ?: Double.NaN,
-                carbsG = o.number("carbsG") ?: Double.NaN,
-                fatG = o.number("fatG") ?: Double.NaN,
-                confidence = o.number("confidence"),
-            )
-            when (val v = NutritionValidator.validate(listOf(item), notFood = false)) {
+            when (val v = NutritionValidator.validate(listOf(nutrition(o)), notFood = false)) {
                 is ValidationResult.Items -> {
                     dropped += v.dropped
-                    v.items.forEach {
-                        kept += ClaudeMealItem(
-                            it.item,
-                            o.string("nameEn"),
-                            o.number("qty"),
-                            // DR-24: units outside the contract list read as a serving, never "pieces" of a guess.
-                            o.string("unit")?.trim()?.lowercase()?.let { u -> u.takeIf { it in UNITS } ?: SERVING },
-                            // DR-24: Claude must send a confidence; a missing one is treated as low (check it).
-                            if (it.item.confidence == null) it.flags + ItemFlag.LOW_CONFIDENCE else it.flags,
-                            drink = o.string("drink")?.trim()?.lowercase()?.let { d -> d.takeIf { it in DRINKS } ?: OTHER },
-                            ml = o.number("ml")?.takeIf { it > 0 && it.isFinite() },
-                        )
-                    }
+                    v.items.forEach { kept += item(o, it.item, it.flags) }
                 }
                 ValidationResult.NoFood -> Unit
             }

@@ -990,4 +990,10 @@
     <string name="weigh_unusual">Not saved yet: %1$s is far from your last weight (%2$s)</string>
     <string name="weigh_unusual_text">Tap to check it in Kalil — save it, or fix a typo.</string>
     <string name="claude_meal_fat_included">The oil or sauce Claude assumed is already in these numbers — add more only if there was extra.</string>
+    <string name="weigh_ins_title">Weigh-ins</string>
+    <string name="weigh_ins_open">All weigh-ins — fix or remove</string>
+    <string name="weigh_in_edit">Fix the weigh-in of %1$s</string>
+    <string name="weigh_in_delete">Remove the weigh-in of %1$s</string>
+    <string name="weigh_in_removed">Weigh-in removed</string>
+    <string name="weigh_in_kg">%1$s kg</string>
 </resources>
