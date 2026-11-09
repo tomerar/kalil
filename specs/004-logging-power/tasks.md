@@ -223,7 +223,7 @@ idempotent operations · every trigger calls the same "recompute from saved stat
   (incl. "אחר" = Other), time and day, note, Duplicate, Delete, per-item "העבר את הפריט" (move this item); live rescale;
   saves through `saveIfUnchanged(expectedUpdatedAt)` with Keep mine / Use theirs; edit mode removed from ManualEntry;
   Undo for the edit [L2, L3, L12, L14, SM-F-10 edit part, F-11, F-13 slot edit]
-- [ ] T404 Delete any way (US-L2, G22): full swipe (RTL Compose test, owner confirms on device at T419), Delete in the
+- [x] T404 Delete any way (US-L2, G22): full swipe (RTL Compose test, owner confirms on device at T419), Delete in the
   sheet, ⋮ row menu; one-time hint [P8, FR-L05, FR-L11]
 - [ ] T405 Selection mode (FR-L04, G22): long-press, contextual top bar "N נבחרו" (N selected), meal-header select, Select
   all ("מחק N פריטים" / "השאר" = delete N items / keep), bottom bar Move / Copy / Delete / Save as meal, Back exits,

@@ -1,0 +1,163 @@
+package app.kalil.ui.today
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.test.core.app.ApplicationProvider
+import app.kalil.core.habits.DefaultSchedule
+import app.kalil.core.model.FoodSource
+import app.kalil.core.model.ItemOrigin
+import app.kalil.core.model.MealSlot
+import app.kalil.data.TestDb
+import app.kalil.data.entity.MealWindowEntity
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.LogRequest
+import app.kalil.data.repo.NewItem
+import app.kalil.data.settings.SettingsStore
+import app.kalil.food.LibraryRepository
+import app.kalil.food.UndoEvent
+import app.kalil.food.UndoEvents
+import app.kalil.ui.eventually
+import app.kalil.ui.theme.KalilTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import java.io.File
+
+/** Scrolls Today's list to [text] once it is there (the view model's data arrives from Room off the main thread). */
+fun androidx.compose.ui.test.junit4.ComposeTestRule.scrollTo(text: String, substring: Boolean = false) = eventually {
+    runCatching {
+        onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+            .performScrollToNode(androidx.compose.ui.test.hasText(text, substring = substring))
+    }.isSuccess
+}
+
+/**
+ * 004 Phase 21 on-screen rig: the real [TodayViewModel] on the test database (2026-11-07 13:00 Bangkok, the default
+ * meal windows), rendered by [TodayScreen] with the same handlers [TodayRoute] wires. [taps] counts the owner's
+ * performed actions for the P10 tap budgets (a typed number = one keypad action).
+ */
+class TodayRig(dir: File) {
+    val t = TestDb()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(dir, "rig.preferences_pb") })
+    val food = FoodRepository(t.db, t.dayClock)
+    val undo = UndoEvents()
+    val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
+    val selected = SelectedDay(t.dayClock)
+    var taps = 0
+
+    init {
+        val now = t.clock.millis()
+        runBlocking {
+            t.db.mealWindowDao().upsertAll(
+                DefaultSchedule.mealWindows.map {
+                    MealWindowEntity(it.slot.name, now, now, null, it.slot.name, it.slot, it.startMin, it.endMin)
+                },
+            )
+        }
+    }
+
+    val vm: TodayViewModel by lazy {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val habits = app.kalil.habits.HabitsRepository(t.db, t.dayClock)
+        TodayViewModel(
+            t.dayClock,
+            app.kalil.data.repo.ProfileRepository(t.db.profileDao(), t.dayClock),
+            food,
+            app.kalil.data.repo.WaterRepository(t.db.waterEntryDao(), t.dayClock),
+            app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock),
+            t.db.mealWindowDao(),
+            settings,
+            undo,
+            app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock),
+            t.db.targetHistoryDao(),
+            habits,
+            library,
+            app.kalil.habits.FastingAlarms(
+                ctx,
+                habits,
+                app.kalil.notify.ReminderRepository(t.db, t.dayClock),
+                t.dayClock,
+            ),
+            app.kalil.habits.CravingTimer(ctx, t.dayClock),
+            t.db.claudeMessageDao(),
+            selected,
+        )
+    }
+
+    /** Logs a one-item meal into [slot] (now, or on [day]); returns its id. */
+    fun log(name: String, kcal: Double, slot: MealSlot, day: String? = null, grams: Double? = 100.0): String =
+        runBlocking {
+            food.log(
+                LogRequest(
+                    FoodSource.MANUAL,
+                    listOf(NewItem(name, grams, kcal, 10.0, 10.0, 5.0, ItemOrigin.MANUAL)),
+                    slot,
+                    day = day,
+                ),
+            ).entryId
+        }
+
+    fun live(day: String = "2026-11-07") = runBlocking { food.observeDay(day).first() }
+
+    /** The newest Undo offered (what the snackbar would show). */
+    fun lastUndo(): UndoEvent? = undo.flow.replayCache.lastOrNull()
+
+    @Composable
+    fun Today(
+        snackbar: SnackbarHostState = remember { SnackbarHostState() },
+        onCapture: (app.kalil.ui.add.CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
+        onOpenEntry: (EntryUi) -> Unit = {},
+    ) {
+        val state by vm.state.collectAsStateWithLifecycle()
+        KalilTheme {
+            TodayScreen(
+                state,
+                {},
+                onCapture = onCapture,
+                onOpenEntry = onOpenEntry,
+                onDeleteEntry = { vm.deleteEntry(it) },
+                onPreviousDay = { vm.previousDay() },
+                onNextDay = { vm.nextDay() },
+                snackbar = snackbar,
+                entryActions = remember { vm.entryActions() },
+            )
+        }
+    }
+
+    /** One performed action (P10). */
+    fun SemanticsNodeInteraction.tap(): SemanticsNodeInteraction = also {
+        taps++
+        performClick()
+    }
+
+    /** One long-press (≈ 500 ms, FR-L04) — one action. */
+    fun SemanticsNodeInteraction.hold(): SemanticsNodeInteraction = also {
+        taps++
+        performTouchInput { longClick() }
+    }
+
+    /** One keypad action: typed one character at a time (1.0.1 lesson). */
+    fun SemanticsNodeInteraction.type(text: String): SemanticsNodeInteraction = also {
+        taps++
+        text.forEach { performTextInput(it.toString()) }
+    }
+
+    fun close() {
+        scope.cancel()
+        t.close()
+    }
+}

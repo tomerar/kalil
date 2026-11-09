@@ -4,6 +4,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -143,4 +144,15 @@ suspend fun kotlinx.coroutines.flow.Flow<UndoEvent>.collectWhileResumed(
     block: suspend (UndoEvent) -> Unit,
 ) = lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
     collect { block(it) }
+}
+
+/**
+ * G20 + SM-F-08: like [collectWhileResumed], but a newer event cancels the block still running for the older one — a
+ * new action replaces the shown Undo snackbar (the older action stays done; its Undo is no longer offered).
+ */
+suspend fun kotlinx.coroutines.flow.Flow<UndoEvent>.collectLatestWhileResumed(
+    lifecycle: androidx.lifecycle.Lifecycle,
+    block: suspend (UndoEvent) -> Unit,
+) = lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+    collectLatest { block(it) }
 }

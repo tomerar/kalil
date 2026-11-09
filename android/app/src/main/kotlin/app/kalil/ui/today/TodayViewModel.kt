@@ -127,6 +127,8 @@ data class TodayUiState(
     val streak: app.kalil.core.today.Streak = app.kalil.core.today.Streak(0, freezeAvailable = false),
     /** DR-28: the latest unread Claude message (the Claude-note spotlight, ux-flows §2.6). */
     val claudeNote: ClaudeNoteUi? = null,
+    /** FR-L11: the one-time row-gesture hint to show (0 swipe, 1 long-press); null = none. */
+    val gestureHint: Int? = null,
 )
 
 /** DR-28: a collapsed Claude message on Today. */
@@ -300,6 +302,27 @@ class TodayViewModel
             if (food.softDelete(id)) undoEvents.emit(UndoEvent.Deleted(id))
         }
 
+        /**
+         * T404/T406 (G19): move [ids] to the first of [days], or copy them to every one of [days], into [slot] (null =
+         * keep each meal's own). One transaction and one Undo for the whole batch.
+         */
+        fun moveCopy(ids: List<String>, copy: Boolean, days: List<java.time.LocalDate>, slot: MealSlot?) =
+            viewModelScope.launch {
+                val targets = days.distinct().map { app.kalil.core.food.CopyPlan.Target(it, slot) }
+                val event = when {
+                    targets.isEmpty() -> null
+                    copy -> food.copy(ids, targets)
+                    else -> food.move(ids, targets.first())
+                }
+                event?.let(undoEvents::emit)
+            }
+
+        /** T404 ⋮ Duplicate: the same meal again, same day and moment (G19); Undo removes the copy. */
+        fun duplicate(id: String) = viewModelScope.launch { food.duplicate(id)?.let(undoEvents::emit) }
+
+        /** FR-L11: the gesture hint was read — the next one (swipe → long-press → none). */
+        fun gestureHintSeen() = viewModelScope.launch { settings.advanceGestureHint() }
+
         private val viewed = combine(now, selectedDay.picks) { (day, minute), _ ->
             val today = java.time.LocalDate.parse(day)
             when (val shown = selectedDay.shown(today)) {
@@ -392,6 +415,7 @@ class TodayViewModel
                 keysPrompt = s.keysPrompt,
                 claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
                 coachMark = s.coachMark,
+                gestureHint = s.gestureHint,
                 fastTimes = if (d.offset == 0) fastTimes(fastLog) else null,
                 fastStreak = FastHistory.streak(app.kalil.habits.HabitsRepository.rows(fastLog)),
                 fastHistory = fastHistory(plan, fastLog),

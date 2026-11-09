@@ -406,9 +406,14 @@ class FoodRepository
          * (a re-import never matches a copy), no off-schedule check-in. Meals still waiting for review are skipped.
          * One [UndoEvent.Copied] deletes every copy. Null = nothing copied.
          */
-        suspend fun copy(entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Copied? = write {
-            val newIds = entryIds.distinct().mapNotNull { liveGet(it) }.filter { it.counts }.mapNotNull { e ->
-                placement(e.entry, target)?.let { p -> copyRows(e, p) }
+        suspend fun copy(entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Copied? =
+            copy(entryIds, listOf(target))
+
+        /** T406 (US-L3): copy to several chosen dates at once — one transaction, one Undo for every copy. */
+        suspend fun copy(entryIds: List<String>, targets: List<CopyPlan.Target>): UndoEvent.Copied? = write {
+            val sources = entryIds.distinct().mapNotNull { liveGet(it) }.filter { it.counts }
+            val newIds = targets.distinct().flatMap { target ->
+                sources.mapNotNull { e -> placement(e.entry, target)?.let { p -> copyRows(e, p) } }
             }
             newIds.takeIf { it.isNotEmpty() }?.let { UndoEvent.Copied(it) }
         }

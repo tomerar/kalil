@@ -40,10 +40,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,11 +68,12 @@ import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.SlotState
 import app.kalil.food.UndoEvent
-import app.kalil.food.collectWhileResumed
+import app.kalil.food.collectLatestWhileResumed
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction
 import app.kalil.ui.components.EntryRow
+import app.kalil.ui.components.EntryRowMenu
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.KalilRing
 import app.kalil.ui.components.MealSlotSection
@@ -211,8 +210,10 @@ fun TodayRoute(
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     // NEW-10, R2-08: an Undo offered again (Today left RESUMED while its snackbar showed, or was recreated by a
     // rotation) does its one-time steps once.
+    val context = LocalContext.current
     LaunchedEffect(lifecycle) {
-        viewModel.undo.collectWhileResumed(lifecycle) { event ->
+        // G20: a new action replaces the shown snackbar (latest wins: the older one is simply kept, never undone).
+        viewModel.undo.collectLatestWhileResumed(lifecycle) { event ->
             if (viewModel.firstShow(event) && event is UndoEvent.Logged) {
                 viewModel.onLogged(event.entryId) // off-schedule → check-in
                 focusEntry = event.entryId // F16 M1: Today scrolls to the new entry
@@ -230,10 +231,7 @@ fun TodayRoute(
                     resources.getQuantityString(R.plurals.snack_deleted_many, event.entryIds.size, event.entryIds.size)
             }
             // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).
-            val undo = viewModel.offerUndo(event) {
-                snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
-                    SnackbarResult.ActionPerformed
-            }
+            val undo = viewModel.offerUndo(event) { snackbar.showUndo(text, undoLabel, talkBackOn(context)) }
             if (undo) viewModel.undo(event)
         }
     }
@@ -242,11 +240,7 @@ fun TodayRoute(
     LaunchedEffect(Unit) {
         movementViewModel.undo.collect { u ->
             val text = if (u is app.kalil.ui.movement.MovementUndo.Workout) workoutLogged else microLogged
-            if (snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
-                SnackbarResult.ActionPerformed
-            ) {
-                movementViewModel.undo(u)
-            }
+            if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) movementViewModel.undo(u) // G20
         }
     }
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
@@ -337,6 +331,7 @@ fun TodayRoute(
         onOpenWater = { waterSheet = true },
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
+        entryActions = remember(viewModel) { viewModel.entryActions() },
     )
     celebrate.playing?.let { m ->
         app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
@@ -455,6 +450,8 @@ fun TodayScreen(
     /** DR-35: the entry just logged, highlighted for [app.kalil.ui.theme.KalilMotion.HIGHLIGHT_MILLIS]. */
     highlightEntryId: String? = null,
     onOpenClaude: () -> Unit = {},
+    /** 004 Phase 21: the rows' ⋮ menu, selection mode and move/copy targets. */
+    entryActions: TodayEntryActions = TodayEntryActions(),
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -480,6 +477,21 @@ fun TodayScreen(
         }
     }
     var fabExpanded by remember { mutableStateOf(false) }
+    // T404/T406: the ⋮ Move / Copy picker for these rows.
+    var picker by remember { mutableStateOf<MoveCopyRequest?>(null) }
+    picker?.takeIf { state.day.isNotEmpty() }?.let { request ->
+        val shown = LocalDate.parse(state.day)
+        MoveCopyDialog(
+            request,
+            days = listOf(shown),
+            today = shown.plusDays(state.dayOffset.toLong()),
+            onPick = { days, slot ->
+                picker = null
+                entryActions.onMoveCopy(request.ids, request.copy, days, slot)
+            },
+            onDismiss = { picker = null },
+        )
+    }
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     val plan =
         // FALLBACK_MINUTE: only before the first freeze (empty state) and in previews/tests — deterministic.
@@ -610,6 +622,10 @@ fun TodayScreen(
                         Spotlight(spot, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
                     }
                 }
+                if (showGestureHint(state)) {
+                    item(key = "gesture-hint") { GestureHint(state.gestureHint ?: 0, entryActions.onHintSeen) }
+                }
+                val rows = MealRows(onOpenEntry, onDeleteEntry, { picker = it }, entryActions.onDuplicate)
                 items(state.meals, key = {
                     it.slot.name
                 }) { section ->
@@ -617,8 +633,7 @@ fun TodayScreen(
                     Meal(
                         section,
                         capture,
-                        onOpenEntry,
-                        onDeleteEntry,
+                        rows,
                         onCraving.takeIf { craving },
                         pastDay = past,
                         highlightEntryId = highlightEntryId,
@@ -958,7 +973,12 @@ private fun itemsBeforeMeals(
     true, // next action
     true, // anchors
     plan.spotlight != null,
+    showGestureHint(state),
 ).count { it }
+
+/** FR-L11: the gesture hint shows once the first-Today tips are done and there is a row to try it on. */
+private fun showGestureHint(state: TodayUiState): Boolean =
+    state.gestureHint != null && state.coachMark == null && state.meals.any { it.entries.isNotEmpty() }
 
 @Composable
 private fun RingsLegend(state: TodayUiState, onDismiss: () -> Unit) {
@@ -1246,8 +1266,7 @@ private fun Spotlight(
 private fun Meal(
     section: MealSectionUi,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
-    onOpenEntry: (EntryUi) -> Unit,
-    onDeleteEntry: (String) -> Unit = {},
+    rows: MealRows,
     onCraving: (() -> Unit)? = null,
     pastDay: Boolean = false,
     highlightEntryId: String? = null,
@@ -1293,8 +1312,9 @@ private fun Meal(
                 fatG = e.fatG,
                 photo = e.photoPath?.let { rememberAsyncImagePainter(File(context.filesDir, it)) },
                 badge = e.badge,
-                onClick = { onOpenEntry(e) },
-                onDelete = { onDeleteEntry(e.id) }, // swipe or TalkBack action; Undo in the snackbar
+                onClick = { rows.onOpen(e) },
+                onDelete = { rows.onDelete(e.id) }, // swipe, ⋮ or TalkBack action; Undo in the snackbar (T404)
+                menu = rows.menuFor(e, section.slot),
                 // Meal row → entry detail (shared element; reviews use the capture transform).
                 modifier = if (e.needsReview) {
                     Modifier
@@ -1305,6 +1325,25 @@ private fun Meal(
                 }.highlighted(e.id == highlightEntryId),
             )
         }
+    }
+}
+
+/** T404: what a meal row does — open (edit sheet), delete, the ⋮ Move/Copy picker and Duplicate. */
+private class MealRows(
+    val onOpen: (EntryUi) -> Unit,
+    val onDelete: (String) -> Unit,
+    val onPick: (MoveCopyRequest) -> Unit,
+    val onDuplicate: (String) -> Unit,
+) {
+    /** A meal still waiting for review only opens or deletes (it isn't counted, so it isn't copied). */
+    fun menuFor(e: EntryUi, slot: MealSlot): EntryRowMenu? = if (e.needsReview) {
+        null
+    } else {
+        EntryRowMenu(
+            onMove = { onPick(MoveCopyRequest(listOf(e.id), copy = false, setOf(slot))) },
+            onCopy = { onPick(MoveCopyRequest(listOf(e.id), copy = true, setOf(slot))) },
+            onDuplicate = { onDuplicate(e.id) },
+        )
     }
 }
 

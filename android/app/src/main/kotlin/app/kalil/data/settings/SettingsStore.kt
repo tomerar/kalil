@@ -135,6 +135,8 @@ data class AppSettings(
     val keysPrompt: Boolean = false,
     /** First-Today coach-marks (A8): 0..2 = the tip to show; null = none (done, or not a fresh setup). */
     val coachMark: Int? = null,
+    /** FR-L11 (T404/T405): the one-time row-gesture hint to show — 0 swipe, 1 long-press; null = both seen. */
+    val gestureHint: Int? = 0,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
     val photoKeepDays: Int? = null,
     /** Base version whose "What's new" the owner has seen (T093); null before the first run. */
@@ -175,6 +177,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
             tokenExpiresOn = p[TOKEN_EXPIRES],
             keysPrompt = p[KEYS_PROMPT] ?: false,
             coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
+            gestureHint = (p[GESTURE_HINT] ?: 0).takeIf { it in 0 until GESTURE_HINTS },
             tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
         )
     }
@@ -264,6 +267,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
     suspend fun finishOnboarding() = dataStore.edit {
         it[ONBOARDING_DONE] = true
         it.remove(ONBOARDING_PROGRESS)
+    }
+
+    /** FR-L11: the shown gesture hint was read; the next one (or none) comes up. One edit, so no step is lost. */
+    suspend fun advanceGestureHint() = dataStore.edit { p ->
+        p[GESTURE_HINT] = ((p[GESTURE_HINT] ?: 0) + 1).coerceAtMost(GESTURE_HINTS)
     }
 
     /** Next tip, read and written in one edit (two taps never lose a step); past the last tip = done. */
@@ -507,6 +515,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         private const val LEGACY_IMPORT_MS = 24L * 60 * 60_000
         private val COACH_MARK = intPreferencesKey("coach_mark")
         const val COACH_MARKS = 3
+        private val GESTURE_HINT = intPreferencesKey("gesture_hint")
+        const val GESTURE_HINTS = 2
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")
         private val PHOTO_KEEP_DAYS = androidx.datastore.preferences.core.intPreferencesKey("photo_keep_days")
         private val FAST_BREAK_KCAL = intPreferencesKey("fast_break_kcal")

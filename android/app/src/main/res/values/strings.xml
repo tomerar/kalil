@@ -772,6 +772,26 @@
     <string name="my_food_err_gone">This food was removed meanwhile, so nothing was saved.</string>
     <string name="barcode_create_from_label">Create from the label</string>
     <string name="barcode_create_hint">Type the numbers from the package once — next time a scan logs it.</string>
+    <!-- Phase 21 select -->
+    <string name="action_move">Move</string>
+    <string name="action_copy">Copy</string>
+    <string name="select_select">Select</string>
+    <string name="select_unselect">Unselect</string>
+    <string name="select_selected">Selected</string>
+    <string name="select_not_selected">Not selected</string>
+    <string name="badge_planned">Planned</string>
+    <string name="move_copy_title_move">Move to</string>
+    <string name="move_copy_title_copy">Copy to</string>
+    <string name="move_copy_day">Day</string>
+    <string name="move_copy_meal">Meal</string>
+    <string name="move_copy_keep_meal">Same meal</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_with_date">%1$s · %2$s</string>
+    <string name="hint_swipe">Tip: swipe a meal toward the side to delete it, or tap ⋮ for more. You can always undo.</string>
+    <string name="hint_long_press">Tip: press and hold a meal to select a few, then move, copy or delete them together.</string>
+    <string name="hint_got_it">Got it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

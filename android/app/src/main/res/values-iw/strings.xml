@@ -740,6 +740,26 @@
     <string name="my_food_err_gone">המאכל הזה הוסר בינתיים, ולכן לא נשמר כלום.</string>
     <string name="barcode_create_from_label">צור מהתווית</string>
     <string name="barcode_create_hint">הקלד פעם אחת את המספרים מהאריזה — בפעם הבאה סריקה רושמת אותו.</string>
+    <!-- Phase 21 select -->
+    <string name="action_move">העבר</string>
+    <string name="action_copy">העתק</string>
+    <string name="select_select">בחר</string>
+    <string name="select_unselect">בטל בחירה</string>
+    <string name="select_selected">נבחר</string>
+    <string name="select_not_selected">לא נבחר</string>
+    <string name="badge_planned">מתוכנן</string>
+    <string name="move_copy_title_move">העבר אל</string>
+    <string name="move_copy_title_copy">העתק אל</string>
+    <string name="move_copy_day">יום</string>
+    <string name="move_copy_meal">ארוחה</string>
+    <string name="move_copy_keep_meal">אותה ארוחה</string>
+    <string name="day_today">היום</string>
+    <string name="day_tomorrow">מחר</string>
+    <string name="day_yesterday">אתמול</string>
+    <string name="day_with_date">%1$s · %2$s</string>
+    <string name="hint_swipe">טיפ: החלק ארוחה הצידה כדי למחוק אותה, או הקש ⋮ לעוד אפשרויות. תמיד אפשר לבטל.</string>
+    <string name="hint_long_press">טיפ: לחץ לחיצה ארוכה על ארוחה כדי לבחור כמה, ואז להעביר, להעתיק או למחוק אותן יחד.</string>
+    <string name="hint_got_it">הבנתי</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>
