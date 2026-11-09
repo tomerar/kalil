@@ -81,6 +81,8 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
         onRestoreSafety = { viewModel.restoreSafetyCopy(it) },
         onDeleteSafety = { viewModel.deleteSafetyCopy(it) },
         onFolderChoice = viewModel::folderChoice,
+        onFinishRestore = viewModel::finishHeldRestore,
+        onKeepCurrent = viewModel::keepCurrentData,
     )
 }
 
@@ -98,6 +100,8 @@ fun BackupSettingsContent(
     onDeleteSafety: (String) -> Unit = {},
     onCheck: () -> Unit = {},
     onFolderChoice: (FolderChoice) -> Unit = {},
+    onFinishRestore: () -> Unit = {},
+    onKeepCurrent: () -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -106,6 +110,7 @@ fun BackupSettingsContent(
             modifier = Modifier.padding(top = 16.dp).semantics { heading() },
         )
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.restoreHeld) HeldRestoreCard(state.busy, onFinishRestore, onKeepCurrent)
         BackupStatusCard(state, onBackUpNow, onChooseFolder, onRestoreFolder, onFolderChoice)
         // Two things he needs; everything else one tap away (FR-E11, U-S-15).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -202,6 +207,36 @@ private fun errorText(code: BackupErrorCode) = when (code) {
     BackupErrorCode.INTEGRITY_PAUSED -> R.string.backup_error_integrity
     BackupErrorCode.FOLDER_HAS_DATA -> R.string.backup_error_folder_has_data
     BackupErrorCode.BUSY -> R.string.backup_error_busy
+}
+
+/**
+ * NEW-01 (T449): a Replace restore was cut short and data was logged since — nothing was applied and his data was
+ * copied first. One calm choice; keeping his data is never a loss (P3, Constitution IV).
+ */
+@Composable
+private fun HeldRestoreCard(busy: Boolean, onFinish: () -> Unit, onKeep: () -> Unit) {
+    androidx.compose.material3.Card(
+        Modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        ),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.restore_held_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.restore_held_body), style = MaterialTheme.typography.bodyMedium)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = onKeep, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.restore_held_keep))
+                }
+                OutlinedButton(onClick = onFinish, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.restore_held_finish))
+                }
+            }
+        }
+    }
 }
 
 /** "✓ Your data is protected · last backup 07:20 · Documents/Kalil" — or what stopped it and the fix. */

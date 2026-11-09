@@ -20,6 +20,7 @@ import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import app.kalil.food.collectWhileResumed
+import app.kalil.food.offer
 import app.kalil.ui.add.ManualEntryViewModel
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -172,5 +173,49 @@ class FoodUndoTest {
         owner.registry.currentState = Lifecycle.State.RESUMED
         runCurrent()
         assertThat(seen).containsExactly(UndoEvent.Logged("a"))
+    }
+
+    @Test
+    fun `NEW-10 Undo is kept when Today leaves RESUMED while its snackbar shows - shown again, consumed once ended`() =
+        runTest {
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry.createUnsafe(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            owner.registry.currentState = Lifecycle.State.RESUMED
+            val events = UndoEvents()
+            val shown = mutableListOf<UndoEvent>()
+            val dismiss = kotlinx.coroutines.CompletableDeferred<Boolean>()
+            backgroundScope.launch {
+                events.flow.collectWhileResumed(owner.lifecycle) { e ->
+                    events.offer(e) {
+                        shown += e
+                        dismiss.await() // the snackbar is on screen until it ends
+                    }
+                }
+            }
+            events.emit(UndoEvent.Logged("a"))
+            runCurrent()
+            assertThat(shown).containsExactly(UndoEvent.Logged("a"))
+
+            owner.registry.currentState = Lifecycle.State.STARTED // a share sheet / the shade covers Today
+            runCurrent()
+            assertThat(events.flow.replayCache).containsExactly(UndoEvent.Logged("a")) // not lost
+
+            owner.registry.currentState = Lifecycle.State.RESUMED
+            runCurrent()
+            assertThat(shown).containsExactly(UndoEvent.Logged("a"), UndoEvent.Logged("a")) // offered again
+            dismiss.complete(false) // timed out / swiped away
+            runCurrent()
+            assertThat(events.flow.replayCache).isEmpty()
+        }
+
+    @Test
+    fun `NEW-10 guard - ending an older snackbar never drops a newer Undo`() = runTest {
+        val events = UndoEvents()
+        events.emit(UndoEvent.Logged("a"))
+        events.emit(UndoEvent.Logged("b")) // a new action replaced the shown one (G20)
+        assertThat(events.offer(UndoEvent.Logged("a")) { false }).isFalse()
+        assertThat(events.flow.replayCache).containsExactly(UndoEvent.Logged("b"))
     }
 }

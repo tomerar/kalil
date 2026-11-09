@@ -31,6 +31,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.domain.CurrentTarget
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
+import app.kalil.food.offer
 import app.kalil.ui.components.EntryBadge
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -217,7 +218,8 @@ class TodayViewModel
         /** Logged/deleted entries to show as "Undo" snackbars. */
         val undo = undoEvents.flow
 
-        fun undoShown() = undoEvents.consumed()
+        /** NEW-10: the snackbar for [event]; consumed only once it ended (see [app.kalil.food.offer]). */
+        suspend fun offerUndo(event: UndoEvent, show: suspend () -> Boolean): Boolean = undoEvents.offer(event, show)
 
         fun undo(event: UndoEvent) = viewModelScope.launch {
             when (event) {

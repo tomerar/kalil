@@ -657,6 +657,13 @@
     <string name="handoff_exact_why">Exact alarms are off for Kalil, so reminders can arrive late.</string>
     <string name="handoff_exact_step1">Turn on “Allow setting alarms and reminders” for Kalil, then come back.</string>
     <string name="handoff_exact_open">Allow exact alarms</string>
+    <!-- T449 fixes -->
+    <string name="restore_held_banner">A restore didn’t finish. Everything you logged since is safe. Choose what to do.</string>
+    <string name="restore_held_action">Choose</string>
+    <string name="restore_held_title">A restore didn’t finish</string>
+    <string name="restore_held_body">You logged things after it started. They’re kept, and a copy of your data is saved on this phone. Finish the restore (a fresh copy is saved first), or keep your data as it is.</string>
+    <string name="restore_held_finish">Finish the restore</string>
+    <string name="restore_held_keep">Keep my current data</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.3.0</string>
     <string-array name="whats_new_items">

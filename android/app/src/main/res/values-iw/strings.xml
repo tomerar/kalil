@@ -624,6 +624,13 @@
     <string name="handoff_exact_why">התראות מדויקות כבויות לקליל, ולכן תזכורות עלולות להגיע באיחור.</string>
     <string name="handoff_exact_step1">הפעל „התר הגדרת התראות ותזכורות“ לקליל, ואז חזור לכאן.</string>
     <string name="handoff_exact_open">אפשר התראות מדויקות</string>
+    <!-- T449 fixes -->
+    <string name="restore_held_banner">שחזור לא הסתיים. כל מה שרשמת מאז שמור. בחר מה לעשות.</string>
+    <string name="restore_held_action">בחר</string>
+    <string name="restore_held_title">שחזור לא הסתיים</string>
+    <string name="restore_held_body">רשמת דברים אחרי שהוא התחיל. הם שמורים, ועותק של הנתונים שלך נשמר בטלפון. אפשר לסיים את השחזור (קודם יישמר עותק חדש), או להשאיר את הנתונים כמו שהם.</string>
+    <string name="restore_held_finish">סיים את השחזור</string>
+    <string name="restore_held_keep">השאר את הנתונים שלי</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

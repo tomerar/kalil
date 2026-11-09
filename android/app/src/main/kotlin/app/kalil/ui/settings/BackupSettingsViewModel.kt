@@ -60,6 +60,8 @@ data class BackupSettingsUiState(
     val photoKeepDays: Int? = null,
     /** T256 (A9): copies kept before each Replace restore, newest first. */
     val safetyCopies: List<app.kalil.backup.SafetyCopy> = emptyList(),
+    /** NEW-01 (T449): a cut-short Replace waits for his answer — Finish the restore / Keep my current data. */
+    val restoreHeld: Boolean = false,
 )
 
 /** G3's one blocking choice when the folder holds this app's backup from another install. */
@@ -84,9 +86,12 @@ class BackupSettingsViewModel
         private var parsedImport: ParsedBackup? = null
         private var importFolder: String? = null
 
-        val state: StateFlow<BackupSettingsUiState> = combine(settings.settings, transient) { s, t -> t.from(s) }
-            .flowOn(kotlinx.coroutines.Dispatchers.IO) // photo sizes walk the files
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), BackupSettingsUiState())
+        val state: StateFlow<BackupSettingsUiState> =
+            combine(settings.settings, transient, RestoreService.held) { s, t, held ->
+                t.from(s).copy(restoreHeld = held)
+            }
+                .flowOn(kotlinx.coroutines.Dispatchers.IO) // photo sizes walk the files
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), BackupSettingsUiState())
 
         private fun BackupSettingsUiState.from(s: AppSettings) = copy(
             folderName = s.backupFolderUri?.let { folderLabel(it) },
@@ -111,6 +116,23 @@ class BackupSettingsViewModel
             val parsed = restore.parseSafetyCopy(name)
             if (parsed == null) show(BackupMessage.IMPORT_FAILED) else offer(parsed, folder = null)
         }
+
+        /** NEW-01: "Finish the restore" — a fresh safety copy of today's data first, then the Replace. */
+        fun finishHeldRestore() = launchBusy {
+            val ok = try {
+                restore.finishHeld()
+                true
+            } catch (
+                @Suppress("TooGenericExceptionCaught") _: Exception,
+            ) {
+                false
+            }
+            show(if (ok) BackupMessage.IMPORTED else BackupMessage.IMPORT_FAILED)
+            refreshSafetyCopies()
+        }
+
+        /** NEW-01: "Keep my current data" — the waiting restore is dropped for good. */
+        fun keepCurrentData() = launchBusy { restore.discardHeld() }
 
         /** The owner confirmed deleting this copy. */
         fun deleteSafetyCopy(name: String) = launchBusy {

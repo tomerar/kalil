@@ -56,10 +56,26 @@ class UndoEvents
             (outcome as? app.kalil.data.repo.LogOutcome.Logged)?.let { emit(it.undo) }
         }
 
-        /** Today consumed the event (so it isn't shown again after navigation). */
+        /**
+         * Today consumed [event] (so it isn't shown again after navigation) — only while it is still the one offered:
+         * a newer action's Undo is never dropped (G20).
+         */
         @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-        fun consumed() = events.resetReplayCache()
+        fun consumed(event: UndoEvent) {
+            synchronized(this) { if (events.replayCache.lastOrNull() == event) events.resetReplayCache() }
+        }
     }
+
+/**
+ * NEW-10: shows [event]'s snackbar ([show]: true = the owner tapped Undo). The event is consumed only after the
+ * snackbar ended — dismissed, timed out or acted on. If Today leaves RESUMED while it shows, [show] is cancelled, the
+ * event stays in the replay and is offered again when Today is back.
+ */
+suspend fun UndoEvents.offer(event: UndoEvent, show: suspend () -> Boolean): Boolean {
+    val undo = show() // a cancellation propagates from here: not consumed
+    consumed(event)
+    return undo
+}
 
 /**
  * SM-F-08: a screen takes Undo events only while it is RESUMED, so a hidden or second instance never consumes one

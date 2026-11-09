@@ -187,25 +187,28 @@ fun TodayRoute(
         }
     }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    // NEW-10: an Undo offered again (Today left RESUMED while its snackbar showed) does its one-time steps once.
+    val firstShown = remember { mutableStateOf<UndoEvent?>(null) }
     LaunchedEffect(lifecycle) {
         viewModel.undo.collectWhileResumed(lifecycle) { event ->
-            viewModel.undoShown()
-            if (event is UndoEvent.Logged) {
+            if (event is UndoEvent.Logged && firstShown.value != event) {
                 viewModel.onLogged(event.entryId) // off-schedule → check-in
                 focusEntry = event.entryId // F16 M1: Today scrolls to the new entry
                 highlightEntry = event.entryId
             }
+            firstShown.value = event
             val text = when (event) {
                 is UndoEvent.Logged -> logged
                 is UndoEvent.Deleted -> deleted
                 is UndoEvent.WaterLogged -> waterAdded
                 is UndoEvent.WaterDeleted -> waterRemoved
             }
-            if (snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
-                SnackbarResult.ActionPerformed
-            ) {
-                viewModel.undo(event)
+            // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).
+            val undo = viewModel.offerUndo(event) {
+                snackbar.showSnackbar(text, undoLabel, duration = SnackbarDuration.Short) ==
+                    SnackbarResult.ActionPerformed
             }
+            if (undo) viewModel.undo(event)
         }
     }
     val workoutLogged = stringResource(R.string.snack_workout_logged)
@@ -230,6 +233,7 @@ fun TodayRoute(
         if (viewModel.cravingAnswerDue() && state.dayOffset == 0) snackSheet = true
         onPauseOrDispose {}
     }
+    val restoreHeld by app.kalil.backup.RestoreService.held.collectAsStateWithLifecycle()
     // Re-audit A-04: checked on every return (he may have just allowed notifications in Android's settings).
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var remindersBlocked by remember { mutableStateOf(false) }
@@ -275,6 +279,7 @@ fun TodayRoute(
         onOpenRecentlyDeleted = onOpenRecentlyDeleted,
         remindersBlocked = remindersBlocked || remindersLimited,
         remindersLimited = remindersLimited,
+        restoreHeld = restoreHeld,
         onStartFast = viewModel::startFast,
         onEndFast = viewModel::endFast,
         onEditFastStart = viewModel::editFastStart,
@@ -412,6 +417,8 @@ fun TodayScreen(
     onOpenRecentlyDeleted: () -> Unit = {},
     remindersBlocked: Boolean = false,
     remindersLimited: Boolean = false,
+    /** NEW-01 (T449): a cut-short Replace restore waits for his answer in Settings › Backups. */
+    restoreHeld: Boolean = false,
     /** DR-35: the entry just logged, highlighted for [app.kalil.ui.theme.KalilMotion.HIGHLIGHT_MILLIS]. */
     highlightEntryId: String? = null,
     onOpenClaude: () -> Unit = {},
@@ -451,7 +458,7 @@ fun TodayScreen(
             LaunchedEffect(focusEntryId, state.meals) {
                 val meal = state.meals.indexOfFirst { m -> m.entries.any { it.id == focusEntryId } }
                 if (focusEntryId != null && meal >= 0) {
-                    val index = itemsBeforeMeals(state, plan, remindersBlocked) + meal
+                    val index = itemsBeforeMeals(state, plan, remindersBlocked, restoreHeld) + meal
                     if (reducedMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
                     onFocused()
                 }
@@ -476,6 +483,16 @@ fun TodayScreen(
                 if (state.backupBroken) {
                     item {
                         BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
+                    }
+                }
+                // NEW-01 (T449, B20): an unfinished restore never applies by itself over newer data; he chooses.
+                if (restoreHeld) {
+                    item {
+                        app.kalil.ui.components.NoticeBanner(
+                            stringResource(R.string.restore_held_banner),
+                            stringResource(R.string.restore_held_action),
+                            onAction = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) },
+                        )
                     }
                 }
                 // Re-audit A-04: reminders that can't arrive are said out loud, with the fix.
@@ -894,9 +911,11 @@ private fun itemsBeforeMeals(
     state: TodayUiState,
     plan: app.kalil.core.layout.TodayLayout,
     remindersBlocked: Boolean = false,
+    restoreHeld: Boolean = false,
 ): Int = listOf(
     true, // header
     state.backupBroken,
+    restoreHeld,
     remindersBlocked,
     state.syncTokenRejected,
     state.keysPrompt && state.claudeRepoRestored, // re-audit A-10: every banner above the meals counts
