@@ -31,6 +31,18 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
    and the README states the newest beta's version and date and that it arrives as a chat file.
 5. **If uploads are blocked** by the session proxy: send `kalil-beta.apk` to the owner as a chat file
    (he downloads it on the phone and installs over the existing app), and say so in the build log.
+   **Also, every release (since 1.4.0): update the `downloads` branch** — an orphan branch holding only
+   `kalil-beta.apk` and `README.txt` (version, date, source commit, SHA-256). It is the README's main download link
+   (`https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk`, works in the phone browser while signed in):
+   ```
+   git fetch origin downloads && git worktree add /tmp/kalil-dl origin/downloads && cd /tmp/kalil-dl
+   git checkout -B downloads origin/downloads
+   cp <built app-release.apk> kalil-beta.apk     # the same file that passed release_smoke.py
+   # edit README.txt: version, date, main sha, sha256sum kalil-beta.apk
+   git commit -am "Kalil beta <version>.<n> (<date>)" && git push origin downloads   # normal push, never force
+   ```
+   One new commit per release replaces the file. Then update the version and date next to the link in
+   README › Download (in the release PR, or a small follow-up PR).
 6. Alpha (`dev-build`) is skipped while Actions is down. Log everything in `ops/build-log.md`.
 
 **v1.4.0 (2026-11-10):** beta 1.4.0 run **104** built from main 1366211 (PR #19), `app.kalil.beta` 1.4.0-beta.104

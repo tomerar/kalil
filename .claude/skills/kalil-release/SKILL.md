@@ -30,3 +30,10 @@ After the release PR is merged to main (version.properties changed):
    lines (not a growing run-on list). Release notes = the CHANGELOG section for this version.
 3. Never touch `android/app/alpha-debug.keystore` or the `.beta` app id.
 4. Report the download link to the owner in the build log.
+
+## Downloads branch (added 2026-11-10, while Actions/uploads are unavailable, D-50)
+Every local release also updates the orphan branch `downloads` (only `kalil-beta.apk` + `README.txt`): one new
+commit that replaces the APK with the build that passed the release smoke test, README.txt with version, date,
+source commit and SHA-256; a normal push, never a force-push. Then set the version and date next to the main
+link in README › Download (`https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk`). Steps:
+`ops/local-release.md` §5. First try the Releases upload (`scripts/publish_release.py`); if it works, do both.
