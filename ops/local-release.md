@@ -32,3 +32,7 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
 5. **If uploads are blocked** by the session proxy: send `kalil-beta.apk` to the owner as a chat file
    (he downloads it on the phone and installs over the existing app), and say so in the build log.
 6. Alpha (`dev-build`) is skipped while Actions is down. Log everything in `ops/build-log.md`.
+
+**v1.4.0 (2026-11-10):** beta 1.4.0 run **104** built from main 1366211 (PR #19), `app.kalil.beta` 1.4.0-beta.104
+(code 10400104), fixed key 3F:24:7B…, smoke OK (18.5 MB). Upload dry run still 415 → sent as a chat file. **Next run
+number: 105.**
