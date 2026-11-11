@@ -970,6 +970,11 @@
     <string name="claude_setup_on">מוגדר: ״צלם ב-Claude״ רק פותח את Claude, בלי להעתיק.</string>
     <string name="claude_setup_undo">חזור להעתיק את ההוראות בכל צילום</string>
     <string name="claude_setup_skills">כבר משתמש ב-skills של Claude במחשב? ה-skill kalil-meal עושה את אותו הדבר.</string>
+    <!-- v1.4.1 restore -->
+    <string name="restore_list_title">בחר גיבוי</string>
+    <string name="restore_list_note">כל הגיבויים בתיקייה, החדש ביותר ראשון. החדש ביותר כבר מסומן.</string>
+    <string name="restore_list_this_app">%1$s · האפליקציה הזו</string>
+    <string name="restore_list_newer">נוצר בקליל חדש יותר — עדכן את קליל כדי לשחזר אותו</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

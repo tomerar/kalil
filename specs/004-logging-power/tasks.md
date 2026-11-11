@@ -345,7 +345,7 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
   steps = Health Connect daily total (no sheet when steps are off); workouts = count per day; micro = count per day
   (no sheet when the target is 0). `WeekSparkline` moves to `ui/components` (colour + spoken text; nulls skipped;
   time runs right→left in Hebrew like the drinks one) — screenshot per tile, en/he. TalkBack reads the 7 values.
-- [ ] T462 (#8) Restore list (DR-08) in Settings › Backup: "Restore from folder" lists every backup in the chosen
+- [x] T462 (#8) Restore list (DR-08) in Settings › Backup: "Restore from folder" lists every backup in the chosen
   folder — per-app `latest`, `daily/`, `kalil-previous-*` and local safety copies — with app (alpha/beta/this),
   date and record count, newest `exportedAt` first and pre-selected; a newer-format file shown disabled; choosing
   one goes through the existing confirm + the D-56 table. Read-only listing via `RestoreService`; no format change.

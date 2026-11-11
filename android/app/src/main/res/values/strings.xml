@@ -993,6 +993,11 @@
     <string name="claude_setup_on">Set up: Snap in Claude only opens Claude, without copying.</string>
     <string name="claude_setup_undo">Copy the instructions on every Snap again</string>
     <string name="claude_setup_skills">Already use Claude skills on a computer? The kalil-meal skill does the same.</string>
+    <!-- v1.4.1 restore -->
+    <string name="restore_list_title">Choose a backup</string>
+    <string name="restore_list_note">Every backup in this folder, newest first. The newest one is already chosen.</string>
+    <string name="restore_list_this_app">%1$s · this app</string>
+    <string name="restore_list_newer">Made by a newer Kalil — update Kalil to restore it</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.4.0</string>
     <string-array name="whats_new_items">

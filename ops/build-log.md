@@ -341,3 +341,7 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
   - FAILED `T460NoBlockTest.T460d the NoBlock screen keeps the question line and shows the copy button` (no button)
   - FAILED `T460NoBlockTest.T460d Hebrew at 200 percent - the copy line and button read in Hebrew`
   - passed (infrastructure, not a regression test): `T460a the generated asset is the reviewed golden file …`
+- T462 (run on the unmodified 1.4.0 code at 0a2ca9d, failed as expected; passes with the fix):
+  `./gradlew :app:testDebugUnitTest --tests '*T462RestoreListTest*'`
+  - `T462 Restore from folder lists every backup, newest first, the newest restorable one pre-selected` — FAILED
+    (no "Choose a backup" list: 1.4.0 went straight to "Import this backup?" for the newest latest file)

@@ -179,6 +179,25 @@ class FolderBackupWriter(
         return Scan.Found(chosen.first, String(chosen.second, Charsets.UTF_8), latestCorrupt, others)
     }
 
+    /**
+     * T462 (DR-08): the path of every backup file in the folder, read-only — each app's latest (and its tmp), the
+     * daily files (newest day first), the `kalil-previous-*` copies and the `restore-safety/` copies, in that order
+     * (the restore list keeps the first of two files with the same content).
+     */
+    fun backups(): List<String> {
+        val top = folder.list("")
+        val latest = top.filter { LATEST_NAME.matches(it) }.sortedWith(compareBy({ it.endsWith(".tmp") }, { it }))
+        val daily = folder.list(DAILY_DIR).filter { DAILY_ANY.matches(it) }
+            .sortedByDescending { it.takeLast(DATE_AND_EXT) }.map { "$DAILY_DIR/$it" }
+        val previous = top.filter { it.startsWith(PREVIOUS_PREFIX) && it.endsWith(".json") }.sortedDescending()
+        val safety = folder.list(SAFETY_DIR).filter { it.startsWith(SAFETY_PREFIX) && it.endsWith(".json") }
+            .sortedDescending().map { "$SAFETY_DIR/$it" }
+        return latest + daily + previous + safety
+    }
+
+    /** T462: one file of [backups] (null = gone or unreadable). */
+    fun bytes(path: String): ByteArray? = folder.read(path)
+
     /** Daily files of every app, newest day first (the date ends every name). */
     private fun newestDaily(pick: String?): Triple<String, ByteArray, Inspection>? =
         folder.list(DAILY_DIR).filter { DAILY_ANY.matches(it) }
@@ -206,6 +225,10 @@ class FolderBackupWriter(
         const val KEEP_DAILY = 14
         const val KEEP_PREVIOUS = 10
         const val PREVIOUS_PREFIX = "kalil-previous-"
+
+        /** `<folder>/restore-safety/kalil-before-restore-<stamp>.json` (RestoreService copies them there). */
+        const val SAFETY_DIR = "restore-safety"
+        private const val SAFETY_PREFIX = "kalil-before-restore-"
         private const val DATE_AND_EXT = "yyyy-MM-dd.json".length
         private val LATEST_NAME = Regex("""kalil(-.+)?-latest\.json(\.tmp)?""")
         private val DAILY_ANY = Regex("""kalil(-.+)?-\d{4}-\d{2}-\d{2}\.json""")
