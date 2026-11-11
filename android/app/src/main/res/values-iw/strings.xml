@@ -961,6 +961,7 @@
     <string name="claude_copied">ההוראות הועתקו.</string>
     <string name="claude_copy_failed">לא הצלחנו להעתיק את ההוראות — Claude נפתח בלעדיהן.</string>
     <string name="claude_snap_clip_skip">לא עכשיו — פתח את Claude</string>
+    <string name="claude_snap_clip_unsure">העתקת ארוחה מ-Claude ועוד לא הוספת אותה? הוסף אותה קודם — פתיחת Claude תעתיק את ההוראות במקומה.</string>
     <string name="claude_setup_title">הגדרה חד-פעמית (מומלץ)</string>
     <string name="claude_setup_body">אחר כך ״צלם ב-Claude״ רק פותח את Claude — בלי להדביק כל פעם.</string>
     <string name="claude_setup_step1">1. צור ב-Claude פרויקט בשם „Kalil“</string>

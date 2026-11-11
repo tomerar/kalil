@@ -12,7 +12,7 @@ class ClaudeInstructionsTest {
     private val out = generateClaudeInstructions(skill)
 
     @Test
-    fun `T460a the output equals the reviewed golden file`() {
+    fun `T460a F29_E1 the output equals the reviewed golden file`() {
         val golden = javaClass.getResource("/kalil-instructions.golden.txt")?.readText()
         if (golden != out) {
             val actual = File("build/kalil-instructions.actual.txt").apply { parentFile.mkdirs() }
@@ -25,7 +25,7 @@ class ClaudeInstructionsTest {
     }
 
     @Test
-    fun `T460a first line is the marker with the sha8 of SKILL_md, then no frontmatter`() {
+    fun `T460a F29_E1 first line is the marker with the sha8 of SKILL_md, then no frontmatter`() {
         val first = out.lineSequence().first()
         assertTrue(first, Regex("KALIL-INSTRUCTIONS v[0-9a-f]{8}").matches(first))
         assertFalse(out.contains("description: Use when"))
@@ -36,7 +36,7 @@ class ClaudeInstructionsTest {
     }
 
     @Test
-    fun `T460a at most 6000 characters, one example only (packaged fruit), no baseline table`() {
+    fun `T460a F29_E1 at most 6000 characters, one example only (packaged fruit), no baseline table`() {
         assertTrue("${out.length} chars", out.length <= CLAUDE_INSTRUCTIONS_MAX_CHARS)
         assertTrue(out.contains("Packaged fruit"))
         assertFalse(out.contains("Plated meal"))
@@ -45,7 +45,7 @@ class ClaudeInstructionsTest {
     }
 
     @Test
-    fun `T460a every field name in SKILL_md's Fields table appears in the output`() {
+    fun `T460a F29_E1 every field name in SKILL_md's Fields table appears in the output`() {
         val table = skill.substringAfter("## Fields").substringBefore("\n\n## ").lines().filter { it.startsWith("|") }
         val names = table.flatMap { row ->
             Regex("`([A-Za-z_]+)(?:\\[])?`|\"([A-Za-z_]+)\"").findAll(row).map { it.groupValues[1] + it.groupValues[2] }

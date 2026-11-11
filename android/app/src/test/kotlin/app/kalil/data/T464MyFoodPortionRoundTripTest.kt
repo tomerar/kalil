@@ -186,6 +186,21 @@ class T464MyFoodPortionRoundTripTest {
         }
 
     @Test
+    fun `V2-04 changing only the amount keeps the stored unit - 40 g to 60 g is 3 thin slices, never servings`() =
+        runTest {
+            val b = library.saveFood(MyFoodDraft(bread))!!
+            val logged = library.logMyFood(b.id, FoodAmount.Portion(thin, 2.0))!!
+            library.saveFood(MyFoodDraft(bread.copy(portions = listOf(NamedPortion("toast", 20.0))), id = b.id))!!
+            val vm = sheet(logged.entryId)
+            assertThat(vm.state.value.form!!.items.single().unitLabel).isEqualTo("serving") // only what he sees
+            vm.typeAmount("60") // the amount only (the sheet counts in grams here): 40 g → 60 g; the unit stays
+            vm.save()
+            vm.saved()
+            val kept = food.get(logged.entryId)!!.items.single()
+            assertThat(listOf(kept.qty, kept.unit, kept.grams)).containsExactly(3.0, thin, 60.0).inOrder()
+        }
+
+    @Test
     fun `T464 every named-portion path saves qty, unit and grams - My foods, re-log, barcode serving`() = runTest {
         val b = library.saveFood(MyFoodDraft(bread, barcode = "7290000000001"))!!
         val mine = item(library.logMyFood(b.id, FoodAmount.Portion(thin, 1.5))) // the amount step / My foods

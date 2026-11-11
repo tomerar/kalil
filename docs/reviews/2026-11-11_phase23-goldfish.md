@@ -16,3 +16,9 @@ This is a fresh-context, read-only review in the uninterrupted preset. The perso
 | 10 | 🟡 | The order: review and QA cases must come before code. Regression-first was unscoped. | Add T459 to run first. Regression-first applies to a named list, and the failing runs are logged in build-log. |
 | 11 | 🟡 | The frozen-schema rule pointed at the wrong decision. New DataStore keys would leak into backups. | It is the owner's release rule. `FROZEN_V3_SHA256` stays green. New keys are device-only and never go into PortableSettings, and the backup golden stays byte-identical. |
 | 12–18 | 🟢 | No duplicate toast on API 33+. An unimported meal already on the clipboard. Hebrew for the T460c/d copy. T463 entry point. T465 retry only on 5xx. Sparkline RTL. T460e wording. | Applied in the task text. |
+
+**Note 2026-11-11 (after review-1 V1-02, review-2 V2-03):** #1's resolution was narrowed in 1.4.1. The parser returns
+NoBlock only for the instructions' header line `KALIL-INSTRUCTIONS v<sha8>` on a line of its own
+(`^KALIL-INSTRUCTIONS v[0-9a-f]{8}$`), not for any text that contains the word: an answer that mentions it in prose
+parses. The bundled text and a whole shared chat that still holds it stay NoBlock. See
+`specs/001-mvp-core/contracts/claude-meal-share.md` and qa-flows F29 E2.

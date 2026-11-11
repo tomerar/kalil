@@ -984,6 +984,7 @@
     <string name="claude_copied">Instructions copied.</string>
     <string name="claude_copy_failed">Couldn’t copy the instructions — Claude opens without them.</string>
     <string name="claude_snap_clip_skip">Not now — open Claude</string>
+    <string name="claude_snap_clip_unsure">Copied a meal from Claude and haven’t added it yet? Add it first — opening Claude puts the instructions over it.</string>
     <string name="claude_setup_title">One-time setup (recommended)</string>
     <string name="claude_setup_body">Then Snap in Claude only opens Claude — nothing to paste each time.</string>
     <string name="claude_setup_step1">1. Create a Claude Project named Kalil</string>

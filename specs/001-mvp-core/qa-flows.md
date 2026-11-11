@@ -376,7 +376,9 @@ phone (`ops/manual-tests.md` › "QA pass 1.4.1 (F29)").
 - **E1** [A] Generator (buildSrc): first line `KALIL-INSTRUCTIONS v<sha8 of SKILL.md>`, only the compact parts,
   ≤ 6,000 characters, every field of SKILL.md's Fields table present, equal to the reviewed golden file.
 - **E2** [A] A whole shared chat that still contains the pasted instructions → NoBlock (the marker wins); the NoBlock
-  screen says how to go on. Sharing Claude's answer itself (not the chat) imports normally.
+  screen says how to go on. Sharing Claude's answer itself (not the chat) imports normally. *(2026-11-11, V1-02:
+  the marker is the header line `KALIL-INSTRUCTIONS v<sha8>` on a line of its own — still NoBlock; a prose mention
+  of the word in an answer parses as a meal.)*
 - **E3** [A] The T350 fixtures (no marker) still parse exactly as before.
 - **I1** [A] Back in Kalil after a Snap without pasting (window focus again) → no banner, no second hint, the
   clipboard still holds the instructions for the next try.

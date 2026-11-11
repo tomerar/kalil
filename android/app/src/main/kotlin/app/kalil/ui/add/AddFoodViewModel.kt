@@ -65,13 +65,14 @@ class AddFoodViewModel
         private val undo: UndoEvents,
         private val food: FoodRepository,
     ) : ViewModel() {
-        private val query = MutableStateFlow("")
+        // V2-01: what he typed survives process death like the fields showing it (their rememberSaveable).
+        private val query = MutableStateFlow(handle.get<String>(QUERY).orEmpty())
         private val slot = MutableStateFlow(
             handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } },
         )
         private val day: String? = handle.get<String>("day")
         private val step = MutableStateFlow<AmountStep?>(null)
-        private val quickKcal = MutableStateFlow("")
+        private val quickKcal = MutableStateFlow(handle.get<String>(QUICK_KCAL).orEmpty())
 
         private val _logged = MutableStateFlow(false)
         val logged: StateFlow<Boolean> = _logged
@@ -87,11 +88,12 @@ class AddFoodViewModel
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT),
-            AddFoodUiState(slot = slot.value, day = day),
+            AddFoodUiState(query = query.value, slot = slot.value, quickKcal = quickKcal.value, day = day),
         )
 
         fun onQuery(q: String) {
             query.value = q
+            handle[QUERY] = q
         }
 
         fun onSlot(s: MealSlot?) {
@@ -130,6 +132,7 @@ class AddFoodViewModel
 
         fun onQuickKcal(text: String) {
             quickKcal.value = quickKcalText(text)
+            handle[QUICK_KCAL] = quickKcal.value
         }
 
         /** T407 quick calories (US-L4): kcal only, logged as one item named [name]; never saved as a food. */
@@ -157,6 +160,8 @@ class AddFoodViewModel
 
         companion object {
             private const val ENTRY_ID = "new_entry_id"
+            private const val QUERY = "add_query"
+            private const val QUICK_KCAL = "add_quick_kcal"
             const val FAVORITES_SHOWN = 8
             private const val STOP_TIMEOUT = 5_000L
             private const val MAX_KCAL_CHARS = 4

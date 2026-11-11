@@ -76,17 +76,28 @@ class T460SnapAppTest {
         override var isWindowFocused by androidx.compose.runtime.mutableStateOf(focused)
     }
 
+    /** V2-02: Kalil's lifecycle as the test sets it (ON_STOP = he left for another app). */
+    private class TestLifecycle : androidx.lifecycle.LifecycleOwner {
+        val registry = androidx.lifecycle.LifecycleRegistry.createUnsafe(this).apply {
+            currentState = androidx.lifecycle.Lifecycle.State.RESUMED
+        }
+        override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
+    }
+
     private fun app(
         guideSeen: Boolean = true,
         snap: Pair<Int, MealSlot?> = 0 to null,
         installed: Boolean = true,
         window: TestWindow? = null,
         copies: Boolean = true,
+        lifecycle: TestLifecycle? = null,
     ) {
         if (guideSeen) runBlocking { settings.setClaudeGuideSeen() }
         compose.setContent {
             val real = androidx.compose.ui.platform.LocalWindowInfo.current
+            val realOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             androidx.compose.runtime.CompositionLocalProvider(
+                androidx.lifecycle.compose.LocalLifecycleOwner provides (lifecycle ?: realOwner),
                 app.kalil.claude.LocalOpenClaude provides {
                     opened += "claude"
                     installed
@@ -274,9 +285,13 @@ class T460SnapAppTest {
         clipboard.setPrimaryClip(ClipData.newPlainText("Claude", apples))
         val window = TestWindow(focused = false)
         app(snap = 1 to MealSlot.LUNCH, window = window)
-        assertThat(showsUp("Not now — open Claude")).isFalse() // nothing decided before focus
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(2_000) // nothing decided before focus (V2-02: within the 3 s wait)
+        compose.onNodeWithText("Not now — open Claude").assertDoesNotExist()
+        compose.onNodeWithText("Copied a meal from Claude", substring = true).assertDoesNotExist()
         assertThat(opened).isEmpty()
         assertThat(clip()).isEqualTo(apples)
+        compose.mainClock.autoAdvance = true
         window.isWindowFocused = true
         compose.waitUntilAtLeastOneExists(hasText("Not now — open Claude"), 10_000) // then asked, as from Today
         assertThat(clip()).isEqualTo(apples)
@@ -316,5 +331,85 @@ class T460SnapAppTest {
         compose.mainClock.advanceTimeBy(3_000)
         compose.waitForIdle()
         assertThat(opened).hasSize(1)
+    }
+
+    private val unsure = "Copied a meal from Claude and haven’t added it yet?"
+
+    @Test
+    fun `V2-02 a Snap that never gets focus stops waiting after 3 s and asks - nothing is copied later`() {
+        clipboard.setPrimaryClip(ClipData.newPlainText("Claude", apples))
+        val window = TestWindow(focused = false)
+        app(snap = 1 to MealSlot.LUNCH, window = window)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(3_500) // no focus at all: Kalil can't tell what is on the clipboard
+        compose.waitUntilAtLeastOneExists(hasText(unsure, substring = true), 5_000) // so it asks
+        assertThat(opened).isEmpty()
+        assertThat(clip()).isEqualTo(apples)
+        window.isWindowFocused = true // focus much later never fires the old Snap
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertThat(opened).isEmpty()
+        assertThat(clip()).isEqualTo(apples)
+        compose.onNode(hasText("Add") and hasAnyAncestor(isDialog())).performTouchInput { click() } // he says yes
+        compose.waitUntilAtLeastOneExists(hasText("Meal from Claude"), 10_000)
+        assertThat(clip()).isEqualTo(apples)
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun `V2-02 leaving Kalil while a Snap waits for focus cancels it - back later, nothing fires`() {
+        clipboard.setPrimaryClip(ClipData.newPlainText("Claude", apples))
+        val window = TestWindow(focused = false)
+        val life = TestLifecycle()
+        app(snap = 1 to MealSlot.LUNCH, window = window, lifecycle = life)
+        compose.waitForIdle()
+        compose.runOnIdle { life.registry.currentState = androidx.lifecycle.Lifecycle.State.CREATED } // ON_STOP
+        compose.waitForIdle()
+        compose.runOnIdle { life.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED }
+        window.isWindowFocused = true
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertThat(showsUp("Not now — open Claude", 1_000)).isFalse()
+        assertThat(opened).isEmpty()
+        assertThat(clip()).isEqualTo(apples)
+    }
+
+    @Test
+    fun `F29_I1 back in Kalil after a Snap without pasting - no banner, no second hint, the instructions stay`() {
+        val window = TestWindow(focused = true)
+        app(window = window)
+        longPressSnap()
+        afterHint()
+        eventually { opened.size == 1 }
+        window.isWindowFocused = false // Claude in front
+        compose.mainClock.advanceTimeBy(6_000) // the hint is gone by the time he is back
+        compose.waitForIdle()
+        window.isWindowFocused = true // back without pasting
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertThat(showsUp("You copied a meal from Claude", 1_000)).isFalse()
+        compose.onNodeWithText("Paste at the start of a new chat, attach the photo, send").assertDoesNotExist()
+        assertThat(clip()).isEqualTo(bundled)
+        assertThat(opened).hasSize(1)
+    }
+
+    @Test
+    fun `V2-05 Settings - a failed copy is said once, and before Claude opens over it`() {
+        app(copies = false)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Settings and life mode"), 10_000)
+        compose.onNodeWithContentDescription("Settings and life mode").performTouchInput { click() }
+        compose.onNodeWithText("Settings").performTouchInput { click() }
+        compose.waitUntilAtLeastOneExists(hasText("Food recognition"), 10_000)
+        compose.onNodeWithText("Food recognition").performScrollTo().performTouchInput { click() }
+        compose.waitUntilAtLeastOneExists(hasText("Copy instructions & open Claude"), 10_000)
+        compose.onNodeWithText("Copy instructions & open Claude").performScrollTo().performTouchInput { click() }
+        compose.waitUntilAtLeastOneExists(hasText("Couldn’t copy the instructions", substring = true), 10_000)
+        assertThat(opened).isEmpty() // he can read it before Claude covers Kalil
+        val said = compose.onAllNodesWithText("Couldn’t copy the instructions", substring = true)
+        assertThat(said.fetchSemanticsNodes()).hasSize(1)
+        eventually {
+            compose.mainClock.advanceTimeBy(500)
+            opened.size == 1
+        }
     }
 }

@@ -291,6 +291,26 @@ class T462RestoreListTest {
     }
 
     @Test
+    fun `V2-06 an unreadable safety copy on the phone is skipped - the readable one and the folder still listed`() {
+        folder()
+        val safety = File(ctx.filesDir, RestoreService.SAFETY_DIR).apply { mkdirs() }
+        backup("phone-copy.json", "app.kalil.dev", "2026-11-03T06:00:00Z")
+        File(root, "phone-copy.json").copyTo(File(safety, "kalil-before-restore-20261103-130000.json"))
+        File(root, "phone-copy.json").delete()
+        // A file every read of fails (EIO) although it is a regular file: the V1-05 phone path read it outside a try.
+        val broken = File(safety, "kalil-before-restore-20261102-130000.json").toPath()
+        java.nio.file.Files.createSymbolicLink(broken, java.nio.file.Paths.get("/proc/self/mem"))
+        org.junit.Assume.assumeTrue(runCatching { broken.toFile().readBytes() }.isFailure)
+        val vm = viewModel()
+        pickFolder(vm)
+        compose.onNodeWithText("Choose a backup").assertExists()
+        assertThat(rows()).contains(RestoreService.PHONE + "kalil-before-restore-20261103-130000.json")
+        assertThat(rows()).doesNotContain(RestoreService.PHONE + "kalil-before-restore-20261102-130000.json")
+        assertThat(rows()).contains("kalil-app.kalil.beta-latest.json")
+        assertThat(said).isEmpty()
+    }
+
+    @Test
     fun `V1-06 a newer safety copy is listed with its kind but the newest regular backup is pre-selected`() {
         folder()
         // Replace made a safety copy of what was on the phone just now: the newest file, but not a backup to restore.

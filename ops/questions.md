@@ -930,6 +930,12 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T460a] Any text with `KALIL-INSTRUCTIONS` is NoBlock, as specified — so sharing a *whole chat* that still holds the
   pasted instructions is NoBlock too (F29 E2); sharing Claude's answer itself works. The NoBlock screen covers it.
   — status: open
+  - 2026-11-11 (V1-02, V2-03): narrowed — only the header line `KALIL-INSTRUCTIONS v<sha8>` on a line of its own is
+    NoBlock; the word in prose (Claude echoing it) parses. A whole shared chat is still NoBlock (the header line is
+    in it). Contract, tasks T460a and F29 E2 amended the same day.
+- [T462] 2026-11-11 (V1-06, V2-03): the restore list labels each row's kind and pre-selects the newest regular backup
+  (a newer safety copy or earlier copy is listed, never pre-selected) — amends T462's "newest first and
+  pre-selected". — status: answered (review-1 V1-06)
 - [T460c] Copy the spec didn't give: the setup screen's intro "אחר כך ״צלם ב-Claude״ רק פותח את Claude — בלי להדביק כל
   פעם.", the set-up state "מוגדר: ״צלם ב-Claude״ רק פותח את Claude, בלי להעתיק.", the way back "חזור להעתיק את
   ההוראות בכל צילום", "ההוראות הועתקו." (said in words, not a toast), and the new guide step 1. Hebrew step 1 writes the

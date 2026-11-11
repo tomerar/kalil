@@ -222,6 +222,29 @@ class ClaudeMealParserTest {
     }
 
     @Test
+    fun `F29_E2 a whole shared chat holding the pasted instructions is NoBlock - the answer alone parses`() {
+        val answer = "4 תפוחים — כ-380 קק״ל.\n```kalil\n${skillBlocks[1]}```"
+        // The chat: his paste (header line on its own line, example block and all), then Claude's answer.
+        assertThat(ClaudeMealParser.parse("$bundled\n\n[photo]\n\n$answer")).isEqualTo(ClaudeMealParse.NoBlock)
+        // Sharing Claude's answer itself (not the chat) imports normally.
+        assertThat(ClaudeMealParser.parse(answer)).isInstanceOf(ClaudeMealParse.Meal::class.java)
+        // 2026-11-11 (V1-02): the marker word in prose is not the header line — the answer still parses.
+        val prose = "As the KALIL-INSTRUCTIONS asked: $answer"
+        assertThat(ClaudeMealParser.parse(prose)).isInstanceOf(ClaudeMealParse.Meal::class.java)
+    }
+
+    @Test
+    fun `V2-03 the share contract states the header-line rule the parser uses, not any text with the marker`() {
+        val contract = File("../../specs/001-mvp-core/contracts/claude-meal-share.md").readText()
+        assertThat(contract).contains("`^KALIL-INSTRUCTIONS v[0-9a-f]{8}$`")
+        // The rule as written is the rule the parser applies.
+        val header = Regex("^KALIL-INSTRUCTIONS v[0-9a-f]{8}$", RegexOption.MULTILINE)
+        assertThat(header.containsMatchIn(bundled)).isTrue()
+        assertThat(ClaudeMealParser.parse("x\nKALIL-INSTRUCTIONS v0badc0de\n```kalil\n${skillBlocks[1]}```"))
+            .isEqualTo(ClaudeMealParse.NoBlock)
+    }
+
+    @Test
     fun `V1-02 an answer that mentions the marker in prose still parses`() {
         // Claude may echo the word (e.g. "as your KALIL-INSTRUCTIONS say…"): only the header line marks instructions.
         val answer = "Per your KALIL-INSTRUCTIONS v1234abcd: 4 apples, 380 kcal.\n\n```kalil\n${skillBlocks[1]}```"

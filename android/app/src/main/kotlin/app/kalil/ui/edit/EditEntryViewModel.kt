@@ -71,7 +71,8 @@ data class EditItem(
     val ml: Double? = null,
     /**
      * V1-04: `food_item.unit` as stored. [unitLabel] may be only its display ("serving" for a portion that left the
-     * food); while [keptUnit] (amount and unit untouched) the save writes this back, never the display fallback.
+     * food); while [keptUnit] (the unit untouched — V2-04: a new amount keeps it) the save writes this back, never
+     * the display fallback.
      */
     val storedUnit: String? = null,
     val keptUnit: Boolean = false,
@@ -231,9 +232,10 @@ class EditEntryViewModel
             val value = text.num()
             val scaled = value?.let { PortionMath.rescale(item.base, item.unit, it) }
             if (scaled == null || scaled == item.base && value != PortionMath.amountOf(item.base, item.unit)) {
-                item.copy(amount = text, keptUnit = false)
+                item.copy(amount = text)
             } else {
-                item.copy(amount = text, values = item.values.withNumbers(scaled), keptUnit = false)
+                // V2-04: a new amount in the same unit keeps the stored unit; only a unit change resets it.
+                item.copy(amount = text, values = item.values.withNumbers(scaled))
             }
         }
 
@@ -262,7 +264,7 @@ class EditEntryViewModel
                 items = f.items.map { item ->
                     val base = PortionMath.multiply(item.current(), factor)
                     val amount = PortionMath.amountOf(base, item.unit)?.fmt() ?: item.amount
-                    item.rebased(base).copy(amount = amount, values = item.values.withNumbers(base), keptUnit = false)
+                    item.rebased(base).copy(amount = amount, values = item.values.withNumbers(base))
                 },
             )
         }

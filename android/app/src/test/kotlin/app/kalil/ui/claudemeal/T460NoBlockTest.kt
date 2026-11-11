@@ -36,7 +36,7 @@ class T460NoBlockTest {
     }
 
     @Test
-    fun `T460d the NoBlock screen keeps the question line and shows the copy button`() {
+    fun `T460d F29_B2 F29_E2 the NoBlock screen keeps the question line and shows the copy button`() {
         show()
         compose.onNodeWithText("If Claude asked a question", substring = true).assertIsDisplayed()
         compose.onNodeWithText("If Claude didn’t get the instructions", substring = true).assertIsDisplayed()
@@ -45,6 +45,27 @@ class T460NoBlockTest {
         val clip = ctx.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString()
         assertThat(clip).isEqualTo(bundled)
         compose.onNodeWithText("Instructions copied.").assertExists() // said in words, not a toast (F29 R1)
+    }
+
+    @Test
+    fun `F29_R1 NoBlock - Copy instructions copies the asset, says Copied in words, Open Claude beside it`() {
+        var openedClaude = 0
+        compose.setContent {
+            KalilTheme {
+                ClaudeMealScreen(
+                    ClaudeMealUiState(loading = false, problem = ClaudeMealProblem.NO_BLOCK),
+                    ClaudeMealActions(onOpenClaude = { openedClaude++ }),
+                )
+            }
+        }
+        val clipboard = ctx.getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("other", "something else"))
+        compose.onNodeWithText("Instructions copied.").assertDoesNotExist()
+        compose.onNodeWithText("Copy instructions").performScrollTo().performTouchInput { click() }
+        assertThat(clipboard.primaryClip?.getItemAt(0)?.text?.toString()).isEqualTo(bundled)
+        compose.onNodeWithText("Instructions copied.").assertExists() // in words; no own toast (API 33+)
+        compose.onNodeWithText("Open Claude").performScrollTo().assertIsDisplayed().performTouchInput { click() }
+        assertThat(openedClaude).isEqualTo(1)
     }
 
     @Test

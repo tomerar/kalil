@@ -313,7 +313,9 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
     never checked in, wired into the app's assets). Output = first line `KALIL-INSTRUCTIONS v<sha8 of SKILL.md>` + the
     SKILL.md body without frontmatter, keeping only what lies between `<!-- compact:start -->` / `<!-- compact:end -->`
     markers added to SKILL.md (block format, fields, rules, ONE example: packaged fruit), ≤ 6,000 characters.
-    `ClaudeMealParser.parse` returns `NoBlock` for any text containing `KALIL-INSTRUCTIONS`. Tests: buildSrc golden
+    `ClaudeMealParser.parse` returns `NoBlock` for any text containing `KALIL-INSTRUCTIONS` (amended 2026-11-11,
+    V1-02 / V2-03: only the header line `^KALIL-INSTRUCTIONS v[0-9a-f]{8}$` on a line of its own; the word in prose
+    parses — `claude-meal-share.md`). Tests: buildSrc golden
     (`kalil-instructions.golden.txt`, a SKILL.md edit forces a golden update in the same PR); every field name in
     SKILL.md's Fields table appears in the output; app: the text given to ClipboardManager == the asset; regression
     (fail on 1.4.0): banner `check()` with the bundled text → no offer, `parse(bundled)` → NoBlock; T350 fixtures
@@ -349,6 +351,8 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
   folder — per-app `latest`, `daily/`, `kalil-previous-*` and local safety copies — with app (alpha/beta/this),
   date and record count, newest `exportedAt` first and pre-selected; a newer-format file shown disabled; choosing
   one goes through the existing confirm + the D-56 table. Read-only listing via `RestoreService`; no format change.
+  (Amended 2026-11-11, V1-06 / V2-03: each row says its kind — backup, earlier copy, safety copy — and the newest
+  restorable **regular backup** is pre-selected, never a safety or earlier copy; the order stays newest first.)
 - [x] T463 (#15) Progress gets a "צומות קודמים" / "Past fasts" row that opens the existing `FastHistorySheet`
   (Progress → row = 2 taps); D-55/D-57 rules unchanged.
 - [x] T464 🧪 (#9) Named portions keep qty/unit: `unit` may hold a named-portion name from the linked food's

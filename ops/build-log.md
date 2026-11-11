@@ -388,3 +388,25 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
   `T420bClaudeImportUiTest F05_G5`, `T414DrinksTodayTest F26_U1`; both pass alone and in the full rerun);
   `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` + `scripts/release_smoke.py` OK; the release APK holds
   `assets/kalil-instructions.txt` (5,864 bytes).
+- Review 2026-11-11_1.4.1-review-2 (V2-01…V2-06), run on 1cbe3c1 + only the new tests (no main-code change), each
+  S3 test failed for the bug it guards; all pass with the fixes:
+  `./gradlew --continue :core:test --tests '*ClaudeMealParserTest*' :app:testDebugUnitTest --tests '*T407RelogTest*'
+  --tests '*T460SnapAppTest*' --tests '*T464MyFoodPortionRoundTripTest*' --tests '*T462RestoreListTest*'`
+  - V2-01 `T407RelogTest.V2-01 after process death the typed quick calories and search come back - Add logs the 250
+    he sees` — FAILED (the restored field was empty; Add did nothing)
+  - V2-02 `T460SnapAppTest.V2-02 a Snap that never gets focus stops waiting after 3 s and asks - nothing is copied
+    later` — FAILED (no question: the Snap waited for focus with no bound); `…V2-02 leaving Kalil while a Snap waits
+    for focus cancels it - back later, nothing fires` — FAILED (the old Snap fired on the later focus)
+  - V2-03 `ClaudeMealParserTest.V2-03 the share contract states the header-line rule the parser uses, not any text
+    with the marker` — FAILED on the unamended contract (`:core:test --rerun`, contract at 1cbe3c1); passes with the
+    amended contract. Docs amended: claude-meal-share.md, tasks T460a/T462, ops/questions.md, Goldfish #1 note.
+  - V2-04 `T464MyFoodPortionRoundTripTest.V2-04 changing only the amount keeps the stored unit - 40 g to 60 g is 3
+    thin slices, never servings` — FAILED (saved [3.0, serving, 60.0]: "serving" over the stored "פרוסה דקה")
+  - S4 V2-05 `T460SnapAppTest.V2-05 Settings - a failed copy is said once, and before Claude opens over it` — FAILED
+    first (Claude opened at once). S4 V2-06 `T462RestoreListTest.V2-06 an unreadable safety copy on the phone is
+    skipped - the readable one and the folder still listed` covers the V1-05 phone path (already fixed: passes).
+  - `V1-01` adjusted for V2-02: "nothing before focus" is now checked inside the 3 s wait (virtual clock).
+  - F29 coverage: E1 = buildSrc `ClaudeInstructionsTest` (tagged `F29_E1`, scanned by `qa_coverage.py`'s
+    `android/*/src/test` glob); E2 `ClaudeMealParserTest.F29_E2 …`, B2/E2 `ClaudeMealViewModelTest.F29_B2 F29_E2 …`
+    and the NoBlock screen test; I1 `T460SnapAppTest.F29_I1 …`; R1 `T460NoBlockTest.F29_R1 …` →
+    `qa_coverage.py`: 358/358, 0 missing.

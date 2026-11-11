@@ -211,7 +211,6 @@ fun ClaudeGuideDialog(onGo: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 fun ClaudeFoodSettingsSection(onPaste: () -> Unit) {
     val context = LocalContext.current
-    var failed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.claude_guide_title),
@@ -227,14 +226,13 @@ fun ClaudeFoodSettingsSection(onPaste: () -> Unit) {
         )
         val copyAndOpen = LocalCopyAndOpenClaude.current
         Button(
-            onClick = { failed = !copyAndOpen(context) },
+            onClick = { copyAndOpen(context) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.claude_copy_open)) }
         OutlinedButton(onClick = onPaste, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text(stringResource(R.string.capture_paste_claude))
         }
-        // V1-03: the copy's own result — Claude not opening is said by KalilApp's snackbar.
-        if (failed) Text(stringResource(R.string.claude_copy_failed), color = MaterialTheme.colorScheme.error)
+        // V1-03 / V2-05: a failed copy is said once, by KalilApp's snackbar (shown before Claude opens).
     }
 }
 
