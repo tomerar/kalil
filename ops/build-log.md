@@ -449,3 +449,10 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
     copy-failed message); P-02 `LocalCopyAndOpenClaude` is `(Context) -> Unit`; R3-09 T466/T467 notes. P-03 declined
     (the 3 s focus timeout stays: review-2 asked for it). All pass with the fixes (targeted run: 96 tests, 0 failed;
     ktlint + detekt clean). No new strings, no Room/backup change.
+- Review-3 final gate at 8a2beae, fresh (daemons stopped first), all four steps, no timeouts:
+  `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks` → ktlint, detekt clean, lint 0
+  errors, `:core:test` 543/543, `:app:testDebugUnitTest` 1145, 0 failed (1 skipped: the `write current fixture`
+  generator); `-p buildSrc test --rerun-tasks` 5/5; `:app:verifyRoborazziDebug :app:assembleDebug` green (1145, 0
+  failed); `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` → `app-release.apk` 1.4.1-beta.105 /
+  10401105, `scripts/release_smoke.py` OK (18.5 MB); `unzip -l` shows `assets/kalil-instructions.txt` (5,864 bytes).
+  `qa_coverage.py` 358/358, 0 missing.
