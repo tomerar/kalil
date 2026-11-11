@@ -305,7 +305,7 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
   tap behaviour, T462 ordering, T463 entry, T464 round trip.
 - Hebrew + English, RTL, TalkBack, 200 % (P1–P10, Constitution IV).
 
-- [ ] T459 First: this Goldfish review applied (done) + **F29 "Snap first-time"** cases written in
+- [x] T459 First: this Goldfish review applied (done) + **F29 "Snap first-time"** cases written in
   `specs/001-mvp-core/qa-flows.md` (seven shapes) before any T460 code (#10).
 - [ ] T460 🧪 Snap in Claude — first-time gap (D-60, amends D-52).
   - T460a 🧪 Bundled instructions (#1, #3): `android/buildSrc` pure function `generateClaudeInstructions(skillMd)` +

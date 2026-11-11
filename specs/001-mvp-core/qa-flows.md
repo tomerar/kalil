@@ -352,6 +352,48 @@ Fake clock (TestDb / DayClock), Robolectric; `[D]` = also on the device.
 - **R5** [A] Life mode chosen while a past day is shown → planned end from today (SM-F-04).
 - **U1** [A] Reboot at a window close with two concurrent syncs → one alarm per kind, no burst (G17).
 
+## F29 Snap first-time (004 T460 · D-60 amends D-52 · Goldfish 2026-11-11 #1–#6, #12, #13)
+Written at T459, before any T460 code. The bundled instructions = `kalil-instructions.txt`, generated at build time
+from `skills/kalil-meal/SKILL.md` (compact markers). `[D]` = a step on the Claude app side, checked on the owner's
+phone (`ops/manual-tests.md` › "QA pass 1.4.1 (F29)").
+- **G1** [A] Guide already seen, no Project: Snap (capture sheet) → the clipboard holds exactly the bundled text, the
+  snackbar "Paste at the start of a new chat, attach the photo, send" shows, then Claude opens. One tap (P10).
+- **G2** [A] The same Snap from the Add-food chip, the meal reminder's "צלם ב-Claude" action and the widget (the
+  snap request) → each copies first, then opens Claude; no second button anywhere.
+- **G3** [D] In Claude: a new chat, paste (~6k characters) + a photo + send → the answer is one Hebrew line and a
+  `kalil` block → Share → Kalil → the review. (manual-tests F29-G3)
+- **G4** [A] "I set up the Project" (the one-time setup) → Snap only opens Claude: clipboard untouched, no hint.
+- **B1** [A] The bundled text is on the clipboard when Kalil comes back → no banner (`KALIL-INSTRUCTIONS` marker);
+  `parse(bundled)` = NoBlock although it contains the example block (#1).
+- **B2** [A] "Paste from Claude" (or Share) of an answer without a block → the NoBlock screen keeps its question line,
+  says "If Claude didn't get the instructions, copy them again and paste them at the start of a new chat" and has
+  [Copy instructions]; nothing saved (#6).
+- **B3** [A] Claude not installed → the existing fallback (Play Store), the instructions are still copied, no crash.
+- **B4** [D] Claude ignores the pasted text (no block) → Share → NoBlock → Copy instructions → new chat → a block.
+- **M1** [A] A Claude meal not yet imported is on the clipboard and he taps Snap → "add it first?" (#13): Add →
+  the review with that meal, the clipboard untouched; "Not now — open Claude" → copies and opens.
+- **M2** [A] The meal on the clipboard was already imported or declined → Snap copies without asking.
+- **E1** [A] Generator (buildSrc): first line `KALIL-INSTRUCTIONS v<sha8 of SKILL.md>`, only the compact parts,
+  ≤ 6,000 characters, every field of SKILL.md's Fields table present, equal to the reviewed golden file.
+- **E2** [A] A whole shared chat that still contains the pasted instructions → NoBlock (the marker wins); the NoBlock
+  screen says how to go on. Sharing Claude's answer itself (not the chat) imports normally.
+- **E3** [A] The T350 fixtures (no marker) still parse exactly as before.
+- **I1** [A] Back in Kalil after a Snap without pasting (window focus again) → no banner, no second hint, the
+  clipboard still holds the instructions for the next try.
+- **I2** [D] A ~6k paste in the Claude Android app is not cut off or turned into an attachment Claude ignores.
+- **R1** [A] NoBlock → [Copy instructions] → the clipboard == the asset, "Copied" is said in words (no own toast on
+  API 33+, the system shows one); Open Claude is next to it.
+- **R2** [A] Project flag on, the setup screen offers the way back ("Copy instructions on every Snap again") → Snap
+  copies again.
+- **U1** [A] First Snap ever (guide not seen) → the guide with the new steps and one button "Copy instructions &
+  open Claude"; one tap copies, opens Claude and marks the guide seen; no skill-check dialog anywhere.
+- **U2** [A] Hebrew RTL at 200 %: the one-time setup (3 steps, "קל יותר במחשב", "העתק הוראות", "הגדרתי את הפרויקט",
+  the kalil-meal line) reads fully; TalkBack: a heading, buttons say what they do, "Copied" is announced.
+- **U3** [A] Settings › Log food with Claude and the onboarding step: "Copy instructions & open Claude" and
+  "One-time setup (recommended)"; Hebrew "העתק הוראות ופתח את Claude".
+- **U4** [D] A Claude Project named Kalil: created on Android or only on claude.ai on a computer; instructions
+  pasted into Project instructions; a photo chat started from the Project → a block without pasting.
+
 ## Coverage rule
 A flow is **covered** when every listed case is implemented (test name contains the ID)
 or has a manual script step referencing the ID, and the last run is green. Track in
