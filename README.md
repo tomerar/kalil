@@ -18,10 +18,9 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.4.0 in testing (beta 1.4.0, run 104, 2026-11-09) — logging like the best apps (004).** Edit, move, copy and
-delete anything with one Undo; repeat yesterday in one tap; My foods and recipes; drinks with their calories; smart
-reminders; Claude corrections update the meal instead of duplicating it; a calendar to any day. Built on a stability
-pass (55 state-machine findings fixed, schema 3). QA: 337 flow cases. **Download:** the link above (the `downloads`
+🧪 **v1.4.1 in testing (beta 1.4.1, run 105, 2026-11-11).** "צלם ב-Claude" now copies Kalil's instructions and opens
+Claude, so the first meal works without installing a skill (D-60); 7-day tile sheets, a restore list and past fasts
+from Progress. Built on 1.4.0 (edit/move/copy with Undo, My foods, drinks, smart reminders, Claude corrections). **Download:** the link above (the `downloads`
 branch); GitHub Releases update again from Dec 1 (D-50).
 
 ## How to log food

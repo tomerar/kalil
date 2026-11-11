@@ -449,7 +449,7 @@ notification shade can show. Write down anything that surprised you, even if it 
 ## QA pass 1.4.1 (F29)
 Owner, OnePlus 10T, Hebrew, Claude app signed in (~15 min). These are the Claude-app-side steps the builder can't run
 (Goldfish 2026-11-11 #5); until they pass, the app's copy says the Project setup is "easier on a computer".
-1. **F29 G3 / I2** — paste + photo in a new chat (≈ 3 min).
+1. **F29 G3, F29 I2** — paste + photo in a new chat (≈ 3 min).
    1. Kalil › + › "צלם ב-Claude" (guide already seen). - Expected: the hint "הדבק בתחילת צ'אט חדש, צרף תמונה ושלח"
       shows, then Claude opens; Android shows its own "copied" notice (no second one from Kalil).
    2. In Claude: new chat → paste. - Expected: the whole text (~5,600 characters, first line `KALIL-INSTRUCTIONS v…`)

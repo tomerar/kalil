@@ -5,6 +5,20 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.4.1] — 2026-11-11 — Snap in Claude works the first time (D-60)
+### Added
+- **"צלם ב-Claude" copies Kalil's instructions and opens Claude** — paste them at the start of a new chat, attach the
+  photo, send; Claude answers with a block Kalil imports. The instructions are generated from the `kalil-meal` skill
+  at build time (one source). A one-time "Claude Project" setup (easier on a computer) turns the copying off.
+- Tiles open a **7-day sheet**: weight, steps, workouts, quick exercises (their usual action stays one tap away).
+- **Restore list** in Settings › Backups: every backup in the folder, newest first, with its kind and date.
+- **Past fasts** from Progress.
+### Fixed
+- A reply without a block now offers to copy the instructions again; copied instructions are never imported as a meal.
+- Named portions ("2 slices") keep their count and unit through edits, backup and restore.
+- Quick calories typed fast could come out in the wrong order ("250" → "502").
+- עברית: ״צלם ב-Claude״ מעתיק את ההוראות ופותח את Claude; גיליון 7 ימים לכל אריח; רשימת שחזור; צומות קודמים מההתקדמות.
+
 ## [1.4.0] — 2026-11-09 — logging like the best apps (004) + stability (D-53, D-54)
 ### Added
 - **Edit any meal**: tap it — amounts (grams, portions, pieces), ×½ / ×2, meal, day and time, note; Save is
