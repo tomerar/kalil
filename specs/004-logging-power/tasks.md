@@ -296,43 +296,70 @@ idempotent operations · every trigger calls the same "recompute from saved stat
 
 ## Phase 23 — v1.4.1 targeted fixes (owner request 2026-11-11)
 
-Rules: one PR into main; schema 3 is frozen (D-58: no migration, no new column — if an item seems to need one, find
-another way and log it in `ops/questions.md`); pure logic in `:core`, test-first; every new regression test is shown
-to FAIL on the 1.4.0 code first (logged); Hebrew + English, RTL, TalkBack, 200 % (P1–P10, Constitution IV).
+Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1–#18). Rules:
+- **Schema 3 is frozen for 1.4.1** (owner rule 2026-11-11; D-58 freezes v3 itself): no `Migration`, no column; the gate
+  shows `FROZEN_V3_SHA256` green. New DataStore keys are **device-only** and never added to `PortableSettings`; the
+  backup golden fixtures stay byte-identical (#11).
+- Pure logic in `:core`, test-first. **Regression-first** (a test that fails on 1.4.0 before the fix, logged as
+  command + test name in `ops/build-log.md`) applies to: T460a (#1 marker), T460b (Snap always copies), T460d, T461
+  tap behaviour, T462 ordering, T463 entry, T464 round trip.
+- Hebrew + English, RTL, TalkBack, 200 % (P1–P10, Constitution IV).
 
-- [ ] T460 🧪 Snap in Claude — first-time gap (D-52). "Open Claude" today only launches the app; without the skill
-  Claude answers in plain chat and no `kalil` block comes back.
-  - T460a 🧪 Build-time bundle: a Gradle task generates the compact instructions from `skills/kalil-meal/SKILL.md`
-    (single source of truth) into a generated resource/asset; a test asserts the clipboard text == the bundled text
-    == the generator's output from the current SKILL.md (no drift). The compact form keeps the block format, the
-    rules and one example; it never invents rules that aren't in SKILL.md.
-  - T460b Primary button **"העתק הוראות ופתח את Claude" / "Copy instructions & open Claude"** in the Snap guide and
-    the capture sheet: copies the bundled text, toast, opens the Claude app; hint "הדבק בתחילת צ'אט חדש, צרף תמונה
-    ושלח" / "Paste at the start of a new chat, attach the photo, send". Claude not installed → the existing fallback.
-  - T460c Secondary **"הגדרה חד-פעמית (מומלץ)" / "One-time setup (recommended)"**: 3 steps — create a Claude Project
-    named Kalil · paste the instructions into Project instructions · start meals from that Project; "easier on a
-    computer"; a "Copy instructions" button.
-  - T460d No-block message: when an import (share, clipboard banner, "הדבק מ-Claude") finds no `kalil` block,
-    a friendly line: Claude may not have received the instructions — copy again and paste into a new chat; with the
-    copy button. Never blames the owner.
-  - T460e Skill ZIP route only as a small "I already use skills" note; never claims it works on mobile.
-  - QA (F05 + new F29 "Snap first-time", seven shapes): copy → open Claude → paste → photo → block → import via
-    share / clipboard banner / paste → review (editable, nothing saved before Confirm) → save with Undo → correction
-    with the same ref updates (D-59). [Device steps for the Claude side in ops/manual-tests.md]
-- [ ] T461 DR-31 detail sheets: weight, steps, workouts and micro tiles open a "today + 7-day sparkline" sheet using
-  the drinks sheet pattern (T414c); 7-day series computed in `:core`, test-first.
-- [ ] T462 Backup picker in Settings: choose the backup folder and pick which backup file to restore from Settings
-  (the D-56 decision table and the per-app file list from T433b; no backup-format change).
-- [ ] T463 Fast history from Progress: past fasts reachable from the Progress screen in 1–2 taps (D-55/D-57: a
-  broken early fast is never a failure).
-- [ ] T464 🧪 Named portions keep qty/unit end to end: a named portion ("2 slices") saved from My foods, re-log and
-  the amount step keeps qty + unit (+ grams for kcal) through save → edit sheet → backup → restore. Regression test
-  round-trips qty/unit through all four.
-- [ ] T465 Distribution: finish the `downloads` branch workaround — README's main link = the current beta on the
-  `downloads` branch with version/date; no README link resolves to 1.1.0.8; release upload retried once
-  (`scripts/publish_release.py`); documented in `ops/local-release.md` and the `kalil-release` skill.
+- [ ] T459 First: this Goldfish review applied (done) + **F29 "Snap first-time"** cases written in
+  `specs/001-mvp-core/qa-flows.md` (seven shapes) before any T460 code (#10).
+- [ ] T460 🧪 Snap in Claude — first-time gap (D-60, amends D-52).
+  - T460a 🧪 Bundled instructions (#1, #3): `android/buildSrc` pure function `generateClaudeInstructions(skillMd)` +
+    Gradle task (`@InputFile` = `skills/kalil-meal/SKILL.md`, output `build/generated/assets/claude/kalil-instructions.txt`,
+    never checked in, wired into the app's assets). Output = first line `KALIL-INSTRUCTIONS v<sha8 of SKILL.md>` + the
+    SKILL.md body without frontmatter, keeping only what lies between `<!-- compact:start -->` / `<!-- compact:end -->`
+    markers added to SKILL.md (block format, fields, rules, ONE example: packaged fruit), ≤ 6,000 characters.
+    `ClaudeMealParser.parse` returns `NoBlock` for any text containing `KALIL-INSTRUCTIONS`. Tests: buildSrc golden
+    (`kalil-instructions.golden.txt`, a SKILL.md edit forces a golden update in the same PR); every field name in
+    SKILL.md's Fields table appears in the output; app: the text given to ClipboardManager == the asset; regression
+    (fail on 1.4.0): banner `check()` with the bundled text → no offer, `parse(bundled)` → NoBlock; T350 fixtures
+    still parse.
+  - T460b The existing Snap action (capture sheet, Add-food chip, meal reminder action, widget) **always** copies the
+    bundled text, then opens Claude — no second button (#2). Hint as a snackbar before Claude opens: "הדבק בתחילת צ'אט
+    חדש, צרף תמונה ושלח" / "Paste at the start of a new chat, attach the photo, send" — no own toast on API 33+ (#12).
+    If the clipboard holds a not-yet-imported Claude meal, offer its import first (#13). The guide dialog, Settings ›
+    Log food with Claude and the onboarding step say **"העתק הוראות ופתח את Claude" / "Copy instructions & open
+    Claude"**. Device-only DataStore flag `claudeProjectSetUp` ("I set up the Project", T460c) switches Snap to
+    open-only (with a way back). Tap budget Snap → Claude = 1. Claude not installed → the existing fallback.
+  - T460c "הגדרה חד-פעמית (מומלץ)" / "One-time setup (recommended)" screen: 1. "צור ב-Claude פרויקט בשם Kalil" /
+    "Create a Claude Project named Kalil" 2. "הדבק את ההוראות ב׳הוראות הפרויקט׳" / "Paste the instructions into
+    Project instructions" 3. "התחל ארוחות מתוך הפרויקט" / "Start meals from that Project"; "קל יותר במחשב" / "Easier
+    on a computer"; buttons "העתק הוראות" / "Copy instructions" and "הגדרתי את הפרויקט" / "I set up the Project".
+  - T460d (#6) Share and "הדבק מ-Claude" only: the NoBlock screen keeps its question line and replaces the skill
+    sentence with "אם Claude לא קיבל את ההוראות, העתק אותן שוב והדבק בתחילת צ'אט חדש" / "If Claude didn't get the
+    instructions, copy them again and paste them at the start of a new chat" + [העתק הוראות / Copy instructions].
+  - T460e (#18) One line under T460c: "כבר משתמש ב-skills של Claude במחשב? ה-skill kalil-meal עושה את אותו הדבר." /
+    "Already use Claude skills on a computer? The kalil-meal skill does the same." No install steps in the app.
+  - T460f (#4) Replace `claude_guide_skill`, `claude_skill_*`, the skill help dialog; skills README (drop "work in the
+    Claude Android app too", update "Until Kalil 1.4"); claude-meal-share.md line 3; record **D-60**.
+  - QA (#5): device steps in `ops/manual-tests.md` — (a) pasted ~6k text + photo → `kalil` block; (b) Project created
+    / instructions edited on Android or only on the web; (c) a photo chat in the Project → block. Unverified here →
+    the copy says "easier on a computer" and ops/questions.md lists it for the owner.
+- [ ] T461 (#7, #17) DR-31 detail sheets: tapping a tile body opens its sheet; the sheet's primary action keeps
+  today's tap (weight "פתח את גרף המשקל" → Progress with the shared element; workouts "Log workout"; micro "+1").
+  `:core` `WeekSeries` (generalised from `DrinkCups.week`, nullable): weight = last weigh-in per day (null = none);
+  steps = Health Connect daily total (no sheet when steps are off); workouts = count per day; micro = count per day
+  (no sheet when the target is 0). `WeekSparkline` moves to `ui/components` (colour + spoken text; nulls skipped;
+  time runs right→left in Hebrew like the drinks one) — screenshot per tile, en/he. TalkBack reads the 7 values.
+- [ ] T462 (#8) Restore list (DR-08) in Settings › Backup: "Restore from folder" lists every backup in the chosen
+  folder — per-app `latest`, `daily/`, `kalil-previous-*` and local safety copies — with app (alpha/beta/this),
+  date and record count, newest `exportedAt` first and pre-selected; a newer-format file shown disabled; choosing
+  one goes through the existing confirm + the D-56 table. Read-only listing via `RestoreService`; no format change.
+- [ ] T463 (#15) Progress gets a "צומות קודמים" / "Past fasts" row that opens the existing `FastHistorySheet`
+  (Progress → row = 2 taps); D-55/D-57 rules unchanged.
+- [ ] T464 🧪 (#9) Named portions keep qty/unit: `unit` may hold a named-portion name from the linked food's
+  `servingsJson` — a documentation fix to backup-format.md (no field/type/formatVersion change); the UI falls back
+  to "serving" (grams kept) only when there is no `libraryFoodId` or the name left its portions. Test round-trips
+  qty + unit + grams through save → edit sheet → backup JSON → restore → re-log, plus a renamed-portion case.
+- [x] T465 (#16) Distribution: README's main link = the `downloads` branch with version/date, no README link resolves
+  to 1.1.0.8 (`grep -c 1.1.0.8 README.md` == 0); upload retried only on 5xx/timeout (on 415 straight to
+  `downloads`); `downloads` is never force-pushed; documented in `ops/local-release.md` + `kalil-release` skill.
 - [ ] T466 Housekeeping: stale Java/Gradle processes stopped before the final gate; CHANGELOG, README status,
   `ops/build-log.md`; version 1.4.1; beta APK (`app.kalil.beta`, fixed key, versionCode base·1000+n, run ≥ 105);
   merge; publish via `downloads`.
-- [ ] T467 Gate: EGM Goldfish review of Phase 23 before building; kalil-qa seven shapes for the Snap flow + touched
-  screens; one fresh-context review after the last fix round; ponytail-style simplification pass; full gate fresh.
+- [ ] T467 Final gate: kalil-qa seven shapes (F29 + touched screens), one fresh-context review after the last fix
+  round, a ponytail-style simplification pass, full gate fresh (`--rerun-tasks`).
