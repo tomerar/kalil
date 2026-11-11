@@ -129,7 +129,7 @@ class AddFoodViewModel
         }
 
         fun onQuickKcal(text: String) {
-            quickKcal.value = text.filter { it.isDigit() }.take(MAX_KCAL_CHARS)
+            quickKcal.value = quickKcalText(text)
         }
 
         /** T407 quick calories (US-L4): kcal only, logged as one item named [name]; never saved as a food. */
@@ -160,5 +160,8 @@ class AddFoodViewModel
             const val FAVORITES_SHOWN = 8
             private const val STOP_TIMEOUT = 5_000L
             private const val MAX_KCAL_CHARS = 4
+
+            /** Quick calories as the field keeps them: digits only, at most 4. */
+            fun quickKcalText(text: String) = text.filter { it.isDigit() }.take(MAX_KCAL_CHARS)
         }
     }
