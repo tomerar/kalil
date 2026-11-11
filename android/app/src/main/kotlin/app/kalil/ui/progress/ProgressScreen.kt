@@ -90,6 +90,7 @@ fun ProgressRoute(
         latestStory = storyViewModel.all.collectAsStateWithLifecycle().value?.firstOrNull()?.row?.id,
         onOpenStory = onOpenStory,
         onWeighIns = { weighIns = true },
+        fastHistory = viewModel.fastHistory.collectAsStateWithLifecycle().value,
     )
     if (weighIns) WeighInsSheet(onDismiss = { weighIns = false })
     if (weighing) {
@@ -117,8 +118,12 @@ fun ProgressScreen(
     onWeighIns: () -> Unit = {},
     /** DR-35 / ux-flows §5: segmented tabs; weight first. */
     initialTab: ProgressTab = ProgressTab.WEIGHT,
+    /** T463: the fast history behind "Past fasts" (newest first). */
+    fastHistory: List<app.kalil.ui.today.FastHistoryRow> = emptyList(),
 ) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialTab) }
+    var pastFasts by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (pastFasts) app.kalil.ui.today.FastHistorySheet(fastHistory, onDismiss = { pastFasts = false })
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -130,7 +135,7 @@ fun ProgressScreen(
             }
             item { ProgressTabs(tab) { tab = it } }
             when (tab) {
-                ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns)
+                ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns) { pastFasts = true }
                 ProgressTab.TARGET -> targetTab(state)
                 ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout)
                 ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory)
@@ -181,6 +186,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
     onLogWeight: () -> Unit,
     onMaintenance: () -> Unit,
     onWeighIns: () -> Unit,
+    onPastFasts: () -> Unit,
 ) {
     if (!state.loading && state.trend.isEmpty()) {
         item {
@@ -203,6 +209,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
             TextButton(onClick = onWeighIns, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.weigh_ins_open))
             }
+        }
+    }
+    // T463 (Goldfish #15): Progress → "Past fasts" → the history = 2 taps, on the tab Progress opens on.
+    item {
+        TextButton(onClick = onPastFasts, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.progress_past_fasts))
         }
     }
     if (state.unconfirmedDays.isNotEmpty()) {

@@ -349,7 +349,7 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
   folder — per-app `latest`, `daily/`, `kalil-previous-*` and local safety copies — with app (alpha/beta/this),
   date and record count, newest `exportedAt` first and pre-selected; a newer-format file shown disabled; choosing
   one goes through the existing confirm + the D-56 table. Read-only listing via `RestoreService`; no format change.
-- [ ] T463 (#15) Progress gets a "צומות קודמים" / "Past fasts" row that opens the existing `FastHistorySheet`
+- [x] T463 (#15) Progress gets a "צומות קודמים" / "Past fasts" row that opens the existing `FastHistorySheet`
   (Progress → row = 2 taps); D-55/D-57 rules unchanged.
 - [ ] T464 🧪 (#9) Named portions keep qty/unit: `unit` may hold a named-portion name from the linked food's
   `servingsJson` — a documentation fix to backup-format.md (no field/type/formatVersion change); the UI falls back

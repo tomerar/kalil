@@ -317,3 +317,12 @@
   PASS), Phases 21–22, T417, T419 (004 drift PASS; first-time re-audit rounds 1–3 → PASS; code review rounds 1–3 →
   all S2 fixed). Schema 3 frozen (FROZEN_V3_SHA256). QA 337/337. Beta 1.4.0 run 104, local build, APK as chat file
   (release uploads blocked by the session proxy, T454).
+
+## v1.4.1 regression-first
+- T461 / T463 (run on the unmodified 1.4.0 code at c24e7a4, all failed as expected; then pass with the fix):
+  `./gradlew :app:testDebugUnitTest --tests '*T461DetailSheetsTest*' --tests '*T463PastFastsTest*'`
+  - `T461 weight tile body opens its 7-day sheet, its action still opens Progress` — FAILED (tile went to Progress)
+  - `T461 workouts tile body opens its 7-day sheet, its action still logs a workout` — FAILED (tile opened capture)
+  - `T461 micro tile body opens its 7-day sheet, its action still adds one` — FAILED (no sheet)
+  - `T461 steps tile body opens its 7-day sheet when steps are on` — FAILED (no sheet)
+  - `T463 Progress has a Past fasts row that opens the fast history` — FAILED (no row)

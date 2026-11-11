@@ -680,12 +680,7 @@ class TodayViewModel
         private fun fastHistory(
             plan: app.kalil.core.habits.FastingPlan,
             logs: List<app.kalil.data.entity.FastLogEntity>,
-        ): List<FastHistoryRow> {
-            val zone = clock.zone()
-            return FastHistory.of(app.kalil.habits.HabitsRepository.rows(logs), plan, zone, clock.nowMillis()).map {
-                FastHistoryRow(java.time.Instant.ofEpochMilli(it.startAt).atZone(zone).toLocalDate(), it)
-            }
-        }
+        ): List<FastHistoryRow> = fastHistoryRows(plan, logs, clock.zone(), clock.nowMillis())
 
         private fun minuteOf(ms: Long): Int = app.kalil.core.logicalday.LogicalDay.minuteOfDay(
             ms,

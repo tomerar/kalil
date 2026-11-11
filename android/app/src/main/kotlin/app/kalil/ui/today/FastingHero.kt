@@ -46,6 +46,17 @@ data class FastTimesUi(val id: String, val startMin: Int, val endMin: Int)
 /** DR-05: one fast in the history, with the local day it started on. */
 data class FastHistoryRow(val day: LocalDate, val item: FastHistoryItem)
 
+/** DR-05 / T463: the fast history Today's hero and Progress show, newest first (D-55/D-57 rules live in :core). */
+fun fastHistoryRows(
+    plan: app.kalil.core.habits.FastingPlan,
+    logs: List<app.kalil.data.entity.FastLogEntity>,
+    zone: java.time.ZoneId,
+    nowMillis: Long,
+): List<FastHistoryRow> =
+    app.kalil.core.habits.FastHistory.of(app.kalil.habits.HabitsRepository.rows(logs), plan, zone, nowMillis).map {
+        FastHistoryRow(java.time.Instant.ofEpochMilli(it.startAt).atZone(zone).toLocalDate(), it)
+    }
+
 private const val HOUR = 60
 
 /**

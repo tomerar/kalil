@@ -976,6 +976,7 @@
     <string name="steps_week_cd">Steps in the last 7 days, oldest first: %1$s</string>
     <string name="workouts_week_cd">Workouts per day in the last 7 days, oldest first: %1$s</string>
     <string name="micro_week_cd">Quick exercises per day in the last 7 days, oldest first: %1$s</string>
+    <string name="progress_past_fasts">Past fasts</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.4.0</string>
     <string-array name="whats_new_items">
