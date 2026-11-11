@@ -501,6 +501,11 @@ class FoodRepository
         /** T407: the unit the library food [foodId] was last logged in ("slice"); null = by weight / never. */
         suspend fun lastUnitOf(foodId: String): String? = items.lastUnit(foodId)
 
+        /** T464: the named-portion names of the live library food [foodId]; null = no such food (or no id). */
+        suspend fun portionNamesOf(foodId: String?): Set<String>? = foodId
+            ?.let { db.libraryFoodDao().get(it)?.takeIf { f -> f.deletedAt == null } }
+            ?.let { f -> app.kalil.food.MyFoods.portions(f.servingsJson).map { it.name }.toSet() }
+
         fun observe(entryId: String): Flow<EntryWithItems?> = entries.observeWithItems(entryId).map { it?.live() }
 
         /** B14: deleted items are hidden (the relation loads every item of the entry). */

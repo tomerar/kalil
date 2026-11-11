@@ -7,6 +7,7 @@ import app.kalil.core.food.AmountUnit
 import app.kalil.core.food.CopyPlan
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.Portion
+import app.kalil.core.food.PortionLabel
 import app.kalil.core.food.PortionMath
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.ItemOrigin
@@ -194,7 +195,10 @@ class EditEntryViewModel
                 day = e.entry.logicalDay,
                 time = time,
                 note = e.entry.note.orEmpty(),
-                items = e.items.sortedBy { it.createdAt }.map { it.toEditItem() },
+                // T464: a portion name shows only while it is still one of its food's portions, else "serving".
+                items = e.items.sortedBy { it.createdAt }.map {
+                    it.toEditItem(PortionLabel.shown(it.unit, food.portionNamesOf(it.libraryFoodId)))
+                },
                 loadedDay = e.entry.logicalDay,
                 loadedTime = time,
                 today = clock.today(),
@@ -501,7 +505,7 @@ class EditEntryViewModel
             )
         }
 
-        private fun FoodItemEntity.toEditItem(): EditItem {
+        private fun FoodItemEntity.toEditItem(label: String?): EditItem {
             val unit = when {
                 unit == UNIT_PIECE && qty != null -> AmountUnit.PIECE
                 grams != null -> AmountUnit.GRAM
@@ -524,7 +528,7 @@ class EditEntryViewModel
                 origin = origin,
                 aiConfidence = aiConfidence,
                 libraryFoodId = libraryFoodId,
-                unitLabel = this.unit,
+                unitLabel = label,
                 ml = ml,
             )
         }

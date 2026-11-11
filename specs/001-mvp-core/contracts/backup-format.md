@@ -118,8 +118,11 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
   (others → their documented default).
 
 Each record = the table columns from `data-model.md`, camelCase, including tombstones
-(`deletedAt`) so deletes propagate on merge. v2 records carry the schema-v3 columns; a v1 record gets
-their defaults from the converter (null, `LEARNED`, `water`, `PLANNED`).
+(`deletedAt`) so deletes propagate on merge. `foodItems[].unit` (data-model.md, schema v3 row `food_item.unit`) is a
+unit code **or a named-portion name** of the linked food's `servingsJson` — any string, carried as is; a reader never
+rejects or rewrites it, and shows `serving` when the name is not a code and not one of that food's portions (T464,
+Goldfish 2026-11-11 #9). This is a documentation fix: no field, type or `formatVersion` change. v2 records carry the
+schema-v3 columns; a v1 record gets their defaults from the converter (null, `LEARNED`, `water`, `PLANNED`).
 
 ## Write procedure (atomic)
 1. Serialize → compute checksum → write to `kalil-<appId>-latest.json.tmp`.

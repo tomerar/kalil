@@ -938,3 +938,23 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T460a] The generated asset is wired per variant with AGP's `addGeneratedSourceDirectory`, so it lands in
   `app/build/generated/assets/generate<Variant>ClaudeInstructions/kalil-instructions.txt` (AGP picks the folder) rather than
   `build/generated/assets/claude/`; the asset name is `kalil-instructions.txt`. — status: open
+## 2026-11-11 — v1.4.1 Phase 23 T462 / T464 (builder)
+
+- [T464] Decision: `food_item.unit` may hold a **named-portion name** of the linked food's `servingsJson` (it already
+  did since T407: `MyFoods.counted()` writes the portion name). Documentation fix only — data-model.md schema v3 row
+  `food_item.unit` and backup-format.md › records; no field, type or `formatVersion` change; golden fixtures untouched.
+  Display rule (`:core` `PortionLabel.shown`): a unit code shows as itself; a name shows while it is one of its food's
+  portions; otherwise (no `libraryFoodId`, food deleted, portion renamed/removed) "serving", grams kept. Applied on
+  Today's rows and in the edit sheet; a rescale in the sheet then saves `serving` (what he sees). — status: answered
+  (task text, Goldfish #9)
+- [T464] An edit-sheet correction does not change the food's remembered usual amount (`lastQty` / `lastGrams`, G23:
+  "updated in the log transaction"); "+" re-logs the amount of the last *log*. → Assumed: keep it (an Undo of the
+  edit would otherwise also have to undo the library row). — status: open
+- [T464] After a rename, "+" re-logs the remembered grams by weight (the old portion no longer exists); it never
+  guesses a count of the new portion. — status: assumed
+- [T462] The restore list shows app, date and record count (version left out, the confirm dialog follows); the same
+  export twice (same checksum and exportedAt, e.g. today's daily = latest) is listed once; damaged files are left out;
+  a folder with only newer-format files says "update Kalil" instead of an empty list. A folder file restores with that
+  folder (photos, D-56 adoption only for this app's own F); a phone safety copy restores as before (no folder).
+  The task named "backup-format.md row 148" for `unit`; that row is in data-model.md (line 148) — fixed there, and a
+  sentence added to backup-format.md. — status: assumed

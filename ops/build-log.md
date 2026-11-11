@@ -345,3 +345,10 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
   `./gradlew :app:testDebugUnitTest --tests '*T462RestoreListTest*'`
   - `T462 Restore from folder lists every backup, newest first, the newest restorable one pre-selected` — FAILED
     (no "Choose a backup" list: 1.4.0 went straight to "Import this backup?" for the newest latest file)
+- T464 (run on the unmodified 1.4.0 code at 0a2ca9d, failed as expected; pass with the fix):
+  `./gradlew :app:testDebugUnitTest --tests '*T464MyFoodPortionRoundTripTest*'`
+  - `T464 round trip - 2 thin slices keep qty, unit and grams from save to edit, backup, restore and re-log` — FAILED
+    (after the portion was renamed, the edit sheet still showed the old name instead of "serving")
+  - `T464 renamed portion - the old name shows as serving, grams kept, re-log by weight` — FAILED (same)
+  - `T464 no linked food - a portion name shows as serving, a unit code stays` — FAILED (showed the name)
+  - qty + unit + grams themselves already survived save → edit → backup JSON → restore → copy/re-log on 1.4.0.

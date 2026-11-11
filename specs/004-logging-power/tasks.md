@@ -351,7 +351,7 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
   one goes through the existing confirm + the D-56 table. Read-only listing via `RestoreService`; no format change.
 - [x] T463 (#15) Progress gets a "צומות קודמים" / "Past fasts" row that opens the existing `FastHistorySheet`
   (Progress → row = 2 taps); D-55/D-57 rules unchanged.
-- [ ] T464 🧪 (#9) Named portions keep qty/unit: `unit` may hold a named-portion name from the linked food's
+- [x] T464 🧪 (#9) Named portions keep qty/unit: `unit` may hold a named-portion name from the linked food's
   `servingsJson` — a documentation fix to backup-format.md (no field/type/formatVersion change); the UI falls back
   to "serving" (grams kept) only when there is no `libraryFoodId` or the name left its portions. Test round-trips
   qty + unit + grams through save → edit sheet → backup JSON → restore → re-log, plus a renamed-portion case.
