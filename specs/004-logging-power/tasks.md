@@ -366,7 +366,13 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
   `ops/build-log.md`; version 1.4.1; beta APK (`app.kalil.beta`, fixed key, versionCode base·1000+n, run ≥ 105);
   merge; publish via `downloads`.
   — 2026-11-11: daemons stopped before the gate; 1.4.1 beta APK built (1.4.1-beta.105, versionCode 10401105, smoke
-  OK, holds `assets/kalil-instructions.txt`); merge and the `downloads` upload are the release step's (owner/architect).
+  OK, holds `assets/kalil-instructions.txt`); merge + `downloads` publish done in the release step (owner/architect),
+  not in this build session (review-3 R3-09).
 - [x] T467 Final gate: kalil-qa seven shapes (F29 + touched screens), one fresh-context review after the last fix
   round, a ponytail-style simplification pass, full gate fresh (`--rerun-tasks`).
-  — 2026-11-11: review-2 V2-01…06 fixed regression-first; F29 358/358 covered (0 missing); full gate fresh green.
+  — 2026-11-11: fresh-context review #2 (`docs/reviews/2026-11-11_1.4.1-review-2.md`, V2-01…06) and review #3
+  (`docs/reviews/2026-11-11_1.4.1-review-3.md`, R3-01…09) both fixed regression-first; ponytail-style pass from
+  review #3: P-01 (one `copyAndOpen` branch) and P-02 (`LocalCopyAndOpenClaude` is `(Context) -> Unit`) applied,
+  P-03 declined — the 3 s focus timeout stays because review #2 asked for it and ON_STOP alone doesn't cover a Snap
+  that never gets focus while Kalil stays in front (conservative). F29 covered (0 missing); full gate fresh green.
+  Ticked after review #3 was recorded.

@@ -76,6 +76,8 @@ data class EditItem(
      */
     val storedUnit: String? = null,
     val keptUnit: Boolean = false,
+    /** R3-07: the unit the item was loaded in; back in it, the stored unit is kept again. */
+    val loadUnit: AmountUnit? = null,
 ) {
     val base: Portion get() = Portion(baseGrams, baseQty, baseKcal, baseProtein, baseCarbs, baseFat)
 }
@@ -242,7 +244,12 @@ class EditEntryViewModel
         fun onUnit(index: Int, unit: AmountUnit) = editItem(index) { item ->
             val base = PortionMath.withUnit(item.current(), unit)
             item.rebased(base)
-                .copy(unit = unit, amount = PortionMath.amountOf(base, unit)?.fmt().orEmpty(), keptUnit = false)
+                .copy(
+                    unit = unit,
+                    amount = PortionMath.amountOf(base, unit)?.fmt().orEmpty(),
+                    // R3-07: the stored unit is kept whenever the unit is the load-time one (away and back too).
+                    keptUnit = unit == item.loadUnit,
+                )
         }
 
         /** Name, kcal or macros typed directly: they become the reference at the current amount. */
@@ -541,6 +548,7 @@ class EditEntryViewModel
                 ml = ml,
                 storedUnit = this.unit,
                 keptUnit = true,
+                loadUnit = unit,
             )
         }
 

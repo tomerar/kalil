@@ -84,6 +84,9 @@ class RestoreService
 
         @Volatile internal var afterReplace: (suspend () -> Unit)? = null
 
+        /** R3-02: reads one of this phone's safety copies — a test makes it throw as an I/O error would (EIO). */
+        @Volatile internal var readSafetyCopy: (File) -> ByteArray = { it.readBytes() }
+
         /** NEW-11: one restore job at a time (the startup resume, a restore from the UI, the owner's answer). */
         private val jobs = Mutex()
 
@@ -131,7 +134,7 @@ class RestoreService
             val phone = safetyCopies().mapNotNull { c ->
                 readable {
                     File(safetyDir(), c.name).takeIf { it.isFile }
-                        ?.let { choice(serializer, PHONE + c.name, it.readBytes()) }
+                        ?.let { choice(serializer, PHONE + c.name, readSafetyCopy(it)) }
                 }
             }
             val choices = folder + phone

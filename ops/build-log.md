@@ -417,3 +417,35 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
   `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` → `app-release.apk` 1.4.1-beta.105 / 10401105,
   `scripts/release_smoke.py` OK (18.5 MB); `unzip -l` shows `assets/kalil-instructions.txt` (5,864 bytes).
   `qa_coverage.py` 358/358, 0 missing. T466, T467 ticked.
+- Review 2026-11-11_1.4.1-review-3 (R3-01…R3-09, P-01, P-02; P-03 declined), regression-first.
+  Run 1, on f54fb58 + only the new tests (no main-code change):
+  `./gradlew :app:testDebugUnitTest --tests 'app.kalil.qa.T460SnapAppTest' --tests
+  'app.kalil.data.T464MyFoodPortionRoundTripTest' --tests 'app.kalil.backup.T462RestoreListTest'` → 42 run, 4 failed,
+  each for the bug it guards:
+  - R3-05 `T460SnapAppTest.R3-05 a second Snap while a Snap question is up is ignored - never two dialogs` — FAILED
+    (the "add it?" dialog stacked over the unsure question)
+  - R3-06 `T460SnapAppTest.R3-06 leaving Kalil while the paste hint shows - Claude never opens from the background` —
+    FAILED (opened = [claude] after ON_STOP)
+  - R3-07 `T464MyFoodPortionRoundTripTest.R3-07 switching the unit away and back keeps the stored unit - never
+    serving` — FAILED (saved [2.0, serving, 40.0] over "פרוסה דקה")
+  - R3-08 `T460SnapAppTest.R3-08 Add in the unsure question never reads a clip marked sensitive` — FAILED (the
+    sensitive clip was read and shown as a meal; no "Nothing to import")
+  - R3-01 and R3-02 pass on the current code (the behaviour was already right; the old tests couldn't prove it).
+  Run 2, R3-01/R3-02 against the pre-fix code (temporary reverts, restored after):
+  - R3-02 `T462RestoreListTest.V2-06 R3-02 an unreadable safety copy on the phone is skipped - the readable one and
+    the folder listed` — new portable seam `RestoreService.readSafetyCopy` (throws IOException for one file; replaces
+    `/proc/self/mem` + `assumeTrue`, so it never passes vacuously). With the V1-05 catch removed from the phone path
+    (pre-V1-05) → FAILED (the listing threw; no restore list).
+  - R3-01 `T460SnapAppTest.R3-01 a Snap that timed out never fires later - a non-meal clip stays, Claude is not
+    opened` — pre-V2-02 (focus wait unbounded) → FAILED (no question after 3.5 s). A "late fire" mutant (asks, then
+    still Snaps on a later focus) → FAILED (clipboard = the instructions), while the old meal-clip V2-02 test PASSED
+    on that mutant — the vacuity R3-01 named.
+  - S4 test-only: R3-03 `V1-01 …` and `V2-02 R3-04 …` wait on / count the question texts (the "Not now" label is shared
+    by both dialogs); R3-04 waits for Today, checks nothing is decided at 1 s, and counts 0 dialogs at idle (no
+    real-time negative wait).
+  - Fixes: R3-05 Snap ignored while askUnsure / importFirst / the guide is up; R3-06 ON_STOP cancels `opening` too;
+    R3-07 `EditItem.loadUnit` — the stored unit is kept whenever the unit equals the load-time one; R3-08 "Add" uses
+    `ClaudeClipboardViewModel.paste()` with the banner's M5 mime/sensitive check; P-01 one `copyAndOpen` branch (hint or
+    copy-failed message); P-02 `LocalCopyAndOpenClaude` is `(Context) -> Unit`; R3-09 T466/T467 notes. P-03 declined
+    (the 3 s focus timeout stays: review-2 asked for it). All pass with the fixes (targeted run: 96 tests, 0 failed;
+    ktlint + detekt clean). No new strings, no Room/backup change.

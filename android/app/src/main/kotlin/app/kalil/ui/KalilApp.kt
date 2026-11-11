@@ -141,7 +141,7 @@ fun KalilApp(
     val snapJobs = androidx.compose.runtime.remember { SnapJobs() }
     // T460b (D-60): copy the bundled instructions, say where to paste them (a snackbar, no own toast), open Claude.
     // V1-10: remembered — it is provided through a static CompositionLocal, so a new lambda would redraw everything.
-    val copyAndOpen: (android.content.Context) -> Boolean = androidx.compose.runtime.remember(
+    val copyAndOpen: (android.content.Context) -> Unit = androidx.compose.runtime.remember(
         scope,
         launchClaude,
         copyInstructions,
@@ -151,21 +151,14 @@ fun KalilApp(
     ) {
         { ctx ->
             // V1-12: a second press while the paste hint shows doesn't open Claude twice.
-            if (snapJobs.opening?.isActive == true) {
-                true
-            } else {
+            if (snapJobs.opening?.isActive != true) {
                 val copied = copyInstructions(ctx)
                 snapJobs.opening = scope.launch {
-                    if (copied) {
-                        // Short: gone by the time he is back from Claude, so it never covers Today's + button.
-                        launch { appSnackbar.showSnackbar(snapHint, withDismissAction = true) }
-                        kotlinx.coroutines.delay(SNAP_HINT_MS)
-                    } else {
-                        // V1-03: nothing to paste — say so, never the paste hint. V2-05: the same pause as the hint,
-                        // so he reads it before Claude opens over Kalil.
-                        launch { appSnackbar.showSnackbar(copyFailed, withDismissAction = true) }
-                        kotlinx.coroutines.delay(SNAP_HINT_MS)
-                    }
+                    // The paste hint — or, nothing to paste, that the copy failed (V1-03, never the hint). V2-05: the
+                    // same short pause either way, so he reads it before Claude opens over Kalil; the hint is gone by
+                    // the time he is back, so it never covers Today's + button. P-01: one branch.
+                    launch { appSnackbar.showSnackbar(if (copied) snapHint else copyFailed, withDismissAction = true) }
+                    kotlinx.coroutines.delay(SNAP_HINT_MS)
                     if (!launchClaude(ctx)) {
                         scope.launch {
                             appSnackbar.currentSnackbarData?.dismiss()
@@ -173,7 +166,6 @@ fun KalilApp(
                         }
                     }
                 }
-                copied
             }
         }
     }
@@ -188,7 +180,9 @@ fun KalilApp(
     // Every Snap (capture sheet, Add-food chip, meal reminder, widget) lands here: one tap to Claude (P10).
     val openClaude: (MealSlot?, String?) -> Unit = { slot, day ->
         // V1-12: one Snap at a time — a repeat while one is on its way (focus, the question, the hint) is ignored.
-        if (!snapJobs.busy()) {
+        // R3-05: so is one while a Snap question or the guide is up — never two dialogs stacked.
+        val asking = askUnsure || importFirst != null || showGuide
+        if (!snapJobs.busy() && !asking) {
             claudeFood.mealHint(slot?.name, day)
             snapJobs.finding = scope.launch {
                 // V1-12: open-only (Project set up, guide seen) copies nothing, so there is nothing to ask about.
@@ -226,10 +220,14 @@ fun KalilApp(
         )
     }
     // V2-02: he left Kalil while a Snap waited for focus — it ends there; a later return never fires it.
+    // R3-06: the same while the paste hint shows — Claude never opens from the background.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) snapJobs.finding?.cancel()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                snapJobs.finding?.cancel()
+                snapJobs.opening?.cancel()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -241,7 +239,8 @@ fun KalilApp(
             confirmButton = {
                 androidx.compose.material3.Button(onClick = {
                     askUnsure = false
-                    claudeFood.paste() // a tap means Kalil has focus now: the clipboard can be read
+                    // A tap means Kalil has focus now: the clipboard can be read — R3-08: with the banner's check.
+                    claudeClip.paste()
                     navController.openClaudeMeal()
                 }) { Text(stringResource(app.kalil.R.string.claude_clip_import)) }
             },

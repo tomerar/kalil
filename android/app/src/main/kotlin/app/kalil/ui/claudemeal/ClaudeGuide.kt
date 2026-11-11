@@ -50,12 +50,13 @@ val LocalCopyInstructions = staticCompositionLocalOf<(Context) -> Boolean> { { C
 
 /**
  * T460b: "Copy instructions & open Claude" — the same action as Snap. KalilApp provides the one with the snackbar
- * hint; elsewhere (previews, tests) it copies and opens. False when the instructions couldn't be copied (V1-03);
- * Claude opens either way (KalilApp says so if it couldn't).
+ * hint (or, if the copy failed, a message saying so — V1-03); elsewhere (previews, tests) it copies and opens.
+ * P-02: nothing reads a result, so it returns none.
  */
-val LocalCopyAndOpenClaude = staticCompositionLocalOf<(Context) -> Boolean> {
+val LocalCopyAndOpenClaude = staticCompositionLocalOf<(Context) -> Unit> {
     { context ->
-        ClaudeInstructions.copy(context).also { ClaudeApp.open(context) }
+        ClaudeInstructions.copy(context)
+        ClaudeApp.open(context)
     }
 }
 

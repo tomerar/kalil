@@ -91,6 +91,7 @@ class T460SnapAppTest {
         window: TestWindow? = null,
         copies: Boolean = true,
         lifecycle: TestLifecycle? = null,
+        snapState: androidx.compose.runtime.MutableState<Pair<Int, MealSlot?>>? = null,
     ) {
         if (guideSeen) runBlocking { settings.setClaudeGuideSeen() }
         compose.setContent {
@@ -106,7 +107,7 @@ class T460SnapAppTest {
                 app.kalil.ui.claudemeal.LocalCopyInstructions provides { c ->
                     copies && app.kalil.claude.ClaudeInstructions.copy(c)
                 },
-            ) { KalilTheme { KalilApp(startInOnboarding = false, snapRequest = snap) } }
+            ) { KalilTheme { KalilApp(startInOnboarding = false, snapRequest = snapState?.value ?: snap) } }
         }
     }
 
@@ -293,7 +294,9 @@ class T460SnapAppTest {
         assertThat(clip()).isEqualTo(apples)
         compose.mainClock.autoAdvance = true
         window.isWindowFocused = true
-        compose.waitUntilAtLeastOneExists(hasText("Not now — open Claude"), 10_000) // then asked, as from Today
+        // R3-03: the question itself (both Snap dialogs share the "Not now" label), then asked as from Today.
+        compose.waitUntilAtLeastOneExists(asksImportFirst, 10_000)
+        compose.onNode(hasText(unsure, substring = true)).assertDoesNotExist()
         assertThat(clip()).isEqualTo(apples)
         assertThat(opened).isEmpty()
     }
@@ -357,21 +360,106 @@ class T460SnapAppTest {
     }
 
     @Test
-    fun `V2-02 leaving Kalil while a Snap waits for focus cancels it - back later, nothing fires`() {
+    fun `V2-02 R3-04 leaving Kalil while a Snap waits for focus cancels it - back later, nothing fires`() {
         clipboard.setPrimaryClip(ClipData.newPlainText("Claude", apples))
         val window = TestWindow(focused = false)
         val life = TestLifecycle()
         app(snap = 1 to MealSlot.LUNCH, window = window, lifecycle = life)
+        // R3-04: Today is up and the Snap is waiting for focus — nothing decided yet (within the 3 s wait).
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
+        assertThat(snapDialogs()).isEqualTo(0)
+        assertThat(opened).isEmpty()
         compose.runOnIdle { life.registry.currentState = androidx.lifecycle.Lifecycle.State.CREATED } // ON_STOP
         compose.waitForIdle()
         compose.runOnIdle { life.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED }
         window.isWindowFocused = true
         compose.mainClock.advanceTimeBy(5_000)
         compose.waitForIdle()
-        assertThat(showsUp("Not now — open Claude", 1_000)).isFalse()
+        assertThat(snapDialogs()).isEqualTo(0) // R3-03/04: neither question, counted at idle (no real-time wait)
         assertThat(opened).isEmpty()
         assertThat(clip()).isEqualTo(apples)
+    }
+
+    /** R3-03: the Snap questions by their text (both dialogs share the "Not now" label). */
+    private val asksImportFirst
+        get() = hasText("You copied a meal from Claude — add it?") and hasAnyAncestor(isDialog())
+
+    private fun snapDialogs(): Int = compose.onAllNodes(asksImportFirst).fetchSemanticsNodes().size +
+        compose.onAllNodesWithText(unsure, substring = true).fetchSemanticsNodes().size
+
+    @Test
+    fun `R3-01 a Snap that timed out never fires later - a non-meal clip stays, Claude is not opened`() {
+        // A meal clip can't show this (a late Snap would ask, not copy): with plain text a late Snap copies + opens.
+        clipboard.setPrimaryClip(ClipData.newPlainText("other", "something else"))
+        val window = TestWindow(focused = false)
+        app(snap = 1 to MealSlot.LUNCH, window = window)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(3_500)
+        compose.waitUntilAtLeastOneExists(hasText(unsure, substring = true), 5_000)
+        window.isWindowFocused = true // focus much later
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertThat(clip()).isEqualTo("something else")
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun `R3-05 a second Snap while a Snap question is up is ignored - never two dialogs`() {
+        clipboard.setPrimaryClip(ClipData.newPlainText("Claude", apples))
+        val window = TestWindow(focused = false)
+        val snap = androidx.compose.runtime.mutableStateOf<Pair<Int, MealSlot?>>(1 to MealSlot.LUNCH)
+        app(window = window, snapState = snap)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(3_500)
+        compose.waitUntilAtLeastOneExists(hasText(unsure, substring = true), 5_000) // the first Snap asks
+        window.isWindowFocused = true
+        snap.value = 2 to MealSlot.DINNER // the widget again while the question is up
+        compose.mainClock.advanceTimeBy(3_500)
+        compose.waitForIdle()
+        compose.onNodeWithText(unsure, substring = true).assertExists()
+        assertThat(compose.onAllNodes(asksImportFirst).fetchSemanticsNodes()).isEmpty()
+        assertThat(opened).isEmpty()
+        assertThat(clip()).isEqualTo(apples)
+    }
+
+    @Test
+    fun `R3-06 leaving Kalil while the paste hint shows - Claude never opens from the background`() {
+        val life = TestLifecycle()
+        app(lifecycle = life)
+        longPressSnap()
+        eventually { clip() == bundled } // copied; the hint shows for 1.5 s before Claude opens
+        assertThat(opened).isEmpty()
+        compose.runOnIdle { life.registry.currentState = androidx.lifecycle.Lifecycle.State.CREATED } // ON_STOP
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.waitForIdle()
+        assertThat(opened).isEmpty()
+        compose.runOnIdle { life.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED } // back
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.waitForIdle()
+        assertThat(opened).isEmpty()
+        assertThat(clip()).isEqualTo(bundled) // the instructions stay for his next Snap
+    }
+
+    @Test
+    fun `R3-08 Add in the unsure question never reads a clip marked sensitive`() {
+        val sensitive = ClipData.newPlainText("Claude", apples).apply {
+            description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+        }
+        clipboard.setPrimaryClip(sensitive)
+        val window = TestWindow(focused = false)
+        app(snap = 1 to MealSlot.LUNCH, window = window)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(3_500)
+        compose.waitUntilAtLeastOneExists(hasText(unsure, substring = true), 5_000)
+        window.isWindowFocused = true
+        compose.onNode(hasText("Add") and hasAnyAncestor(isDialog())).performTouchInput { click() }
+        compose.waitUntilAtLeastOneExists(hasText("Nothing to import"), 10_000) // as the banner: never read
+        compose.onNodeWithText("תפוח", substring = true).assertDoesNotExist()
+        assertThat(opened).isEmpty()
     }
 
     @Test

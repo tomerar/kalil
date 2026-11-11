@@ -100,6 +100,9 @@ class T462RestoreListTest {
     /** V1-05: a file the folder can't read (a provider error on one document) — every read of it throws. */
     private var unreadable: String? = null
 
+    /** R3-02: how the service reads this phone's safety copies (null = the real read). */
+    private var phoneRead: ((File) -> ByteArray)? = null
+
     private val factory = BackupFolderFactory {
         val real = FileBackupFolder(root)
         object : BackupFolder by real {
@@ -113,6 +116,7 @@ class T462RestoreListTest {
 
     private fun viewModel(): BackupSettingsViewModel {
         val restore = RestoreService(phone.db, service, settings, factory, phone.clock)
+        phoneRead?.let { restore.readSafetyCopy = it }
         return BackupSettingsViewModel(ctx, settings, service, restore, phone.dayClock)
     }
 
@@ -291,16 +295,17 @@ class T462RestoreListTest {
     }
 
     @Test
-    fun `V2-06 an unreadable safety copy on the phone is skipped - the readable one and the folder still listed`() {
+    fun `V2-06 R3-02 an unreadable safety copy on the phone is skipped - the readable one and the folder listed`() {
         folder()
         val safety = File(ctx.filesDir, RestoreService.SAFETY_DIR).apply { mkdirs() }
         backup("phone-copy.json", "app.kalil.dev", "2026-11-03T06:00:00Z")
         File(root, "phone-copy.json").copyTo(File(safety, "kalil-before-restore-20261103-130000.json"))
         File(root, "phone-copy.json").delete()
-        // A file every read of fails (EIO) although it is a regular file: the V1-05 phone path read it outside a try.
-        val broken = File(safety, "kalil-before-restore-20261102-130000.json").toPath()
-        java.nio.file.Files.createSymbolicLink(broken, java.nio.file.Paths.get("/proc/self/mem"))
-        org.junit.Assume.assumeTrue(runCatching { broken.toFile().readBytes() }.isFailure)
+        // R3-02: a regular, valid file every read of fails (EIO), through a portable seam — on any OS, never skipped.
+        // The V1-05 phone path read it outside a try.
+        val broken = File(safety, "kalil-before-restore-20261102-130000.json")
+        File(safety, "kalil-before-restore-20261103-130000.json").copyTo(broken)
+        phoneRead = { f -> if (f.name == broken.name) throw java.io.IOException("EIO") else f.readBytes() }
         val vm = viewModel()
         pickFolder(vm)
         compose.onNodeWithText("Choose a backup").assertExists()

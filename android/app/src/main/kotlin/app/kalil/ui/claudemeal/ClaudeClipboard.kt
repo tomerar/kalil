@@ -98,18 +98,33 @@ class ClaudeClipboardViewModel
             val description = cm.primaryClipDescription ?: return null
             val stamp = description.timestamp
             clip?.takeIf { it.first == stamp }?.let { return it.second }
-            // Review M5: only plain text, never a clip another app marked sensitive (passwords, codes).
-            val readable = description.hasMimeType("text/*") && description.extras?.getBoolean(SENSITIVE) != true
-            val text = if (readable) {
-                runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
-            } else {
-                null
-            }
+            val text = text(cm, description)
             val meal = text?.takeIf { ClaudeMealParser.mayContain(it) }
                 ?.let { ClaudeMealParser.parse(it) as? ClaudeMealParse.Meal }
             val offer = meal?.let { Offer(text, it.fingerprint) }
             clip = stamp to offer
             return offer
+        }
+
+        /** Review M5: only plain text, never a clip another app marked sensitive (passwords, codes). */
+        private fun text(cm: ClipboardManager, description: android.content.ClipDescription): String? {
+            val readable = description.hasMimeType("text/*") && description.extras?.getBoolean(SENSITIVE) != true
+            return if (readable) {
+                runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
+            } else {
+                null
+            }
+        }
+
+        /**
+         * R3-08: "Add" in Snap's unsure question — the clip goes to the review screen, read with the banner's M5 check
+         * (a sensitive or non-text clip is never read: the screen then says there is nothing to import).
+         */
+        fun paste() {
+            val cm = clipboard
+            val description = cm?.primaryClipDescription
+            inbox.put(if (cm != null && description != null) text(cm, description).orEmpty() else "")
+            _offer.value = null
         }
 
         private companion object {

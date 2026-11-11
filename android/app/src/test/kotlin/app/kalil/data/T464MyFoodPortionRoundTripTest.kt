@@ -201,6 +201,21 @@ class T464MyFoodPortionRoundTripTest {
         }
 
     @Test
+    fun `R3-07 switching the unit away and back keeps the stored unit - never serving`() = runTest {
+        val b = library.saveFood(MyFoodDraft(bread))!!
+        val logged = library.logMyFood(b.id, FoodAmount.Portion(thin, 2.0))!!
+        library.saveFood(MyFoodDraft(bread.copy(portions = listOf(NamedPortion("toast", 20.0))), id = b.id))!!
+        val vm = sheet(logged.entryId)
+        val loaded = vm.state.value.form!!.items.single().unit
+        vm.onUnit(0, if (loaded == AmountUnit.PORTION) AmountUnit.GRAM else AmountUnit.PORTION) // away
+        vm.onUnit(0, loaded) // and back: the unit it was loaded in
+        vm.save()
+        vm.saved()
+        val kept = food.get(logged.entryId)!!.items.single()
+        assertThat(listOf(kept.qty, kept.unit, kept.grams)).containsExactly(2.0, thin, 40.0).inOrder()
+    }
+
+    @Test
     fun `T464 every named-portion path saves qty, unit and grams - My foods, re-log, barcode serving`() = runTest {
         val b = library.saveFood(MyFoodDraft(bread, barcode = "7290000000001"))!!
         val mine = item(library.logMyFood(b.id, FoodAmount.Portion(thin, 1.5))) // the amount step / My foods
