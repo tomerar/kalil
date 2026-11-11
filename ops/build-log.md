@@ -410,3 +410,10 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
     `android/*/src/test` glob); E2 `ClaudeMealParserTest.F29_E2 …`, B2/E2 `ClaudeMealViewModelTest.F29_B2 F29_E2 …`
     and the NoBlock screen test; I1 `T460SnapAppTest.F29_I1 …`; R1 `T460NoBlockTest.F29_R1 …` →
     `qa_coverage.py`: 358/358, 0 missing.
+- v1.4.1 final gate at 3425d6c, fresh, one pass (daemons stopped first): `clean ktlintCheck detekt lint :core:test
+  :app:testDebugUnitTest --rerun-tasks` → ktlint, detekt clean, lint 0 errors, `:core:test` 543/543,
+  `:app:testDebugUnitTest` 1140, 0 failed (1 skipped: the `write current fixture` generator); `-p buildSrc test
+  --rerun-tasks` 5/5; `:app:verifyRoborazziDebug :app:assembleDebug` green (no timeouts this time);
+  `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` → `app-release.apk` 1.4.1-beta.105 / 10401105,
+  `scripts/release_smoke.py` OK (18.5 MB); `unzip -l` shows `assets/kalil-instructions.txt` (5,864 bytes).
+  `qa_coverage.py` 358/358, 0 missing. T466, T467 ticked.

@@ -362,8 +362,11 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
 - [x] T465 (#16) Distribution: README's main link = the `downloads` branch with version/date, no README link resolves
   to 1.1.0.8 (`grep -c 1.1.0.8 README.md` == 0); upload retried only on 5xx/timeout (on 415 straight to
   `downloads`); `downloads` is never force-pushed; documented in `ops/local-release.md` + `kalil-release` skill.
-- [ ] T466 Housekeeping: stale Java/Gradle processes stopped before the final gate; CHANGELOG, README status,
+- [x] T466 Housekeeping: stale Java/Gradle processes stopped before the final gate; CHANGELOG, README status,
   `ops/build-log.md`; version 1.4.1; beta APK (`app.kalil.beta`, fixed key, versionCode base·1000+n, run ≥ 105);
   merge; publish via `downloads`.
-- [ ] T467 Final gate: kalil-qa seven shapes (F29 + touched screens), one fresh-context review after the last fix
+  — 2026-11-11: daemons stopped before the gate; 1.4.1 beta APK built (1.4.1-beta.105, versionCode 10401105, smoke
+  OK, holds `assets/kalil-instructions.txt`); merge and the `downloads` upload are the release step's (owner/architect).
+- [x] T467 Final gate: kalil-qa seven shapes (F29 + touched screens), one fresh-context review after the last fix
   round, a ponytail-style simplification pass, full gate fresh (`--rerun-tasks`).
+  — 2026-11-11: review-2 V2-01…06 fixed regression-first; F29 358/358 covered (0 missing); full gate fresh green.
