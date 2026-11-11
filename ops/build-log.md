@@ -380,3 +380,11 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
     (opened twice), `…V1-12 with the Project set up Snap never asks about a meal on the clipboard - it only opens
     Claude` (asked). S4 V1-11 `T461DetailSheetsTest.V1-11 on an earlier day the weight week still ends today, like
     the movement weeks` was written with the fix. V1-01 also has a device step: `ops/manual-tests.md` › F29 step 7.
+- v1.4.1 fix-round gate at 8dcea0f, fresh, split (the first combined run lost its Gradle daemon to memory after
+  ktlint/detekt/lint/:core:test had passed): `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+  --rerun-tasks` → ktlint, detekt, lint (0 errors), `:core:test` 541/541; `:app:testDebugUnitTest --rerun-tasks` 1131,
+  0 failed (1 skipped: the `write current fixture` generator); `-p buildSrc test --rerun-tasks` 5/5;
+  `:app:verifyRoborazziDebug :app:assembleDebug` green (a first run hit two untouched tests timing out under load —
+  `T420bClaudeImportUiTest F05_G5`, `T414DrinksTodayTest F26_U1`; both pass alone and in the full rerun);
+  `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` + `scripts/release_smoke.py` OK; the release APK holds
+  `assets/kalil-instructions.txt` (5,864 bytes).
