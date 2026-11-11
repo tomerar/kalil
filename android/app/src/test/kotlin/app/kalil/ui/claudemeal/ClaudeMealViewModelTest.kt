@@ -128,6 +128,20 @@ class ClaudeMealViewModelTest {
     }
 
     @Test
+    fun `F29_B2 F29_E2 a pasted answer without a block or a whole shared chat - NoBlock, nothing saved`() = runTest {
+        val s = settings()
+        // Claude ignored the instructions (B2), or he shared the whole chat that still holds them (E2).
+        val bundled = ctx.assets.open("kalil-instructions.txt").bufferedReader().use { it.readText() }
+        listOf("ארוחה יפה! נראה כמו 400 קלוריות בערך.", "$bundled\n\n$apples").forEach { text ->
+            val vm = vm(text, s)
+            assertThat(vm.state.value.problem).isEqualTo(ClaudeMealProblem.NO_BLOCK)
+            assertThat(vm.state.value.review.items).isEmpty()
+        }
+        assertThat(t.db.foodEntryDao().all()).isEmpty()
+        assertThat(vm(apples, s).state.value.problem).isNull() // Claude's answer itself imports normally (E2)
+    }
+
+    @Test
     fun `F05_M1 F05_B5 edits before Confirm - remove, grams, hidden fat - what is saved is what he saw`() =
         runTest {
             val text = block(

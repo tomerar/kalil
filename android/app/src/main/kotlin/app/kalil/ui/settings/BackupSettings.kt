@@ -5,36 +5,47 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kalil.BuildConfig
 import app.kalil.R
 import app.kalil.backup.BackupErrorCode
 import app.kalil.backup.RestoreMode
+import app.kalil.core.backup.RestoreList
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.onboarding.appName
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -83,6 +94,9 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
         onFolderChoice = viewModel::folderChoice,
         onFinishRestore = viewModel::finishHeldRestore,
         onKeepCurrent = viewModel::keepCurrentData,
+        onSelectRestore = viewModel::selectRestore,
+        onContinueRestore = viewModel::continueRestore,
+        onCancelRestore = viewModel::cancelRestoreList,
     )
 }
 
@@ -102,6 +116,9 @@ fun BackupSettingsContent(
     onFolderChoice: (FolderChoice) -> Unit = {},
     onFinishRestore: () -> Unit = {},
     onKeepCurrent: () -> Unit = {},
+    onSelectRestore: (String) -> Unit = {},
+    onContinueRestore: () -> Unit = {},
+    onCancelRestore: () -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -166,6 +183,9 @@ fun BackupSettingsContent(
         }
         PhotoStorage(state, onPhotoKeep)
         SafetyCopies(state.safetyCopies, state.busy, onRestoreSafety, onDeleteSafety)
+    }
+    state.restoreList?.let { list ->
+        RestoreListDialog(list, state.busy, onSelectRestore, onContinueRestore, onCancelRestore)
     }
     state.pendingImport?.let { pending ->
         AlertDialog(
@@ -533,3 +553,96 @@ private fun MoveDataCard() {
         }
     }
 }
+
+/**
+ * T462 (DR-08): every backup in the chosen folder, newest first, the newest one already chosen — Continue goes to the
+ * usual Merge / Replace confirm. Scrolls at 200 % font; each row is one radio button for TalkBack.
+ */
+@Composable
+private fun RestoreListDialog(
+    list: RestoreListUi,
+    busy: Boolean,
+    onSelect: (String) -> Unit,
+    onContinue: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.restore_list_title)) },
+        text = {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.restore_list_note), style = MaterialTheme.typography.bodyMedium)
+                RestoreChoices(list, onSelect)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onContinue, enabled = list.selected != null && !busy) {
+                Text(stringResource(R.string.action_continue))
+            }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** T462: the rows of the restore list — app, date and record count; a newer-format backup is shown, disabled. */
+@Composable
+fun RestoreChoices(list: RestoreListUi, onSelect: (String) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        list.choices.forEach { c ->
+            val selected = c.key == list.selected
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(RESTORE_ROW + c.key)
+                    .selectable(selected, enabled = !c.newerFormat, role = Role.RadioButton) { onSelect(c.key) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected, onClick = null, enabled = !c.newerFormat)
+                Column(Modifier.padding(start = 8.dp).weight(1f)) {
+                    val app = stringResource(appName(c.meta.appId))
+                    Text(
+                        if (c.meta.appId == BuildConfig.APPLICATION_ID) {
+                            stringResource(R.string.restore_list_this_app, app)
+                        } else {
+                            app
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    // V1-06: a safety or earlier copy never looks like a regular backup.
+                    Text(
+                        stringResource(
+                            when (c.kind) {
+                                RestoreList.Kind.REGULAR -> R.string.restore_kind_regular
+                                RestoreList.Kind.EARLIER -> R.string.restore_kind_earlier
+                                RestoreList.Kind.SAFETY -> R.string.restore_kind_safety
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (c.kind == RestoreList.Kind.REGULAR) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.tertiary
+                        },
+                    )
+                    Text(
+                        c.records?.let { records ->
+                            pluralStringResource(
+                                R.plurals.backup_import_body,
+                                records,
+                                formatIso(c.meta.exportedAt),
+                                formatNumber(records),
+                            )
+                        } ?: stringResource(R.string.restore_list_newer),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** T462: the test tag of a restore-list row (+ its key). */
+const val RESTORE_ROW = "restore_row:"

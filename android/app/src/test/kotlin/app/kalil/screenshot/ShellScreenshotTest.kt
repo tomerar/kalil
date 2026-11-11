@@ -82,6 +82,25 @@ class ShellScreenshotTest {
         )
     }
 
+    /** T462 (DR-08): the restore list's rows — this app, beta, a newer-format file (disabled); the newest chosen. */
+    @Test
+    fun `T462 restore list`() = captureMatrix("settings_restore_list") {
+        fun choice(key: String, appId: String, at: String, records: Int?) =
+            app.kalil.backup.RestoreChoice(key, app.kalil.backup.BackupMeta(2, 3, "1.4.1", at, "d", appId), records)
+        app.kalil.ui.settings.RestoreChoices(
+            app.kalil.ui.settings.RestoreListUi(
+                listOf(
+                    // V1-06: a safety copy shows its kind and is never the pre-selected one.
+                    choice("restore-safety/s1", "app.kalil.beta", "2026-11-09T14:00:00+07:00", 1_210),
+                    choice("future", "app.kalil.beta", "2026-11-09T13:00:00+07:00", null),
+                    choice("beta", "app.kalil.beta", "2026-11-08T13:00:00+07:00", 1_204),
+                    choice("dev", app.kalil.BuildConfig.APPLICATION_ID, "2026-11-07T22:30:00+07:00", 1),
+                ),
+                selected = "beta",
+            ),
+        ) {}
+    }
+
     @Test
     fun claudeSyncSettings() = captureMatrix("settings_claude_sync", MATRIX.filter { it.fontScale == 1f }) {
         ClaudeSyncContent(
@@ -103,6 +122,22 @@ class ShellScreenshotTest {
         androidx.compose.material3.Surface {
             // T414a–c: the drinks sheet — cups, + last, other…, −, the 7-day sparkline and the timeline.
             app.kalil.ui.today.DrinksCard(app.kalil.ui.today.TodaySamples.drinks, app.kalil.ui.today.DrinksActions())
+        }
+    }
+
+    /** T461 (DR-31): each tile's "today + 7 days" sheet — gaps skipped, time right→left in Hebrew. */
+    @Test
+    fun `T461 tile detail sheets`() {
+        for (sheet in app.kalil.ui.today.TileSheet.entries) {
+            captureMatrix("tile_sheet_${sheet.name.lowercase()}", MATRIX.filter { it.fontScale == 1f || !it.dark }) {
+                androidx.compose.material3.Surface {
+                    app.kalil.ui.today.TileSheetContent(
+                        sheet,
+                        app.kalil.ui.today.TileSheetSamples.today,
+                        app.kalil.ui.today.TileSheetSamples.movement,
+                    )
+                }
+            }
         }
     }
 

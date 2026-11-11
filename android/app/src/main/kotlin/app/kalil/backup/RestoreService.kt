@@ -1,6 +1,7 @@
 package app.kalil.backup
 
 import androidx.room.withTransaction
+import app.kalil.core.backup.RestoreList
 import app.kalil.core.food.AiStatusTransitions
 import app.kalil.core.habits.FastFood
 import app.kalil.core.habits.FastLog
@@ -83,6 +84,9 @@ class RestoreService
 
         @Volatile internal var afterReplace: (suspend () -> Unit)? = null
 
+        /** R3-02: reads one of this phone's safety copies — a test makes it throw as an I/O error would (EIO). */
+        @Volatile internal var readSafetyCopy: (File) -> ByteArray = { it.readBytes() }
+
         /** NEW-11: one restore job at a time (the startup resume, a restore from the UI, the owner's answer). */
         private val jobs = Mutex()
 
@@ -105,6 +109,75 @@ class RestoreService
             } catch (_: SecurityException) {
                 ScanResult.Unreadable
             }
+        }
+
+        /**
+         * T462 (DR-08): every backup in the folder [uri] — each app's latest, daily/, kalil-previous-*,
+         * restore-safety/ —
+         * and this phone's own safety copies, newest exportedAt first (`:core` [RestoreList]); a newer-format file is
+         * listed but can't be chosen; damaged files are left out. Read-only: nothing is written or adopted. Empty = no
+         * backup there (or the folder can't be read).
+         */
+        suspend fun listBackups(uri: String): List<RestoreChoice> = withContext(Dispatchers.IO) {
+            val serializer = backup.serializer()
+            // One file at a time: only what the list shows is kept, never the files themselves. V1-05: a file that
+            // can't be read (provider error, gone meanwhile) is skipped — the others are still listed, nothing throws.
+            val folder = try {
+                backup.writer(uri, serializer).let { w ->
+                    w.backups().mapNotNull { path -> readable { w.bytes(path)?.let { choice(serializer, path, it) } } }
+                }
+            } catch (_: IOException) {
+                emptyList()
+            } catch (_: SecurityException) {
+                emptyList()
+            }
+            val phone = safetyCopies().mapNotNull { c ->
+                readable {
+                    File(safetyDir(), c.name).takeIf { it.isFile }
+                        ?.let { choice(serializer, PHONE + c.name, readSafetyCopy(it)) }
+                }
+            }
+            val choices = folder + phone
+            val order = RestoreList.order(choices.map { it.entry }).map { it.key }
+            val byKey = choices.associateBy { it.key }
+            order.map { byKey.getValue(it) }
+        }
+
+        /** V1-05: one file of the restore list; null when reading or checking it failed in any way. */
+        @Suppress("TooGenericExceptionCaught") // a listing must survive whatever one file throws
+        private inline fun readable(read: () -> RestoreChoice?): RestoreChoice? = try {
+            read()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+
+        private fun choice(serializer: BackupSerializer, key: String, bytes: ByteArray): RestoreChoice? {
+            val text = String(bytes, Charsets.UTF_8)
+            val parsed = try {
+                serializer.parse(text)
+            } catch (e: BackupException) {
+                if (e.reason != BackupException.Reason.NEWER_FORMAT) return null
+                val meta = serializer.peek(text) ?: return null
+                return RestoreChoice(key, meta, records = null)
+            }
+            return RestoreChoice(key, parsed.meta, parsed.data.recordCount)
+        }
+
+        /** T462: the chosen backup, parsed for the usual Merge / Replace confirm; null = gone, damaged or newer. */
+        suspend fun parseChoice(uri: String, choice: RestoreChoice): ParsedBackup? = withContext(Dispatchers.IO) {
+            if (choice.newerFormat) return@withContext null
+            runCatching {
+                if (choice.fromPhone) {
+                    parseSafetyCopy(choice.key.removePrefix(PHONE))
+                } else {
+                    val serializer = backup.serializer()
+                    backup.writer(uri, serializer).bytes(choice.key)?.let {
+                        serializer.parse(String(it, Charsets.UTF_8))
+                    }
+                }
+            }.getOrNull()
         }
 
         /** Parses a single backup file (manual Import). Throws [BackupException] with a reason. */
@@ -588,6 +661,9 @@ class RestoreService
             val held: StateFlow<Boolean> = mutableHeld.asStateFlow()
             const val SAFETY_DIR = "restore-safety"
 
+            /** T462: the key of a phone safety copy in the restore list (a folder file's key is its path). */
+            const val PHONE = "phone:"
+
             /** files/restore-pending/: the source of a restore in progress (G7, SM-D-11). */
             const val PENDING_DIR = "restore-pending"
             private const val PENDING_JSON = "backup.json"
@@ -602,3 +678,28 @@ class RestoreService
 
 /** A safety copy of the data, written just before a Replace restore. */
 data class SafetyCopy(val name: String, val createdAt: Long, val bytes: Long)
+
+/**
+ * T462 (DR-08): one backup in the restore list. [key] = its path in the folder, or [RestoreService.PHONE] + the name
+ * of one of this phone's safety copies. [records] = null for a newer-format file (it can't be read here).
+ */
+data class RestoreChoice(val key: String, val meta: BackupMeta, val records: Int?) {
+    val newerFormat: Boolean get() = records == null
+    val fromPhone: Boolean get() = key.startsWith(RestoreService.PHONE)
+
+    /** V1-06: a safety copy (this phone's, or `restore-safety/` in the folder), an earlier copy, or a backup. */
+    val kind: RestoreList.Kind
+        get() = when {
+            fromPhone || key.startsWith(RestoreService.SAFETY_DIR + "/") -> RestoreList.Kind.SAFETY
+            key.startsWith(FolderBackupWriter.PREVIOUS_PREFIX) -> RestoreList.Kind.EARLIER
+            else -> RestoreList.Kind.REGULAR
+        }
+    val entry: RestoreList.Entry
+        get() = RestoreList.Entry(
+            key,
+            RestoreList.millis(meta.exportedAt),
+            newerFormat,
+            meta.checksum.ifEmpty { null },
+            kind,
+        )
+}

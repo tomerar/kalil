@@ -139,6 +139,8 @@ data class TodayUiState(
     /** Photo recognition refused the key / the request (re-audit E-02): "BAD_KEY", "BAD_REQUEST" or null. */
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
+    /** T461 (DR-31): the day's last weigh-in for the 7 days ending on the shown day, oldest first; null = none. */
+    val weightWeek: List<Double?> = emptyList(),
     val nextAction: NextAction = NextAction.None,
     /** 0 = today, 1 = yesterday … (T318 day switcher); −1 = tomorrow … up to a week ahead (CR-07). */
     val dayOffset: Int = 0,
@@ -515,7 +517,7 @@ class TodayViewModel
                 val byDay = totals.associate { java.time.LocalDate.parse(it.day) to it.ml }
                 DayData(day, minute, entries, w, complete, off, before, app.kalil.core.food.DrinkCups.week(byDay, date))
             }
-        }
+        }.combine(library.observePortionNames()) { d, portions -> d.copy(portions = portions) }
 
         /** T414a: his cups and "+ last" (the drinks of the last 14 days). */
         private val drinks: Flow<Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>> = combine(
@@ -559,7 +561,7 @@ class TodayViewModel
         val state: StateFlow<TodayUiState> = combine(
             dayData,
             profileAndTargets,
-            weights.observeLatest(),
+            combine(weights.observeLatest(), weights.observeAll(), ::Pair),
             mealWindows.observeAll(),
             combine(
                 settings.settings,
@@ -567,7 +569,7 @@ class TodayViewModel
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
                 combine(latestNote, streak, drinks) { note, streak, d -> Triple(note, streak, d) },
             ) { s, plan, life, (note, streak, d) -> Extras(s, plan, life, note, streak, d) },
-        ) { d, (profile, history), weight, windows, x ->
+        ) { d, (profile, history), (weight, allWeights), windows, x ->
             val (s, planAndLog, life) = x
             val (plan, fastLog) = planAndLog
             val specs = windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
@@ -586,6 +588,9 @@ class TodayViewModel
                 cups = x.drinks.first,
                 lastDrink = x.drinks.second,
                 fluidWeek = d.week,
+                // V1-11: like the steps / workouts / quick-exercise weeks and the latest weigh-in it sits under, the
+                // last 7 days end today — not on the day shown.
+                weightWeek = weightWeek(allWeights, clock.today()),
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
                 streak = x.streak,
                 claudeNote = x.note?.second,
@@ -663,16 +668,21 @@ class TodayViewModel
             return FastTimesUi(running.id, minuteOf(running.startAt), minuteOf(running.plannedEndAt))
         }
 
+        /** T461: the last weigh-in of each of the 7 days ending on [day] — today (V1-11) — oldest first. */
+        private fun weightWeek(rows: List<app.kalil.data.entity.WeightEntryEntity>, day: String) =
+            app.kalil.core.today.WeekSeries.lastPerDay(
+                rows.mapNotNull { r ->
+                    runCatching { java.time.LocalDate.parse(r.logicalDay) }.getOrNull()
+                        ?.let { app.kalil.core.today.DayValue(it, r.updatedAt, r.kg) }
+                },
+                java.time.LocalDate.parse(day),
+            )
+
         /** DR-05: planned vs actual, newest first, each with the local day it started on. */
         private fun fastHistory(
             plan: app.kalil.core.habits.FastingPlan,
             logs: List<app.kalil.data.entity.FastLogEntity>,
-        ): List<FastHistoryRow> {
-            val zone = clock.zone()
-            return FastHistory.of(app.kalil.habits.HabitsRepository.rows(logs), plan, zone, clock.nowMillis()).map {
-                FastHistoryRow(java.time.Instant.ofEpochMilli(it.startAt).atZone(zone).toLocalDate(), it)
-            }
-        }
+        ): List<FastHistoryRow> = fastHistoryRows(plan, logs, clock.zone(), clock.nowMillis())
 
         private fun minuteOf(ms: Long): Int = app.kalil.core.logicalday.LogicalDay.minuteOfDay(
             ms,
@@ -691,6 +701,8 @@ class TodayViewModel
             val yesterday: List<EntryWithItems> = emptyList(),
             /** DR-31: the 7 days ending on [day] (ml). */
             val week: List<Int> = emptyList(),
+            /** T464: each live library food's portion names (a logged count shows its name only while listed). */
+            val portions: Map<String, Set<String>> = emptyMap(),
         ) {
             val waterMl: Int get() = water.sumOf { it.ml }
         }
@@ -727,7 +739,7 @@ class TodayViewModel
                     w.endMin,
                     TodayRules.slotState(w, d.minute, entries.meals().isNotEmpty()),
                     entries.kcal(),
-                    entries.ui(),
+                    entries.ui(d.portions),
                     yesterdayIds = again[w.slot].orEmpty(),
                 )
             }
@@ -736,7 +748,7 @@ class TodayViewModel
             val otherSection = if (other.isEmpty()) {
                 emptyList()
             } else {
-                listOf(MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui()))
+                listOf(MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui(d.portions)))
             }
             // Pending/proposed/failed photos don't make a meal "logged" yet (review P4 #11).
             val loggedSlots = counted.meals().map { it.entry.mealSlot }.toSet()
@@ -862,36 +874,40 @@ class TodayViewModel
 
         private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.toInt()
 
-        private fun List<EntryWithItems>.ui() = sortedBy { it.entry.loggedAt }.map { e ->
-            val single = e.items.singleOrNull()
-            EntryUi(
-                qty = single?.qty,
-                unit = single?.unit,
-                grams = single?.grams,
-                itemCount = e.items.size,
-                id = e.entry.id,
-                name = e.items.joinToString(" + ") { it.name }.ifBlank { e.entry.note.orEmpty() },
-                needsReview = !e.counts,
-                kcal = e.kcal.toInt(),
-                proteinG = e.proteinG.toInt(),
-                carbsG = e.carbsG.toInt(),
-                fatG = e.fatG.toInt(),
-                photoPath = e.entry.photoPath,
-                time = LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin).let {
-                    "%02d:%02d".format(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
-                },
-                badge = when {
-                    // Re-audit C-03 (D-52): nothing is analysed any more — say what each old state needs now.
-                    e.entry.aiStatus == AiStatus.PENDING -> EntryBadge.PENDING
-                    e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.REVIEW
-                    e.entry.aiStatus == AiStatus.FAILED -> EntryBadge.MANUAL
-                    e.entry.loggedAt > clock.nowMillis() -> EntryBadge.PLANNED // G19: copied ahead, not eaten yet
-                    e.entry.source == FoodSource.CLAUDE -> EntryBadge.CLAUDE // T420b C-13, DR-B01
-                    e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI
-                    else -> EntryBadge.NONE
-                },
-            )
-        }
+        private fun List<EntryWithItems>.ui(portions: Map<String, Set<String>>) =
+            sortedBy { it.entry.loggedAt }.map { e ->
+                val single = e.items.singleOrNull()
+                EntryUi(
+                    qty = single?.qty,
+                    // T464: a portion name that left its food (or has no food) reads "serving"; the grams stay.
+                    unit = single?.let {
+                        app.kalil.core.food.PortionLabel.shown(it.unit, it.libraryFoodId?.let(portions::get))
+                    },
+                    grams = single?.grams,
+                    itemCount = e.items.size,
+                    id = e.entry.id,
+                    name = e.items.joinToString(" + ") { it.name }.ifBlank { e.entry.note.orEmpty() },
+                    needsReview = !e.counts,
+                    kcal = e.kcal.toInt(),
+                    proteinG = e.proteinG.toInt(),
+                    carbsG = e.carbsG.toInt(),
+                    fatG = e.fatG.toInt(),
+                    photoPath = e.entry.photoPath,
+                    time = LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin).let {
+                        "%02d:%02d".format(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
+                    },
+                    badge = when {
+                        // Re-audit C-03 (D-52): nothing is analysed any more — say what each old state needs now.
+                        e.entry.aiStatus == AiStatus.PENDING -> EntryBadge.PENDING
+                        e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.REVIEW
+                        e.entry.aiStatus == AiStatus.FAILED -> EntryBadge.MANUAL
+                        e.entry.loggedAt > clock.nowMillis() -> EntryBadge.PLANNED // G19: copied ahead, not eaten yet
+                        e.entry.source == FoodSource.CLAUDE -> EntryBadge.CLAUDE // T420b C-13, DR-B01
+                        e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI
+                        else -> EntryBadge.NONE
+                    },
+                )
+            }
 
         companion object {
             private const val TICK_MILLIS = 60_000L

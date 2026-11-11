@@ -1391,6 +1391,27 @@ private fun Anchors(
     val waterMl = animatedCount(state.waterMl, "water")
     val steps = animatedCount(sum?.steps ?: 0, "steps")
     val micro = animatedCount(sum?.microDone ?: 0, "micro")
+    // T461 (DR-31): a tile's body opens its "today + 7 days" sheet; the sheet's action keeps the 1.4.0 tap.
+    var sheet by rememberSaveable { mutableStateOf<TileSheet?>(null) }
+    // Steps turned off / the quick-exercise target set to 0 while its sheet is open → that sheet goes away.
+    val shown = sheet?.takeIf {
+        (it != TileSheet.STEPS || movement.stepsOn) && (it != TileSheet.MICRO || movement.microTarget > 0)
+    }
+    if (shown != null) {
+        TileDetailSheet(
+            shown,
+            state,
+            movement,
+            TileSheetActions(
+                onOpenProgress = onOpenProgress,
+                onLogWeight = { onCapture(CaptureMethod.WEIGHT, null) },
+                onLogWorkout = { onCapture(CaptureMethod.WORKOUT, null) },
+                onMicroDone = onMicroDone,
+            ),
+            onDismiss = { sheet = null },
+        )
+    }
+    val weekLabel = stringResource(R.string.tile_open_week)
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(BENTO_GAP)) {
         app.kalil.ui.components.BentoGrid(
             columns,
@@ -1428,11 +1449,13 @@ private fun Anchors(
                         stringResource(R.string.capture_weight),
                         state.weightKg?.let { "${formatKg(it)} ${stringResource(R.string.unit_kg)}" } ?: "—",
                         KalilTheme.data.weightTrend,
-                        // Tap → the weight chart (shared element, US-D5 #1); "Log" adds today's weight.
+                        // Tap → its 7-day sheet, whose action opens the weight chart (shared element from this tile,
+                        // US-D5 #1, T461); "Log" adds today's weight.
                         modifier = Modifier.fillMaxWidth().kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT),
                         actionLabel = stringResource(R.string.tile_log),
                         onAction = { onCapture(CaptureMethod.WEIGHT, null) },
-                        onClick = onOpenProgress,
+                        onClick = { sheet = TileSheet.WEIGHT },
+                        onClickLabel = weekLabel,
                     )
                     MetricTile(
                         Icons.AutoMirrored.Rounded.DirectionsRun,
@@ -1444,6 +1467,8 @@ private fun Anchors(
                         goal = if (movement.stepsOn) formatCompact(movement.stepGoal) else null,
                         actionLabel = if (movement.stepsOn) null else stringResource(R.string.tile_steps_enable),
                         onAction = if (movement.stepsOn) null else onOpenSettings,
+                        onClick = if (movement.stepsOn) ({ sheet = TileSheet.STEPS }) else null, // steps off: no sheet
+                        onClickLabel = weekLabel,
                     )
                 }
             },
@@ -1461,7 +1486,8 @@ private fun Anchors(
                     goal = sum?.let { formatNumber(it.week.planned) },
                     actionLabel = stringResource(R.string.tile_log),
                     onAction = { onCapture(CaptureMethod.WORKOUT, null) },
-                    onClick = { onCapture(CaptureMethod.WORKOUT, null) },
+                    onClick = { sheet = TileSheet.WORKOUTS },
+                    onClickLabel = weekLabel,
                 )
             },
             end = { m ->
@@ -1475,8 +1501,10 @@ private fun Anchors(
                         goal = formatNumber(movement.microTarget),
                         actionLabel = ltr("+1"),
                         onAction = onMicroDone,
+                        onClick = { sheet = TileSheet.MICRO },
+                        onClickLabel = weekLabel,
                     )
-                } else {
+                } else { // target 0: no tile, no sheet
                     Spacer(m)
                 }
             },
@@ -1750,7 +1778,7 @@ private fun formatDay(day: String): String {
 }
 
 @Composable
-private fun formatKg(kg: Double): String =
+internal fun formatKg(kg: Double): String =
     NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 1 }.format(kg)
 
 /**

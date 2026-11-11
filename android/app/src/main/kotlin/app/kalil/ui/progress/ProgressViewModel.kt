@@ -68,7 +68,14 @@ class ProgressViewModel
         private val insights: app.kalil.habits.InsightsLoader,
         private val weeklyRows: app.kalil.data.dao.WeeklySummaryDao,
         private val clock: app.kalil.data.repo.DayClock,
+        habits: app.kalil.habits.HabitsRepository,
     ) : ViewModel() {
+        /** T463: "Past fasts" opens the same history as Today's fasting hero (DR-05; D-55/D-57 unchanged). */
+        val fastHistory: StateFlow<List<app.kalil.ui.today.FastHistoryRow>> =
+            combine(habits.observePlan(), habits.observeFastLog()) { plan, logs ->
+                app.kalil.ui.today.fastHistoryRows(plan, logs, clock.zone(), clock.nowMillis())
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+
         /** The latest weekly summary (T090), loaded when Progress opens. */
         val weeklyReview = kotlinx.coroutines.flow.MutableStateFlow<WeeklyReviewUi?>(null)
 

@@ -8,6 +8,7 @@ import app.kalil.core.habits.WorkoutStats
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.MicroStatus
 import app.kalil.core.model.WorkoutType
+import app.kalil.core.today.WeekSeries
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.repo.DayClock
@@ -38,6 +39,12 @@ data class MovementUi(
     val microThisWeek: Int = 0,
     /** DR-B03: the last 30 days of steps and micro-workouts done, oldest first. */
     val history: List<app.kalil.core.habits.DayMovement> = emptyList(),
+    /** T461 (DR-31): the 7 days ending today, oldest first — Health Connect steps (null = not counted)… */
+    val stepsWeek: List<Int?> = emptyList(),
+    /** …workouts logged per day… */
+    val workoutsWeek: List<Int> = emptyList(),
+    /** …and quick exercises done per day. */
+    val microWeek: List<Int> = emptyList(),
 )
 
 sealed interface MovementUndo {
@@ -77,18 +84,26 @@ class MovementViewModel
             val today = LocalDate.parse(clock.stamp().logicalDay)
             val weekStart = WorkoutStats.weekStart(today).toString()
             val from = today.minusDays(RECENT_DAYS).toString()
+            val recent = db.workoutLogDao().all().filter { it.deletedAt == null && it.logicalDay >= from }
+                .sortedByDescending { it.createdAt }
+            val history = movement.history(HISTORY_DAYS)
             MovementUi(
                 summary = sum,
                 stepGoal = goal,
                 stepsOn = stepsOn,
                 microTarget = target,
                 ring = WorkoutStats.moveRing(sum.doneToday, sum.microDone, target, sum.steps, goal),
-                recent = db.workoutLogDao().all().filter { it.deletedAt == null && it.logicalDay >= from }
-                    .sortedByDescending { it.createdAt },
+                recent = recent,
                 microThisWeek = db.microWorkoutLogDao().all().count {
                     it.deletedAt == null && it.status == MicroStatus.DONE && it.logicalDay >= weekStart
                 },
-                history = movement.history(HISTORY_DAYS),
+                history = history,
+                stepsWeek = WeekSeries.of(history.mapNotNull { d -> d.steps?.let { d.day to it } }.toMap(), today),
+                workoutsWeek = WeekSeries.counts(
+                    recent.mapNotNull { runCatching { LocalDate.parse(it.logicalDay) }.getOrNull() },
+                    today,
+                ),
+                microWeek = WeekSeries.of(history.associate { it.day to it.microDone }, today).map { it ?: 0 },
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MovementUi())
 

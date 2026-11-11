@@ -145,7 +145,7 @@ plus one index. Every `DEFAULT` has a matching `@ColumnInfo(defaultValue = …)`
 | `food_entry` | `copiedFromId` TEXT? | Source entry of a copy / duplicate / "כמו אתמול" (G19); such entries never teach meal times (G14). |
 | `food_entry` | `importedAt` INTEGER? | When a Claude meal was imported; edited after import ⇔ `updatedAt > importedAt` (G10). |
 | `food_item` | `qty` REAL? | Count as logged ("4"). |
-| `food_item` | `unit` TEXT? | `piece` · `g` · `ml` · `cup` · `tbsp` · `slice` · `serving` (unknown → shown as `serving`). |
+| `food_item` | `unit` TEXT? | A code — `piece` · `g` · `ml` · `cup` · `tbsp` · `slice` · `serving` — **or a named-portion name** of the linked food's `servingsJson` (e.g. `פרוסה דקה`; T464). Shown as itself while it is a code or still one of that food's portions; otherwise (no `libraryFoodId`, or the portion was renamed/removed) shown as `serving`, grams kept as the kcal source. Documentation only: no type, field or `formatVersion` change. |
 | `food_item` | `ml` REAL? | A drink item's volume; linked to its `water_entry` (G13). |
 | `library_food` | `basis` TEXT? | `per100g` (values per 100 g, servingGrams = 100) · `perServing` (values per servingGrams) · null = legacy (per servingGrams). |
 | `library_food` | `servingsJson` TEXT? | Named portions `[{"name","grams"}]`. |

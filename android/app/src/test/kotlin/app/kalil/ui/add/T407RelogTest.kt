@@ -142,6 +142,31 @@ class T407RelogTest {
     }
 
     @Test
+    fun `V2-01 after process death the typed quick calories and search come back - Add logs the 250 he sees`() {
+        // Before: he typed 250 (and a search), Android killed Kalil while he was in another app.
+        val handle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))
+        AddFoodViewModel(handle, library, undo, food).apply {
+            onQuickKcal("250")
+            onQuery("bre")
+        }
+        // After: a new view model from what the system saved; the screen is drawn fresh from it.
+        val restored = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+        before = runBlocking { t.db.foodEntryDao().all().map { it.id }.toSet() }
+        var logged = false
+        val vm = AddFoodViewModel(restored, library, undo, food)
+        compose.setContent {
+            KalilTheme {
+                AddFoodRoute(onBack = {}, onLogged = { logged = true }, onMethod = { _, _ -> }, viewModel = vm)
+            }
+        }
+        until { compose.onNode(hasSetTextAction() and hasText("250")).assertExists() }
+        compose.onNode(hasSetTextAction() and hasText("bre")).assertExists()
+        compose.onNodeWithText("Add").performClick()
+        until { assertThat(logged).isTrue() }
+        assertThat(newest().kcal).isEqualTo(250.0)
+    }
+
+    @Test
     fun `T408 L9 on an earlier day the add sheet logs onto that day`() {
         breadLoggedTwice()
         var logged = false

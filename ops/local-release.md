@@ -5,7 +5,8 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
 
 1. **Gate locally** on the PR branch, fresh (no cached test results):
    `./gradlew --console=plain clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`
-   then `:app:verifyRoborazziDebug :app:assembleDebug`. All green, or don't merge.
+   then `:app:verifyRoborazziDebug :app:assembleDebug`, then `./gradlew -p buildSrc test --rerun-tasks` (V1-08:
+   buildSrc is its own build). All green, or don't merge.
 2. **Merge the PR** with the REST API (`PUT /repos/tomerar/kalil/pulls/<n>/merge`, merge_method=merge) and
    note in the PR: "CI unavailable (Actions quota); local gate green at <sha>".
 3. **Build the beta from main** (same key and app id as CI, D-43/D-44):
@@ -46,5 +47,6 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
 6. Alpha (`dev-build`) is skipped while Actions is down. Log everything in `ops/build-log.md`.
 
 **v1.4.0 (2026-11-10):** beta 1.4.0 run **104** built from main 1366211 (PR #19), `app.kalil.beta` 1.4.0-beta.104
-(code 10400104), fixed key 3F:24:7B…, smoke OK (18.5 MB). Upload dry run still 415 → sent as a chat file. **Next run
-number: 105.**
+(code 10400104), fixed key 3F:24:7B…, smoke OK (18.5 MB). Upload dry run still 415 → sent as a chat file. **v1.4.1 (2026-11-11):** beta 1.4.1 run **105**, `app.kalil.beta` 1.4.1-beta.105 (code 10401105), fixed key
+3F:24:7B…, smoke OK (18.5 MB), holds `assets/kalil-instructions.txt`; published via the `downloads` branch. **Next run
+number: 106.**

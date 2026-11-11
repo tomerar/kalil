@@ -103,14 +103,19 @@ class F20FirstRunAppTest {
         waitFor("Log food with Claude")
         compose.onNodeWithText("Share and choose Kalil", substring = true).assertExists()
         assertThat(opened).isEmpty() // the steps first
-        compose.onNodeWithText("Got it — open Claude").performTouchInput { click() }
+        compose.onNodeWithText("Copy instructions & open Claude").performTouchInput { click() } // T460b
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(6_000) // T460b: the paste hint shows before Claude opens, then goes
         eventually { opened.size == 1 && runBlocking { settings.claudeGuideSeen.first() } }
         eventually { runCatching { compose.onNodeWithText("Log food with Claude").assertDoesNotExist() }.isSuccess }
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         waitFor("Paste from Claude")
         compose.waitForIdle() // the sheet has finished sliding in
         sheetSnap().performTouchInput { click() }
-        eventually { opened.size == 2 }
+        eventually {
+            compose.mainClock.advanceTimeBy(500) // T460b: the paste hint shows first (virtual time)
+            opened.size == 2
+        }
         compose.onNodeWithText("Log food with Claude").assertDoesNotExist() // no steps the second time
     }
 

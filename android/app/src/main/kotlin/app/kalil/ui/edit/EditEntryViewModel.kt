@@ -7,6 +7,7 @@ import app.kalil.core.food.AmountUnit
 import app.kalil.core.food.CopyPlan
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.Portion
+import app.kalil.core.food.PortionLabel
 import app.kalil.core.food.PortionMath
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.ItemOrigin
@@ -68,6 +69,15 @@ data class EditItem(
     /** The stored count unit (e.g. "cup" from Claude); kept unless he picks portion/piece. */
     val unitLabel: String? = null,
     val ml: Double? = null,
+    /**
+     * V1-04: `food_item.unit` as stored. [unitLabel] may be only its display ("serving" for a portion that left the
+     * food); while [keptUnit] (the unit untouched — V2-04: a new amount keeps it) the save writes this back, never
+     * the display fallback.
+     */
+    val storedUnit: String? = null,
+    val keptUnit: Boolean = false,
+    /** R3-07: the unit the item was loaded in; back in it, the stored unit is kept again. */
+    val loadUnit: AmountUnit? = null,
 ) {
     val base: Portion get() = Portion(baseGrams, baseQty, baseKcal, baseProtein, baseCarbs, baseFat)
 }
@@ -194,7 +204,10 @@ class EditEntryViewModel
                 day = e.entry.logicalDay,
                 time = time,
                 note = e.entry.note.orEmpty(),
-                items = e.items.sortedBy { it.createdAt }.map { it.toEditItem() },
+                // T464: a portion name shows only while it is still one of its food's portions, else "serving".
+                items = e.items.sortedBy { it.createdAt }.map {
+                    it.toEditItem(PortionLabel.shown(it.unit, food.portionNamesOf(it.libraryFoodId)))
+                },
                 loadedDay = e.entry.logicalDay,
                 loadedTime = time,
                 today = clock.today(),
@@ -223,13 +236,20 @@ class EditEntryViewModel
             if (scaled == null || scaled == item.base && value != PortionMath.amountOf(item.base, item.unit)) {
                 item.copy(amount = text)
             } else {
+                // V2-04: a new amount in the same unit keeps the stored unit; only a unit change resets it.
                 item.copy(amount = text, values = item.values.withNumbers(scaled))
             }
         }
 
         fun onUnit(index: Int, unit: AmountUnit) = editItem(index) { item ->
             val base = PortionMath.withUnit(item.current(), unit)
-            item.rebased(base).copy(unit = unit, amount = PortionMath.amountOf(base, unit)?.fmt().orEmpty())
+            item.rebased(base)
+                .copy(
+                    unit = unit,
+                    amount = PortionMath.amountOf(base, unit)?.fmt().orEmpty(),
+                    // R3-07: the stored unit is kept whenever the unit is the load-time one (away and back too).
+                    keptUnit = unit == item.loadUnit,
+                )
         }
 
         /** Name, kcal or macros typed directly: they become the reference at the current amount. */
@@ -501,7 +521,7 @@ class EditEntryViewModel
             )
         }
 
-        private fun FoodItemEntity.toEditItem(): EditItem {
+        private fun FoodItemEntity.toEditItem(label: String?): EditItem {
             val unit = when {
                 unit == UNIT_PIECE && qty != null -> AmountUnit.PIECE
                 grams != null -> AmountUnit.GRAM
@@ -524,8 +544,11 @@ class EditEntryViewModel
                 origin = origin,
                 aiConfidence = aiConfidence,
                 libraryFoodId = libraryFoodId,
-                unitLabel = this.unit,
+                unitLabel = label,
                 ml = ml,
+                storedUnit = this.unit,
+                keptUnit = true,
+                loadUnit = unit,
             )
         }
 
@@ -579,7 +602,9 @@ class EditEntryViewModel
             kcal.num()?.let { it in 0.0..NutritionValidator.MAX_KCAL_PER_ITEM } == true &&
             listOf(protein, carbs, fat).all { v -> v.isBlank() || (v.num() ?: -1.0) >= 0 }
 
-        private fun EditItem.countLabel(): String? = when (unit) {
+        private fun EditItem.countLabel(): String? = if (keptUnit) storedUnit else changedLabel()
+
+        private fun EditItem.changedLabel(): String? = when (unit) {
             AmountUnit.PIECE -> UNIT_PIECE
             AmountUnit.PORTION -> unitLabel?.takeUnless { it == UNIT_PIECE || it == "g" } ?: UNIT_SERVING
             AmountUnit.GRAM -> unitLabel

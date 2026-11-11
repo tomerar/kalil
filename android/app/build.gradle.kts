@@ -173,6 +173,18 @@ android {
     }
 }
 
+// T460a (D-60): the instructions Snap copies, generated from skills/kalil-meal/SKILL.md (the single source) into
+// each variant's assets as kalil-instructions.txt. Never checked in; the generator lives in buildSrc.
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val generate = tasks.register<GenerateClaudeInstructions>("generate${name}ClaudeInstructions") {
+            skillMd.set(rootProject.layout.projectDirectory.file("../skills/kalil-meal/SKILL.md"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(generate, GenerateClaudeInstructions::outputDir)
+    }
+}
+
 // A release-type APK signed with the debug key must never be produced by accident: installing it
 // would force an uninstall (data loss) before the next properly signed update (review finding).
 val allowDebugSignedRelease = providers.gradleProperty("kalil.allowDebugSignedRelease").orNull == "true"

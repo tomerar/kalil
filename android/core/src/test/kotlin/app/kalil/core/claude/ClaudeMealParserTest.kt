@@ -200,4 +200,59 @@ class ClaudeMealParserTest {
         assertThat(cake.unit).isEqualTo("serving")
         assertThat(m.items.last().lowConfidence).isFalse()
     }
+
+    /** T460a (#1): the bundled instructions (the reviewed golden of the generator) hold an example block. */
+    private val bundled = File("../buildSrc/src/test/resources/kalil-instructions.golden.txt").readText()
+
+    @Test
+    fun `T460a the bundled instructions are never a meal - marker means NoBlock`() {
+        assertThat(ClaudeMealParser.mayContain(bundled)).isTrue() // it does hold a kalil block…
+        assertThat(ClaudeMealParser.parse(bundled)).isEqualTo(ClaudeMealParse.NoBlock) // …but is not a meal
+        // A whole shared chat that still holds the pasted instructions: the marker wins (F29 E2).
+        val chat = bundled + "\n\n4 תפוחים — כ-380 קק״ל.\n```kalil\n${skillBlocks[1]}```"
+        assertThat(ClaudeMealParser.parse(chat)).isEqualTo(ClaudeMealParse.NoBlock)
+    }
+
+    @Test
+    fun `T460a F29_E3 without the marker the T350 fixtures still parse`() {
+        assertThat(skill).doesNotContain("KALIL-INSTRUCTIONS")
+        skillBlocks.forEach {
+            assertThat(ClaudeMealParser.parse("```kalil\n$it```")).isInstanceOf(ClaudeMealParse.Meal::class.java)
+        }
+    }
+
+    @Test
+    fun `F29_E2 a whole shared chat holding the pasted instructions is NoBlock - the answer alone parses`() {
+        val answer = "4 תפוחים — כ-380 קק״ל.\n```kalil\n${skillBlocks[1]}```"
+        // The chat: his paste (header line on its own line, example block and all), then Claude's answer.
+        assertThat(ClaudeMealParser.parse("$bundled\n\n[photo]\n\n$answer")).isEqualTo(ClaudeMealParse.NoBlock)
+        // Sharing Claude's answer itself (not the chat) imports normally.
+        assertThat(ClaudeMealParser.parse(answer)).isInstanceOf(ClaudeMealParse.Meal::class.java)
+        // 2026-11-11 (V1-02): the marker word in prose is not the header line — the answer still parses.
+        val prose = "As the KALIL-INSTRUCTIONS asked: $answer"
+        assertThat(ClaudeMealParser.parse(prose)).isInstanceOf(ClaudeMealParse.Meal::class.java)
+    }
+
+    @Test
+    fun `V2-03 the share contract states the header-line rule the parser uses, not any text with the marker`() {
+        val contract = File("../../specs/001-mvp-core/contracts/claude-meal-share.md").readText()
+        assertThat(contract).contains("`^KALIL-INSTRUCTIONS v[0-9a-f]{8}$`")
+        // The rule as written is the rule the parser applies.
+        val header = Regex("^KALIL-INSTRUCTIONS v[0-9a-f]{8}$", RegexOption.MULTILINE)
+        assertThat(header.containsMatchIn(bundled)).isTrue()
+        assertThat(ClaudeMealParser.parse("x\nKALIL-INSTRUCTIONS v0badc0de\n```kalil\n${skillBlocks[1]}```"))
+            .isEqualTo(ClaudeMealParse.NoBlock)
+    }
+
+    @Test
+    fun `V1-02 an answer that mentions the marker in prose still parses`() {
+        // Claude may echo the word (e.g. "as your KALIL-INSTRUCTIONS say…"): only the header line marks instructions.
+        val answer = "Per your KALIL-INSTRUCTIONS v1234abcd: 4 apples, 380 kcal.\n\n```kalil\n${skillBlocks[1]}```"
+        assertThat(ClaudeMealParser.parse(answer)).isInstanceOf(ClaudeMealParse.Meal::class.java)
+        val quoted = "> KALIL-INSTRUCTIONS\n4 apples.\n```kalil\n${skillBlocks[1]}```"
+        assertThat(ClaudeMealParser.parse(quoted)).isInstanceOf(ClaudeMealParse.Meal::class.java)
+        // The header line itself, at the start of any line (a chat that still holds them), stays NoBlock.
+        val pasted = "hi\nKALIL-INSTRUCTIONS vfecb3007\n```kalil\n${skillBlocks[1]}```"
+        assertThat(ClaudeMealParser.parse(pasted)).isEqualTo(ClaudeMealParse.NoBlock)
+    }
 }

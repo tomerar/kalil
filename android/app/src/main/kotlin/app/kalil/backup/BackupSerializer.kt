@@ -148,6 +148,24 @@ class BackupSerializer(
         return ParsedBackup(meta, data, text)
     }
 
+    /**
+     * T462: what a file's envelope says about itself, without validating or converting it — for listing a file this
+     * app can't restore (a newer format). Null = not a Kalil backup's envelope.
+     */
+    fun peek(text: String): BackupMeta? = runCatching { parseRoot(text) }.getOrNull()
+        ?.takeIf { it.string("app") == APP }
+        ?.let { root ->
+            BackupMeta(
+                formatVersion = (root["formatVersion"] as? JsonPrimitive)?.intOrNull ?: 0,
+                schemaVersion = (root["schemaVersion"] as? JsonPrimitive)?.intOrNull ?: 0,
+                appVersion = root.string("appVersion").orEmpty(),
+                exportedAt = root.string("exportedAt").orEmpty(),
+                deviceId = root.string("deviceId").orEmpty(),
+                appId = root.string("appId").orEmpty(),
+                checksum = root.string("checksum").orEmpty(),
+            )
+        }
+
     private fun parseRoot(text: String): JsonObject {
         val element = try {
             Json.parseToJsonElement(text)

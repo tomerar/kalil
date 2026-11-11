@@ -32,6 +32,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -149,9 +151,14 @@ fun AddFoodScreen(
                 }
             }
             item {
+                // T407 root cause: typed text is shown from local state, not the view model's late copy (caret jump).
+                var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.query) }
                 OutlinedTextField(
-                    value = state.query,
-                    onValueChange = onQuery,
+                    value = query,
+                    onValueChange = {
+                        query = it
+                        onQuery(it)
+                    },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     placeholder = { Text(stringResource(R.string.add_food_search)) },
                     singleLine = true,
@@ -233,7 +240,10 @@ private fun FoodRow(food: LibraryFoodEntity, onOpen: () -> Unit, onQuickLog: () 
 
 /** T407 quick calories (US-L4): a number and Add — logged as "Quick calories", never saved as a food. */
 @Composable
-private fun QuickKcal(text: String, onText: (String) -> Unit, onAdd: () -> Unit) {
+private fun QuickKcal(initial: String, onText: (String) -> Unit, onAdd: () -> Unit) {
+    // T407 root cause: the view model's copy reaches the screen a frame late when the phone is busy; a recomposition
+    // with the stale text moved the caret to the start ("250" became "502"). What he types is shown from here.
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initial) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -241,7 +251,10 @@ private fun QuickKcal(text: String, onText: (String) -> Unit, onAdd: () -> Unit)
     ) {
         OutlinedTextField(
             value = text,
-            onValueChange = onText,
+            onValueChange = {
+                text = AddFoodViewModel.quickKcalText(it)
+                onText(text)
+            },
             label = { Text(stringResource(R.string.quick_kcal)) },
             suffix = { Text(stringResource(R.string.unit_kcal)) },
             singleLine = true,

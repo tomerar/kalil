@@ -138,6 +138,8 @@ QA coverage: no drift. All 195 cases in qa-flows have a matching test ID (checke
 - **DR-31 · Detail sheets missing for tiles** (US-D3 #4; T215 is ticked).
   - Tiles should open a "today + 7-day sparkline" sheet: water, weight, steps, workouts and micro.
   - Implement it with T414c (drinks timeline) and the shared sheet pattern.
+  - **Fixed in v1.4.1 (T461):** water (T414c) plus weight, steps, workouts and quick exercises open a "today + 7 days"
+    sheet (`:core` `WeekSeries`, shared `ui/components/WeekSparkline`); each sheet's action keeps the 1.4.0 tile tap.
 - **DR-32 · Header.**
   - Add a time-of-day greeting.
   - Use `StreakChip`: logging streak, plus the fasting streak from DR-05.

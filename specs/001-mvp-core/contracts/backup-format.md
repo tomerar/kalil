@@ -31,6 +31,11 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
   (`app.kalil.beta`) can share one folder forever. There is no cross-app refusal.
 - Restore lists every app's files (legacy names included) with appId, appVersion and exportedAt, and
   suggests the newest `exportedAt` across all sources (folder, GitHub, safety copies; DR-08).
+  - Settings › Backups › Restore from folder (T462): a read-only list of every backup in the chosen folder — each
+    app's `latest`, `daily/`, `kalil-previous-*`, `restore-safety/` — and the phone's own safety copies, with app,
+    date and record count, newest `exportedAt` first; the newest restorable one is pre-selected; a newer-format file
+    is shown disabled; the same file content twice (today's daily = latest) is listed once. Choosing one goes through
+    the usual Merge / Replace confirm and the overwrite decision table below. Listing writes nothing.
 
 ## Envelope
 
@@ -113,8 +118,11 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
   (others → their documented default).
 
 Each record = the table columns from `data-model.md`, camelCase, including tombstones
-(`deletedAt`) so deletes propagate on merge. v2 records carry the schema-v3 columns; a v1 record gets
-their defaults from the converter (null, `LEARNED`, `water`, `PLANNED`).
+(`deletedAt`) so deletes propagate on merge. `foodItems[].unit` (data-model.md, schema v3 row `food_item.unit`) is a
+unit code **or a named-portion name** of the linked food's `servingsJson` — any string, carried as is; a reader never
+rejects or rewrites it, and shows `serving` when the name is not a code and not one of that food's portions (T464,
+Goldfish 2026-11-11 #9). This is a documentation fix: no field, type or `formatVersion` change. v2 records carry the
+schema-v3 columns; a v1 record gets their defaults from the converter (null, `LEARNED`, `water`, `PLANNED`).
 
 ## Write procedure (atomic)
 1. Serialize → compute checksum → write to `kalil-<appId>-latest.json.tmp`.

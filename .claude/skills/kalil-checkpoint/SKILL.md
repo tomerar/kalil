@@ -11,7 +11,9 @@ Run all steps; the checkpoint passes only if every step is green.
    blocked with a reason.
 2. Full build from `android/`:
    `./gradlew ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:assembleDebug`
-   (plus screenshot tests once they exist: light/dark × LTR(en)/RTL(he) × 100%/200% font).
+   (plus screenshot tests once they exist: light/dark × LTR(en)/RTL(he) × 100%/200% font),
+   then `./gradlew -p buildSrc test` — buildSrc is its own build (the bundled Claude-instructions
+   generator and its golden test); `:buildSrc:test` is not a task of the main build.
 3. **i18n gate**: string-parity test passes (every key in `values/` exists in `values-iw/`
    and vice versa, same placeholders); no hard-coded UI strings (lint `HardcodedText`,
    detekt rule); pseudo-locale (`en-XA`, `ar-XB`) debug build renders without clipping.

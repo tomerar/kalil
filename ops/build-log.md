@@ -317,3 +317,142 @@
   PASS), Phases 21–22, T417, T419 (004 drift PASS; first-time re-audit rounds 1–3 → PASS; code review rounds 1–3 →
   all S2 fixed). Schema 3 frozen (FROZEN_V3_SHA256). QA 337/337. Beta 1.4.0 run 104, local build, APK as chat file
   (release uploads blocked by the session proxy, T454).
+
+## v1.4.1 regression-first
+- T461 / T463 (run on the unmodified 1.4.0 code at c24e7a4, all failed as expected; then pass with the fix):
+  `./gradlew :app:testDebugUnitTest --tests '*T461DetailSheetsTest*' --tests '*T463PastFastsTest*'`
+  - `T461 weight tile body opens its 7-day sheet, its action still opens Progress` — FAILED (tile went to Progress)
+  - `T461 workouts tile body opens its 7-day sheet, its action still logs a workout` — FAILED (tile opened capture)
+  - `T461 micro tile body opens its 7-day sheet, its action still adds one` — FAILED (no sheet)
+  - `T461 steps tile body opens its 7-day sheet when steps are on` — FAILED (no sheet)
+  - `T463 Progress has a Past fasts row that opens the fast history` — FAILED (no row)
+Run on the 1.4.0 app code (ba75663 + only the T460a build infrastructure: buildSrc generator, SKILL.md compact
+markers, generated asset wiring), before any behaviour change. Each failed for the bug it guards:
+- `./gradlew :core:test --tests '*ClaudeMealParserTest*'` → FAILED `T460a the bundled instructions are never a meal -
+  marker means NoBlock` (parse returned the example Meal).
+- `./gradlew :app:testDebugUnitTest --tests '*T460*'` →
+  - FAILED `T460RegressionTest.T460a F29_B1 the bundled text parses as NoBlock although it holds the example block`
+  - FAILED `T460RegressionTest.T460a F29_B1 banner check with the bundled text on the clipboard offers nothing`
+    (the banner offered the example apples)
+  - FAILED `T460SnapAppTest.T460b Snap copies the instructions even after the guide was seen` (Claude opened, clipboard
+    unchanged)
+  - FAILED `T460SnapAppTest.T460b F29_G1 tap budget - long-press Log something copies and opens Claude in one gesture`
+  - FAILED `T460SnapAppTest.T460b F29_G2 the meal reminder action and the widget (snap request) copy, then open Claude`
+  - FAILED `T460NoBlockTest.T460d the NoBlock screen keeps the question line and shows the copy button` (no button)
+  - FAILED `T460NoBlockTest.T460d Hebrew at 200 percent - the copy line and button read in Hebrew`
+  - passed (infrastructure, not a regression test): `T460a the generated asset is the reviewed golden file …`
+- T462 (run on the unmodified 1.4.0 code at 0a2ca9d, failed as expected; passes with the fix):
+  `./gradlew :app:testDebugUnitTest --tests '*T462RestoreListTest*'`
+  - `T462 Restore from folder lists every backup, newest first, the newest restorable one pre-selected` — FAILED
+    (no "Choose a backup" list: 1.4.0 went straight to "Import this backup?" for the newest latest file)
+- T464 (run on the unmodified 1.4.0 code at 0a2ca9d, failed as expected; pass with the fix):
+  `./gradlew :app:testDebugUnitTest --tests '*T464MyFoodPortionRoundTripTest*'`
+  - `T464 round trip - 2 thin slices keep qty, unit and grams from save to edit, backup, restore and re-log` — FAILED
+    (after the portion was renamed, the edit sheet still showed the old name instead of "serving")
+  - `T464 renamed portion - the old name shows as serving, grams kept, re-log by weight` — FAILED (same)
+  - `T464 no linked food - a portion name shows as serving, a unit code stays` — FAILED (showed the name)
+  - qty + unit + grams themselves already survived save → edit → backup JSON → restore → copy/re-log on 1.4.0.
+- v1.4.1 fix round, T407 gate failure (`T407RelogTest` quick calories "expected: 250.0 but was: 502.0" in the fresh
+  full gate at c2a84f9; passed alone). Root cause, app bug latent since T407: the quick-calories (and search) field took
+  its value from the view model's combined `stateIn` flow; a keystroke's recomposition that ran before the flow caught
+  up showed the stale text and reset the caret to the start, so 2-5-0 became 502 under load. Run on c2a84f9 + only
+  the new test:
+  `./gradlew :app:testDebugUnitTest --tests '*T407QuickKcalLagTest*'` → FAILED
+  `T407 quick calories typed fast keep their order when the view model lags a frame behind` (expected 250, was 502 —
+  the gate's exact value); passes with the fix (the field shows its own state, 6066b7f).
+- Review 2026-11-11_1.4.1-review-1 S3 items, run on 6066b7f + only the new tests and the `LocalCopyInstructions` test
+  seam (the copy's result still ignored), all failed for the bug they guard; all pass with the fixes:
+  `./gradlew --continue :core:test --tests '*ClaudeMealParserTest*' :app:testDebugUnitTest --tests '*T460SnapAppTest*V1*'
+  --tests '*T464MyFoodPortionRoundTripTest*V1*' --tests '*T462RestoreListTest*V1*'`
+  - V1-01 `T460SnapAppTest.V1-01 a cold-start Snap waits for window focus before reading the clipboard` — FAILED (the
+    question came before focus: the clipboard was read unfocused)
+  - V1-02 `ClaudeMealParserTest.V1-02 an answer that mentions the marker in prose still parses` — FAILED (NoBlock)
+  - V1-03 `T460SnapAppTest.V1-03 a copy that fails says so - no paste hint, Claude still opens` — FAILED (no failure
+    message; the paste hint showed)
+  - V1-04 `T464MyFoodPortionRoundTripTest.V1-04 saving the edit sheet without touching the amount keeps the stored
+    unit, not the shown serving` — FAILED (saved "serving" over "פרוסה דקה")
+  - V1-05 `T462RestoreListTest.V1-05 one unreadable file is skipped - every other backup is still listed` — FAILED (one
+    IOException emptied the whole list: "no backup")
+  - V1-06 `T462RestoreListTest.V1-06 a newer safety copy is listed with its kind but the newest regular backup is
+    pre-selected` — FAILED (the safety copy was pre-selected); plus `:core` `RestoreListTest.V1-06 the newest regular
+    backup is pre-selected, not a newer safety or earlier copy` (written with the fix: needs `Kind`)
+  - S4 V1-12 (also failed first): `T460SnapAppTest.V1-12 a second Snap while the first is on its way opens Claude once`
+    (opened twice), `…V1-12 with the Project set up Snap never asks about a meal on the clipboard - it only opens
+    Claude` (asked). S4 V1-11 `T461DetailSheetsTest.V1-11 on an earlier day the weight week still ends today, like
+    the movement weeks` was written with the fix. V1-01 also has a device step: `ops/manual-tests.md` › F29 step 7.
+- v1.4.1 fix-round gate at 8dcea0f, fresh, split (the first combined run lost its Gradle daemon to memory after
+  ktlint/detekt/lint/:core:test had passed): `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+  --rerun-tasks` → ktlint, detekt, lint (0 errors), `:core:test` 541/541; `:app:testDebugUnitTest --rerun-tasks` 1131,
+  0 failed (1 skipped: the `write current fixture` generator); `-p buildSrc test --rerun-tasks` 5/5;
+  `:app:verifyRoborazziDebug :app:assembleDebug` green (a first run hit two untouched tests timing out under load —
+  `T420bClaudeImportUiTest F05_G5`, `T414DrinksTodayTest F26_U1`; both pass alone and in the full rerun);
+  `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` + `scripts/release_smoke.py` OK; the release APK holds
+  `assets/kalil-instructions.txt` (5,864 bytes).
+- Review 2026-11-11_1.4.1-review-2 (V2-01…V2-06), run on 1cbe3c1 + only the new tests (no main-code change), each
+  S3 test failed for the bug it guards; all pass with the fixes:
+  `./gradlew --continue :core:test --tests '*ClaudeMealParserTest*' :app:testDebugUnitTest --tests '*T407RelogTest*'
+  --tests '*T460SnapAppTest*' --tests '*T464MyFoodPortionRoundTripTest*' --tests '*T462RestoreListTest*'`
+  - V2-01 `T407RelogTest.V2-01 after process death the typed quick calories and search come back - Add logs the 250
+    he sees` — FAILED (the restored field was empty; Add did nothing)
+  - V2-02 `T460SnapAppTest.V2-02 a Snap that never gets focus stops waiting after 3 s and asks - nothing is copied
+    later` — FAILED (no question: the Snap waited for focus with no bound); `…V2-02 leaving Kalil while a Snap waits
+    for focus cancels it - back later, nothing fires` — FAILED (the old Snap fired on the later focus)
+  - V2-03 `ClaudeMealParserTest.V2-03 the share contract states the header-line rule the parser uses, not any text
+    with the marker` — FAILED on the unamended contract (`:core:test --rerun`, contract at 1cbe3c1); passes with the
+    amended contract. Docs amended: claude-meal-share.md, tasks T460a/T462, ops/questions.md, Goldfish #1 note.
+  - V2-04 `T464MyFoodPortionRoundTripTest.V2-04 changing only the amount keeps the stored unit - 40 g to 60 g is 3
+    thin slices, never servings` — FAILED (saved [3.0, serving, 60.0]: "serving" over the stored "פרוסה דקה")
+  - S4 V2-05 `T460SnapAppTest.V2-05 Settings - a failed copy is said once, and before Claude opens over it` — FAILED
+    first (Claude opened at once). S4 V2-06 `T462RestoreListTest.V2-06 an unreadable safety copy on the phone is
+    skipped - the readable one and the folder still listed` covers the V1-05 phone path (already fixed: passes).
+  - `V1-01` adjusted for V2-02: "nothing before focus" is now checked inside the 3 s wait (virtual clock).
+  - F29 coverage: E1 = buildSrc `ClaudeInstructionsTest` (tagged `F29_E1`, scanned by `qa_coverage.py`'s
+    `android/*/src/test` glob); E2 `ClaudeMealParserTest.F29_E2 …`, B2/E2 `ClaudeMealViewModelTest.F29_B2 F29_E2 …`
+    and the NoBlock screen test; I1 `T460SnapAppTest.F29_I1 …`; R1 `T460NoBlockTest.F29_R1 …` →
+    `qa_coverage.py`: 358/358, 0 missing.
+- v1.4.1 final gate at 3425d6c, fresh, one pass (daemons stopped first): `clean ktlintCheck detekt lint :core:test
+  :app:testDebugUnitTest --rerun-tasks` → ktlint, detekt clean, lint 0 errors, `:core:test` 543/543,
+  `:app:testDebugUnitTest` 1140, 0 failed (1 skipped: the `write current fixture` generator); `-p buildSrc test
+  --rerun-tasks` 5/5; `:app:verifyRoborazziDebug :app:assembleDebug` green (no timeouts this time);
+  `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` → `app-release.apk` 1.4.1-beta.105 / 10401105,
+  `scripts/release_smoke.py` OK (18.5 MB); `unzip -l` shows `assets/kalil-instructions.txt` (5,864 bytes).
+  `qa_coverage.py` 358/358, 0 missing. T466, T467 ticked.
+- Review 2026-11-11_1.4.1-review-3 (R3-01…R3-09, P-01, P-02; P-03 declined), regression-first.
+  Run 1, on f54fb58 + only the new tests (no main-code change):
+  `./gradlew :app:testDebugUnitTest --tests 'app.kalil.qa.T460SnapAppTest' --tests
+  'app.kalil.data.T464MyFoodPortionRoundTripTest' --tests 'app.kalil.backup.T462RestoreListTest'` → 42 run, 4 failed,
+  each for the bug it guards:
+  - R3-05 `T460SnapAppTest.R3-05 a second Snap while a Snap question is up is ignored - never two dialogs` — FAILED
+    (the "add it?" dialog stacked over the unsure question)
+  - R3-06 `T460SnapAppTest.R3-06 leaving Kalil while the paste hint shows - Claude never opens from the background` —
+    FAILED (opened = [claude] after ON_STOP)
+  - R3-07 `T464MyFoodPortionRoundTripTest.R3-07 switching the unit away and back keeps the stored unit - never
+    serving` — FAILED (saved [2.0, serving, 40.0] over "פרוסה דקה")
+  - R3-08 `T460SnapAppTest.R3-08 Add in the unsure question never reads a clip marked sensitive` — FAILED (the
+    sensitive clip was read and shown as a meal; no "Nothing to import")
+  - R3-01 and R3-02 pass on the current code (the behaviour was already right; the old tests couldn't prove it).
+  Run 2, R3-01/R3-02 against the pre-fix code (temporary reverts, restored after):
+  - R3-02 `T462RestoreListTest.V2-06 R3-02 an unreadable safety copy on the phone is skipped - the readable one and
+    the folder listed` — new portable seam `RestoreService.readSafetyCopy` (throws IOException for one file; replaces
+    `/proc/self/mem` + `assumeTrue`, so it never passes vacuously). With the V1-05 catch removed from the phone path
+    (pre-V1-05) → FAILED (the listing threw; no restore list).
+  - R3-01 `T460SnapAppTest.R3-01 a Snap that timed out never fires later - a non-meal clip stays, Claude is not
+    opened` — pre-V2-02 (focus wait unbounded) → FAILED (no question after 3.5 s). A "late fire" mutant (asks, then
+    still Snaps on a later focus) → FAILED (clipboard = the instructions), while the old meal-clip V2-02 test PASSED
+    on that mutant — the vacuity R3-01 named.
+  - S4 test-only: R3-03 `V1-01 …` and `V2-02 R3-04 …` wait on / count the question texts (the "Not now" label is shared
+    by both dialogs); R3-04 waits for Today, checks nothing is decided at 1 s, and counts 0 dialogs at idle (no
+    real-time negative wait).
+  - Fixes: R3-05 Snap ignored while askUnsure / importFirst / the guide is up; R3-06 ON_STOP cancels `opening` too;
+    R3-07 `EditItem.loadUnit` — the stored unit is kept whenever the unit equals the load-time one; R3-08 "Add" uses
+    `ClaudeClipboardViewModel.paste()` with the banner's M5 mime/sensitive check; P-01 one `copyAndOpen` branch (hint or
+    copy-failed message); P-02 `LocalCopyAndOpenClaude` is `(Context) -> Unit`; R3-09 T466/T467 notes. P-03 declined
+    (the 3 s focus timeout stays: review-2 asked for it). All pass with the fixes (targeted run: 96 tests, 0 failed;
+    ktlint + detekt clean). No new strings, no Room/backup change.
+- Review-3 final gate at 8a2beae, fresh (daemons stopped first), all four steps, no timeouts:
+  `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks` → ktlint, detekt clean, lint 0
+  errors, `:core:test` 543/543, `:app:testDebugUnitTest` 1145, 0 failed (1 skipped: the `write current fixture`
+  generator); `-p buildSrc test --rerun-tasks` 5/5; `:app:verifyRoborazziDebug :app:assembleDebug` green (1145, 0
+  failed); `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` → `app-release.apk` 1.4.1-beta.105 /
+  10401105, `scripts/release_smoke.py` OK (18.5 MB); `unzip -l` shows `assets/kalil-instructions.txt` (5,864 bytes).
+  `qa_coverage.py` 358/358, 0 missing.

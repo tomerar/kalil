@@ -10,6 +10,7 @@ import app.kalil.backup.BackupException
 import app.kalil.backup.BackupOutcome
 import app.kalil.backup.BackupService
 import app.kalil.backup.ParsedBackup
+import app.kalil.backup.RestoreChoice
 import app.kalil.backup.RestoreMode
 import app.kalil.backup.RestoreService
 import app.kalil.backup.ScanResult
@@ -65,13 +66,19 @@ data class BackupSettingsUiState(
     val safetyCopies: List<app.kalil.backup.SafetyCopy> = emptyList(),
     /** NEW-01 (T449): a cut-short Replace waits for his answer — Finish the restore / Keep my current data. */
     val restoreHeld: Boolean = false,
+    /** T462 (DR-08): Restore from folder lists every backup there, newest first; null = not choosing. */
+    val restoreList: RestoreListUi? = null,
 )
+
+/** T462: the backups he can pick from, newest first; [selected] = the key of the chosen one (pre-selected newest). */
+data class RestoreListUi(val choices: List<RestoreChoice>, val selected: String?)
 
 /** G3's one blocking choice when the folder holds this app's backup from another install. */
 enum class FolderChoice { RESTORE, REPLACE, SEPARATE }
 
 data class PendingImport(val exportedAt: String, val records: Int)
 
+@Suppress("TooManyFunctions") // one settings page, one handler per action
 @HiltViewModel
 class BackupSettingsViewModel
     @Inject
@@ -88,6 +95,7 @@ class BackupSettingsViewModel
         private val transient = MutableStateFlow(BackupSettingsUiState())
         private var parsedImport: ParsedBackup? = null
         private var importFolder: String? = null
+        private var listFolder: String? = null
 
         val state: StateFlow<BackupSettingsUiState> =
             combine(settings.settings, transient, RestoreService.held) { s, t, held ->
@@ -207,11 +215,42 @@ class BackupSettingsViewModel
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
             }
-            when (val scan = restore.scanFolder(uri.toString())) {
-                is ScanResult.Found -> offer(scan.backup, folder = uri.toString())
-                ScanResult.NewerFormat -> show(BackupMessage.NEWER_FORMAT)
-                ScanResult.NotFound, ScanResult.Unreadable, ScanResult.Unauthorized -> show(BackupMessage.RESTORE_NONE)
+            // T462 (DR-08): a read-only list of every backup there; the newest restorable one is pre-selected.
+            val choices = restore.listBackups(uri.toString())
+            val selected = app.kalil.core.backup.RestoreList.preselect(choices.map { it.entry })
+            when {
+                choices.isEmpty() -> show(BackupMessage.RESTORE_NONE)
+                selected == null -> show(BackupMessage.NEWER_FORMAT)
+                else -> {
+                    listFolder = uri.toString()
+                    transient.value = transient.value.copy(restoreList = RestoreListUi(choices, selected))
+                }
             }
+        }
+
+        /** T462: he picks another backup in the list (a newer-format one can't be picked). */
+        fun selectRestore(key: String) {
+            val list = transient.value.restoreList ?: return
+            if (list.choices.none { it.key == key && !it.newerFormat }) return
+            transient.value = transient.value.copy(restoreList = list.copy(selected = key))
+        }
+
+        /** T462: Continue — the chosen backup goes to the usual Merge / Replace confirm (and the D-56 table). */
+        fun continueRestore() = launchBusy {
+            val list = transient.value.restoreList ?: return@launchBusy
+            val uri = listFolder ?: return@launchBusy
+            val choice = list.choices.firstOrNull { it.key == list.selected } ?: return@launchBusy
+            transient.value = transient.value.copy(restoreList = null)
+            val parsed = restore.parseChoice(uri, choice)
+            when {
+                parsed == null -> show(BackupMessage.IMPORT_FAILED)
+                // A folder file restores from that folder (photos, adoption by the D-56 table); a phone copy as before.
+                else -> offer(parsed, folder = uri.takeUnless { choice.fromPhone })
+            }
+        }
+
+        fun cancelRestoreList() {
+            transient.value = transient.value.copy(restoreList = null)
         }
 
         /** Writes the full backup to a file the owner chose (share/save anywhere, FR-014). */

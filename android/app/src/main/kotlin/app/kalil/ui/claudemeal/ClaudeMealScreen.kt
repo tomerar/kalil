@@ -295,8 +295,6 @@ private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions
         copyBody
     }
     val context = LocalContext.current
-    var skillHelp by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (skillHelp) ClaudeSkillHelpDialog(onDismiss = { skillHelp = false })
     Scaffold(
         topBar = {
             TopAppBar(
@@ -352,12 +350,8 @@ private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions
                     OutlinedButton(onClick = actions.onManual, modifier = wide) {
                         Text(stringResource(R.string.review_manual))
                     }
-                    // C-04: "no meal in this answer" may mean the skill isn't on — say how to check.
-                    if (problem == ClaudeMealProblem.NO_BLOCK) {
-                        androidx.compose.material3.TextButton(onClick = { skillHelp = true }, modifier = wide) {
-                            Text(stringResource(R.string.claude_guide_skill_button))
-                        }
-                    }
+                    // T460d (Goldfish #6): no block may mean Claude never got the instructions — copy them again.
+                    if (problem == ClaudeMealProblem.NO_BLOCK) CopyInstructionsButton(Modifier.fillMaxWidth())
                 }
             }
         }

@@ -114,7 +114,9 @@ applies only to legacy rows. The confidence styling and the floating toolbar (#3
    entry detail; Claude card → detail. Predictive back reverses them with the gesture.
    *As built: since 003/D-52 the FAB opens the logging sheet, not Review; Review opens after a Claude
    share or paste. So "FAB → Review" (US-D4 #2) is no longer a direct path, though the FAB keeps its
-   shared key (`SharedKeys.CAPTURE`). The Claude card → detail transform is still missing (DR-34).*
+   shared key (`SharedKeys.CAPTURE`). The Claude card → detail transform is still missing (DR-34). Since 1.4.1
+   (T461, DR-31) a tap on the weight tile opens its 7-day sheet first; the sheet's "Open weight chart" runs the same
+   weight tile → chart shared element (the tile stays composed under the sheet), so the chart is 2 taps away.*
 2. Tab switches use fade-through; directional icons auto-mirror in RTL.
 3. Bottom sheets spring in; scrim dims (blur only if the device supports it and battery
    saver is off).

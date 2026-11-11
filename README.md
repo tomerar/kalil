@@ -8,8 +8,8 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 | | Link | Use |
 |---|---|---|
-| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.0-beta.104 · 2026-11-10** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
-| Kalil beta (Releases) | [Latest release](https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk) · [release notes](https://github.com/tomerar/kalil/releases/latest) | Second option — still 1.1.0.8; updates again from Dec 1 (D-50) |
+| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.1-beta.105 · 2026-11-11** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
+| Kalil beta (Releases) | [All releases](https://github.com/tomerar/kalil/releases) | Second option — GitHub Releases stop at an older beta while uploads from the build session are blocked; they update again from Dec 1 (D-50). Use the link above. |
 | Kalil alpha | [Releases › `alpha-…`](https://github.com/tomerar/kalil/releases) | Try the newest merge (bigger, slower) |
 
 Open the link on the phone (signed in to GitHub — private repo) → install **over** the existing
@@ -18,11 +18,10 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.4.0 in testing (beta 1.4.0, run 104, 2026-11-09) — logging like the best apps (004).** Edit, move, copy and
-delete anything with one Undo; repeat yesterday in one tap; My foods and recipes; drinks with their calories; smart
-reminders; Claude corrections update the meal instead of duplicating it; a calendar to any day. Built on a stability
-pass (55 state-machine findings fixed, schema 3). QA: 337 flow cases. **Download:** the link above (the `downloads`
-branch); the Releases "Latest" link stays at 1.1.0.8 and updates again from Dec 1 (D-50).
+🧪 **v1.4.1 in testing (beta 1.4.1, run 105, 2026-11-11).** "צלם ב-Claude" now copies Kalil's instructions and opens
+Claude, so the first meal works without installing a skill (D-60); 7-day tile sheets, a restore list and past fasts
+from Progress. Built on 1.4.0 (edit/move/copy with Undo, My foods, drinks, smart reminders, Claude corrections). **Download:** the link above (the `downloads`
+branch); GitHub Releases update again from Dec 1 (D-50).
 
 ## How to log food
 
