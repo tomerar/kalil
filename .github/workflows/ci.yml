@@ -39,6 +39,9 @@ jobs:
           done
       - name: Build, lint and test
         run: ./gradlew --console=plain ktlintCheck detekt lint :core:test :app:verifyRoborazziDebug :app:assembleDebug
+      # V1-08: buildSrc (the SKILL.md → bundled-instructions generator and its golden test) is its own build.
+      - name: buildSrc tests
+        run: ./gradlew --console=plain -p buildSrc test
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7

@@ -982,6 +982,7 @@
     <string name="claude_snap_hint">Paste at the start of a new chat, attach the photo, send</string>
     <string name="claude_copy">Copy instructions</string>
     <string name="claude_copied">Instructions copied.</string>
+    <string name="claude_copy_failed">Couldn’t copy the instructions — Claude opens without them.</string>
     <string name="claude_snap_clip_skip">Not now — open Claude</string>
     <string name="claude_setup_title">One-time setup (recommended)</string>
     <string name="claude_setup_body">Then Snap in Claude only opens Claude — nothing to paste each time.</string>
@@ -995,9 +996,12 @@
     <string name="claude_setup_skills">Already use Claude skills on a computer? The kalil-meal skill does the same.</string>
     <!-- v1.4.1 restore -->
     <string name="restore_list_title">Choose a backup</string>
-    <string name="restore_list_note">Every backup in this folder, newest first. The newest one is already chosen.</string>
+    <string name="restore_list_note">Every backup in this folder, newest first. The newest regular backup you can restore is already chosen.</string>
     <string name="restore_list_this_app">%1$s · this app</string>
     <string name="restore_list_newer">Made by a newer Kalil — update Kalil to restore it</string>
+    <string name="restore_kind_regular">Regular backup</string>
+    <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
+    <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.4.0</string>
     <string-array name="whats_new_items">

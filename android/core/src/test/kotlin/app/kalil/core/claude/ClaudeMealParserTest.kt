@@ -220,4 +220,16 @@ class ClaudeMealParserTest {
             assertThat(ClaudeMealParser.parse("```kalil\n$it```")).isInstanceOf(ClaudeMealParse.Meal::class.java)
         }
     }
+
+    @Test
+    fun `V1-02 an answer that mentions the marker in prose still parses`() {
+        // Claude may echo the word (e.g. "as your KALIL-INSTRUCTIONS say…"): only the header line marks instructions.
+        val answer = "Per your KALIL-INSTRUCTIONS v1234abcd: 4 apples, 380 kcal.\n\n```kalil\n${skillBlocks[1]}```"
+        assertThat(ClaudeMealParser.parse(answer)).isInstanceOf(ClaudeMealParse.Meal::class.java)
+        val quoted = "> KALIL-INSTRUCTIONS\n4 apples.\n```kalil\n${skillBlocks[1]}```"
+        assertThat(ClaudeMealParser.parse(quoted)).isInstanceOf(ClaudeMealParse.Meal::class.java)
+        // The header line itself, at the start of any line (a chat that still holds them), stays NoBlock.
+        val pasted = "hi\nKALIL-INSTRUCTIONS vfecb3007\n```kalil\n${skillBlocks[1]}```"
+        assertThat(ClaudeMealParser.parse(pasted)).isEqualTo(ClaudeMealParse.NoBlock)
+    }
 }

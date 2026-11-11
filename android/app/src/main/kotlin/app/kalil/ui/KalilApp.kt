@@ -60,6 +60,7 @@ import app.kalil.ui.onboarding.route
 import app.kalil.ui.progress.ProgressRoute
 import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.today.TodayRoute
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -130,23 +131,47 @@ fun KalilApp(
     }
     val cantOpen = stringResource(app.kalil.R.string.claude_guide_open_failed)
     val snapHint = stringResource(app.kalil.R.string.claude_snap_hint)
+    val copyFailed = stringResource(app.kalil.R.string.claude_copy_failed)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val launchClaude = app.kalil.claude.LocalOpenClaude.current
+    val copyInstructions = app.kalil.ui.claudemeal.LocalCopyInstructions.current
+    val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
+    val snapJobs = androidx.compose.runtime.remember { SnapJobs() }
     // T460b (D-60): copy the bundled instructions, say where to paste them (a snackbar, no own toast), open Claude.
-    val copyAndOpen: (android.content.Context) -> Boolean = { ctx ->
-        app.kalil.claude.ClaudeInstructions.copy(ctx)
-        scope.launch {
-            launch {
-                // Short: gone by the time he is back from Claude, so it never covers Today's + button.
-                appSnackbar.showSnackbar(snapHint, withDismissAction = true)
-            }
-            kotlinx.coroutines.delay(SNAP_HINT_MS)
-            if (!launchClaude(ctx)) {
-                appSnackbar.currentSnackbarData?.dismiss()
-                appSnackbar.showSnackbar(cantOpen, withDismissAction = true)
+    // V1-10: remembered — it is provided through a static CompositionLocal, so a new lambda would redraw everything.
+    val copyAndOpen: (android.content.Context) -> Boolean = androidx.compose.runtime.remember(
+        scope,
+        launchClaude,
+        copyInstructions,
+        snapHint,
+        copyFailed,
+        cantOpen,
+    ) {
+        { ctx ->
+            // V1-12: a second press while the paste hint shows doesn't open Claude twice.
+            if (snapJobs.opening?.isActive == true) {
+                true
+            } else {
+                val copied = copyInstructions(ctx)
+                snapJobs.opening = scope.launch {
+                    if (copied) {
+                        // Short: gone by the time he is back from Claude, so it never covers Today's + button.
+                        launch { appSnackbar.showSnackbar(snapHint, withDismissAction = true) }
+                        kotlinx.coroutines.delay(SNAP_HINT_MS)
+                    } else {
+                        // V1-03: nothing to paste — say so, never the paste hint; Claude opens at once.
+                        launch { appSnackbar.showSnackbar(copyFailed, withDismissAction = true) }
+                    }
+                    if (!launchClaude(ctx)) {
+                        scope.launch {
+                            appSnackbar.currentSnackbarData?.dismiss()
+                            appSnackbar.showSnackbar(cantOpen, withDismissAction = true)
+                        }
+                    }
+                }
+                copied
             }
         }
-        true
     }
     // T460c: once the Project has the instructions, Snap only opens Claude.
     val snapNow: () -> Unit = {
@@ -158,14 +183,26 @@ fun KalilApp(
     }
     // Every Snap (capture sheet, Add-food chip, meal reminder, widget) lands here: one tap to Claude (P10).
     val openClaude: (MealSlot?, String?) -> Unit = { slot, day ->
-        claudeFood.mealHint(slot?.name, day)
-        scope.launch {
-            // T460b (#13): a Claude meal he hasn't imported is on the clipboard — copying would replace it, so ask.
-            val pending = claudeClip.pending()
-            when {
-                pending != null -> importFirst = pending
-                guideSeen != true -> showGuide = true
-                else -> snapNow()
+        // V1-12: one Snap at a time — a repeat while one is on its way (focus, the question, the hint) is ignored.
+        if (!snapJobs.busy()) {
+            claudeFood.mealHint(slot?.name, day)
+            snapJobs.finding = scope.launch {
+                // V1-12: open-only (Project set up, guide seen) copies nothing, so there is nothing to ask about.
+                val copies = projectSetUp != true || guideSeen != true
+                val pending = if (copies) {
+                    // V1-01: Android lets only a focused app read the clipboard; a widget or reminder cold start
+                    // has no focus yet — read then, an unimported meal looked absent and was copied over.
+                    androidx.compose.runtime.snapshotFlow { windowInfo.isWindowFocused }.first { it }
+                    // T460b (#13): a Claude meal he hasn't imported is on the clipboard — copying would replace it.
+                    claudeClip.pending()
+                } else {
+                    null
+                }
+                when {
+                    pending != null -> importFirst = pending
+                    guideSeen != true -> showGuide = true
+                    else -> snapNow()
+                }
             }
         }
     }
@@ -614,3 +651,11 @@ private const val EDIT_REQUEST = "edit_request"
 
 /** T460b: how long the paste hint shows before Claude opens over it. */
 private const val SNAP_HINT_MS = 1_500L
+
+/** V1-12: the Snap on its way — [finding] focus and the clipboard question, then [opening] Claude after the hint. */
+private class SnapJobs {
+    var finding: kotlinx.coroutines.Job? = null
+    var opening: kotlinx.coroutines.Job? = null
+
+    fun busy() = finding?.isActive == true || opening?.isActive == true
+}

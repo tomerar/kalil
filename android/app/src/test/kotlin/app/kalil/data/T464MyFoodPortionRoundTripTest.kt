@@ -170,6 +170,22 @@ class T464MyFoodPortionRoundTripTest {
     }
 
     @Test
+    fun `V1-04 saving the edit sheet without touching the amount keeps the stored unit, not the shown serving`() =
+        runTest {
+            val b = library.saveFood(MyFoodDraft(bread))!!
+            val logged = library.logMyFood(b.id, FoodAmount.Portion(thin, 2.0))!!
+            library.saveFood(MyFoodDraft(bread.copy(portions = listOf(NamedPortion("toast", 20.0))), id = b.id))!!
+            val vm = sheet(logged.entryId)
+            assertThat(vm.state.value.form!!.items.single().unitLabel).isEqualTo("serving") // only what he sees
+            vm.onNote("after the run") // another field changes; the amount and unit don't
+            vm.save()
+            vm.saved()
+            val kept = food.get(logged.entryId)!!.items.single()
+            assertThat(listOf(kept.qty, kept.unit, kept.grams)).containsExactly(2.0, thin, 40.0).inOrder()
+            assertThat(food.get(logged.entryId)!!.entry.note).isEqualTo("after the run")
+        }
+
+    @Test
     fun `T464 every named-portion path saves qty, unit and grams - My foods, re-log, barcode serving`() = runTest {
         val b = library.saveFood(MyFoodDraft(bread, barcode = "7290000000001"))!!
         val mine = item(library.logMyFood(b.id, FoodAmount.Portion(thin, 1.5))) // the amount step / My foods

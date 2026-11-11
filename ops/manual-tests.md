@@ -468,3 +468,11 @@ Owner, OnePlus 10T, Hebrew, Claude app signed in (~15 min). These are the Claude
      "צלם ב-Claude" only opens Claude (no hint, clipboard unchanged); "חזור להעתיק את ההוראות בכל צילום" undoes it.
 6. **F29 M1** — a copied meal first (≈ 1 min). Copy a Claude answer with a block, go to Kalil, tap "צלם ב-Claude".
    - Expected: "העתקת ארוחה מ-Claude — להוסיף אותה?" with הוסף / "לא עכשיו — פתח את Claude".
+7. **F29 V1-01** — a copied meal, Kalil closed, Snap from the widget or a meal reminder (≈ 2 min). Real window focus
+   decides whether Android lets Kalil read the clipboard; Robolectric can only fake it.
+   1. Copy a Claude answer with a `kalil` block (not imported yet). Swipe Kalil away from Recents (cold start).
+   2. Tap the widget's "📷 צלם ב-Claude" (or the "📷 צלם ב-Claude" action of a meal reminder).
+   - Expected: Kalil opens and asks "העתקת ארוחה מ-Claude — להוסיף אותה?" — Claude does **not** open by itself and
+     the clipboard still holds the meal (long-press a text field › Paste to check). "לא עכשיו — פתח את Claude" then
+     copies the instructions and opens Claude.
+   3. With "הגדרתי את הפרויקט" on (step 5), repeat 1–2. - Expected: no question; Claude opens at once (V1-12).

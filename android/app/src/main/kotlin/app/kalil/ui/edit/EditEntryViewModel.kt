@@ -69,6 +69,12 @@ data class EditItem(
     /** The stored count unit (e.g. "cup" from Claude); kept unless he picks portion/piece. */
     val unitLabel: String? = null,
     val ml: Double? = null,
+    /**
+     * V1-04: `food_item.unit` as stored. [unitLabel] may be only its display ("serving" for a portion that left the
+     * food); while [keptUnit] (amount and unit untouched) the save writes this back, never the display fallback.
+     */
+    val storedUnit: String? = null,
+    val keptUnit: Boolean = false,
 ) {
     val base: Portion get() = Portion(baseGrams, baseQty, baseKcal, baseProtein, baseCarbs, baseFat)
 }
@@ -225,15 +231,16 @@ class EditEntryViewModel
             val value = text.num()
             val scaled = value?.let { PortionMath.rescale(item.base, item.unit, it) }
             if (scaled == null || scaled == item.base && value != PortionMath.amountOf(item.base, item.unit)) {
-                item.copy(amount = text)
+                item.copy(amount = text, keptUnit = false)
             } else {
-                item.copy(amount = text, values = item.values.withNumbers(scaled))
+                item.copy(amount = text, values = item.values.withNumbers(scaled), keptUnit = false)
             }
         }
 
         fun onUnit(index: Int, unit: AmountUnit) = editItem(index) { item ->
             val base = PortionMath.withUnit(item.current(), unit)
-            item.rebased(base).copy(unit = unit, amount = PortionMath.amountOf(base, unit)?.fmt().orEmpty())
+            item.rebased(base)
+                .copy(unit = unit, amount = PortionMath.amountOf(base, unit)?.fmt().orEmpty(), keptUnit = false)
         }
 
         /** Name, kcal or macros typed directly: they become the reference at the current amount. */
@@ -255,7 +262,7 @@ class EditEntryViewModel
                 items = f.items.map { item ->
                     val base = PortionMath.multiply(item.current(), factor)
                     val amount = PortionMath.amountOf(base, item.unit)?.fmt() ?: item.amount
-                    item.rebased(base).copy(amount = amount, values = item.values.withNumbers(base))
+                    item.rebased(base).copy(amount = amount, values = item.values.withNumbers(base), keptUnit = false)
                 },
             )
         }
@@ -530,6 +537,8 @@ class EditEntryViewModel
                 libraryFoodId = libraryFoodId,
                 unitLabel = label,
                 ml = ml,
+                storedUnit = this.unit,
+                keptUnit = true,
             )
         }
 
@@ -583,7 +592,9 @@ class EditEntryViewModel
             kcal.num()?.let { it in 0.0..NutritionValidator.MAX_KCAL_PER_ITEM } == true &&
             listOf(protein, carbs, fat).all { v -> v.isBlank() || (v.num() ?: -1.0) >= 0 }
 
-        private fun EditItem.countLabel(): String? = when (unit) {
+        private fun EditItem.countLabel(): String? = if (keptUnit) storedUnit else changedLabel()
+
+        private fun EditItem.changedLabel(): String? = when (unit) {
             AmountUnit.PIECE -> UNIT_PIECE
             AmountUnit.PORTION -> unitLabel?.takeUnless { it == UNIT_PIECE || it == "g" } ?: UNIT_SERVING
             AmountUnit.GRAM -> unitLabel

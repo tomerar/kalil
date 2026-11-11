@@ -34,6 +34,17 @@ class RestoreListTest {
     }
 
     @Test
+    fun `V1-06 the newest regular backup is pre-selected, not a newer safety or earlier copy`() {
+        val safety = Entry("safety", RestoreList.millis("2026-11-09T12:00:00Z"), false, "s", RestoreList.Kind.SAFETY)
+        val earlier = Entry("prev", RestoreList.millis("2026-11-09T11:00:00Z"), false, "p", RestoreList.Kind.EARLIER)
+        val list = RestoreList.order(listOf(e("daily", "2026-11-08T00:00:00Z"), earlier, safety))
+        assertThat(list.map { it.key }).containsExactly("safety", "prev", "daily").inOrder()
+        assertThat(RestoreList.preselect(list)).isEqualTo("daily")
+        // Only copies there: the newest restorable copy, so Continue still works.
+        assertThat(RestoreList.preselect(RestoreList.order(listOf(earlier, safety)))).isEqualTo("safety")
+    }
+
+    @Test
     fun `T462 the same export twice (today's daily = latest) is listed once, where it came first`() {
         val list = RestoreList.order(
             listOf(

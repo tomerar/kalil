@@ -90,6 +90,8 @@ class ShellScreenshotTest {
         app.kalil.ui.settings.RestoreChoices(
             app.kalil.ui.settings.RestoreListUi(
                 listOf(
+                    // V1-06: a safety copy shows its kind and is never the pre-selected one.
+                    choice("restore-safety/s1", "app.kalil.beta", "2026-11-09T14:00:00+07:00", 1_210),
                     choice("future", "app.kalil.beta", "2026-11-09T13:00:00+07:00", null),
                     choice("beta", "app.kalil.beta", "2026-11-08T13:00:00+07:00", 1_204),
                     choice("dev", app.kalil.BuildConfig.APPLICATION_ID, "2026-11-07T22:30:00+07:00", 1),

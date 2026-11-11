@@ -117,10 +117,11 @@ class RestoreService
          */
         suspend fun listBackups(uri: String): List<RestoreChoice> = withContext(Dispatchers.IO) {
             val serializer = backup.serializer()
-            // One file at a time: only what the list shows is kept, never the files themselves.
+            // One file at a time: only what the list shows is kept, never the files themselves. V1-05: a file that
+            // can't be read (provider error, gone meanwhile) is skipped — the others are still listed, nothing throws.
             val folder = try {
                 backup.writer(uri, serializer).let { w ->
-                    w.backups().mapNotNull { path -> w.bytes(path)?.let { choice(serializer, path, it) } }
+                    w.backups().mapNotNull { path -> readable { w.bytes(path)?.let { choice(serializer, path, it) } } }
                 }
             } catch (_: IOException) {
                 emptyList()
@@ -128,14 +129,25 @@ class RestoreService
                 emptyList()
             }
             val phone = safetyCopies().mapNotNull { c ->
-                File(safetyDir(), c.name).takeIf {
-                    it.isFile
-                }?.let { choice(serializer, PHONE + c.name, it.readBytes()) }
+                readable {
+                    File(safetyDir(), c.name).takeIf { it.isFile }
+                        ?.let { choice(serializer, PHONE + c.name, it.readBytes()) }
+                }
             }
             val choices = folder + phone
             val order = RestoreList.order(choices.map { it.entry }).map { it.key }
             val byKey = choices.associateBy { it.key }
             order.map { byKey.getValue(it) }
+        }
+
+        /** V1-05: one file of the restore list; null when reading or checking it failed in any way. */
+        @Suppress("TooGenericExceptionCaught") // a listing must survive whatever one file throws
+        private inline fun readable(read: () -> RestoreChoice?): RestoreChoice? = try {
+            read()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
 
         private fun choice(serializer: BackupSerializer, key: String, bytes: ByteArray): RestoreChoice? {
@@ -671,6 +683,20 @@ data class SafetyCopy(val name: String, val createdAt: Long, val bytes: Long)
 data class RestoreChoice(val key: String, val meta: BackupMeta, val records: Int?) {
     val newerFormat: Boolean get() = records == null
     val fromPhone: Boolean get() = key.startsWith(RestoreService.PHONE)
+
+    /** V1-06: a safety copy (this phone's, or `restore-safety/` in the folder), an earlier copy, or a backup. */
+    val kind: RestoreList.Kind
+        get() = when {
+            fromPhone || key.startsWith(RestoreService.SAFETY_DIR + "/") -> RestoreList.Kind.SAFETY
+            key.startsWith(FolderBackupWriter.PREVIOUS_PREFIX) -> RestoreList.Kind.EARLIER
+            else -> RestoreList.Kind.REGULAR
+        }
     val entry: RestoreList.Entry
-        get() = RestoreList.Entry(key, RestoreList.millis(meta.exportedAt), newerFormat, meta.checksum.ifEmpty { null })
+        get() = RestoreList.Entry(
+            key,
+            RestoreList.millis(meta.exportedAt),
+            newerFormat,
+            meta.checksum.ifEmpty { null },
+            kind,
+        )
 }

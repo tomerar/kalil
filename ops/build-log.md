@@ -352,3 +352,31 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
   - `T464 renamed portion - the old name shows as serving, grams kept, re-log by weight` — FAILED (same)
   - `T464 no linked food - a portion name shows as serving, a unit code stays` — FAILED (showed the name)
   - qty + unit + grams themselves already survived save → edit → backup JSON → restore → copy/re-log on 1.4.0.
+- v1.4.1 fix round, T407 gate failure (`T407RelogTest` quick calories "expected: 250.0 but was: 502.0" in the fresh
+  full gate at c2a84f9; passed alone). Root cause, app bug latent since T407: the quick-calories (and search) field took
+  its value from the view model's combined `stateIn` flow; a keystroke's recomposition that ran before the flow caught
+  up showed the stale text and reset the caret to the start, so 2-5-0 became 502 under load. Run on c2a84f9 + only
+  the new test:
+  `./gradlew :app:testDebugUnitTest --tests '*T407QuickKcalLagTest*'` → FAILED
+  `T407 quick calories typed fast keep their order when the view model lags a frame behind` (expected 250, was 502 —
+  the gate's exact value); passes with the fix (the field shows its own state, 6066b7f).
+- Review 2026-11-11_1.4.1-review-1 S3 items, run on 6066b7f + only the new tests and the `LocalCopyInstructions` test
+  seam (the copy's result still ignored), all failed for the bug they guard; all pass with the fixes:
+  `./gradlew --continue :core:test --tests '*ClaudeMealParserTest*' :app:testDebugUnitTest --tests '*T460SnapAppTest*V1*'
+  --tests '*T464MyFoodPortionRoundTripTest*V1*' --tests '*T462RestoreListTest*V1*'`
+  - V1-01 `T460SnapAppTest.V1-01 a cold-start Snap waits for window focus before reading the clipboard` — FAILED (the
+    question came before focus: the clipboard was read unfocused)
+  - V1-02 `ClaudeMealParserTest.V1-02 an answer that mentions the marker in prose still parses` — FAILED (NoBlock)
+  - V1-03 `T460SnapAppTest.V1-03 a copy that fails says so - no paste hint, Claude still opens` — FAILED (no failure
+    message; the paste hint showed)
+  - V1-04 `T464MyFoodPortionRoundTripTest.V1-04 saving the edit sheet without touching the amount keeps the stored
+    unit, not the shown serving` — FAILED (saved "serving" over "פרוסה דקה")
+  - V1-05 `T462RestoreListTest.V1-05 one unreadable file is skipped - every other backup is still listed` — FAILED (one
+    IOException emptied the whole list: "no backup")
+  - V1-06 `T462RestoreListTest.V1-06 a newer safety copy is listed with its kind but the newest regular backup is
+    pre-selected` — FAILED (the safety copy was pre-selected); plus `:core` `RestoreListTest.V1-06 the newest regular
+    backup is pre-selected, not a newer safety or earlier copy` (written with the fix: needs `Kind`)
+  - S4 V1-12 (also failed first): `T460SnapAppTest.V1-12 a second Snap while the first is on its way opens Claude once`
+    (opened twice), `…V1-12 with the Project set up Snap never asks about a meal on the clipboard - it only opens
+    Claude` (asked). S4 V1-11 `T461DetailSheetsTest.V1-11 on an earlier day the weight week still ends today, like
+    the movement weeks` was written with the fix. V1-01 also has a device step: `ops/manual-tests.md` › F29 step 7.

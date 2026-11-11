@@ -45,14 +45,17 @@ import app.kalil.R
 import app.kalil.claude.ClaudeApp
 import app.kalil.claude.ClaudeInstructions
 
+/** V1-03: puts the instructions on the clipboard; false = they couldn't be copied (a test can make it fail). */
+val LocalCopyInstructions = staticCompositionLocalOf<(Context) -> Boolean> { { ClaudeInstructions.copy(it) } }
+
 /**
  * T460b: "Copy instructions & open Claude" — the same action as Snap. KalilApp provides the one with the snackbar
- * hint; elsewhere (previews, tests) it copies and opens. False only when Claude couldn't be opened.
+ * hint; elsewhere (previews, tests) it copies and opens. False when the instructions couldn't be copied (V1-03);
+ * Claude opens either way (KalilApp says so if it couldn't).
  */
 val LocalCopyAndOpenClaude = staticCompositionLocalOf<(Context) -> Boolean> {
     { context ->
-        ClaudeInstructions.copy(context)
-        ClaudeApp.open(context)
+        ClaudeInstructions.copy(context).also { ClaudeApp.open(context) }
     }
 }
 
@@ -230,7 +233,8 @@ fun ClaudeFoodSettingsSection(onPaste: () -> Unit) {
         OutlinedButton(onClick = onPaste, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text(stringResource(R.string.capture_paste_claude))
         }
-        if (failed) Text(stringResource(R.string.claude_guide_open_failed), color = MaterialTheme.colorScheme.error)
+        // V1-03: the copy's own result — Claude not opening is said by KalilApp's snackbar.
+        if (failed) Text(stringResource(R.string.claude_copy_failed), color = MaterialTheme.colorScheme.error)
     }
 }
 

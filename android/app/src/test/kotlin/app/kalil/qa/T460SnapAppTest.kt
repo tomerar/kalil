@@ -2,6 +2,8 @@ package app.kalil.qa
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -69,17 +71,38 @@ class T460SnapAppTest {
 
     private fun clip(): String? = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
 
-    private fun app(guideSeen: Boolean = true, snap: Pair<Int, MealSlot?> = 0 to null, installed: Boolean = true) {
+    /** V1-01: the window's focus as the test sets it (a widget / reminder cold start has none at first). */
+    private class TestWindow(focused: Boolean) : androidx.compose.ui.platform.WindowInfo {
+        override var isWindowFocused by androidx.compose.runtime.mutableStateOf(focused)
+    }
+
+    private fun app(
+        guideSeen: Boolean = true,
+        snap: Pair<Int, MealSlot?> = 0 to null,
+        installed: Boolean = true,
+        window: TestWindow? = null,
+        copies: Boolean = true,
+    ) {
         if (guideSeen) runBlocking { settings.setClaudeGuideSeen() }
         compose.setContent {
+            val real = androidx.compose.ui.platform.LocalWindowInfo.current
             androidx.compose.runtime.CompositionLocalProvider(
                 app.kalil.claude.LocalOpenClaude provides {
                     opened += "claude"
                     installed
                 },
+                androidx.compose.ui.platform.LocalWindowInfo provides (window ?: real),
+                app.kalil.ui.claudemeal.LocalCopyInstructions provides { c ->
+                    copies && app.kalil.claude.ClaudeInstructions.copy(c)
+                },
             ) { KalilTheme { KalilApp(startInOnboarding = false, snapRequest = snap) } }
         }
     }
+
+    /** True if [text] shows up within [ms]. */
+    private fun showsUp(text: String, ms: Long = 3_000): Boolean = runCatching {
+        compose.waitUntil(ms) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }.isSuccess
 
     private fun eventually(check: () -> Boolean) = compose.eventually(check = check)
 
@@ -221,7 +244,7 @@ class T460SnapAppTest {
         compose.onNodeWithText("Already use Claude skills on a computer?", substring = true).assertExists()
         compose.onNodeWithText("I set up the Project").performScrollTo().performTouchInput { click() }
         eventually { runBlocking { settings.claudeProjectSetUp.first() } }
-        // Device-only (Goldfish #11): never in what a backup carries.
+        // Goldfish #11: never in Kalil's backup file (Android Auto Backup may still carry the DataStore, V1-09).
         val portable = app.kalil.data.settings.PortableSettings::class.java.declaredFields.map { it.name.lowercase() }
         assertThat(portable.filter { "project" in it }).isEmpty()
     }
@@ -242,5 +265,56 @@ class T460SnapAppTest {
         compose.setContent { KalilTheme { app.kalil.ui.claudemeal.ClaudeFoodStep(onDone = {}) } }
         compose.onNodeWithText("Copy instructions & open Claude").performScrollTo().performTouchInput { click() }
         eventually { clip() == bundled && runBlocking { settings.claudeGuideSeen.first() } }
+    }
+
+    @Test
+    fun `V1-01 a cold-start Snap waits for window focus before reading the clipboard`() {
+        // Widget / meal reminder: Kalil starts without focus, and Android hides the clipboard until it has it — read
+        // then, the meal looked absent and the instructions were copied over it without asking.
+        clipboard.setPrimaryClip(ClipData.newPlainText("Claude", apples))
+        val window = TestWindow(focused = false)
+        app(snap = 1 to MealSlot.LUNCH, window = window)
+        assertThat(showsUp("Not now — open Claude")).isFalse() // nothing decided before focus
+        assertThat(opened).isEmpty()
+        assertThat(clip()).isEqualTo(apples)
+        window.isWindowFocused = true
+        compose.waitUntilAtLeastOneExists(hasText("Not now — open Claude"), 10_000) // then asked, as from Today
+        assertThat(clip()).isEqualTo(apples)
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun `V1-03 a copy that fails says so - no paste hint, Claude still opens`() {
+        app(copies = false)
+        longPressSnap()
+        compose.waitUntilAtLeastOneExists(hasText("Couldn’t copy the instructions", substring = true), 10_000)
+        compose.onNodeWithText("Paste at the start of a new chat, attach the photo, send").assertDoesNotExist()
+        eventually {
+            compose.mainClock.advanceTimeBy(500)
+            opened.size == 1
+        }
+        compose.onNodeWithText("Paste at the start of a new chat, attach the photo, send").assertDoesNotExist()
+    }
+
+    @Test
+    fun `V1-12 with the Project set up Snap never asks about a meal on the clipboard - it only opens Claude`() {
+        runBlocking { settings.setClaudeProjectSetUp(true) }
+        clipboard.setPrimaryClip(ClipData.newPlainText("Claude", apples))
+        app()
+        longPressSnap()
+        eventually { opened.size == 1 } // nothing is copied, so there is nothing to ask
+        compose.onNodeWithText("Not now — open Claude").assertDoesNotExist()
+        assertThat(clip()).isEqualTo(apples)
+    }
+
+    @Test
+    fun `V1-12 a second Snap while the first is on its way opens Claude once`() {
+        app()
+        longPressSnap()
+        longPressSnap() // an impatient second press while the paste hint shows
+        afterHint()
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.waitForIdle()
+        assertThat(opened).hasSize(1)
     }
 }

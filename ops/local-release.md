@@ -5,7 +5,8 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
 
 1. **Gate locally** on the PR branch, fresh (no cached test results):
    `./gradlew --console=plain clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`
-   then `:app:verifyRoborazziDebug :app:assembleDebug`. All green, or don't merge.
+   then `:app:verifyRoborazziDebug :app:assembleDebug`, then `./gradlew -p buildSrc test --rerun-tasks` (V1-08:
+   buildSrc is its own build). All green, or don't merge.
 2. **Merge the PR** with the REST API (`PUT /repos/tomerar/kalil/pulls/<n>/merge`, merge_method=merge) and
    note in the PR: "CI unavailable (Actions quota); local gate green at <sha>".
 3. **Build the beta from main** (same key and app id as CI, D-43/D-44):

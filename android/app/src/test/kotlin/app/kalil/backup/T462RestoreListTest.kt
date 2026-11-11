@@ -96,7 +96,17 @@ class T462RestoreListTest {
     private val settings by lazy {
         SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(tmp.newFolder(), "s.preferences_pb") })
     }
-    private val factory = BackupFolderFactory { FileBackupFolder(root) }
+
+    /** V1-05: a file the folder can't read (a provider error on one document) — every read of it throws. */
+    private var unreadable: String? = null
+
+    private val factory = BackupFolderFactory {
+        val real = FileBackupFolder(root)
+        object : BackupFolder by real {
+            override fun read(path: String): ByteArray? =
+                if (path == unreadable) throw java.io.IOException("provider error") else real.read(path)
+        }
+    }
     private val service by lazy {
         BackupService(ctx, phone.db, phone.clock, phone.dayClock, settings, testLocal(), DataMutex(), factory)
     }
@@ -253,11 +263,51 @@ class T462RestoreListTest {
         val vm = viewModel()
         pickFolder(vm, title = "בחר גיבוי", confirm = "לייבא את הגיבוי?")
         compose.onNodeWithText("בחר גיבוי").assertExists()
-        compose.onNodeWithText("כל הגיבויים בתיקייה, החדש ביותר ראשון. החדש ביותר כבר מסומן.").assertExists()
+        // V1-07: "the newest one you can restore" — the newest file may be newer-format (disabled) or a safety copy.
+        compose.onNodeWithText("כל הגיבויים בתיקייה, החדש ביותר ראשון. הגיבוי הרגיל החדש ביותר שאפשר לשחזר כבר מסומן.")
+            .assertExists()
+        compose.onNodeWithTag(ROW + "kalil-app.kalil.beta-latest.json").assert(hasText("גיבוי רגיל"))
         compose.onNodeWithTag(ROW + "kalil-app.kalil.beta-latest.json").assertIsSelected().assert(hasText("קליל (בטא)"))
         compose.onNodeWithTag(ROW + "restore-safety/kalil-before-restore-20261104-130000.json")
             .performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("המשך").assertIsDisplayed()
+    }
+
+    @Test
+    fun `V1-05 one unreadable file is skipped - every other backup is still listed`() {
+        folder()
+        unreadable = "daily/kalil-app.kalil.beta-2026-11-07.json"
+        val vm = viewModel()
+        pickFolder(vm)
+        compose.onNodeWithText("Choose a backup").assertExists()
+        assertThat(rows()).containsExactly(
+            "kalil-app.kalil.future-latest.json",
+            "kalil-app.kalil.beta-latest.json",
+            "kalil-app.kalil.dev-latest.json",
+            "kalil-previous-app.kalil.beta-20261105-130000.json",
+            "restore-safety/kalil-before-restore-20261104-130000.json",
+        ).inOrder()
+        assertThat(said).isEmpty()
+    }
+
+    @Test
+    fun `V1-06 a newer safety copy is listed with its kind but the newest regular backup is pre-selected`() {
+        folder()
+        // Replace made a safety copy of what was on the phone just now: the newest file, but not a backup to restore.
+        backup("restore-safety/kalil-before-restore-20261109-120000.json", "app.kalil.dev", "2026-11-09T12:00:00Z")
+        val vm = viewModel()
+        pickFolder(vm)
+        assertThat(rows().take(2)).containsExactly(
+            "restore-safety/kalil-before-restore-20261109-120000.json",
+            "kalil-app.kalil.future-latest.json",
+        ).inOrder()
+        compose.onNodeWithTag(ROW + "kalil-app.kalil.beta-latest.json").assertIsSelected()
+        compose.onNodeWithTag(ROW + "restore-safety/kalil-before-restore-20261109-120000.json").assertIsNotSelected()
+            .assert(hasText("Safety copy", substring = true))
+        compose.onNodeWithTag(ROW + "kalil-previous-app.kalil.beta-20261105-130000.json")
+            .assert(hasText("Earlier copy", substring = true))
+        compose.onNodeWithTag(ROW + "kalil-app.kalil.beta-latest.json").assert(hasText("Regular backup"))
+        compose.onNodeWithTag(ROW + "daily/kalil-app.kalil.beta-2026-11-07.json").assert(hasText("Regular backup"))
     }
 
     private companion object {

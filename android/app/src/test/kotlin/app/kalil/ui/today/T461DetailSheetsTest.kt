@@ -203,4 +203,32 @@ class T461DetailSheetsTest {
             rig.close()
         }
     }
+
+    @Test
+    fun `V1-11 on an earlier day the weight week still ends today, like the movement weeks`() {
+        val rig = TodayRig(tmp.newFolder())
+        try {
+            val weights = app.kalil.data.repo.WeightRepository(rig.t.db.weightEntryDao(), rig.t.dayClock)
+            runBlocking {
+                weights.logForDay("2026-11-04", 93.0)
+                weights.logForDay("2026-11-07", 92.4)
+            }
+            var week: List<Double?> = emptyList()
+            var day = ""
+            compose.setContent {
+                val s by rig.vm.state.collectAsStateWithLifecycle()
+                week = s.weightWeek
+                day = s.day
+            }
+            val expected = listOf(null, null, null, 93.0, null, null, 92.4)
+            compose.eventually { week == expected }
+            val today = day
+            rig.vm.previousDay()
+            compose.eventually { day.isNotEmpty() && day != today }
+            compose.waitForIdle()
+            assertThat(week).containsExactly(*expected.toTypedArray()).inOrder()
+        } finally {
+            rig.close()
+        }
+    }
 }

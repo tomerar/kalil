@@ -42,6 +42,7 @@ import app.kalil.BuildConfig
 import app.kalil.R
 import app.kalil.backup.BackupErrorCode
 import app.kalil.backup.RestoreMode
+import app.kalil.core.backup.RestoreList
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.onboarding.appName
@@ -608,6 +609,22 @@ fun RestoreChoices(list: RestoreListUi, onSelect: (String) -> Unit) {
                             app
                         },
                         style = MaterialTheme.typography.bodyLarge,
+                    )
+                    // V1-06: a safety or earlier copy never looks like a regular backup.
+                    Text(
+                        stringResource(
+                            when (c.kind) {
+                                RestoreList.Kind.REGULAR -> R.string.restore_kind_regular
+                                RestoreList.Kind.EARLIER -> R.string.restore_kind_earlier
+                                RestoreList.Kind.SAFETY -> R.string.restore_kind_safety
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (c.kind == RestoreList.Kind.REGULAR) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.tertiary
+                        },
                     )
                     Text(
                         c.records?.let { records ->

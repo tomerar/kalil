@@ -588,7 +588,9 @@ class TodayViewModel
                 cups = x.drinks.first,
                 lastDrink = x.drinks.second,
                 fluidWeek = d.week,
-                weightWeek = weightWeek(allWeights, d.day),
+                // V1-11: like the steps / workouts / quick-exercise weeks and the latest weigh-in it sits under, the
+                // last 7 days end today — not on the day shown.
+                weightWeek = weightWeek(allWeights, clock.today()),
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
                 streak = x.streak,
                 claudeNote = x.note?.second,
@@ -666,7 +668,7 @@ class TodayViewModel
             return FastTimesUi(running.id, minuteOf(running.startAt), minuteOf(running.plannedEndAt))
         }
 
-        /** T461: the last weigh-in of each of the 7 days ending on [day] (oldest first). */
+        /** T461: the last weigh-in of each of the 7 days ending on [day] — today (V1-11) — oldest first. */
         private fun weightWeek(rows: List<app.kalil.data.entity.WeightEntryEntity>, day: String) =
             app.kalil.core.today.WeekSeries.lastPerDay(
                 rows.mapNotNull { r ->

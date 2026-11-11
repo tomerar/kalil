@@ -236,8 +236,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
 
     /**
      * T460c (D-60): "I set up the Project" — Claude already has the instructions, so Snap only opens Claude.
-     * Device-only: never in [PortableSettings] (a restore on a new phone copies again until he says so there,
-     * Goldfish #11).
+     * Not in [PortableSettings], so Kalil's own backup file never carries it (Goldfish #11). V1-09: Android Auto
+     * Backup / device transfer does carry this DataStore file (only secrets are excluded), so a new phone restored
+     * that way may start with it on — then Snap only opens Claude there too, and Settings › "Copy the instructions on
+     * every Snap again" turns copying back on.
      */
     val claudeProjectSetUp: Flow<Boolean> = dataStore.data.map { it[CLAUDE_PROJECT_SET_UP] == true }
 

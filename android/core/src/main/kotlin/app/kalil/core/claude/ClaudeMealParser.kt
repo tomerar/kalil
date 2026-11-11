@@ -120,8 +120,11 @@ object ClaudeMealParser {
      */
     const val INSTRUCTIONS_MARKER = "KALIL-INSTRUCTIONS"
 
+    /** V1-02: only the header line (`KALIL-INSTRUCTIONS v<sha8>` on a line of its own), never the word in prose. */
+    private val INSTRUCTIONS_HEADER = Regex("^$INSTRUCTIONS_MARKER v[0-9a-f]{8}\\s*$", RegexOption.MULTILINE)
+
     fun parse(text: String): ClaudeMealParse {
-        if (text.contains(INSTRUCTIONS_MARKER)) return ClaudeMealParse.NoBlock
+        if (INSTRUCTIONS_HEADER.containsMatchIn(text)) return ClaudeMealParse.NoBlock
         val fenced = FENCE.findAll(text).map { it.groupValues[1] }.toList()
         val candidate = fenced.lastOrNull() ?: KALIL_MEAL.findAll(text).toList().asReversed()
             .firstNotNullOfOrNull { objectAround(text, it.range.first) }

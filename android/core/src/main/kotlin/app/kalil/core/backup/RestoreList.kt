@@ -5,12 +5,24 @@ import java.time.OffsetDateTime
 /**
  * T462 (DR-08): the order of Settings › Backups › Restore from folder. Every backup is listed newest `exportedAt`
  * first; the same export twice (today's daily file = the latest file: same checksum and exportedAt) is listed once,
- * where it came first; the newest one this app can restore is pre-selected — a newer-format file is listed but never
- * chosen.
+ * where it came first; the newest regular backup this app can restore is pre-selected (V1-06) — a newer-format file
+ * is listed but never chosen, and a safety or earlier copy only when nothing else can be restored.
  */
 object RestoreList {
+    /**
+     * V1-06: what a file is. [REGULAR] = an app's latest or daily backup; [EARLIER] = a `kalil-previous-*` copy kept
+     * when another install took over the folder; [SAFETY] = the data as it was just before a Replace restore.
+     */
+    enum class Kind { REGULAR, EARLIER, SAFETY }
+
     /** One backup file: [key] names it, [checksum] (envelope) finds the same content under another name. */
-    data class Entry(val key: String, val exportedAtMillis: Long, val newerFormat: Boolean, val checksum: String?)
+    data class Entry(
+        val key: String,
+        val exportedAtMillis: Long,
+        val newerFormat: Boolean,
+        val checksum: String?,
+        val kind: Kind = Kind.REGULAR,
+    )
 
     /** Newest first; equal times keep the given order (the caller lists latest, daily, previous, safety). */
     fun order(entries: List<Entry>): List<Entry> {
@@ -19,8 +31,12 @@ object RestoreList {
             .sortedByDescending { it.exportedAtMillis }
     }
 
-    /** The key to pre-select in an [order]ed list: its first restorable entry; null = nothing can be restored. */
-    fun preselect(ordered: List<Entry>): String? = ordered.firstOrNull { !it.newerFormat }?.key
+    /**
+     * The key to pre-select in an [order]ed list: its first restorable [Kind.REGULAR] entry, else its first
+     * restorable one (only copies there); null = nothing can be restored.
+     */
+    fun preselect(ordered: List<Entry>): String? = ordered.filterNot { it.newerFormat }
+        .let { ok -> ok.firstOrNull { it.kind == Kind.REGULAR } ?: ok.firstOrNull() }?.key
 
     /** `exportedAt` (ISO-8601 with an offset) as epoch millis; unreadable = oldest of all. */
     fun millis(exportedAt: String): Long =
