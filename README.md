@@ -9,7 +9,7 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 | | Link | Use |
 |---|---|---|
 | **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.0-beta.104 · 2026-11-10** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
-| Kalil beta (Releases) | [Latest release](https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk) · [release notes](https://github.com/tomerar/kalil/releases/latest) | Second option — still 1.1.0.8; updates again from Dec 1 (D-50) |
+| Kalil beta (Releases) | [All releases](https://github.com/tomerar/kalil/releases) | Second option — GitHub Releases stop at an older beta while uploads from the build session are blocked; they update again from Dec 1 (D-50). Use the link above. |
 | Kalil alpha | [Releases › `alpha-…`](https://github.com/tomerar/kalil/releases) | Try the newest merge (bigger, slower) |
 
 Open the link on the phone (signed in to GitHub — private repo) → install **over** the existing
@@ -22,7 +22,7 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 delete anything with one Undo; repeat yesterday in one tap; My foods and recipes; drinks with their calories; smart
 reminders; Claude corrections update the meal instead of duplicating it; a calendar to any day. Built on a stability
 pass (55 state-machine findings fixed, schema 3). QA: 337 flow cases. **Download:** the link above (the `downloads`
-branch); the Releases "Latest" link stays at 1.1.0.8 and updates again from Dec 1 (D-50).
+branch); GitHub Releases update again from Dec 1 (D-50).
 
 ## How to log food
 
