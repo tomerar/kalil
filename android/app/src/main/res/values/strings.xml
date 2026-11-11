@@ -967,6 +967,15 @@
     <string name="claude_drink_same_yes">Yes, the same %1$s</string>
     <string name="claude_drink_same_no">No, another %1$s</string>
     <string name="claude_drink_word">drink</string>
+    <!-- v1.4.1 sheets -->
+    <string name="tile_open_week">Show the last 7 days</string>
+    <string name="tile_sheet_now">Now</string>
+    <string name="week_none">none</string>
+    <string name="weight_open_chart">Open weight chart</string>
+    <string name="weight_week_cd">Weight in the last 7 days, oldest first: %1$s kg</string>
+    <string name="steps_week_cd">Steps in the last 7 days, oldest first: %1$s</string>
+    <string name="workouts_week_cd">Workouts per day in the last 7 days, oldest first: %1$s</string>
+    <string name="micro_week_cd">Quick exercises per day in the last 7 days, oldest first: %1$s</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.4.0</string>
     <string-array name="whats_new_items">

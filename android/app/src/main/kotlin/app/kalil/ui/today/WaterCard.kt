@@ -1,6 +1,5 @@
 package app.kalil.ui.today
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -47,8 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -136,7 +132,14 @@ fun DrinksCard(state: TodayUiState, actions: DrinksActions) {
         )
         if (day != null) Text(stringResource(R.string.drinks_on_day, ltr(day)))
         DrinksProgress(state.waterMl, state.waterGoalMl)
-        if (state.fluidWeek.isNotEmpty()) WeekSparkline(state.fluidWeek)
+        if (state.fluidWeek.isNotEmpty()) {
+            app.kalil.ui.components.WeekSparkline(
+                values = state.fluidWeek.map { it.toDouble() },
+                spoken = state.fluidWeek.map { formatNumber(it) },
+                color = KalilTheme.data.water,
+                cdRes = R.string.drinks_week_cd,
+            )
+        }
         val cups = app.kalil.core.food.DrinkCups.visible(state.cups)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             cups.forEach { cup -> CupButton(cup) { actions.onAdd(cup.drink, cup.ml, it) } }
@@ -194,28 +197,6 @@ private fun DrinksProgress(waterMl: Int, goalMl: Int) {
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         drawStopIndicator = {},
     )
-}
-
-/** DR-31: the last 7 days as a small line, spoken as numbers (no colour-only meaning). */
-@Composable
-private fun WeekSparkline(week: List<Int>) {
-    val color = KalilTheme.data.water
-    val numbers = week.map { formatNumber(it) }
-    val spoken = stringResource(R.string.drinks_week_cd, numbers.joinToString(", "))
-    Column(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
-        Text(
-            stringResource(R.string.drinks_week),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Canvas(Modifier.fillMaxWidth().height(32.dp).padding(vertical = 4.dp)) {
-            val top = (week.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
-            val step = if (week.size > 1) size.width / (week.size - 1) else 0f
-            val points = week.mapIndexed { i, v -> Offset(i * step, size.height * (1f - v / top)) }
-            points.zipWithNext { a, b -> drawLine(color, a, b, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round) }
-            points.lastOrNull()?.let { drawCircle(color, 4.dp.toPx(), it) }
-        }
-    }
 }
 
 @Composable

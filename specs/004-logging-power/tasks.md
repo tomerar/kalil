@@ -339,7 +339,7 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
   - QA (#5): device steps in `ops/manual-tests.md` — (a) pasted ~6k text + photo → `kalil` block; (b) Project created
     / instructions edited on Android or only on the web; (c) a photo chat in the Project → block. Unverified here →
     the copy says "easier on a computer" and ops/questions.md lists it for the owner.
-- [ ] T461 (#7, #17) DR-31 detail sheets: tapping a tile body opens its sheet; the sheet's primary action keeps
+- [x] T461 (#7, #17) DR-31 detail sheets: tapping a tile body opens its sheet; the sheet's primary action keeps
   today's tap (weight "פתח את גרף המשקל" → Progress with the shared element; workouts "Log workout"; micro "+1").
   `:core` `WeekSeries` (generalised from `DrinkCups.week`, nullable): weight = last weigh-in per day (null = none);
   steps = Health Connect daily total (no sheet when steps are off); workouts = count per day; micro = count per day

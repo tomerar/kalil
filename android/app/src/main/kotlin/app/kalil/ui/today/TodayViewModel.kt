@@ -139,6 +139,8 @@ data class TodayUiState(
     /** Photo recognition refused the key / the request (re-audit E-02): "BAD_KEY", "BAD_REQUEST" or null. */
     val floorKcal: Int = 0,
     val weightKg: Double? = null,
+    /** T461 (DR-31): the day's last weigh-in for the 7 days ending on the shown day, oldest first; null = none. */
+    val weightWeek: List<Double?> = emptyList(),
     val nextAction: NextAction = NextAction.None,
     /** 0 = today, 1 = yesterday … (T318 day switcher); −1 = tomorrow … up to a week ahead (CR-07). */
     val dayOffset: Int = 0,
@@ -559,7 +561,7 @@ class TodayViewModel
         val state: StateFlow<TodayUiState> = combine(
             dayData,
             profileAndTargets,
-            weights.observeLatest(),
+            combine(weights.observeLatest(), weights.observeAll(), ::Pair),
             mealWindows.observeAll(),
             combine(
                 settings.settings,
@@ -567,7 +569,7 @@ class TodayViewModel
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
                 combine(latestNote, streak, drinks) { note, streak, d -> Triple(note, streak, d) },
             ) { s, plan, life, (note, streak, d) -> Extras(s, plan, life, note, streak, d) },
-        ) { d, (profile, history), weight, windows, x ->
+        ) { d, (profile, history), (weight, allWeights), windows, x ->
             val (s, planAndLog, life) = x
             val (plan, fastLog) = planAndLog
             val specs = windows.map { WindowSpec(it.mealSlot, it.startMin, it.endMin) }
@@ -586,6 +588,7 @@ class TodayViewModel
                 cups = x.drinks.first,
                 lastDrink = x.drinks.second,
                 fluidWeek = d.week,
+                weightWeek = weightWeek(allWeights, d.day),
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
                 streak = x.streak,
                 claudeNote = x.note?.second,
@@ -662,6 +665,16 @@ class TodayViewModel
                 .firstOrNull { it.status == app.kalil.core.model.FastStatus.ACTIVE && it.startAt <= now } ?: return null
             return FastTimesUi(running.id, minuteOf(running.startAt), minuteOf(running.plannedEndAt))
         }
+
+        /** T461: the last weigh-in of each of the 7 days ending on [day] (oldest first). */
+        private fun weightWeek(rows: List<app.kalil.data.entity.WeightEntryEntity>, day: String) =
+            app.kalil.core.today.WeekSeries.lastPerDay(
+                rows.mapNotNull { r ->
+                    runCatching { java.time.LocalDate.parse(r.logicalDay) }.getOrNull()
+                        ?.let { app.kalil.core.today.DayValue(it, r.updatedAt, r.kg) }
+                },
+                java.time.LocalDate.parse(day),
+            )
 
         /** DR-05: planned vs actual, newest first, each with the local day it started on. */
         private fun fastHistory(

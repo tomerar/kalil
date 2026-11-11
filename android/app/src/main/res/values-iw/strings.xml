@@ -944,6 +944,15 @@
     <string name="claude_drink_same_yes">כן, אותו %1$s</string>
     <string name="claude_drink_same_no">לא, %1$s נוסף</string>
     <string name="claude_drink_word">משקה</string>
+    <!-- v1.4.1 sheets -->
+    <string name="tile_open_week">הצג את 7 הימים האחרונים</string>
+    <string name="tile_sheet_now">עכשיו</string>
+    <string name="week_none">אין</string>
+    <string name="weight_open_chart">פתח את גרף המשקל</string>
+    <string name="weight_week_cd">משקל ב-7 הימים האחרונים, מהישן לחדש: %1$s ק״ג</string>
+    <string name="steps_week_cd">צעדים ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
+    <string name="workouts_week_cd">אימונים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
+    <string name="micro_week_cd">תרגילים קצרים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>

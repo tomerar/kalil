@@ -34,7 +34,6 @@ object DrinkCups {
 
     /** T414b: the same drink again within this window asks "log again?" instead of silently doubling. */
     const val DUPLICATE_WINDOW_MS = 3 * 60_000L
-    private const val WEEK = 7
 
     /** G14 defaults: water 250, water 500, coffee 200, tea 250. */
     val DEFAULTS: List<Cup> = listOf(
@@ -100,7 +99,7 @@ object DrinkCups {
         return recent.any { DrinkCatalog.code(it.drink) == code && kotlin.math.abs(it.at - at) <= DUPLICATE_WINDOW_MS }
     }
 
-    /** DR-31: the 7 days ending on [lastDay], oldest first; a day without drinks is 0. */
+    /** DR-31: the 7 days ending on [lastDay], oldest first; a day without drinks is 0 ([WeekSeries], T461). */
     fun week(totals: Map<LocalDate, Int>, lastDay: LocalDate): List<Int> =
-        (WEEK - 1 downTo 0).map { totals[lastDay.minusDays(it.toLong())] ?: 0 }
+        app.kalil.core.today.WeekSeries.of(totals, lastDay).map { it ?: 0 }
 }

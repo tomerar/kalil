@@ -1,5 +1,6 @@
 package app.kalil.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -39,6 +41,8 @@ fun MetricTile(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    /** What a tap on the body does, as TalkBack says it ("Show the last 7 days", T461); null = "activate". */
+    onClickLabel: String? = null,
 ) {
     val tileCd = listOfNotNull(
         label,
@@ -74,19 +78,9 @@ fun MetricTile(
             }
         }
     }
-    if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            shape = CardShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = modifier,
-        ) {
-            content()
-        }
-    } else {
-        Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
-            content()
-        }
+    val tap = onClick?.let { Modifier.clip(CardShape).clickable(onClickLabel = onClickLabel, onClick = it) } ?: Modifier
+    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.then(tap)) {
+        content()
     }
 }
 
