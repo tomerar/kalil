@@ -977,6 +977,22 @@
     <string name="workouts_week_cd">Workouts per day in the last 7 days, oldest first: %1$s</string>
     <string name="micro_week_cd">Quick exercises per day in the last 7 days, oldest first: %1$s</string>
     <string name="progress_past_fasts">Past fasts</string>
+    <!-- v1.4.1 Snap -->
+    <string name="claude_copy_open">Copy instructions &amp; open Claude</string>
+    <string name="claude_snap_hint">Paste at the start of a new chat, attach the photo, send</string>
+    <string name="claude_copy">Copy instructions</string>
+    <string name="claude_copied">Instructions copied.</string>
+    <string name="claude_snap_clip_skip">Not now — open Claude</string>
+    <string name="claude_setup_title">One-time setup (recommended)</string>
+    <string name="claude_setup_body">Then Snap in Claude only opens Claude — nothing to paste each time.</string>
+    <string name="claude_setup_step1">1. Create a Claude Project named Kalil</string>
+    <string name="claude_setup_step2">2. Paste the instructions into Project instructions</string>
+    <string name="claude_setup_step3">3. Start meals from that Project</string>
+    <string name="claude_setup_computer">Easier on a computer</string>
+    <string name="claude_setup_done">I set up the Project</string>
+    <string name="claude_setup_on">Set up: Snap in Claude only opens Claude, without copying.</string>
+    <string name="claude_setup_undo">Copy the instructions on every Snap again</string>
+    <string name="claude_setup_skills">Already use Claude skills on a computer? The kalil-meal skill does the same.</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.4.0</string>
     <string-array name="whats_new_items">
@@ -1297,7 +1313,7 @@
     <string name="claude_problem_nothing">Nothing to import</string>
     <string name="claude_problem_nothing_body">No answer from Claude came in. In Claude, tap Share on the answer and choose Kalil — or copy the answer and tap “Paste from Claude”.</string>
     <string name="claude_problem_no_block">This answer has no meal to save</string>
-    <string name="claude_problem_no_block_body">If Claude asked a question, answer it and share the new answer. If the kalil-meal skill isn’t added to Claude, Claude doesn’t know how to send a meal to Kalil.</string>
+    <string name="claude_problem_no_block_body">If Claude asked a question, answer it and share the new answer. If Claude didn’t get the instructions, copy them again and paste them at the start of a new chat.</string>
     <string name="claude_problem_link">A link to the chat was shared</string>
     <string name="claude_problem_link_body">Kalil needs the answer itself. In Claude, long-press the answer → Copy, then come back here — Kalil offers to import it.</string>
     <string name="claude_problem_cut_off">The answer was cut off</string>
@@ -1305,7 +1321,7 @@
     <string name="claude_problem_no_items">No items Kalil can save</string>
     <string name="claude_problem_no_items_body">Claude didn’t list any food with numbers that make sense. Ask Claude to try again, or enter it yourself.</string>
     <string name="claude_problem_newer">Kalil needs an update</string>
-    <string name="claude_problem_newer_body">This meal comes from a newer version of the skill. Update Kalil and share again; meanwhile you can enter it yourself.</string>
+    <string name="claude_problem_newer_body">This meal comes from a newer version of Kalil’s instructions for Claude. Update Kalil and share again; meanwhile you can enter it yourself.</string>
     <string name="claude_problem_already">You already added this meal</string>
     <string name="claude_problem_already_body">This exact meal is already saved. To change it, open the meal you saved. Ate it again? You can add it once more.</string>
     <string name="claude_problem_already_body_no_open">This exact meal is already saved. Ate it again? You can add it once more.</string>
@@ -1313,12 +1329,9 @@
     <string name="claude_clip_import">Add</string>
     <string name="claude_clip_no">No, thanks</string>
     <string name="claude_guide_title">Log food with Claude</string>
-    <string name="claude_guide_step1">1. In Claude, take a photo of the food or write what you ate. Claude answers in one short line.</string>
+    <string name="claude_guide_step1">1. Kalil copies the instructions and opens Claude. Start a new chat, paste, attach a photo of the food (or write what you ate) and send.</string>
     <string name="claude_guide_step2">2. On Claude’s answer, tap Share and choose Kalil. (Or Copy — Kalil offers to import it.)</string>
     <string name="claude_guide_step3">3. In Kalil, check the items and tap Confirm. Only then is the meal saved.</string>
-    <string name="claude_guide_skill">First time? Check once that the kalil-meal skill is on in Claude (one minute).</string>
-    <string name="claude_guide_skill_button">How to check the skill</string>
-    <string name="claude_guide_go">Got it — open Claude</string>
     <string name="claude_guide_open_failed">Couldn’t open Claude or the Play Store on this phone.</string>
     <string name="settings_claude_food_status">With Claude</string>
     <string name="onb_claude_title">Claude recognizes food for you</string>
@@ -1361,10 +1374,6 @@
     <string name="claude_installed">✓ Claude is on this phone.</string>
     <string name="claude_not_installed">Claude isn’t on this phone yet.</string>
     <string name="claude_install">Install Claude</string>
-    <string name="claude_skill_title">The kalil-meal skill in Claude</string>
-    <string name="claude_skill_step1">1. The skill should already be on your Claude account. To check, write “I ate an apple” in Claude.</string>
-    <string name="claude_skill_step2">2. If the answer ends with a kalil block — you’re all set.</string>
-    <string name="claude_skill_step3">3. If not: in Claude, Settings › Capabilities › Skills — turn on kalil-meal. Missing? Save it from its skill card in the Claude chat where Kalil is built.</string>
     <string name="claude_update_kalil">Update Kalil</string>
     <string name="claude_meal_dropped_named">Left out — its numbers didn’t make sense: %1$s. You can add it yourself.</string>
     <string name="claude_meal_time_yesterday">Eaten yesterday at %1$s</string>

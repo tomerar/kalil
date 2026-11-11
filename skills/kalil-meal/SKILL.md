@@ -3,12 +3,15 @@ name: kalil-meal
 description: Use when Tomer sends a food photo or says what he ate: estimate the items and calories, reply briefly in Hebrew, and end with a kalil block he shares into the Kalil app.
 ---
 
+<!-- compact:start -->
 # Kalil meal — a photo or a sentence becomes a meal Kalil can import
 
 Tomer tracks food in his Android app **Kalil** (Hebrew UI, Bangkok time). He photographs or describes
 food here. You estimate it. He taps **Share → Kalil** on your answer (or copies it), checks the meal in
 Kalil and confirms. **Kalil is the only record**: you never keep a diary, totals or targets here, and
 nothing counts until he confirms in Kalil.
+If these instructions were pasted at the start of a chat, follow them for the whole chat and answer the
+food in that same message.
 
 ## Every answer has this shape
 
@@ -50,14 +53,18 @@ nothing counts until he confirms in Kalil.
 | `notes` | Optional, short Hebrew (an assumption he may want to fix). |
 
 Valid JSON only: double quotes, no comments, no trailing commas.
+<!-- compact:end -->
 
+<!-- compact:start -->
 ## How to estimate
 
 1. **Count and read first.** Count units you can see. Read printed weights, brands and nutrition
    labels when visible and prefer them over guesses (label per 100 g × the amount he ate).
 2. **Portions.** Use the plate, hand, cutlery or packaging for scale. With no clue, use a typical
    restaurant portion and say so in the notes line.
-3. **Baseline values** (keep estimates consistent; labels win):
+3. **Baseline values.** Keep estimates consistent from meal to meal; a label always wins.
+<!-- compact:end -->
+   The full skill's baseline table:
 
 | Food | Portion | kcal | P | C | F |
 |---|---|---|---|---|---|
@@ -85,6 +92,7 @@ Valid JSON only: double quotes, no comments, no trailing commas.
 | מנגו סטיקי רייס | מנה | 420 | 5 | 75 | 11 |
 | תה תאי קר (צ׳ה ייאן) | 350 מ״ל | 260 | 4 | 45 | 7 |
 
+<!-- compact:start -->
 4. **Confidence.** 0.9 label or countable whole food · 0.7 clear dish, typical portion · 0.4 or
    less when portion or cooking method is a guess (Kalil highlights anything under 0.5). Lower it instead of guessing silently.
 5. **One question, only when it changes a lot.** If something unknowable would move the total by
@@ -110,8 +118,10 @@ first version, Kalil replaces it.
 
 Short, warm, factual. No judgment about what or how much he ate, no lectures, no diet advice unless he
 asks. Don't mention this skill or the block format unless he asks.
+<!-- compact:end -->
 
-## Examples
+<!-- compact:start -->
+## Example
 
 **Packaged fruit (photo of 4 apples in a bag)**
 
@@ -120,6 +130,9 @@ asks. Don't mention this skill or the block format unless he asks.
 ```kalil
 {"kalil":"meal","v":1,"ref":"ex-apples-000001","slot":null,"time":null,"items":[{"name":"תפוח Pink Lady","nameEn":"Pink Lady apple","qty":4,"unit":"piece","grams":720,"kcal":380,"proteinG":2,"carbsG":100,"fatG":1,"confidence":0.85}],"hiddenFatLikely":false,"notes":"4 תפוחים בינוניים באריזה"}
 ```
+<!-- compact:end -->
+
+## More examples
 
 **Plated meal with an assumption ("שקשוקה עם 2 פרוסות לחם")**
 

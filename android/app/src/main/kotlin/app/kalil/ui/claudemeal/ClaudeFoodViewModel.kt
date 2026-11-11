@@ -41,6 +41,12 @@ class ClaudeFoodViewModel
 
         fun guideDone() = viewModelScope.launch { settings.setClaudeGuideSeen() }
 
+        /** T460c: the instructions are in a Claude Project — Snap then only opens Claude (null until loaded). */
+        val projectSetUp: StateFlow<Boolean?> = settings.claudeProjectSetUp
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        fun setProjectSetUp(on: Boolean) = viewModelScope.launch { settings.setClaudeProjectSetUp(on) }
+
         /** C-06: the meal he chose before leaving for Claude (null = by time). */
         fun mealHint(slot: String?, day: String? = null) {
             inbox.mealHint(slot, clock.nowMillis())

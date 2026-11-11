@@ -1,5 +1,7 @@
 package app.kalil.screenshot
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.claude.ClaudeUpdate
 import app.kalil.sync.OutboxImporter
@@ -75,5 +77,26 @@ class ClaudeScreenshotTest {
             ),
             ClaudeMealActions(),
         )
+    }
+
+    /** T460d: no block in the answer — the question line, "copy the instructions again" and [Copy instructions]. */
+    @Test
+    fun claudeNoBlock() = captureMatrix("claude_no_block") {
+        ClaudeMealScreen(
+            ClaudeMealUiState(loading = false, problem = app.kalil.ui.claudemeal.ClaudeMealProblem.NO_BLOCK),
+            ClaudeMealActions(),
+        )
+    }
+
+    /** T460c/T460e: the one-time Claude Project setup. */
+    @Test
+    fun claudeProjectSetup() = captureMatrix("claude_project_setup") {
+        app.kalil.ui.claudemeal.ClaudeProjectSetup(setUp = false, onSetUp = {}, onClose = {})
+    }
+
+    /** T460b/T460f: the steps shown in the first-time guide, Settings and onboarding (no skill check). */
+    @Test
+    fun claudeSteps() = captureMatrix("claude_steps", MATRIX.filter { !it.dark }) {
+        app.kalil.ui.claudemeal.ClaudeSteps(androidx.compose.ui.Modifier.padding(16.dp))
     }
 }

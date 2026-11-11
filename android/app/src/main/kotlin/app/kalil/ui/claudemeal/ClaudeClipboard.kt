@@ -74,17 +74,22 @@ class ClaudeClipboardViewModel
         private val clipboard get() = context.getSystemService(ClipboardManager::class.java)
 
         /** Called when the window gets focus (Android only lets a focused app read the clipboard). */
-        fun check() = viewModelScope.launch {
-            val candidate = candidate()
-            if (candidate == null) {
-                _offer.value = null
-                return@launch
-            }
+        fun check() = viewModelScope.launch { _offer.value = pending() }
+
+        /** The Claude meal on the clipboard not yet imported or declined (T460b #13: Snap asks about it first). */
+        suspend fun pending(): Offer? {
+            val candidate = candidate() ?: return null
             val fp = candidate.fingerprint
             val known = food.importedEntry(fp) != null ||
                 fp in settings.legacyClaudeImported(clock.nowMillis()) ||
                 fp in settings.claudeDismissed()
-            _offer.value = candidate.takeUnless { known }
+            return candidate.takeUnless { known }
+        }
+
+        /** T460b: "Add" in Snap's question — the same hand-over as the banner's Import. */
+        fun import(offer: Offer) {
+            inbox.put(offer.text)
+            _offer.value = null
         }
 
         /** The meal on the clipboard, re-read only for a new clip. */

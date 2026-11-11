@@ -307,7 +307,7 @@ Amended by the Goldfish review `docs/reviews/2026-11-11_phase23-goldfish.md` (#1
 
 - [x] T459 First: this Goldfish review applied (done) + **F29 "Snap first-time"** cases written in
   `specs/001-mvp-core/qa-flows.md` (seven shapes) before any T460 code (#10).
-- [ ] T460 🧪 Snap in Claude — first-time gap (D-60, amends D-52).
+- [x] T460 🧪 Snap in Claude — first-time gap (D-60, amends D-52).
   - T460a 🧪 Bundled instructions (#1, #3): `android/buildSrc` pure function `generateClaudeInstructions(skillMd)` +
     Gradle task (`@InputFile` = `skills/kalil-meal/SKILL.md`, output `build/generated/assets/claude/kalil-instructions.txt`,
     never checked in, wired into the app's assets). Output = first line `KALIL-INSTRUCTIONS v<sha8 of SKILL.md>` + the

@@ -326,3 +326,18 @@
   - `T461 micro tile body opens its 7-day sheet, its action still adds one` — FAILED (no sheet)
   - `T461 steps tile body opens its 7-day sheet when steps are on` — FAILED (no sheet)
   - `T463 Progress has a Past fasts row that opens the fast history` — FAILED (no row)
+Run on the 1.4.0 app code (ba75663 + only the T460a build infrastructure: buildSrc generator, SKILL.md compact
+markers, generated asset wiring), before any behaviour change. Each failed for the bug it guards:
+- `./gradlew :core:test --tests '*ClaudeMealParserTest*'` → FAILED `T460a the bundled instructions are never a meal -
+  marker means NoBlock` (parse returned the example Meal).
+- `./gradlew :app:testDebugUnitTest --tests '*T460*'` →
+  - FAILED `T460RegressionTest.T460a F29_B1 the bundled text parses as NoBlock although it holds the example block`
+  - FAILED `T460RegressionTest.T460a F29_B1 banner check with the bundled text on the clipboard offers nothing`
+    (the banner offered the example apples)
+  - FAILED `T460SnapAppTest.T460b Snap copies the instructions even after the guide was seen` (Claude opened, clipboard
+    unchanged)
+  - FAILED `T460SnapAppTest.T460b F29_G1 tap budget - long-press Log something copies and opens Claude in one gesture`
+  - FAILED `T460SnapAppTest.T460b F29_G2 the meal reminder action and the widget (snap request) copy, then open Claude`
+  - FAILED `T460NoBlockTest.T460d the NoBlock screen keeps the question line and shows the copy button` (no button)
+  - FAILED `T460NoBlockTest.T460d Hebrew at 200 percent - the copy line and button read in Hebrew`
+  - passed (infrastructure, not a regression test): `T460a the generated asset is the reviewed golden file …`

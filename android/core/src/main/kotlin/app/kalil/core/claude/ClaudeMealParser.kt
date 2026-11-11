@@ -114,7 +114,14 @@ object ClaudeMealParser {
     fun mayContain(text: String): Boolean =
         text.contains("```kalil", ignoreCase = true) || KALIL_MEAL.containsMatchIn(text)
 
+    /**
+     * T460a (D-60, Goldfish #1): the first line of the instructions Kalil copies for Claude. They hold an example
+     * block, so any text with this marker (the instructions, or a whole chat that still holds them) is never a meal.
+     */
+    const val INSTRUCTIONS_MARKER = "KALIL-INSTRUCTIONS"
+
     fun parse(text: String): ClaudeMealParse {
+        if (text.contains(INSTRUCTIONS_MARKER)) return ClaudeMealParse.NoBlock
         val fenced = FENCE.findAll(text).map { it.groupValues[1] }.toList()
         val candidate = fenced.lastOrNull() ?: KALIL_MEAL.findAll(text).toList().asReversed()
             .firstNotNullOfOrNull { objectAround(text, it.range.first) }

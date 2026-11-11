@@ -234,6 +234,15 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
 
     suspend fun setClaudeGuideSeen() = dataStore.edit { it[CLAUDE_GUIDE_SEEN] = true }
 
+    /**
+     * T460c (D-60): "I set up the Project" — Claude already has the instructions, so Snap only opens Claude.
+     * Device-only: never in [PortableSettings] (a restore on a new phone copies again until he says so there,
+     * Goldfish #11).
+     */
+    val claudeProjectSetUp: Flow<Boolean> = dataStore.data.map { it[CLAUDE_PROJECT_SET_UP] == true }
+
+    suspend fun setClaudeProjectSetUp(on: Boolean) = dataStore.edit { it[CLAUDE_PROJECT_SET_UP] = on }
+
     /** T433a (B6): the ≤ 1.3 install-specific keys, read for the one-time copy into the device-local store. */
     suspend fun legacyDeviceLocal(): app.kalil.data.local.LegacyDeviceLocal = dataStore.data.first().let { p ->
         app.kalil.data.local.LegacyDeviceLocal(
@@ -575,6 +584,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
             "claude_meals_dismissed",
         )
         private val CLAUDE_GUIDE_SEEN = booleanPreferencesKey("claude_meal_guide_seen")
+        private val CLAUDE_PROJECT_SET_UP = booleanPreferencesKey("claude_project_set_up")
         private const val CLAUDE_MEMORY = 50
         private const val LEGACY_IMPORT_MS = 24L * 60 * 60_000
         private val COACH_MARK = intPreferencesKey("coach_mark")

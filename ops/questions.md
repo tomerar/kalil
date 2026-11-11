@@ -913,3 +913,28 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - **FT3-10:** only the Hebrew button changed ("להזיז ל-%1$s"); English "Move to %1$s" already matched.
 - **FT3-12:** `TodaySamples.tomorrow` — today's breakfast planned there, nothing drunk, "Same as today" under lunch.
 
+
+## 2026-11-11 — v1.4.1 T459/T460 Snap in Claude, builder
+
+- [T460 QA] Unverified on a real phone (no device here): (a) a ~5.6k-character paste + photo in a new chat of the
+  Claude Android app gives a `kalil` block; (b) a Claude Project can be created / its instructions edited in the
+  Android app (or only on claude.ai on a computer); (c) a photo chat started from the Project gives a block without
+  pasting. Steps: `ops/manual-tests.md` › "QA pass 1.4.1 (F29)". → Assumed: the copy says "קל יותר במחשב" / "Easier
+  on a computer" until the owner confirms. — status: open
+- [T460b] The paste hint shows for 1.5 s (`SNAP_HINT_MS`) before Claude opens, as a Short snackbar (so it is gone when
+  he comes back and never covers Today's + button). "Before Claude opens" needs some delay; 1.5 s keeps Snap quick.
+  — status: open
+- [T460b #13] Snap with a not-yet-imported Claude meal on the clipboard asks "העתקת ארוחה מ-Claude — להוסיף אותה?"
+  (the banner's text) with "הוסף" and the new "לא עכשיו — פתח את Claude" (copies and opens). Dismissing the dialog
+  does nothing. — status: open
+- [T460a] Any text with `KALIL-INSTRUCTIONS` is NoBlock, as specified — so sharing a *whole chat* that still holds the
+  pasted instructions is NoBlock too (F29 E2); sharing Claude's answer itself works. The NoBlock screen covers it.
+  — status: open
+- [T460c] Copy the spec didn't give: the setup screen's intro "אחר כך ״צלם ב-Claude״ רק פותח את Claude — בלי להדביק כל
+  פעם.", the set-up state "מוגדר: ״צלם ב-Claude״ רק פותח את Claude, בלי להעתיק.", the way back "חזור להעתיק את
+  ההוראות בכל צילום", "ההוראות הועתקו." (said in words, not a toast), and the new guide step 1. Hebrew step 1 writes the
+  Project name as „Kalil“ (CopyLint allows the brand only quoted). Settings, onboarding and the first-time guide show
+  "הגדרה חד-פעמית (מומלץ)" as a link under the steps. — status: open
+- [T460a] The generated asset is wired per variant with AGP's `addGeneratedSourceDirectory`, so it lands in
+  `app/build/generated/assets/generate<Variant>ClaudeInstructions/kalil-instructions.txt` (AGP picks the folder) rather than
+  `build/generated/assets/claude/`; the asset name is `kalil-instructions.txt`. — status: open

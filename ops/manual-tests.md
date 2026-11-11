@@ -445,3 +445,26 @@ notification shade can show. Write down anything that surprised you, even if it 
 8. **F25 G3** — a real package (≈ 3 min). Add › barcode › scan a product Kalil doesn't know → "צור מהתווית".
    - Expected: only the barcode is filled in; type the label (per 100 g) and how much you ate → "שמור ורשום"; it is on
      Today; scanning it again finds it.
+
+## QA pass 1.4.1 (F29)
+Owner, OnePlus 10T, Hebrew, Claude app signed in (~15 min). These are the Claude-app-side steps the builder can't run
+(Goldfish 2026-11-11 #5); until they pass, the app's copy says the Project setup is "easier on a computer".
+1. **F29 G3 / I2** — paste + photo in a new chat (≈ 3 min).
+   1. Kalil › + › "צלם ב-Claude" (guide already seen). - Expected: the hint "הדבק בתחילת צ'אט חדש, צרף תמונה ושלח"
+      shows, then Claude opens; Android shows its own "copied" notice (no second one from Kalil).
+   2. In Claude: new chat → paste. - Expected: the whole text (~5,600 characters, first line `KALIL-INSTRUCTIONS v…`)
+      lands in the message box, or as one pasted-text attachment Claude reads — not cut off.
+   3. Attach a food photo → send. - Expected: one short Hebrew line and one `kalil` block at the end.
+   4. Share → Kalil. - Expected: the review "ארוחה מ-Claude" with the items; Confirm saves once.
+2. **F29 B4** — no block (≈ 2 min). In a chat *without* the pasted text, ask "אכלתי תפוח" → Share → Kalil.
+   - Expected: "בתשובה הזו אין ארוחה לשמירה", the question line, "אם Claude לא קיבל את ההוראות…", [העתק הוראות];
+     tap it → new chat → paste + send → the answer has a block.
+3. **F29 U4 (a)** — a Project on the phone (≈ 4 min). In the Claude Android app, try to create a Project named "Kalil"
+   and paste the instructions (Kalil › Settings › זיהוי אוכל › הגדרה חד-פעמית › העתק הוראות) into its instructions.
+   - Record: possible on Android? (yes / only viewing / no).
+4. **F29 U4 (b)** — the same on claude.ai on a computer, if step 3 wasn't possible (≈ 3 min).
+5. **F29 U4 (c)** — a photo chat started from the Project on the phone, nothing pasted (≈ 2 min).
+   - Expected: the answer ends with a `kalil` block. Then Kalil › הגדרה חד-פעמית › "הגדרתי את הפרויקט" →
+     "צלם ב-Claude" only opens Claude (no hint, clipboard unchanged); "חזור להעתיק את ההוראות בכל צילום" undoes it.
+6. **F29 M1** — a copied meal first (≈ 1 min). Copy a Claude answer with a block, go to Kalil, tap "צלם ב-Claude".
+   - Expected: "העתקת ארוחה מ-Claude — להוסיף אותה?" with הוסף / "לא עכשיו — פתח את Claude".

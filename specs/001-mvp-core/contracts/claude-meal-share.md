@@ -1,7 +1,10 @@
 # Contract: Claude meal share (`kalil-meal` v1)
 
-The owner photographs food **in the Claude app** (skill `kalil-meal`). Claude answers in Hebrew and
-ends with one fenced block tagged `kalil`. The owner taps **Share → Kalil** (or copies; Kalil offers
+The owner photographs food **in the Claude app**. Since 1.4.1 (D-60) Claude knows the format from Kalil's
+bundled instructions (generated from `skills/kalil-meal/SKILL.md`; Snap copies them, he pastes them at the start of a
+new chat or once into a Claude Project); the `kalil-meal` skill is an optional alternative on a computer. Text that
+contains `KALIL-INSTRUCTIONS` (the instructions' first line) is never a meal: the parser returns NoBlock. Claude
+answers in Hebrew and ends with one fenced block tagged `kalil`. The owner taps **Share → Kalil** (or copies; Kalil offers
 "העתקת ארוחה מ-Claude — להוסיף אותה?" when it sees a block on the clipboard). Validation is below
 (it replaces the superseded `ai-food-analysis.md`); nothing is saved until the owner confirms (Constitution II).
 

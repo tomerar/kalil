@@ -200,4 +200,24 @@ class ClaudeMealParserTest {
         assertThat(cake.unit).isEqualTo("serving")
         assertThat(m.items.last().lowConfidence).isFalse()
     }
+
+    /** T460a (#1): the bundled instructions (the reviewed golden of the generator) hold an example block. */
+    private val bundled = File("../buildSrc/src/test/resources/kalil-instructions.golden.txt").readText()
+
+    @Test
+    fun `T460a the bundled instructions are never a meal - marker means NoBlock`() {
+        assertThat(ClaudeMealParser.mayContain(bundled)).isTrue() // it does hold a kalil block…
+        assertThat(ClaudeMealParser.parse(bundled)).isEqualTo(ClaudeMealParse.NoBlock) // …but is not a meal
+        // A whole shared chat that still holds the pasted instructions: the marker wins (F29 E2).
+        val chat = bundled + "\n\n4 תפוחים — כ-380 קק״ל.\n```kalil\n${skillBlocks[1]}```"
+        assertThat(ClaudeMealParser.parse(chat)).isEqualTo(ClaudeMealParse.NoBlock)
+    }
+
+    @Test
+    fun `T460a F29_E3 without the marker the T350 fixtures still parse`() {
+        assertThat(skill).doesNotContain("KALIL-INSTRUCTIONS")
+        skillBlocks.forEach {
+            assertThat(ClaudeMealParser.parse("```kalil\n$it```")).isInstanceOf(ClaudeMealParse.Meal::class.java)
+        }
+    }
 }

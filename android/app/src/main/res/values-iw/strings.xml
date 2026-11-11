@@ -954,6 +954,22 @@
     <string name="workouts_week_cd">אימונים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
     <string name="micro_week_cd">תרגילים קצרים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
     <string name="progress_past_fasts">צומות קודמים</string>
+    <!-- v1.4.1 Snap -->
+    <string name="claude_copy_open">העתק הוראות ופתח את Claude</string>
+    <string name="claude_snap_hint">הדבק בתחילת צ\'אט חדש, צרף תמונה ושלח</string>
+    <string name="claude_copy">העתק הוראות</string>
+    <string name="claude_copied">ההוראות הועתקו.</string>
+    <string name="claude_snap_clip_skip">לא עכשיו — פתח את Claude</string>
+    <string name="claude_setup_title">הגדרה חד-פעמית (מומלץ)</string>
+    <string name="claude_setup_body">אחר כך ״צלם ב-Claude״ רק פותח את Claude — בלי להדביק כל פעם.</string>
+    <string name="claude_setup_step1">1. צור ב-Claude פרויקט בשם „Kalil“</string>
+    <string name="claude_setup_step2">2. הדבק את ההוראות ב׳הוראות הפרויקט׳</string>
+    <string name="claude_setup_step3">3. התחל ארוחות מתוך הפרויקט</string>
+    <string name="claude_setup_computer">קל יותר במחשב</string>
+    <string name="claude_setup_done">הגדרתי את הפרויקט</string>
+    <string name="claude_setup_on">מוגדר: ״צלם ב-Claude״ רק פותח את Claude, בלי להעתיק.</string>
+    <string name="claude_setup_undo">חזור להעתיק את ההוראות בכל צילום</string>
+    <string name="claude_setup_skills">כבר משתמש ב-skills של Claude במחשב? ה-skill kalil-meal עושה את אותו הדבר.</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
     <string name="progress_days_7">7 ימים</string>
     <string name="progress_days_30">30 ימים</string>
@@ -1309,7 +1325,7 @@
     <string name="claude_problem_nothing">אין כאן מה לייבא</string>
     <string name="claude_problem_nothing_body">לא הגיעה תשובה מ-Claude. ב-Claude לחץ ״שיתוף״ על התשובה ובחר קליל — או העתק את התשובה ולחץ ״הדבק מ-Claude״.</string>
     <string name="claude_problem_no_block">בתשובה הזו אין ארוחה לשמירה</string>
-    <string name="claude_problem_no_block_body">אם Claude שאל שאלה — ענה לו ושתף את התשובה החדשה. אם הכישור kalil-meal לא נוסף ל-Claude, הוא לא יודע לשלוח ארוחה לקליל.</string>
+    <string name="claude_problem_no_block_body">אם Claude שאל שאלה — ענה לו ושתף את התשובה החדשה. אם Claude לא קיבל את ההוראות, העתק אותן שוב והדבק בתחילת צ\'אט חדש.</string>
     <string name="claude_problem_link">שותף קישור לשיחה</string>
     <string name="claude_problem_link_body">קליל צריך את התשובה עצמה. ב-Claude לחץ לחיצה ארוכה על התשובה ← העתק, וחזור לכאן — קליל יציע לייבא.</string>
     <string name="claude_problem_cut_off">התשובה נחתכה</string>
@@ -1317,7 +1333,7 @@
     <string name="claude_problem_no_items">אין פריטים שאפשר לשמור</string>
     <string name="claude_problem_no_items_body">Claude לא מנה מאכל עם מספרים הגיוניים. בקש ממנו לנסות שוב, או הזן ידנית.</string>
     <string name="claude_problem_newer">צריך לעדכן את קליל</string>
-    <string name="claude_problem_newer_body">הארוחה נשלחה מגרסה חדשה של הכישור. עדכן את קליל ושתף שוב; בינתיים אפשר להזין ידנית.</string>
+    <string name="claude_problem_newer_body">הארוחה נשלחה לפי גרסה חדשה של ההוראות ל-Claude. עדכן את קליל ושתף שוב; בינתיים אפשר להזין ידנית.</string>
     <string name="claude_problem_already">כבר הוספת את הארוחה הזו</string>
     <string name="claude_problem_already_body">הארוחה הזו בדיוק כבר נשמרה. רוצה לשנות אותה? פתח את הארוחה ששמרת. אכלת אותה שוב? אפשר להוסיף אותה עוד פעם.</string>
     <string name="claude_problem_already_body_no_open">הארוחה הזו בדיוק כבר נשמרה. אכלת אותה שוב? אפשר להוסיף אותה עוד פעם.</string>
@@ -1325,12 +1341,9 @@
     <string name="claude_clip_import">הוסף</string>
     <string name="claude_clip_no">לא, תודה</string>
     <string name="claude_guide_title">רישום אוכל עם Claude</string>
-    <string name="claude_guide_step1">1. ב-Claude צלם את האוכל או כתוב מה אכלת. Claude עונה בשורה קצרה.</string>
+    <string name="claude_guide_step1">1. קליל מעתיק את ההוראות ופותח את Claude. פתח צ\'אט חדש, הדבק, צרף תמונה של האוכל (או כתוב מה אכלת) ושלח.</string>
     <string name="claude_guide_step2">2. בתשובה של Claude לחץ ״שיתוף״ ובחר קליל. (או ״העתק״ — קליל יציע לייבא.)</string>
     <string name="claude_guide_step3">3. בקליל בדוק את הפריטים ולחץ ״אשר״. רק אז הארוחה נשמרת.</string>
-    <string name="claude_guide_skill">פעם ראשונה? בדוק פעם אחת שהכישור kalil-meal פועל ב-Claude (דקה).</string>
-    <string name="claude_guide_skill_button">איך בודקים את הכישור</string>
-    <string name="claude_guide_go">הבנתי — פתח את Claude</string>
     <string name="claude_guide_open_failed">לא הצלחנו לפתוח את Claude או את חנות Play בטלפון הזה.</string>
     <string name="settings_claude_food_status">עם Claude</string>
     <string name="onb_claude_title">Claude מזהה בשבילך</string>
@@ -1381,10 +1394,6 @@
     <string name="claude_installed">✓ Claude מותקן בטלפון.</string>
     <string name="claude_not_installed">Claude עוד לא מותקן בטלפון.</string>
     <string name="claude_install">התקן את Claude</string>
-    <string name="claude_skill_title">הכישור kalil-meal ב-Claude</string>
-    <string name="claude_skill_step1">1. הכישור אמור להיות כבר בחשבון ה-Claude שלך. לבדיקה, כתוב ב-Claude ״אכלתי תפוח״.</string>
-    <string name="claude_skill_step2">2. אם התשובה מסתיימת בבלוק kalil — הכל מוכן.</string>
-    <string name="claude_skill_step3">3. אם לא: ב-Claude ‹ הגדרות ‹ יכולות ‹ כישורים — הפעל את kalil-meal. חסר? שמור אותו מכרטיס הכישור בשיחה עם Claude שבה נבנה קליל.</string>
     <string name="claude_update_kalil">עדכן את קליל</string>
     <string name="claude_meal_dropped_named">לא נכלל — המספרים לא הגיוניים: %1$s. אפשר להוסיף ידנית.</string>
     <string name="claude_meal_time_yesterday">נאכל אתמול ב-%1$s</string>
