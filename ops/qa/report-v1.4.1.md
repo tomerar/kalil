@@ -28,7 +28,7 @@ i18n/a11y: values ↔ values-iw parity test green; screenshots (light/dark × en
 | Gate: T407 caret reset (AddFood lagging flow) | — | 1 | — | — | fixed, T407QuickKcalLagTest failed first |
 | Fresh review #1 (V1-01…12) | 0 | 0 | 12 total | | fixed |
 | Fresh review #2 (V2-01…06) | 0 | 0 | 4 | 2 | fixed (regression-first, `ops/build-log.md`) |
-| Fresh review #3 (after the last round) | see `docs/reviews/2026-11-11_1.4.1-review-3.md` | | | | |
+| Fresh review #3 (after the last round) | 0 | 0 | 2 | 7 | fixed (R3-01…09, P-01/02; P-03 declined), gate re-run green: core 543, app 1145, buildSrc 5 |
 
 ## Risks
 R01 data loss: no Room change (schema 3 frozen, hash unchanged), backup format and fixtures byte-identical; T462 only

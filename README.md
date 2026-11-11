@@ -8,7 +8,7 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 | | Link | Use |
 |---|---|---|
-| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.0-beta.104 · 2026-11-10** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
+| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.1-beta.105 · 2026-11-11** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
 | Kalil beta (Releases) | [All releases](https://github.com/tomerar/kalil/releases) | Second option — GitHub Releases stop at an older beta while uploads from the build session are blocked; they update again from Dec 1 (D-50). Use the link above. |
 | Kalil alpha | [Releases › `alpha-…`](https://github.com/tomerar/kalil/releases) | Try the newest merge (bigger, slower) |
 
