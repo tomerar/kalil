@@ -8,7 +8,7 @@ review (T482, see the end).
 - F30 Snap with photo handoff (T470–T473), F31 copy and header words (T475, T478), F32 Progress "עוד" and the Add-food
   hub empty state (T477, T479), F33 loop stats & Diagnostics (T473).
 - Touched screens: the Snap source sheet and handoff preview, Settings › זיהוי אוכל (experiment switch), Settings ›
-  About › אבחון, the Today header (streak chip, freeze explanation, rings hint), Progress (cards, "עוד"), the Add food hub
+  מתקדם › About › אבחון, the Today header (streak chip, freeze explanation, rings hint), Progress (cards, "עוד"), the Add food hub
   (empty favorites), the Claude one-time setup note.
 - T474 (direct-share target): skipped (A-22). It is a new dependency that changes the share sheet even when OFF, and
   "קליל first" is ranked by the launcher, so no test can show it.

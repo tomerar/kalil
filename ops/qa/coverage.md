@@ -463,7 +463,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **G1** [A+D] handoff ON, photo taken, "שלח ל-Claude" → intent: package Claude, `image/jpeg` (A-8), content URI, text = — ClaudeHandoffTest.T470; T472SnapHandoffAppTest.T472; T473LoopStatsAppTest.T473; manual script
 - ✅ **G2** [A] handoff ON, photo picked from the gallery → same as camera (two ways). — HandoffPhotosTest.T471; T472SnapHandoffAppTest.T472
 - ✅ **G3** [A] handoff OFF → exactly the 1.4.1 route (copy + open) — regression test against 1.4.1 behaviour. — T472SnapHandoffAppTest.T472
-- ✅ **G4** [A+D] A-16: a UI test counts Kalil-side actions for ON and OFF; the owner counts Claude's part (M-LOOP). — T472SnapHandoffAppTest.T472; T473LoopStatsAppTest.T473; manual script
+- ✅ **G4** [A+D] A-16: a UI test counts Kalil-side actions for ON and OFF; the owner counts Claude's part (M-LOOP). — T473LoopStatsAppTest.T473; manual script
 - ✅ **G5** [D] Claude's receiver: image + text in a new chat, the long text whole, the photo visible, its own Send tap — manual script
 - ✅ **B1** [A] Claude not installed → Play Store page opens (A-9); no crash; photo kept ≤ 24 h, the 1.4.1 route offered. — ClaudeHandoffTest.T470; T472SnapHandoffAppTest.T472
 - ✅ **B2** [A] Claude installed but SEND unresolvable / ActivityNotFound → chooser with the same extras → 1.4.1 route (A-9); — ClaudeHandoffTest.T470; T472SnapHandoffAppTest.T472
@@ -477,7 +477,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **E6** [A] A-13: the sent JPEG has no EXIF GPS and is ≤ 300 KB. — HandoffPhotosTest.T471
 - ✅ **E7** [A] A-21: the merged manifest has no CAMERA permission. — HandoffPhotosTest.T471
 - ✅ **I1** [A] app killed on the preview → preview restored from saved state, or (file swept) closed; no crash. — T473LoopStatsAppTest.T472
-- ✅ **I2** [A] back from Claude without sending → nothing logged; the loop stays open ≤ 3 h then is dropped; no — SnapLoopStatsTest.F30_I2
+- ✅ **I2** [A] back from Claude without sending → nothing logged; the loop stays open ≤ 3 h then is dropped; no — SnapLoopStatsTest.F30_I2; T472SnapHandoffAppTest.R1-01
 - ✅ **R1** [A] "זה עבד?" answered No → stored; the next Snap offers the 1.4.1 route first; the report shows the answer. — T472SnapHandoffAppTest.T472
 - ✅ **R2** [A] handoff switched off in Settings mid-way → the next Snap uses the 1.4.1 route; stats unaffected. — T472SnapHandoffAppTest.T472
 - ✅ **U1** [A] fresh install, handoff off → no mention of handoff except the Settings switch; the 1.4.1 first-time guide is — T472SnapHandoffAppTest.T472
@@ -485,7 +485,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 
 ### F31 Copy and header words (T475, T478)
 - ✅ **G1** [A] `CopyLintTest` on `values-iw` with the extended forbidden list → green; `claude_setup_skills` has no developer id — CopyLintTest.F31_G1
-- ✅ **G2** [A] Today header, he/en, 100/200 % → chip shows "12 ימים" / "12 days"; nothing clipped; the chip moves under the date at 200 % — ShellScreenshotTest.F31_G2; T478StreakRingsWordsTest.F31_G2
+- ✅ **G2** [A] Today header, he/en, 100/200 % → chip shows "12 ימים" / "12 days"; nothing clipped; the chip wraps under the date at 200 % (and at 100 % when the date — ShellScreenshotTest.F31_G2; T478StreakRingsWordsTest.F31_G2
 - ✅ **B1** [A] a new Hebrew string with `kalil-meal` or the Latin brand "Kalil" → the lint fails with the string id — CopyLintTest.F31_G1
 - ✅ **M1** [A] streak 0, Sick/Break mode, a day ahead → no chip (existing rules unchanged) — T478StreakRingsWordsTest.F31_M1
 - ✅ **E1** [A] streak 1 vs many → plural forms right in he and en — T478StreakRingsWordsTest.F31_E1; T478StreakRingsWordsTest.F31_G2
@@ -512,7 +512,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **E1** [A] an orphan snap > 3 h → dropped. — SnapLoopStatsTest.F33_E1
 - ✅ **E2** [A] clock moved back → the negative loop dropped. — SnapLoopStatsTest.F33_E2
 - ✅ **E3** [A] the 201st event → bounded to 200. — SnapLoopStatsTest.F33_E3
-- ✅ **E4** [A] privacy: stats in `DeviceLocalStore` (noBackupFilesDir), not in the `settings` DataStore or — T473LoopStatsAppTest.T473
+- ✅ **E4** [A] privacy: stats in `DeviceLocalStore` (noBackupFilesDir), not in the `settings` DataStore or — HandoffFlagTest.T470; T473LoopStatsAppTest.T473
 - ✅ **I1** [A] process death between Snap and אשר → events persisted; the loop completes after restart. — SnapLoopStatsTest.F33_I1; T473LoopStatsAppTest.T473
 - ✅ **R1** [A] Diagnostics with no data → a calm empty line, no zeros pretending to be data. — SnapLoopStatsTest.F33_R1; T473LoopStatsAppTest.T473
 - ✅ **U1** [A] fresh install → Diagnostics empty; nothing recorded until the first Snap. — T473LoopStatsAppTest.T473

@@ -508,7 +508,7 @@ Setup: Claude app up to date and signed in. Kalil › Settings › זיהוי א
 4. **F30 G5 — Claude's own Send tap (A-23 item 6).**
    - Q6 (yes/no): did you have to tap Send inside Claude yourself (Kalil can't send for you)?
 5. **Back to Kalil.** Share Claude's answer → קליל → אשר. - Expected: the review, then Kalil asks once „זה עבד?“
-   (after the first import). Answer it honestly — it shows in Settings › About › Diagnostics.
+   (after the first import). Answer it honestly — it shows in Settings › מתקדם › About › אבחון.
 6. **From the gallery.** Repeat 1–3 with „מהגלריה“. - Expected: the same as with the camera.
 7. **Direct-share target (unknown 4, T474 — optional).** In Claude, tap Share on an answer.
    - Q4 (yes/no): is קליל first (a direct-share target) in the share sheet? (If T474 was skipped: write "skipped".)
@@ -516,7 +516,7 @@ Setup: Claude app up to date and signed in. Kalil › Settings › זיהוי א
    instructions are copied, the paste hint shows, Claude opens). Turn the experiment off again unless all of Q1–Q3 are yes.
 
 ## M-LOOP — count the whole Snap loop (005 T473, D-63; owner, OnePlus 10T, ≈ 20 min over a day)
-Kalil measures its own part (Settings › Advanced › About › אבחון: "בדרך כלל" per route and the last loops with
+Kalil measures its own part (Settings › מתקדם › About › אבחון: "בדרך כלל" per route and the last loops with
 "פעולות בקליל"). What happens inside Claude and the camera can't be seen by Kalil, so you count it here. The UI test
 measured Kalil's taps: **ON 4** (Snap, צלם, שלח ל-Claude, אשר) vs **OFF 2** (Snap, אשר); Kalil records 5 vs 3 events
 (the import is one more).
@@ -527,6 +527,6 @@ measured Kalil's taps: **ON 4** (Snap, צלם, שלח ל-Claude, אשר) vs **OF
 2. **F30 G4 — 3 meals with the experiment ON** (Settings › זיהוי אוכל › „ניסוי: שליחת תמונה ישירות ל-Claude“). The same
    count: Snap, צלם / מהגלריה, the camera's shutter and accept, „שלח ל-Claude“, Send in Claude, Share, קליל, אשר.
    - Write: meal 1 = __, meal 2 = __, meal 3 = __. Target (A-4): **≤ 9, and fewer than OFF**.
-3. **Diagnostics.** Settings › Advanced › About › אבחון. - Expected: two routes, each with „בדרך כלל“ and up to 7 rows;
+3. **Diagnostics.** Settings › מתקדם › About › אבחון. - Expected: two routes, each with „בדרך כלל“ and up to 7 rows;
    „שתף דוח“ opens the share sheet only when tapped. Share the report into `ops/feedback.md` (or a chat) with the six
    counts above — together they decide whether the handoff may default to ON in 1.4.3.

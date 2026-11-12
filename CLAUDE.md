@@ -19,7 +19,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
   qa-flows F14–F19, tasks T201–T242
 - `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T357
 - `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T450–T455 (1.3 leftovers, EGM), T430–T449 (stability), T401–T420
-- `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F32
+- `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**

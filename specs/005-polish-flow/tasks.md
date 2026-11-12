@@ -42,13 +42,18 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   first use ask once "זה עבד?" (yes/no) → device setting + diagnostics report. When off: Snap is exactly 1.4.1. Settings ›
   Claude: switch "ניסוי: שליחת תמונה ישירות ל-Claude" with a line saying what is sent (one photo + the instructions), to
   whom (Claude), and when (only on your tap). he/en; screenshots he/en light/dark 100/200 %.
+  *(See A-4, A-11, A-15, A-17: the switch is in Settings › זיהוי אוכל, not Settings › Claude; the hint shows for 1.5 s
+  **before** Claude opens over Kalil, not after sending (D5-11); "later" asks at most once more and OFF clears the
+  question (R1-03); Back on the preview keeps the photo until the sweep (R1-12).)*
 - [x] **T473 [S2] Loop stats (D-63).** *(Done 2026-11-12: `:core` `claude/SnapLoopStats` test-first (16); events in
-  `DeviceLocalStore` via `claude/SnapLoop`; hooks per A-10; Diagnostics in Settings › About (`ui/settings/Diagnostics.kt`,
+  `DeviceLocalStore` via `claude/SnapLoop`; hooks per A-10; Diagnostics in Settings › מתקדם › About › אבחון (`ui/settings/Diagnostics.kt`,
   A-1, "בדרך כלל"); report on tap only; M-LOOP written; F30/F33 case IDs added, `qa_coverage.py` reads 005.)* `:core` `SnapLoopStats`, test-first with a fake clock, per FR-P04. App side: a
   device-only DataStore store (last 200 events); hooks in Snap, the handoff send, the Share/clipboard/paste import, the save
   of a Claude meal, and the craving sheet opening. Settings › Diagnostics: "זמן ממוצע לארוחה דרך Claude" (median + last
   seven); the diagnostics report includes the stats and the "זה עבד?" answer. Write `ops/manual-tests.md › M-LOOP`: the
   owner counts the taps inside Claude for 3 meals with handoff off and 3 with handoff on. Never uploaded.
+  *(See A-1, A-2, A-10, A-18: the store is `DeviceLocalStore`, not a DataStore; the place is Settings › מתקדם › About ›
+  אבחון; the label is "בדרך כלל" (median), not "זמן ממוצע"; the events are the A-10 list; A-10 rule 1 amended by R1-02.)*
 - ~~**T474 [S3, optional] Direct-share target.**~~ — **skipped** 2026-11-12 (A-22): a sharing shortcut
   (`androidx.sharetarget` / `ShortcutManagerCompat` + `share-target` in `res/xml/shortcuts.xml`) is a new dependency that
   changes the share sheet even when the handoff is OFF, and its one benefit — קליל *first* in the sheet — is ranked by the
@@ -68,14 +73,19 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
 - [x] **T478 [S3] Words for the streak and the rings (US-P5, FR-P06).** *(Done: `streak_days_short`, `StreakChip(unitText, onClick?)`, freeze dialog on tap, fasting chip "3 fasts" without tap; `rings_hint_seen` hint after the tour; T478StreakRingsWordsTest 7 tests; `today_rings_hint` screenshots.)* Chip shows "12 ימים" / "12 days" (plural resource);
   tap → a short sheet or tooltip with the freeze rule. One-time hint for the rings through the existing coach-mark state.
   200 % screenshot: nothing clipped (the FlowRow already moves the chip under the date).
+  *(See A-6, A-7: `streak_days_short` is a new plural, not `streak_days`; the rings hint is its own flag `rings_hint_seen`,
+  not the coach-mark state; the fasting chip gets no tap. The chip wraps under the date at 100 % too when the date is
+  long (D5-11).)*
 - [x] **T479 [S3] Progress "עוד" and card labels (US-P6, FR-P07).** *(Done per A-3: "ממוצע ללא תנודות", "אחרי חודש של שקילות"; an "עוד" heading + two chevron rows (role Button, 56 dp); cards stack at ≥ 150 % text; T479ProgressMoreTest 8 tests; T463 200 % case scrolls the list first.)* Replace the two centred text buttons with an "עוד"
   list (rows with a chevron). Short labels: `progress_trend` → "ממוצע ללא תנודות", `progress_needs_two_weeks` →
   "אחרי שבועיים של שקילות" (English to match). Check other users of `progress_trend` before changing it. Screenshots.
+  *(See A-3: the value is "אחרי חודש של שקילות" / "After a month of weigh-ins"; the key was renamed to
+  `progress_needs_month` in the review-1 fix round (R1-11).)*
 
 ### C. Docs, QA, release
 - [x] **T480 [S3] Docs.** *(Done 2026-11-12: README "How to log food" = the D-60 route, skill optional, handoff experiment OFF; install-guide step 5; `skills/kalil-meal/README.md` already matched D-60 (unchanged); manual-tests "QA pass 1.4.2" cross-links M-HANDOFF/M-LOOP (A-20); roadmap 005 row.)* README "How to log food" → the 1.4.1/1.4.2 route (no required skill); `ops/install-guide.md` and
   `skills/kalil-meal/README.md` consistent with D-60; `ops/manual-tests.md` M-HANDOFF and M-LOOP; roadmap row.
-- [ ] **T481 [S2] QA.** F30–F32 (qa-flows.md) in the seven shapes incl. first-time; `ops/qa/coverage.md`;
+- [x] **T481 [S2] QA.** *(Done: QA F30–F33 408/408, report ops/qa/report-v1.4.2.md.)* F30–F33 (qa-flows.md) in the seven shapes incl. first-time; `ops/qa/coverage.md`;
   `ops/qa/report-v1.4.2.md`; the 1.4.1 regression suite and F28 stay green.
 - [ ] **T482 [S2] Release 1.4.2.** A fresh-context review **after the last fix round**; `/egm:egm-drift-report`;
   `/ponytail-review`; `kalil-checkpoint` gate fresh with `--rerun-tasks` (kill stale Java/Gradle processes first);
@@ -208,7 +218,7 @@ since cd59008. When an amendment and the text above disagree, the amendment wins
   - P7's lint enforces "no bare quotes" and the brand spelling; it does not require „…“.
 
 ### A-1 (🔴 #1) Diagnostics
-T473 adds a **"אבחון" / "Diagnostics"** block inside Settings › About (`AboutSection`, `ui/settings/WhatsNew.kt`). It shows:
+T473 adds a **"אבחון" / "Diagnostics"** block inside Settings › מתקדם › About › אבחון (`AboutSection`, `ui/settings/WhatsNew.kt`). It shows:
 - the loop median per route ("בדרך כלל: %s" / "Usually: %s");
 - the last 7 loops (duration · route · Kalil events);
 - craving opens in the last 7 days;
@@ -271,7 +281,8 @@ Add the literal `"kalil-meal"` to `CopyLintTest.forbidden`. No generic regex. Th
 - "The receiver rejects it" is detectable only through "זה עבד?" and M-HANDOFF. F30 is reworded to match.
 
 ### A-10 (🟡 #10) Loop model (`:core` `SnapLoopStats`, test-first)
-1. At most one loop is open. A `snap_tap` while one is open counts as a Kalil event of that loop.
+1. At most one loop is open. A `snap_tap` while one is open counts as a Kalil event of that loop. *(Amended by R1-02:
+   only until an import, a send or a copy — see "Review-1 amendments" below.)*
 2. `saved` = the confirm of a **new** Claude meal. A D-59 update by ref neither opens nor closes a loop. A `saved` with no
    open loop is ignored.
 3. The window is 3 h (`ClaudeMealInbox.HINT_MS`). An older open loop is dropped. A negative or > 3 h duration is dropped.
@@ -350,3 +361,8 @@ Tests: a fake clock (23 h stays, 25 h goes), and "a sent file survives a second 
   tap.
 - **A-24:** the wording fixes above (G-04, FR-P06, T479) are made in gaps.md and spec.md.
 
+### Review-1 amendments (2026-11-12, `docs/reviews/2026-11-12_1.4.2-review-1.md`)
+- **A-10 rule 1 (amended by R1-02), 2026-11-12:** at most one loop is open. A `snap_tap` while one is open counts as a
+  Kalil event of that loop **only until** an `answer_imported`, a `handoff_sent` or a `copy_instructions` in it; a Snap
+  after any of those starts a new loop and the old one is dropped (it was abandoned, a water-only import or a D-59
+  replace). Test: `SnapLoopStatsTest` "R1-02 A-10 rule 1 amended …".

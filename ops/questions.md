@@ -971,7 +971,7 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   — status: assumed
 - [T473] "Device-only DataStore keys" would land in Auto Backup → Assumed: `DeviceLocalStore` (noBackupFilesDir) for
   `handoffEnabled`, the "זה עבד?" answer and the loop events (A-2). Nothing about the loop leaves the phone. — status: assumed
-- [T473] Settings › Diagnostics did not exist → Assumed: a Diagnostics block in Settings › About, with a "Share report"
+- [T473] Settings › Diagnostics did not exist → Assumed: a Diagnostics block in Settings › מתקדם › About › אבחון, with a "Share report"
   button that works only on tap (A-1). Loop stats are never written into the crash log. — status: assumed
 - [T472] The handoff adds a camera/gallery choice, so the realistic budget is ≈ 9 actions, not 8 → Assumed: target "ON ≤ 9
   and fewer than OFF in M-LOOP" (A-4). — status: assumed

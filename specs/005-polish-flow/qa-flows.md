@@ -1,4 +1,4 @@
-# QA flows for 005 (v1.4.2) — F30–F32
+# QA flows for 005 (v1.4.2) — F30–F33
 
 Method: `docs/qa-strategy.md`, skill `kalil-qa`; each flow is run in the **seven shapes** (good, bad, mixed, edge,
 interruption, recovery, first-time) plus the i18n/a11y/theme passes (he/en, light/dark, 100/200 %). IDs continue 004's
@@ -47,7 +47,8 @@ The answer back stays Share + pick קליל (unchanged from 1.4.1, covered by F2
 *Case IDs added at T475 (Part B); turned from a table into this list at T481 (2026-11-12) so `qa_coverage.py` reads
 them like F30/F33. Same cases, same order; all automated.*
 - **G1** [A] `CopyLintTest` on `values-iw` with the extended forbidden list → green; `claude_setup_skills` has no developer id
-- **G2** [A] Today header, he/en, 100/200 % → chip shows "12 ימים" / "12 days"; nothing clipped; the chip moves under the date at 200 %
+- **G2** [A] Today header, he/en, 100/200 % → chip shows "12 ימים" / "12 days"; nothing clipped; the chip wraps under the date at 200 % (and at 100 % when the date
+  is long, D5-11)
 - **B1** [A] a new Hebrew string with `kalil-meal` or the Latin brand "Kalil" → the lint fails with the string id
 - **M1** [A] streak 0, Sick/Break mode, a day ahead → no chip (existing rules unchanged)
 - **E1** [A] streak 1 vs many → plural forms right in he and en
