@@ -992,6 +992,7 @@
     <string name="handoff_hint">שלח ב-Claude, ואז שתף את התשובה לקליל</string>
     <string name="handoff_no_claude">Claude לא מותקן. התקן אותו והקש שוב „שלח ל-Claude“, או העתק הוראות.</string>
     <string name="handoff_photo_failed">לא הצלחתי להשתמש בתמונה הזו. נסה שוב, או העתק הוראות.</string>
+    <string name="handoff_photo_closed">התמונה נסגרה</string>
     <string name="handoff_worked_title">זה עבד?</string>
     <string name="handoff_worked_body">Claude נפתח עם התמונה וההוראות?</string>
     <string name="handoff_worked_yes">כן</string>

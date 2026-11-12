@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.claude.ClaudeHandoff
 import app.kalil.ui.components.LabeledSwitch
+import app.kalil.ui.today.showUndo
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -282,6 +283,8 @@ fun SnapHandoffHost(
     val handoffHint = stringResource(app.kalil.R.string.handoff_hint)
     val photoFailed = stringResource(app.kalil.R.string.handoff_photo_failed)
     val copyLabel = stringResource(app.kalil.R.string.claude_copy)
+    val photoClosed = stringResource(app.kalil.R.string.handoff_photo_closed)
+    val undoLabel = stringResource(app.kalil.R.string.action_undo)
     val handoffSend = LocalHandoffSend.current
     val onPhoto: (app.kalil.food.HandoffPhoto) -> Unit = { photo ->
         state.picking = false
@@ -378,7 +381,18 @@ fun SnapHandoffHost(
                     state.preview = null
                 },
                 // R1-12 (P9): Back only closes — the photo stays until the 24 h sweep, nothing is deleted on Back.
-                onBack = { state.preview = null },
+                // R2-06 (P9): "Photo closed · Undo" for 6 s brings the preview back; after that it waits for the sweep.
+                onBack = {
+                    val noClaude = state.previewNoClaude
+                    state.preview = null
+                    scope.launch {
+                        val talkBack = app.kalil.ui.today.talkBackOn(context)
+                        if (snackbar.showUndo(photoClosed, undoLabel, talkBack) && file.isFile && !state.open) {
+                            state.previewNoClaude = noClaude
+                            state.preview = path
+                        }
+                    }
+                },
                 onCopy = {
                     claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)
                     claudeFood.photos.discard(file)

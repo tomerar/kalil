@@ -1013,6 +1013,7 @@
     <string name="handoff_hint">Tap Send in Claude, then share the answer to Kalil</string>
     <string name="handoff_no_claude">Claude isn’t installed. Install it and tap “Send to Claude” again, or copy the instructions.</string>
     <string name="handoff_photo_failed">Couldn’t use this photo. Try again, or copy the instructions.</string>
+    <string name="handoff_photo_closed">Photo closed</string>
     <string name="handoff_worked_title">Did it work?</string>
     <string name="handoff_worked_body">Did Claude open with your photo and the instructions?</string>
     <string name="handoff_worked_yes">Yes</string>

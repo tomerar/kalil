@@ -44,7 +44,7 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   whom (Claude), and when (only on your tap). he/en; screenshots he/en light/dark 100/200 %.
   *(See A-4, A-11, A-15, A-17: the switch is in Settings › זיהוי אוכל, not Settings › Claude; the hint shows for 1.5 s
   **before** Claude opens over Kalil, not after sending (D5-11); "later" asks at most once more and OFF clears the
-  question (R1-03); Back on the preview keeps the photo until the sweep (R1-12).)*
+  question (R1-03); Back on the preview keeps the photo until the sweep (R1-12), with "Photo closed · Undo" for 6 s that reopens it (R2-06).)*
 - [x] **T473 [S2] Loop stats (D-63).** *(Done 2026-11-12: `:core` `claude/SnapLoopStats` test-first (16); events in
   `DeviceLocalStore` via `claude/SnapLoop`; hooks per A-10; Diagnostics in Settings › מתקדם › About › אבחון (`ui/settings/Diagnostics.kt`,
   A-1, "בדרך כלל"); report on tap only; M-LOOP written; F30/F33 case IDs added, `qa_coverage.py` reads 005.)* `:core` `SnapLoopStats`, test-first with a fake clock, per FR-P04. App side: a

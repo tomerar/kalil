@@ -305,6 +305,27 @@ class T472SnapHandoffAppTest {
     }
 
     @Test
+    fun `R2-06 Back on the preview offers Photo closed - Undo for 6 s, Undo brings the preview back (P9)`() {
+        app(handoff = true)
+        snap()
+        tap("Take a photo")
+        waitFor("Only this photo")
+        val photo = capture.listFiles()!!.single { it.name.startsWith("handoff-") }
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor("Photo closed")
+        tap("Undo")
+        waitFor("Only this photo") // the same photo, still unsent
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor("Photo closed")
+        compose.mainClock.advanceTimeBy(7_000) // the Undo window passes
+        compose.eventually { gone("Photo closed") }
+        compose.waitForIdle()
+        assertThat(gone("Only this photo")).isTrue()
+        assertThat(photo.exists()).isTrue() // it waits for the 24 h sweep
+        assertThat(sent).isEmpty()
+    }
+
+    @Test
     fun `R1-07 every Snap also sweeps photos older than 24 h`() {
         val old = File(capture.apply { mkdirs() }, "share-old.jpg").apply {
             writeBytes(byteArrayOf(1))
