@@ -641,6 +641,42 @@ test was run red on the pre-task code (or on a stub with the pre-task behaviour)
     561/561, `:app:testDebugUnitTest` 1232, 0 failed, 1 skipped. (2) `-p buildSrc test --rerun-tasks` → 5/5. (3)
     `:app:verifyRoborazziDebug :app:assembleDebug` → 1232, 0 failed, 1 skipped, no screenshot differs, APK built.
     `qa_coverage.py --check` 408/408. Room schema 3, migrations and backup goldens untouched.
+- **Review-3 fix round** (2026-11-12; `docs/reviews/2026-11-12_1.4.2-review-3.md` R3-01…R3-08). New tests were run
+  on the code before the fix; the ones marked "guard" pin behaviour that already held (no red).
+  - R3-01 (T472, S3) — `T472SnapHandoffAppTest` `R3-01 a held Photo closed Undo never delays the next Snap's hint - the
+    hint shows before Claude opens` (Back → "Photo closed · Undo", a meal-reminder Snap, Take a photo, Send). Red:
+    `value of: gone(...) expected to be true` at T472SnapHandoffAppTest.kt:368 (the old Undo still holds the queue, the
+    hint waits). Green: T472SnapHandoffAppTest 23/23. Fix: `SnapHandoffState.offerUndo/dropUndo` — `openClaude` (every
+    Snap) and Send cancel the pending Undo job, which also takes its snackbar off the shared queue.
+  - R3-02 (T472) — `R3-02 Undo while Did it work is showing keeps the preview closed`. Red: `value of: gone(...) expected
+    to be true` at :430 (the preview reopened over the question). Green. Fix: the Undo guard also checks
+    `askWorked` and `sheetAfterAsk`.
+  - R3-03 (T472) — `R3-03 TalkBack - a held Undo is cancelled by a new Snap and never reopens an old photo` (Robolectric
+    touch exploration on, 60 s later the Undo is still offered). Red: `expected to be true` at :392. Green. Same fix as R3-01.
+  - R3-04 (T472) — `R3-04 Undo after the photo was swept keeps the preview closed`: guard (green before and after).
+  - R3-05 (T472) — `R3FlagFlowTest` `R3-05 a failed read falls back once - the next write still reaches the switch`
+    (new `readOnEach` helper for `handoffEnabled` / `handoffWorked`). Red: `missing (1): true — expected: [false, true]
+    but was: [false]`. Green: 1/1. Fix: the read is caught per emission (CancellationException rethrown).
+  - R3-06 (T482) — `T462RestoreListTest` `R3-06 a newer safety-copy refresh cancels the older one - never an out-of-order
+    list` — red: `expected to be true` at :401 (the older refresh kept running); and `R3-06 busy lasts until the last of
+    two overlapping jobs ends` — red: `value of: getBusy() expected to be true` at :420. Green: T462RestoreListTest 15/15.
+    Fix: `refreshSafetyCopies` cancels the previous refresh Job; `launchBusy` counts running jobs (Main only).
+  - R3-07 (T473) — `R2LoopFileTest` `R3-07 a crash between the move steps - the loop file wins, the leftover keys are
+    only removed` and `R3-07 a crash while the loop file was written - a leftover tmp file, the move runs again`: guards
+    (green before and after). Fix: best-effort directory fsync after every rename (`syncDir`, FileChannel.force).
+  - R3-08 (T475) — `CopyLintTest` `R3-08 P7 Hebrew quote marks are „…“ - never gershayim ״…״ around a word` (rule: a ״
+    not after a Hebrew letter; the suggested ״[^״]+״ would also flag "קק״ל … קק״ל"). Red: 12 strings (`coach_capture`,
+    `claude_setup_body`, `claude_setup_on`, `my_foods_empty_mine`, `ahead_day_text`, whats-new item "כמו אתמול",
+    `claude_problem_nothing_body`, `claude_problem_cut_off_body`, `claude_guide_step2`, `claude_guide_step3`,
+    `claude_food_no_github`, `backup_check_failed`). Green: CopyLintTest 5/5. `TodayRound3FixesTest` follows the new
+    `ahead_day_text`. Re-recorded he only: `claude_project_setup_{light,dark}_he_{100,200}pct`,
+    `claude_steps_light_he_{100,200}pct`, `today_ahead_light_he_{100,200}pct` (8); read `claude_project_setup_light_he_100pct`,
+    `claude_steps_light_he_100pct`, `today_ahead_light_he_200pct`: „…“ in place, RTL reads correctly, nothing clipped.
+  - **Gate (fresh, daemons killed first):** (1) `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+    --rerun-tasks` → BUILD SUCCESSFUL; ktlint + detekt clean, lint 0 errors / 62 warnings / 1 hint, `:core:test`
+    561/561, `:app:testDebugUnitTest` 1242, 0 failed, 1 skipped. (2) `-p buildSrc test --rerun-tasks` → 5/5. (3)
+    `:app:verifyRoborazziDebug :app:assembleDebug` → 1242, 0 failed, 1 skipped, no screenshot differs, APK built.
+    `qa_coverage.py --check` 408/408. Room schema 3, migrations and backup goldens untouched.
 ## v1.4.2 (005) part B
 
 Regression-first: each task's new test was run red on the pre-task code, then green.

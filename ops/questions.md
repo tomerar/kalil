@@ -1084,3 +1084,17 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T473] R2-10 → Assumed: `testTempDir()` (one root per JVM, removed by a shutdown hook) for `testSnapLoop()`,
   `testLocal()` and T473 F33_I1. The ~7 700 folders earlier runs left in /tmp were not deleted here (the sandbox refused a
   bulk /tmp delete). — status: assumed
+- [T472] R3-01/R3-03 → Assumed: every Snap that starts (any route) and every Send cancel a pending "Photo closed · Undo";
+  the cancelled photo waits for the 24 h sweep as after the 6 s. The app-wide snackbar covers Today's Snap button while
+  it shows, so the R3-01/R3-03 tests start the second Snap from a meal reminder (`snapRequest`). — status: assumed
+- [T472] R3-02 → Assumed: an Undo tapped while "זה עבד?" is up (or about to open the sheet) does nothing; the photo
+  waits for the sweep. — status: assumed
+- [T472] R3-05 → Assumed: a failed read gives the fallback for that emission only (OFF / unanswered); the next write
+  re-reads. — status: assumed
+- [T482] R3-06 → Assumed: both — the refresh is conflated (a newer one cancels the older Job; `deleteSafetyCopy`'s join
+  returns when cancelled, the newer list lands) and `busy` counts jobs (a plain counter: every launchBusy starts and ends
+  on Main). — status: assumed
+- [T473] R3-07 → Assumed: the directory fsync is best effort (`runCatching`); the leftover-keys tests are guards. — status: assumed
+- [T475] R3-08 → Assumed: the lint flags a ״ that does not follow a Hebrew letter (an abbreviation's gershayim always
+  does), and all 12 Hebrew strings it found use „…“ now, not only the three named. Geresh ׳…׳ as single quotes
+  (`claude_setup_step2`) left as is. — status: assumed
