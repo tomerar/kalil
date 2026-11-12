@@ -50,4 +50,6 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
 (code 10400104), fixed key 3F:24:7B…, smoke OK (18.5 MB). Upload dry run still 415 → sent as a chat file. **v1.4.1 (2026-11-11):** beta 1.4.1 run **105**, `app.kalil.beta` 1.4.1-beta.105 (code 10401105), fixed key
 3F:24:7B…, smoke OK (18.5 MB), holds `assets/kalil-instructions.txt`; published via the `downloads` branch.
 **v1.4.2 (2026-11-12):** beta 1.4.2 run **106**, `app.kalil.beta` 1.4.2-beta.106 (code 10402106), fixed key, published
-via the `downloads` branch. **Next run number: 107.**
+via the `downloads` branch.
+**v1.4.3 (2026-11-12):** beta 1.4.3 run **107**, `app.kalil.beta` 1.4.3-beta.107 (code 10403107), fixed key, new icon (D-65),
+published via the `downloads` branch. **Next run number: 108.**
