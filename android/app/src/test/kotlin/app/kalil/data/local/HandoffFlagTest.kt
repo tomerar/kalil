@@ -5,7 +5,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /** 005 T470 (D-64, A-2): the handoff experiment is OFF by default and lives on this install only. */
 class HandoffFlagTest {
@@ -23,10 +22,9 @@ class HandoffFlagTest {
     }
 
     @Test
-    fun `T470 A-2 the flag is never in PortableSettings or the settings DataStore`() {
+    fun `T470 A-2 the flag is never in PortableSettings - the settings DataStore is checked at run time in F33_E4`() {
+        // R1-10: no source grep; T473LoopStatsAppTest F33_E4 reads the real settings file after the real calls.
         val portable = app.kalil.data.settings.PortableSettings::class.java.declaredFields.map { it.name.lowercase() }
         assertThat(portable.filter { "handoff" in it }).isEmpty()
-        val settings = File("src/main/kotlin/app/kalil/data/settings/SettingsStore.kt").readText().lowercase()
-        assertThat(settings).doesNotContain("handoff")
     }
 }

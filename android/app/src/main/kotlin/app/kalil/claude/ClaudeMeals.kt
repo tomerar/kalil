@@ -49,7 +49,8 @@ class ClaudeMealInbox
         fun takeDayHint(now: Long): String? = day?.takeIf { now - it.second < HINT_MS }?.first.also { day = null }
 
         private companion object {
-            const val HINT_MS = 3 * 60 * 60_000L
+            /** D5-03: one window for the meal hint and the Snap loop (A-10 rule 3) — the same constant. */
+            const val HINT_MS = app.kalil.core.claude.SnapLoopStats.WINDOW_MS
         }
     }
 

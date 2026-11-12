@@ -300,16 +300,40 @@ class T473LoopStatsAppTest {
 
     @Test
     fun `T473 F33_E4 A-2 privacy - DeviceLocalStore only, never PortableSettings, settings or the crash log`() {
-        runBlocking { loop.record(LoopEventType.SNAP_TAP) }
+        // R1-10: checked at run time — the real stores after the real calls, not the source text.
+        runBlocking {
+            loop.setEnabled(true)
+            loop.record(LoopEventType.SNAP_TAP)
+            loop.handoffSent()
+            loop.answer(true)
+            settings.setClaudeGuideSeen() // the settings DataStore is written after the loop, so it exists
+        }
         val file = File(ctx.noBackupFilesDir, "device-local.properties").readText()
         assertThat(file).contains("snapLoopEvents")
+        assertThat(file).contains("handoffEnabled")
+        assertThat(file).contains("handoffWorked")
         val portable = app.kalil.data.settings.PortableSettings::class.java.declaredFields.map { it.name.lowercase() }
         assertThat(portable.filter { "loop" in it || "handoff" in it }).isEmpty()
-        val store = File("src/main/kotlin/app/kalil/data/settings/SettingsStore.kt").readText().lowercase()
-        assertThat(store).doesNotContain("snaploop")
-        assertThat(store).doesNotContain("handoff")
-        val crash = File("src/main/kotlin/app/kalil/diagnostics/CrashLog.kt").readText()
-        assertThat(crash).doesNotContain("SnapLoop")
-        assertThat(crash).doesNotContain("loopEvents")
+        // The settings DataStore (it travels in Auto Backup): its keys, as written on this device.
+        val prefs = File(ctx.filesDir, "datastore/settings.preferences_pb")
+        assertThat(prefs.isFile).isTrue()
+        val keys = String(prefs.readBytes(), Charsets.ISO_8859_1).lowercase()
+        assertThat(keys).contains("claude_meal_guide_seen") // the file really holds the keys
+        assertThat(keys).doesNotContain("handoff")
+        assertThat(keys).doesNotContain("loop")
+        // The crash log a crash would write now (the handler's own report and save): no loop data in it.
+        val crash = app.kalil.diagnostics.CrashLog.pendingDir(ctx)
+        app.kalil.diagnostics.CrashLog.save(
+            crash,
+            "kalil-crash-test.txt",
+            app.kalil.diagnostics.CrashLog.report("main", IllegalStateException("test"), "log"),
+        )
+        val written = crash.listFiles().orEmpty().joinToString("\n") { it.readText() }
+        assertThat(written).contains("Kalil crash report")
+        val encoded = runBlocking { local.loopEvents() }!!
+        assertThat(written).doesNotContain(encoded)
+        assertThat(written.lowercase()).doesNotContain("snaploop")
+        assertThat(written.lowercase()).doesNotContain("handoff")
+        crash.listFiles().orEmpty().forEach { it.delete() }
     }
 }

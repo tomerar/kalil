@@ -34,13 +34,15 @@ data class LoopRecord(val start: Long, val durationMs: Long, val route: LoopRout
 
 /**
  * 005 T473 (FR-P04, A-10): pure loop statistics. A loop opens at a `snap_tap` and closes at a `saved` within
- * [WINDOW_MS] (`ClaudeMealInbox.HINT_MS`); at most one is open, and a second Snap counts as an event of it (rule 1). An
+ * [WINDOW_MS] (`ClaudeMealInbox.HINT_MS`); at most one is open, and a second Snap counts as an event of it until an
+ * import, a send or a copy (rule 1, amended by R1-02: after those a Snap starts a new loop). An
  * older open loop, a negative duration (clock moved back) or a `saved` with no open loop is dropped (rules 2–3). Kalil
  * events are the Kalil-side actions from Snap to saved (rule 5); camera and Claude taps are the owner's (M-LOOP). The
  * median and the last seven are per route (rule 6). Craving opens never belong to a loop (rule 7). The device keeps the
  * last [MAX_EVENTS] (rule 8).
  */
 object SnapLoopStats {
+    /** 3 h — also the app's `ClaudeMealInbox.HINT_MS`, which is defined as this constant (D5-03). */
     const val WINDOW_MS = 3 * 60 * 60_000L
     const val MAX_EVENTS = 200
     private const val LAST = 7
@@ -57,7 +59,9 @@ object SnapLoopStats {
         for (e in events.filter { it.type != LoopEventType.CRAVING_OPEN }) { // rule 7
             if (open != null && e.at - open.start > WINDOW_MS) open = null // rule 3: an orphan is dropped
             open = when (e.type) {
-                LoopEventType.SNAP_TAP -> open?.plus(e) ?: Open(e.at)
+                // rule 1 (amended by R1-02): a repeat Snap counts in the open loop only before anything left
+                // Kalil; after an import, a send or a copy the old loop was abandoned and this Snap starts a new one.
+                LoopEventType.SNAP_TAP -> open?.takeUnless { it.handedOver }?.plus(e) ?: Open(e.at)
                 LoopEventType.SAVED -> {
                     // rule 2: nothing open → ignored; rule 3: a negative or too long loop is dropped
                     val duration = open?.let { e.at - it.start }
@@ -124,11 +128,21 @@ object SnapLoopStats {
         }
     }
 
+    private val HANDED_OVER =
+        setOf(LoopEventType.ANSWER_IMPORTED, LoopEventType.HANDOFF_SENT, LoopEventType.COPY_INSTRUCTIONS)
+
     private fun clock(ms: Long): String = minutesSeconds(ms).let { (m, s) -> "%d:%02d".format(m, s) }
 
-    private data class Open(val start: Long, val events: Int = 1, val route: LoopRoute = LoopRoute.CLIPBOARD) {
+    private data class Open(
+        val start: Long,
+        val events: Int = 1,
+        val route: LoopRoute = LoopRoute.CLIPBOARD,
+        /** An import, a send or a copy happened: the Snap part of this loop is over (rule 1, R1-02). */
+        val handedOver: Boolean = false,
+    ) {
         fun plus(e: LoopEvent): Open = copy(
             events = events + 1,
+            handedOver = handedOver || e.type in HANDED_OVER,
             route = when (e.type) {
                 LoopEventType.HANDOFF_SENT -> LoopRoute.HANDOFF
                 LoopEventType.COPY_INSTRUCTIONS -> LoopRoute.CLIPBOARD

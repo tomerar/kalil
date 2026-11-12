@@ -66,6 +66,40 @@ class SnapLoopStatsTest {
     }
 
     @Test
+    fun `R1-02 A-10 rule 1 amended - a Snap after an import, a send or a copy starts a new loop`() {
+        // An abandoned import (water only, or a D-59 replace: no new meal saved), then a real meal.
+        val afterImport = listOf(
+            e(SNAP_TAP, t0),
+            e(ANSWER_IMPORTED, t0 + 40 * sec),
+            e(SNAP_TAP, t0 + 600 * sec),
+            e(ANSWER_IMPORTED, t0 + 650 * sec),
+            e(SAVED, t0 + 660 * sec),
+        )
+        assertThat(SnapLoopStats.loops(afterImport))
+            .containsExactly(LoopRecord(t0 + 600 * sec, 60 * sec, LoopRoute.CLIPBOARD, 3))
+        // A sent photo he never brought back, then the next meal.
+        val afterSend = listOf(
+            e(SNAP_TAP, t0),
+            e(SOURCE_PICK, t0 + sec),
+            e(HANDOFF_SENT, t0 + 5 * sec),
+            e(SNAP_TAP, t0 + 900 * sec),
+            e(ANSWER_IMPORTED, t0 + 950 * sec),
+            e(SAVED, t0 + 960 * sec),
+        )
+        assertThat(SnapLoopStats.loops(afterSend))
+            .containsExactly(LoopRecord(t0 + 900 * sec, 60 * sec, LoopRoute.CLIPBOARD, 3))
+        // "Copy instructions" ends the Snap part too.
+        val afterCopy = listOf(
+            e(SNAP_TAP, t0),
+            e(COPY_INSTRUCTIONS, t0 + sec),
+            e(SNAP_TAP, t0 + 300 * sec),
+            e(SAVED, t0 + 320 * sec),
+        )
+        assertThat(SnapLoopStats.loops(afterCopy))
+            .containsExactly(LoopRecord(t0 + 300 * sec, 20 * sec, LoopRoute.CLIPBOARD, 2))
+    }
+
+    @Test
     fun `A-10 rule 4 - Copy instructions after a send ends on the clipboard route, and the other way round`() {
         val copyLast = listOf(
             e(SNAP_TAP, t0),
