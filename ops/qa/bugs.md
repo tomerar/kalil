@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-032 Today: the streak explanation closed after a process death — S4 — status: verified
+Flow: F31 (shape: recovery, R1)  ·  Build: 1.4.2-dev (T478, found by the T481 QA pass)
+Steps: Today › tap the streak chip ("12 ימים") → the explanation is open → the system kills Kalil in the background →
+return. Expected: the explanation is still open (it survives rotation, F31 I1). Actual: it closed — the open state was
+remembered inside the chip's condition, and after a process death Today first shows its loading state (no streak yet),
+so the saved value was dropped before the chip came back. Nothing lost; a calm reset.
+Fix: the `rememberSaveable` open state moved above the chip's condition in `TodayScreen`; regression test
+T478StreakRingsWordsTest.F31_R1 process death with the freeze explanation open and the hint seen (red before the fix:
+"could not find any node … 'One day a week without logging'"; green after).
+
 ### BUG-031 Hebrew: the Claude correction diff arrow points backwards ("היה 820 → עכשיו 570") — S3 — status: verified
 Flow: F05 (shape: first-time, U3 · RTL)  ·  Build: 1.4.0-dev (Phase 22, found by the T417 screenshot pass)
 Steps: Hebrew → import a Claude meal → correct it in Claude and share again → the review's one-line diff.

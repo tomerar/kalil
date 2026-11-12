@@ -1053,9 +1053,10 @@ private fun HeaderRow(
                 }
                 // Supportive: no "0" chip on a fresh start, and none in Sick/Break (streaks are paused).
                 val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
+                // T478 (A-7, P1): the unit in words; a tap explains the freeze rule (TodayHeader.kt). BUG-032: the open
+                // state lives outside the chip's condition, so it survives a process death while Today reloads.
+                var streakInfo by rememberSaveable { mutableStateOf(false) }
                 if (state.streak.days > 0 && state.dayOffset == 0 && !paused) {
-                    // T478 (A-7, P1): the unit in words; a tap explains the freeze rule (TodayHeader.kt).
-                    var streakInfo by rememberSaveable { mutableStateOf(false) }
                     app.kalil.ui.components.StreakChip(
                         state.streak.days,
                         state.streak.freezeAvailable,

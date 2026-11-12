@@ -149,4 +149,42 @@ class T478StreakRingsWordsTest {
         compose.eventually { rig.restarted?.state?.value?.loading == false }
         compose.onNodeWithText(hint).assertDoesNotExist()
     }
+
+    @Test
+    fun `F31_M1 no chip at streak 0, in Sick or Break, or on a day ahead - the rules are unchanged`() {
+        var state by mutableStateOf(TodaySamples.lunchtime.copy(streak = Streak(0, freezeAvailable = true)))
+        compose.setContent { KalilTheme { TodayScreen(state, {}) } }
+        fun noChip() = compose.onNodeWithContentDescription("streak", substring = true).assertDoesNotExist()
+        noChip()
+        state = TodaySamples.lunchtime.copy(streak = Streak(12, freezeAvailable = true))
+        compose.onNodeWithContentDescription("12-day streak", substring = true).assertExists() // the control case
+        state = state.copy(lifeMode = app.kalil.core.layout.LifeMode.SICK)
+        noChip()
+        state = state.copy(lifeMode = app.kalil.core.layout.LifeMode.BREAK)
+        noChip()
+        state = state.copy(lifeMode = app.kalil.core.layout.LifeMode.NORMAL, dayOffset = -1)
+        noChip()
+    }
+
+    @Test
+    fun `F31_R1 process death with the freeze explanation open and the hint seen - the explanation and the chip come back, no hint`() {
+        rigMade = true
+        rig.log("Toast", 200.0, app.kalil.core.model.MealSlot.BREAKFAST) // one logged day = a 1-day streak
+        val restore = StateRestorationTester(compose)
+        restore.setContent { rig.Today() }
+        shows(hasText(hint))
+        compose.onNodeWithContentDescription("Daily rings", substring = true).performClick()
+        compose.onNodeWithText("Got it").performClick() // the hint is seen
+        compose.eventually { compose.onAllNodesWithText(hint).fetchSemanticsNodes().isEmpty() }
+        shows(androidx.compose.ui.test.hasContentDescription("1-day streak", substring = true))
+        compose.onNodeWithContentDescription("1-day streak", substring = true).performClick()
+        compose.onNodeWithText("One day a week without logging", substring = true).assertExists()
+        rig.restart() // a new view model on the same data and settings
+        restore.emulateSavedInstanceStateRestore() // and the saved UI state
+        compose.eventually { rig.restarted?.state?.value?.loading == false }
+        // BUG-032: the explanation comes back too (it closed when the chip was composed only after the data loaded).
+        shows(androidx.compose.ui.test.hasContentDescription("1-day streak", substring = true))
+        compose.onNodeWithText("One day a week without logging", substring = true).assertExists()
+        compose.onNodeWithText(hint).assertDoesNotExist()
+    }
 }
