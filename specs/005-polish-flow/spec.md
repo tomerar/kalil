@@ -59,7 +59,8 @@ is an estimate; T473 measures Kalil's part and the owner counts Claude's part in
 - **US-P5 Words where there were only icons (P1).** The streak chip says "12 ימים" and explains the freeze on tap; the
   triple rings get a one-time hint.
 - **US-P6 Progress that explains itself (P1).** "כל השקילות" and "צומות קודמים" become a labelled "עוד" list with chevrons;
-  the two wrapping cards get short labels.
+  the two wrapping cards get short, true texts (A-3): "ממוצע ללא תנודות", and the 30-day tile's empty value "אחרי חודש של
+  שקילות" (the change needs more than 30 days of trend). At 200 % the cards stack so no text wraps to 3–5 lines.
 - **US-P7 Docs match the app (D-60).** README "How to log food" describes the 1.4.1 route.
 
 ## Functional requirements

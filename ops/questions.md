@@ -1032,3 +1032,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   TalkBack keeps `fast_streak_cd`. — status: assumed
 - [T478] The tappable Today chip uses the 48 dp minimum touch target, so at 100 % it now wraps under the date in the
   header FlowRow (it fitted beside it before). Not clipped; looks intended by the FlowRow. — status: assumed
+- [T479] F32 E1 asks for no 3–4 line wraps at 200 %, but three cards side by side at 200 % wrap to 4–5 lines even with
+  the short A-3 texts → Assumed: the summary cards stack full width when the font scale is ≥ 1.5 (side by side below).
+  — status: assumed
+- [T479] "עוד" section look → Assumed: a titleMedium heading (semantics heading) + one surfaceContainer card with two
+  56 dp rows (body text, auto-mirrored chevron, a divider), role Button; the weigh-ins row stays hidden with no data.
+  — status: assumed

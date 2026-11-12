@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.theme.KalilTheme
 import org.junit.Rule
@@ -61,7 +62,10 @@ class T463PastFastsTest {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
         try {
             compose.setContent { KalilTheme { ProgressScreen(ProgressSamples.sample, {}, {}) } }
-            compose.onNodeWithText("Past fasts").performScrollTo().assertIsDisplayed().performClick()
+            // T479: at 200 % the summary cards stack, so the row is below the lazily composed part — scroll the list.
+            compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+                .performScrollToNode(androidx.compose.ui.test.hasText("Past fasts"))
+            compose.onNodeWithText("Past fasts").assertIsDisplayed().performClick()
             compose.onNodeWithText("Your fasts").assertIsDisplayed()
         } finally {
             org.robolectric.RuntimeEnvironment.setFontScale(1f)

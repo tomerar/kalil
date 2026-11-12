@@ -94,7 +94,8 @@ The red boxes are the part Kalil could do for the user (T470–T472): the photo 
 ### G-08 and G-09 — Progress (`progress_light_he`)
 ![Progress cards and links](evidence/g08-g09-progress.png)
 1. Two cards wrap to 3–4 lines because their labels are sentences ("משקל ממוצע (בלי תנודות יומיות)", "צריך שבועיים של
-   שקילות"). The third (7 days) is one line; the row looks uneven.
+   שקילות"). The third (7 days) is one line; the row looks uneven. (A-3: "צריך שבועיים" is the *value* of the 30-day
+   tile and is false — the change needs more than 30 days of trend; fixed in T479 as "אחרי חודש של שקילות".)
 2. "כל השקילות — לתקן או להסיר" and "צומות קודמים" are centred text with nothing around them. They are the only way to the
    weigh-in list and the fast history (T463 made fasts reachable, but a first-time user cannot recognise these as buttons).
 

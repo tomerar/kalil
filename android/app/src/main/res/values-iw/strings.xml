@@ -392,7 +392,7 @@
     <string name="progress_log_weight">רשום משקל</string>
     <string name="progress_unconfirmed">%1$d שקילות מיובאות רחוקות מהמגמה ולא נספרות. אם הן נכונות, הקלד את המשקל של היום.</string>
     <string name="progress_targets">יעדים שבועיים</string>
-    <string name="progress_trend">משקל ממוצע (בלי תנודות יומיות)</string>
+    <string name="progress_trend">ממוצע ללא תנודות</string>
     <string name="progress_change_7">7 ימים</string>
     <string name="progress_change_30">30 ימים</string>
     <string name="progress_chart_cd">גרף משקל. מגמה %1$s, שינוי ב-7 ימים %2$s.</string>
@@ -971,6 +971,7 @@
     <string name="workouts_week_cd">אימונים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
     <string name="micro_week_cd">תרגילים קצרים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
     <string name="progress_past_fasts">צומות קודמים</string>
+    <string name="progress_more">עוד</string>
     <!-- v1.4.1 Snap -->
     <string name="claude_copy_open">העתק הוראות ופתח את Claude</string>
     <string name="claude_snap_hint">הדבק בתחילת צ\'אט חדש, צרף תמונה ושלח</string>
@@ -1469,7 +1470,7 @@
     <string name="newer_data_export">ייצא עותק להורדות</string>
     <string name="newer_data_exported">✓ נשמר בתיקיית ההורדות של הטלפון, בתיקייה של קליל.</string>
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
-    <string name="progress_needs_two_weeks">צריך שבועיים של שקילות</string>
+    <string name="progress_needs_two_weeks">אחרי חודש של שקילות</string>
     <string name="review_send_to_claude">שלח את התמונה ל-Claude</string>
     <string name="claude_food_no_github">לזה צריך רק את אפליקציית Claude. ״סקירות של Claude״ בהגדרות מתקדמות (GitHub) הן תוספת נפרדת ולא חובה.</string>
     <string name="reminders_limited_banner">חלק מהתזכורות אולי לא יגיעו: הטלפון מגביל את קליל ברקע.</string>

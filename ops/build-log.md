@@ -545,3 +545,21 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
   Checked `today_rings_hint_light_he_100pct` and `_dark_he_200pct` at native size: chip reads "12 ימים" with flame and
   snowflake, unit fully visible; at 100 % the wider chip already sits under the date (FlowRow), at 200 % under the
   calendar icon; "הקש על הטבעות להסבר" on the end side under the rings, one line, nothing clipped.
+- T479 — `T479ProgressMoreTest` (8): `F32_G1 F32_U1 a More section - two labelled rows that are buttons, at least 48 dp`,
+  `F32_E1 short card labels - the 30-day tile says after a month`, `F32_U1 Hebrew - the More section and the short
+  labels`, `F32_E1 at 200 percent the cards stack…`, `F32_E1 at 100 percent the three cards sit side by side`, `F32_E1 A-3
+  14 days … 31 days`, `F32_E1 no weigh-ins - the weigh-ins row is hidden, Past fasts stays`, `F32_R1 back from weigh-ins
+  after an edit…`. Red on pre-task code: 3 failed — "could not find … 'More' and isHeading", "… 'עוד' …", "… 'Average,
+  no daily swings'" (the A-3 core rule, hidden row, role Button on the old TextButtons and the recovery case already held:
+  guards). The stacking test was added after the first green screenshot showed 4–5 line wraps at 200 % (F32 E1); red with
+  stacking off: "expected to be in strict order but contained: 515.3 followed by 515.3". (A `GetTextLayoutResult`
+  line count was tried first and dropped: Robolectric returns a 17 px-wide layout.) Green: progress.* 21/21, i18n 9/9,
+  F08 7/7. **T463 selector change (logged):** `T463 at 200 percent text the row is still reachable` now scrolls the list
+  with `performScrollToNode(hasText("Past fasts"))` before the click — the stacked cards put the row below the lazily
+  composed part, so `performScrollTo` on an uncomposed node failed; the other three T463 tests are unchanged. ktlint +
+  detekt clean.
+  Screenshots: `progress_*` (8) re-recorded. Checked `progress_light_he_100pct`: cards "ממוצע ללא תנודות" / "91.4 ק״ג",
+  "7 ימים", "30 ימים" / "אחרי חודש של שקילות" — each label and value ≤ 2 lines; "עוד" heading, then a card with two rows
+  "כל השקילות — לתקן או להסיר" and "צומות קודמים", each with a chevron pointing left (mirrored in RTL) and a divider — they
+  read as list buttons. `progress_light_he_200pct` / `_dark_he_200pct`: the three cards stacked full width, every label
+  and value on one line, nothing clipped (the "עוד" rows are below the captured viewport at 200 %).

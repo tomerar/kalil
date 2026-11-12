@@ -63,7 +63,7 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
 - [x] **T478 [S3] Words for the streak and the rings (US-P5, FR-P06).** *(Done: `streak_days_short`, `StreakChip(unitText, onClick?)`, freeze dialog on tap, fasting chip "3 fasts" without tap; `rings_hint_seen` hint after the tour; T478StreakRingsWordsTest 7 tests; `today_rings_hint` screenshots.)* Chip shows "12 ימים" / "12 days" (plural resource);
   tap → a short sheet or tooltip with the freeze rule. One-time hint for the rings through the existing coach-mark state.
   200 % screenshot: nothing clipped (the FlowRow already moves the chip under the date).
-- [ ] **T479 [S3] Progress "עוד" and card labels (US-P6, FR-P07).** Replace the two centred text buttons with an "עוד"
+- [x] **T479 [S3] Progress "עוד" and card labels (US-P6, FR-P07).** *(Done per A-3: "ממוצע ללא תנודות", "אחרי חודש של שקילות"; an "עוד" heading + two chevron rows (role Button, 56 dp); cards stack at ≥ 150 % text; T479ProgressMoreTest 8 tests; T463 200 % case scrolls the list first.)* Replace the two centred text buttons with an "עוד"
   list (rows with a chevron). Short labels: `progress_trend` → "ממוצע ללא תנודות", `progress_needs_two_weeks` →
   "אחרי שבועיים של שקילות" (English to match). Check other users of `progress_trend` before changing it. Screenshots.
 

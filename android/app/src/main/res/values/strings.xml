@@ -398,7 +398,7 @@
     <string name="progress_log_weight">Log weight</string>
     <string name="progress_unconfirmed">%1$d imported weigh-ins are far from your trend and aren\'t counted. If they\'re right, type today\'s weight.</string>
     <string name="progress_targets">Weekly targets</string>
-    <string name="progress_trend">Average weight (without daily swings)</string>
+    <string name="progress_trend">Average, no daily swings</string>
     <string name="progress_change_7">7 days</string>
     <string name="progress_change_30">30 days</string>
     <string name="progress_chart_cd">Weight chart. Trend %1$s, change over 7 days %2$s.</string>
@@ -992,6 +992,7 @@
     <string name="workouts_week_cd">Workouts per day in the last 7 days, oldest first: %1$s</string>
     <string name="micro_week_cd">Quick exercises per day in the last 7 days, oldest first: %1$s</string>
     <string name="progress_past_fasts">Past fasts</string>
+    <string name="progress_more">More</string>
     <!-- v1.4.1 Snap -->
     <string name="claude_copy_open">Copy instructions &amp; open Claude</string>
     <string name="claude_snap_hint">Paste at the start of a new chat, attach the photo, send</string>
@@ -1445,7 +1446,7 @@
     <string name="newer_data_export">Export a copy to Downloads</string>
     <string name="newer_data_exported">✓ Saved in Download/Kalil.</string>
     <string name="newer_data_export_failed">Couldn’t save the copy. Your data is still safe on the phone.</string>
-    <string name="progress_needs_two_weeks">Needs 2 weeks of weigh-ins</string>
+    <string name="progress_needs_two_weeks">After a month of weigh-ins</string>
     <string name="review_send_to_claude">Send this photo to Claude</string>
     <string name="claude_food_no_github">This needs only the Claude app. “Claude reviews” under Advanced (GitHub) is a separate, optional extra.</string>
     <string name="reminders_limited_banner">Some reminders may not arrive: the phone limits Kalil in the background.</string>

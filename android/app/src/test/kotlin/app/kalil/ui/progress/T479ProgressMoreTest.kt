@@ -1,0 +1,125 @@
+package app.kalil.ui.progress
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.trend.WeightPoint
+import app.kalil.core.trend.WeightTrend
+import app.kalil.ui.theme.KalilTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+/**
+ * 005 T479 (US-P6, FR-P07, A-3, G-08, G-09): Progress keeps its two links in an "עוד" section of rows that look and act
+ * like buttons, and the summary cards say short, true things.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class T479ProgressMoreTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+
+    private fun show(state: ProgressUiState = ProgressSamples.sample, onWeighIns: () -> Unit = {}) =
+        compose.setContent { KalilTheme { ProgressScreen(state, {}, {}, onWeighIns = onWeighIns) } }
+
+    @Test
+    fun `F32_G1 F32_U1 a More section - two labelled rows that are buttons, at least 48 dp`() {
+        var weighIns = 0
+        show(onWeighIns = { weighIns++ })
+        compose.onNode(hasText("More") and isHeading()).performScrollTo().assertExists()
+        listOf("All weigh-ins — fix or remove", "Past fasts").forEach {
+            compose.onNodeWithText(it).performScrollTo()
+                .assertHasClickAction()
+                .assert(button)
+                .assertHeightIsAtLeast(48.dp)
+        }
+        compose.onNodeWithText("All weigh-ins — fix or remove").performClick()
+        assertThat(weighIns).isEqualTo(1)
+    }
+
+    @Test
+    fun `F32_E1 short card labels - the 30-day tile says after a month`() {
+        show()
+        compose.onNodeWithText("Average, no daily swings").assertExists()
+        compose.onNodeWithText("After a month of weigh-ins").assertExists()
+    }
+
+    /** The tiles' tops: the trend tile, the 7-day tile and the 30-day tile (merged tile nodes). */
+    private fun tileTops(): List<Float> = listOf("ממוצע ללא תנודות", "7 ימים", "30 ימים").map {
+        compose.onNode(hasText(it)).getUnclippedBoundsInRoot().top.value
+    }
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F32_E1 at 100 percent the three cards sit side by side`() {
+        show()
+        assertThat(tileTops().distinct()).hasSize(1)
+    }
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `F32_E1 at 200 percent the cards stack, so no card text wraps to 3-5 lines`() {
+        show()
+        val tops = tileTops()
+        assertThat(tops).isInStrictOrder()
+    }
+
+    @Test
+    fun `F32_E1 A-3 14 days of weigh-ins leave the 30-day change empty, 31 days fill it`() {
+        fun days(n: Int) = (0 until n).map {
+            WeightPoint(
+                LocalDate.of(2026, 10, 1).plusDays(it.toLong()),
+                90.0 - it * 0.1,
+            )
+        }
+        assertThat(WeightTrend.change(WeightTrend.compute(days(14)), 30)).isNull()
+        assertThat(WeightTrend.change(WeightTrend.compute(days(31)), 30)).isNotNull()
+    }
+
+    @Test
+    fun `F32_E1 no weigh-ins - the weigh-ins row is hidden, Past fasts stays`() {
+        show(ProgressUiState(loading = false))
+        compose.onNodeWithText("All weigh-ins — fix or remove").assertDoesNotExist()
+        compose.onNodeWithText("Past fasts").performScrollTo().assert(button)
+    }
+
+    @Test
+    fun `F32_R1 back from weigh-ins after an edit - the new value shows and the More rows stay`() {
+        var state by mutableStateOf(ProgressSamples.sample)
+        compose.setContent { KalilTheme { ProgressScreen(state, {}, {}) } }
+        state = state.copy(latestTrendKg = 91.2)
+        compose.onNodeWithText("91.2", substring = true).assertExists()
+        compose.onNodeWithText("Past fasts").performScrollTo().assert(button)
+        compose.onNodeWithText("All weigh-ins — fix or remove").performScrollTo().assert(button)
+    }
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F32_U1 Hebrew - the More section and the short labels`() {
+        show()
+        compose.onNode(hasText("עוד") and isHeading()).performScrollTo().assertExists()
+        compose.onNodeWithText("צומות קודמים").performScrollTo().assert(button)
+        compose.onNodeWithText("ממוצע ללא תנודות").assertExists()
+        compose.onNodeWithText("אחרי חודש של שקילות").assertExists()
+    }
+}
