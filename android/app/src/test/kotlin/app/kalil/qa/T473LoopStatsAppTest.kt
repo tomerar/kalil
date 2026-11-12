@@ -284,7 +284,7 @@ class T473LoopStatsAppTest {
 
     @Test
     fun `T473 F33_I1 events persist - a process death between Snap and Confirm still completes the loop`() {
-        val dir = kotlin.io.path.createTempDirectory("loop").toFile()
+        val dir = app.kalil.data.testTempDir("loop")
         var now = 1_000_000L
         SnapLoop(DeviceLocalStore(dir)) { now }.let { runBlocking { it.record(LoopEventType.SNAP_TAP) } }
         now += 70_000

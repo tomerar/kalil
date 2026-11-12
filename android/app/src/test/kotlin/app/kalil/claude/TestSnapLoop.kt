@@ -1,7 +1,7 @@
 package app.kalil.claude
 
 import app.kalil.data.local.DeviceLocalStore
-import kotlin.io.path.createTempDirectory
+import app.kalil.data.testTempDir
 
-/** P-04: a real [SnapLoop] on a throw-away folder, for view models built by hand in tests. */
-fun testSnapLoop(): SnapLoop = SnapLoop(DeviceLocalStore(createTempDirectory("snap-loop").toFile())) { 0L }
+/** P-04: a real [SnapLoop] on a throw-away folder, for view models built by hand in tests (R2-10: cleaned at exit). */
+fun testSnapLoop(): SnapLoop = SnapLoop(DeviceLocalStore(testTempDir("snap-loop"))) { 0L }
