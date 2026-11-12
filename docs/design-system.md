@@ -181,6 +181,12 @@ plain language first, numbers second; rough-week story is kind and forward-looki
 | Edit a drink | ≤ 3 |
 | Create a custom food from a label | ≤ 8 fields + save |
 
+### N. Brand mark (D-65)
+The aperture mark (six rounded cream/mint blades, coral centre, brand-green background) is the only brand symbol:
+launcher icon, themed (monochrome) icon, every notification's small icon and the quick-settings tile. No text inside it,
+no gradients or shadows. Alpha/benchmark builds use the same mark on slate `#3E4C47` and the label "קליל (אלפא)".
+Spec, colours and the generator: `docs/brand/README.md`.
+
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
 ### 1. Design principles

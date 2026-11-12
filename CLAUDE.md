@@ -7,7 +7,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-64 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-65 (don't re-litigate)
 - `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
@@ -139,6 +139,9 @@ Android project lives in `android/`.
   local loop measurement, setup-screen copy, Today header words, Progress "עוד", empty favorites. No new bidi rule (P7 stands). The craving flow ("בא לי לנשנש") already exists — measured, not rebuilt. Builder: `ops/polish-flow-prompt.md`.
 - 2026-11-12: 005 polish + shorter Claude loop → v1.4.2 (Phase 24 T470–T482; STEP 0 Goldfish A-1…A-24; photo handoff
   OFF by default D-64, loop stats in DeviceLocalStore D-63; T474 skipped). Next run number 107.
+- 2026-11-12: Brand mark D-65 (aperture; owner's choice): `docs/brand/`, design-system §N, 005 Phase 25 T490–T493 →
+  v1.4.3. Prepared by the architect on branch `brand-mark-aperture` (not compiled there: no Android SDK); the builder gates,
+  merges and releases. Prompt: `ops/brand-mark-prompt.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

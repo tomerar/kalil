@@ -77,6 +77,9 @@ android {
         versionCode = computedVersionCode
         versionName = computedVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // D-65: the home-screen name. The daily app (beta, later release) is just "Kalil"/"קליל";
+        // test builds say so, so two installed copies are never confused.
+        manifestPlaceholders["appLabel"] = "@string/app_name"
     }
 
     signingConfigs {
@@ -103,6 +106,8 @@ android {
         debug {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-debug"
+            // D-65: alpha = "Kalil (alpha)" + a slate icon background (src/debug/res), never mistaken for the daily app.
+            manifestPlaceholders["appLabel"] = "@string/app_name_alpha"
             // Pseudo-locales en-XA / ar-XB catch clipping and mirroring bugs (design-system §11).
             isPseudoLocalesEnabled = true
         }
@@ -127,6 +132,7 @@ android {
             initWith(getByName("release"))
             // Its own app id: never replaces (or tempts uninstalling) the owner's real, release-signed Kalil.
             applicationIdSuffix = ".benchmark"
+            manifestPlaceholders["appLabel"] = "@string/app_name_alpha" // D-65: not the daily app
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
             isDebuggable = false

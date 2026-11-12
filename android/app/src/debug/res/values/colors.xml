@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- D-65: the alpha (app.kalil.dev) icon sits on slate instead of the brand green, so it is never mistaken
+         for the daily beta on the home screen. Same mark, same key (D-43). -->
+    <color name="kalil_launcher_background">#3E4C47</color>
+</resources>
