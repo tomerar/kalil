@@ -73,7 +73,7 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   "אחרי שבועיים של שקילות" (English to match). Check other users of `progress_trend` before changing it. Screenshots.
 
 ### C. Docs, QA, release
-- [ ] **T480 [S3] Docs.** README "How to log food" → the 1.4.1/1.4.2 route (no required skill); `ops/install-guide.md` and
+- [x] **T480 [S3] Docs.** *(Done 2026-11-12: README "How to log food" = the D-60 route, skill optional, handoff experiment OFF; install-guide step 5; `skills/kalil-meal/README.md` already matched D-60 (unchanged); manual-tests "QA pass 1.4.2" cross-links M-HANDOFF/M-LOOP (A-20); roadmap 005 row.)* README "How to log food" → the 1.4.1/1.4.2 route (no required skill); `ops/install-guide.md` and
   `skills/kalil-meal/README.md` consistent with D-60; `ops/manual-tests.md` M-HANDOFF and M-LOOP; roadmap row.
 - [ ] **T481 [S2] QA.** F30–F32 (qa-flows.md) in the seven shapes incl. first-time; `ops/qa/coverage.md`;
   `ops/qa/report-v1.4.2.md`; the 1.4.1 regression suite and F28 stay green.

@@ -477,6 +477,15 @@ Owner, OnePlus 10T, Hebrew, Claude app signed in (~15 min). These are the Claude
      copies the instructions and opens Claude.
    3. With "הגדרתי את הפרויקט" on (step 5), repeat 1–2. - Expected: no question; Claude opens at once (V1-12).
 
+## QA pass 1.4.2 (F30–F33)
+Owner, OnePlus 10T, Hebrew. The device cases of 005 live in two protocols written with their tasks (A-20); run them here:
+- **F30 G1, F30 G5, F30 E2** (Claude's receiver: image + text, the long text whole, the photo visible, its own Send tap;
+  M-HANDOFF Q1–Q6) → [M-HANDOFF](#m-handoff--a-photo-straight-to-claude-005-t470-d-64-owner-oneplus-10t-hebrew--15-min).
+  Q4 (direct share) is "skipped": T474 was skipped (A-22).
+- **F30 G4** (the whole loop counted, Claude's part included; 3 meals OFF + 3 ON) →
+  [M-LOOP](#m-loop--count-the-whole-snap-loop-005-t473-d-63-owner-oneplus-10t--20-min-over-a-day).
+- F31–F33 have no owner-only cases (all automated, `ops/qa/coverage.md`).
+
 ## M-HANDOFF — a photo straight to Claude (005 T470, D-64; owner, OnePlus 10T, Hebrew, ≈ 15 min)
 The experiment ships **OFF**. Kalil's side is unit-tested (the share: `image/jpeg`, Claude's package, a `content://`
 photo, the instructions as text, the read grant; the fallbacks). What happens **inside Claude** can only be seen on the

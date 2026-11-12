@@ -20,8 +20,9 @@ keeps all data. Never uninstall first.**
    battery step opens the right screen).
 4. Settings › Backup → choose a folder (e.g. `Documents/Kalil`). Automatic backups go there.
    This is what protects your data and moves it between apps.
-5. Food photos: snap the meal in the Claude app (skill `kalil-meal`), then Share → Kalil (D-52; no key
-   needed). Manual and barcode logging always work.
+5. Food photos (D-60; no key needed): Kalil › + › „צלם ב-Claude“ copies the instructions and opens Claude → paste them
+   in a new chat (or once into a Claude Project) → attach the photo and send → Share Claude's answer → Kalil → אשר.
+   The skill `kalil-meal` is optional. Manual and barcode logging always work.
 6. Optional: Health Connect (steps), widgets on the home screen.
 
 ## Update

@@ -25,14 +25,23 @@ branch); GitHub Releases update again from Dec 1 (D-50).
 
 ## How to log food
 
-1. **Once:** add the skill [`skills/kalil-meal`](skills/kalil-meal/README.md) to Claude (claude.ai › Settings ›
-   Capabilities › Skills). Kalil itself needs no key and no setup.
-2. In Kalil tap **+ › צלם ב-Claude** (or long-press +). Claude opens; photograph the meal or write what you ate.
-3. Claude answers in one short Hebrew line with a block for Kalil. Tap **Share → קליל** on that answer.
+The route since 1.4.1 (D-60). Kalil needs no key; the skill is optional.
+
+1. In Kalil tap **+ › צלם ב-Claude** (or long-press +). Kalil copies its instructions for Claude and opens the Claude app.
+2. In Claude, paste the instructions at the start of a new chat — **or** paste them once into a Claude Project's
+   instructions (Kalil › Settings › זיהוי אוכל › הגדרה חד-פעמית; easier on a computer) and start meal chats there.
+3. Attach the photo of the meal (or write what you ate) and send.
+4. Claude answers in one short Hebrew line with a block for Kalil. Tap **Share → קליל** on that answer.
    Copied it instead? Kalil offers *"העתקת ארוחה מ-Claude — להוסיף אותה?"*, or tap **+ › הדבק מ-Claude**.
-4. Kalil shows **ארוחה מ-Claude**: the items, Claude's count and note. Fix anything, then **אשר**. Nothing is saved
+5. Kalil shows **ארוחה מ-Claude**: the items, Claude's count and note. Fix anything, then **אשר**. Nothing is saved
    before that. Corrections in Claude come as a new complete block — share the latest one.
-5. Barcode, recent foods and manual entry are still in the + menu.
+6. Barcode, recent foods and manual entry are still in the + menu.
+
+**Optional:** already use Claude skills on a computer? The skill [`skills/kalil-meal`](skills/kalil-meal/README.md) does
+the same as the pasted instructions. **Experiment (1.4.2, OFF by default, D-64):** Settings › זיהוי אוכל › „ניסוי: שליחת
+תמונה ישירות ל-Claude“ lets Kalil take or pick the photo and send it to Claude together with the instructions; the
+copy-and-open route above stays one tap away („לא עבד? העתק הוראות“). The owner verifies it on the phone
+(`ops/manual-tests.md` › M-HANDOFF) before it may default to on.
 
 ## Where things are
 
