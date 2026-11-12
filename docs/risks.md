@@ -43,3 +43,6 @@ a **preventive control** (stop it happening), a **detective control** (notice ea
 - **Release checklist** always runs `kalil-checkpoint` + `kalil-qa` before merge.
 - **Monthly dependency check** in a dedicated PR, never mixed with feature work.
 - **Risk review** at every release: update likelihood, add new risks from bugs found.
+| R32 | **Photo handoff doesn't work with Claude's receiver** (image + text, new chat) → Snap lands in the wrong place or an empty chat | Medium · Medium | Spike first (T470), default OFF (D-64), the 1.4.1 clipboard route one tap away, "זה עבד?" answer stored | Loop stats (T473) + the owner's M-HANDOFF run | F30 |
+| R33 | **A meal photo is sent to Claude by mistake / stays on the phone** | Low · Medium | Explicit "שלח ל-Claude" tap, cache-only, 24 h sweep and sweep on "Not now", never in the log or backups | Cache sweeper test, backup golden unchanged | F30 privacy |
+| R34 | **Hub declutter buries an action the owner uses** | Low · Medium | Before/after tap-budget table, "עוד" is one tap, every action stays reachable (P8) | Click-count tests per action | F32 |
