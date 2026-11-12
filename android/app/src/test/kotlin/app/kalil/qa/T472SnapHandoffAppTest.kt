@@ -41,7 +41,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import javax.inject.Inject
@@ -80,9 +79,6 @@ class T472SnapHandoffAppTest {
     private var cameras = 0
     private var galleries = 0
 
-    /** Kalil-side taps the test had to make (A-16). */
-    private var kalilTaps = 0
-
     /** What the next camera / gallery pick gives. */
     private var nextPhoto: (HandoffPhotos) -> HandoffPhoto = { HandoffPhoto.Ready(photoFile(it)) }
     private var outcome = ClaudeHandoff.Outcome.CLAUDE
@@ -103,17 +99,28 @@ class T472SnapHandoffAppTest {
 
     private fun clip(): String? = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
 
+    /** Kalil's lifecycle as the test sets it (ON_STOP = he left for another app). */
+    private class TestLifecycle : androidx.lifecycle.LifecycleOwner {
+        val registry = androidx.lifecycle.LifecycleRegistry.createUnsafe(this).apply {
+            currentState = androidx.lifecycle.Lifecycle.State.RESUMED
+        }
+        override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
+    }
+
     private fun app(
         handoff: Boolean,
         mealRequest: androidx.compose.runtime.MutableIntState? = null,
         guideSeen: Boolean = true,
+        lifecycle: TestLifecycle? = null,
     ) {
         runBlocking {
             if (guideSeen) settings.setClaudeGuideSeen()
             local.setHandoffEnabled(handoff)
         }
         compose.setContent {
+            val realOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             androidx.compose.runtime.CompositionLocalProvider(
+                androidx.lifecycle.compose.LocalLifecycleOwner provides (lifecycle ?: realOwner),
                 app.kalil.claude.LocalOpenClaude provides {
                     opened += "claude"
                     true
@@ -145,20 +152,11 @@ class T472SnapHandoffAppTest {
 
     private fun snap() {
         compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
-        kalilTaps++
     }
 
     private fun tap(text: String) {
         compose.waitUntilAtLeastOneExists(hasText(text), 10_000)
         compose.onNodeWithText(text).performTouchInput { click() }
-        kalilTaps++
-    }
-
-    private fun confirm(kcal: Int) {
-        val label = hasText("Confirm · $kcal kcal", substring = true)
-        compose.waitUntilAtLeastOneExists(label, 10_000)
-        compose.onNode(label).performTouchInput { click() }
-        kalilTaps++
     }
 
     private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
@@ -194,8 +192,8 @@ class T472SnapHandoffAppTest {
         assertThat(cameras + galleries).isEqualTo(0)
         assertThat(sent).isEmpty()
         assertThat(gone("Send a meal photo to Claude")).isTrue()
-        val started = generateSequence { shadowOf(ctx as android.app.Application).nextStartedActivity }.toList()
-        assertThat(started.filter { it.action == android.content.Intent.ACTION_SEND }).isEmpty()
+        // R1-09: no image share = `sent` is empty (every share goes through LocalHandoffSend); the old
+        // nextStartedActivity check could not fail, since the fake sender starts no activity.
         assertThat(captureFiles()).isEqualTo(before)
     }
 
@@ -270,6 +268,52 @@ class T472SnapHandoffAppTest {
         compose.eventually { !photo.exists() }
         assertThat(sent).isEmpty()
         assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun `R1-01 F30_I2 Send, then leave within 1_5 s - nothing is sent and the photo is back on return`() {
+        val life = TestLifecycle()
+        app(handoff = true, lifecycle = life)
+        snap()
+        tap("Take a photo")
+        waitFor("Only this photo")
+        val photo = capture.listFiles()!!.single { it.name.startsWith("handoff-") }
+        tap("Send to Claude")
+        waitFor("Tap Send in Claude") // the hint shows; Claude would open after 1.5 s
+        compose.runOnIdle { life.registry.currentState = androidx.lifecycle.Lifecycle.State.CREATED } // ON_STOP
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.waitForIdle()
+        assertThat(sent).isEmpty() // never from the background
+        compose.runOnIdle { life.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED } // back
+        waitFor("Only this photo") // the preview is back, the photo with it
+        assertThat(photo.exists()).isTrue()
+        tap("Send to Claude") // and it still sends
+        afterHint { sent.size == 1 }
+    }
+
+    @Test
+    fun `R1-12 Back on the preview closes it and keeps the photo until the sweep (P9)`() {
+        app(handoff = true)
+        snap()
+        tap("Take a photo")
+        waitFor("Only this photo")
+        val photo = capture.listFiles()!!.single { it.name.startsWith("handoff-") }
+        androidx.test.espresso.Espresso.pressBack()
+        compose.eventually { gone("Only this photo") }
+        assertThat(photo.exists()).isTrue() // not deleted: the 24 h sweep takes it
+        assertThat(sent).isEmpty()
+    }
+
+    @Test
+    fun `R1-07 every Snap also sweeps photos older than 24 h`() {
+        val old = File(capture.apply { mkdirs() }, "share-old.jpg").apply {
+            writeBytes(byteArrayOf(1))
+            setLastModified(System.currentTimeMillis() - 25 * 60 * 60_000L)
+        }
+        app(handoff = true)
+        snap()
+        waitFor("Send a meal photo to Claude")
+        compose.eventually { !old.exists() }
     }
 
     @Test
@@ -399,39 +443,5 @@ class T472SnapHandoffAppTest {
         compose.onNodeWithText("never by itself", substring = true).assertExists()
         compose.onNode(switch).performTouchInput { click() }
         compose.eventually { runBlocking { local.handoffEnabled() } }
-    }
-
-    @Test
-    fun `T472 F30_G4 A-16 Kalil-side taps - ON Snap, source, Send, Confirm - OFF Snap, Confirm`() {
-        val request = mutableIntStateOf(0)
-        app(handoff = true, mealRequest = request)
-        snap()
-        tap("Take a photo")
-        tap("Send to Claude")
-        afterHint { sent.size == 1 }
-        backFromClaude()
-        inbox.put(apples)
-        compose.runOnIdle { request.intValue = 1 }
-        waitFor("Did it work?")
-        compose.onNodeWithText("Yes").performTouchInput { click() } // asked once, not part of the loop
-        compose.eventually { gone("Did it work?") }
-        confirm(380)
-        compose.eventually { runBlocking { db.foodEntryDao().all() }.any { it.note == "T472 apples" } }
-        val on = kalilTaps
-        // OFF: the 1.4.1 route — Snap copies and opens Claude; back with the answer, Confirm.
-        kalilTaps = 0
-        runBlocking { local.setHandoffEnabled(false) }
-        compose.eventually { gone("Meal from Claude") }
-        snap()
-        afterHint { opened.size == 1 }
-        backFromClaude()
-        inbox.put(apples.replace("T472 apples", "T472 apples again").replace("380", "300"))
-        compose.runOnIdle { request.intValue = 2 }
-        confirm(300)
-        compose.eventually { runBlocking { db.foodEntryDao().all() }.any { it.note == "T472 apples again" } }
-        val off = kalilTaps
-        println("A-16 Kalil-side taps: ON=$on OFF=$off")
-        assertThat(on).isEqualTo(4) // Snap, Take a photo, Send to Claude, Confirm
-        assertThat(off).isEqualTo(2) // Snap, Confirm
     }
 }

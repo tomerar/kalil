@@ -5,9 +5,12 @@ import app.kalil.core.claude.LoopEventType
 import app.kalil.core.claude.SnapLoopStats
 import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.DayClock
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,36 +29,53 @@ class SnapLoop(private val local: DeviceLocalStore, private val now: () -> Long)
     /** True = KalilApp asks "זה עבד?" now (at the first import after the first send). */
     val askWorked: StateFlow<Boolean> = ask.asStateFlow()
 
-    /** A-10 rule 8: persisted at once (a process death between events is safe), the last 200 kept. */
-    suspend fun record(type: LoopEventType) {
-        val event = LoopEvent(type, now())
-        local.updateLoopEvents { SnapLoopStats.encode(SnapLoopStats.append(SnapLoopStats.decode(it), event)) }
-    }
+    /**
+     * A-10 rule 8: persisted at once (a process death between events is safe), the last 200 kept. R1-04: off the main
+     * thread, and a write that fails (no space, a broken file) is lost quietly — a stat never crashes or blocks a Snap.
+     */
+    suspend fun record(type: LoopEventType) = safe(Unit) { write(type) }
 
-    suspend fun events(): List<LoopEvent> = SnapLoopStats.decode(local.loopEvents())
+    suspend fun events(): List<LoopEvent> = safe(emptyList()) { SnapLoopStats.decode(local.loopEvents()) }
 
     /** A-15: the photo went to Claude (or the chooser); unanswered → asked at the next import or Snap. */
-    suspend fun handoffSent() {
-        record(LoopEventType.HANDOFF_SENT)
+    suspend fun handoffSent() = safe(Unit) {
+        write(LoopEventType.HANDOFF_SENT)
         if (local.handoffWorked() == null) local.setHandoffAskPending()
     }
 
     /** A fresh `kalil` block arrived (Share, banner or paste — every import route funnels through the review). */
-    suspend fun answerImported() {
-        record(LoopEventType.ANSWER_IMPORTED)
-        if (local.handoffAskPending()) ask.value = true
+    suspend fun answerImported() = safe(Unit) {
+        write(LoopEventType.ANSWER_IMPORTED)
+        if (local.handoffAskAtImport()) ask.value = true
     }
 
-    /** A-15: no import came after the send — the next Snap asks first. */
-    suspend fun askAtSnap(): Boolean = local.handoffAskPending().also { if (it) ask.value = true }
+    /** A-15: no import came after the send (or he said "later" once) — the next Snap asks first. */
+    suspend fun askAtSnap(): Boolean = safe(false) { local.handoffAskPending() }.also { if (it) ask.value = true }
 
+    /** R1-05: the dialog closes first, then the answer is stored — a second tap can't answer twice. */
     suspend fun answer(worked: Boolean) {
-        local.answerHandoffWorked(worked)
         ask.value = false
+        safe(Unit) { local.answerHandoffWorked(worked) }
     }
 
-    /** Dismissed without an answer: asked again at the next Snap. */
-    fun later() {
+    /** R1-03: dismissed without an answer — asked at most once more, at the next Snap. */
+    suspend fun later() {
         ask.value = false
+        safe(Unit) { local.deferHandoffAsk() }
+    }
+
+    /** The Settings switch; R1-03: OFF also drops a pending question. */
+    suspend fun setEnabled(on: Boolean) {
+        if (!on) ask.value = false
+        safe(Unit) { local.setHandoffEnabled(on) }
+    }
+
+    private suspend fun write(type: LoopEventType) {
+        val event = LoopEvent(type, now())
+        local.updateLoopEvents { SnapLoopStats.encode(SnapLoopStats.append(SnapLoopStats.decode(it), event)) }
+    }
+
+    private suspend fun <T> safe(fallback: T, block: suspend () -> T): T = withContext(Dispatchers.IO) {
+        runCatching { block() }.onFailure { if (it is CancellationException) throw it }.getOrDefault(fallback)
     }
 }

@@ -194,6 +194,8 @@ fun KalilApp(
         androidx.compose.runtime.mutableStateOf(false)
     }
     var picking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // R1-01: Send was tapped and the hint shows — the preview hides but keeps its photo until the share happened.
+    var sending by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     // The 1.4.1 route (D-60): the clipboard-pending check, the focus wait, the guide — unchanged (A-11, A-12).
     val classicSnap: () -> Unit = {
         snapJobs.finding = scope.launch {
@@ -227,10 +229,13 @@ fun KalilApp(
             sourceSheet ||
             preview != null ||
             picking ||
-            askWorked
+            askWorked ||
+            // R1-06 (D5-01): a cold-start tap before the flag is read is ignored, never sent down the 1.4.1 route.
+            handoffOn == null
         if (!snapJobs.busy() && !asking) {
             claudeFood.mealHint(slot?.name, day)
             claudeFood.record(app.kalil.core.claude.LoopEventType.SNAP_TAP) // T473 (A-10): every Snap that starts
+            claudeFood.sweepPhotos() // R1-07: old photos go on every Snap too, not only at process start
             if (handoffOn == true) {
                 // A-15: no import came after the last send — "זה עבד?" first, then the sheet.
                 snapJobs.finding = scope.launch {
@@ -288,38 +293,51 @@ fun KalilApp(
             onDismiss = { sourceSheet = false },
         )
     }
+    // The share itself, after the hint (A-9 outcomes).
+    val sendPhoto: (java.io.File) -> Unit = { file ->
+        val uri = app.kalil.claude.ClaudeHandoff.uriFor(context, file)
+        when (handoffSend(context, uri, app.kalil.claude.ClaudeInstructions.text(context))) {
+            // Sent: the file stays until the 24 h sweep — Claude may still read it (A-14).
+            app.kalil.claude.ClaudeHandoff.Outcome.CLAUDE,
+            app.kalil.claude.ClaudeHandoff.Outcome.CHOOSER,
+            -> {
+                preview = null
+                claudeFood.handoffSent()
+            }
+            // A-9: the Play Store opened; back here the photo waits with the 1.4.1 route.
+            app.kalil.claude.ClaudeHandoff.Outcome.STORE -> {
+                appSnackbar.currentSnackbarData?.dismiss()
+                previewNoClaude = true
+            }
+            app.kalil.claude.ClaudeHandoff.Outcome.NONE -> {
+                appSnackbar.currentSnackbarData?.dismiss()
+                preview = null
+                claudeFood.photos.discard(file)
+                classicSnap()
+            }
+        }
+    }
     preview?.let { path ->
         val file = java.io.File(path)
         // Swept, or gone after a process death: back to Today, nothing sent (F30 I1).
         androidx.compose.runtime.LaunchedEffect(path) { if (!file.isFile) preview = null }
-        if (file.isFile) {
+        if (file.isFile && !sending) {
             app.kalil.ui.claudemeal.HandoffPreviewDialog(
                 file = file,
                 notInstalled = previewNoClaude,
                 onSend = {
                     if (snapJobs.opening?.isActive != true) {
-                        preview = null
+                        // R1-01: the preview keeps its photo until the share really happened. Leaving Kalil during
+                        // the hint cancels the share (R3-06) and the preview is there again on return.
+                        sending = true
                         snapJobs.opening = scope.launch {
-                            // V2-05: the next step is said before Claude covers Kalil (same pause as the 1.4.1 hint).
-                            launch { appSnackbar.showSnackbar(handoffHint, withDismissAction = true) }
-                            kotlinx.coroutines.delay(SNAP_HINT_MS)
-                            val uri = app.kalil.claude.ClaudeHandoff.uriFor(context, file)
-                            when (handoffSend(context, uri, app.kalil.claude.ClaudeInstructions.text(context))) {
-                                // Sent: the file stays until the 24 h sweep — Claude may still read it (A-14).
-                                app.kalil.claude.ClaudeHandoff.Outcome.CLAUDE,
-                                app.kalil.claude.ClaudeHandoff.Outcome.CHOOSER,
-                                -> claudeFood.handoffSent()
-                                // A-9: the Play Store opened; back here the photo waits with the 1.4.1 route.
-                                app.kalil.claude.ClaudeHandoff.Outcome.STORE -> {
-                                    appSnackbar.currentSnackbarData?.dismiss()
-                                    previewNoClaude = true
-                                    preview = path
-                                }
-                                app.kalil.claude.ClaudeHandoff.Outcome.NONE -> {
-                                    appSnackbar.currentSnackbarData?.dismiss()
-                                    claudeFood.photos.discard(file)
-                                    classicSnap()
-                                }
+                            try {
+                                // V2-05: the next step is said before Claude covers Kalil (the 1.4.1 hint's pause).
+                                launch { appSnackbar.showSnackbar(handoffHint, withDismissAction = true) }
+                                kotlinx.coroutines.delay(SNAP_HINT_MS)
+                                sendPhoto(file)
+                            } finally {
+                                sending = false
                             }
                         }
                     }
@@ -328,6 +346,8 @@ fun KalilApp(
                     claudeFood.photos.discard(file) // FR-P03: an unsent photo goes at once
                     preview = null
                 },
+                // R1-12 (P9): Back only closes — the photo stays until the 24 h sweep, nothing is deleted on Back.
+                onBack = { preview = null },
                 onCopy = {
                     claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)
                     claudeFood.photos.discard(file)

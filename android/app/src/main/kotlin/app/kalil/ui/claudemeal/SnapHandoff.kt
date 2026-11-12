@@ -127,11 +127,13 @@ fun HandoffPreviewDialog(
     onSend: () -> Unit,
     onNotNow: () -> Unit,
     onCopy: () -> Unit,
+    /** R1-12 (P9): Back closes without deleting — the photo goes with the 24 h sweep; only "לא עכשיו" deletes. */
+    onBack: () -> Unit,
 ) {
     val image = remember(file.path) {
         runCatching { android.graphics.BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull()
     }
-    Dialog(onDismissRequest = onNotNow, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         HandoffPreview(image, notInstalled, onSend, onNotNow, onCopy)
     }
 }

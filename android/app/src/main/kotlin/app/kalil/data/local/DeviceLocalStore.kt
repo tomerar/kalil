@@ -210,15 +210,34 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
      */
     suspend fun handoffEnabled(): Boolean = get(HANDOFF) == "1"
 
-    suspend fun setHandoffEnabled(on: Boolean) = set { if (on) it[HANDOFF] = "1" else it.remove(HANDOFF) }
+    /** R1-03: switching it off also drops a pending "זה עבד?" — never asked about an experiment that is off. */
+    suspend fun setHandoffEnabled(on: Boolean) = set {
+        if (on) {
+            it[HANDOFF] = "1"
+        } else {
+            it.remove(HANDOFF)
+            it.remove(HANDOFF_ASK)
+        }
+    }
 
     /** 005 T472 (A-15): his answer to "זה עבד?" — null until he answered. */
     suspend fun handoffWorked(): Boolean? = get(HANDOFF_WORKED)?.let { it == "1" }
 
     /** A photo was sent and "זה עבד?" hasn't been answered yet: asked at the next import, or else the next Snap. */
-    suspend fun handoffAskPending(): Boolean = get(HANDOFF_ASK) == "1"
+    suspend fun handoffAskPending(): Boolean = get(HANDOFF_ASK).let { it == ASK_AFTER_SEND || it == ASK_AT_SNAP }
 
-    suspend fun setHandoffAskPending() = set { it[HANDOFF_ASK] = "1" }
+    /** R1-03: only the first ask after a send happens at an import; after "later" it waits for the next Snap. */
+    suspend fun handoffAskAtImport(): Boolean = get(HANDOFF_ASK) == ASK_AFTER_SEND
+
+    /** After a send — unless he already put the question off twice (then it stays put off). */
+    suspend fun setHandoffAskPending() = set {
+        if (it.getProperty(HANDOFF_ASK) == null) it[HANDOFF_ASK] = ASK_AFTER_SEND
+    }
+
+    /** R1-03: "later" asks at most once more, at the next Snap; a second "later" ends it. */
+    suspend fun deferHandoffAsk() = set {
+        it[HANDOFF_ASK] = if (it.getProperty(HANDOFF_ASK) == ASK_AFTER_SEND) ASK_AT_SNAP else ASK_DONE
+    }
 
     /** 005 T473 (A-2, A-10 rule 8): the Snap loop events, one serialized key (`SnapLoopStats.encode`). */
     suspend fun loopEvents(): String? = get(LOOP_EVENTS)
@@ -284,5 +303,8 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val HANDOFF_WORKED = "handoffWorked"
         const val HANDOFF_ASK = "handoffAskPending"
         const val LOOP_EVENTS = "snapLoopEvents"
+        const val ASK_AFTER_SEND = "1"
+        const val ASK_AT_SNAP = "2"
+        const val ASK_DONE = "0"
     }
 }

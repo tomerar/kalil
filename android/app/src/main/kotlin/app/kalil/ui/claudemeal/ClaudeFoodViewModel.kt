@@ -35,7 +35,7 @@ class ClaudeFoodViewModel
             .map { local.handoffEnabled() }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-        fun setHandoffEnabled(on: Boolean) = viewModelScope.launch { local.setHandoffEnabled(on) }
+        fun setHandoffEnabled(on: Boolean) = viewModelScope.launch { loop.setEnabled(on) }
 
         /** A-15: his "זה עבד?" answer (null = not answered); "No" lists "Copy instructions" first in the sheet. */
         val handoffWorked: StateFlow<Boolean?> = local.changes
@@ -50,7 +50,10 @@ class ClaudeFoodViewModel
 
         fun answerWorked(worked: Boolean) = viewModelScope.launch { loop.answer(worked) }
 
-        fun askLater() = loop.later()
+        fun askLater() = viewModelScope.launch { loop.later() }
+
+        /** R1-07 (A-14): every Snap also sweeps `cache/capture/` (> 24 h), not only the process start. */
+        fun sweepPhotos() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { photos.sweep() } }
 
         /** 005 T473 (A-10): a Kalil-side Snap event (Snap, source pick, Copy instructions). */
         fun record(type: app.kalil.core.claude.LoopEventType) = viewModelScope.launch { loop.record(type) }
