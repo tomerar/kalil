@@ -964,3 +964,20 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   folder (photos, D-56 adoption only for this app's own F); a phone safety copy restores as before (no folder).
   The task named "backup-format.md row 148" for `unit`; that row is in data-model.md (line 148) — fixed there, and a
   sentence added to backup-format.md. — status: assumed
+
+## 2026-11-12 — v1.4.2 (005) STEP 0, builder assumptions
+- [T470] The spec said Kalil "sends nothing" to Claude, but `ClaudeApp.sharePhoto` (C-10) already sends a photo →
+  Assumed: refactor it into one `ClaudeHandoff` builder that both callers use (A-8), instead of writing a second one.
+  — status: assumed
+- [T473] "Device-only DataStore keys" would land in Auto Backup → Assumed: `DeviceLocalStore` (noBackupFilesDir) for
+  `handoffEnabled`, the "זה עבד?" answer and the loop events (A-2). Nothing about the loop leaves the phone. — status: assumed
+- [T473] Settings › Diagnostics did not exist → Assumed: a Diagnostics block in Settings › About, with a "Share report"
+  button that works only on tap (A-1). Loop stats are never written into the crash log. — status: assumed
+- [T472] The handoff adds a camera/gallery choice, so the realistic budget is ≈ 9 actions, not 8 → Assumed: target "ON ≤ 9
+  and fewer than OFF in M-LOOP" (A-4). — status: assumed
+- [T479] The 30-day tile needs more than 30 days of weigh-ins, so "שבועיים" was false → Assumed: "אחרי חודש של שקילות"
+  (A-3). — status: assumed
+- [T475] A generic id regex would flag the correct `kalil-data` repo name → Assumed: forbid only the literal `kalil-meal`
+  (A-5). — status: assumed
+- [T478] A rings hint can't ride on the 3-step coach tour → Assumed: a separate one-time `rings_hint_seen`, shown after
+  the tour (A-6). — status: assumed

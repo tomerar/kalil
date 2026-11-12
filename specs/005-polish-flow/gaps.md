@@ -4,7 +4,7 @@ Read-only audit of `main` @ cd59008 (v1.4.1, 2026-11-11), done 2026-11-12 from t
 screenshot set (`android/app/src/test/screenshots/*_light_he_100pct.png`, fixture data) and the 1.4.0/1.4.1 audit and QA
 documents. **Not** done: a run on a phone (no timing, no feel). Paths are under `android/app/src/main/` unless stated.
 Severity: S1 blocks daily use · S2 friction a user notices every day · S3 polish.
-**Reviewed 2026-11-12** ([AR-01…AR-13](../../docs/reviews/2026-11-12_005-architect-review.md)): G-01 and G-03 withdrawn,
+**STEP 0 2026-11-12:** corrections in [tasks.md › Amendments](./tasks.md#amendments) (G-04, G-09, device-only keys, Diagnostics) are binding. **Reviewed 2026-11-12** ([AR-01…AR-13](../../docs/reviews/2026-11-12_005-architect-review.md)): G-01 and G-03 withdrawn,
 G-02 re-filed as jargon, G-05 and G-07 narrowed.
 
 ## What exists today (short)
@@ -40,7 +40,7 @@ G-02 re-filed as jargon, G-05 and G-07 narrowed.
 | ~~G-01~~ | ~~mirrored quotes around „Kalil“~~ — **withdrawn**: renders per P7 (AR-01) | — | — | — |
 | G-02 | The skill-user note on the setup screen shows the developer id `kalil-meal` and "skill" twice — jargon on a first-time screen (P7) | S3 | `res/values-iw/strings.xml:974` `claude_setup_skills`; `evidence/g02-setup-jargon.png` | T475 |
 | ~~G-03~~ | ~~22 strings with „…“ need a bidi sweep~~ — **withdrawn**: „…“ is the P7 convention (AR-02) | — | — | — |
-| G-04 | The Claude loop has no shortcut: every meal needs open Claude → find chat/project → attach → (paste) → send, all outside Kalil. Kalil can't send the photo or text itself | S2 (the biggest daily cost) | `ClaudeApp.open` = launch intent only; Kalil's manifest receives `text/plain` only, sends nothing | T470–T472 |
+| G-04 | The Claude loop has no shortcut: every meal needs open Claude → find chat/project → attach → (paste) → send, all outside Kalil. Kalil can't send the photo or text itself | S2 (the biggest daily cost) | `ClaudeApp.open` = launch intent only; Kalil's manifest receives `text/plain` only. *Amended (A-8):* `ClaudeApp.sharePhoto` (C-10) already sends a photo, but without the instructions and not from Snap | T470–T472 |
 | G-05 | The loop is **not measured**. We estimate ≈ 10 actions with a Project, more without; nobody knows the real number or the time. Kalil can only see its own side (AR-03) | S2 (decisions blind) | no code | T473 + owner's M-LOOP |
 | G-06 | The triple rings, the streak chip (`12` + flame) and the snowflake (freeze) have no visible words; the legend is behind an unlabelled tap | S3 | `TodayScreen.kt:1012-1019`, `StreakChip.kt:35-58` (text is TalkBack-only) | T478 |
 | G-07 | Add-food hub: with no favorites, a heading plus a full sentence sits above an empty screen. (The capture buttons are deliberate, C-08) | S3 | `AddFoodScreen.kt`, `add_food_no_favorites`; screenshot `add_food_light_he` | T477 |

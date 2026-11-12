@@ -1,6 +1,6 @@
 # Feature Spec: Polish and a shorter Claude loop (005)
 
-**Status**: Draft for review (EGM Goldfish before building) · **Created**: 2026-11-12 · **Reviewed**: 2026-11-12
+**Status**: Approved with amendments (STEP 0 Goldfish 2026-11-12, [tasks.md › Amendments](./tasks.md#amendments) A-1…A-24 bind) · **Created**: 2026-11-12 · **Reviewed**: 2026-11-12
 ([architect self-review](../../docs/reviews/2026-11-12_005-architect-review.md), AR-01…AR-13 applied) · **Release**: v1.4.2
 **Input**: owner request 2026-11-12 (scope: "polish + shorten the Claude loop"; depth: code and screens audit + app
 comparison; no waiting for real-use notes), [research.md](./research.md), [gaps.md](./gaps.md).
@@ -42,7 +42,7 @@ is an estimate; T473 measures Kalil's part and the owner counts Claude's part in
 | Confirm | אשר (1) | אשר (1) |
 | **Total** | **≈ 10** | **≈ 8** |
 
-Budget: **handoff ON ≤ 8 actions** from Today to a saved meal; handoff OFF is exactly 1.4.1 (not worse).
+*Amended (A-4): ON adds a source pick (camera/gallery) → ≈ 9; budget ON ≤ 9 and fewer than OFF in M-LOOP.* Budget (original): **handoff ON ≤ 8 actions** from Today to a saved meal; handoff OFF is exactly 1.4.1 (not worse).
 
 ## User stories
 - **US-P1 Send the photo from Kalil (P8, P10).** With the experimental handoff on, Snap opens the camera or the gallery
