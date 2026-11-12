@@ -234,6 +234,7 @@ fun ClaudeFoodSettingsSection(onPaste: () -> Unit) {
             Text(stringResource(R.string.capture_paste_claude))
         }
         // V1-03 / V2-05: a failed copy is said once, by KalilApp's snackbar (shown before Claude opens).
+        HandoffSettings() // 005 T472 (A-17, D-64): the experiment, off by default
     }
 }
 

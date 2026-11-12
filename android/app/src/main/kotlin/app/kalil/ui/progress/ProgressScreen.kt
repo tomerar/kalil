@@ -1,5 +1,6 @@
 package app.kalil.ui.progress
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,13 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -204,19 +206,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
             Text(stringResource(R.string.progress_log_weight))
         }
     }
-    if (state.trend.isNotEmpty()) {
-        item {
-            TextButton(onClick = onWeighIns, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.weigh_ins_open))
-            }
-        }
-    }
-    // T463 (Goldfish #15): Progress → "Past fasts" → the history = 2 taps, on the tab Progress opens on.
-    item {
-        TextButton(onClick = onPastFasts, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.progress_past_fasts))
-        }
-    }
+    // T479 (G-08, P1/P5): an "עוד" section of rows with a chevron instead of two centred text links. T463 (Goldfish
+    // #15): Progress → "Past fasts" → the history = 2 taps, on the tab Progress opens on.
+    item { MoreSection(showWeighIns = state.trend.isNotEmpty(), onWeighIns, onPastFasts) }
     if (state.unconfirmedDays.isNotEmpty()) {
         item {
             Text(
@@ -494,22 +486,62 @@ private const val BAND_ALPHA = 0.12f
 
 @Composable
 private fun Summary(state: ProgressUiState) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Stat(stringResource(R.string.progress_trend), state.latestTrendKg?.let { kg(it) } ?: "—", Modifier.weight(1f))
-        Stat(
-            stringResource(R.string.progress_change_7),
-            state.change7Kg?.let {
-                signedKg(it)
-            } ?: "—",
-            Modifier.weight(1f),
+    val tiles = listOf(
+        stringResource(R.string.progress_trend) to (state.latestTrendKg?.let { kg(it) } ?: "—"),
+        stringResource(R.string.progress_change_7) to (state.change7Kg?.let { signedKg(it) } ?: "—"),
+        // R-20: an empty tile says why, never a bare dash.
+        stringResource(R.string.progress_change_30) to
+            (state.change30Kg?.let { signedKg(it) } ?: stringResource(R.string.progress_needs_month)),
+    )
+    // T479 (F32 E1, P5): at large text three tiles side by side wrap to 4–5 lines; stacked, each stays short.
+    if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            tiles.forEach { (label, value) -> Stat(label, value, Modifier.fillMaxWidth()) }
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            tiles.forEach { (label, value) -> Stat(label, value, Modifier.weight(1f)) }
+        }
+    }
+}
+
+private const val STACK_FONT_SCALE = 1.5f
+
+/** T479: a heading and rows that read as buttons (role Button, ≥ 48 dp, a chevron that mirrors in RTL). */
+@Composable
+private fun MoreSection(showWeighIns: Boolean, onWeighIns: () -> Unit, onPastFasts: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.progress_more),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
         )
-        Stat(
-            stringResource(R.string.progress_change_30),
-            // R-20: an empty tile says why, never a bare dash.
-            state.change30Kg?.let {
-                signedKg(it)
-            } ?: stringResource(R.string.progress_needs_two_weeks),
-            Modifier.weight(1f),
+        Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column {
+                if (showWeighIns) {
+                    MoreRow(stringResource(R.string.weigh_ins_open), onWeighIns)
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                }
+                MoreRow(stringResource(R.string.progress_past_fasts), onPastFasts)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreRow(text: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

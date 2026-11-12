@@ -19,7 +19,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
   qa-flows F14–F19, tasks T201–T242
 - `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T357
 - `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T450–T455 (1.3 leftovers, EGM), T430–T449 (stability), T401–T420
-- `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F32
+- `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
@@ -137,6 +137,8 @@ Android project lives in `android/`.
   Architect audit of code + screenshots → `specs/005-polish-flow/` (D-61…D-64), self-reviewed
   (`docs/reviews/2026-11-12_005-architect-review.md`): v1.4.2 = photo handoff to Claude as an OFF-by-default experiment,
   local loop measurement, setup-screen copy, Today header words, Progress "עוד", empty favorites. No new bidi rule (P7 stands). The craving flow ("בא לי לנשנש") already exists — measured, not rebuilt. Builder: `ops/polish-flow-prompt.md`.
+- 2026-11-12: 005 polish + shorter Claude loop → v1.4.2 (Phase 24 T470–T482; STEP 0 Goldfish A-1…A-24; photo handoff
+  OFF by default D-64, loop stats in DeviceLocalStore D-63; T474 skipped). Next run number 107.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

@@ -76,6 +76,7 @@ class T420bClaudeImportUiTest {
         rig.settings,
         rig.t.dayClock,
         rig.undo,
+        app.kalil.claude.testSnapLoop(),
     )
 
     /** The review for [text] (or a screen that swaps to the next one): rendered from the real view model. */

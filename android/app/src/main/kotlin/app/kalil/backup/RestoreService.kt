@@ -84,6 +84,9 @@ class RestoreService
 
         @Volatile internal var afterReplace: (suspend () -> Unit)? = null
 
+        /** Tests only (R2-01): right before the safety copies are listed — a latch makes the list slow. */
+        @Volatile internal var beforeSafetyList: (suspend () -> Unit)? = null
+
         /** R3-02: reads one of this phone's safety copies — a test makes it throw as an I/O error would (EIO). */
         @Volatile internal var readSafetyCopy: (File) -> ByteArray = { it.readBytes() }
 
@@ -612,6 +615,7 @@ class RestoreService
 
         /** T256 (A9): the safety copies kept before each Replace restore, newest first. */
         suspend fun safetyCopies(): List<SafetyCopy> = withContext(Dispatchers.IO) {
+            beforeSafetyList?.invoke()
             safetyDir().listFiles().orEmpty().filter { SAFETY_NAME.matches(it.name) }
                 .sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
                 .map { SafetyCopy(it.name, it.lastModified(), it.length()) }

@@ -113,6 +113,7 @@ fun AboutSection() {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.whats_new_open))
         }
+        DiagnosticsSection() // 005 T473 (A-1): the Snap loop, on this phone only
     }
     if (open) WhatsNewDialog(onDismiss = { open = false })
 }

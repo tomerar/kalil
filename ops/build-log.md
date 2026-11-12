@@ -456,3 +456,281 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
   failed); `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` → `app-release.apk` 1.4.1-beta.105 /
   10401105, `scripts/release_smoke.py` OK (18.5 MB); `unzip -l` shows `assets/kalil-instructions.txt` (5,864 bytes).
   `qa_coverage.py` 358/358, 0 missing.
+
+## v1.4.2 (005)
+Part A (T470–T473), builder on a worktree branch off `ccr-a6cc6426-ttqle1` @ 6fd7f98. Regression-first: every behaviour
+test was run red on the pre-task code (or on a stub with the pre-task behaviour) before the fix.
+- **T470** (commit "T470: …") — `ClaudeHandoff` (pure `build`/`direct`/`chooser` + `send` with A-9 fallbacks through a
+  `Launcher`), `ClaudeApp.sharePhoto` (C-10) now uses it (A-8), `DeviceLocalStore.handoffEnabled` (default false, A-2),
+  M-HANDOFF in `ops/manual-tests.md`, six open `[T470]` questions. Tests: `ClaudeHandoffTest` (10), `HandoffFlagTest` (2).
+  Red (stub with no intent fields / NONE, no flag): `ClaudeHandoffTest > T470 F30_G1 … FAILED — getType() expected
+  image/jpeg but was null`; `F30_B2 … chooser … expected CHOOSER but was NONE`; `F30_B1 … expected STORE but was NONE`;
+  `HandoffFlagTest > T470 handoffEnabled is off by default, survives a restart … FAILED — expected to be true`
+  (9 of 12 red). Not red on the old code, by design: `A-8 sharePhoto … ClipData` (Android's
+  `migrateExtraStreamToClipData` already added ClipData at `startActivity`; the test guards the refactor), `neither
+  Claude nor the chooser - NONE`, `A-2 never in PortableSettings`. Green: 12/12, plus `ClaudeAppTest`,
+  `DeviceLocalStoreTest` unchanged (19 tests, 0 failed); ktlint + detekt clean.
+- **T471** (commit "T471: …") — `food/HandoffPhotos` (camera raw → `PhotoStore.compress` → `cache/capture/handoff-<uuid>.jpg`
+  via a `.part` file; gallery read once and copied; `discard` for "לא עכשיו"; `sweep` > 24 h incl. `share-*`, run at
+  start on `Dispatchers.IO` in `KalilApplication`), `ui/claudemeal/HandoffPhotoSource` (`TakePicture` + `PickVisualMedia`,
+  no CAMERA, seam `LocalHandoffPhotoSource`). Tests: `HandoffPhotosTest` (9). Red (stub = the pre-task behaviour: raw
+  file kept, nothing re-encoded or deleted; CAMERA temporarily added to the manifest): `F30_E4 sweep - 23 h stays, 25 h
+  goes … expected: 3 but was: 0`; `F30_B3 a cancelled camera leaves no file … expected: Cancelled but was: Ready(…)`;
+  `F30_E6 … expected to start with: handoff- but was: afa4f3f1-….jpg`; `F30_E3 a sent file survives … exists()
+  expected to be false`; `F30_E7 A-21 … expected not to contain: android.permission.CAMERA` (8 of 9 red; the
+  food_entry/backup guard passes on both, by design). Green: 9/9 + `PhotoStoreTest`, `ClaudeHandoffTest`,
+  `BackupFixtureTest` (goldens byte-identical, 1 skipped = the fixture generator), `AutoBackupRulesTest` — 28, 0 failed.
+  Note: the disk filled up once (stale `/tmp/robolectric-nativeruntime*` from 11-07/11-09, mapped by no process,
+  removed; 1.9 GB free after).
+- **T472** (commit "T472: …") — Snap with the handoff ON (A-4/A-11): `SnapSourceSheet` (צלם / מהגלריה / "לא עבד? העתק
+  הוראות", copy first after "No"), `HandoffPreviewDialog` ("שלח ל-Claude" primary, "לא עכשיו", the 1.4.1 route), the hint
+  "שלח ב-Claude, ואז שתף את התשובה לקליל" (same 1.5 s pause as 1.4.1 before Claude covers Kalil), A-9 outcomes (STORE →
+  the preview stays with "Claude לא מותקן…", NONE → the 1.4.1 route), "זה עבד?" (`SnapLoop` + `DeviceLocalStore`, A-15),
+  Settings › זיהוי אוכל switch (A-17). OFF: the old `openClaude` body moved verbatim into `classicSnap`. 17 strings he/en.
+  Tests: `T472SnapHandoffAppTest` (15). Red (the same code with the handoff branch and the Settings switch disabled =
+  the 1.4.1 behaviour): 12 of 15 FAILED, e.g. `T472 F30_G1 ON - Snap, Take a photo, Send to Claude … ComposeTimeoutException
+  (no node 'Take a photo' after 10000 ms)`, `F30_U2 Settings - the experiment is off … ComposeTimeoutException`; the three
+  OFF guards (`F30_E5 F30_G3`, `F30_R2`, `F30_U1`) pass on both, as A-12 requires. Green: 15/15; `T460SnapAppTest`,
+  `F20FirstRunAppTest` unchanged and green; `ui.claudemeal.*`, F07, F20ClaudeSetup, F21 — 108, 0 failed; `CopyLintTest` +
+  i18n parity green. A-16: Kalil-side taps measured by the UI test **ON = 4** (Snap, צלם, שלח ל-Claude, אשר) vs **OFF = 2**
+  (Snap, אשר) — ON moves "open the chat, attach, paste" out of Claude into Kalil; Claude's side is counted in M-LOOP.
+  Screenshots (`HandoffScreenshotTest`, recorded alone with `recordRoborazziDebug --tests`): `handoff_source` ×8,
+  `handoff_source_copy_first` ×4, `handoff_preview` ×8, `handoff_preview_no_claude` ×2, `handoff_settings` ×8. Hebrew read
+  (Read tool, shown at 923×2000 of 1233×2673): RTL rows with the icon at the start, „…“ quotes render, "ל-Claude" /
+  "ב-Claude" in the right order, nothing clipped or overlapping at 200 % (title wraps to 2 lines, switch stays at the end),
+  the "not installed" line in error colour above the buttons.
+- **T473** (commit "T473: …") — `:core` `claude/SnapLoopStats` (A-10 rules 1–8: one open loop, a repeat Snap counts in
+  it, `saved` closes only an open loop, 3 h window, negative/over-long dropped, route = the last of handoff/copy, median and
+  last 7 per route, craving never in a loop, last 200 events, encode/decode, the plain-text report); app `claude/SnapLoop`
+  stores events in `DeviceLocalStore` (`snapLoopEvents`, read-modify-write under its lock); hooks: Snap (an accepted
+  `openClaude`), source pick, handoff sent, Copy instructions (sheet, preview, failed-photo action), answer imported
+  (`ClaudeMealViewModel`, a fresh take that parses as a meal), saved (`logNew` success only), craving (Today's chip and
+  `+` › בא לי לנשנש callbacks via `LoopEventsViewModel`, never the check-in reopen). Diagnostics ("אבחון") in Settings ›
+  Advanced › About (A-1, "בדרך כלל", A-18), "שתף דוח" = `text/plain` chooser on tap. M-LOOP written. F30/F33 case IDs in
+  qa-flows (lists replace the two tables, same content); `qa_coverage.py` reads 005 → **392/392**.
+  Tests: `SnapLoopStatsTest` (core, 16), `T473LoopStatsAppTest` (8, incl. `T472 F30_I1` restore). Red: core on a stub
+  (no loops / no encoding) — 15 of 16 FAILED, e.g. `F33_G1 one loop … NoSuchElement`, `F33_E3 … the 201st pushes out
+  the oldest FAILED`; app with `SnapLoop.record` a no-op and Diagnostics hidden (the T472 state) — 6 of 6 FAILED, e.g.
+  `F33_G1 F30_G1 F30_G4 the loop is recorded … FAILED`, `F33_E4 … FileNotFoundException (no device-local file)`,
+  `F33_G2 Share report … ComposeTimeoutException`. Added after that red run: `F33_M1 Diagnostics per route` (red by the
+  same hidden Diagnostics) and `T472 F30_I1` (first run failed on a test bug: the fake camera rewrote the photo on every
+  recomposition). Green: core 16/16, app 8/8. Loops recorded by the UI test: **ON = 5 Kalil events (handoff)**, **OFF = 3
+  (clipboard)** — Snap, צלם, שלח, import, אשר vs Snap, import, אשר. Screenshots `diagnostics` ×8 + `diagnostics_empty` ×2;
+  Hebrew checked: "בדרך כלל: 1:32 דק׳", rows "1:35 דק׳ • 5 פעולות בקליל", „בא לי לנשנש“ plural "פעמיים", the 200 % lines
+  wrap without clipping; the empty state had "נפתח 0 פעמים" — fixed (the line hides at 0) and re-recorded.
+- **Part A gate** (after T473): `ktlintCheck detekt lint :core:test :app:testDebugUnitTest` → ktlint + detekt clean,
+  lint 0 errors (62 warnings, 1 hint), `:core:test` 559/559, `:app:testDebugUnitTest` 1196, 0 failed (1 skipped: the
+  fixture generator); `:app:verifyRoborazziDebug` green (40 new images recorded alone first). `FROZEN_V3_SHA256` and
+  the backup goldens untouched (no entity, Migration or backup change). `qa_coverage.py --check` 392/392.
+- **T474** (42b7e2b) — skipped (A-22): a new dependency that changes the share sheet even when OFF; "קליל first" is
+  ranked by the launcher on the OnePlus 10T, which no test can show. `ops/questions.md`, F30 note, M-HANDOFF Q4 "skipped".
+- **T480** (0a64a6a) — README "How to log food" (D-60 route, skill optional, the OFF experiment), install guide step 5,
+  manual-tests "QA pass 1.4.2" links M-HANDOFF/M-LOOP (A-20), roadmap 005 row. `skills/kalil-meal/README.md` already
+  matched D-60 (unchanged).
+- **T481** (QA, not ticked — review first):
+  - F31/F32 turned from tables into ID lists (same cases) → `qa_coverage.py --check` **408/408**, 0 missing (F30–F33 =
+    59 cases).
+  - New tests: `T478StreakRingsWordsTest.F31_M1 no chip at streak 0, in Sick or Break, or on a day ahead`, `F31_R1
+    process death with the freeze explanation open and the hint seen` (A-16), `T479ProgressMoreTest.F32_I1 back from
+    Past fasts - Progress keeps its scroll position` and `F32_I1 recreated while Past fasts is open` ("צומות קודמים" is
+    a sheet, so Back = the sheet's dismiss; a short h480dp screen so the list really scrolled). F32 R1 was already there.
+  - **BUG-032** (S4, 59bd588, tagged T478): the streak explanation closed after a process death (its `rememberSaveable`
+    sat inside the chip's condition, and Today reloads with no streak first). Red: `F31_R1 … FAILED — could not find any
+    node … 'One day a week without logging'`; green after moving the state above the condition.
+  - **Flake `T414DrinksTodayTest.F26_E1`** — cause: "−" removes the newest drink of the view model's state (what the screen
+    shows), but the test waited on the database before each tap; under load a tap landed while the screen was still
+    loading (first tap, line 303) or still showed the drink just removed (second tap, line 306) → a no-op, then a 10 s
+    timeout. Before: 2 of 3 class runs failed (both lines seen). Fix: `shown(...)` waits until the screen's state lists the
+    expected drinks before each tap; no assertion changed. After: 5 of 5 class runs green, and green in both full runs.
+  - **Flake `F24MoveCopyFlowTest.F24_U1`** (seen once, in the Roborazzi run of the merged gate): the same pattern —
+    waited for the stored `gestureHint` then asserted "הבנתי" gone while the screen still showed it. Now it also waits for
+    the screen; the assertion stays. 3 of 3 class runs green, then green in the full verify run.
+- **Merged gate (Parts A + B together, first full run)**:
+  - Run 1 `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`: ktlint/detekt failed on my
+    new test lines (fixed), and **`T460SetupScreenTest` 2 failed** — a merge-level miss of T475: T460c still selected
+    the 1.4.1 `claude_setup_skills` text (he + en); part B ran only the T460 *Snap* tests. Fixed in 74744bc (tagged T475,
+    selectors = the approved text).
+  - Run 2 (from clean, same command): ktlint + detekt clean, lint **0 errors, 62 warnings, 1 hint**, `:core:test`
+    **559/559**, `:app:testDebugUnitTest` **1221, 0 failed, 1 skipped** (the fixture generator).
+  - `./gradlew -p buildSrc test --rerun-tasks`: **5/5**.
+  - `:app:verifyRoborazziDebug :app:assembleDebug`: first try 1 failure (F24_U1 flake above); after the fix
+    `ktlintCheck detekt :app:verifyRoborazziDebug :app:assembleDebug` green — 1221 tests, 0 failed, 1 skipped, **no
+    screenshot differs** (parts A and B touched different composables, so nothing was re-recorded); APK built.
+  - `FROZEN_V3_SHA256` and the backup goldens untouched (green in the suite).
+- **Review-1 fix round** (2026-11-12; `docs/reviews/2026-11-12_1.4.2-review-1.md` R1-01…R1-12, P-01…P-07, and
+  `docs/reviews/2026-11-12_005_DRIFT_REPORT.md` D5-01…D5-14). Regression-first: each S3 test was run red on the
+  pre-fix tree (248b313), then green. Commits bf20814 (T473), be9e41f (T472), d6bef25 (T479), 8865d49 (T471),
+  012d724 (T473), cb24479 (T472), 5324599 (T482).
+  - **R1-01** `T472SnapHandoffAppTest > R1-01 F30_I2 Send, then leave within 1_5 s - nothing is sent and the photo is
+    back on return`. Red: `ComposeTimeoutException: … contains 'Only this photo' … still not satisfied after 10000 ms`
+    (the preview had been cleared at the tap). Green: passes; T472 class 17/17 (after P-07).
+  - **R1-02** `SnapLoopStatsTest > R1-02 A-10 rule 1 amended - a Snap after an import, a send or a copy starts a new
+    loop`. Red: `expected: LoopRecord(start=1800000600000, durationMs=60000, route=CLIPBOARD, kalilEvents=3) | but was:
+    LoopRecord(start=1800000000000, durationMs=660000, route=CLIPBOARD, kalilEvents=5)`. Green: 17/17. A-10 rule 1
+    amendment dated in tasks.md › Amendments.
+  - **R1-03** `SnapLoopTest > R1-03 Did it work - later asks at most once more, at the next Snap, never at each import`
+    and `R1-03 switching the experiment off clears the pending question`. Red: both `expected to be false` (asked again at
+    the second import; `handoffAskPending` still true after OFF). Green: 3/3 class.
+  - **R1-04** `SnapLoopTest > R1-04 a stats write runs off the caller's thread and a failing store never throws into the
+    Snap`. Red: `expected not to contain: snap-main | but was: snap-main @coroutine#3` (first run, before the thread
+    check allowed the debug thread suffix: `FileNotFoundException: …/not-a-folder/device-local.properties.tmp (Not a
+    directory)`). Green: passes.
+  - S4 without a dedicated red: R1-05 (dialog cleared before the write), R1-06 = D5-01 (null flag = busy), R1-08 (the
+    self-counting T472 F30_G4 removed; T473 F33_G1 F30_G4 asserts ON 5 / OFF 3 recorded Kalil events), R1-09 (the
+    check that could not fail dropped), R1-10 (F33_E4 reads the real `datastore/settings.preferences_pb` and a crash
+    report written by CrashLog.report/save; no source grep), R1-11 (key `progress_needs_month`, freeze line without
+    "this week", English “…” around button names). Tests added with a red anyway: `R1-07 every Snap also sweeps photos
+    older than 24 h` (red: `condition still false after 10000 ms`), `R1-12 Back on the preview closes it and keeps the
+    photo until the sweep (P9)` (red: `expected to be true` — the file was deleted). Both green.
+  - Drift: D5-01 (= R1-06), D5-02 (`hub_advanced_sub` he/en name אבחון / Diagnostics), D5-03 (`HINT_MS` =
+    `SnapLoopStats.WINDOW_MS`), D5-04…D5-14 docs (5324599). D5-15 is the release step.
+  - Ponytail: P-01 `PhotoStore.captureDir/captureUri`; P-02 `SnapHandoffHost` + `SnapHandoffState` in `SnapHandoff.kt`
+    (KalilApp −149 lines; no test touched); P-03 `LoopEventsViewModel` → `TodayRoute(onCravingOpen)`; P-04 non-null
+    `SnapLoop` in `ClaudeMealViewModel` (6 hand-built test VMs pass `testSnapLoop()`, no assertion changed); P-05 the
+    report is built on the "Share report" tap; P-07 removed T472 `F30_G4` and T479 `F32_E1 short card labels`
+    (`qa_coverage.py --check` 408/408). P-06 skipped (optional): `installed()` and `resolves()` answer different A-9
+    questions (Play Store vs chooser) and `ClaudeHandoffTest` pins both orders.
+  - Screenshots re-recorded (copy only, English): `handoff_preview` ×4 + `_no_claude`, `handoff_settings` ×4,
+    `diagnostics` ×4 + `_empty`. No Hebrew image changed (the Hebrew edits — the freeze line and the Advanced subtitle —
+    are on no recorded screen); checked `handoff_preview_no_claude_light_en_100pct`: “Send to Claude” quoted, two lines,
+    nothing clipped.
+  - **Gate (fresh, stale daemons killed first):** (1) `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+    --rerun-tasks` → ktlint + detekt clean, lint 0 errors / 62 warnings / 1 hint, `:core:test` 560/560,
+    `:app:testDebugUnitTest` 1225, 0 failed, 1 skipped (the fixture generator). (2) `./gradlew -p buildSrc test
+    --rerun-tasks` → 5/5. (3) `:app:verifyRoborazziDebug :app:assembleDebug` — run 1: 1225 tests, 1 failed =
+    `T462RestoreListTest > T462 choosing another backup … restores exactly that one` (`expected: [Import complete] but was:
+    [Import complete, Import complete]`; the 1.4.1 restore list, untouched by 005; it passed in step 1 and 3/3 runs of the
+    class alone) → run 2 of the same step: 1225 tests, 0 failed, 1 skipped, verify green (no screenshot differs), APK
+    built. `qa_coverage.py --check` 408/408. `FROZEN_V3_SHA256` and the backup goldens untouched (green in the suite).
+- **Review-2 fix round** (2026-11-12; `docs/reviews/2026-11-12_1.4.2-review-2.md` R2-01…R2-10). Each test was run red
+  on the code before its fix, then green.
+  - R2-01 (T482, S3) — `T462RestoreListTest` `R2-01 a slow safety-copy list never writes back a stale state - one Import
+    complete and busy ends` (latch-delayed `safetyCopies` via the test seam `RestoreService.beforeSafetyList`). Red:
+    `unexpected (1): Import complete — expected: [Import complete] but was: [Import complete, Import complete]`. Green:
+    T462RestoreListTest 12/12, F03BackupFlowTest 7/7. Fix: every `transient` write is `MutableStateFlow.update {}`; the
+    safety-copy list is read first, then merged.
+  - R2-02 (T473, S3) — `R2LoopFileTest` `R2-02 a stats write leaves device-local properties untouched - same bytes and
+    mtime` and `R2-02 existing loop and handoff keys move once from device-local properties`. Red: `expected: …696E737461…
+    but was: …68616E646F6666576F726B65643D31…` (handoffWorked=1 written into device-local.properties) and `unexpected (4):
+    handoffWorked, handoffEnabled, snapLoopEvents, handoffAskPending — expected: [installId, deviceId, restoreEpoch]`.
+    Green: 2/2; DeviceLocalStoreTest 6/6, HandoffFlagTest 2/2, SnapLoopTest 3/3, T473LoopStatsAppTest 8/8 (F33_E4 A-2 now
+    reads `snap-loop.properties` and checks the identity file holds no loop/handoff key). Fix: `snap-loop.properties`
+    (noBackupFilesDir, own lock), a one-time move, `fd.sync()` before the rename for both files.
+  - R2-03 (T473) — `SnapLoopStatsTest` `R2-03 an event stamped earlier but written later goes in time order - the loop
+    still counts`. Red: `contents match, but order was wrong`. Green: 18/18. Fix: stamped at the call; time-ordered
+    insert.
+  - R2-04 (T472) — the answer goes straight to the sheet (`SnapHandoffState.answered`). No new test.
+  - R2-05 (T472) — `SnapLoopTest` `R2-05 SnapLoop setEnabled - OFF drops a pending question but keeps the done marker,
+    OFF then ON never asks`. Red: `expected to be false` (SnapLoopTest.kt:79, asked again after OFF→ON). Green: 4/4.
+  - R2-06 (T472) — `T472SnapHandoffAppTest` `R2-06 Back on the preview offers Photo closed - Undo for 6 s, Undo brings
+    the preview back (P9)`. Red: `ComposeTimeoutException: … contains 'Photo closed' … still not satisfied after 10000
+    ms`. Green: T472SnapHandoffAppTest 18/18. New string `handoff_photo_closed` (en "Photo closed", he "התמונה נסגרה"),
+    action `action_undo`.
+  - R2-07 (T472) — `T472SnapHandoffAppTest` `R2-07 D5-01 a Snap before the slow first flag read is ignored - never the
+    1_4_1 route, then it works` (latch seam `DeviceLocalStore.beforeLoopRead`). Red with the `handoffOn == null` guard
+    removed: `expected to be empty but was: [claude]`. Green: 19/19.
+  - R2-08 (T472) — `flowOn(IO)` + `catch { emit(false) }` (handoffWorked → null, Diagnostics → empty state). No new test.
+  - R2-09 (T473) — `T479ProgressMoreTest` `R2-09 English - the trend tile and the 30-day tile say their short labels`: a
+    guard (green before and after; no red). Green: 10/10. "Snap in Claude" quoted in en `claude_setup_body`,
+    `claude_setup_on`, `coach_capture` (+ he `coach_capture`). Re-recorded `claude_project_setup_{light,dark}_en_{100,200}pct`
+    (4); checked `_light_en_200pct`: “Snap in Claude” quoted, nothing clipped. No Hebrew screenshot changed.
+  - R2-10 (T473) — `testTempDir()` (one root per JVM, shutdown-hook delete) for `testSnapLoop()`, `testLocal()`, F33_I1.
+    After a run, no `kalil-test*` folder is left in /tmp. No new test.
+  - **Gate (fresh, daemons killed first):** (1) `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+    --rerun-tasks` → BUILD SUCCESSFUL; ktlint + detekt clean, lint 0 errors / 62 warnings / 1 hint, `:core:test`
+    561/561, `:app:testDebugUnitTest` 1232, 0 failed, 1 skipped. (2) `-p buildSrc test --rerun-tasks` → 5/5. (3)
+    `:app:verifyRoborazziDebug :app:assembleDebug` → 1232, 0 failed, 1 skipped, no screenshot differs, APK built.
+    `qa_coverage.py --check` 408/408. Room schema 3, migrations and backup goldens untouched.
+- **Review-3 fix round** (2026-11-12; `docs/reviews/2026-11-12_1.4.2-review-3.md` R3-01…R3-08). New tests were run
+  on the code before the fix; the ones marked "guard" pin behaviour that already held (no red).
+  - R3-01 (T472, S3) — `T472SnapHandoffAppTest` `R3-01 a held Photo closed Undo never delays the next Snap's hint - the
+    hint shows before Claude opens` (Back → "Photo closed · Undo", a meal-reminder Snap, Take a photo, Send). Red:
+    `value of: gone(...) expected to be true` at T472SnapHandoffAppTest.kt:368 (the old Undo still holds the queue, the
+    hint waits). Green: T472SnapHandoffAppTest 23/23. Fix: `SnapHandoffState.offerUndo/dropUndo` — `openClaude` (every
+    Snap) and Send cancel the pending Undo job, which also takes its snackbar off the shared queue.
+  - R3-02 (T472) — `R3-02 Undo while Did it work is showing keeps the preview closed`. Red: `value of: gone(...) expected
+    to be true` at :430 (the preview reopened over the question). Green. Fix: the Undo guard also checks
+    `askWorked` and `sheetAfterAsk`.
+  - R3-03 (T472) — `R3-03 TalkBack - a held Undo is cancelled by a new Snap and never reopens an old photo` (Robolectric
+    touch exploration on, 60 s later the Undo is still offered). Red: `expected to be true` at :392. Green. Same fix as R3-01.
+  - R3-04 (T472) — `R3-04 Undo after the photo was swept keeps the preview closed`: guard (green before and after).
+  - R3-05 (T472) — `R3FlagFlowTest` `R3-05 a failed read falls back once - the next write still reaches the switch`
+    (new `readOnEach` helper for `handoffEnabled` / `handoffWorked`). Red: `missing (1): true — expected: [false, true]
+    but was: [false]`. Green: 1/1. Fix: the read is caught per emission (CancellationException rethrown).
+  - R3-06 (T482) — `T462RestoreListTest` `R3-06 a newer safety-copy refresh cancels the older one - never an out-of-order
+    list` — red: `expected to be true` at :401 (the older refresh kept running); and `R3-06 busy lasts until the last of
+    two overlapping jobs ends` — red: `value of: getBusy() expected to be true` at :420. Green: T462RestoreListTest 15/15.
+    Fix: `refreshSafetyCopies` cancels the previous refresh Job; `launchBusy` counts running jobs (Main only).
+  - R3-07 (T473) — `R2LoopFileTest` `R3-07 a crash between the move steps - the loop file wins, the leftover keys are
+    only removed` and `R3-07 a crash while the loop file was written - a leftover tmp file, the move runs again`: guards
+    (green before and after). Fix: best-effort directory fsync after every rename (`syncDir`, FileChannel.force).
+  - R3-08 (T475) — `CopyLintTest` `R3-08 P7 Hebrew quote marks are „…“ - never gershayim ״…״ around a word` (rule: a ״
+    not after a Hebrew letter; the suggested ״[^״]+״ would also flag "קק״ל … קק״ל"). Red: 12 strings (`coach_capture`,
+    `claude_setup_body`, `claude_setup_on`, `my_foods_empty_mine`, `ahead_day_text`, whats-new item "כמו אתמול",
+    `claude_problem_nothing_body`, `claude_problem_cut_off_body`, `claude_guide_step2`, `claude_guide_step3`,
+    `claude_food_no_github`, `backup_check_failed`). Green: CopyLintTest 5/5. `TodayRound3FixesTest` follows the new
+    `ahead_day_text`. Re-recorded he only: `claude_project_setup_{light,dark}_he_{100,200}pct`,
+    `claude_steps_light_he_{100,200}pct`, `today_ahead_light_he_{100,200}pct` (8); read `claude_project_setup_light_he_100pct`,
+    `claude_steps_light_he_100pct`, `today_ahead_light_he_200pct`: „…“ in place, RTL reads correctly, nothing clipped.
+  - **Gate (fresh, daemons killed first):** (1) `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+    --rerun-tasks` → BUILD SUCCESSFUL; ktlint + detekt clean, lint 0 errors / 62 warnings / 1 hint, `:core:test`
+    561/561, `:app:testDebugUnitTest` 1242, 0 failed, 1 skipped. (2) `-p buildSrc test --rerun-tasks` → 5/5. (3)
+    `:app:verifyRoborazziDebug :app:assembleDebug` → 1242, 0 failed, 1 skipped, no screenshot differs, APK built.
+    `qa_coverage.py --check` 408/408. Room schema 3, migrations and backup goldens untouched.
+## v1.4.2 (005) part B
+
+Regression-first: each task's new test was run red on the pre-task code, then green.
+- T475 — SHA in the summary line at the end of this section — `CopyLintTest.F31_G1 F31_B1 Hebrew - one brand name, no developer paths, no jargon`
+  (`kalil-meal` added to `forbidden`, A-5). Red: `but was: [( name="claude_setup_skills", כבר משתמש ב-skills של Claude
+  במחשב? ה-skill kalil-meal עושה את אותו הדבר.)]`. Green: CopyLintTest 3/3, StringParityTest 4/4, T460SnapAppTest 24/24.
+  Re-recorded `claude_project_setup_*` (8). Checked he 100 % light and 200 % dark: "ה-Skill של קליל" reads right, nothing
+  clipped, no developer id. F31/F32 rows in qa-flows.md got case ids (G1, B1, …) in the Case cell; no renumbering.
+- T478 — `T478StreakRingsWordsTest` (7): `F31_G2 F31_E1 the chip shows its unit`, `F31_E1 Hebrew plurals`, `F31_U1 tapping
+  the Today chip explains the freeze rule - a button for TalkBack`, `F31_I1 … stays open across recreation`, `F31_M1 the
+  fasting chip keeps a fasts unit and is not a button`, `F31_U1 F31_R1 fresh install - the tour first, then the rings
+  hint once, never again after a restart`, `F31_R1 existing install - …`. Red (pre-task code, test compiled against the
+  1.4.1 API): 7/7 failed — "could not find any node … '12 days'" / "'יום אחד'" / "'3 fasts'", "Failed to assert (OnClick
+  is defined) … ContentDescription = '[12-day streak. Streak freeze available]'", "'One day a week without logging'",
+  and the hint `eventually` timed out after the tour (line 125: the tour itself did show first). Green: 7/7; plus
+  `ui.today.*`, F01/F02/F15/F17/F19/F20/F24, A11ySweep, Occlusion, i18n — 213 tests, 1 failure =
+  `T414DrinksTodayTest.F26_E1`, a pre-existing flake (fails 1 of 2 runs on the clean 5890ca0 tree too, and with the hint
+  forced off; both drinks are gone after one tap). ktlint + detekt clean.
+  Screenshots: new `today_rings_hint_*` (8: he/en × light/dark × 100/200 %); re-recorded `today_lunch_*` (+ themes),
+  `today_over_*`, `today_claude_note_*`, `today_selection_*`, `components_rings_*` (the chip now says "12 ימים").
+  Checked `today_rings_hint_light_he_100pct` and `_dark_he_200pct` at native size: chip reads "12 ימים" with flame and
+  snowflake, unit fully visible; at 100 % the wider chip already sits under the date (FlowRow), at 200 % under the
+  calendar icon; "הקש על הטבעות להסבר" on the end side under the rings, one line, nothing clipped.
+- T479 — `T479ProgressMoreTest` (8): `F32_G1 F32_U1 a More section - two labelled rows that are buttons, at least 48 dp`,
+  `F32_E1 short card labels - the 30-day tile says after a month`, `F32_U1 Hebrew - the More section and the short
+  labels`, `F32_E1 at 200 percent the cards stack…`, `F32_E1 at 100 percent the three cards sit side by side`, `F32_E1 A-3
+  14 days … 31 days`, `F32_E1 no weigh-ins - the weigh-ins row is hidden, Past fasts stays`, `F32_R1 back from weigh-ins
+  after an edit…`. Red on pre-task code: 3 failed — "could not find … 'More' and isHeading", "… 'עוד' …", "… 'Average,
+  no daily swings'" (the A-3 core rule, hidden row, role Button on the old TextButtons and the recovery case already held:
+  guards). The stacking test was added after the first green screenshot showed 4–5 line wraps at 200 % (F32 E1); red with
+  stacking off: "expected to be in strict order but contained: 515.3 followed by 515.3". (A `GetTextLayoutResult`
+  line count was tried first and dropped: Robolectric returns a 17 px-wide layout.) Green: progress.* 21/21, i18n 9/9,
+  F08 7/7. **T463 selector change (logged):** `T463 at 200 percent text the row is still reachable` now scrolls the list
+  with `performScrollToNode(hasText("Past fasts"))` before the click — the stacked cards put the row below the lazily
+  composed part, so `performScrollTo` on an uncomposed node failed; the other three T463 tests are unchanged. ktlint +
+  detekt clean.
+  Screenshots: `progress_*` (8) re-recorded. Checked `progress_light_he_100pct`: cards "ממוצע ללא תנודות" / "91.4 ק״ג",
+  "7 ימים", "30 ימים" / "אחרי חודש של שקילות" — each label and value ≤ 2 lines; "עוד" heading, then a card with two rows
+  "כל השקילות — לתקן או להסיר" and "צומות קודמים", each with a chevron pointing left (mirrored in RTL) and a divider — they
+  read as list buttons. `progress_light_he_200pct` / `_dark_he_200pct`: the three cards stacked full width, every label
+  and value on one line, nothing clipped (the "עוד" rows are below the captured viewport at 200 %).
+- T477 — `T477EmptyFavoritesTest` (5): `F32_B1 no favorites - one short line, no heading`, `F32_B1 Hebrew - one line, no
+  heading`, `F32_M1 favorites present - the heading and the list as before`, `F32_G2 every capture action is still there
+  (C-08)`, `F32_B1 no search results keep their heading (A-19)`. Red on pre-task code: 2 failed — "could not find any node
+  … 'A meal you mark as a favorite shows up here'" and "… 'ארוחה שתסמן כמועדפת תופיע כאן'" (the other three are guards
+  and passed). Green: 5/5; `ui.add.*` 22/22, i18n 9/9. ktlint + detekt clean.
+  Screenshots: `add_food_*` re-recorded and the test now runs the full matrix (200 % added: 4 new files). Checked
+  `add_food_light_he_100pct`: under the search field one body-small line "ארוחה שתסמן כמועדפת תופיע כאן" with an outline
+  star at the start, no "מועדפים" heading; all five capture buttons unchanged. `add_food_dark_he_200pct`: the line wraps to
+  two lines, nothing clipped, buttons wrap in the FlowRow as before.
+- Part B summary: T475 5890ca0, T478 bf955c6, T479 5096812, T477 (this commit, after 5096812). Final
+  `:app:verifyRoborazziDebug` on ShellScreenshotTest (30), ComponentsScreenshotTest (4), ClaudeScreenshotTest (7): green.
+  Not run here (by brief): the full suite. Known flake, not from part B: `T414DrinksTodayTest.F26_E1` (fails about 1 in 2
+  on the clean tree).
+- T482 release 1.4.2: reviews #1–#3 PASS (all fixed), drift PASS, gate fresh core 561 / app 1242 / buildSrc 5 / lint 0 err,
+  QA 408/408; beta 1.4.2-beta.106 (10402106), sha256 76e3a164…affe617, smoke OK, `assets/kalil-instructions.txt` present;
+  published via `downloads` after the PR merge.

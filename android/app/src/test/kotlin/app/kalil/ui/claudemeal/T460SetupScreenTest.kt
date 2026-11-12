@@ -60,7 +60,7 @@ class T460SetupScreenTest {
         assertThat(clip).isEqualTo(bundled)
         compose.onNodeWithText("Instructions copied.").assertExists()
         compose.onNodeWithText(
-            "Already use Claude skills on a computer? The kalil-meal skill does the same.",
+            "Already use Claude skills on a computer? Kalil’s skill does the same.",
         ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("I set up the Project").performScrollTo().performTouchInput { click() }
         assertThat(changes).containsExactly(true)
@@ -69,7 +69,7 @@ class T460SetupScreenTest {
     @Test
     fun `T460c F29_R2 set up - says so and offers the way back`() {
         show(initial = true)
-        compose.onNodeWithText("Set up: Snap in Claude only opens Claude", substring = true).assertExists()
+        compose.onNodeWithText("Set up: “Snap in Claude” only opens Claude", substring = true).assertExists()
         compose.onNodeWithText("I set up the Project").assertDoesNotExist()
         compose.onNodeWithText("Copy the instructions on every Snap again").performScrollTo()
             .performTouchInput { click() }
@@ -87,7 +87,7 @@ class T460SetupScreenTest {
             "הדבק את ההוראות ב׳הוראות הפרויקט׳",
             "התחל ארוחות מתוך הפרויקט",
             "קל יותר במחשב",
-            "כבר משתמש ב-skills של Claude במחשב? ה-skill kalil-meal עושה את אותו הדבר.",
+            "כבר משתמש ב-Skills של Claude במחשב? ה-Skill של קליל עושה את אותו הדבר.",
         ).forEach { compose.onNodeWithText(it, substring = true).performScrollTo().assertIsDisplayed() }
         compose.onNode(hasText("העתק הוראות") and hasClickAction()).performScrollTo().assertIsDisplayed()
         compose.onNode(hasText("הגדרתי את הפרויקט") and hasClickAction()).performScrollTo().assertIsDisplayed()

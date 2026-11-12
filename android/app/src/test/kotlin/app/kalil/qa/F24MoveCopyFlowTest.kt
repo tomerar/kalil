@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -100,6 +101,9 @@ class F24MoveCopyFlowTest {
         compose.scrollTo("טיפ: לחץ לחיצה ארוכה", substring = true) // the long-press hint, once
         compose.onNodeWithText("הבנתי").performClick()
         until { runBlocking { rig.settings.current().gestureHint } == null }
+        // T481 (flake under the Roborazzi run): the screen follows the stored setting a moment later — wait for what
+        // the owner sees, not only for the store, before asserting the hint is gone.
+        until { compose.onAllNodesWithText("הבנתי").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("הבנתי").assertDoesNotExist()
         compose.onNodeWithContentDescription("רשום משהו").assertExists()
         with(rig) { row("Toast").hold() }

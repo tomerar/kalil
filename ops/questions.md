@@ -964,3 +964,153 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   folder (photos, D-56 adoption only for this app's own F); a phone safety copy restores as before (no folder).
   The task named "backup-format.md row 148" for `unit`; that row is in data-model.md (line 148) — fixed there, and a
   sentence added to backup-format.md. — status: assumed
+
+## 2026-11-12 — v1.4.2 (005) STEP 0, builder assumptions
+- [T470] The spec said Kalil "sends nothing" to Claude, but `ClaudeApp.sharePhoto` (C-10) already sends a photo →
+  Assumed: refactor it into one `ClaudeHandoff` builder that both callers use (A-8), instead of writing a second one.
+  — status: assumed
+- [T473] "Device-only DataStore keys" would land in Auto Backup → Assumed: `DeviceLocalStore` (noBackupFilesDir) for
+  `handoffEnabled`, the "זה עבד?" answer and the loop events (A-2). Nothing about the loop leaves the phone. — status: assumed
+- [T473] Settings › Diagnostics did not exist → Assumed: a Diagnostics block in Settings › מתקדם › About › אבחון, with a "Share report"
+  button that works only on tap (A-1). Loop stats are never written into the crash log. — status: assumed
+- [T472] The handoff adds a camera/gallery choice, so the realistic budget is ≈ 9 actions, not 8 → Assumed: target "ON ≤ 9
+  and fewer than OFF in M-LOOP" (A-4). — status: assumed
+- [T479] The 30-day tile needs more than 30 days of weigh-ins, so "שבועיים" was false → Assumed: "אחרי חודש של שקילות"
+  (A-3). — status: assumed
+- [T475] A generic id regex would flag the correct `kalil-data` repo name → Assumed: forbid only the literal `kalil-meal`
+  (A-5). — status: assumed
+- [T478] A rings hint can't ride on the 3-step coach tour → Assumed: a separate one-time `rings_hint_seen`, shown after
+  the tour (A-6). — status: assumed
+- [T470] M-HANDOFF Q1 (research §Unverified 1): does Claude's share receiver open with **both** the photo and the
+  instructions text filled in? → Assumed: unknown; the handoff ships OFF (D-64) and the 1.4.1 route stays one tap away.
+  Owner, pick one: (a) yes, both are there (recommended outcome to look for) · (b) only the photo · (c) only the text ·
+  (d) Claude didn't open — status: open
+- [T470] M-HANDOFF Q2 (§Unverified 2): with the current Claude version on the OnePlus 10T, is the ≈ 5.9 KB instructions
+  text there in full? → Assumed: yes (`EXTRA_TEXT` equals the asset byte for byte, unit-tested); the phone decides.
+  Pick one: (a) all of it, in the message box · (b) all of it, as a pasted-text attachment Claude reads · (c) cut off ·
+  (d) missing — status: open
+- [T470] M-HANDOFF Q3 (§Unverified 3): is the photo attached as an image Claude can see? → Assumed: yes (`image/jpeg`,
+  a content URI with a read grant). Pick one: (a) yes, Claude describes the food · (b) attached as a file Claude can't
+  read · (c) no photo arrives — status: open
+- [T470] M-HANDOFF Q4 (§Unverified 4, T474): is Kalil offered as a direct-share target (first in Claude's share sheet)?
+  → Assumed: no until T474 ships a sharing shortcut. Pick one: (a) yes, first · (b) no, I scroll to קליל · (c) T474
+  skipped — status: open
+- [T470] M-HANDOFF Q5 (A-23 item 5): which chat does the share land in? → Assumed: a new chat (that is what `EXTRA_TEXT`
+  is sent for, whether or not the Project is set up, A-11). Pick one: (a) a new chat · (b) the last open chat · (c) a
+  chat in the Kalil Project · (d) Claude asks where — status: open
+- [T470] M-HANDOFF Q6 (A-23 item 6): does Claude still need its own Send tap? → Assumed: yes (Kalil can't send inside
+  Claude; the A-4 budget counts it). Pick one: (a) yes, I tap Send in Claude · (b) no, it sends by itself — status: open
+- [T471] A-13 names only the output (`handoff-<uuid>.jpg`) → Assumed: the camera writes a raw `raw-<uuid>.jpg` in the same
+  folder, deleted as soon as it is re-encoded (or at once on cancel); the 24 h sweep catches one left by a process
+  death. — status: assumed
+- [T472] When does the hint show? → Assumed: "שלח ב-Claude, ואז שתף את התשובה לקליל" shows 1.5 s before Claude opens
+  (the 1.4.1 V2-05 pause), so he can read it before Claude covers Kalil. — status: assumed
+- [T472] A-9 "the hint offers the 1.4.1 route" when Claude isn't installed → Assumed: the Play Store opens and, back in
+  Kalil, the preview is still there with "Claude לא מותקן…" above Send and "לא עבד? העתק הוראות" (no snackbar under a
+  full-screen dialog). — status: assumed
+- [T472] A-15 "asked at the next Snap" → Assumed: only while the experiment is ON (A-12 keeps OFF identical to 1.4.1);
+  dismissing the question without an answer asks again at the next Snap. — status: assumed
+- [T473] The shared report → Assumed: plain English data lines in every language (like the crash log), so the owner, a
+  builder or Claude read the same thing; the Diagnostics screen itself is he/en. — status: assumed
+- [T473] Which saves close a loop (A-10 rule 2) → Assumed: only `logNew` success; a D-59 replace, "Keep mine" and a
+  water-only block (drinks diary, not a meal) don't. A Snap ignored by the SnapJobs guard isn't recorded. — status: assumed
+- [T473] Diagnostics with no craving opens → Assumed: the craving line is hidden at 0 (F33 R1 "no zeros pretending to
+  be data"). — status: assumed
+- [T474] Build the optional direct-share target (`androidx.sharetarget` / sharing shortcuts with a `share-target`)? →
+  Assumed: skipped (A-22). It adds a dependency and changes the share sheet even with the handoff OFF, and the only
+  benefit (קליל first in Claude's share sheet) is ranked by the launcher/system on the OnePlus 10T — a unit test can't
+  show it and the builder can't check it on the phone. Kalil stays a plain `text/plain` share target as in 1.4.1; the
+  answer back is still Share + pick קליל. M-HANDOFF Q4 → (c) "T474 skipped"; revisit only if M-LOOP shows the share-sheet
+  scroll is a real cost. — status: assumed
+
+## 2026-11-12 — v1.4.2 (005) part B, builder assumptions
+- [T475] English `claude_setup_skills` keeps lowercase "skills" so the T460c selector ("Already use Claude skills on a
+  computer?") stays untouched → Assumed: "Already use Claude skills on a computer? Kalil’s skill does the same." Hebrew
+  uses the proposed "Skills"/"Skill". — status: assumed
+- [T475] qa_coverage.py reads only `- **G1** [A]` lists in the 001/002 qa-flows files, not 005's tables → Assumed: ids
+  added in the F31/F32 Case cells (`**G1** …`) so test names can carry them; wiring 005 into the script is left to T481.
+  — status: assumed
+- [T478] Freeze explanation as a sheet or a dialog → Assumed: a small AlertDialog ("הרצף שלך", the rule, a snowflake line
+  only while the freeze is unused, "הבנתי"); open state is `rememberSaveable` (F31 I1). — status: assumed
+- [T478] Tapping the rings hint → Assumed: opens the same rings legend and marks it seen (as a tap on the rings does). The
+  hint shows on any shown day while unseen and `coachMark == null`. — status: assumed
+- [T478] The fasting chip "keeps a fasts unit" → Assumed: a new visible plural `fast_streak_short` ("3 צומות" / "3 fasts");
+  TalkBack keeps `fast_streak_cd`. — status: assumed
+- [T478] The tappable Today chip uses the 48 dp minimum touch target, so at 100 % it now wraps under the date in the
+  header FlowRow (it fitted beside it before). Not clipped; looks intended by the FlowRow. — status: assumed
+- [T479] F32 E1 asks for no 3–4 line wraps at 200 %, but three cards side by side at 200 % wrap to 4–5 lines even with
+  the short A-3 texts → Assumed: the summary cards stack full width when the font scale is ≥ 1.5 (side by side below).
+  — status: assumed
+- [T479] "עוד" section look → Assumed: a titleMedium heading (semantics heading) + one surfaceContainer card with two
+  56 dp rows (body text, auto-mirrored chevron, a divider), role Button; the weigh-ins row stays hidden with no data.
+  — status: assumed
+- [T477] A-19 says only the favorites call of `section()` changes → Assumed: `section()` itself is untouched; the hub calls
+  a small `NoFavoritesLine` (outline star, null description, bodySmall) when there are no favorites, and `section()` with
+  no empty text otherwise. The string key `add_food_no_favorites` is reused with the new text. — status: assumed
+- [T472] R1-03 "later" twice → Assumed: the first "later" moves the question to the next Snap only; a second "later" ends
+  it for good (a new send doesn't re-arm it); switching the experiment OFF clears it, so a re-enabled, never-answered
+  experiment may ask again. — status: assumed
+- [T472] R1-06 a Snap tapped before the handoff flag is read → Assumed: ignored like a busy Snap (not queued); the read is
+  a small local file, so the window is a few ms on a cold start. — status: assumed
+- [T472] R1-07 sweep on each Snap → Assumed: on every accepted Snap, ON and OFF (A-12 allows the sweep); it deletes only
+  files older than 24 h in cache/capture. — status: assumed
+- [T479] R1-11 freeze copy → Assumed: en "The snowflake means your free day is still unused: one missed day in any 7 days
+  doesn’t break the streak." / he "פתית השלג אומר שהיום החופשי עוד לא נוצל: יום אחד בלי רישום בתוך 7 ימים לא שובר את
+  הרצף."; `streak_info_body` ("one day a week") kept — tests pin it and it is the same rule in words. — status: assumed
+- [T473] D5-02 → Assumed: en "Claude reviews (GitHub), version, Diagnostics" (the block's own name), he "…, גרסה, אבחון".
+  — status: assumed
+- [T472] P-02 → Assumed: done, since no test changed (KalilApp passes `startOpening`, the SnapJobs guard, to the host).
+  — status: assumed
+- [T482] R2-01 the latch test → Assumed: a test-only seam `RestoreService.beforeSafetyList` (like `beforeReplace`) holds
+  the post-restore safety-copy listing until the snackbar was shown and `busy` ended. — status: assumed
+- [T473] R2-02 the loop file → Assumed: `snap-loop.properties` beside `device-local.properties` in noBackupFilesDir,
+  inside `DeviceLocalStore` with its own lock (same public API); the first loop access moves `snapLoopEvents`,
+  `handoffEnabled`, `handoffWorked`, `handoffAskPending` once (loop file written first, then the keys removed from the
+  identity file; a loop file that already exists wins). The install's `ready()` still runs first (R1-04 test). — status: assumed
+- [T473] R2-03 → Assumed: both fixes — the stamp is taken at the call, and `SnapLoopStats.append` inserts in time order
+  (stable on equal stamps), so no FIFO dispatcher is needed. — status: assumed
+- [T472] R2-05 → Assumed: OFF drops a pending ask ("1"/"2") but keeps "0" (put off twice); a re-enabled experiment that
+  was never answered or put off may still ask after the next send (as R1-03 assumed). — status: assumed
+- [T472] R2-06 → Assumed: the Undo reopens the preview only if the photo still exists and nothing else (sheet, picker,
+  preview) is open; it keeps the "Claude not installed" state; TalkBack keeps the snackbar until dismissed (G20
+  `showUndo`). Undo label reuses `action_undo` ("בטל"); new string `handoff_photo_closed`. — status: assumed
+- [T472] R2-07 → Assumed: a test-only seam `DeviceLocalStore.beforeLoopRead` makes the first flag read slow (a latch on
+  the IO thread), which works because R2-08 moved the read off Main. — status: assumed
+- [T472] R2-08 → Assumed: `handoffWorked` falls back to null (unanswered) and Diagnostics to its empty state; after a
+  failure the flow stops updating until the screen is recreated. — status: assumed
+- [T473] R2-09 → Assumed: "the English 30-day and trend labels" = Progress tiles "Average, no daily swings", "30 days",
+  "After a month of weigh-ins" (the Hebrew ones were already pinned); the test is a guard (green before and after).
+  Quoted en `claude_setup_body`, `claude_setup_on`, `coach_capture`; he `coach_capture` quoted too for parity. — status: assumed
+- [T473] R2-10 → Assumed: `testTempDir()` (one root per JVM, removed by a shutdown hook) for `testSnapLoop()`,
+  `testLocal()` and T473 F33_I1. The ~7 700 folders earlier runs left in /tmp were not deleted here (the sandbox refused a
+  bulk /tmp delete). — status: assumed
+- [T472] R3-01/R3-03 → Assumed: every Snap that starts (any route) and every Send cancel a pending "Photo closed · Undo";
+  the cancelled photo waits for the 24 h sweep as after the 6 s. The app-wide snackbar covers Today's Snap button while
+  it shows, so the R3-01/R3-03 tests start the second Snap from a meal reminder (`snapRequest`). — status: assumed
+- [T472] R3-02 → Assumed: an Undo tapped while "זה עבד?" is up (or about to open the sheet) does nothing; the photo
+  waits for the sweep. — status: assumed
+- [T472] R3-05 → Assumed: a failed read gives the fallback for that emission only (OFF / unanswered); the next write
+  re-reads. — status: assumed
+- [T482] R3-06 → Assumed: both — the refresh is conflated (a newer one cancels the older Job; `deleteSafetyCopy`'s join
+  returns when cancelled, the newer list lands) and `busy` counts jobs (a plain counter: every launchBusy starts and ends
+  on Main). — status: assumed
+- [T473] R3-07 → Assumed: the directory fsync is best effort (`runCatching`); the leftover-keys tests are guards. — status: assumed
+- [T475] R3-08 → Assumed: the lint flags a ״ that does not follow a Hebrew letter (an abbreviation's gershayim always
+  does), and all 12 Hebrew strings it found use „…“ now, not only the three named. Geresh ׳…׳ as single quotes
+  (`claude_setup_step2`) left as is. — status: assumed
+- [T482] May the photo handoff default to ON in 1.4.3 (D-64)? → Assumed: it stays OFF until you have run M-HANDOFF and
+  M-LOOP. Pick one:
+  (a) keep it OFF and decide after M-HANDOFF/M-LOOP (recommended)
+  (b) turn it ON in 1.4.3 if M-HANDOFF Q1–Q3 all come back "yes"
+  (c) remove the experiment
+  — status: open
+- [T482] A snackbar (for example "Photo closed · Undo", or an Undo after a delete) covers Today's + / Snap button for its
+  6 s. With TalkBack it stays until it is dismissed. This was already true before 1.4.2. → Assumed: left as in 1.4.1.
+  Pick one:
+  (a) lift the snackbar above the + button in 1.4.3 (recommended)
+  (b) keep it as it is
+  (c) shorten the snackbar
+  — status: open
+- [T475] R3-08 changed 12 Hebrew strings from gershayim ״…״ to „…“. These had gershayim used as quote marks, against the
+  P7 rule; the P7 style itself is unchanged, and the lint now catches the mistake. → Assumed: aligned with P7 (D-62
+  stands). — status: assumed

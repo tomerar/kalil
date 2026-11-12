@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -118,8 +119,19 @@ class BackupSettingsViewModel
             refreshSafetyCopies()
         }
 
-        private fun refreshSafetyCopies() = viewModelScope.launch {
-            transient.value = transient.value.copy(safetyCopies = restore.safetyCopies())
+        /** R3-06: the refresh in flight — a newer one cancels it, so an older list never lands after a newer one. */
+        private var refreshJob: kotlinx.coroutines.Job? = null
+
+        /** R3-06: how many [launchBusy] jobs run (all start and end on Main); busy until the last one ends. */
+        private var busyJobs = 0
+
+        /** R2-01: the list is read first, then merged into the current state — never a copy taken before the read. */
+        private fun refreshSafetyCopies(): kotlinx.coroutines.Job {
+            refreshJob?.cancel()
+            return viewModelScope.launch {
+                val copies = restore.safetyCopies()
+                transient.update { it.copy(safetyCopies = copies) }
+            }.also { refreshJob = it }
         }
 
         /** Restore a safety copy through the usual Merge / Replace dialog. */
@@ -223,7 +235,7 @@ class BackupSettingsViewModel
                 selected == null -> show(BackupMessage.NEWER_FORMAT)
                 else -> {
                     listFolder = uri.toString()
-                    transient.value = transient.value.copy(restoreList = RestoreListUi(choices, selected))
+                    transient.update { it.copy(restoreList = RestoreListUi(choices, selected)) }
                 }
             }
         }
@@ -232,7 +244,7 @@ class BackupSettingsViewModel
         fun selectRestore(key: String) {
             val list = transient.value.restoreList ?: return
             if (list.choices.none { it.key == key && !it.newerFormat }) return
-            transient.value = transient.value.copy(restoreList = list.copy(selected = key))
+            transient.update { it.copy(restoreList = list.copy(selected = key)) }
         }
 
         /** T462: Continue — the chosen backup goes to the usual Merge / Replace confirm (and the D-56 table). */
@@ -240,7 +252,7 @@ class BackupSettingsViewModel
             val list = transient.value.restoreList ?: return@launchBusy
             val uri = listFolder ?: return@launchBusy
             val choice = list.choices.firstOrNull { it.key == list.selected } ?: return@launchBusy
-            transient.value = transient.value.copy(restoreList = null)
+            transient.update { it.copy(restoreList = null) }
             val parsed = restore.parseChoice(uri, choice)
             when {
                 parsed == null -> show(BackupMessage.IMPORT_FAILED)
@@ -250,7 +262,7 @@ class BackupSettingsViewModel
         }
 
         fun cancelRestoreList() {
-            transient.value = transient.value.copy(restoreList = null)
+            transient.update { it.copy(restoreList = null) }
         }
 
         /** Writes the full backup to a file the owner chose (share/save anywhere, FR-014). */
@@ -293,15 +305,16 @@ class BackupSettingsViewModel
         private fun offer(parsed: ParsedBackup, folder: String?) {
             parsedImport = parsed
             importFolder = folder
-            transient.value =
-                transient.value.copy(pendingImport = PendingImport(parsed.meta.exportedAt, parsed.data.recordCount))
+            transient.update {
+                it.copy(pendingImport = PendingImport(parsed.meta.exportedAt, parsed.data.recordCount))
+            }
         }
 
         /** null = cancel. Errors never crash: the restore transaction rolls back and a message is shown. */
         fun confirmImport(mode: RestoreMode?) = launchBusy {
             val parsed = parsedImport
             parsedImport = null
-            transient.value = transient.value.copy(pendingImport = null)
+            transient.update { it.copy(pendingImport = null) }
             if (mode == null || parsed == null) return@launchBusy
             val ok = try {
                 restore.restore(parsed, mode, fromFolderUri = importFolder)
@@ -316,19 +329,21 @@ class BackupSettingsViewModel
         }
 
         fun messageShown() {
-            transient.value = transient.value.copy(message = null)
+            transient.update { it.copy(message = null) }
         }
 
         private fun show(message: BackupMessage) {
-            transient.value = transient.value.copy(message = message)
+            transient.update { it.copy(message = message) }
         }
 
         private fun launchBusy(block: suspend () -> Unit) = viewModelScope.launch {
-            transient.value = transient.value.copy(busy = true)
+            busyJobs++
+            transient.update { it.copy(busy = true) }
             try {
                 block()
             } finally {
-                transient.value = transient.value.copy(busy = false)
+                busyJobs--
+                transient.update { it.copy(busy = busyJobs > 0) }
             }
         }
 

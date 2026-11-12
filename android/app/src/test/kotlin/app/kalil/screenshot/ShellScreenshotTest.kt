@@ -21,6 +21,12 @@ class ShellScreenshotTest {
         TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
     }
 
+    /** 005 T478 (A-6, A-7, G-06): the streak chip with its unit and the one-time rings hint under the rings. */
+    @Test
+    fun `F31_G2 today rings hint and streak unit`() = captureMatrix("today_rings_hint") {
+        TodayScreen(TodaySamples.lunchtime.copy(ringsHint = true), {}, movement = MovementSamples.week)
+    }
+
     @Test
     fun `F14_G1 Today in every theme`() = captureMatrix("today_lunch", THEME_MATRIX) {
         TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
@@ -301,7 +307,8 @@ class ShellScreenshotTest {
     }
 
     @Test
-    fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
+    fun addFood() = captureMatrix("add_food") {
+        // T477: 200 % added (the empty favorites line)
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
     }
 

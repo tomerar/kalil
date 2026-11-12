@@ -146,6 +146,8 @@ data class AppSettings(
     val coachMark: Int? = null,
     /** FR-L11 (T404/T405): the one-time row-gesture hint to show — 0 swipe, 1 long-press; null = both seen. */
     val gestureHint: Int? = 0,
+    /** 005 T478 (A-6): the one-time "tap the rings" hint was seen (a tap on the rings or on the hint). */
+    val ringsHintSeen: Boolean = false,
     /** R07: keep meal photos on the phone this many days; null = forever (default). */
     val photoKeepDays: Int? = null,
     /** Base version whose "What's new" the owner has seen (T093); null before the first run. */
@@ -187,6 +189,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
             keysPrompt = p[KEYS_PROMPT] ?: false,
             coachMark = p[COACH_MARK]?.takeIf { it in 0 until COACH_MARKS },
             gestureHint = (p[GESTURE_HINT] ?: 0).takeIf { it in 0 until GESTURE_HINTS },
+            ringsHintSeen = p[RINGS_HINT_SEEN] ?: false,
             tokenReminderSent = p[TOKEN_REMINDER]?.takeIf { it >= 0 },
         )
     }
@@ -293,6 +296,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
     suspend fun advanceGestureHint() = dataStore.edit { p ->
         p[GESTURE_HINT] = ((p[GESTURE_HINT] ?: 0) + 1).coerceAtMost(GESTURE_HINTS)
     }
+
+    /** T478 (A-6): the rings hint was read — never shown again (the GESTURE_HINT pattern; a UI hint, not a stat). */
+    suspend fun markRingsHintSeen() = dataStore.edit { it[RINGS_HINT_SEEN] = true }
 
     /** Next tip, read and written in one edit (two taps never lose a step); past the last tip = done. */
     suspend fun advanceCoachMark() = dataStore.edit { p ->
@@ -592,6 +598,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         private val COACH_MARK = intPreferencesKey("coach_mark")
         const val COACH_MARKS = 3
         private val GESTURE_HINT = intPreferencesKey("gesture_hint")
+        private val RINGS_HINT_SEEN = booleanPreferencesKey("rings_hint_seen")
         private val MEAL_MOVE_DECLINED = stringPreferencesKey("meal_move_declined")
         const val GESTURE_HINTS = 2
         private val TOKEN_REMINDER = androidx.datastore.preferences.core.intPreferencesKey("token_reminder_sent")

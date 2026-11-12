@@ -33,9 +33,8 @@ class PhotoStore
     ) {
         /** A content:// URI for ActivityResultContracts.TakePicture plus the temp file behind it. */
         fun newCaptureTarget(): Pair<Uri, File> {
-            val dir = File(context.cacheDir, CAPTURE_DIR).apply { mkdirs() }
-            val file = File(dir, "${DayClock.newId()}.jpg")
-            return FileProvider.getUriForFile(context, "${context.packageName}.files", file) to file
+            val file = File(captureDir(context).apply { mkdirs() }, "${DayClock.newId()}.jpg")
+            return captureUri(context, file) to file
         }
 
         /** Compresses [source] into the photo store; returns the path relative to filesDir. Deletes [source]. */
@@ -54,6 +53,17 @@ class PhotoStore
             const val MAX_SIDE_PX = 1024
             const val MAX_BYTES = 300 * 1024
             private const val CAPTURE_DIR = "capture"
+
+            /**
+             * P-01: the one capture folder — `cache/capture/`, the only path `res/xml/file_paths.xml` shares. The
+             * camera temp files, the 005 handoff photos and the C-10 `share-*` copies all live here.
+             */
+            fun captureDir(context: Context): File = File(context.cacheDir, CAPTURE_DIR)
+
+            /** Our FileProvider's content:// URI for a file in [captureDir] — never a file:// one. */
+            fun captureUri(context: Context, file: File): Uri =
+                FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+
             private const val START_QUALITY = 85
             private const val MIN_QUALITY = 40
             private const val QUALITY_STEP = 10

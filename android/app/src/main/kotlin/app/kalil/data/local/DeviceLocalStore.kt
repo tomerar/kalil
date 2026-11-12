@@ -3,6 +3,7 @@ package app.kalil.data.local
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
+import java.io.FileOutputStream
 import java.util.Properties
 import java.util.UUID
 
@@ -46,10 +47,21 @@ interface LegacySource {
  * One-time copy from the DataStore only on a real upgrade (B6: no installId yet AND a ≤ 1.3 key present AND the
  * package was updated in place); otherwise the old keys are deleted. Reads and writes are small file operations
  * behind a JVM lock, never a coroutine Mutex, so a caller inside a Room transaction can't deadlock (B5).
+ *
+ * R2-02: the Snap loop stats and the handoff keys are in a second noBackup file ([LOOP_FILE]) with its own lock, so a
+ * write on every Snap never rewrites the install identity; both files are fsynced before the rename.
  */
 @Suppress("TooManyFunctions") // one small key/value store; splitting it would scatter install-specific state
 class DeviceLocalStore(private val dir: File, private val legacy: LegacySource = LegacySource.None) {
     @Volatile private var initialised = false
+
+    @Volatile private var loopMoved = false
+
+    /** Tests only (R2-07): runs before every loop-file read — a latch makes the cold-start flag read slow. */
+    @Volatile internal var beforeLoopRead: (() -> Unit)? = null
+
+    /** R2-02: the loop file's own lock — a stats write never waits for, or rewrites, the install identity. */
+    private val loopLock = Any()
 
     private val version = MutableStateFlow(0)
 
@@ -204,6 +216,93 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun setLastBackupCounts(counts: Map<String, Int>) = set { it[BACKUP_COUNTS] = counts(counts) }
 
+    /**
+     * 005 T470 (D-64, A-2): the experiment "send the photo straight to Claude" — OFF by default, on this install only
+     * (never in PortableSettings, the settings DataStore or Auto Backup). R2-02: in [LOOP_FILE], not [FILE].
+     */
+    suspend fun handoffEnabled(): Boolean = loopGet(HANDOFF) == "1"
+
+    /**
+     * R1-03: switching it off also drops a pending "זה עבד?" — never asked about an experiment that is off. R2-05: the
+     * "asked enough" marker stays, so OFF then ON never asks again.
+     */
+    suspend fun setHandoffEnabled(on: Boolean) = loopSet {
+        if (on) {
+            it[HANDOFF] = "1"
+        } else {
+            it.remove(HANDOFF)
+            if (it.getProperty(HANDOFF_ASK) != ASK_DONE) it.remove(HANDOFF_ASK)
+        }
+    }
+
+    /** 005 T472 (A-15): his answer to "זה עבד?" — null until he answered. */
+    suspend fun handoffWorked(): Boolean? = loopGet(HANDOFF_WORKED)?.let { it == "1" }
+
+    /** A photo was sent and "זה עבד?" hasn't been answered yet: asked at the next import, or else the next Snap. */
+    suspend fun handoffAskPending(): Boolean = loopGet(HANDOFF_ASK).let { it == ASK_AFTER_SEND || it == ASK_AT_SNAP }
+
+    /** R1-03: only the first ask after a send happens at an import; after "later" it waits for the next Snap. */
+    suspend fun handoffAskAtImport(): Boolean = loopGet(HANDOFF_ASK) == ASK_AFTER_SEND
+
+    /** After a send — unless he already put the question off twice (then it stays put off). */
+    suspend fun setHandoffAskPending() = loopSet {
+        if (it.getProperty(HANDOFF_ASK) == null) it[HANDOFF_ASK] = ASK_AFTER_SEND
+    }
+
+    /** R1-03: "later" asks at most once more, at the next Snap; a second "later" ends it. */
+    suspend fun deferHandoffAsk() = loopSet {
+        it[HANDOFF_ASK] = if (it.getProperty(HANDOFF_ASK) == ASK_AFTER_SEND) ASK_AT_SNAP else ASK_DONE
+    }
+
+    /** 005 T473 (A-2, A-10 rule 8): the Snap loop events, one serialized key (`SnapLoopStats.encode`). */
+    suspend fun loopEvents(): String? = loopGet(LOOP_EVENTS)
+
+    /** Read-modify-write under the loop file's lock: two events at once never lose one. */
+    suspend fun updateLoopEvents(change: (String?) -> String) = loopSet {
+        it[LOOP_EVENTS] = change(it.getProperty(LOOP_EVENTS))
+    }
+
+    suspend fun answerHandoffWorked(worked: Boolean) = loopSet {
+        it[HANDOFF_WORKED] = if (worked) "1" else "0"
+        it.remove(HANDOFF_ASK)
+    }
+
+    /**
+     * R2-02: the loop's own file. Its first use moves any 1.4.2-beta loop/handoff keys out of [FILE] once (the loop
+     * file is written first, so a crash in between keeps the values; a leftover in [FILE] is only removed).
+     */
+    private fun loopReady() {
+        if (loopMoved) return
+        synchronized(this) {
+            synchronized(loopLock) {
+                if (loopMoved) return
+                val identity = load(FILE)
+                val keys = LOOP_KEYS.filter { identity.getProperty(it) != null }
+                if (keys.isNotEmpty()) {
+                    if (!File(dir, LOOP_FILE).isFile) {
+                        edit(LOOP_FILE) { p -> keys.forEach { p[it] = identity.getProperty(it) } }
+                    }
+                    edit(FILE) { p -> keys.forEach { p.remove(it) } }
+                }
+                loopMoved = true
+            }
+        }
+    }
+
+    private suspend fun loopGet(key: String): String? {
+        ready() // the install's one-time init still runs first (and off Main, R1-04)
+        loopReady()
+        beforeLoopRead?.invoke()
+        return synchronized(loopLock) { load(LOOP_FILE).getProperty(key) }
+    }
+
+    private suspend fun loopSet(change: (Properties) -> Unit) {
+        ready()
+        loopReady()
+        synchronized(loopLock) { edit(LOOP_FILE, change) }
+        version.value++
+    }
+
     private suspend fun get(key: String): String? {
         ready()
         return synchronized(this) { load().getProperty(key) }
@@ -211,23 +310,42 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     private suspend fun set(change: (Properties) -> Unit) {
         ready()
-        synchronized(this) { edit(change) }
+        synchronized(this) { edit(FILE, change) }
         version.value++
     }
 
-    private fun load(): Properties = Properties().apply {
-        val f = File(dir, FILE)
+    private fun load(name: String = FILE): Properties = Properties().apply {
+        val f = File(dir, name)
         if (f.isFile) f.inputStream().use { load(it) }
     }
 
-    /** Atomic: tmp → rename, so a crash never leaves half a file. */
-    private fun edit(change: (Properties) -> Unit) {
-        val p = load()
+    /**
+     * Atomic: tmp → fsync → rename, so a crash never leaves half a file. R2-02: the fsync makes the new bytes durable
+     * before the rename — a power loss can't leave a zero-length file behind the new name.
+     */
+    private fun edit(name: String = FILE, change: (Properties) -> Unit) {
+        val p = load(name)
         change(p)
         dir.mkdirs()
-        val tmp = File(dir, "$FILE.tmp")
-        tmp.outputStream().use { p.store(it, null) }
-        check(tmp.renameTo(File(dir, FILE))) { "Cannot save device-local state" }
+        val tmp = File(dir, "$name.tmp")
+        FileOutputStream(tmp).use {
+            p.store(it, null)
+            it.fd.sync()
+        }
+        check(tmp.renameTo(File(dir, name))) { "Cannot save device-local state" }
+        syncDir()
+    }
+
+    /**
+     * R3-07: the rename itself is made durable too (the directory entry), so after a power loss the loop move's
+     * order still holds — the loop file exists before the keys leave [FILE]. Best effort: not every file system
+     * lets a directory be opened for sync, and the atomic rename is safe without it.
+     */
+    private fun syncDir() {
+        runCatching {
+            val read = java.nio.file.StandardOpenOption.READ
+            java.nio.channels.FileChannel.open(dir.toPath(), read).use { it.force(true) }
+        }
     }
 
     private fun counts(map: Map<String, Int>) = map.entries.joinToString(",") { (k, v) -> "$k=$v" }
@@ -237,6 +355,9 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     private companion object {
         const val FILE = "device-local.properties"
+
+        /** R2-02: the Snap loop stats and the handoff keys (A-2: noBackupFilesDir too, never Auto Backup). */
+        const val LOOP_FILE = "snap-loop.properties"
         const val INSTALL_ID = "installId"
         const val DEVICE_ID = "deviceId"
         const val REAL_UPGRADE = "realUpgrade"
@@ -250,5 +371,13 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val FORCE_PRESERVE = "forcePreserve"
         const val PRESERVED = "preservedCopy"
         const val RESTORE_EPOCH = "restoreEpoch"
+        const val HANDOFF = "handoffEnabled"
+        const val HANDOFF_WORKED = "handoffWorked"
+        const val HANDOFF_ASK = "handoffAskPending"
+        const val LOOP_EVENTS = "snapLoopEvents"
+        const val ASK_AFTER_SEND = "1"
+        const val ASK_AT_SNAP = "2"
+        const val ASK_DONE = "0"
+        val LOOP_KEYS = listOf(LOOP_EVENTS, HANDOFF, HANDOFF_WORKED, HANDOFF_ASK)
     }
 }

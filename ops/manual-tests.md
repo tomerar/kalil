@@ -476,3 +476,57 @@ Owner, OnePlus 10T, Hebrew, Claude app signed in (~15 min). These are the Claude
      the clipboard still holds the meal (long-press a text field › Paste to check). "לא עכשיו — פתח את Claude" then
      copies the instructions and opens Claude.
    3. With "הגדרתי את הפרויקט" on (step 5), repeat 1–2. - Expected: no question; Claude opens at once (V1-12).
+
+## QA pass 1.4.2 (F30–F33)
+Owner, OnePlus 10T, Hebrew. The device cases of 005 live in two protocols written with their tasks (A-20); run them here:
+- **F30 G1, F30 G5, F30 E2** (Claude's receiver: image + text, the long text whole, the photo visible, its own Send tap;
+  M-HANDOFF Q1–Q6) → [M-HANDOFF](#m-handoff--a-photo-straight-to-claude-005-t470-d-64-owner-oneplus-10t-hebrew--15-min).
+  Q4 (direct share) is "skipped": T474 was skipped (A-22).
+- **F30 G4** (the whole loop counted, Claude's part included; 3 meals OFF + 3 ON) →
+  [M-LOOP](#m-loop--count-the-whole-snap-loop-005-t473-d-63-owner-oneplus-10t--20-min-over-a-day).
+- F31–F33 have no owner-only cases (all automated, `ops/qa/coverage.md`).
+
+## M-HANDOFF — a photo straight to Claude (005 T470, D-64; owner, OnePlus 10T, Hebrew, ≈ 15 min)
+The experiment ships **OFF**. Kalil's side is unit-tested (the share: `image/jpeg`, Claude's package, a `content://`
+photo, the instructions as text, the read grant; the fallbacks). What happens **inside Claude** can only be seen on the
+phone: research §Unverified 1–4 and Amendment A-23 items 5–6. Answer each with **yes / no** in `ops/questions.md`
+(the `[T470]` entries under "2026-11-12 — v1.4.2 (005) STEP 0"). The 1.4.1 route stays one tap away the whole time.
+
+Setup: Claude app up to date and signed in. Kalil › Settings › זיהוי אוכל › turn on „ניסוי: שליחת תמונה ישירות
+ל-Claude“. Note the Claude app version (Android Settings › Apps › Claude).
+
+1. **F30 G5 — image + text, a new chat (unknowns 1 and 5).** Kalil › + › „צלם ב-Claude“ › צלם › take a food photo ›
+   accept › „שלח ל-Claude“.
+   - Q1 (yes/no): Claude opens with **both** the photo and the instructions text filled in?
+   - Q5 (which): where does it land — a **new chat**, the last open chat, or a Kalil Project chat? (write which)
+2. **F30 G5 — the long text (unknown 2).** In the same composer, scroll the text.
+   - Q2 (yes/no): the whole text is there (first line `KALIL-INSTRUCTIONS v…`, ends with the Fields table), not cut
+     off and not turned into an attachment Claude ignores? Also write the Claude version.
+3. **F30 G5 — a photo Claude can see (unknown 3).** Send.
+   - Q3 (yes/no): the answer describes the food in the photo (it was attached as an image, not as an unreadable file)
+     and ends with a `kalil` block?
+4. **F30 G5 — Claude's own Send tap (A-23 item 6).**
+   - Q6 (yes/no): did you have to tap Send inside Claude yourself (Kalil can't send for you)?
+5. **Back to Kalil.** Share Claude's answer → קליל → אשר. - Expected: the review, then Kalil asks once „זה עבד?“
+   (after the first import). Answer it honestly — it shows in Settings › מתקדם › About › אבחון.
+6. **From the gallery.** Repeat 1–3 with „מהגלריה“. - Expected: the same as with the camera.
+7. **Direct-share target (unknown 4, T474 — optional).** In Claude, tap Share on an answer.
+   - Q4 (yes/no): is קליל first (a direct-share target) in the share sheet? (If T474 was skipped: write "skipped".)
+8. **The way back.** In the source sheet tap „לא עבד? העתק הוראות“. - Expected: exactly the 1.4.1 route (the
+   instructions are copied, the paste hint shows, Claude opens). Turn the experiment off again unless all of Q1–Q3 are yes.
+
+## M-LOOP — count the whole Snap loop (005 T473, D-63; owner, OnePlus 10T, ≈ 20 min over a day)
+Kalil measures its own part (Settings › מתקדם › About › אבחון: "בדרך כלל" per route and the last loops with
+"פעולות בקליל"). What happens inside Claude and the camera can't be seen by Kalil, so you count it here. The UI test
+measured Kalil's taps: **ON 4** (Snap, צלם, שלח ל-Claude, אשר) vs **OFF 2** (Snap, אשר); Kalil records 5 vs 3 events
+(the import is one more).
+1. **F30 G4 — 3 meals with the experiment OFF** (the 1.4.1 route). For each: start the count at "צלם ב-Claude" in Kalil
+   and stop at אשר. Count every tap and every app switch: in Claude (new chat / Project, paste, attach, camera, shutter,
+   accept, send), Share, picking קליל, אשר.
+   - Write: meal 1 = __ actions, meal 2 = __, meal 3 = __.
+2. **F30 G4 — 3 meals with the experiment ON** (Settings › זיהוי אוכל › „ניסוי: שליחת תמונה ישירות ל-Claude“). The same
+   count: Snap, צלם / מהגלריה, the camera's shutter and accept, „שלח ל-Claude“, Send in Claude, Share, קליל, אשר.
+   - Write: meal 1 = __, meal 2 = __, meal 3 = __. Target (A-4): **≤ 9, and fewer than OFF**.
+3. **Diagnostics.** Settings › מתקדם › About › אבחון. - Expected: two routes, each with „בדרך כלל“ and up to 7 rows;
+   „שתף דוח“ opens the share sheet only when tapped. Share the report into `ops/feedback.md` (or a chat) with the six
+   counts above — together they decide whether the handoff may default to ON in 1.4.3.

@@ -133,7 +133,7 @@ class TodayRound3FixesTest {
         tomorrow()
         compose.scrollTo("כמו היום")
         compose.onNode(hasText(res().getString(R.string.same_as_yesterday))).assertDoesNotExist()
-        compose.scrollTo("״כמו היום״ מעתיק לכאן את הארוחה של היום", substring = true)
+        compose.scrollTo("„כמו היום“ מעתיק לכאן את הארוחה של היום", substring = true)
     }
 
     // ---- FT3-03 (S3) ----------------------------------------------------------------------------------------------

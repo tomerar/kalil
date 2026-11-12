@@ -49,7 +49,8 @@ class ClaudeMealInbox
         fun takeDayHint(now: Long): String? = day?.takeIf { now - it.second < HINT_MS }?.first.also { day = null }
 
         private companion object {
-            const val HINT_MS = 3 * 60 * 60_000L
+            /** D5-03: one window for the meal hint and the Snap loop (A-10 rule 3) — the same constant. */
+            const val HINT_MS = app.kalil.core.claude.SnapLoopStats.WINDOW_MS
         }
     }
 
@@ -69,31 +70,31 @@ object ClaudeApp {
     fun open(context: Context): Boolean {
         val launch = context.packageManager.getLaunchIntentForPackage(PACKAGE)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return start(context, launch) ||
-            start(context, view("market://details?id=$PACKAGE")) ||
-            start(context, view("https://play.google.com/store/apps/details?id=$PACKAGE"))
+        return start(context, launch) || openStore(context)
     }
+
+    /** Claude's Play Store page (the app, else the web page). */
+    internal fun openStore(context: Context): Boolean = start(context, view("market://details?id=$PACKAGE")) ||
+        start(context, view("https://play.google.com/store/apps/details?id=$PACKAGE"))
 
     fun openUpdate(context: Context): Boolean = start(context, view(UPDATE_URL))
 
     /**
      * C-10: hand an old photo to Claude. A copy goes to the shared capture folder (the only path the FileProvider
-     * exposes); Claude if installed, otherwise the share sheet.
+     * exposes; the 005 start-up sweep deletes it after 24 h); Claude if installed, otherwise the share sheet. A-8: the
+     * same [ClaudeHandoff] share as Snap, without text.
      */
     fun sharePhoto(context: Context, photo: java.io.File): Boolean = runCatching {
-        val dir = java.io.File(context.cacheDir, "capture").apply { mkdirs() }
+        val dir = app.kalil.food.PhotoStore.captureDir(context).apply { mkdirs() }
         val copy = java.io.File(dir, "share-${photo.name}").also { photo.copyTo(it, overwrite = true) }
-        val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
-        val send = Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        val toClaude = Intent(send).setPackage(PACKAGE)
-        start(context, toClaude.takeIf { installed(context) }) ||
-            start(context, Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val uri = ClaudeHandoff.uriFor(context, copy)
+        val launcher = ClaudeHandoff.AndroidLauncher(context)
+        ClaudeHandoff.send(launcher, uri, null, storeIfMissing = false) != ClaudeHandoff.Outcome.NONE
     }.getOrDefault(false)
 
     private fun view(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    private fun start(context: Context, intent: Intent?): Boolean = intent != null &&
+    internal fun start(context: Context, intent: Intent?): Boolean = intent != null &&
         try {
             context.startActivity(intent)
             true

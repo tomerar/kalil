@@ -177,34 +177,71 @@ fun KalilApp(
             scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
         }
     }
+    // 005 T472 (A-4, A-11): the photo handoff experiment — the source sheet, the camera/picker, the preview.
+    val handoffOn by claudeFood.handoffEnabled.collectAsStateWithLifecycle()
+    val askWorked by claudeFood.askWorked.collectAsStateWithLifecycle()
+    val handoff = app.kalil.ui.claudemeal.rememberSnapHandoffState()
+    // The 1.4.1 route (D-60): the clipboard-pending check, the focus wait, the guide — unchanged (A-11, A-12).
+    val classicSnap: () -> Unit = {
+        snapJobs.finding = scope.launch {
+            // V1-12: open-only (Project set up, guide seen) copies nothing, so there is nothing to ask about.
+            val copies = projectSetUp != true || guideSeen != true
+            // V1-01: Android lets only a focused app read the clipboard; a widget or reminder cold start
+            // has no focus yet — read then, an unimported meal looked absent and was copied over.
+            // V2-02: the wait is bounded; a Snap never fires much later and copies over the clipboard.
+            val focused = !copies ||
+                kotlinx.coroutines.withTimeoutOrNull(SNAP_FOCUS_MS) {
+                    androidx.compose.runtime.snapshotFlow { windowInfo.isWindowFocused }.first { it }
+                } != null
+            // T460b (#13): a Claude meal he hasn't imported is on the clipboard — copying would replace it.
+            val pending = if (copies && focused) claudeClip.pending() else null
+            when {
+                !focused -> askUnsure = true
+                pending != null -> importFirst = pending
+                guideSeen != true -> showGuide = true
+                else -> snapNow()
+            }
+        }
+    }
     // Every Snap (capture sheet, Add-food chip, meal reminder, widget) lands here: one tap to Claude (P10).
     val openClaude: (MealSlot?, String?) -> Unit = { slot, day ->
         // V1-12: one Snap at a time — a repeat while one is on its way (focus, the question, the hint) is ignored.
         // R3-05: so is one while a Snap question or the guide is up — never two dialogs stacked.
-        val asking = askUnsure || importFirst != null || showGuide
+        // A-11: the SnapJobs guard covers the handoff sheet, the camera/picker and the preview too.
+        val asking = askUnsure ||
+            importFirst != null ||
+            showGuide ||
+            handoff.open ||
+            askWorked ||
+            // R1-06 (D5-01): a cold-start tap before the flag is read is ignored, never sent down the 1.4.1 route.
+            handoffOn == null
         if (!snapJobs.busy() && !asking) {
+            handoff.dropUndo() // R3-01, R3-03: a new Snap ends an old "Photo closed · Undo"
             claudeFood.mealHint(slot?.name, day)
-            snapJobs.finding = scope.launch {
-                // V1-12: open-only (Project set up, guide seen) copies nothing, so there is nothing to ask about.
-                val copies = projectSetUp != true || guideSeen != true
-                // V1-01: Android lets only a focused app read the clipboard; a widget or reminder cold start
-                // has no focus yet — read then, an unimported meal looked absent and was copied over.
-                // V2-02: the wait is bounded; a Snap never fires much later and copies over the clipboard.
-                val focused = !copies ||
-                    kotlinx.coroutines.withTimeoutOrNull(SNAP_FOCUS_MS) {
-                        androidx.compose.runtime.snapshotFlow { windowInfo.isWindowFocused }.first { it }
-                    } != null
-                // T460b (#13): a Claude meal he hasn't imported is on the clipboard — copying would replace it.
-                val pending = if (copies && focused) claudeClip.pending() else null
-                when {
-                    !focused -> askUnsure = true
-                    pending != null -> importFirst = pending
-                    guideSeen != true -> showGuide = true
-                    else -> snapNow()
+            claudeFood.record(app.kalil.core.claude.LoopEventType.SNAP_TAP) // T473 (A-10): every Snap that starts
+            claudeFood.sweepPhotos() // R1-07: old photos go on every Snap too, not only at process start
+            if (handoffOn == true) {
+                // A-15: no import came after the last send — "זה עבד?" first, then the sheet.
+                snapJobs.finding = scope.launch {
+                    if (claudeFood.askAtSnap()) handoff.sheetAfterAsk = true else handoff.sourceSheet = true
                 }
+            } else {
+                classicSnap()
             }
         }
     }
+    // P-02: the handoff's sheet, camera/picker, preview and "זה עבד?" live in SnapHandoffHost (SnapHandoff.kt).
+    app.kalil.ui.claudemeal.SnapHandoffHost(
+        state = handoff,
+        claudeFood = claudeFood,
+        snackbar = appSnackbar,
+        hintMs = SNAP_HINT_MS,
+        startOpening = { block ->
+            // V1-12: the SnapJobs guard — one share at a time; leaving Kalil cancels it (R3-06, R1-01).
+            (snapJobs.opening?.isActive != true).also { if (it) snapJobs.opening = scope.launch(block = block) }
+        },
+        classicSnap = classicSnap,
+    )
     // C-12: asking Claude a question isn't food logging — no food guide in between.
     val coachClaude: () -> Unit = {
         if (!launchClaude(context)) scope.launch { appSnackbar.showSnackbar(cantOpen, withDismissAction = true) }
@@ -277,7 +314,7 @@ fun KalilApp(
         navController.openClaudeMeal()
     }
     // A "Snap" notification opens Claude once onboarding is over (review M10: nothing before that).
-    val snapReady = guideSeen != null && projectSetUp != null
+    val snapReady = guideSeen != null && projectSetUp != null && handoffOn != null
     androidx.compose.runtime.LaunchedEffect(snapRequest.first, inOnboarding, snapReady) {
         if (snapRequest.first > 0 && !inOnboarding && snapReady) openClaude(snapRequest.second, null)
     }
@@ -353,6 +390,10 @@ fun KalilApp(
                                     TodayRoute(
                                         weightRequest = weightRequest,
                                         onOpenCoach = { coachClaude() }, // T355: the coach is Claude, in the Claude app
+                                        onCravingOpen = {
+                                            // T473 (A-10 rule 7, P-03): on his tap only
+                                            claudeFood.record(app.kalil.core.claude.LoopEventType.CRAVING_OPEN)
+                                        },
                                         onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
                                         onAddToDay = {
                                             day,

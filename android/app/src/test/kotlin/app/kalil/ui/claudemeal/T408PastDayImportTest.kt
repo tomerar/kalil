@@ -72,7 +72,15 @@ class T408PastDayImportTest {
             put(eggs)
             dayHint(day, t.clock.millis())
         }
-        return ClaudeMealViewModel(SavedStateHandle(), inbox, food, settings, t.dayClock, UndoEvents())
+        return ClaudeMealViewModel(
+            SavedStateHandle(),
+            inbox,
+            food,
+            settings,
+            t.dayClock,
+            UndoEvents(),
+            app.kalil.claude.testSnapLoop(),
+        )
     }
 
     @Test

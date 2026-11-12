@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -128,6 +129,8 @@ fun TodayRoute(
     /** T403: open the edit sheet for this meal (e.g. Review › "Enter manually"); [onEditRequestHandled] clears it. */
     editRequest: String? = null,
     onEditRequestHandled: () -> Unit = {},
+    /** 005 T473 (A-10 rule 7): the craving sheet opened by his tap (the chip, + › בא לי לנשנש) — a loop stat. */
+    onCravingOpen: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // T403 (US-L1, G21): a logged meal opens the edit sheet over Today. A new session per opening = a fresh form.
@@ -317,6 +320,7 @@ fun TodayRoute(
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
     val mealMove by viewModel.mealMove.collectAsStateWithLifecycle()
     var snackSheet by rememberSaveable { mutableStateOf(false) }
+    // 005 T473 (A-10 rule 7): [onCravingOpen] is called on his tap only — never the check-in reopen, never a rotation.
     var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
     // Reloaded whenever the sheet is shown, including after rotation (review L2).
     LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
@@ -358,6 +362,7 @@ fun TodayRoute(
         onKeysPrompt = viewModel::keysPromptSeen,
         onCoachNext = { viewModel.coachNext() },
         onCoachSkip = { viewModel.coachSkip() },
+        onRingsHintSeen = { viewModel.ringsHintSeen() },
         onOpenSettings = onOpenSettings,
         onOpenSection = onOpenSection,
         onOpenLifeMode = { lifeSheet = true },
@@ -366,7 +371,10 @@ fun TodayRoute(
         onAddToDay = onAddToDay,
         onCaptureOnDay = onCaptureOnDay,
         onDeleteEntry = { viewModel.deleteEntry(it) },
-        onCraving = { snackSheet = true },
+        onCraving = {
+            onCravingOpen()
+            snackSheet = true
+        },
         onToday = viewModel::toToday,
         onOpenCoach = onOpenCoach,
         onOpenRecentlyDeleted = onOpenRecentlyDeleted,
@@ -386,7 +394,10 @@ fun TodayRoute(
             when (method) {
                 CaptureMethod.WATER -> waterSheet = true // FT-01: "+" › Drinks opens the drinks sheet
                 CaptureMethod.WEIGHT -> weightDialog = true
-                CaptureMethod.SNACK -> snackSheet = true
+                CaptureMethod.SNACK -> {
+                    onCravingOpen()
+                    snackSheet = true
+                }
                 CaptureMethod.WORKOUT -> workoutDialog = true
                 // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
                 else -> scope.launch {
@@ -508,6 +519,8 @@ fun TodayScreen(
     onKeysPrompt: () -> Unit = {},
     onCoachNext: () -> Unit = {},
     onCoachSkip: () -> Unit = {},
+    /** T478 (A-6): the one-time rings hint was read. */
+    onRingsHintSeen: () -> Unit = {},
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
     onAddWater: (Int) -> Unit = {},
@@ -687,6 +700,7 @@ fun TodayScreen(
                         onOpenRecentlyDeleted,
                         onOpenMyFoods,
                         onOpenCalendar,
+                        onRingsHintSeen,
                     )
                 }
                 if (state.backupBroken) {
@@ -930,6 +944,59 @@ private fun Header(
     onOpenRecentlyDeleted: () -> Unit = {},
     onOpenMyFoods: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    onRingsHintSeen: () -> Unit = {},
+) {
+    // U-D-11: the three rings explain themselves on tap (a legend with words and numbers).
+    var legend by remember { mutableStateOf(false) }
+    val openLegend = {
+        legend = true
+        if (state.ringsHint) onRingsHintSeen() // T478 (A-6): a tap on the rings or on the hint sets it
+    }
+    Column(Modifier.fillMaxWidth()) {
+        HeaderRow(
+            state,
+            onOpenSettings,
+            onOpenLifeMode,
+            onPreviousDay,
+            onNextDay,
+            onOpenCoach,
+            onOpenRecentlyDeleted,
+            onOpenMyFoods,
+            onOpenCalendar,
+            openLegend,
+        )
+        // T478 (A-6, P1): one time, after the first-Today tour — the rings have words behind a tap.
+        if (state.ringsHint) {
+            Box(
+                Modifier.align(Alignment.End)
+                    .heightIn(min = 48.dp)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = openLegend)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.rings_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    if (legend) RingsLegend(state, onDismiss = { legend = false })
+}
+
+@Composable
+private fun HeaderRow(
+    state: TodayUiState,
+    onOpenSettings: () -> Unit,
+    onOpenLifeMode: () -> Unit,
+    onPreviousDay: () -> Unit,
+    onNextDay: () -> Unit,
+    onOpenCoach: () -> Unit,
+    onOpenRecentlyDeleted: () -> Unit,
+    onOpenMyFoods: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenLegend: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal; the calendar by the date jumps (T416).
@@ -986,8 +1053,17 @@ private fun Header(
                 }
                 // Supportive: no "0" chip on a fresh start, and none in Sick/Break (streaks are paused).
                 val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
+                // T478 (A-7, P1): the unit in words; a tap explains the freeze rule (TodayHeader.kt). BUG-032: the open
+                // state lives outside the chip's condition, so it survives a process death while Today reloads.
+                var streakInfo by rememberSaveable { mutableStateOf(false) }
                 if (state.streak.days > 0 && state.dayOffset == 0 && !paused) {
-                    app.kalil.ui.components.StreakChip(state.streak.days, state.streak.freezeAvailable)
+                    app.kalil.ui.components.StreakChip(
+                        state.streak.days,
+                        state.streak.freezeAvailable,
+                        unitText = state.streak.days.let { pluralStringResource(R.plurals.streak_days_short, it, it) },
+                        onClick = { streakInfo = true },
+                    )
+                    if (streakInfo) StreakInfo(state.streak.freezeAvailable) { streakInfo = false }
                 }
             }
             if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
@@ -1009,14 +1085,11 @@ private fun Header(
                 )
             }
         }
-        // U-D-11: the three rings explain themselves on tap (a legend with words and numbers).
-        var legend by remember { mutableStateOf(false) }
         Box(
             Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clickable(onClickLabel = stringResource(R.string.rings_legend_open)) { legend = true },
+                .clickable(onClickLabel = stringResource(R.string.rings_legend_open), onClick = onOpenLegend),
             contentAlignment = Alignment.Center,
         ) { TripleRings(state.logRing, state.waterRing, state.moveRing) }
-        if (legend) RingsLegend(state, onDismiss = { legend = false })
         // R-17 / A-09: Settings has its own visible gear (P5); the menu keeps life mode and Claude.
         IconButton(onClick = onOpenSettings) {
             Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
@@ -1254,6 +1327,26 @@ private fun itemsBeforeMeals(
 /** FR-L11: the gesture hint shows once the first-Today tips are done and there is a row to try it on. */
 private fun showGestureHint(state: TodayUiState): Boolean =
     state.gestureHint != null && state.coachMark == null && state.meals.any { it.entries.isNotEmpty() }
+
+/** T478 (A-7): the streak rule in words — the same rule as `LoggingStreak` (`:core` TodayHeader.kt). */
+@Composable
+private fun StreakInfo(freezeAvailable: Boolean, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.streak_info_close))
+            }
+        },
+        title = { Text(stringResource(R.string.streak_info_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.streak_info_body))
+                if (freezeAvailable) Text(stringResource(R.string.streak_info_freeze))
+            }
+        },
+    )
+}
 
 @Composable
 private fun RingsLegend(state: TodayUiState, onDismiss: () -> Unit) {

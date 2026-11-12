@@ -49,6 +49,8 @@ class KalilApplication :
 
     @Inject lateinit var recognitionRetired: app.kalil.claude.RecognitionRetired
 
+    @Inject lateinit var handoffPhotos: app.kalil.food.HandoffPhotos
+
     /** Process-wide scope for observers that live as long as the app (backup trigger). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -75,6 +77,8 @@ class KalilApplication :
             runCatching { recognitionRetired.run() } // D-52: no in-app recognition any more
         }
         syncScheduler.start(appScope)
+        // 005 T471 (A-14): Snap and C-10 photos older than 24 h leave cache/capture — off the main thread.
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { handoffPhotos.sweep() } }
         claudeNotifier.createChannels()
         reminderScheduler.createChannels()
         widgetData.start(this, appScope)

@@ -30,8 +30,11 @@ class CopyLintTest {
         entry.findAll(File(res, "$dir/strings.xml").readText()).map { it.groupValues[2] to it.groupValues[3] }.toList()
 
     @Test
-    fun `Hebrew - one brand name, no developer paths, no jargon`() {
-        val forbidden = listOf("כליל", "Kalil", "ops/", ".md", "API", "token", "טוקן", "Token", "סנכרון")
+    fun `F31_G1 F31_B1 Hebrew - one brand name, no developer paths, no jargon`() {
+        // T475 (A-5): "kalil-meal" is a folder name, not a word the owner should see. A plain literal, no regex:
+        // "kalil-data" is the real name of his GitHub repository and stays.
+        val forbidden =
+            listOf("כליל", "Kalil", "ops/", ".md", "API", "token", "טוקן", "Token", "סנכרון", "kalil-meal")
         val bad = values("values-iw").filter { (_, text) ->
             val stripped = allowed.fold(text) { t, ok -> t.replace(ok, "") }
             forbidden.any { it in stripped }
@@ -43,6 +46,15 @@ class CopyLintTest {
     fun `English - no developer paths`() {
         val bad = values("values").filter { (_, text) -> "ops/" in text || Regex("""\w\.md\b""").containsMatchIn(text) }
         assertWithMessage("English strings with developer paths").that(bad).isEmpty()
+    }
+
+    @Test
+    fun `R3-08 P7 Hebrew quote marks are „…“ - never gershayim ״…״ around a word`() {
+        // Gershayim belong inside an abbreviation, always after a Hebrew letter (קק״ל, ק״ג, מ״ל); one anywhere else
+        // opens or closes a quoted word. (A plain ״[^״]+״ would also flag "קק״ל … קק״ל" in one string.)
+        val quoteMark = Regex("""(?<![\u05D0-\u05EA])״""")
+        val bad = values("values-iw").filter { (_, text) -> quoteMark.containsMatchIn(text) }
+        assertWithMessage("Hebrew strings with gershayim as quote marks (use „…“)").that(bad).isEmpty()
     }
 
     @Test

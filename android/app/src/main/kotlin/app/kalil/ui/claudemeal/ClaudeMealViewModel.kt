@@ -199,6 +199,8 @@ class ClaudeMealViewModel
         private val settings: SettingsStore,
         private val clock: DayClock,
         private val undo: UndoEvents,
+        /** 005: the Snap loop on this phone ("זה עבד?", loop stats). P-04: always given (tests use testSnapLoop()). */
+        private val loop: app.kalil.claude.SnapLoop,
     ) : ViewModel() {
         private val _state = MutableStateFlow(ClaudeMealUiState())
         val state: StateFlow<ClaudeMealUiState> = _state.asStateFlow()
@@ -216,8 +218,13 @@ class ClaudeMealViewModel
             _state.update { it.copy(day = day) }
             // Saved with the screen: the answer survives process death; the inbox hands it over only once.
             // Review M6: only the end is kept (the last block wins, and a whole shared chat could exceed a Bundle).
-            val text = handle.get<String>(TEXT) ?: inbox.take()?.takeLast(MAX_SAVED_CHARS)?.also { handle[TEXT] = it }
-            viewModelScope.launch { load(text.orEmpty()) }
+            val saved = handle.get<String>(TEXT)
+            val text = saved ?: inbox.take()?.takeLast(MAX_SAVED_CHARS)?.also { handle[TEXT] = it }
+            viewModelScope.launch {
+                load(text.orEmpty())
+                // 005 (A-10, A-15): a fresh answer that is a meal — never again for the same screen after a restore.
+                if (saved == null && meal != null) loop.answerImported()
+            }
         }
 
         private suspend fun load(text: String) {
@@ -514,6 +521,8 @@ class ClaudeMealViewModel
                 return
             }
             undo.emit(outcome)
+            // 005 T473 (A-10 rule 2): only a new Claude meal closes a loop — never a D-59 replace or Keep mine.
+            loop.record(app.kalil.core.claude.LoopEventType.SAVED)
             finish()
         }
 

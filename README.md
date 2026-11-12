@@ -8,7 +8,7 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 | | Link | Use |
 |---|---|---|
-| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.1-beta.105 · 2026-11-11** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
+| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.2-beta.106 · 2026-11-12** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
 | Kalil beta (Releases) | [All releases](https://github.com/tomerar/kalil/releases) | Second option — GitHub Releases stop at an older beta while uploads from the build session are blocked; they update again from Dec 1 (D-50). Use the link above. |
 | Kalil alpha | [Releases › `alpha-…`](https://github.com/tomerar/kalil/releases) | Try the newest merge (bigger, slower) |
 
@@ -18,21 +18,30 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.4.1 in testing (beta 1.4.1, run 105, 2026-11-11).** "צלם ב-Claude" now copies Kalil's instructions and opens
-Claude, so the first meal works without installing a skill (D-60); 7-day tile sheets, a restore list and past fasts
-from Progress. Built on 1.4.0 (edit/move/copy with Undo, My foods, drinks, smart reminders, Claude corrections). **Download:** the link above (the `downloads`
-branch); GitHub Releases update again from Dec 1 (D-50).
+🧪 **v1.4.2 in testing (beta 1.4.2, run 106, 2026-11-12).** Polish and a shorter Claude loop (005): an OFF-by-default
+experiment that sends the meal photo to Claude from Kalil, loop timing in Settings › מתקדם › About › אבחון, words for
+the streak and rings, a clearer Progress. Built on 1.4.1 (Snap in Claude copies the instructions, D-60) and 1.4.0.
+**Download:** the link above (the `downloads` branch); GitHub Releases update again from Dec 1 (D-50).
 
 ## How to log food
 
-1. **Once:** add the skill [`skills/kalil-meal`](skills/kalil-meal/README.md) to Claude (claude.ai › Settings ›
-   Capabilities › Skills). Kalil itself needs no key and no setup.
-2. In Kalil tap **+ › צלם ב-Claude** (or long-press +). Claude opens; photograph the meal or write what you ate.
-3. Claude answers in one short Hebrew line with a block for Kalil. Tap **Share → קליל** on that answer.
+The route since 1.4.1 (D-60). Kalil needs no key; the skill is optional.
+
+1. In Kalil tap **+ › צלם ב-Claude** (or long-press +). Kalil copies its instructions for Claude and opens the Claude app.
+2. In Claude, paste the instructions at the start of a new chat — **or** paste them once into a Claude Project's
+   instructions (Kalil › Settings › זיהוי אוכל › הגדרה חד-פעמית; easier on a computer) and start meal chats there.
+3. Attach the photo of the meal (or write what you ate) and send.
+4. Claude answers in one short Hebrew line with a block for Kalil. Tap **Share → קליל** on that answer.
    Copied it instead? Kalil offers *"העתקת ארוחה מ-Claude — להוסיף אותה?"*, or tap **+ › הדבק מ-Claude**.
-4. Kalil shows **ארוחה מ-Claude**: the items, Claude's count and note. Fix anything, then **אשר**. Nothing is saved
+5. Kalil shows **ארוחה מ-Claude**: the items, Claude's count and note. Fix anything, then **אשר**. Nothing is saved
    before that. Corrections in Claude come as a new complete block — share the latest one.
-5. Barcode, recent foods and manual entry are still in the + menu.
+6. Barcode, recent foods and manual entry are still in the + menu.
+
+**Optional:** already use Claude skills on a computer? The skill [`skills/kalil-meal`](skills/kalil-meal/README.md) does
+the same as the pasted instructions. **Experiment (1.4.2, OFF by default, D-64):** Settings › זיהוי אוכל › „ניסוי: שליחת
+תמונה ישירות ל-Claude“ lets Kalil take or pick the photo and send it to Claude together with the instructions; the
+copy-and-open route above stays one tap away („לא עבד? העתק הוראות“). The owner verifies it on the phone
+(`ops/manual-tests.md` › M-HANDOFF) before it may default to on.
 
 ## Where things are
 

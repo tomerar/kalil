@@ -69,6 +69,7 @@ class T419ClaudeMealFixesTest {
                 settings(),
                 t.dayClock,
                 undo,
+                app.kalil.claude.testSnapLoop(),
             )
             real { vm.state.first { !it.loading } }
             assertThat(vm.state.value.waterOnly).isTrue()

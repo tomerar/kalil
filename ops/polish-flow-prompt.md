@@ -28,7 +28,7 @@ Then read:
 - specs/005-polish-flow/gaps.md (G-02, G-04…G-11 with file:line, and the "checked and NOT defects" list)
 - spec.md (goal, action budget, FR-P01…P10, SC-P1…P4)
 - tasks.md (T470–T482, plus "Rationale and examples": a before → after and a test sketch for every task)
-- qa-flows.md (F30–F32)
+- qa-flows.md (F30–F33)
 - research.md
 - docs/reviews/2026-11-12_005-architect-review.md (AR-01…AR-13)
 - D-61…D-64, risks R32–R33

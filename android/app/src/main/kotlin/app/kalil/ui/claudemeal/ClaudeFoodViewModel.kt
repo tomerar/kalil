@@ -8,8 +8,12 @@ import app.kalil.claude.ClaudeMealInbox
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,7 +28,37 @@ class ClaudeFoodViewModel
         private val inbox: ClaudeMealInbox,
         private val clock: app.kalil.data.repo.DayClock,
         secrets: app.kalil.data.secrets.SecretStore,
+        private val local: app.kalil.data.local.DeviceLocalStore,
+        /** 005 T471: the handoff photos (cache/capture, swept after 24 h). */
+        val photos: app.kalil.food.HandoffPhotos,
+        private val loop: app.kalil.claude.SnapLoop,
     ) : ViewModel() {
+        /** 005 T472 (D-64): the experiment "send the photo straight to Claude" — null until loaded, default off. */
+        val handoffEnabled: StateFlow<Boolean?> = readOnEach<Boolean?>(local.changes, false) { local.handoffEnabled() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        fun setHandoffEnabled(on: Boolean) = viewModelScope.launch { loop.setEnabled(on) }
+
+        /** A-15: his "זה עבד?" answer (null = not answered); "No" lists "Copy instructions" first in the sheet. */
+        val handoffWorked: StateFlow<Boolean?> = readOnEach(local.changes, null) { local.handoffWorked() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        val askWorked: StateFlow<Boolean> = loop.askWorked
+
+        fun handoffSent() = viewModelScope.launch { loop.handoffSent() }
+
+        suspend fun askAtSnap(): Boolean = loop.askAtSnap()
+
+        fun answerWorked(worked: Boolean) = viewModelScope.launch { loop.answer(worked) }
+
+        fun askLater() = viewModelScope.launch { loop.later() }
+
+        /** R1-07 (A-14): every Snap also sweeps `cache/capture/` (> 24 h), not only the process start. */
+        fun sweepPhotos() = viewModelScope.launch(Dispatchers.IO) { runCatching { photos.sweep() } }
+
+        /** 005 T473 (A-10): a Kalil-side Snap event (Snap, source pick, Copy instructions). */
+        fun record(type: app.kalil.core.claude.LoopEventType) = viewModelScope.launch { loop.record(type) }
+
         /** null until loaded — the first tap must not skip the guide by racing the read. */
         val guideSeen: StateFlow<Boolean?> = settings.claudeGuideSeen
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -59,6 +93,24 @@ class ClaudeFoodViewModel
             inbox.put(runCatching { clip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull().orEmpty())
         }
     }
+
+/**
+ * R2-08: [read] on every [changes] emission, on IO (a file read, never on Main); a broken store gives [fallback]
+ * (OFF = the 1.4.1 route; unanswered), never a crash. R3-05: caught per emission — the flow keeps following the
+ * store, so the switch shows the next good read instead of staying on the fallback for good.
+ */
+internal fun <T> readOnEach(changes: Flow<Int>, fallback: T, read: suspend () -> T): Flow<T> =
+    changes.map {
+        try {
+            read()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") _: Exception,
+        ) {
+            fallback
+        }
+    }.flowOn(Dispatchers.IO)
 
 /** DR-25: a repo, a stored key GitHub hasn't rejected, and at least one synced review. */
 internal fun claudeTabVisible(s: app.kalil.data.settings.AppSettings, tokenSet: Boolean): Boolean =
