@@ -1047,3 +1047,17 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T477] A-19 says only the favorites call of `section()` changes → Assumed: `section()` itself is untouched; the hub calls
   a small `NoFavoritesLine` (outline star, null description, bodySmall) when there are no favorites, and `section()` with
   no empty text otherwise. The string key `add_food_no_favorites` is reused with the new text. — status: assumed
+- [T472] R1-03 "later" twice → Assumed: the first "later" moves the question to the next Snap only; a second "later" ends
+  it for good (a new send doesn't re-arm it); switching the experiment OFF clears it, so a re-enabled, never-answered
+  experiment may ask again. — status: assumed
+- [T472] R1-06 a Snap tapped before the handoff flag is read → Assumed: ignored like a busy Snap (not queued); the read is
+  a small local file, so the window is a few ms on a cold start. — status: assumed
+- [T472] R1-07 sweep on each Snap → Assumed: on every accepted Snap, ON and OFF (A-12 allows the sweep); it deletes only
+  files older than 24 h in cache/capture. — status: assumed
+- [T479] R1-11 freeze copy → Assumed: en "The snowflake means your free day is still unused: one missed day in any 7 days
+  doesn’t break the streak." / he "פתית השלג אומר שהיום החופשי עוד לא נוצל: יום אחד בלי רישום בתוך 7 ימים לא שובר את
+  הרצף."; `streak_info_body` ("one day a week") kept — tests pin it and it is the same rule in words. — status: assumed
+- [T473] D5-02 → Assumed: en "Claude reviews (GitHub), version, Diagnostics" (the block's own name), he "…, גרסה, אבחון".
+  — status: assumed
+- [T472] P-02 → Assumed: done, since no test changed (KalilApp passes `startOpening`, the SnapJobs guard, to the host).
+  — status: assumed

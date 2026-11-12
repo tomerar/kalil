@@ -557,6 +557,51 @@ test was run red on the pre-task code (or on a stub with the pre-task behaviour)
     `ktlintCheck detekt :app:verifyRoborazziDebug :app:assembleDebug` green — 1221 tests, 0 failed, 1 skipped, **no
     screenshot differs** (parts A and B touched different composables, so nothing was re-recorded); APK built.
   - `FROZEN_V3_SHA256` and the backup goldens untouched (green in the suite).
+- **Review-1 fix round** (2026-11-12; `docs/reviews/2026-11-12_1.4.2-review-1.md` R1-01…R1-12, P-01…P-07, and
+  `docs/reviews/2026-11-12_005_DRIFT_REPORT.md` D5-01…D5-14). Regression-first: each S3 test was run red on the
+  pre-fix tree (248b313), then green. Commits bf20814 (T473), be9e41f (T472), d6bef25 (T479), 8865d49 (T471),
+  012d724 (T473), cb24479 (T472), 5324599 (T482).
+  - **R1-01** `T472SnapHandoffAppTest > R1-01 F30_I2 Send, then leave within 1_5 s - nothing is sent and the photo is
+    back on return`. Red: `ComposeTimeoutException: … contains 'Only this photo' … still not satisfied after 10000 ms`
+    (the preview had been cleared at the tap). Green: passes; T472 class 17/17 (after P-07).
+  - **R1-02** `SnapLoopStatsTest > R1-02 A-10 rule 1 amended - a Snap after an import, a send or a copy starts a new
+    loop`. Red: `expected: LoopRecord(start=1800000600000, durationMs=60000, route=CLIPBOARD, kalilEvents=3) | but was:
+    LoopRecord(start=1800000000000, durationMs=660000, route=CLIPBOARD, kalilEvents=5)`. Green: 17/17. A-10 rule 1
+    amendment dated in tasks.md › Amendments.
+  - **R1-03** `SnapLoopTest > R1-03 Did it work - later asks at most once more, at the next Snap, never at each import`
+    and `R1-03 switching the experiment off clears the pending question`. Red: both `expected to be false` (asked again at
+    the second import; `handoffAskPending` still true after OFF). Green: 3/3 class.
+  - **R1-04** `SnapLoopTest > R1-04 a stats write runs off the caller's thread and a failing store never throws into the
+    Snap`. Red: `expected not to contain: snap-main | but was: snap-main @coroutine#3` (first run, before the thread
+    check allowed the debug thread suffix: `FileNotFoundException: …/not-a-folder/device-local.properties.tmp (Not a
+    directory)`). Green: passes.
+  - S4 without a dedicated red: R1-05 (dialog cleared before the write), R1-06 = D5-01 (null flag = busy), R1-08 (the
+    self-counting T472 F30_G4 removed; T473 F33_G1 F30_G4 asserts ON 5 / OFF 3 recorded Kalil events), R1-09 (the
+    check that could not fail dropped), R1-10 (F33_E4 reads the real `datastore/settings.preferences_pb` and a crash
+    report written by CrashLog.report/save; no source grep), R1-11 (key `progress_needs_month`, freeze line without
+    "this week", English “…” around button names). Tests added with a red anyway: `R1-07 every Snap also sweeps photos
+    older than 24 h` (red: `condition still false after 10000 ms`), `R1-12 Back on the preview closes it and keeps the
+    photo until the sweep (P9)` (red: `expected to be true` — the file was deleted). Both green.
+  - Drift: D5-01 (= R1-06), D5-02 (`hub_advanced_sub` he/en name אבחון / Diagnostics), D5-03 (`HINT_MS` =
+    `SnapLoopStats.WINDOW_MS`), D5-04…D5-14 docs (5324599). D5-15 is the release step.
+  - Ponytail: P-01 `PhotoStore.captureDir/captureUri`; P-02 `SnapHandoffHost` + `SnapHandoffState` in `SnapHandoff.kt`
+    (KalilApp −149 lines; no test touched); P-03 `LoopEventsViewModel` → `TodayRoute(onCravingOpen)`; P-04 non-null
+    `SnapLoop` in `ClaudeMealViewModel` (6 hand-built test VMs pass `testSnapLoop()`, no assertion changed); P-05 the
+    report is built on the "Share report" tap; P-07 removed T472 `F30_G4` and T479 `F32_E1 short card labels`
+    (`qa_coverage.py --check` 408/408). P-06 skipped (optional): `installed()` and `resolves()` answer different A-9
+    questions (Play Store vs chooser) and `ClaudeHandoffTest` pins both orders.
+  - Screenshots re-recorded (copy only, English): `handoff_preview` ×4 + `_no_claude`, `handoff_settings` ×4,
+    `diagnostics` ×4 + `_empty`. No Hebrew image changed (the Hebrew edits — the freeze line and the Advanced subtitle —
+    are on no recorded screen); checked `handoff_preview_no_claude_light_en_100pct`: “Send to Claude” quoted, two lines,
+    nothing clipped.
+  - **Gate (fresh, stale daemons killed first):** (1) `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+    --rerun-tasks` → ktlint + detekt clean, lint 0 errors / 62 warnings / 1 hint, `:core:test` 560/560,
+    `:app:testDebugUnitTest` 1225, 0 failed, 1 skipped (the fixture generator). (2) `./gradlew -p buildSrc test
+    --rerun-tasks` → 5/5. (3) `:app:verifyRoborazziDebug :app:assembleDebug` — run 1: 1225 tests, 1 failed =
+    `T462RestoreListTest > T462 choosing another backup … restores exactly that one` (`expected: [Import complete] but was:
+    [Import complete, Import complete]`; the 1.4.1 restore list, untouched by 005; it passed in step 1 and 3/3 runs of the
+    class alone) → run 2 of the same step: 1225 tests, 0 failed, 1 skipped, verify green (no screenshot differs), APK
+    built. `qa_coverage.py --check` 408/408. `FROZEN_V3_SHA256` and the backup goldens untouched (green in the suite).
 ## v1.4.2 (005) part B
 
 Regression-first: each task's new test was run red on the pre-task code, then green.
