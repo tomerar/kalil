@@ -602,6 +602,45 @@ test was run red on the pre-task code (or on a stub with the pre-task behaviour)
     [Import complete, Import complete]`; the 1.4.1 restore list, untouched by 005; it passed in step 1 and 3/3 runs of the
     class alone) → run 2 of the same step: 1225 tests, 0 failed, 1 skipped, verify green (no screenshot differs), APK
     built. `qa_coverage.py --check` 408/408. `FROZEN_V3_SHA256` and the backup goldens untouched (green in the suite).
+- **Review-2 fix round** (2026-11-12; `docs/reviews/2026-11-12_1.4.2-review-2.md` R2-01…R2-10). Each test was run red
+  on the code before its fix, then green.
+  - R2-01 (T482, S3) — `T462RestoreListTest` `R2-01 a slow safety-copy list never writes back a stale state - one Import
+    complete and busy ends` (latch-delayed `safetyCopies` via the test seam `RestoreService.beforeSafetyList`). Red:
+    `unexpected (1): Import complete — expected: [Import complete] but was: [Import complete, Import complete]`. Green:
+    T462RestoreListTest 12/12, F03BackupFlowTest 7/7. Fix: every `transient` write is `MutableStateFlow.update {}`; the
+    safety-copy list is read first, then merged.
+  - R2-02 (T473, S3) — `R2LoopFileTest` `R2-02 a stats write leaves device-local properties untouched - same bytes and
+    mtime` and `R2-02 existing loop and handoff keys move once from device-local properties`. Red: `expected: …696E737461…
+    but was: …68616E646F6666576F726B65643D31…` (handoffWorked=1 written into device-local.properties) and `unexpected (4):
+    handoffWorked, handoffEnabled, snapLoopEvents, handoffAskPending — expected: [installId, deviceId, restoreEpoch]`.
+    Green: 2/2; DeviceLocalStoreTest 6/6, HandoffFlagTest 2/2, SnapLoopTest 3/3, T473LoopStatsAppTest 8/8 (F33_E4 A-2 now
+    reads `snap-loop.properties` and checks the identity file holds no loop/handoff key). Fix: `snap-loop.properties`
+    (noBackupFilesDir, own lock), a one-time move, `fd.sync()` before the rename for both files.
+  - R2-03 (T473) — `SnapLoopStatsTest` `R2-03 an event stamped earlier but written later goes in time order - the loop
+    still counts`. Red: `contents match, but order was wrong`. Green: 18/18. Fix: stamped at the call; time-ordered
+    insert.
+  - R2-04 (T472) — the answer goes straight to the sheet (`SnapHandoffState.answered`). No new test.
+  - R2-05 (T472) — `SnapLoopTest` `R2-05 SnapLoop setEnabled - OFF drops a pending question but keeps the done marker,
+    OFF then ON never asks`. Red: `expected to be false` (SnapLoopTest.kt:79, asked again after OFF→ON). Green: 4/4.
+  - R2-06 (T472) — `T472SnapHandoffAppTest` `R2-06 Back on the preview offers Photo closed - Undo for 6 s, Undo brings
+    the preview back (P9)`. Red: `ComposeTimeoutException: … contains 'Photo closed' … still not satisfied after 10000
+    ms`. Green: T472SnapHandoffAppTest 18/18. New string `handoff_photo_closed` (en "Photo closed", he "התמונה נסגרה"),
+    action `action_undo`.
+  - R2-07 (T472) — `T472SnapHandoffAppTest` `R2-07 D5-01 a Snap before the slow first flag read is ignored - never the
+    1_4_1 route, then it works` (latch seam `DeviceLocalStore.beforeLoopRead`). Red with the `handoffOn == null` guard
+    removed: `expected to be empty but was: [claude]`. Green: 19/19.
+  - R2-08 (T472) — `flowOn(IO)` + `catch { emit(false) }` (handoffWorked → null, Diagnostics → empty state). No new test.
+  - R2-09 (T473) — `T479ProgressMoreTest` `R2-09 English - the trend tile and the 30-day tile say their short labels`: a
+    guard (green before and after; no red). Green: 10/10. "Snap in Claude" quoted in en `claude_setup_body`,
+    `claude_setup_on`, `coach_capture` (+ he `coach_capture`). Re-recorded `claude_project_setup_{light,dark}_en_{100,200}pct`
+    (4); checked `_light_en_200pct`: “Snap in Claude” quoted, nothing clipped. No Hebrew screenshot changed.
+  - R2-10 (T473) — `testTempDir()` (one root per JVM, shutdown-hook delete) for `testSnapLoop()`, `testLocal()`, F33_I1.
+    After a run, no `kalil-test*` folder is left in /tmp. No new test.
+  - **Gate (fresh, daemons killed first):** (1) `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+    --rerun-tasks` → BUILD SUCCESSFUL; ktlint + detekt clean, lint 0 errors / 62 warnings / 1 hint, `:core:test`
+    561/561, `:app:testDebugUnitTest` 1232, 0 failed, 1 skipped. (2) `-p buildSrc test --rerun-tasks` → 5/5. (3)
+    `:app:verifyRoborazziDebug :app:assembleDebug` → 1232, 0 failed, 1 skipped, no screenshot differs, APK built.
+    `qa_coverage.py --check` 408/408. Room schema 3, migrations and backup goldens untouched.
 ## v1.4.2 (005) part B
 
 Regression-first: each task's new test was run red on the pre-task code, then green.

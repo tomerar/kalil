@@ -1061,3 +1061,26 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   — status: assumed
 - [T472] P-02 → Assumed: done, since no test changed (KalilApp passes `startOpening`, the SnapJobs guard, to the host).
   — status: assumed
+- [T482] R2-01 the latch test → Assumed: a test-only seam `RestoreService.beforeSafetyList` (like `beforeReplace`) holds
+  the post-restore safety-copy listing until the snackbar was shown and `busy` ended. — status: assumed
+- [T473] R2-02 the loop file → Assumed: `snap-loop.properties` beside `device-local.properties` in noBackupFilesDir,
+  inside `DeviceLocalStore` with its own lock (same public API); the first loop access moves `snapLoopEvents`,
+  `handoffEnabled`, `handoffWorked`, `handoffAskPending` once (loop file written first, then the keys removed from the
+  identity file; a loop file that already exists wins). The install's `ready()` still runs first (R1-04 test). — status: assumed
+- [T473] R2-03 → Assumed: both fixes — the stamp is taken at the call, and `SnapLoopStats.append` inserts in time order
+  (stable on equal stamps), so no FIFO dispatcher is needed. — status: assumed
+- [T472] R2-05 → Assumed: OFF drops a pending ask ("1"/"2") but keeps "0" (put off twice); a re-enabled experiment that
+  was never answered or put off may still ask after the next send (as R1-03 assumed). — status: assumed
+- [T472] R2-06 → Assumed: the Undo reopens the preview only if the photo still exists and nothing else (sheet, picker,
+  preview) is open; it keeps the "Claude not installed" state; TalkBack keeps the snackbar until dismissed (G20
+  `showUndo`). Undo label reuses `action_undo` ("בטל"); new string `handoff_photo_closed`. — status: assumed
+- [T472] R2-07 → Assumed: a test-only seam `DeviceLocalStore.beforeLoopRead` makes the first flag read slow (a latch on
+  the IO thread), which works because R2-08 moved the read off Main. — status: assumed
+- [T472] R2-08 → Assumed: `handoffWorked` falls back to null (unanswered) and Diagnostics to its empty state; after a
+  failure the flow stops updating until the screen is recreated. — status: assumed
+- [T473] R2-09 → Assumed: "the English 30-day and trend labels" = Progress tiles "Average, no daily swings", "30 days",
+  "After a month of weigh-ins" (the Hebrew ones were already pinned); the test is a guard (green before and after).
+  Quoted en `claude_setup_body`, `claude_setup_on`, `coach_capture`; he `coach_capture` quoted too for parity. — status: assumed
+- [T473] R2-10 → Assumed: `testTempDir()` (one root per JVM, removed by a shutdown hook) for `testSnapLoop()`,
+  `testLocal()` and T473 F33_I1. The ~7 700 folders earlier runs left in /tmp were not deleted here (the sandbox refused a
+  bulk /tmp delete). — status: assumed
