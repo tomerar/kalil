@@ -1098,3 +1098,19 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T475] R3-08 → Assumed: the lint flags a ״ that does not follow a Hebrew letter (an abbreviation's gershayim always
   does), and all 12 Hebrew strings it found use „…“ now, not only the three named. Geresh ׳…׳ as single quotes
   (`claude_setup_step2`) left as is. — status: assumed
+- [T482] May the photo handoff default to ON in 1.4.3 (D-64)? → Assumed: it stays OFF until you have run M-HANDOFF and
+  M-LOOP. Pick one:
+  (a) keep it OFF and decide after M-HANDOFF/M-LOOP (recommended)
+  (b) turn it ON in 1.4.3 if M-HANDOFF Q1–Q3 all come back "yes"
+  (c) remove the experiment
+  — status: open
+- [T482] A snackbar (for example "Photo closed · Undo", or an Undo after a delete) covers Today's + / Snap button for its
+  6 s. With TalkBack it stays until it is dismissed. This was already true before 1.4.2. → Assumed: left as in 1.4.1.
+  Pick one:
+  (a) lift the snackbar above the + button in 1.4.3 (recommended)
+  (b) keep it as it is
+  (c) shorten the snackbar
+  — status: open
+- [T475] R3-08 changed 12 Hebrew strings from gershayim ״…״ to „…“. These had gershayim used as quote marks, against the
+  P7 rule; the P7 style itself is unchanged, and the lint now catches the mistake. → Assumed: aligned with P7 (D-62
+  stands). — status: assumed

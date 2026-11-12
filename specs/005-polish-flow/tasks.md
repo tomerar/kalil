@@ -87,11 +87,14 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   `skills/kalil-meal/README.md` consistent with D-60; `ops/manual-tests.md` M-HANDOFF and M-LOOP; roadmap row.
 - [x] **T481 [S2] QA.** *(Done: QA F30–F33 408/408, report ops/qa/report-v1.4.2.md.)* F30–F33 (qa-flows.md) in the seven shapes incl. first-time; `ops/qa/coverage.md`;
   `ops/qa/report-v1.4.2.md`; the 1.4.1 regression suite and F28 stay green.
-- [ ] **T482 [S2] Release 1.4.2.** A fresh-context review **after the last fix round**; `/egm:egm-drift-report`;
+- [x] **T482 [S2] Release 1.4.2.** A fresh-context review **after the last fix round**; `/egm:egm-drift-report`;
   `/ponytail-review`; `kalil-checkpoint` gate fresh with `--rerun-tasks` (kill stale Java/Gradle processes first);
   1.4.2 version bump, CHANGELOG, README status and Latest link, `ops/build-log.md`; local release per
   `ops/local-release.md` (D-50); APK on the `downloads` branch. Final report lists the owner's actions: run M-HANDOFF and
   M-LOOP, answer the unknowns, decide the handoff default for 1.4.3.
+  — 2026-11-12: fresh reviews #1–#3 (each PASS, last one after the last fix round, all findings fixed), drift report PASS
+  (D5-01…14 fixed), ponytail P-01–P-05/P-07 applied (P-06 skipped); gate fresh: core 561, app 1242 (0 failed), buildSrc 5,
+  QA 408/408; beta 1.4.2-beta.106 (10402106, key 3F:24:7B…, smoke OK); merge + `downloads` publish in the release step.
 
 ## Rationale and examples (read before building)
 

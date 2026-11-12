@@ -731,3 +731,6 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
   `:app:verifyRoborazziDebug` on ShellScreenshotTest (30), ComponentsScreenshotTest (4), ClaudeScreenshotTest (7): green.
   Not run here (by brief): the full suite. Known flake, not from part B: `T414DrinksTodayTest.F26_E1` (fails about 1 in 2
   on the clean tree).
+- T482 release 1.4.2: reviews #1–#3 PASS (all fixed), drift PASS, gate fresh core 561 / app 1242 / buildSrc 5 / lint 0 err,
+  QA 408/408; beta 1.4.2-beta.106 (10402106), sha256 76e3a164…affe617, smoke OK, `assets/kalil-instructions.txt` present;
+  published via `downloads` after the PR merge.
