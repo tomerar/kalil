@@ -46,7 +46,7 @@
     <string name="streak_info_open">Explain the streak</string>
     <string name="streak_info_title">Your streak</string>
     <string name="streak_info_body">A streak counts the days in a row you logged something. One day a week without logging doesn’t break it. Two days in a row without logging start it over.</string>
-    <string name="streak_info_freeze">The snowflake means this week’s free day is still unused.</string>
+    <string name="streak_info_freeze">The snowflake means your free day is still unused: one missed day in any 7 days doesn’t break the streak.</string>
     <string name="streak_info_close">Got it</string>
     <string name="rings_hint">Tap the rings for an explanation</string>
     <string name="meal_not_logged">Not logged — snap it in Claude or add it</string>
@@ -1009,16 +1009,16 @@
     <string name="handoff_send">Send to Claude</string>
     <string name="handoff_not_now">Not now</string>
     <string name="handoff_photo_cd">Your meal photo</string>
-    <string name="handoff_preview_note">Only this photo and the instructions go to Claude, and only when you tap Send to Claude.</string>
+    <string name="handoff_preview_note">Only this photo and the instructions go to Claude, and only when you tap “Send to Claude”.</string>
     <string name="handoff_hint">Tap Send in Claude, then share the answer to Kalil</string>
-    <string name="handoff_no_claude">Claude isn’t installed. Install it and tap Send to Claude again, or copy the instructions.</string>
+    <string name="handoff_no_claude">Claude isn’t installed. Install it and tap “Send to Claude” again, or copy the instructions.</string>
     <string name="handoff_photo_failed">Couldn’t use this photo. Try again, or copy the instructions.</string>
     <string name="handoff_worked_title">Did it work?</string>
     <string name="handoff_worked_body">Did Claude open with your photo and the instructions?</string>
     <string name="handoff_worked_yes">Yes</string>
     <string name="handoff_worked_no">No</string>
     <string name="settings_handoff_title">Experiment: send the photo straight to Claude</string>
-    <string name="settings_handoff_body">Snap in Claude asks for a photo (camera or gallery). Only when you tap “Send to Claude”, that one photo and the instructions go to the Claude app. Nothing else, and never by itself.</string>
+    <string name="settings_handoff_body">“Snap in Claude” asks for a photo (camera or gallery). Only when you tap “Send to Claude”, that one photo and the instructions go to the Claude app. Nothing else, and never by itself.</string>
     <!-- v1.4.2 (005) T473 diagnostics -->
     <string name="diag_title">Diagnostics</string>
     <string name="diag_empty">No meals through Claude yet. After the first one, its time shows here.</string>
@@ -1036,7 +1036,7 @@
     </plurals>
     <string name="diag_worked_yes">Photo straight to Claude: it worked</string>
     <string name="diag_worked_no">Photo straight to Claude: it didn’t work</string>
-    <string name="diag_private">Stays on this phone. It leaves only when you tap Share report.</string>
+    <string name="diag_private">Stays on this phone. It leaves only when you tap “Share report”.</string>
     <string name="diag_share">Share report</string>
     <string name="claude_setup_title">One-time setup (recommended)</string>
     <string name="claude_setup_body">Then Snap in Claude only opens Claude — nothing to paste each time.</string>
@@ -1287,7 +1287,7 @@
     <string name="hub_workouts_title">Workouts</string>
     <string name="hub_appearance">Look and language</string>
     <string name="hub_advanced">Advanced</string>
-    <string name="hub_advanced_sub">Claude reviews (GitHub), version</string>
+    <string name="hub_advanced_sub">Claude reviews (GitHub), version, Diagnostics</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">1 reminder on</item>
         <item quantity="other">%d reminders on</item>
@@ -1446,7 +1446,7 @@
     <string name="newer_data_export">Export a copy to Downloads</string>
     <string name="newer_data_exported">✓ Saved in Download/Kalil.</string>
     <string name="newer_data_export_failed">Couldn’t save the copy. Your data is still safe on the phone.</string>
-    <string name="progress_needs_two_weeks">After a month of weigh-ins</string>
+    <string name="progress_needs_month">After a month of weigh-ins</string>
     <string name="review_send_to_claude">Send this photo to Claude</string>
     <string name="claude_food_no_github">This needs only the Claude app. “Claude reviews” under Advanced (GitHub) is a separate, optional extra.</string>
     <string name="reminders_limited_banner">Some reminders may not arrive: the phone limits Kalil in the background.</string>

@@ -491,7 +491,7 @@ private fun Summary(state: ProgressUiState) {
         stringResource(R.string.progress_change_7) to (state.change7Kg?.let { signedKg(it) } ?: "—"),
         // R-20: an empty tile says why, never a bare dash.
         stringResource(R.string.progress_change_30) to
-            (state.change30Kg?.let { signedKg(it) } ?: stringResource(R.string.progress_needs_two_weeks)),
+            (state.change30Kg?.let { signedKg(it) } ?: stringResource(R.string.progress_needs_month)),
     )
     // T479 (F32 E1, P5): at large text three tiles side by side wrap to 4–5 lines; stacked, each stays short.
     if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {

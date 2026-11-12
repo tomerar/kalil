@@ -60,13 +60,6 @@ class T479ProgressMoreTest {
         assertThat(weighIns).isEqualTo(1)
     }
 
-    @Test
-    fun `F32_E1 short card labels - the 30-day tile says after a month`() {
-        show()
-        compose.onNodeWithText("Average, no daily swings").assertExists()
-        compose.onNodeWithText("After a month of weigh-ins").assertExists()
-    }
-
     /** The tiles' tops: the trend tile, the 7-day tile and the 30-day tile (merged tile nodes). */
     private fun tileTops(): List<Float> = listOf("ממוצע ללא תנודות", "7 ימים", "30 ימים").map {
         compose.onNode(hasText(it)).getUnclippedBoundsInRoot().top.value

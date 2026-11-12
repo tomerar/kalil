@@ -42,7 +42,7 @@
     <string name="streak_info_open">הסבר על הרצף</string>
     <string name="streak_info_title">הרצף שלך</string>
     <string name="streak_info_body">הרצף סופר ימים ברצף שרשמת בהם משהו. יום אחד בשבוע שלא רשמת לא שובר את הרצף. יומיים ברצף בלי רישום — והרצף מתחיל מחדש.</string>
-    <string name="streak_info_freeze">פתית השלג אומר שהיום החופשי של השבוע עוד לא נוצל.</string>
+    <string name="streak_info_freeze">פתית השלג אומר שהיום החופשי עוד לא נוצל: יום אחד בלי רישום בתוך 7 ימים לא שובר את הרצף.</string>
     <string name="streak_info_close">הבנתי</string>
     <string name="rings_hint">הקש על הטבעות להסבר</string>
     <string name="meal_not_logged">לא נרשם — צלם ב-Claude או הוסף</string>
@@ -1301,7 +1301,7 @@
     <string name="hub_workouts_title">אימונים</string>
     <string name="hub_appearance">מראה ושפה</string>
     <string name="hub_advanced">מתקדם</string>
-    <string name="hub_advanced_sub">סקירות של Claude ‏(GitHub), גרסה</string>
+    <string name="hub_advanced_sub">סקירות של Claude ‏(GitHub), גרסה, אבחון</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">תזכורת אחת פעילה</item>
         <item quantity="two">שתי תזכורות פעילות</item>
@@ -1470,7 +1470,7 @@
     <string name="newer_data_export">ייצא עותק להורדות</string>
     <string name="newer_data_exported">✓ נשמר בתיקיית ההורדות של הטלפון, בתיקייה של קליל.</string>
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
-    <string name="progress_needs_two_weeks">אחרי חודש של שקילות</string>
+    <string name="progress_needs_month">אחרי חודש של שקילות</string>
     <string name="review_send_to_claude">שלח את התמונה ל-Claude</string>
     <string name="claude_food_no_github">לזה צריך רק את אפליקציית Claude. ״סקירות של Claude״ בהגדרות מתקדמות (GitHub) הן תוספת נפרדת ולא חובה.</string>
     <string name="reminders_limited_banner">חלק מהתזכורות אולי לא יגיעו: הטלפון מגביל את קליל ברקע.</string>
