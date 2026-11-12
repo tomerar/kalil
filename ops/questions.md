@@ -981,3 +981,22 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   (A-5). — status: assumed
 - [T478] A rings hint can't ride on the 3-step coach tour → Assumed: a separate one-time `rings_hint_seen`, shown after
   the tour (A-6). — status: assumed
+- [T470] M-HANDOFF Q1 (research §Unverified 1): does Claude's share receiver open with **both** the photo and the
+  instructions text filled in? → Assumed: unknown; the handoff ships OFF (D-64) and the 1.4.1 route stays one tap away.
+  Owner, pick one: (a) yes, both are there (recommended outcome to look for) · (b) only the photo · (c) only the text ·
+  (d) Claude didn't open — status: open
+- [T470] M-HANDOFF Q2 (§Unverified 2): with the current Claude version on the OnePlus 10T, is the ≈ 5.9 KB instructions
+  text there in full? → Assumed: yes (`EXTRA_TEXT` equals the asset byte for byte, unit-tested); the phone decides.
+  Pick one: (a) all of it, in the message box · (b) all of it, as a pasted-text attachment Claude reads · (c) cut off ·
+  (d) missing — status: open
+- [T470] M-HANDOFF Q3 (§Unverified 3): is the photo attached as an image Claude can see? → Assumed: yes (`image/jpeg`,
+  a content URI with a read grant). Pick one: (a) yes, Claude describes the food · (b) attached as a file Claude can't
+  read · (c) no photo arrives — status: open
+- [T470] M-HANDOFF Q4 (§Unverified 4, T474): is Kalil offered as a direct-share target (first in Claude's share sheet)?
+  → Assumed: no until T474 ships a sharing shortcut. Pick one: (a) yes, first · (b) no, I scroll to קליל · (c) T474
+  skipped — status: open
+- [T470] M-HANDOFF Q5 (A-23 item 5): which chat does the share land in? → Assumed: a new chat (that is what `EXTRA_TEXT`
+  is sent for, whether or not the Project is set up, A-11). Pick one: (a) a new chat · (b) the last open chat · (c) a
+  chat in the Kalil Project · (d) Claude asks where — status: open
+- [T470] M-HANDOFF Q6 (A-23 item 6): does Claude still need its own Send tap? → Assumed: yes (Kalil can't send inside
+  Claude; the A-4 budget counts it). Pick one: (a) yes, I tap Send in Claude · (b) no, it sends by itself — status: open

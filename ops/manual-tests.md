@@ -476,3 +476,32 @@ Owner, OnePlus 10T, Hebrew, Claude app signed in (~15 min). These are the Claude
      the clipboard still holds the meal (long-press a text field › Paste to check). "לא עכשיו — פתח את Claude" then
      copies the instructions and opens Claude.
    3. With "הגדרתי את הפרויקט" on (step 5), repeat 1–2. - Expected: no question; Claude opens at once (V1-12).
+
+## M-HANDOFF — a photo straight to Claude (005 T470, D-64; owner, OnePlus 10T, Hebrew, ≈ 15 min)
+The experiment ships **OFF**. Kalil's side is unit-tested (the share: `image/jpeg`, Claude's package, a `content://`
+photo, the instructions as text, the read grant; the fallbacks). What happens **inside Claude** can only be seen on the
+phone: research §Unverified 1–4 and Amendment A-23 items 5–6. Answer each with **yes / no** in `ops/questions.md`
+(the `[T470]` entries under "2026-11-12 — v1.4.2 (005) STEP 0"). The 1.4.1 route stays one tap away the whole time.
+
+Setup: Claude app up to date and signed in. Kalil › Settings › זיהוי אוכל › turn on „ניסוי: שליחת תמונה ישירות
+ל-Claude“. Note the Claude app version (Android Settings › Apps › Claude).
+
+1. **F30 G5 — image + text, a new chat (unknowns 1 and 5).** Kalil › + › „צלם ב-Claude“ › צלם › take a food photo ›
+   accept › „שלח ל-Claude“.
+   - Q1 (yes/no): Claude opens with **both** the photo and the instructions text filled in?
+   - Q5 (which): where does it land — a **new chat**, the last open chat, or a Kalil Project chat? (write which)
+2. **F30 G5 — the long text (unknown 2).** In the same composer, scroll the text.
+   - Q2 (yes/no): the whole text is there (first line `KALIL-INSTRUCTIONS v…`, ends with the Fields table), not cut
+     off and not turned into an attachment Claude ignores? Also write the Claude version.
+3. **F30 G5 — a photo Claude can see (unknown 3).** Send.
+   - Q3 (yes/no): the answer describes the food in the photo (it was attached as an image, not as an unreadable file)
+     and ends with a `kalil` block?
+4. **F30 G5 — Claude's own Send tap (A-23 item 6).**
+   - Q6 (yes/no): did you have to tap Send inside Claude yourself (Kalil can't send for you)?
+5. **Back to Kalil.** Share Claude's answer → קליל → אשר. - Expected: the review, then Kalil asks once „זה עבד?“
+   (after the first import). Answer it honestly — it shows in Settings › About › Diagnostics.
+6. **From the gallery.** Repeat 1–3 with „מהגלריה“. - Expected: the same as with the camera.
+7. **Direct-share target (unknown 4, T474 — optional).** In Claude, tap Share on an answer.
+   - Q4 (yes/no): is קליל first (a direct-share target) in the share sheet? (If T474 was skipped: write "skipped".)
+8. **The way back.** In the source sheet tap „לא עבד? העתק הוראות“. - Expected: exactly the 1.4.1 route (the
+   instructions are copied, the paste hint shows, Claude opens). Turn the experiment off again unless all of Q1–Q3 are yes.

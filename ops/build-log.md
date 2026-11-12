@@ -456,3 +456,17 @@ markers, generated asset wiring), before any behaviour change. Each failed for t
   failed); `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=105 :app:assembleRelease` → `app-release.apk` 1.4.1-beta.105 /
   10401105, `scripts/release_smoke.py` OK (18.5 MB); `unzip -l` shows `assets/kalil-instructions.txt` (5,864 bytes).
   `qa_coverage.py` 358/358, 0 missing.
+
+## v1.4.2 (005)
+Part A (T470–T473), builder on a worktree branch off `ccr-a6cc6426-ttqle1` @ 6fd7f98. Regression-first: every behaviour
+test was run red on the pre-task code (or on a stub with the pre-task behaviour) before the fix.
+- **T470** (commit "T470: …") — `ClaudeHandoff` (pure `build`/`direct`/`chooser` + `send` with A-9 fallbacks through a
+  `Launcher`), `ClaudeApp.sharePhoto` (C-10) now uses it (A-8), `DeviceLocalStore.handoffEnabled` (default false, A-2),
+  M-HANDOFF in `ops/manual-tests.md`, six open `[T470]` questions. Tests: `ClaudeHandoffTest` (10), `HandoffFlagTest` (2).
+  Red (stub with no intent fields / NONE, no flag): `ClaudeHandoffTest > T470 F30_G1 … FAILED — getType() expected
+  image/jpeg but was null`; `F30_B2 … chooser … expected CHOOSER but was NONE`; `F30_B1 … expected STORE but was NONE`;
+  `HandoffFlagTest > T470 handoffEnabled is off by default, survives a restart … FAILED — expected to be true`
+  (9 of 12 red). Not red on the old code, by design: `A-8 sharePhoto … ClipData` (Android's
+  `migrateExtraStreamToClipData` already added ClipData at `startActivity`; the test guards the refactor), `neither
+  Claude nor the chooser - NONE`, `A-2 never in PortableSettings`. Green: 12/12, plus `ClaudeAppTest`,
+  `DeviceLocalStoreTest` unchanged (19 tests, 0 failed); ktlint + detekt clean.

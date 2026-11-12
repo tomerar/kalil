@@ -21,7 +21,9 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
 ## Phase 24 — v1.4.2
 
 ### A. Shorter Claude loop
-- [ ] **T470 [S2] Spike: hand the photo to Claude.** `app.kalil.claude.ClaudeHandoff` (a pure intent builder,
+- [x] **T470 [S2] Spike: hand the photo to Claude.** *(Done 2026-11-12: `claude/ClaudeHandoff.kt` + `sharePhoto` on
+  it (A-8), A-9 fallbacks with a fake `Launcher`, `DeviceLocalStore.handoffEnabled` default false; M-HANDOFF written,
+  Q1–Q6 open in `ops/questions.md`. MIME is `image/jpeg` per A-8.)* `app.kalil.claude.ClaudeHandoff` (a pure intent builder,
   unit-testable) per FR-P01; resolve check with `queryIntentActivities` (`com.anthropic.claude` is already in
   `<queries>`); ordered fallbacks. Tests: intent shape for each fallback; `EXTRA_TEXT` equals the bundled asset; the URI is
   `content://`, never `file://`; the read grant is set. Device-only flag `handoffEnabled`, default **false** (D-64).

@@ -204,6 +204,14 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun setLastBackupCounts(counts: Map<String, Int>) = set { it[BACKUP_COUNTS] = counts(counts) }
 
+    /**
+     * 005 T470 (D-64, A-2): the experiment "send the photo straight to Claude" — OFF by default, on this install only
+     * (never in PortableSettings, the settings DataStore or Auto Backup).
+     */
+    suspend fun handoffEnabled(): Boolean = get(HANDOFF) == "1"
+
+    suspend fun setHandoffEnabled(on: Boolean) = set { if (on) it[HANDOFF] = "1" else it.remove(HANDOFF) }
+
     private suspend fun get(key: String): String? {
         ready()
         return synchronized(this) { load().getProperty(key) }
@@ -250,5 +258,6 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val FORCE_PRESERVE = "forcePreserve"
         const val PRESERVED = "preservedCopy"
         const val RESTORE_EPOCH = "restoreEpoch"
+        const val HANDOFF = "handoffEnabled"
     }
 }
