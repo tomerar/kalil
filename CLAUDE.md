@@ -137,6 +137,8 @@ Android project lives in `android/`.
   Architect audit of code + screenshots → `specs/005-polish-flow/` (D-61…D-64), self-reviewed
   (`docs/reviews/2026-11-12_005-architect-review.md`): v1.4.2 = photo handoff to Claude as an OFF-by-default experiment,
   local loop measurement, setup-screen copy, Today header words, Progress "עוד", empty favorites. No new bidi rule (P7 stands). The craving flow ("בא לי לנשנש") already exists — measured, not rebuilt. Builder: `ops/polish-flow-prompt.md`.
+- 2026-11-12: 005 polish + shorter Claude loop → v1.4.2 (Phase 24 T470–T482; STEP 0 Goldfish A-1…A-24; photo handoff
+  OFF by default D-64, loop stats in DeviceLocalStore D-63; T474 skipped). Next run number 107.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

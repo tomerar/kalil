@@ -5,6 +5,29 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.4.2] — 2026-11-12 — polish and a shorter Claude loop (005, D-61…D-64)
+### Added
+- **Experiment, OFF by default: send the photo to Claude from Kalil** (Settings › זיהוי אוכל). Snap → take or pick a
+  photo → "שלח ל-Claude" shares one re-encoded photo (no location data, ≤ 300 KB) together with the instructions. The
+  1.4.1 copy-and-open route is always one tap away („לא עבד? העתק הוראות“). Photos live in the app's cache only and are
+  deleted after 24 h. Kalil asks once „זה עבד?“.
+- **Diagnostics** (Settings › מתקדם › About › אבחון): how long a meal through Claude usually takes, the last 7 meals,
+  Kalil's own steps per meal, and how often „בא לי לנשנש“ was opened. Kept on the phone only; "Share report" sends it
+  only when you tap it.
+- The streak chip says "12 days" and explains the free missed day; a one-time hint shows that the rings explain
+  themselves.
+- Progress has a „עוד“ list (all weigh-ins, past fasts) with real buttons; the cards stack at large text.
+### Changed
+- Shorter card texts on Progress ("Average, no daily swings"; the 30-day card says "After a month of weigh-ins" — it
+  needs a month, not two weeks).
+- No favorites yet: one short line with a star instead of a heading and a sentence.
+- The setup note no longer shows a developer folder name.
+### Fixed
+- After a restore, "Import complete" could show twice and the backup buttons could stay disabled.
+- The app's install identity is no longer rewritten by statistics, and its file is synced to disk before it is
+  replaced.
+- עברית: ניסוי (כבוי כברירת מחדל) לשליחת התמונה ל-Claude מתוך קליל; מסך אבחון; „12 ימים“ ברצף; רשימת „עוד“ בהתקדמות; תיקון שחזור.
+
 ## [1.4.1] — 2026-11-11 — Snap in Claude works the first time (D-60)
 ### Added
 - **"צלם ב-Claude" copies Kalil's instructions and opens Claude** — paste them at the start of a new chat, attach the
