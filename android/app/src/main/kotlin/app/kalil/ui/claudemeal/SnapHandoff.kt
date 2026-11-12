@@ -248,6 +248,23 @@ class SnapHandoffState(
     /** R1-01: Send was tapped and the hint shows — the preview hides but keeps its photo until the share happened. */
     var sending by mutableStateOf(false)
 
+    /** R2-06: the "Photo closed · Undo" offer while it waits (not saved: a process death ends it). */
+    private var undo: kotlinx.coroutines.Job? = null
+
+    fun offerUndo(job: kotlinx.coroutines.Job) {
+        undo?.cancel()
+        undo = job
+    }
+
+    /**
+     * R3-01, R3-03: a new Snap or a Send ends the pending Undo — its snackbar leaves the shared queue (the hint shows
+     * at once) and a held Undo (TalkBack) can never reopen an old photo later.
+     */
+    fun dropUndo() {
+        undo?.cancel()
+        undo = null
+    }
+
     /** A-11: the sheet, the camera/picker or the preview is up — KalilApp's Snap guard ignores another Snap. */
     val open: Boolean get() = sourceSheet || preview != null || picking
 }
@@ -364,6 +381,7 @@ fun SnapHandoffHost(
                 onSend = {
                     // R1-01: the preview keeps its photo until the share really happened. Leaving Kalil during the
                     // hint cancels the share (R3-06) and the preview is there again on return.
+                    state.dropUndo() // R3-01: the hint never waits behind an old "Photo closed · Undo"
                     startOpening {
                         state.sending = true
                         try {
@@ -382,16 +400,21 @@ fun SnapHandoffHost(
                 },
                 // R1-12 (P9): Back only closes — the photo stays until the 24 h sweep, nothing is deleted on Back.
                 // R2-06 (P9): "Photo closed · Undo" for 6 s brings the preview back; after that it waits for the sweep.
+                // R3-02: never while "זה עבד?" is up or about to open the sheet.
                 onBack = {
                     val noClaude = state.previewNoClaude
                     state.preview = null
-                    scope.launch {
-                        val talkBack = app.kalil.ui.today.talkBackOn(context)
-                        if (snackbar.showUndo(photoClosed, undoLabel, talkBack) && file.isFile && !state.open) {
-                            state.previewNoClaude = noClaude
-                            state.preview = path
-                        }
-                    }
+                    state.offerUndo(
+                        scope.launch {
+                            val talkBack = app.kalil.ui.today.talkBackOn(context)
+                            val undone = snackbar.showUndo(photoClosed, undoLabel, talkBack)
+                            val busy = state.open || claudeFood.askWorked.value || state.sheetAfterAsk
+                            if (undone && file.isFile && !busy) {
+                                state.previewNoClaude = noClaude
+                                state.preview = path
+                            }
+                        },
+                    )
                 },
                 onCopy = {
                     claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)

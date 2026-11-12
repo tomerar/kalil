@@ -112,6 +112,7 @@ class T472SnapHandoffAppTest {
         mealRequest: androidx.compose.runtime.MutableIntState? = null,
         guideSeen: Boolean = true,
         lifecycle: TestLifecycle? = null,
+        snapRequest: androidx.compose.runtime.MutableIntState? = null,
     ) {
         runBlocking {
             if (guideSeen) settings.setClaudeGuideSeen()
@@ -143,7 +144,11 @@ class T472SnapHandoffAppTest {
                 },
             ) {
                 KalilTheme {
-                    KalilApp(startInOnboarding = false, claudeMealRequest = mealRequest?.intValue ?: 0)
+                    KalilApp(
+                        startInOnboarding = false,
+                        claudeMealRequest = mealRequest?.intValue ?: 0,
+                        snapRequest = (snapRequest?.intValue ?: 0) to null,
+                    )
                 }
             }
         }
@@ -344,6 +349,86 @@ class T472SnapHandoffAppTest {
         assertThat(gone("Only this photo")).isTrue()
         assertThat(photo.exists()).isTrue() // it waits for the 24 h sweep
         assertThat(sent).isEmpty()
+    }
+
+    @Test
+    fun `R3-01 a held Photo closed Undo never delays the next Snap's hint - the hint shows before Claude opens`() {
+        val reminderSnap = mutableIntStateOf(0)
+        app(handoff = true, snapRequest = reminderSnap)
+        snap()
+        tap("Take a photo")
+        waitFor("Only this photo")
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor("Photo closed") // the Undo holds the shared snackbar queue
+        compose.runOnIdle { reminderSnap.intValue = 1 } // a new Snap (meal reminder) while the Undo is offered
+        tap("Take a photo")
+        waitFor("Only this photo")
+        tap("Send to Claude")
+        compose.waitForIdle()
+        assertThat(gone("Photo closed")).isTrue() // the old Undo is gone
+        assertThat(gone("Tap Send in Claude")).isFalse() // the hint is said first
+        assertThat(sent).isEmpty() // before Claude opens
+        afterHint { sent.size == 1 }
+    }
+
+    @Test
+    fun `R3-03 TalkBack - a held Undo is cancelled by a new Snap and never reopens an old photo`() {
+        val a11y = ctx.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true)
+        try {
+            val reminderSnap = mutableIntStateOf(0)
+            app(handoff = true, snapRequest = reminderSnap)
+            snap()
+            tap("Take a photo")
+            waitFor("Only this photo")
+            androidx.test.espresso.Espresso.pressBack()
+            waitFor("Photo closed")
+            compose.mainClock.advanceTimeBy(60_000) // TalkBack: the Undo stays offered
+            compose.waitForIdle()
+            assertThat(gone("Photo closed")).isFalse()
+            compose.runOnIdle { reminderSnap.intValue = 1 } // a new Snap (meal reminder)
+            waitFor("Send a meal photo to Claude")
+            compose.waitForIdle()
+            assertThat(gone("Photo closed")).isTrue() // the new Snap cancelled the old Undo
+            assertThat(gone("Only this photo")).isTrue()
+        } finally {
+            org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(false)
+        }
+    }
+
+    @Test
+    fun `R3-04 Undo after the photo was swept keeps the preview closed`() {
+        app(handoff = true)
+        snap()
+        tap("Take a photo")
+        waitFor("Only this photo")
+        val photo = capture.listFiles()!!.single { it.name.startsWith("handoff-") }
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor("Photo closed")
+        assertThat(photo.delete()).isTrue() // the 24 h sweep took it meanwhile
+        tap("Undo")
+        compose.waitForIdle()
+        assertThat(gone("Only this photo")).isTrue()
+        assertThat(sent).isEmpty()
+    }
+
+    @Test
+    fun `R3-02 Undo while Did it work is showing keeps the preview closed`() {
+        val request = mutableIntStateOf(0)
+        app(handoff = true, mealRequest = request)
+        snap()
+        tap("Take a photo")
+        waitFor("Only this photo")
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor("Photo closed")
+        runBlocking { local.setHandoffAskPending() } // an earlier photo was sent
+        inbox.put(apples) // its answer is shared to Kalil while the Undo is offered
+        compose.runOnIdle { request.intValue = 1 }
+        waitFor("Did it work?")
+        compose.onNodeWithText("Undo").performTouchInput { click() }
+        compose.waitForIdle()
+        assertThat(gone("Only this photo")).isTrue() // never a preview over the question
+        assertThat(gone("Did it work?")).isFalse()
     }
 
     @Test

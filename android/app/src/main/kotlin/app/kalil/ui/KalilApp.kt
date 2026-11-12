@@ -216,6 +216,7 @@ fun KalilApp(
             // R1-06 (D5-01): a cold-start tap before the flag is read is ignored, never sent down the 1.4.1 route.
             handoffOn == null
         if (!snapJobs.busy() && !asking) {
+            handoff.dropUndo() // R3-01, R3-03: a new Snap ends an old "Photo closed · Undo"
             claudeFood.mealHint(slot?.name, day)
             claudeFood.record(app.kalil.core.claude.LoopEventType.SNAP_TAP) // T473 (A-10): every Snap that starts
             claudeFood.sweepPhotos() // R1-07: old photos go on every Snap too, not only at process start
