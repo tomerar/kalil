@@ -482,3 +482,20 @@ test was run red on the pre-task code (or on a stub with the pre-task behaviour)
   `BackupFixtureTest` (goldens byte-identical, 1 skipped = the fixture generator), `AutoBackupRulesTest` — 28, 0 failed.
   Note: the disk filled up once (stale `/tmp/robolectric-nativeruntime*` from 11-07/11-09, mapped by no process,
   removed; 1.9 GB free after).
+- **T472** (commit "T472: …") — Snap with the handoff ON (A-4/A-11): `SnapSourceSheet` (צלם / מהגלריה / "לא עבד? העתק
+  הוראות", copy first after "No"), `HandoffPreviewDialog` ("שלח ל-Claude" primary, "לא עכשיו", the 1.4.1 route), the hint
+  "שלח ב-Claude, ואז שתף את התשובה לקליל" (same 1.5 s pause as 1.4.1 before Claude covers Kalil), A-9 outcomes (STORE →
+  the preview stays with "Claude לא מותקן…", NONE → the 1.4.1 route), "זה עבד?" (`SnapLoop` + `DeviceLocalStore`, A-15),
+  Settings › זיהוי אוכל switch (A-17). OFF: the old `openClaude` body moved verbatim into `classicSnap`. 17 strings he/en.
+  Tests: `T472SnapHandoffAppTest` (15). Red (the same code with the handoff branch and the Settings switch disabled =
+  the 1.4.1 behaviour): 12 of 15 FAILED, e.g. `T472 F30_G1 ON - Snap, Take a photo, Send to Claude … ComposeTimeoutException
+  (no node 'Take a photo' after 10000 ms)`, `F30_U2 Settings - the experiment is off … ComposeTimeoutException`; the three
+  OFF guards (`F30_E5 F30_G3`, `F30_R2`, `F30_U1`) pass on both, as A-12 requires. Green: 15/15; `T460SnapAppTest`,
+  `F20FirstRunAppTest` unchanged and green; `ui.claudemeal.*`, F07, F20ClaudeSetup, F21 — 108, 0 failed; `CopyLintTest` +
+  i18n parity green. A-16: Kalil-side taps measured by the UI test **ON = 4** (Snap, צלם, שלח ל-Claude, אשר) vs **OFF = 2**
+  (Snap, אשר) — ON moves "open the chat, attach, paste" out of Claude into Kalil; Claude's side is counted in M-LOOP.
+  Screenshots (`HandoffScreenshotTest`, recorded alone with `recordRoborazziDebug --tests`): `handoff_source` ×8,
+  `handoff_source_copy_first` ×4, `handoff_preview` ×8, `handoff_preview_no_claude` ×2, `handoff_settings` ×8. Hebrew read
+  (Read tool, shown at 923×2000 of 1233×2673): RTL rows with the icon at the start, „…“ quotes render, "ל-Claude" /
+  "ב-Claude" in the right order, nothing clipped or overlapping at 200 % (title wraps to 2 lines, switch stays at the end),
+  the "not installed" line in error colour above the buttons.

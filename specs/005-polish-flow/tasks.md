@@ -35,7 +35,9 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   path (FileProvider `${applicationId}.files`, `res/xml/file_paths.xml` already share it with the camera) **and** gallery
   pick through `PickVisualMedia` (two ways, P8). Sweep: delete files older than 24 h at start and on "לא עכשיו" (FR-P03).
   Tests: sweep with a fake clock; a cancelled camera leaves no file; no photo ever reaches `food_entry` or a backup.
-- [ ] **T472 [S2] Snap states.** When `handoffEnabled`: Snap › camera/gallery › preview with **שלח ל-Claude** (primary) and
+- [x] **T472 [S2] Snap states.** *(Done 2026-11-12: `ui/claudemeal/SnapHandoff.kt`, orchestration in `KalilApp`
+  (`classicSnap` = the 1.4.1 body unchanged), "זה עבד?" in `claude/SnapLoop` + `DeviceLocalStore`; T472SnapHandoffAppTest
+  15 cases; screenshots `handoff_*`.)* When `handoffEnabled`: Snap › camera/gallery › preview with **שלח ל-Claude** (primary) and
   **לא עכשיו**; after sending, the one-line hint. Always visible: **לא עבד? העתק הוראות** (the 1.4.1 route). After the
   first use ask once "זה עבד?" (yes/no) → device setting + diagnostics report. When off: Snap is exactly 1.4.1. Settings ›
   Claude: switch "ניסוי: שליחת תמונה ישירות ל-Claude" with a line saying what is sent (one photo + the instructions), to

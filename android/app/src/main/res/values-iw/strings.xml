@@ -962,6 +962,24 @@
     <string name="claude_copy_failed">לא הצלחנו להעתיק את ההוראות — Claude נפתח בלעדיהן.</string>
     <string name="claude_snap_clip_skip">לא עכשיו — פתח את Claude</string>
     <string name="claude_snap_clip_unsure">העתקת ארוחה מ-Claude ועוד לא הוספת אותה? הוסף אותה קודם — פתיחת Claude תעתיק את ההוראות במקומה.</string>
+    <!-- v1.4.2 (005) T472 photo handoff -->
+    <string name="snap_source_title">שליחת תמונת ארוחה ל-Claude</string>
+    <string name="snap_source_camera">צלם</string>
+    <string name="snap_source_gallery">מהגלריה</string>
+    <string name="snap_source_copy">לא עבד? העתק הוראות</string>
+    <string name="handoff_send">שלח ל-Claude</string>
+    <string name="handoff_not_now">לא עכשיו</string>
+    <string name="handoff_photo_cd">תמונת הארוחה שלך</string>
+    <string name="handoff_preview_note">רק התמונה הזו וההוראות עוברות ל-Claude, ורק כשאתה מקיש „שלח ל-Claude“.</string>
+    <string name="handoff_hint">שלח ב-Claude, ואז שתף את התשובה לקליל</string>
+    <string name="handoff_no_claude">Claude לא מותקן. התקן אותו והקש שוב „שלח ל-Claude“, או העתק הוראות.</string>
+    <string name="handoff_photo_failed">לא הצלחתי להשתמש בתמונה הזו. נסה שוב, או העתק הוראות.</string>
+    <string name="handoff_worked_title">זה עבד?</string>
+    <string name="handoff_worked_body">Claude נפתח עם התמונה וההוראות?</string>
+    <string name="handoff_worked_yes">כן</string>
+    <string name="handoff_worked_no">לא</string>
+    <string name="settings_handoff_title">ניסוי: שליחת תמונה ישירות ל-Claude</string>
+    <string name="settings_handoff_body">„צלם ב-Claude“ יבקש תמונה (מצלמה או גלריה). רק כשתקיש „שלח ל-Claude“, התמונה הזו וההוראות עוברות לאפליקציית Claude. שום דבר אחר, ואף פעם לא לבד.</string>
     <string name="claude_setup_title">הגדרה חד-פעמית (מומלץ)</string>
     <string name="claude_setup_body">אחר כך ״צלם ב-Claude״ רק פותח את Claude — בלי להדביק כל פעם.</string>
     <string name="claude_setup_step1">1. צור ב-Claude פרויקט בשם „Kalil“</string>

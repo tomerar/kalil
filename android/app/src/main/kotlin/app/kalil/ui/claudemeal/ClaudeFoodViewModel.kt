@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,7 +25,33 @@ class ClaudeFoodViewModel
         private val inbox: ClaudeMealInbox,
         private val clock: app.kalil.data.repo.DayClock,
         secrets: app.kalil.data.secrets.SecretStore,
+        private val local: app.kalil.data.local.DeviceLocalStore,
+        /** 005 T471: the handoff photos (cache/capture, swept after 24 h). */
+        val photos: app.kalil.food.HandoffPhotos,
+        private val loop: app.kalil.claude.SnapLoop,
     ) : ViewModel() {
+        /** 005 T472 (D-64): the experiment "send the photo straight to Claude" — null until loaded, default off. */
+        val handoffEnabled: StateFlow<Boolean?> = local.changes
+            .map { local.handoffEnabled() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        fun setHandoffEnabled(on: Boolean) = viewModelScope.launch { local.setHandoffEnabled(on) }
+
+        /** A-15: his "זה עבד?" answer (null = not answered); "No" lists "Copy instructions" first in the sheet. */
+        val handoffWorked: StateFlow<Boolean?> = local.changes
+            .map { local.handoffWorked() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        val askWorked: StateFlow<Boolean> = loop.askWorked
+
+        fun handoffSent() = viewModelScope.launch { loop.handoffSent() }
+
+        suspend fun askAtSnap(): Boolean = loop.askAtSnap()
+
+        fun answerWorked(worked: Boolean) = viewModelScope.launch { loop.answer(worked) }
+
+        fun askLater() = loop.later()
+
         /** null until loaded — the first tap must not skip the guide by racing the read. */
         val guideSeen: StateFlow<Boolean?> = settings.claudeGuideSeen
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)

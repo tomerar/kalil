@@ -212,6 +212,19 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun setHandoffEnabled(on: Boolean) = set { if (on) it[HANDOFF] = "1" else it.remove(HANDOFF) }
 
+    /** 005 T472 (A-15): his answer to "זה עבד?" — null until he answered. */
+    suspend fun handoffWorked(): Boolean? = get(HANDOFF_WORKED)?.let { it == "1" }
+
+    /** A photo was sent and "זה עבד?" hasn't been answered yet: asked at the next import, or else the next Snap. */
+    suspend fun handoffAskPending(): Boolean = get(HANDOFF_ASK) == "1"
+
+    suspend fun setHandoffAskPending() = set { it[HANDOFF_ASK] = "1" }
+
+    suspend fun answerHandoffWorked(worked: Boolean) = set {
+        it[HANDOFF_WORKED] = if (worked) "1" else "0"
+        it.remove(HANDOFF_ASK)
+    }
+
     private suspend fun get(key: String): String? {
         ready()
         return synchronized(this) { load().getProperty(key) }
@@ -259,5 +272,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val PRESERVED = "preservedCopy"
         const val RESTORE_EPOCH = "restoreEpoch"
         const val HANDOFF = "handoffEnabled"
+        const val HANDOFF_WORKED = "handoffWorked"
+        const val HANDOFF_ASK = "handoffAskPending"
     }
 }

@@ -985,6 +985,24 @@
     <string name="claude_copy_failed">Couldn’t copy the instructions — Claude opens without them.</string>
     <string name="claude_snap_clip_skip">Not now — open Claude</string>
     <string name="claude_snap_clip_unsure">Copied a meal from Claude and haven’t added it yet? Add it first — opening Claude puts the instructions over it.</string>
+    <!-- v1.4.2 (005) T472 photo handoff -->
+    <string name="snap_source_title">Send a meal photo to Claude</string>
+    <string name="snap_source_camera">Take a photo</string>
+    <string name="snap_source_gallery">From the gallery</string>
+    <string name="snap_source_copy">Didn’t work? Copy instructions</string>
+    <string name="handoff_send">Send to Claude</string>
+    <string name="handoff_not_now">Not now</string>
+    <string name="handoff_photo_cd">Your meal photo</string>
+    <string name="handoff_preview_note">Only this photo and the instructions go to Claude, and only when you tap Send to Claude.</string>
+    <string name="handoff_hint">Tap Send in Claude, then share the answer to Kalil</string>
+    <string name="handoff_no_claude">Claude isn’t installed. Install it and tap Send to Claude again, or copy the instructions.</string>
+    <string name="handoff_photo_failed">Couldn’t use this photo. Try again, or copy the instructions.</string>
+    <string name="handoff_worked_title">Did it work?</string>
+    <string name="handoff_worked_body">Did Claude open with your photo and the instructions?</string>
+    <string name="handoff_worked_yes">Yes</string>
+    <string name="handoff_worked_no">No</string>
+    <string name="settings_handoff_title">Experiment: send the photo straight to Claude</string>
+    <string name="settings_handoff_body">Snap in Claude asks for a photo (camera or gallery). Only when you tap “Send to Claude”, that one photo and the instructions go to the Claude app. Nothing else, and never by itself.</string>
     <string name="claude_setup_title">One-time setup (recommended)</string>
     <string name="claude_setup_body">Then Snap in Claude only opens Claude — nothing to paste each time.</string>
     <string name="claude_setup_step1">1. Create a Claude Project named Kalil</string>
