@@ -32,6 +32,8 @@ import app.kalil.data.repo.DayClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -56,6 +58,8 @@ class DiagnosticsViewModel
     ViewModel() {
         val state: StateFlow<DiagnosticsUiState> = local.changes
             .map { diagnosticsOf(loop.events(), clock.nowMillis(), local.handoffWorked(), local.handoffEnabled()) }
+            .flowOn(kotlinx.coroutines.Dispatchers.IO) // R2-08: file reads off Main
+            .catch { emit(DiagnosticsUiState()) } // R2-08: a broken store shows the calm empty state, never a crash
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), DiagnosticsUiState())
 
         /** A-1, P-05: the plain-text report, built on his tap only. */

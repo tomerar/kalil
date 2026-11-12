@@ -8,8 +8,11 @@ import app.kalil.claude.ClaudeMealInbox
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,7 +35,9 @@ class ClaudeFoodViewModel
     ) : ViewModel() {
         /** 005 T472 (D-64): the experiment "send the photo straight to Claude" — null until loaded, default off. */
         val handoffEnabled: StateFlow<Boolean?> = local.changes
-            .map { local.handoffEnabled() }
+            .map<Int, Boolean?> { local.handoffEnabled() }
+            .flowOn(Dispatchers.IO) // R2-08: a file read, never on Main
+            .catch { emit(false) } // R2-08: a broken store is OFF (the 1.4.1 route), never a crash
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         fun setHandoffEnabled(on: Boolean) = viewModelScope.launch { loop.setEnabled(on) }
@@ -40,6 +45,8 @@ class ClaudeFoodViewModel
         /** A-15: his "זה עבד?" answer (null = not answered); "No" lists "Copy instructions" first in the sheet. */
         val handoffWorked: StateFlow<Boolean?> = local.changes
             .map { local.handoffWorked() }
+            .flowOn(Dispatchers.IO)
+            .catch { emit(null) } // R2-08: unanswered
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         val askWorked: StateFlow<Boolean> = loop.askWorked
@@ -53,7 +60,7 @@ class ClaudeFoodViewModel
         fun askLater() = viewModelScope.launch { loop.later() }
 
         /** R1-07 (A-14): every Snap also sweeps `cache/capture/` (> 24 h), not only the process start. */
-        fun sweepPhotos() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { photos.sweep() } }
+        fun sweepPhotos() = viewModelScope.launch(Dispatchers.IO) { runCatching { photos.sweep() } }
 
         /** 005 T473 (A-10): a Kalil-side Snap event (Snap, source pick, Copy instructions). */
         fun record(type: app.kalil.core.claude.LoopEventType) = viewModelScope.launch { loop.record(type) }
