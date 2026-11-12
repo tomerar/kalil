@@ -29,7 +29,9 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   `content://`, never `file://`; the read grant is set. Device-only flag `handoffEnabled`, default **false** (D-64).
   Write `ops/manual-tests.md › M-HANDOFF` (owner, OnePlus 10T): the four unknowns in research §Unverified, each answered
   yes/no in `ops/questions.md`. **Done when** unit tests are green and the protocol exists; the phone answer is the owner's.
-- [ ] **T471 [S2] Take or pick the photo.** System camera through the `TakePicture` contract into the existing `cache/capture/`
+- [x] **T471 [S2] Take or pick the photo.** *(Done 2026-11-12: `food/HandoffPhotos` + `ui/claudemeal/HandoffPhotoSource`;
+  files are `cache/capture/handoff-<uuid>.jpg` per A-13 (raw camera files `raw-<uuid>.jpg`), sweep at start off the
+  main thread (A-14); no CAMERA in the merged manifest (A-21).)* System camera through the `TakePicture` contract into the existing `cache/capture/`
   path (FileProvider `${applicationId}.files`, `res/xml/file_paths.xml` already share it with the camera) **and** gallery
   pick through `PickVisualMedia` (two ways, P8). Sweep: delete files older than 24 h at start and on "לא עכשיו" (FR-P03).
   Tests: sweep with a fake clock; a cancelled camera leaves no file; no photo ever reaches `food_entry` or a backup.

@@ -470,3 +470,15 @@ test was run red on the pre-task code (or on a stub with the pre-task behaviour)
   `migrateExtraStreamToClipData` already added ClipData at `startActivity`; the test guards the refactor), `neither
   Claude nor the chooser - NONE`, `A-2 never in PortableSettings`. Green: 12/12, plus `ClaudeAppTest`,
   `DeviceLocalStoreTest` unchanged (19 tests, 0 failed); ktlint + detekt clean.
+- **T471** (commit "T471: …") — `food/HandoffPhotos` (camera raw → `PhotoStore.compress` → `cache/capture/handoff-<uuid>.jpg`
+  via a `.part` file; gallery read once and copied; `discard` for "לא עכשיו"; `sweep` > 24 h incl. `share-*`, run at
+  start on `Dispatchers.IO` in `KalilApplication`), `ui/claudemeal/HandoffPhotoSource` (`TakePicture` + `PickVisualMedia`,
+  no CAMERA, seam `LocalHandoffPhotoSource`). Tests: `HandoffPhotosTest` (9). Red (stub = the pre-task behaviour: raw
+  file kept, nothing re-encoded or deleted; CAMERA temporarily added to the manifest): `F30_E4 sweep - 23 h stays, 25 h
+  goes … expected: 3 but was: 0`; `F30_B3 a cancelled camera leaves no file … expected: Cancelled but was: Ready(…)`;
+  `F30_E6 … expected to start with: handoff- but was: afa4f3f1-….jpg`; `F30_E3 a sent file survives … exists()
+  expected to be false`; `F30_E7 A-21 … expected not to contain: android.permission.CAMERA` (8 of 9 red; the
+  food_entry/backup guard passes on both, by design). Green: 9/9 + `PhotoStoreTest`, `ClaudeHandoffTest`,
+  `BackupFixtureTest` (goldens byte-identical, 1 skipped = the fixture generator), `AutoBackupRulesTest` — 28, 0 failed.
+  Note: the disk filled up once (stale `/tmp/robolectric-nativeruntime*` from 11-07/11-09, mapped by no process,
+  removed; 1.9 GB free after).
