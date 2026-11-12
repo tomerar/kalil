@@ -31,17 +31,17 @@ project/new chat, attach, paste), and keep the editable review before anything i
 | **Nothing documented** says that a share into Claude opens a *new* chat with the image **and** the text already filled in, or that Claude honours `setPackage` targeting. That is the single biggest unknown → spike T470, default OFF (D-64). | **L** | — |
 | Earlier sessions' finding (D-60 research, 2026-11-11): skills don't reliably sync between Claude surfaces; Project instructions apply to every chat in a Project and are reachable on mobile (editing is easier on a computer); no documented way to prefill a new chat from a link. | M | `docs/decisions.md` D-60 |
 
-## 3. Hebrew / RTL text that mixes in Latin words
+## 3. Hebrew next to Latin words (corrected after review, AR-01/AR-02)
 
-- Android's `BidiFormatter.unicodeWrap` exists exactly for "an English name embedded in Hebrew text": it wraps the
-  foreign run in Unicode direction marks so it neither garbles itself nor its surroundings (H, S12).
-- Our strings are static resources, so the practical rule is a **copy lint**: in `values-iw`, a Latin run next to
-  punctuation or quotes is wrapped in first-strong isolates (FSI U+2068 … PDI U+2069), and quotes are the Hebrew
-  style “…” (not the German „…“ which mirrors wrongly beside Latin text). The two visible failures in 1.4.1 are
-  `claude_setup_step1` (a quoted `Kalil`) and `claude_setup_skills` (`skill kalil-meal` before a Hebrew prefix) —
-  see `gaps.md` G-01/G-02.
+- In a right-to-left paragraph, a neutral character (hyphen, quote, space) between a Hebrew letter and a Latin letter takes
+  the paragraph's direction. So "ב-Claude" is drawn as "Claude-ב" and is read correctly by a Hebrew reader. This is how every
+  Hebrew app draws it, not a bug (Unicode bidi algorithm; Android's `BidiFormatter` docs describe the same embedding case, S12).
+- The real bidi trap is **numbers and ranges** ("1,130 / 1,950", "12:30–14:00"), which the app already handles with
+  `ltr()` / `ltrRun()` (one LRI…PDI run, `ui/components/Format.kt`, T453) and `isolate()` for free text.
+- Quote style is settled by **Easy Mode P7**: Hebrew uses „…“, enforced by `CopyLintTest`. 005 adds no new bidi rule (D-62).
 
 ## Unverified (the spike or the owner's phone must settle these)
+
 
 1. Does Claude's share receiver accept **image + text** in one intent, open a **new** chat, and show both? (T470)
 2. Does it work with the Claude app's *current* version on the OnePlus 10T, and is the instructions text (≈ a few KB)

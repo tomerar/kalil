@@ -8,7 +8,7 @@ F28/F29. Automatable cases are tests; cases marked **(owner)** need the real Cla
 
 | Shape | Case | Expect |
 |---|---|---|
-| good | handoff ON, photo taken, "שלח ל-Claude" | intent: package Claude, `image/*`, content URI, text = bundled instructions; Claude opens (owner); after the answer, share → review → אשר saves |
+| good | handoff ON, photo taken, "שלח ל-Claude" | intent: package Claude, `image/*`, content URI, text = bundled instructions; Claude opens (owner); after the answer, share → review → אשר saves; loop recorded (snap_tap → answer_imported → saved) |
 | good | handoff ON, photo picked from the gallery | same as camera (two ways) |
 | good | handoff OFF | exactly the 1.4.1 route (copy + open) — regression test against 1.4.1 behaviour |
 | bad | Claude not installed | Play Store page opens (as today); no crash; no photo left in cache after "Not now" |
@@ -19,36 +19,35 @@ F28/F29. Automatable cases are tests; cases marked **(owner)** need the real Cla
 | edge | the instructions text is long | `EXTRA_TEXT` equals the asset byte for byte (test); if the owner's phone truncates it → recorded in `ops/questions.md` (unknown #2) |
 | edge | two Snaps in a row | one preview at a time; the older cache file is swept |
 | interruption | app killed on the preview / phone call between camera and send | preview state restored from saved state or the file is swept at next start (≤ 24 h); no crash |
-| interruption | back from Claude without sending | nothing is logged; the loop stays open ≤ 3 h then is dropped (T473) |
+| interruption | back from Claude without sending | nothing is logged; the loop stays open ≤ 3 h then is dropped (T473); no `answer_imported` |
 | recovery | "זה עבד?" answered No | stored; next Snap offers the 1.4.1 route first; report shows the answer |
 | recovery | switch handoff off in Settings mid-way | next Snap uses the 1.4.1 route; stats unaffected |
 | first-time | fresh install, handoff is off | no mention of handoff except the Settings switch; the 1.4.1 first-time guide is unchanged and still correct |
 | first-time | owner enables the experiment | the explanation says what is sent (one photo + instructions), to Claude only, on his tap |
 | privacy | photos never in backup/export, never in `food_entry`; cache swept at 24 h | tests on the backup golden + cache sweeper with a fake clock |
 
-## F31 — Hebrew text correctness (T475, T476, T478, T479)
+## F31 — Copy and header words (T475, T478)
 
 | Shape | Case | Expect |
 |---|---|---|
-| good | `CopyLint` on the whole `values-iw` | 0 findings except the reviewed allow-list |
-| good | setup screen he screenshot (100/200 %) read by a person | quotes and Latin runs read in order (G-01, G-02) |
-| bad | a new string with `„…“` or a glued Latin prefix is added | the lint fails the build with the string id |
-| mixed | a string with a number + unit + Latin brand (e.g. "750 מ״ל", "Kalil") | isolates present; numbers keep order (FT-07 precedent) |
-| edge | 200 % font on the touched screens (setup, Today header, Progress, Add-food hub) | nothing clipped or overlapping |
-| edge | English locale | unchanged strings, no stray isolates visible |
-| interruption | rotate / dark mode switch on the setup dialog | text and focus preserved |
+| good | `CopyLintTest` on `values-iw` with the extended forbidden list | green; `claude_setup_skills` has no developer id |
+| good | Today header, he/en, 100/200 % | chip shows "12 ימים" / "12 days"; nothing clipped; the chip moves under the date at 200 % |
+| bad | a new Hebrew string with `kalil-meal` or the Latin brand "Kalil" | the lint fails with the string id |
+| mixed | streak 0, Sick/Break mode, a day ahead | no chip (existing rules unchanged) |
+| edge | streak 1 vs many | plural forms right in he and en |
+| interruption | rotate / dark mode with the freeze explanation open | state kept, no crash |
 | recovery | n/a (static copy) | — |
-| first-time | a user who never saw the hint | the rings hint shows once, never again; the streak chip says what it counts |
+| first-time | fresh install, first Today | the rings hint shows once and never again; tapping the chip explains the freeze rule |
 
-## F32 — Add-food hub and Progress navigation (T477, T479)
+## F32 — Progress "עוד" and the Add-food hub empty state (T477, T479)
 
 | Shape | Case | Expect |
 |---|---|---|
-| good | every capture action reachable from Today within its 004 budget | click-count test per action; table in the PR |
 | good | Progress → "עוד" → "צומות קודמים" / "כל השקילות" | ≤ 2 taps, labelled rows with chevrons |
-| bad | no favorites | one short line, no large empty area |
-| mixed | favorites + recents + yesterday's meal present | "Same as yesterday" appears only if yesterday had that meal |
-| edge | no weigh-ins / < 2 weeks of data | the two cards show the short copy, no 3–4-line wraps at 200 % |
-| interruption | back from "עוד" sub-screen restores the hub scroll | state kept |
-| recovery | owner prefers the old layout | nothing lost: every action still reachable (P8 two ways) |
-| first-time | new user opens the hub | Snap is the obvious first thing; "עוד" is understandable without help |
+| good | every capture action in the hub still there | unchanged from 1.4.1 (C-08) |
+| bad | no favorites | one short line, no heading |
+| mixed | favorites present | the favorites list as before |
+| edge | < 2 weeks of weigh-ins; no weigh-ins at all | short card labels; no 3–4 line wraps at 200 %; "כל השקילות" hidden with no data (as today) |
+| interruption | back from "צומות קודמים" | Progress scroll position kept |
+| recovery | — | — |
+| first-time | new user on Progress | recognises "עוד" rows as buttons without help |

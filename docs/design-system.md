@@ -181,13 +181,6 @@ plain language first, numbers second; rough-week story is kind and forward-looki
 | Edit a drink | ≤ 3 |
 | Create a custom food from a label | ≤ 8 fields + save |
 
-### N. Mixed-script text (005, binding for every UI change — `specs/005-polish-flow/spec.md`)
-- **P11 Text that mixes scripts is part of the design.** Any Hebrew string with a Latin word, a number with a unit or
-  quotes is checked by `CopyLint` and by its screenshot. Quotes are Hebrew-style “…” (never „…“, which mirrors wrongly
-  beside Latin text); a Latin run next to punctuation or a Hebrew prefix is wrapped in FSI (U+2068) … PDI (U+2069).
-  Numbers with units keep the FT-07 rule (`ltr()` on the number only). A screen is not done until its Hebrew
-  screenshot has been read with this rule in mind.
-
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
 ### 1. Design principles

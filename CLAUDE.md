@@ -19,7 +19,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
   qa-flows F14–F19, tasks T201–T242
 - `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T357
 - `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T450–T455 (1.3 leftovers, EGM), T430–T449 (stability), T401–T420
-- `specs/005-polish-flow/` — **P11 (mixed-script text)**: research, gaps, spec, tasks T470–T482, qa-flows F30–F32 (1.4.2)
+- `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F32
 
 ## Skills & plugins (mandatory)
 - Project skills in `.claude/skills/`: **kalil-task** (every task), **kalil-screen**
@@ -134,9 +134,9 @@ Android project lives in `android/`.
 - 2026-11-09: v1.3.0 merged (PR #18, beta-1.3.0.103 as chat file). Owner: v1.4.0 = all 1.3 leftovers (Phase 20.4,
   EGM drift + Goldfish, T450–T455) + stability + 004, one run without questions → `ops/logging-power-prompt.md`.
 - 2026-11-12: v1.4.1 merged (PR #21, beta 1.4.1.105 on the `downloads` branch): Snap copies the bundled instructions (D-60).
-  Architect audit of code + screenshots → `specs/005-polish-flow/` (D-61…D-64, P11): v1.4.2 = Hebrew bidi fixes + lint,
-  photo handoff to Claude as an OFF-by-default experiment, local loop measurement, Add-food hub / Today header / Progress
-  polish. The craving flow ("בא לי לנשנש") already exists — measured, not rebuilt. Builder: `ops/polish-flow-prompt.md`.
+  Architect audit of code + screenshots → `specs/005-polish-flow/` (D-61…D-64), self-reviewed
+  (`docs/reviews/2026-11-12_005-architect-review.md`): v1.4.2 = photo handoff to Claude as an OFF-by-default experiment,
+  local loop measurement, setup-screen copy, Today header words, Progress "עוד", empty favorites. No new bidi rule (P7 stands). The craving flow ("בא לי לנשנש") already exists — measured, not rebuilt. Builder: `ops/polish-flow-prompt.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
