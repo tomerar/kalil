@@ -1038,3 +1038,6 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T479] "עוד" section look → Assumed: a titleMedium heading (semantics heading) + one surfaceContainer card with two
   56 dp rows (body text, auto-mirrored chevron, a divider), role Button; the weigh-ins row stays hidden with no data.
   — status: assumed
+- [T477] A-19 says only the favorites call of `section()` changes → Assumed: `section()` itself is untouched; the hub calls
+  a small `NoFavoritesLine` (outline star, null description, bodySmall) when there are no favorites, and `section()` with
+  no empty text otherwise. The string key `add_food_no_favorites` is reused with the new text. — status: assumed

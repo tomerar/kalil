@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -168,13 +170,12 @@ fun AddFoodScreen(
             if (state.query.isNotBlank()) {
                 section(R.string.add_food_results, state.results, onLog, R.string.add_food_no_results, more.onOpen)
             } else {
-                section(
-                    R.string.add_food_favorites,
-                    state.favorites,
-                    onLog,
-                    R.string.add_food_no_favorites,
-                    more.onOpen,
-                )
+                // T477 (A-19, G-07): no favorites yet = one quiet line, no heading above an empty list.
+                if (state.favorites.isEmpty()) {
+                    item { NoFavoritesLine() }
+                } else {
+                    section(R.string.add_food_favorites, state.favorites, onLog, null, more.onOpen)
+                }
                 section(R.string.add_food_recents, state.recents, onLog, null, more.onOpen)
             }
         }
@@ -207,6 +208,28 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     }
     items(foods, key = { "$title-${it.id}" }) { food ->
         FoodRow(food, onOpen = { onOpen(food) }, onQuickLog = { onLog(food.id) })
+    }
+}
+
+/** T477: a decorative star and one body-small line (TalkBack reads the line only). */
+@Composable
+private fun NoFavoritesLine() {
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Rounded.StarOutline,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            stringResource(R.string.add_food_no_favorites),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }
 

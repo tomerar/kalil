@@ -211,7 +211,7 @@
     <string name="add_food_favorites">מועדפים</string>
     <string name="add_food_recents">אחרונים</string>
     <string name="add_food_results">תוצאות</string>
-    <string name="add_food_no_favorites">שמור ארוחה כמועדפת והיא תירשם מכאן בנגיעה אחת.</string>
+    <string name="add_food_no_favorites">ארוחה שתסמן כמועדפת תופיע כאן</string>
     <string name="add_food_no_results">עוד אין — הוסף ידנית וזה יופיע בפעם הבאה.</string>
     <string name="method_manual">ידני</string>
     <string name="slot_auto">לפי השעה</string>

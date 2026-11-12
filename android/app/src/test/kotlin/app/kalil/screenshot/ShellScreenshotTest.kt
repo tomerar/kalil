@@ -307,7 +307,8 @@ class ShellScreenshotTest {
     }
 
     @Test
-    fun addFood() = captureMatrix("add_food", MATRIX.filter { it.fontScale == 1f }) {
+    fun addFood() = captureMatrix("add_food") {
+        // T477: 200 % added (the empty favorites line)
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
     }
 

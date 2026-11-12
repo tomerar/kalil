@@ -563,3 +563,16 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
   "כל השקילות — לתקן או להסיר" and "צומות קודמים", each with a chevron pointing left (mirrored in RTL) and a divider — they
   read as list buttons. `progress_light_he_200pct` / `_dark_he_200pct`: the three cards stacked full width, every label
   and value on one line, nothing clipped (the "עוד" rows are below the captured viewport at 200 %).
+- T477 — `T477EmptyFavoritesTest` (5): `F32_B1 no favorites - one short line, no heading`, `F32_B1 Hebrew - one line, no
+  heading`, `F32_M1 favorites present - the heading and the list as before`, `F32_G2 every capture action is still there
+  (C-08)`, `F32_B1 no search results keep their heading (A-19)`. Red on pre-task code: 2 failed — "could not find any node
+  … 'A meal you mark as a favorite shows up here'" and "… 'ארוחה שתסמן כמועדפת תופיע כאן'" (the other three are guards
+  and passed). Green: 5/5; `ui.add.*` 22/22, i18n 9/9. ktlint + detekt clean.
+  Screenshots: `add_food_*` re-recorded and the test now runs the full matrix (200 % added: 4 new files). Checked
+  `add_food_light_he_100pct`: under the search field one body-small line "ארוחה שתסמן כמועדפת תופיע כאן" with an outline
+  star at the start, no "מועדפים" heading; all five capture buttons unchanged. `add_food_dark_he_200pct`: the line wraps to
+  two lines, nothing clipped, buttons wrap in the FlowRow as before.
+- Part B summary: T475 5890ca0, T478 bf955c6, T479 5096812, T477 (this commit, after 5096812). Final
+  `:app:verifyRoborazziDebug` on ShellScreenshotTest (30), ComponentsScreenshotTest (4), ClaudeScreenshotTest (7): green.
+  Not run here (by brief): the full suite. Known flake, not from part B: `T414DrinksTodayTest.F26_E1` (fails about 1 in 2
+  on the clean tree).

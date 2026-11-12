@@ -216,7 +216,7 @@
     <string name="add_food_favorites">Favorites</string>
     <string name="add_food_recents">Recent</string>
     <string name="add_food_results">Results</string>
-    <string name="add_food_no_favorites">Save a meal as a favorite and it logs here in one tap.</string>
+    <string name="add_food_no_favorites">A meal you mark as a favorite shows up here</string>
     <string name="add_food_no_results">Nothing yet — add it manually and it will appear next time.</string>
     <string name="method_manual">Manual</string>
     <string name="slot_auto">By the time</string>

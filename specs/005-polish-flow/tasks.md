@@ -58,7 +58,7 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   `CopyLintTest`. Red first: the extended lint fails on 1.4.1's `claude_setup_skills`.
 - ~~**T476** CopyLint + bidi sweep~~ — **withdrawn** (AR-01, AR-02): the strings render correctly and P7 already defines
   the quote style and has a lint.
-- [ ] **T477 [S3] Empty favorites block (US-P4, FR-P08).** One short line when there are no favorites (no heading). The
+- [x] **T477 [S3] Empty favorites block (US-P4, FR-P08).** *(Done per A-19: decorative star + "ארוחה שתסמן כמועדפת תופיע כאן", no heading; only the favorites call changed; T477EmptyFavoritesTest 5 tests; `add_food` screenshots now with 200 %.)* One short line when there are no favorites (no heading). The
   capture buttons stay (C-08). Screenshot he/en.
 - [x] **T478 [S3] Words for the streak and the rings (US-P5, FR-P06).** *(Done: `streak_days_short`, `StreakChip(unitText, onClick?)`, freeze dialog on tap, fasting chip "3 fasts" without tap; `rings_hint_seen` hint after the tour; T478StreakRingsWordsTest 7 tests; `today_rings_hint` screenshots.)* Chip shows "12 ימים" / "12 days" (plural resource);
   tap → a short sheet or tooltip with the freeze rule. One-time hint for the rings through the existing coach-mark state.
