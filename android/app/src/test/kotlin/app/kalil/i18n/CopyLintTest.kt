@@ -30,8 +30,11 @@ class CopyLintTest {
         entry.findAll(File(res, "$dir/strings.xml").readText()).map { it.groupValues[2] to it.groupValues[3] }.toList()
 
     @Test
-    fun `Hebrew - one brand name, no developer paths, no jargon`() {
-        val forbidden = listOf("כליל", "Kalil", "ops/", ".md", "API", "token", "טוקן", "Token", "סנכרון")
+    fun `F31_G1 F31_B1 Hebrew - one brand name, no developer paths, no jargon`() {
+        // T475 (A-5): "kalil-meal" is a folder name, not a word the owner should see. A plain literal, no regex:
+        // "kalil-data" is the real name of his GitHub repository and stays.
+        val forbidden =
+            listOf("כליל", "Kalil", "ops/", ".md", "API", "token", "טוקן", "Token", "סנכרון", "kalil-meal")
         val bad = values("values-iw").filter { (_, text) ->
             val stripped = allowed.fold(text) { t, ok -> t.replace(ok, "") }
             forbidden.any { it in stripped }

@@ -43,27 +43,27 @@ was here plus the A-12/A-13/A-16/A-21 additions. `[D]` steps are in `ops/manual-
 
 | Shape | Case | Expect |
 |---|---|---|
-| good | `CopyLintTest` on `values-iw` with the extended forbidden list | green; `claude_setup_skills` has no developer id |
-| good | Today header, he/en, 100/200 % | chip shows "12 ימים" / "12 days"; nothing clipped; the chip moves under the date at 200 % |
-| bad | a new Hebrew string with `kalil-meal` or the Latin brand "Kalil" | the lint fails with the string id |
-| mixed | streak 0, Sick/Break mode, a day ahead | no chip (existing rules unchanged) |
-| edge | streak 1 vs many | plural forms right in he and en |
-| interruption | rotate / dark mode with the freeze explanation open | state kept, no crash |
-| recovery | freeze sheet open + rings hint dismissed, then process death | the hint is not shown again; no crash (A-16) |
-| first-time | fresh install, first Today | the rings hint shows once and never again; tapping the chip explains the freeze rule |
+| good | **G1** `CopyLintTest` on `values-iw` with the extended forbidden list | green; `claude_setup_skills` has no developer id |
+| good | **G2** Today header, he/en, 100/200 % | chip shows "12 ימים" / "12 days"; nothing clipped; the chip moves under the date at 200 % |
+| bad | **B1** a new Hebrew string with `kalil-meal` or the Latin brand "Kalil" | the lint fails with the string id |
+| mixed | **M1** streak 0, Sick/Break mode, a day ahead | no chip (existing rules unchanged) |
+| edge | **E1** streak 1 vs many | plural forms right in he and en |
+| interruption | **I1** rotate / dark mode with the freeze explanation open | state kept, no crash |
+| recovery | **R1** freeze sheet open + rings hint dismissed, then process death | the hint is not shown again; no crash (A-16) |
+| first-time | **U1** fresh install, first Today | the rings hint shows once and never again; tapping the chip explains the freeze rule |
 
 ## F32 — Progress "עוד" and the Add-food hub empty state (T477, T479)
 
 | Shape | Case | Expect |
 |---|---|---|
-| good | Progress → "עוד" → "צומות קודמים" / "כל השקילות" | ≤ 2 taps, labelled rows with chevrons |
-| good | every capture action in the hub still there | unchanged from 1.4.1 (C-08) |
-| bad | no favorites | one short line, no heading |
-| mixed | favorites present | the favorites list as before |
-| edge | < 2 weeks of weigh-ins; no weigh-ins at all | short card labels; no 3–4 line wraps at 200 %; "כל השקילות" hidden with no data (as today) |
-| interruption | back from "צומות קודמים" | Progress scroll position kept |
-| recovery | back from weigh-ins after an edit | Progress shows the updated value; the "עוד" rows still there (A-16) |
-| first-time | new user on Progress | recognises "עוד" rows as buttons without help |
+| good | **G1** Progress → "עוד" → "צומות קודמים" / "כל השקילות" | ≤ 2 taps, labelled rows with chevrons |
+| good | **G2** every capture action in the hub still there | unchanged from 1.4.1 (C-08) |
+| bad | **B1** no favorites | one short line, no heading |
+| mixed | **M1** favorites present | the favorites list as before |
+| edge | **E1** < 2 weeks of weigh-ins; no weigh-ins at all | short card labels; no 3–4 line wraps at 200 %; "כל השקילות" hidden with no data (as today) |
+| interruption | **I1** back from "צומות קודמים" | Progress scroll position kept |
+| recovery | **R1** back from weigh-ins after an edit | Progress shows the updated value; the "עוד" rows still there (A-16) |
+| first-time | **U1** new user on Progress | recognises "עוד" rows as buttons without help |
 
 **F30 additions (A-12, A-13, A-16):** now F30 E5, G4, E6 and E7 above.
 

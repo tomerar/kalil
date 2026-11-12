@@ -522,3 +522,11 @@ test was run red on the pre-task code (or on a stub with the pre-task behaviour)
   lint 0 errors (62 warnings, 1 hint), `:core:test` 559/559, `:app:testDebugUnitTest` 1196, 0 failed (1 skipped: the
   fixture generator); `:app:verifyRoborazziDebug` green (40 new images recorded alone first). `FROZEN_V3_SHA256` and
   the backup goldens untouched (no entity, Migration or backup change). `qa_coverage.py --check` 392/392.
+## v1.4.2 (005) part B
+
+Regression-first: each task's new test was run red on the pre-task code, then green.
+- T475 — SHA in the summary line at the end of this section — `CopyLintTest.F31_G1 F31_B1 Hebrew - one brand name, no developer paths, no jargon`
+  (`kalil-meal` added to `forbidden`, A-5). Red: `but was: [( name="claude_setup_skills", כבר משתמש ב-skills של Claude
+  במחשב? ה-skill kalil-meal עושה את אותו הדבר.)]`. Green: CopyLintTest 3/3, StringParityTest 4/4, T460SnapAppTest 24/24.
+  Re-recorded `claude_project_setup_*` (8). Checked he 100 % light and 200 % dark: "ה-Skill של קליל" reads right, nothing
+  clipped, no developer id. F31/F32 rows in qa-flows.md got case ids (G1, B1, …) in the Case cell; no renumbering.

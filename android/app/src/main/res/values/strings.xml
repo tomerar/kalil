@@ -1031,7 +1031,7 @@
     <string name="claude_setup_done">I set up the Project</string>
     <string name="claude_setup_on">Set up: Snap in Claude only opens Claude, without copying.</string>
     <string name="claude_setup_undo">Copy the instructions on every Snap again</string>
-    <string name="claude_setup_skills">Already use Claude skills on a computer? The kalil-meal skill does the same.</string>
+    <string name="claude_setup_skills">Already use Claude skills on a computer? Kalil’s skill does the same.</string>
     <!-- v1.4.1 restore -->
     <string name="restore_list_title">Choose a backup</string>
     <string name="restore_list_note">Every backup in this folder, newest first. The newest regular backup you can restore is already chosen.</string>

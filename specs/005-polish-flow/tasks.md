@@ -53,7 +53,7 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   sheet for `text/plain`; skip and log in `ops/questions.md` if it can't be made reliable on the OnePlus 10T.
 
 ### B. Copy and screen polish
-- [ ] **T475 [S3] Setup note without developer ids (US-P3, FR-P05).** Rewrite `claude_setup_skills` (he and en) without
+- [x] **T475 [S3] Setup note without developer ids (US-P3, FR-P05).** *(Done: literal `kalil-meal` in CopyLintTest.forbidden, red named `claude_setup_skills`; he "ה-Skill של קליל".)* Rewrite `claude_setup_skills` (he and en) without
   `kalil-meal`; add `kalil-meal` (and the pattern `[a-z]+-[a-z]+` for ids) to the Hebrew forbidden list in the existing
   `CopyLintTest`. Red first: the extended lint fails on 1.4.1's `claude_setup_skills`.
 - ~~**T476** CopyLint + bidi sweep~~ — **withdrawn** (AR-01, AR-02): the strings render correctly and P7 already defines

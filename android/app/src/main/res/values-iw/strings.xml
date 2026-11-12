@@ -1010,7 +1010,7 @@
     <string name="claude_setup_done">הגדרתי את הפרויקט</string>
     <string name="claude_setup_on">מוגדר: ״צלם ב-Claude״ רק פותח את Claude, בלי להעתיק.</string>
     <string name="claude_setup_undo">חזור להעתיק את ההוראות בכל צילום</string>
-    <string name="claude_setup_skills">כבר משתמש ב-skills של Claude במחשב? ה-skill kalil-meal עושה את אותו הדבר.</string>
+    <string name="claude_setup_skills">כבר משתמש ב-Skills של Claude במחשב? ה-Skill של קליל עושה את אותו הדבר.</string>
     <!-- v1.4.1 restore -->
     <string name="restore_list_title">בחר גיבוי</string>
     <string name="restore_list_note">כל הגיבויים בתיקייה, החדש ביותר ראשון. הגיבוי הרגיל החדש ביותר שאפשר לשחזר כבר מסומן.</string>

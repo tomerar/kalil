@@ -1016,3 +1016,11 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   water-only block (drinks diary, not a meal) don't. A Snap ignored by the SnapJobs guard isn't recorded. — status: assumed
 - [T473] Diagnostics with no craving opens → Assumed: the craving line is hidden at 0 (F33 R1 "no zeros pretending to
   be data"). — status: assumed
+
+## 2026-11-12 — v1.4.2 (005) part B, builder assumptions
+- [T475] English `claude_setup_skills` keeps lowercase "skills" so the T460c selector ("Already use Claude skills on a
+  computer?") stays untouched → Assumed: "Already use Claude skills on a computer? Kalil’s skill does the same." Hebrew
+  uses the proposed "Skills"/"Skill". — status: assumed
+- [T475] qa_coverage.py reads only `- **G1** [A]` lists in the 001/002 qa-flows files, not 005's tables → Assumed: ids
+  added in the F31/F32 Case cells (`**G1** …`) so test names can carry them; wiring 005 into the script is left to T481.
+  — status: assumed
