@@ -34,6 +34,21 @@
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
     <string name="streak_freeze_cd">Streak freeze available</string>
+    <!-- 005 T478 (A-7): the visible unit on the streak chips, and the freeze rule on tap (TodayHeader.kt). -->
+    <plurals name="streak_days_short">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="fast_streak_short">
+        <item quantity="one">%1$d fast</item>
+        <item quantity="other">%1$d fasts</item>
+    </plurals>
+    <string name="streak_info_open">Explain the streak</string>
+    <string name="streak_info_title">Your streak</string>
+    <string name="streak_info_body">A streak counts the days in a row you logged something. One day a week without logging doesn’t break it. Two days in a row without logging start it over.</string>
+    <string name="streak_info_freeze">The snowflake means this week’s free day is still unused.</string>
+    <string name="streak_info_close">Got it</string>
+    <string name="rings_hint">Tap the rings for an explanation</string>
     <string name="meal_not_logged">Not logged — snap it in Claude or add it</string>
     <string name="meal_later">Later today</string>
     <string name="action_snap">Snap in Claude</string>

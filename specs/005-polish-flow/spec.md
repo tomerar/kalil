@@ -77,9 +77,11 @@ is an estimate; T473 measures Kalil's part and the owner counts Claude's part in
   orphan `snap_tap` is dropped after 3 h. Kalil records duration and **its own** taps; the Claude-side count comes from
   `M-LOOP` (owner). Median and last seven are derived. Device-only DataStore keys, bounded to the last 200 events.
 - **FR-P05** `CopyLintTest` (existing, 003 FR-E12) also forbids developer ids such as `kalil-meal` in `values-iw`.
-- **FR-P06** Today: the streak chip shows its unit ("12 ימים", plural resource) and explains the freeze on tap (the
-  real rule: one missed day per 7 days doesn't break the streak, `core/.../today/TodayHeader.kt`); the rings get a
-  one-time hint through the existing coach-mark state (`SettingsStore`). At 200 % nothing is clipped.
+- **FR-P06** Today: the streak chip shows its unit (new plural `streak_days_short`: "12 ימים"; `streak_days` stays the
+  TalkBack sentence) and explains the freeze on tap (the real rule: one missed day per 7 days doesn't break the streak,
+  two in a row end it, `core/.../today/TodayHeader.kt`); the fasting chip keeps a fasts unit and no tap (A-7). The rings
+  get a one-time hint through a separate device flag `rings_hint_seen`, shown only after the coach-mark tour
+  (`coachMark == null`, A-6). At 200 % nothing is clipped.
 - **FR-P07** Progress "עוד" list: two rows with chevrons, each ≤ 2 taps from the tab Progress opens on (as T463).
 - **FR-P08** Add-food hub: the empty favorites block is one line. No capture button moves (C-08).
 - **FR-P09** Every new or changed string: he/en, passes `CopyLintTest` (P7), screenshots of the touched screens

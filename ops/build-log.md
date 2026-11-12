@@ -530,3 +530,18 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
   במחשב? ה-skill kalil-meal עושה את אותו הדבר.)]`. Green: CopyLintTest 3/3, StringParityTest 4/4, T460SnapAppTest 24/24.
   Re-recorded `claude_project_setup_*` (8). Checked he 100 % light and 200 % dark: "ה-Skill של קליל" reads right, nothing
   clipped, no developer id. F31/F32 rows in qa-flows.md got case ids (G1, B1, …) in the Case cell; no renumbering.
+- T478 — `T478StreakRingsWordsTest` (7): `F31_G2 F31_E1 the chip shows its unit`, `F31_E1 Hebrew plurals`, `F31_U1 tapping
+  the Today chip explains the freeze rule - a button for TalkBack`, `F31_I1 … stays open across recreation`, `F31_M1 the
+  fasting chip keeps a fasts unit and is not a button`, `F31_U1 F31_R1 fresh install - the tour first, then the rings
+  hint once, never again after a restart`, `F31_R1 existing install - …`. Red (pre-task code, test compiled against the
+  1.4.1 API): 7/7 failed — "could not find any node … '12 days'" / "'יום אחד'" / "'3 fasts'", "Failed to assert (OnClick
+  is defined) … ContentDescription = '[12-day streak. Streak freeze available]'", "'One day a week without logging'",
+  and the hint `eventually` timed out after the tour (line 125: the tour itself did show first). Green: 7/7; plus
+  `ui.today.*`, F01/F02/F15/F17/F19/F20/F24, A11ySweep, Occlusion, i18n — 213 tests, 1 failure =
+  `T414DrinksTodayTest.F26_E1`, a pre-existing flake (fails 1 of 2 runs on the clean 5890ca0 tree too, and with the hint
+  forced off; both drinks are gone after one tap). ktlint + detekt clean.
+  Screenshots: new `today_rings_hint_*` (8: he/en × light/dark × 100/200 %); re-recorded `today_lunch_*` (+ themes),
+  `today_over_*`, `today_claude_note_*`, `today_selection_*`, `components_rings_*` (the chip now says "12 ימים").
+  Checked `today_rings_hint_light_he_100pct` and `_dark_he_200pct` at native size: chip reads "12 ימים" with flame and
+  snowflake, unit fully visible; at 100 % the wider chip already sits under the date (FlowRow), at 200 % under the
+  calendar icon; "הקש על הטבעות להסבר" on the end side under the rings, one line, nothing clipped.

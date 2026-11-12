@@ -104,9 +104,11 @@ fun FastingSplitHero(
                 )
             }
             if (streak > 0) {
+                // T478 (A-7): the fast streak keeps a fasts unit and is not a button (no freeze rule for fasts).
                 StreakChip(
                     streak,
                     freezeAvailable = false,
+                    unitText = pluralStringResource(R.plurals.fast_streak_short, streak, streak),
                     label = pluralStringResource(R.plurals.fast_streak_cd, streak, streak),
                 )
             }

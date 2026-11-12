@@ -60,7 +60,7 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   the quote style and has a lint.
 - [ ] **T477 [S3] Empty favorites block (US-P4, FR-P08).** One short line when there are no favorites (no heading). The
   capture buttons stay (C-08). Screenshot he/en.
-- [ ] **T478 [S3] Words for the streak and the rings (US-P5, FR-P06).** Chip shows "12 ימים" / "12 days" (plural resource);
+- [x] **T478 [S3] Words for the streak and the rings (US-P5, FR-P06).** *(Done: `streak_days_short`, `StreakChip(unitText, onClick?)`, freeze dialog on tap, fasting chip "3 fasts" without tap; `rings_hint_seen` hint after the tour; T478StreakRingsWordsTest 7 tests; `today_rings_hint` screenshots.)* Chip shows "12 ימים" / "12 days" (plural resource);
   tap → a short sheet or tooltip with the freeze rule. One-time hint for the rings through the existing coach-mark state.
   200 % screenshot: nothing clipped (the FlowRow already moves the chip under the date).
 - [ ] **T479 [S3] Progress "עוד" and card labels (US-P6, FR-P07).** Replace the two centred text buttons with an "עוד"

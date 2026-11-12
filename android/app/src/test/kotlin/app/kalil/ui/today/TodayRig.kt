@@ -107,6 +107,15 @@ class TodayRig(dir: File) {
         )
     }
 
+    /** T478 (A-6): the view model the app makes after a restart; [Today] shows it once [restart] ran. */
+    var restarted by androidx.compose.runtime.mutableStateOf<TodayViewModel?>(null)
+        private set
+
+    /** A process death and a new Today on the same data and settings. */
+    fun restart() {
+        restarted = newVm()
+    }
+
     /** T418 / FT-09: build the view model with the "you usually eat…" card (off by default, as before). */
     var withMealMoves = false
 
@@ -169,6 +178,7 @@ class TodayRig(dir: File) {
         onOpenEntry: (EntryUi) -> Unit = {},
         onOpenCalendar: () -> Unit = {},
     ) {
+        val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
         val selection by vm.selection.collectAsStateWithLifecycle()
         val allSelected by vm.allPicked.collectAsStateWithLifecycle()
@@ -184,8 +194,10 @@ class TodayRig(dir: File) {
                 snackbar = snackbar,
                 selection = selection,
                 allSelected = allSelected,
-                entryActions = remember { vm.entryActions() },
+                entryActions = remember(vm) { vm.entryActions() },
                 onOpenCalendar = onOpenCalendar,
+                onCoachNext = { vm.coachNext() },
+                onRingsHintSeen = { vm.ringsHintSeen() },
             )
         }
     }
@@ -214,6 +226,7 @@ class TodayRig(dir: File) {
     fun close() {
         // The view model's flows stop before the database closes (a late read would hit a closed connection).
         if (vmMade) vm.viewModelScope.cancel()
+        restarted?.viewModelScope?.cancel()
         if (historyMade) history.viewModelScope.cancel()
         // Room's invalidation work may still be on its executor: let it settle before the database closes.
         Thread.sleep(CLOSE_SETTLE_MS)

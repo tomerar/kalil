@@ -53,7 +53,12 @@ class ComponentsScreenshotTest {
         Gallery {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TripleRings(0.66f, 0.5f, 0.2f)
-                StreakChip(12, freezeAvailable = true)
+                StreakChip(
+                    12,
+                    freezeAvailable = true,
+                    androidx.compose.ui.res.pluralStringResource(app.kalil.R.plurals.streak_days_short, 12, 12),
+                    onClick = {},
+                )
             }
             KalilRing(0.58f, "820", "kcal", "1,130 / 1,950", "820 kcal left")
             KalilRing(1.08f, "+150", "kcal", "2,100 / 1,950", "150 over", size = 140.dp)

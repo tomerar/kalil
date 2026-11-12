@@ -1024,3 +1024,11 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T475] qa_coverage.py reads only `- **G1** [A]` lists in the 001/002 qa-flows files, not 005's tables → Assumed: ids
   added in the F31/F32 Case cells (`**G1** …`) so test names can carry them; wiring 005 into the script is left to T481.
   — status: assumed
+- [T478] Freeze explanation as a sheet or a dialog → Assumed: a small AlertDialog ("הרצף שלך", the rule, a snowflake line
+  only while the freeze is unused, "הבנתי"); open state is `rememberSaveable` (F31 I1). — status: assumed
+- [T478] Tapping the rings hint → Assumed: opens the same rings legend and marks it seen (as a tap on the rings does). The
+  hint shows on any shown day while unseen and `coachMark == null`. — status: assumed
+- [T478] The fasting chip "keeps a fasts unit" → Assumed: a new visible plural `fast_streak_short` ("3 צומות" / "3 fasts");
+  TalkBack keeps `fast_streak_cd`. — status: assumed
+- [T478] The tappable Today chip uses the 48 dp minimum touch target, so at 100 % it now wraps under the date in the
+  header FlowRow (it fitted beside it before). Not clipped; looks intended by the FlowRow. — status: assumed
