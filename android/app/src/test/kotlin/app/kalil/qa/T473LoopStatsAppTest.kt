@@ -308,7 +308,11 @@ class T473LoopStatsAppTest {
             loop.answer(true)
             settings.setClaudeGuideSeen() // the settings DataStore is written after the loop, so it exists
         }
-        val file = File(ctx.noBackupFilesDir, "device-local.properties").readText()
+        // R2-02: the loop's own noBackup file — the install identity file never holds (or is rewritten by) it.
+        val file = File(ctx.noBackupFilesDir, "snap-loop.properties").readText()
+        val identity = File(ctx.noBackupFilesDir, "device-local.properties")
+        if (identity.isFile) assertThat(identity.readText()).doesNotContain("handoff")
+        if (identity.isFile) assertThat(identity.readText()).doesNotContain("snapLoop")
         assertThat(file).contains("snapLoopEvents")
         assertThat(file).contains("handoffEnabled")
         assertThat(file).contains("handoffWorked")
