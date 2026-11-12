@@ -694,7 +694,7 @@
     <string name="my_foods_empty">עוד אין כאן כלום. צור מאכל מהתווית, מתכון או ארוחה — ואז הוא נרשם מכאן בשתי נגיעות.</string>
     <string name="my_foods_filter_empty">אין כאן מאכל שמתאים למה שהקלדת.</string>
     <string name="my_foods_empty_favorites">עוד אין מועדפים. הקש על הכוכב ליד מאכל והוא יחכה כאן.</string>
-    <string name="my_foods_empty_mine">עוד לא יצרת מאכלים משלך. הקש ״חדש״ כדי ליצור מאכל מהתווית, מתכון או ארוחה.</string>
+    <string name="my_foods_empty_mine">עוד לא יצרת מאכלים משלך. הקש „חדש“ כדי ליצור מאכל מהתווית, מתכון או ארוחה.</string>
     <string name="my_foods_empty_meals">עוד אין ארוחות שמורות. הקש חדש ← ארוחה, או בחר מאכלים במסך היום והקש שמור כארוחה.</string>
     <string name="my_foods_empty_recipes">עוד אין מתכונים. הקש חדש ← מתכון: המרכיבים ומשקל הסיר המבושל.</string>
     <string name="my_foods_empty_archived">אין כלום בארכיון. מאכל שתעביר לארכיון (מהתפריט ⋮ שלו) יוצא מהחיפוש ומהאחרונים ומחכה כאן.</string>
@@ -946,7 +946,7 @@
     <!-- T419 fixes B -->
     <string name="drinks_more">עוד משקאות</string>
     <string name="edit_whole_meal">כל הארוחה:</string>
-    <string name="ahead_day_text">היום הזה עוד לא הגיע. ארוחות שהעתקת לכאן מתוכננות — הקש על ארוחה כדי לשנות או למחוק אותה. ״כמו היום״ מעתיק לכאן את הארוחה של היום; כל דבר אחר שתוסיף יירשם להיום.</string>
+    <string name="ahead_day_text">היום הזה עוד לא הגיע. ארוחות שהעתקת לכאן מתוכננות — הקש על ארוחה כדי לשנות או למחוק אותה. „כמו היום“ מעתיק לכאן את הארוחה של היום; כל דבר אחר שתוסיף יירשם להיום.</string>
     <string name="ahead_day_today">חזרה להיום</string>
     <plurals name="snack_deleted_meal">
         <item quantity="one">נמחקה ארוחה · פריט אחד</item>
@@ -1021,13 +1021,13 @@
     <string name="diag_private">נשאר בטלפון. יוצא ממנו רק כשאתה מקיש „שתף דוח“.</string>
     <string name="diag_share">שתף דוח</string>
     <string name="claude_setup_title">הגדרה חד-פעמית (מומלץ)</string>
-    <string name="claude_setup_body">אחר כך ״צלם ב-Claude״ רק פותח את Claude — בלי להדביק כל פעם.</string>
+    <string name="claude_setup_body">אחר כך „צלם ב-Claude“ רק פותח את Claude — בלי להדביק כל פעם.</string>
     <string name="claude_setup_step1">1. צור ב-Claude פרויקט בשם „Kalil“</string>
     <string name="claude_setup_step2">2. הדבק את ההוראות ב׳הוראות הפרויקט׳</string>
     <string name="claude_setup_step3">3. התחל ארוחות מתוך הפרויקט</string>
     <string name="claude_setup_computer">קל יותר במחשב</string>
     <string name="claude_setup_done">הגדרתי את הפרויקט</string>
-    <string name="claude_setup_on">מוגדר: ״צלם ב-Claude״ רק פותח את Claude, בלי להעתיק.</string>
+    <string name="claude_setup_on">מוגדר: „צלם ב-Claude“ רק פותח את Claude, בלי להעתיק.</string>
     <string name="claude_setup_undo">חזור להעתיק את ההוראות בכל צילום</string>
     <string name="claude_setup_skills">כבר משתמש ב-Skills של Claude במחשב? ה-Skill של קליל עושה את אותו הדבר.</string>
     <!-- v1.4.1 restore -->
@@ -1075,7 +1075,7 @@
         <item>לחיצה ארוכה על ארוחה בוחרת כמה, ואז אפשר להעביר, להעתיק או למחוק אותן יחד.</item>
         <item>המאכלים שלי: שמור מאכל מהתווית, מתכונים וארוחות משלך — ורשום אותם שוב בשתי נגיעות.</item>
         <item>שתייה: קפה, תה, מיץ ועוד נספרים ליעד. משקה עם קלוריות נרשם גם באוכל.</item>
-        <item>תזכורות חכמות יותר: רשום ״כמו אתמול״ ישר מההתראה, והזז את שעת הארוחה למתי שאתה באמת אוכל.</item>
+        <item>תזכורות חכמות יותר: רשום „כמו אתמול“ ישר מההתראה, והזז את שעת הארוחה למתי שאתה באמת אוכל.</item>
         <item>תיקון מ-Claude מעדכן את הארוחה שכבר הוספת. לוח השנה לוקח אותך לכל יום.</item>
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
@@ -1128,7 +1128,7 @@
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
     <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
-    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: ״צלם ב-Claude״, ״הדבק מ-Claude״, מהאחרונים, ברקוד וידני. לחיצה ארוכה — ישר ל-Claude.</string>
+    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: „צלם ב-Claude“, „הדבק מ-Claude“, מהאחרונים, ברקוד וידני. לחיצה ארוכה — ישר ל-Claude.</string>
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
@@ -1391,13 +1391,13 @@
     <string name="claude_meal_add_again">הוסף שוב</string>
     <string name="claude_meal_close">סגור</string>
     <string name="claude_problem_nothing">אין כאן מה לייבא</string>
-    <string name="claude_problem_nothing_body">לא הגיעה תשובה מ-Claude. ב-Claude לחץ ״שיתוף״ על התשובה ובחר קליל — או העתק את התשובה ולחץ ״הדבק מ-Claude״.</string>
+    <string name="claude_problem_nothing_body">לא הגיעה תשובה מ-Claude. ב-Claude לחץ „שיתוף“ על התשובה ובחר קליל — או העתק את התשובה ולחץ „הדבק מ-Claude“.</string>
     <string name="claude_problem_no_block">בתשובה הזו אין ארוחה לשמירה</string>
     <string name="claude_problem_no_block_body">אם Claude שאל שאלה — ענה לו ושתף את התשובה החדשה. אם Claude לא קיבל את ההוראות, העתק אותן שוב והדבק בתחילת צ\'אט חדש.</string>
     <string name="claude_problem_link">שותף קישור לשיחה</string>
     <string name="claude_problem_link_body">קליל צריך את התשובה עצמה. ב-Claude לחץ לחיצה ארוכה על התשובה ← העתק, וחזור לכאן — קליל יציע לייבא.</string>
     <string name="claude_problem_cut_off">התשובה נחתכה</string>
-    <string name="claude_problem_cut_off_body">החלק של קליל בתשובה לא שלם. כתוב ל-Claude ״שלח שוב את הבלוק לקליל״ ושתף את התשובה החדשה.</string>
+    <string name="claude_problem_cut_off_body">החלק של קליל בתשובה לא שלם. כתוב ל-Claude „שלח שוב את הבלוק לקליל“ ושתף את התשובה החדשה.</string>
     <string name="claude_problem_no_items">אין פריטים שאפשר לשמור</string>
     <string name="claude_problem_no_items_body">Claude לא מנה מאכל עם מספרים הגיוניים. בקש ממנו לנסות שוב, או הזן ידנית.</string>
     <string name="claude_problem_newer">צריך לעדכן את קליל</string>
@@ -1410,8 +1410,8 @@
     <string name="claude_clip_no">לא, תודה</string>
     <string name="claude_guide_title">רישום אוכל עם Claude</string>
     <string name="claude_guide_step1">1. קליל מעתיק את ההוראות ופותח את Claude. פתח צ\'אט חדש, הדבק, צרף תמונה של האוכל (או כתוב מה אכלת) ושלח.</string>
-    <string name="claude_guide_step2">2. בתשובה של Claude לחץ ״שיתוף״ ובחר קליל. (או ״העתק״ — קליל יציע לייבא.)</string>
-    <string name="claude_guide_step3">3. בקליל בדוק את הפריטים ולחץ ״אשר״. רק אז הארוחה נשמרת.</string>
+    <string name="claude_guide_step2">2. בתשובה של Claude לחץ „שיתוף“ ובחר קליל. (או „העתק“ — קליל יציע לייבא.)</string>
+    <string name="claude_guide_step3">3. בקליל בדוק את הפריטים ולחץ „אשר“. רק אז הארוחה נשמרת.</string>
     <string name="claude_guide_open_failed">לא הצלחנו לפתוח את Claude או את חנות Play בטלפון הזה.</string>
     <string name="settings_claude_food_status">עם Claude</string>
     <string name="onb_claude_title">Claude מזהה בשבילך</string>
@@ -1473,12 +1473,12 @@
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
     <string name="progress_needs_month">אחרי חודש של שקילות</string>
     <string name="review_send_to_claude">שלח את התמונה ל-Claude</string>
-    <string name="claude_food_no_github">לזה צריך רק את אפליקציית Claude. ״סקירות של Claude״ בהגדרות מתקדמות (GitHub) הן תוספת נפרדת ולא חובה.</string>
+    <string name="claude_food_no_github">לזה צריך רק את אפליקציית Claude. „סקירות של Claude“ בהגדרות מתקדמות (GitHub) הן תוספת נפרדת ולא חובה.</string>
     <string name="reminders_limited_banner">חלק מהתזכורות אולי לא יגיעו: הטלפון מגביל את קליל ברקע.</string>
     <string name="backup_folder_no_access">אנדרואיד לא נתן לקליל גישה קבועה לתיקייה הזו. בחר אותה שוב (או תיקייה אחרת).</string>
     <string name="backup_check">בדוק את הגיבוי</string>
     <string name="backup_check_ok">✓ הגיבוי בתיקייה נפתח והוא שלם.</string>
-    <string name="backup_check_failed">לא הצלחנו לפתוח את הגיבוי בתיקייה. לחץ ״גבה עכשיו״ כדי לכתוב גיבוי חדש.</string>
+    <string name="backup_check_failed">לא הצלחנו לפתוח את הגיבוי בתיקייה. לחץ „גבה עכשיו“ כדי לכתוב גיבוי חדש.</string>
     <string name="claude_wiz_step0">0. רק פעם אחת: מקום פרטי לנתונים שלך ב-GitHub (דלג אם כבר יש לך kalil-data)</string>
     <string name="claude_wiz_create_repo">צור את kalil-data ב-GitHub</string>
     <string name="weigh_unusual">עוד לא נשמר: %1$s רחוק מהמשקל האחרון (%2$s)</string>

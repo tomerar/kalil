@@ -49,6 +49,15 @@ class CopyLintTest {
     }
 
     @Test
+    fun `R3-08 P7 Hebrew quote marks are „…“ - never gershayim ״…״ around a word`() {
+        // Gershayim belong inside an abbreviation, always after a Hebrew letter (קק״ל, ק״ג, מ״ל); one anywhere else
+        // opens or closes a quoted word. (A plain ״[^״]+״ would also flag "קק״ל … קק״ל" in one string.)
+        val quoteMark = Regex("""(?<![\u05D0-\u05EA])״""")
+        val bad = values("values-iw").filter { (_, text) -> quoteMark.containsMatchIn(text) }
+        assertWithMessage("Hebrew strings with gershayim as quote marks (use „…“)").that(bad).isEmpty()
+    }
+
+    @Test
     fun `no bare quotes - aapt would strip them (use „…“ in Hebrew, “…” in English, or a backslash)`() {
         val bare = Regex("""(?<!\\)"""")
         val bad = (values("values") + values("values-iw")).filter { (_, text) ->
