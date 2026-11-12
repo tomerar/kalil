@@ -34,7 +34,7 @@ class HandoffPhotos(private val dir: File, private val now: () -> Long) {
         @ApplicationContext context: Context,
         clock: DayClock,
     ) :
-        this(File(context.cacheDir, CAPTURE_DIR), clock::nowMillis)
+        this(PhotoStore.captureDir(context), clock::nowMillis)
 
     /** Where the system camera (TakePicture) writes the full-size photo; [fromCamera] re-encodes and deletes it. */
     fun newRawTarget(): File = File(dir.apply { mkdirs() }, "$RAW${DayClock.newId()}.jpg")
@@ -88,7 +88,6 @@ class HandoffPhotos(private val dir: File, private val now: () -> Long) {
     }
 
     companion object {
-        const val CAPTURE_DIR = "capture"
         const val PREFIX = "handoff-"
         private const val RAW = "raw-"
         const val MAX_AGE_MS = 24 * 60 * 60_000L

@@ -85,7 +85,7 @@ object ClaudeApp {
      * same [ClaudeHandoff] share as Snap, without text.
      */
     fun sharePhoto(context: Context, photo: java.io.File): Boolean = runCatching {
-        val dir = java.io.File(context.cacheDir, "capture").apply { mkdirs() }
+        val dir = app.kalil.food.PhotoStore.captureDir(context).apply { mkdirs() }
         val copy = java.io.File(dir, "share-${photo.name}").also { photo.copyTo(it, overwrite = true) }
         val uri = ClaudeHandoff.uriFor(context, copy)
         val launcher = ClaudeHandoff.AndroidLauncher(context)

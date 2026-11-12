@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.core.content.FileProvider
 import java.io.File
 
 /**
@@ -32,8 +31,7 @@ object ClaudeHandoff {
     }
 
     /** Our FileProvider's content:// URI for a file in `cache/capture/` — never a file:// one. */
-    fun uriFor(context: Context, file: File): Uri =
-        FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    fun uriFor(context: Context, file: File): Uri = app.kalil.food.PhotoStore.captureUri(context, file)
 
     /** The share: a JPEG as a stream and as ClipData (so the read grant reaches the receiver), [text] as EXTRA_TEXT. */
     fun build(photo: Uri, text: String?): Intent = Intent(Intent.ACTION_SEND).apply {
