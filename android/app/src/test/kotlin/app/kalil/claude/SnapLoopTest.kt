@@ -53,6 +53,33 @@ class SnapLoopTest {
         assertThat(loop.askAtSnap()).isFalse()
     }
 
+    @Test
+    fun `R2-05 SnapLoop setEnabled - OFF drops a pending question but keeps the done marker, OFF then ON never asks`() =
+        runBlocking {
+            val (local, loop) = loop()
+            loop.setEnabled(true)
+            assertThat(local.handoffEnabled()).isTrue()
+            loop.handoffSent()
+            loop.answerImported()
+            assertThat(loop.askWorked.value).isTrue()
+            loop.setEnabled(false) // a pending question goes with the experiment
+            assertThat(loop.askWorked.value).isFalse()
+            assertThat(local.handoffEnabled()).isFalse()
+            assertThat(local.handoffAskPending()).isFalse()
+            loop.setEnabled(true)
+            loop.handoffSent() // asked again: never answered, never put off twice
+            assertThat(loop.askAtSnap()).isTrue()
+            loop.later()
+            assertThat(loop.askAtSnap()).isTrue()
+            loop.later() // the second "later" ends it ...
+            loop.setEnabled(false)
+            loop.setEnabled(true) // ... and OFF then ON doesn't bring it back
+            loop.handoffSent()
+            loop.answerImported()
+            assertThat(loop.askWorked.value).isFalse()
+            assertThat(loop.askAtSnap()).isFalse()
+        }
+
     @OptIn(ExperimentalCoroutinesApi::class, kotlinx.coroutines.DelicateCoroutinesApi::class)
     @Test
     fun `R1-04 a stats write runs off the caller's thread and a failing store never throws into the Snap`() {

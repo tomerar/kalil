@@ -219,13 +219,16 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
      */
     suspend fun handoffEnabled(): Boolean = loopGet(HANDOFF) == "1"
 
-    /** R1-03: switching it off also drops a pending "זה עבד?" — never asked about an experiment that is off. */
+    /**
+     * R1-03: switching it off also drops a pending "זה עבד?" — never asked about an experiment that is off. R2-05: the
+     * "asked enough" marker stays, so OFF then ON never asks again.
+     */
     suspend fun setHandoffEnabled(on: Boolean) = loopSet {
         if (on) {
             it[HANDOFF] = "1"
         } else {
             it.remove(HANDOFF)
-            it.remove(HANDOFF_ASK)
+            if (it.getProperty(HANDOFF_ASK) != ASK_DONE) it.remove(HANDOFF_ASK)
         }
     }
 
