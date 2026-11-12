@@ -27,6 +27,7 @@ import app.kalil.ui.settings.BackupSettingsSection
 import app.kalil.ui.settings.BackupSettingsViewModel
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * T462 (DR-08, Goldfish 2026-11-11 #8) regression-first: Settings › Backups › Restore from folder lists every backup
@@ -103,6 +105,9 @@ class T462RestoreListTest {
     /** R3-02: how the service reads this phone's safety copies (null = the real read). */
     private var phoneRead: ((File) -> ByteArray)? = null
 
+    /** R2-01: runs before every safety-copy listing (a latch makes it slow). */
+    private var safetyGate: (suspend () -> Unit)? = null
+
     private val factory = BackupFolderFactory {
         val real = FileBackupFolder(root)
         object : BackupFolder by real {
@@ -117,6 +122,7 @@ class T462RestoreListTest {
     private fun viewModel(): BackupSettingsViewModel {
         val restore = RestoreService(phone.db, service, settings, factory, phone.clock)
         phoneRead?.let { restore.readSafetyCopy = it }
+        safetyGate?.let { restore.beforeSafetyList = it }
         return BackupSettingsViewModel(ctx, settings, service, restore, phone.dayClock)
     }
 
@@ -333,6 +339,35 @@ class T462RestoreListTest {
             .assert(hasText("Earlier copy", substring = true))
         compose.onNodeWithTag(ROW + "kalil-app.kalil.beta-latest.json").assert(hasText("Regular backup"))
         compose.onNodeWithTag(ROW + "daily/kalil-app.kalil.beta-2026-11-07.json").assert(hasText("Regular backup"))
+    }
+
+    @Test
+    fun `R2-01 a slow safety-copy list never writes back a stale state - one Import complete and busy ends`() {
+        folder()
+        val latch = CompletableDeferred<Unit>()
+        val armed = AtomicBoolean(false)
+        val gated = AtomicBoolean(false)
+        val safety = File(ctx.filesDir, RestoreService.SAFETY_DIR)
+        safetyGate = {
+            if (armed.get() && gated.compareAndSet(false, true)) { // the refresh after the restore: slow
+                safety.mkdirs()
+                File(safety, "kalil-before-restore-20261112-120000.json").writeText("{}")
+                latch.await()
+            }
+        }
+        val vm = viewModel()
+        pickFolder(vm)
+        compose.onNodeWithText("Continue").performClick()
+        waitFor("Import this backup?")
+        armed.set(true)
+        compose.onNodeWithText("Combine both (recommended)").performClick()
+        compose.eventually { said.isNotEmpty() && !vm.state.value.busy && gated.get() }
+        latch.complete(Unit) // the slow list returns after the snackbar was shown and busy ended
+        compose.eventually { vm.state.value.safetyCopies.isNotEmpty() }
+        compose.waitForIdle()
+        assertThat(said).containsExactly("Import complete")
+        assertThat(vm.state.value.busy).isFalse()
+        safety.deleteRecursively()
     }
 
     private companion object {
