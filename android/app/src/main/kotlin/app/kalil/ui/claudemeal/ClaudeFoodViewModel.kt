@@ -9,9 +9,9 @@ import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -34,19 +34,13 @@ class ClaudeFoodViewModel
         private val loop: app.kalil.claude.SnapLoop,
     ) : ViewModel() {
         /** 005 T472 (D-64): the experiment "send the photo straight to Claude" — null until loaded, default off. */
-        val handoffEnabled: StateFlow<Boolean?> = local.changes
-            .map<Int, Boolean?> { local.handoffEnabled() }
-            .flowOn(Dispatchers.IO) // R2-08: a file read, never on Main
-            .catch { emit(false) } // R2-08: a broken store is OFF (the 1.4.1 route), never a crash
+        val handoffEnabled: StateFlow<Boolean?> = readOnEach<Boolean?>(local.changes, false) { local.handoffEnabled() }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         fun setHandoffEnabled(on: Boolean) = viewModelScope.launch { loop.setEnabled(on) }
 
         /** A-15: his "זה עבד?" answer (null = not answered); "No" lists "Copy instructions" first in the sheet. */
-        val handoffWorked: StateFlow<Boolean?> = local.changes
-            .map { local.handoffWorked() }
-            .flowOn(Dispatchers.IO)
-            .catch { emit(null) } // R2-08: unanswered
+        val handoffWorked: StateFlow<Boolean?> = readOnEach(local.changes, null) { local.handoffWorked() }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         val askWorked: StateFlow<Boolean> = loop.askWorked
@@ -99,6 +93,24 @@ class ClaudeFoodViewModel
             inbox.put(runCatching { clip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull().orEmpty())
         }
     }
+
+/**
+ * R2-08: [read] on every [changes] emission, on IO (a file read, never on Main); a broken store gives [fallback]
+ * (OFF = the 1.4.1 route; unanswered), never a crash. R3-05: caught per emission — the flow keeps following the
+ * store, so the switch shows the next good read instead of staying on the fallback for good.
+ */
+internal fun <T> readOnEach(changes: Flow<Int>, fallback: T, read: suspend () -> T): Flow<T> =
+    changes.map {
+        try {
+            read()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") _: Exception,
+        ) {
+            fallback
+        }
+    }.flowOn(Dispatchers.IO)
 
 /** DR-25: a repo, a stored key GitHub hasn't rejected, and at least one synced review. */
 internal fun claudeTabVisible(s: app.kalil.data.settings.AppSettings, tokenSet: Boolean): Boolean =
