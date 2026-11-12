@@ -333,6 +333,19 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
             it.fd.sync()
         }
         check(tmp.renameTo(File(dir, name))) { "Cannot save device-local state" }
+        syncDir()
+    }
+
+    /**
+     * R3-07: the rename itself is made durable too (the directory entry), so after a power loss the loop move's
+     * order still holds — the loop file exists before the keys leave [FILE]. Best effort: not every file system
+     * lets a directory be opened for sync, and the atomic rename is safe without it.
+     */
+    private fun syncDir() {
+        runCatching {
+            val read = java.nio.file.StandardOpenOption.READ
+            java.nio.channels.FileChannel.open(dir.toPath(), read).use { it.force(true) }
+        }
     }
 
     private fun counts(map: Map<String, Int>) = map.entries.joinToString(",") { (k, v) -> "$k=$v" }

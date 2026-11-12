@@ -63,6 +63,35 @@ class R2LoopFileTest {
         assertThat(restarted.handoffEnabled()).isTrue()
     }
 
+    @Test
+    fun `R3-07 a crash between the move steps - the loop file wins, the leftover keys are only removed`() = runTest {
+        val dir = tmp.newFolder()
+        // Step 1 (loop file written) happened; step 2 (keys removed from the identity file) didn't.
+        File(dir, "device-local.properties").writeText(
+            "installId=install-1\ndeviceId=device-1\nsnapLoopEvents=old\nhandoffEnabled=1\nhandoffAskPending=1\n",
+        )
+        File(dir, "snap-loop.properties").writeText("snapLoopEvents=moved\nhandoffEnabled=1\nhandoffWorked=1\n")
+        val store = DeviceLocalStore(dir)
+        assertThat(store.loopEvents()).isEqualTo("moved") // never overwritten by the leftover
+        assertThat(store.handoffWorked()).isTrue()
+        assertThat(store.handoffAskPending()).isFalse() // the leftover key isn't copied in
+        assertThat(props(File(dir, "device-local.properties")).stringPropertyNames())
+            .containsExactly("installId", "deviceId")
+        assertThat(store.installId()).isEqualTo("install-1")
+    }
+
+    @Test
+    fun `R3-07 a crash while the loop file was written - a leftover tmp file, the move runs again`() = runTest {
+        val dir = tmp.newFolder()
+        File(dir, "device-local.properties").writeText("installId=install-1\ndeviceId=device-1\nsnapLoopEvents=old\n")
+        File(dir, "snap-loop.properties.tmp").writeText("snapLoop") // half written, never renamed
+        val store = DeviceLocalStore(dir)
+        assertThat(store.loopEvents()).isEqualTo("old")
+        assertThat(props(File(dir, "device-local.properties")).stringPropertyNames())
+            .containsExactly("installId", "deviceId")
+        assertThat(DeviceLocalStore(dir).loopEvents()).isEqualTo("old")
+    }
+
     private companion object {
         const val IDENTITY_MTIME = 1_600_000_000_000L
     }
