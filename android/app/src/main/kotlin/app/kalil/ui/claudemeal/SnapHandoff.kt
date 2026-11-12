@@ -32,7 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.claude.ClaudeHandoff
 import app.kalil.ui.components.LabeledSwitch
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** How the photo is sent; tests provide their own (an activity start can't be observed there). */
@@ -213,6 +217,189 @@ fun HandoffWorkedDialog(onAnswer: (Boolean) -> Unit, onLater: () -> Unit) {
             TextButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.handoff_worked_no)) }
         },
     )
+}
+
+/**
+ * P-02: the Snap handoff's UI state. [sourceSheet], [sheetAfterAsk], [preview] and [previewNoClaude] survive a process
+ * death (F30 I1); [picking] and [sending] don't (a restored preview shows again, R1-01).
+ */
+@androidx.compose.runtime.Stable
+class SnapHandoffState(
+    sourceSheet: androidx.compose.runtime.MutableState<Boolean>,
+    sheetAfterAsk: androidx.compose.runtime.MutableState<Boolean>,
+    preview: androidx.compose.runtime.MutableState<String?>,
+    previewNoClaude: androidx.compose.runtime.MutableState<Boolean>,
+) {
+    var sourceSheet by sourceSheet
+    var sheetAfterAsk by sheetAfterAsk
+
+    /** The photo's path while the preview is up (or waits during the hint). */
+    var preview by preview
+    var previewNoClaude by previewNoClaude
+    var picking by mutableStateOf(false)
+
+    /** R1-01: Send was tapped and the hint shows — the preview hides but keeps its photo until the share happened. */
+    var sending by mutableStateOf(false)
+
+    /** A-11: the sheet, the camera/picker or the preview is up — KalilApp's Snap guard ignores another Snap. */
+    val open: Boolean get() = sourceSheet || preview != null || picking
+}
+
+@Composable
+fun rememberSnapHandoffState(): SnapHandoffState {
+    val sourceSheet = rememberSaveable { mutableStateOf(false) }
+    val sheetAfterAsk = rememberSaveable { mutableStateOf(false) }
+    val preview = rememberSaveable { mutableStateOf<String?>(null) }
+    val previewNoClaude = rememberSaveable { mutableStateOf(false) }
+    return remember { SnapHandoffState(sourceSheet, sheetAfterAsk, preview, previewNoClaude) }
+}
+
+/**
+ * 005 T472 (A-4, A-9, A-11, A-14, A-15), P-02: the photo handoff after a Snap with the experiment on — the source
+ * sheet, the camera/picker, the preview, the share after the hint, and "זה עבד?". Every Snap still enters through
+ * KalilApp's `openClaude`; [classicSnap] is the 1.4.1 route (D-60) and [startOpening] is its SnapJobs guard (false =
+ * a share is already on its way).
+ */
+@Composable
+fun SnapHandoffHost(
+    state: SnapHandoffState,
+    claudeFood: ClaudeFoodViewModel,
+    snackbar: androidx.compose.material3.SnackbarHostState,
+    hintMs: Long,
+    startOpening: (suspend kotlinx.coroutines.CoroutineScope.() -> Unit) -> Boolean,
+    classicSnap: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val handoffWorked by claudeFood.handoffWorked.collectAsStateWithLifecycle()
+    val askWorked by claudeFood.askWorked.collectAsStateWithLifecycle()
+    val handoffHint = stringResource(app.kalil.R.string.handoff_hint)
+    val photoFailed = stringResource(app.kalil.R.string.handoff_photo_failed)
+    val copyLabel = stringResource(app.kalil.R.string.claude_copy)
+    val handoffSend = LocalHandoffSend.current
+    val onPhoto: (app.kalil.food.HandoffPhoto) -> Unit = { photo ->
+        state.picking = false
+        when (photo) {
+            is app.kalil.food.HandoffPhoto.Ready -> {
+                state.previewNoClaude = false
+                state.preview = photo.file.path
+            }
+            app.kalil.food.HandoffPhoto.Cancelled -> state.sourceSheet = true // back to Snap
+            app.kalil.food.HandoffPhoto.Failed -> scope.launch {
+                val r = snackbar.showSnackbar(photoFailed, actionLabel = copyLabel, withDismissAction = true)
+                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                    claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)
+                    classicSnap()
+                }
+            }
+        }
+    }
+    val fakeSource = LocalHandoffPhotoSource.current
+    val photoSource = fakeSource?.invoke(claudeFood.photos, onPhoto)
+        ?: rememberHandoffPhotoSource(claudeFood.photos, onPhoto)
+    if (state.sourceSheet) {
+        SnapSourceSheet(
+            copyFirst = handoffWorked == false,
+            onCamera = {
+                claudeFood.record(app.kalil.core.claude.LoopEventType.SOURCE_PICK)
+                state.sourceSheet = false
+                state.picking = true
+                photoSource.camera()
+            },
+            onGallery = {
+                claudeFood.record(app.kalil.core.claude.LoopEventType.SOURCE_PICK)
+                state.sourceSheet = false
+                state.picking = true
+                photoSource.gallery()
+            },
+            onCopy = {
+                claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)
+                state.sourceSheet = false
+                classicSnap()
+            },
+            onDismiss = { state.sourceSheet = false },
+        )
+    }
+    // The share itself, after the hint (A-9 outcomes).
+    val sendPhoto: (java.io.File) -> Unit = { file ->
+        val uri = app.kalil.claude.ClaudeHandoff.uriFor(context, file)
+        when (handoffSend(context, uri, app.kalil.claude.ClaudeInstructions.text(context))) {
+            // Sent: the file stays until the 24 h sweep — Claude may still read it (A-14).
+            app.kalil.claude.ClaudeHandoff.Outcome.CLAUDE,
+            app.kalil.claude.ClaudeHandoff.Outcome.CHOOSER,
+            -> {
+                state.preview = null
+                claudeFood.handoffSent()
+            }
+            // A-9: the Play Store opened; back here the photo waits with the 1.4.1 route.
+            app.kalil.claude.ClaudeHandoff.Outcome.STORE -> {
+                snackbar.currentSnackbarData?.dismiss()
+                state.previewNoClaude = true
+            }
+            app.kalil.claude.ClaudeHandoff.Outcome.NONE -> {
+                snackbar.currentSnackbarData?.dismiss()
+                state.preview = null
+                claudeFood.photos.discard(file)
+                classicSnap()
+            }
+        }
+    }
+    state.preview?.let { path ->
+        val file = java.io.File(path)
+        // Swept, or gone after a process death: back to Today, nothing sent (F30 I1).
+        androidx.compose.runtime.LaunchedEffect(path) { if (!file.isFile) state.preview = null }
+        if (file.isFile && !state.sending) {
+            HandoffPreviewDialog(
+                file = file,
+                notInstalled = state.previewNoClaude,
+                onSend = {
+                    // R1-01: the preview keeps its photo until the share really happened. Leaving Kalil during the
+                    // hint cancels the share (R3-06) and the preview is there again on return.
+                    startOpening {
+                        state.sending = true
+                        try {
+                            // V2-05: the next step is said before Claude covers Kalil (the 1.4.1 hint's pause).
+                            launch { snackbar.showSnackbar(handoffHint, withDismissAction = true) }
+                            kotlinx.coroutines.delay(hintMs)
+                            sendPhoto(file)
+                        } finally {
+                            state.sending = false
+                        }
+                    }
+                },
+                onNotNow = {
+                    claudeFood.photos.discard(file) // FR-P03: an unsent photo goes at once
+                    state.preview = null
+                },
+                // R1-12 (P9): Back only closes — the photo stays until the 24 h sweep, nothing is deleted on Back.
+                onBack = { state.preview = null },
+                onCopy = {
+                    claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)
+                    claudeFood.photos.discard(file)
+                    state.preview = null
+                    classicSnap()
+                },
+            )
+        }
+    }
+    if (askWorked || state.sheetAfterAsk) {
+        val next: () -> Unit = {
+            if (state.sheetAfterAsk) {
+                state.sheetAfterAsk = false
+                state.sourceSheet = true
+            }
+        }
+        HandoffWorkedDialog(
+            onAnswer = {
+                claudeFood.answerWorked(it)
+                next()
+            },
+            onLater = {
+                claudeFood.askLater()
+                next()
+            },
+        )
+    }
 }
 
 /**
