@@ -522,6 +522,41 @@ test was run red on the pre-task code (or on a stub with the pre-task behaviour)
   lint 0 errors (62 warnings, 1 hint), `:core:test` 559/559, `:app:testDebugUnitTest` 1196, 0 failed (1 skipped: the
   fixture generator); `:app:verifyRoborazziDebug` green (40 new images recorded alone first). `FROZEN_V3_SHA256` and
   the backup goldens untouched (no entity, Migration or backup change). `qa_coverage.py --check` 392/392.
+- **T474** (42b7e2b) — skipped (A-22): a new dependency that changes the share sheet even when OFF; "קליל first" is
+  ranked by the launcher on the OnePlus 10T, which no test can show. `ops/questions.md`, F30 note, M-HANDOFF Q4 "skipped".
+- **T480** (0a64a6a) — README "How to log food" (D-60 route, skill optional, the OFF experiment), install guide step 5,
+  manual-tests "QA pass 1.4.2" links M-HANDOFF/M-LOOP (A-20), roadmap 005 row. `skills/kalil-meal/README.md` already
+  matched D-60 (unchanged).
+- **T481** (QA, not ticked — review first):
+  - F31/F32 turned from tables into ID lists (same cases) → `qa_coverage.py --check` **408/408**, 0 missing (F30–F33 =
+    59 cases).
+  - New tests: `T478StreakRingsWordsTest.F31_M1 no chip at streak 0, in Sick or Break, or on a day ahead`, `F31_R1
+    process death with the freeze explanation open and the hint seen` (A-16), `T479ProgressMoreTest.F32_I1 back from
+    Past fasts - Progress keeps its scroll position` and `F32_I1 recreated while Past fasts is open` ("צומות קודמים" is
+    a sheet, so Back = the sheet's dismiss; a short h480dp screen so the list really scrolled). F32 R1 was already there.
+  - **BUG-032** (S4, 59bd588, tagged T478): the streak explanation closed after a process death (its `rememberSaveable`
+    sat inside the chip's condition, and Today reloads with no streak first). Red: `F31_R1 … FAILED — could not find any
+    node … 'One day a week without logging'`; green after moving the state above the condition.
+  - **Flake `T414DrinksTodayTest.F26_E1`** — cause: "−" removes the newest drink of the view model's state (what the screen
+    shows), but the test waited on the database before each tap; under load a tap landed while the screen was still
+    loading (first tap, line 303) or still showed the drink just removed (second tap, line 306) → a no-op, then a 10 s
+    timeout. Before: 2 of 3 class runs failed (both lines seen). Fix: `shown(...)` waits until the screen's state lists the
+    expected drinks before each tap; no assertion changed. After: 5 of 5 class runs green, and green in both full runs.
+  - **Flake `F24MoveCopyFlowTest.F24_U1`** (seen once, in the Roborazzi run of the merged gate): the same pattern —
+    waited for the stored `gestureHint` then asserted "הבנתי" gone while the screen still showed it. Now it also waits for
+    the screen; the assertion stays. 3 of 3 class runs green, then green in the full verify run.
+- **Merged gate (Parts A + B together, first full run)**:
+  - Run 1 `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`: ktlint/detekt failed on my
+    new test lines (fixed), and **`T460SetupScreenTest` 2 failed** — a merge-level miss of T475: T460c still selected
+    the 1.4.1 `claude_setup_skills` text (he + en); part B ran only the T460 *Snap* tests. Fixed in 74744bc (tagged T475,
+    selectors = the approved text).
+  - Run 2 (from clean, same command): ktlint + detekt clean, lint **0 errors, 62 warnings, 1 hint**, `:core:test`
+    **559/559**, `:app:testDebugUnitTest` **1221, 0 failed, 1 skipped** (the fixture generator).
+  - `./gradlew -p buildSrc test --rerun-tasks`: **5/5**.
+  - `:app:verifyRoborazziDebug :app:assembleDebug`: first try 1 failure (F24_U1 flake above); after the fix
+    `ktlintCheck detekt :app:verifyRoborazziDebug :app:assembleDebug` green — 1221 tests, 0 failed, 1 skipped, **no
+    screenshot differs** (parts A and B touched different composables, so nothing was re-recorded); APK built.
+  - `FROZEN_V3_SHA256` and the backup goldens untouched (green in the suite).
 ## v1.4.2 (005) part B
 
 Regression-first: each task's new test was run red on the pre-task code, then green.

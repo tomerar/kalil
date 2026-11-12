@@ -103,6 +103,11 @@ class T414DrinksTodayTest {
         }
     }
 
+    /** Waits until Today's state (what the drinks sheet shows) lists exactly these drinks, oldest first. */
+    private fun shown(vararg drink: String) = until {
+        rig.vm.state.value.waterEntries.map { it.drink } == drink.toList()
+    }
+
     private fun cd(text: String) = compose.onNode(hasContentDescription(text, substring = true) and hasClickAction())
 
     /** A drinks-timeline row: its texts, tap = edit (TalkBack: "Edit … at HH:mm"). */
@@ -299,9 +304,14 @@ class T414DrinksTodayTest {
         compose.setContent { Drinks() }
         openSheet()
         until { drinks().size == 2 && kcal() == 100.0 }
+        // T481 (flake fix): "−" removes the newest drink *the screen shows* (the view model's state), and the screen
+        // follows the database a moment later. Tap only once the screen shows what the database holds — tapping on a
+        // stale screen (still loading, or still showing the drink just removed) was a no-op and flaked this test.
+        shown("water", "coffee_milk")
         with(rig) { cd("Remove the last drink").performScrollTo().tap() }
         until { drinks().map { it.drink } == listOf("water") } // the 00:30 coffee, the top of the timeline
         until { kcal() == 0.0 } // and its calories
+        shown("water")
         with(rig) { cd("Remove the last drink").performScrollTo().tap() }
         until { drinks().isEmpty() }
         until { runCatching { cd("Remove the last drink").performScrollTo().assertIsNotEnabled() }.isSuccess }

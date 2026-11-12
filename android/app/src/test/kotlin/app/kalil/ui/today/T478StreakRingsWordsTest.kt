@@ -154,6 +154,7 @@ class T478StreakRingsWordsTest {
     fun `F31_M1 no chip at streak 0, in Sick or Break, or on a day ahead - the rules are unchanged`() {
         var state by mutableStateOf(TodaySamples.lunchtime.copy(streak = Streak(0, freezeAvailable = true)))
         compose.setContent { KalilTheme { TodayScreen(state, {}) } }
+
         fun noChip() = compose.onNodeWithContentDescription("streak", substring = true).assertDoesNotExist()
         noChip()
         state = TodaySamples.lunchtime.copy(streak = Streak(12, freezeAvailable = true))
@@ -167,7 +168,7 @@ class T478StreakRingsWordsTest {
     }
 
     @Test
-    fun `F31_R1 process death with the freeze explanation open and the hint seen - the explanation and the chip come back, no hint`() {
+    fun `F31_R1 process death with the freeze explanation open and the hint seen - it comes back, no hint`() {
         rigMade = true
         rig.log("Toast", 200.0, app.kalil.core.model.MealSlot.BREAKFAST) // one logged day = a 1-day streak
         val restore = StateRestorationTester(compose)

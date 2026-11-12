@@ -44,30 +44,28 @@ dependency that changes the share sheet even when OFF, and "קליל first" is r
 The answer back stays Share + pick קליל (unchanged from 1.4.1, covered by F20/F21); M-HANDOFF Q4 is answered "skipped".
 
 ## F31 — Copy and header words (T475, T478)
-
-| Shape | Case | Expect |
-|---|---|---|
-| good | **G1** `CopyLintTest` on `values-iw` with the extended forbidden list | green; `claude_setup_skills` has no developer id |
-| good | **G2** Today header, he/en, 100/200 % | chip shows "12 ימים" / "12 days"; nothing clipped; the chip moves under the date at 200 % |
-| bad | **B1** a new Hebrew string with `kalil-meal` or the Latin brand "Kalil" | the lint fails with the string id |
-| mixed | **M1** streak 0, Sick/Break mode, a day ahead | no chip (existing rules unchanged) |
-| edge | **E1** streak 1 vs many | plural forms right in he and en |
-| interruption | **I1** rotate / dark mode with the freeze explanation open | state kept, no crash |
-| recovery | **R1** freeze sheet open + rings hint dismissed, then process death | the hint is not shown again; no crash (A-16) |
-| first-time | **U1** fresh install, first Today | the rings hint shows once and never again; tapping the chip explains the freeze rule |
+*Case IDs added at T475 (Part B); turned from a table into this list at T481 (2026-11-12) so `qa_coverage.py` reads
+them like F30/F33. Same cases, same order; all automated.*
+- **G1** [A] `CopyLintTest` on `values-iw` with the extended forbidden list → green; `claude_setup_skills` has no developer id
+- **G2** [A] Today header, he/en, 100/200 % → chip shows "12 ימים" / "12 days"; nothing clipped; the chip moves under the date at 200 %
+- **B1** [A] a new Hebrew string with `kalil-meal` or the Latin brand "Kalil" → the lint fails with the string id
+- **M1** [A] streak 0, Sick/Break mode, a day ahead → no chip (existing rules unchanged)
+- **E1** [A] streak 1 vs many → plural forms right in he and en
+- **I1** [A] rotate / dark mode with the freeze explanation open → state kept, no crash
+- **R1** [A] freeze sheet open + rings hint dismissed, then process death → the hint is not shown again; no crash (A-16)
+- **U1** [A] fresh install, first Today → the rings hint shows once and never again; tapping the chip explains the freeze rule
 
 ## F32 — Progress "עוד" and the Add-food hub empty state (T477, T479)
-
-| Shape | Case | Expect |
-|---|---|---|
-| good | **G1** Progress → "עוד" → "צומות קודמים" / "כל השקילות" | ≤ 2 taps, labelled rows with chevrons |
-| good | **G2** every capture action in the hub still there | unchanged from 1.4.1 (C-08) |
-| bad | **B1** no favorites | one short line, no heading |
-| mixed | **M1** favorites present | the favorites list as before |
-| edge | **E1** < 2 weeks of weigh-ins; no weigh-ins at all | short card labels; no 3–4 line wraps at 200 %; "כל השקילות" hidden with no data (as today) |
-| interruption | **I1** back from "צומות קודמים" | Progress scroll position kept |
-| recovery | **R1** back from weigh-ins after an edit | Progress shows the updated value; the "עוד" rows still there (A-16) |
-| first-time | **U1** new user on Progress | recognises "עוד" rows as buttons without help |
+*Case IDs added at T475 (Part B); turned from a table into this list at T481 (2026-11-12) so `qa_coverage.py` reads
+them like F30/F33. Same cases, same order; all automated.*
+- **G1** [A] Progress → "עוד" → "צומות קודמים" / "כל השקילות" → ≤ 2 taps, labelled rows with chevrons
+- **G2** [A] every capture action in the hub still there → unchanged from 1.4.1 (C-08)
+- **B1** [A] no favorites → one short line, no heading
+- **M1** [A] favorites present → the favorites list as before
+- **E1** [A] < 2 weeks of weigh-ins; no weigh-ins at all → short card labels; no 3–4 line wraps at 200 %; "כל השקילות" hidden with no data (as today)
+- **I1** [A] back from "צומות קודמים" → Progress scroll position kept
+- **R1** [A] back from weigh-ins after an edit → Progress shows the updated value; the "עוד" rows still there (A-16)
+- **U1** [A] new user on Progress → recognises "עוד" rows as buttons without help
 
 **F30 additions (A-12, A-13, A-16):** now F30 E5, G4, E6 and E7 above.
 

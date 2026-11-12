@@ -12,11 +12,14 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.trend.WeightPoint
 import app.kalil.core.trend.WeightTrend
@@ -111,6 +114,46 @@ class T479ProgressMoreTest {
         compose.onNodeWithText("91.2", substring = true).assertExists()
         compose.onNodeWithText("Past fasts").performScrollTo().assert(button)
         compose.onNodeWithText("All weigh-ins — fix or remove").performScrollTo().assert(button)
+    }
+
+    /** The "Past fasts" row's top once the list is scrolled to it; the screen's title is then off-screen. */
+    private fun scrolledToPastFasts(): Float {
+        // The row is below the lazily composed part on a short screen: scroll the list to it.
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+            .performScrollToNode(hasText("Past fasts"))
+        compose.waitForIdle()
+        // Precondition: the list really scrolled (a reset to the top would bring the title back).
+        assertThat(compose.onAllNodes(hasText("Progress") and isHeading()).fetchSemanticsNodes()).isEmpty()
+        return compose.onNodeWithText("Past fasts").getUnclippedBoundsInRoot().top.value
+    }
+
+    private fun closeSheetWithBack() {
+        compose.onNodeWithText("Your fasts").assertExists()
+        Espresso.pressBack() // Back: the sheet's dismiss
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Your fasts")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h480dp-xxhdpi") // a short screen: "Past fasts" is below the fold
+    fun `F32_I1 back from Past fasts - Progress keeps its scroll position`() {
+        show()
+        val before = scrolledToPastFasts()
+        compose.onNodeWithText("Past fasts").performClick()
+        closeSheetWithBack()
+        assertThat(compose.onAllNodes(hasText("Progress") and isHeading()).fetchSemanticsNodes()).isEmpty()
+        assertThat(compose.onNodeWithText("Past fasts").getUnclippedBoundsInRoot().top.value).isEqualTo(before)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h480dp-xxhdpi") // a short screen: "Past fasts" is below the fold
+    fun `F32_I1 recreated while Past fasts is open - the sheet and the scroll position come back`() {
+        val restore = StateRestorationTester(compose)
+        restore.setContent { KalilTheme { ProgressScreen(ProgressSamples.sample, {}, {}) } }
+        val before = scrolledToPastFasts()
+        compose.onNodeWithText("Past fasts").performClick()
+        restore.emulateSavedInstanceStateRestore()
+        closeSheetWithBack()
+        assertThat(compose.onNodeWithText("Past fasts").getUnclippedBoundsInRoot().top.value).isEqualTo(before)
     }
 
     @Test
