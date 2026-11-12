@@ -182,6 +182,19 @@ class SnapLoopStatsTest {
     }
 
     @Test
+    fun `R2-03 an event stamped earlier but written later goes in time order - the loop still counts`() {
+        // Each record is its own launch: the Snap tap's write can land after the source pick's.
+        var events = emptyList<LoopEvent>()
+        val loop = handoffLoop(t0, 95)
+        listOf(loop[1], loop[0], loop[2], loop[4], loop[3]).forEach { events = SnapLoopStats.append(events, it) }
+        assertThat(events).isEqualTo(loop)
+        assertThat(SnapLoopStats.loops(events)).containsExactly(LoopRecord(t0, 95 * sec, LoopRoute.HANDOFF, 5))
+        // equal stamps keep the order they were written in
+        val same = SnapLoopStats.append(SnapLoopStats.append(emptyList(), e(SNAP_TAP, t0)), e(SOURCE_PICK, t0))
+        assertThat(same.map { it.type }).containsExactly(SNAP_TAP, SOURCE_PICK).inOrder()
+    }
+
+    @Test
     fun `F33_I1 events survive encoding (process death between Snap and Confirm), junk is skipped`() {
         val events = handoffLoop(t0, 95) + e(CRAVING_OPEN, t0 + hour)
         val text = SnapLoopStats.encode(events)

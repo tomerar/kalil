@@ -51,7 +51,14 @@ object SnapLoopStats {
     private const val MINUTE_MS = 60_000L
     private const val SECOND_MS = 1_000L
 
-    fun append(events: List<LoopEvent>, event: LoopEvent): List<LoopEvent> = (events + event).takeLast(MAX_EVENTS)
+    /**
+     * R2-03: a time-ordered insert — each record is its own launch, so a write can land after a later event's; it
+     * goes after every event stamped at or before it (equal stamps keep the order they were written in).
+     */
+    fun append(events: List<LoopEvent>, event: LoopEvent): List<LoopEvent> {
+        val at = events.indexOfLast { it.at <= event.at } + 1
+        return (events.subList(0, at) + event + events.subList(at, events.size)).takeLast(MAX_EVENTS)
+    }
 
     fun loops(events: List<LoopEvent>): List<LoopRecord> {
         val out = mutableListOf<LoopRecord>()

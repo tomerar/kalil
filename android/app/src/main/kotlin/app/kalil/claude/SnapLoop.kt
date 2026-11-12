@@ -33,20 +33,29 @@ class SnapLoop(private val local: DeviceLocalStore, private val now: () -> Long)
      * A-10 rule 8: persisted at once (a process death between events is safe), the last 200 kept. R1-04: off the main
      * thread, and a write that fails (no space, a broken file) is lost quietly — a stat never crashes or blocks a Snap.
      */
-    suspend fun record(type: LoopEventType) = safe(Unit) { write(type) }
+    suspend fun record(type: LoopEventType) {
+        val at = now() // R2-03: stamped at the call, not when its write gets the lock
+        safe(Unit) { write(type, at) }
+    }
 
     suspend fun events(): List<LoopEvent> = safe(emptyList()) { SnapLoopStats.decode(local.loopEvents()) }
 
     /** A-15: the photo went to Claude (or the chooser); unanswered → asked at the next import or Snap. */
-    suspend fun handoffSent() = safe(Unit) {
-        write(LoopEventType.HANDOFF_SENT)
-        if (local.handoffWorked() == null) local.setHandoffAskPending()
+    suspend fun handoffSent() {
+        val at = now()
+        safe(Unit) {
+            write(LoopEventType.HANDOFF_SENT, at)
+            if (local.handoffWorked() == null) local.setHandoffAskPending()
+        }
     }
 
     /** A fresh `kalil` block arrived (Share, banner or paste — every import route funnels through the review). */
-    suspend fun answerImported() = safe(Unit) {
-        write(LoopEventType.ANSWER_IMPORTED)
-        if (local.handoffAskAtImport()) ask.value = true
+    suspend fun answerImported() {
+        val at = now()
+        safe(Unit) {
+            write(LoopEventType.ANSWER_IMPORTED, at)
+            if (local.handoffAskAtImport()) ask.value = true
+        }
     }
 
     /** A-15: no import came after the send (or he said "later" once) — the next Snap asks first. */
@@ -70,8 +79,8 @@ class SnapLoop(private val local: DeviceLocalStore, private val now: () -> Long)
         safe(Unit) { local.setHandoffEnabled(on) }
     }
 
-    private suspend fun write(type: LoopEventType) {
-        val event = LoopEvent(type, now())
+    private suspend fun write(type: LoopEventType, at: Long) {
+        val event = LoopEvent(type, at)
         local.updateLoopEvents { SnapLoopStats.encode(SnapLoopStats.append(SnapLoopStats.decode(it), event)) }
     }
 
