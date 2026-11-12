@@ -238,6 +238,12 @@ class SnapHandoffState(
     var previewNoClaude by previewNoClaude
     var picking by mutableStateOf(false)
 
+    /**
+     * R2-04: his answer to "זה עבד?" just now, handed straight to the sheet that opens after it — the stored answer
+     * arrives a frame later and would flip "Copy instructions" mid-animation.
+     */
+    var answered by mutableStateOf<Boolean?>(null)
+
     /** R1-01: Send was tapped and the hint shows — the preview hides but keeps its photo until the share happened. */
     var sending by mutableStateOf(false)
 
@@ -299,7 +305,7 @@ fun SnapHandoffHost(
         ?: rememberHandoffPhotoSource(claudeFood.photos, onPhoto)
     if (state.sourceSheet) {
         SnapSourceSheet(
-            copyFirst = handoffWorked == false,
+            copyFirst = (state.answered ?: handoffWorked) == false,
             onCamera = {
                 claudeFood.record(app.kalil.core.claude.LoopEventType.SOURCE_PICK)
                 state.sourceSheet = false
@@ -391,6 +397,7 @@ fun SnapHandoffHost(
         }
         HandoffWorkedDialog(
             onAnswer = {
+                state.answered = it
                 claudeFood.answerWorked(it)
                 next()
             },
