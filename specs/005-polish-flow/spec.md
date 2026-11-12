@@ -11,6 +11,8 @@ taken and judged in a different app, and every meal needs open Claude → find t
 share back → confirm (see [gaps.md](./gaps.md) G-04). On top of that the newest screens have visible Hebrew
 direction bugs (G-01…G-03) and a few screens are harder to read than they need to be (G-06…G-09). 1.4.2 removes the
 overhead we control, measures the rest, and fixes what a user sees.
+**Evidence**: annotated screenshots and a flow diagram in [gaps.md](./gaps.md#evidence-annotated-screenshots-hebrew--light--100--from-the-repos-own-screenshot-tests);
+before → after examples and a test sketch for every task in [tasks.md](./tasks.md#rationale-and-examples-read-before-building).
 
 ## Goal (one sentence)
 A meal photo gets from Kalil to Claude and back in **fewer actions than today, measured**, and nothing on the touched
