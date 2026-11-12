@@ -57,6 +57,9 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     @Volatile private var loopMoved = false
 
+    /** Tests only (R2-07): runs before every loop-file read — a latch makes the cold-start flag read slow. */
+    @Volatile internal var beforeLoopRead: (() -> Unit)? = null
+
     /** R2-02: the loop file's own lock — a stats write never waits for, or rewrites, the install identity. */
     private val loopLock = Any()
 
@@ -287,6 +290,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     private suspend fun loopGet(key: String): String? {
         ready() // the install's one-time init still runs first (and off Main, R1-04)
         loopReady()
+        beforeLoopRead?.invoke()
         return synchronized(loopLock) { load(LOOP_FILE).getProperty(key) }
     }
 

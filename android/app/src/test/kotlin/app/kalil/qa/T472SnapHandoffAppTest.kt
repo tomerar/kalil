@@ -305,6 +305,27 @@ class T472SnapHandoffAppTest {
     }
 
     @Test
+    fun `R2-07 D5-01 a Snap before the slow first flag read is ignored - never the 1_4_1 route, then it works`() {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        local.beforeLoopRead = { latch.await(10L, java.util.concurrent.TimeUnit.SECONDS) }
+        app(handoff = true) // a cold start: the flag's first read hasn't returned yet
+        snap()
+        compose.waitForIdle()
+        assertThat(opened).isEmpty() // not sent to Claude by the 1.4.1 route
+        assertThat(clip()).isNotEqualTo(bundled) // nothing copied
+        assertThat(gone("Send a meal photo to Claude")).isTrue()
+        assertThat(cameras + galleries).isEqualTo(0)
+        local.beforeLoopRead = null
+        latch.countDown() // the flag arrives: the next Snap is the handoff
+        compose.eventually {
+            snap()
+            compose.waitForIdle()
+            !gone("Send a meal photo to Claude")
+        }
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
     fun `R2-06 Back on the preview offers Photo closed - Undo for 6 s, Undo brings the preview back (P9)`() {
         app(handoff = true)
         snap()
