@@ -5,6 +5,15 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.4.3] — 2026-11-12 — new icon: the aperture (D-65)
+### Changed
+- **New icon: the aperture.** Six rounded blades around a coral centre on Kalil green = "snap your food". One mark for
+  the home screen, the themed icon (Android 13+), every notification and the water tile; the old ring-and-check icon
+  and the leaf in the status bar are retired.
+- Test builds (alpha) are called "Kalil (alpha)" on a slate background, so they are never mistaken for the daily app.
+  The daily app keeps its name, app id and key: install over 1.4.2, your data stays.
+- עברית: אייקון חדש — הצמצם: אותו סימן במסך הבית, באייקון המעוצב, בהתראות ובאריח המים; גרסת האלפא נקראת „קליל (אלפא)“.
+
 ## [1.4.2] — 2026-11-12 — polish and a shorter Claude loop (005, D-61…D-64)
 ### Added
 - **Experiment, OFF by default: send the photo to Claude from Kalil** (Settings › זיהוי אוכל). Snap → take or pick a

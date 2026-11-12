@@ -734,3 +734,13 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
 - T482 release 1.4.2: reviews #1–#3 PASS (all fixed), drift PASS, gate fresh core 561 / app 1242 / buildSrc 5 / lint 0 err,
   QA 408/408; beta 1.4.2-beta.106 (10402106), sha256 76e3a164…affe617, smoke OK, `assets/kalil-instructions.txt` present;
   published via `downloads` after the PR merge.
+
+## v1.4.3 (005 Phase 25, brand mark D-65)
+- T490/T491 (architect commit f1d2abd): `docs/brand/build_mark.py` re-run here → `ic_launcher_foreground.xml`,
+  `ic_launcher_monochrome.xml`, `ic_stat_kalil.xml` byte-identical to the branch (no hand edits). Visual check (rendered from
+  the generator at 4×): the 72 dp visible area under circle, squircle and rounded-square masks, mark radius 31.5 inside the
+  33 safe circle with ≥ 4.5 dp to the circle mask edge; themed 96/48 px reads as an aperture; status bar 22/24 px on dark
+  reads as a six-blade ring with a hole (no fine detail lost); the alpha on slate #3E4C47 is clearly different from green.
+- T492: `T492AppLabelTest` (3) — red on main's manifest/gradle/icon (3/3 failed: labelRes app_name ≠ app_name_alpha,
+  colour #2F8F6B ≠ #3E4C47, no `appLabel` placeholder / monochrome layer) → green on the branch.
+  `scripts/release_smoke.py` now fails unless the merged release manifest's label is `@string/app_name`.

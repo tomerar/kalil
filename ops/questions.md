@@ -1114,3 +1114,13 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T475] R3-08 changed 12 Hebrew strings from gershayim ״…״ to „…“. These had gershayim used as quote marks, against the
   P7 rule; the P7 style itself is unchanged, and the lint now catches the mistake. → Assumed: aligned with P7 (D-62
   stands). — status: assumed
+
+## 2026-11-12 — v1.4.3 (005 Phase 25, brand mark), builder assumptions
+- [T490] No Android Studio preview here to check the icon masks → Assumed: I rendered the generator's output under
+  circle, squircle and rounded-square masks, plus themed and status-bar sizes (PIL), and checked those. The real
+  home-screen and themed icon on the OnePlus 10T are left for the owner. — status: assumed
+- [T492] The beta label can't be asserted in a unit test, because unit tests only run the debug variant → Assumed: a
+  Robolectric test covers the debug/alpha label and colour, and `release_smoke.py` checks the merged release manifest
+  label on every beta build. — status: assumed
+- [T493] Is the old 1.4.2 home-screen name "Kalil" also the 1.4.3 beta's name? → Assumed: yes. The beta stays
+  `@string/app_name` ("Kalil" / "קליל"), the same as before; only alpha and benchmark change. — status: assumed
