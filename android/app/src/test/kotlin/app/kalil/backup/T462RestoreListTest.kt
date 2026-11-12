@@ -370,6 +370,63 @@ class T462RestoreListTest {
         safety.deleteRecursively()
     }
 
+    /** R3-06: the first safety-copy listing (at init) waits on [first]; the next one on [second]. */
+    private fun twoSlowLists(
+        first: CompletableDeferred<Unit>,
+        second: CompletableDeferred<Unit>,
+        cancelled: AtomicBoolean,
+    ) =
+        java.util.concurrent.atomic.AtomicInteger().also { calls ->
+            safetyGate = {
+                when (calls.getAndIncrement()) {
+                    0 -> try {
+                        first.await()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        cancelled.set(true)
+                        throw e
+                    }
+                    1 -> second.await()
+                }
+            }
+        }
+
+    @Test
+    fun `R3-06 a newer safety-copy refresh cancels the older one - never an out-of-order list`() {
+        val first = CompletableDeferred<Unit>()
+        val second = CompletableDeferred<Unit>()
+        val cancelled = AtomicBoolean(false)
+        val calls = twoSlowLists(first, second, cancelled)
+        val vm = viewModel()
+        compose.setContent { KalilTheme { BackupSettingsSection({ said += it }, vm) } }
+        compose.eventually { calls.get() == 1 } // the refresh at init waits
+        vm.deleteSafetyCopy("kalil-before-restore-20261112-120000.json") // a second refresh
+        compose.eventually { calls.get() == 2 }
+        compose.waitForIdle()
+        assertThat(cancelled.get()).isTrue() // conflated: the older refresh can't land after the newer one
+        second.complete(Unit)
+        compose.eventually { !vm.state.value.busy }
+        first.complete(Unit)
+    }
+
+    @Test
+    fun `R3-06 busy lasts until the last of two overlapping jobs ends`() {
+        val first = CompletableDeferred<Unit>()
+        val second = CompletableDeferred<Unit>()
+        val calls = twoSlowLists(first, second, AtomicBoolean(false))
+        val vm = viewModel()
+        compose.setContent { KalilTheme { BackupSettingsSection({ said += it }, vm) } }
+        compose.eventually { calls.get() == 1 }
+        vm.deleteSafetyCopy("kalil-before-restore-20261112-120000.json") // busy until its refresh returns
+        compose.eventually { calls.get() == 2 && vm.state.value.busy }
+        vm.checkBackup() // a second job, done at once (no folder chosen)
+        compose.eventually { said.isNotEmpty() }
+        compose.waitForIdle()
+        assertThat(vm.state.value.busy).isTrue() // the delete still runs
+        second.complete(Unit)
+        compose.eventually { !vm.state.value.busy }
+        first.complete(Unit)
+    }
+
     private companion object {
         const val ROW = "restore_row:"
     }

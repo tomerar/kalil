@@ -119,10 +119,19 @@ class BackupSettingsViewModel
             refreshSafetyCopies()
         }
 
+        /** R3-06: the refresh in flight — a newer one cancels it, so an older list never lands after a newer one. */
+        private var refreshJob: kotlinx.coroutines.Job? = null
+
+        /** R3-06: how many [launchBusy] jobs run (all start and end on Main); busy until the last one ends. */
+        private var busyJobs = 0
+
         /** R2-01: the list is read first, then merged into the current state — never a copy taken before the read. */
-        private fun refreshSafetyCopies() = viewModelScope.launch {
-            val copies = restore.safetyCopies()
-            transient.update { it.copy(safetyCopies = copies) }
+        private fun refreshSafetyCopies(): kotlinx.coroutines.Job {
+            refreshJob?.cancel()
+            return viewModelScope.launch {
+                val copies = restore.safetyCopies()
+                transient.update { it.copy(safetyCopies = copies) }
+            }.also { refreshJob = it }
         }
 
         /** Restore a safety copy through the usual Merge / Replace dialog. */
@@ -328,11 +337,13 @@ class BackupSettingsViewModel
         }
 
         private fun launchBusy(block: suspend () -> Unit) = viewModelScope.launch {
+            busyJobs++
             transient.update { it.copy(busy = true) }
             try {
                 block()
             } finally {
-                transient.update { it.copy(busy = false) }
+                busyJobs--
+                transient.update { it.copy(busy = busyJobs > 0) }
             }
         }
 
