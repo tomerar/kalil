@@ -69,7 +69,7 @@ class T460SetupScreenTest {
     @Test
     fun `T460c F29_R2 set up - says so and offers the way back`() {
         show(initial = true)
-        compose.onNodeWithText("Set up: Snap in Claude only opens Claude", substring = true).assertExists()
+        compose.onNodeWithText("Set up: “Snap in Claude” only opens Claude", substring = true).assertExists()
         compose.onNodeWithText("I set up the Project").assertDoesNotExist()
         compose.onNodeWithText("Copy the instructions on every Snap again").performScrollTo()
             .performTouchInput { click() }

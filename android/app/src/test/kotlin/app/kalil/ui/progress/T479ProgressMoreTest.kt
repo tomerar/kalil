@@ -158,4 +158,12 @@ class T479ProgressMoreTest {
         compose.onNodeWithText("ממוצע ללא תנודות").assertExists()
         compose.onNodeWithText("אחרי חודש של שקילות").assertExists()
     }
+
+    @Test
+    fun `R2-09 English - the trend tile and the 30-day tile say their short labels`() {
+        show()
+        compose.onNodeWithText("Average, no daily swings").assertExists()
+        compose.onNodeWithText("30 days").assertExists()
+        compose.onNodeWithText("After a month of weigh-ins").assertExists()
+    }
 }

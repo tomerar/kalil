@@ -1040,13 +1040,13 @@
     <string name="diag_private">Stays on this phone. It leaves only when you tap “Share report”.</string>
     <string name="diag_share">Share report</string>
     <string name="claude_setup_title">One-time setup (recommended)</string>
-    <string name="claude_setup_body">Then Snap in Claude only opens Claude — nothing to paste each time.</string>
+    <string name="claude_setup_body">Then “Snap in Claude” only opens Claude — nothing to paste each time.</string>
     <string name="claude_setup_step1">1. Create a Claude Project named Kalil</string>
     <string name="claude_setup_step2">2. Paste the instructions into Project instructions</string>
     <string name="claude_setup_step3">3. Start meals from that Project</string>
     <string name="claude_setup_computer">Easier on a computer</string>
     <string name="claude_setup_done">I set up the Project</string>
-    <string name="claude_setup_on">Set up: Snap in Claude only opens Claude, without copying.</string>
+    <string name="claude_setup_on">Set up: “Snap in Claude” only opens Claude, without copying.</string>
     <string name="claude_setup_undo">Copy the instructions on every Snap again</string>
     <string name="claude_setup_skills">Already use Claude skills on a computer? Kalil’s skill does the same.</string>
     <!-- v1.4.1 restore -->
@@ -1116,7 +1116,7 @@
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
     <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
-    <string name="coach_capture">The button below opens every way to log: Snap in Claude, Paste from Claude, recent, barcode and manual. Long-press goes straight to Claude.</string>
+    <string name="coach_capture">The button below opens every way to log: “Snap in Claude”, “Paste from Claude”, recent, barcode and manual. Long-press goes straight to Claude.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>

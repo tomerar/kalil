@@ -1128,7 +1128,7 @@
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
     <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
-    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: צלם ב-Claude, הדבק מ-Claude, מהאחרונים, ברקוד וידני. לחיצה ארוכה — ישר ל-Claude.</string>
+    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: ״צלם ב-Claude״, ״הדבק מ-Claude״, מהאחרונים, ברקוד וידני. לחיצה ארוכה — ישר ל-Claude.</string>
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
