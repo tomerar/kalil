@@ -279,7 +279,9 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
                 val identity = load(FILE)
                 val keys = LOOP_KEYS.filter { identity.getProperty(it) != null }
                 if (keys.isNotEmpty()) {
-                    if (!File(dir, LOOP_FILE).isFile) edit(LOOP_FILE) { p -> keys.forEach { p[it] = identity.getProperty(it) } }
+                    if (!File(dir, LOOP_FILE).isFile) {
+                        edit(LOOP_FILE) { p -> keys.forEach { p[it] = identity.getProperty(it) } }
+                    }
                     edit(FILE) { p -> keys.forEach { p.remove(it) } }
                 }
                 loopMoved = true
