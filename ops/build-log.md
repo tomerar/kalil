@@ -499,3 +499,26 @@ test was run red on the pre-task code (or on a stub with the pre-task behaviour)
   (Read tool, shown at 923×2000 of 1233×2673): RTL rows with the icon at the start, „…“ quotes render, "ל-Claude" /
   "ב-Claude" in the right order, nothing clipped or overlapping at 200 % (title wraps to 2 lines, switch stays at the end),
   the "not installed" line in error colour above the buttons.
+- **T473** (commit "T473: …") — `:core` `claude/SnapLoopStats` (A-10 rules 1–8: one open loop, a repeat Snap counts in
+  it, `saved` closes only an open loop, 3 h window, negative/over-long dropped, route = the last of handoff/copy, median and
+  last 7 per route, craving never in a loop, last 200 events, encode/decode, the plain-text report); app `claude/SnapLoop`
+  stores events in `DeviceLocalStore` (`snapLoopEvents`, read-modify-write under its lock); hooks: Snap (an accepted
+  `openClaude`), source pick, handoff sent, Copy instructions (sheet, preview, failed-photo action), answer imported
+  (`ClaudeMealViewModel`, a fresh take that parses as a meal), saved (`logNew` success only), craving (Today's chip and
+  `+` › בא לי לנשנש callbacks via `LoopEventsViewModel`, never the check-in reopen). Diagnostics ("אבחון") in Settings ›
+  Advanced › About (A-1, "בדרך כלל", A-18), "שתף דוח" = `text/plain` chooser on tap. M-LOOP written. F30/F33 case IDs in
+  qa-flows (lists replace the two tables, same content); `qa_coverage.py` reads 005 → **392/392**.
+  Tests: `SnapLoopStatsTest` (core, 16), `T473LoopStatsAppTest` (8, incl. `T472 F30_I1` restore). Red: core on a stub
+  (no loops / no encoding) — 15 of 16 FAILED, e.g. `F33_G1 one loop … NoSuchElement`, `F33_E3 … the 201st pushes out
+  the oldest FAILED`; app with `SnapLoop.record` a no-op and Diagnostics hidden (the T472 state) — 6 of 6 FAILED, e.g.
+  `F33_G1 F30_G1 F30_G4 the loop is recorded … FAILED`, `F33_E4 … FileNotFoundException (no device-local file)`,
+  `F33_G2 Share report … ComposeTimeoutException`. Added after that red run: `F33_M1 Diagnostics per route` (red by the
+  same hidden Diagnostics) and `T472 F30_I1` (first run failed on a test bug: the fake camera rewrote the photo on every
+  recomposition). Green: core 16/16, app 8/8. Loops recorded by the UI test: **ON = 5 Kalil events (handoff)**, **OFF = 3
+  (clipboard)** — Snap, צלם, שלח, import, אשר vs Snap, import, אשר. Screenshots `diagnostics` ×8 + `diagnostics_empty` ×2;
+  Hebrew checked: "בדרך כלל: 1:32 דק׳", rows "1:35 דק׳ • 5 פעולות בקליל", „בא לי לנשנש“ plural "פעמיים", the 200 % lines
+  wrap without clipping; the empty state had "נפתח 0 פעמים" — fixed (the line hides at 0) and re-recorded.
+- **Part A gate** (after T473): `ktlintCheck detekt lint :core:test :app:testDebugUnitTest` → ktlint + detekt clean,
+  lint 0 errors (62 warnings, 1 hint), `:core:test` 559/559, `:app:testDebugUnitTest` 1196, 0 failed (1 skipped: the
+  fixture generator); `:app:verifyRoborazziDebug` green (40 new images recorded alone first). `FROZEN_V3_SHA256` and
+  the backup goldens untouched (no entity, Migration or backup change). `qa_coverage.py --check` 392/392.

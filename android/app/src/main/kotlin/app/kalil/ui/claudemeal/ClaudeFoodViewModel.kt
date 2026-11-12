@@ -52,6 +52,9 @@ class ClaudeFoodViewModel
 
         fun askLater() = loop.later()
 
+        /** 005 T473 (A-10): a Kalil-side Snap event (Snap, source pick, Copy instructions). */
+        fun record(type: app.kalil.core.claude.LoopEventType) = viewModelScope.launch { loop.record(type) }
+
         /** null until loaded — the first tap must not skip the guide by racing the read. */
         val guideSeen: StateFlow<Boolean?> = settings.claudeGuideSeen
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)

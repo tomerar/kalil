@@ -980,6 +980,27 @@
     <string name="handoff_worked_no">לא</string>
     <string name="settings_handoff_title">ניסוי: שליחת תמונה ישירות ל-Claude</string>
     <string name="settings_handoff_body">„צלם ב-Claude“ יבקש תמונה (מצלמה או גלריה). רק כשתקיש „שלח ל-Claude“, התמונה הזו וההוראות עוברות לאפליקציית Claude. שום דבר אחר, ואף פעם לא לבד.</string>
+    <!-- v1.4.2 (005) T473 diagnostics -->
+    <string name="diag_title">אבחון</string>
+    <string name="diag_empty">עוד אין ארוחות דרך Claude. אחרי הראשונה, הזמן שלה יופיע כאן.</string>
+    <string name="diag_route_handoff">תמונה שנשלחה מקליל</string>
+    <string name="diag_route_clipboard">העתקת הוראות</string>
+    <string name="diag_usually">בדרך כלל: %1$s</string>
+    <string name="diag_duration">%1$d:%2$02d דק׳</string>
+    <plurals name="diag_loop_row">
+        <item quantity="one">%1$s · פעולה אחת בקליל</item>
+        <item quantity="two">%1$s · שתי פעולות בקליל</item>
+        <item quantity="other">%1$s · %2$d פעולות בקליל</item>
+    </plurals>
+    <plurals name="diag_cravings">
+        <item quantity="one">„בא לי לנשנש“ נפתח פעם אחת ב-7 הימים האחרונים</item>
+        <item quantity="two">„בא לי לנשנש“ נפתח פעמיים ב-7 הימים האחרונים</item>
+        <item quantity="other">„בא לי לנשנש“ נפתח %1$d פעמים ב-7 הימים האחרונים</item>
+    </plurals>
+    <string name="diag_worked_yes">תמונה ישירות ל-Claude: עבד</string>
+    <string name="diag_worked_no">תמונה ישירות ל-Claude: לא עבד</string>
+    <string name="diag_private">נשאר בטלפון. יוצא ממנו רק כשאתה מקיש „שתף דוח“.</string>
+    <string name="diag_share">שתף דוח</string>
     <string name="claude_setup_title">הגדרה חד-פעמית (מומלץ)</string>
     <string name="claude_setup_body">אחר כך ״צלם ב-Claude״ רק פותח את Claude — בלי להדביק כל פעם.</string>
     <string name="claude_setup_step1">1. צור ב-Claude פרויקט בשם „Kalil“</string>

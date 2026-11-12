@@ -1003,6 +1003,25 @@
     <string name="handoff_worked_no">No</string>
     <string name="settings_handoff_title">Experiment: send the photo straight to Claude</string>
     <string name="settings_handoff_body">Snap in Claude asks for a photo (camera or gallery). Only when you tap “Send to Claude”, that one photo and the instructions go to the Claude app. Nothing else, and never by itself.</string>
+    <!-- v1.4.2 (005) T473 diagnostics -->
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_empty">No meals through Claude yet. After the first one, its time shows here.</string>
+    <string name="diag_route_handoff">Photo sent from Kalil</string>
+    <string name="diag_route_clipboard">Copied instructions</string>
+    <string name="diag_usually">Usually: %1$s</string>
+    <string name="diag_duration">%1$d:%2$02d min</string>
+    <plurals name="diag_loop_row">
+        <item quantity="one">%1$s · %2$d action in Kalil</item>
+        <item quantity="other">%1$s · %2$d actions in Kalil</item>
+    </plurals>
+    <plurals name="diag_cravings">
+        <item quantity="one">“I want to snack” opened once in the last 7 days</item>
+        <item quantity="other">“I want to snack” opened %1$d times in the last 7 days</item>
+    </plurals>
+    <string name="diag_worked_yes">Photo straight to Claude: it worked</string>
+    <string name="diag_worked_no">Photo straight to Claude: it didn’t work</string>
+    <string name="diag_private">Stays on this phone. It leaves only when you tap Share report.</string>
+    <string name="diag_share">Share report</string>
     <string name="claude_setup_title">One-time setup (recommended)</string>
     <string name="claude_setup_body">Then Snap in Claude only opens Claude — nothing to paste each time.</string>
     <string name="claude_setup_step1">1. Create a Claude Project named Kalil</string>

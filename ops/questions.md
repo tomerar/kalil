@@ -1000,3 +1000,19 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   chat in the Kalil Project · (d) Claude asks where — status: open
 - [T470] M-HANDOFF Q6 (A-23 item 6): does Claude still need its own Send tap? → Assumed: yes (Kalil can't send inside
   Claude; the A-4 budget counts it). Pick one: (a) yes, I tap Send in Claude · (b) no, it sends by itself — status: open
+- [T471] A-13 names only the output (`handoff-<uuid>.jpg`) → Assumed: the camera writes a raw `raw-<uuid>.jpg` in the same
+  folder, deleted as soon as it is re-encoded (or at once on cancel); the 24 h sweep catches one left by a process
+  death. — status: assumed
+- [T472] When does the hint show? → Assumed: "שלח ב-Claude, ואז שתף את התשובה לקליל" shows 1.5 s before Claude opens
+  (the 1.4.1 V2-05 pause), so he can read it before Claude covers Kalil. — status: assumed
+- [T472] A-9 "the hint offers the 1.4.1 route" when Claude isn't installed → Assumed: the Play Store opens and, back in
+  Kalil, the preview is still there with "Claude לא מותקן…" above Send and "לא עבד? העתק הוראות" (no snackbar under a
+  full-screen dialog). — status: assumed
+- [T472] A-15 "asked at the next Snap" → Assumed: only while the experiment is ON (A-12 keeps OFF identical to 1.4.1);
+  dismissing the question without an answer asks again at the next Snap. — status: assumed
+- [T473] The shared report → Assumed: plain English data lines in every language (like the crash log), so the owner, a
+  builder or Claude read the same thing; the Diagnostics screen itself is he/en. — status: assumed
+- [T473] Which saves close a loop (A-10 rule 2) → Assumed: only `logNew` success; a D-59 replace, "Keep mine" and a
+  water-only block (drinks diary, not a meal) don't. A Snap ignored by the SnapJobs guard isn't recorded. — status: assumed
+- [T473] Diagnostics with no craving opens → Assumed: the craving line is hidden at 0 (F33 R1 "no zeros pretending to
+  be data"). — status: assumed

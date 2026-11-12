@@ -11,7 +11,11 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FLOWS = [ROOT / "specs/001-mvp-core/qa-flows.md", ROOT / "specs/002-design-refresh/qa-flows.md"]
+FLOWS = [
+    ROOT / "specs/001-mvp-core/qa-flows.md",
+    ROOT / "specs/002-design-refresh/qa-flows.md",
+    ROOT / "specs/005-polish-flow/qa-flows.md",  # F30/F33 as ID lists (T473); F31/F32 tables until T481
+]
 # 002 flows whose phase isn't built yet: listed, never fail --check. Remove a flow when its phase starts.
 PLANNED: set[str] = set()  # emptied at T419 (v1.4.0): every flow F01–F28 is covered
 MANUAL = ROOT / "ops/manual-tests.md"
@@ -24,7 +28,7 @@ SHAPES = {
 cases = []  # (flow, case, kind, text)
 flow = None
 for line in (l for fl in FLOWS for l in fl.read_text(encoding="utf-8").splitlines()):
-    m = re.match(r"## (F\d\d) (.*)", line)
+    m = re.match(r"## (F\d\d) (?:— )?(.*)", line)
     if m:
         flow = (m.group(1), m.group(2))
         continue

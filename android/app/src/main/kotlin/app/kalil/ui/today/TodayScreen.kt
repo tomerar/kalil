@@ -317,6 +317,9 @@ fun TodayRoute(
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
     val mealMove by viewModel.mealMove.collectAsStateWithLifecycle()
     var snackSheet by rememberSaveable { mutableStateOf(false) }
+    // 005 T473 (A-10 rule 7): counted on his tap only — never the check-in reopen below, never a rotation.
+    val loopEvents: app.kalil.ui.settings.LoopEventsViewModel =
+        androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
     // Reloaded whenever the sheet is shown, including after rotation (review L2).
     LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
@@ -366,7 +369,10 @@ fun TodayRoute(
         onAddToDay = onAddToDay,
         onCaptureOnDay = onCaptureOnDay,
         onDeleteEntry = { viewModel.deleteEntry(it) },
-        onCraving = { snackSheet = true },
+        onCraving = {
+            loopEvents.cravingOpened()
+            snackSheet = true
+        },
         onToday = viewModel::toToday,
         onOpenCoach = onOpenCoach,
         onOpenRecentlyDeleted = onOpenRecentlyDeleted,
@@ -386,7 +392,10 @@ fun TodayRoute(
             when (method) {
                 CaptureMethod.WATER -> waterSheet = true // FT-01: "+" › Drinks opens the drinks sheet
                 CaptureMethod.WEIGHT -> weightDialog = true
-                CaptureMethod.SNACK -> snackSheet = true
+                CaptureMethod.SNACK -> {
+                    loopEvents.cravingOpened()
+                    snackSheet = true
+                }
                 CaptureMethod.WORKOUT -> workoutDialog = true
                 // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
                 else -> scope.launch {

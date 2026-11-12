@@ -5,26 +5,39 @@ interruption, recovery, first-time) plus the i18n/a11y/theme passes (he/en, ligh
 F28/F29. Automatable cases are tests; cases marked **(owner)** need the real Claude app and are in `ops/manual-tests.md`.
 
 ## F30 — Snap with photo handoff (T470–T473)
-
-| Shape | Case | Expect |
-|---|---|---|
-| good | handoff ON, photo taken, "שלח ל-Claude" | intent: package Claude, `image/*`, content URI, text = bundled instructions; Claude opens (owner); after the answer, share → review → אשר saves; loop recorded (snap_tap → answer_imported → saved) |
-| good | handoff ON, photo picked from the gallery | same as camera (two ways) |
-| good | handoff OFF | exactly the 1.4.1 route (copy + open) — regression test against 1.4.1 behaviour |
-| bad | Claude not installed | Play Store page opens (as today, A-9); no crash; photo kept ≤ 24 h, hint offers the 1.4.1 route |
-| bad | Claude installed but SEND unresolvable / ActivityNotFound | chooser with the same extras → 1.4.1 route (A-9); "receiver rejects" is only detectable via זה עבד? / M-HANDOFF |
-| bad | camera permission/app missing, or the camera is cancelled | back to Snap; no empty file; no meal created |
-| mixed | photo + a typed note in Claude, then a correction block shared later | update-by-ref (D-59) still works; loop pairs by the first `snap_tap` |
-| edge | very large photo / low storage | cache write fails → clear message, 1.4.1 route offered; nothing half-written |
-| edge | the instructions text is long | `EXTRA_TEXT` equals the asset byte for byte (test); if the owner's phone truncates it → recorded in `ops/questions.md` (unknown #2) |
-| edge | two Snaps in a row | one sheet at a time (SnapJobs guard); a **sent** file is never deleted early, only after 24 h (A-14) |
-| interruption | app killed on the preview / phone call between camera and send | preview state restored from saved state or the file is swept at next start (≤ 24 h); no crash |
-| interruption | back from Claude without sending | nothing is logged; the loop stays open ≤ 3 h then is dropped (T473); no `answer_imported` |
-| recovery | "זה עבד?" answered No | stored; next Snap offers the 1.4.1 route first; report shows the answer |
-| recovery | switch handoff off in Settings mid-way | next Snap uses the 1.4.1 route; stats unaffected |
-| first-time | fresh install, handoff is off | no mention of handoff except the Settings switch; the 1.4.1 first-time guide is unchanged and still correct |
-| first-time | owner enables the experiment | the explanation says what is sent (one photo + instructions), to Claude only, on his tap |
-| privacy | photos never in backup/export, never in `food_entry`; cache swept at 24 h | tests on the backup golden + cache sweeper with a fake clock |
+*Case IDs added at T473 (2026-11-12) so `android/scripts/qa_coverage.py` can track them; the content is the table that
+was here plus the A-12/A-13/A-16/A-21 additions. `[D]` steps are in `ops/manual-tests.md` › M-HANDOFF / M-LOOP.*
+- **G1** [A+D] handoff ON, photo taken, "שלח ל-Claude" → intent: package Claude, `image/jpeg` (A-8), content URI, text =
+  bundled instructions; Claude opens (owner); after the answer, share → review → אשר saves; loop recorded
+  (snap_tap → answer_imported → saved).
+- **G2** [A] handoff ON, photo picked from the gallery → same as camera (two ways).
+- **G3** [A] handoff OFF → exactly the 1.4.1 route (copy + open) — regression test against 1.4.1 behaviour.
+- **G4** [A+D] A-16: a UI test counts Kalil-side actions for ON and OFF; the owner counts Claude's part (M-LOOP).
+- **G5** [D] Claude's receiver: image + text in a new chat, the long text whole, the photo visible, its own Send tap
+  (research §Unverified 1–3, A-23 5–6; M-HANDOFF).
+- **B1** [A] Claude not installed → Play Store page opens (A-9); no crash; photo kept ≤ 24 h, the 1.4.1 route offered.
+- **B2** [A] Claude installed but SEND unresolvable / ActivityNotFound → chooser with the same extras → 1.4.1 route (A-9);
+  "receiver rejects" is only detectable via זה עבד? / M-HANDOFF.
+- **B3** [A] camera app missing, or the camera is cancelled → back to Snap; no empty file; no meal created.
+- **M1** [A] photo + a typed note in Claude, then a correction block shared later → update-by-ref (D-59) still works; the
+  loop pairs by the first `snap_tap`.
+- **E1** [A] very large photo / low storage → cache write fails → clear message, 1.4.1 route offered; nothing half-written.
+- **E2** [A+D] the instructions text is long → `EXTRA_TEXT` equals the asset byte for byte; truncation on the owner's
+  phone → `ops/questions.md` (unknown #2, M-HANDOFF).
+- **E3** [A] two Snaps in a row → one sheet at a time (SnapJobs guard); a **sent** file is never deleted early (A-14).
+- **E4** [A] privacy: photos never in backup/export, never in `food_entry`; cache swept at 24 h (fake clock).
+- **E5** [A] A-12: OFF → no camera/picker/image-SEND intent and no new cache file.
+- **E6** [A] A-13: the sent JPEG has no EXIF GPS and is ≤ 300 KB.
+- **E7** [A] A-21: the merged manifest has no CAMERA permission.
+- **I1** [A] app killed on the preview → preview restored from saved state, or (file swept) closed; no crash.
+- **I2** [A] back from Claude without sending → nothing logged; the loop stays open ≤ 3 h then is dropped; no
+  `answer_imported`.
+- **R1** [A] "זה עבד?" answered No → stored; the next Snap offers the 1.4.1 route first; the report shows the answer.
+- **R2** [A] handoff switched off in Settings mid-way → the next Snap uses the 1.4.1 route; stats unaffected.
+- **U1** [A] fresh install, handoff off → no mention of handoff except the Settings switch; the 1.4.1 first-time guide is
+  unchanged.
+- **U2** [A] the owner enables the experiment → the explanation says what is sent (one photo + instructions), to Claude
+  only, on his tap.
 
 ## F31 — Copy and header words (T475, T478)
 
@@ -52,20 +65,20 @@ F28/F29. Automatable cases are tests; cases marked **(owner)** need the real Cla
 | recovery | back from weigh-ins after an edit | Progress shows the updated value; the "עוד" rows still there (A-16) |
 | first-time | new user on Progress | recognises "עוד" rows as buttons without help |
 
-**F30 additions (A-12, A-13, A-16):** OFF → no camera/picker/image-SEND intent and no new cache file; a UI test counts
-Kalil-side actions for ON and OFF; the sent JPEG has no EXIF GPS and is ≤ 300 KB; the merged manifest has no CAMERA.
+**F30 additions (A-12, A-13, A-16):** now F30 E5, G4, E6 and E7 above.
 
 ## F33 — Loop stats & Diagnostics (T473, A-1, A-2, A-10)
-
-| Shape | Case | Expect |
-|---|---|---|
-| good | Snap → import → אשר | one loop: duration, route, Kalil events; Diagnostics shows "Usually" and the last 7 |
-| good | Share report | plain text via the chooser on tap only; holds the loops, craving count, זה עבד? answer |
-| bad | `saved` with no open loop / a correction by ref (D-59) | ignored; no loop opened or closed |
-| mixed | handoff loops and clipboard loops | medians per route, never mixed |
-| edge | orphan snap > 3 h; clock moved back; 201st event | dropped; negative dropped; bounded to 200 |
-| interruption | process death between Snap and אשר | events persisted; the loop completes after restart |
-| recovery | Diagnostics with no data | a calm empty line, no zeros pretending to be data |
-| first-time | fresh install | Diagnostics empty; nothing recorded until the first Snap |
-| privacy | stats storage | in `DeviceLocalStore` (noBackupFilesDir), not in the `settings` DataStore or PortableSettings; never in the crash log |
-| craving | chip and `+` › בא לי לנשנש counted; check-in reopen and rotation not counted | count = user taps |
+*Case IDs added at T473 (2026-11-12) for `qa_coverage.py`; the content is the table that was here.*
+- **G1** [A] Snap → import → אשר → one loop: duration, route, Kalil events; Diagnostics shows "Usually" and the last 7.
+- **G2** [A] Share report → plain text via the chooser on tap only; holds the loops, craving count, זה עבד? answer.
+- **G3** [A] craving: the chip and `+` › בא לי לנשנש counted; the check-in reopen and rotation not counted.
+- **B1** [A] `saved` with no open loop / a correction by ref (D-59) → ignored; no loop opened or closed.
+- **M1** [A] handoff loops and clipboard loops → medians per route, never mixed.
+- **E1** [A] an orphan snap > 3 h → dropped.
+- **E2** [A] clock moved back → the negative loop dropped.
+- **E3** [A] the 201st event → bounded to 200.
+- **E4** [A] privacy: stats in `DeviceLocalStore` (noBackupFilesDir), not in the `settings` DataStore or
+  PortableSettings; never in the crash log.
+- **I1** [A] process death between Snap and אשר → events persisted; the loop completes after restart.
+- **R1** [A] Diagnostics with no data → a calm empty line, no zeros pretending to be data.
+- **U1** [A] fresh install → Diagnostics empty; nothing recorded until the first Snap.

@@ -521,6 +521,8 @@ class ClaudeMealViewModel
                 return
             }
             undo.emit(outcome)
+            // 005 T473 (A-10 rule 2): only a new Claude meal closes a loop — never a D-59 replace or Keep mine.
+            loop?.record(app.kalil.core.claude.LoopEventType.SAVED)
             finish()
         }
 

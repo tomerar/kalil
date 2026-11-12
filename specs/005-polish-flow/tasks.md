@@ -42,7 +42,9 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   first use ask once "זה עבד?" (yes/no) → device setting + diagnostics report. When off: Snap is exactly 1.4.1. Settings ›
   Claude: switch "ניסוי: שליחת תמונה ישירות ל-Claude" with a line saying what is sent (one photo + the instructions), to
   whom (Claude), and when (only on your tap). he/en; screenshots he/en light/dark 100/200 %.
-- [ ] **T473 [S2] Loop stats (D-63).** `:core` `SnapLoopStats`, test-first with a fake clock, per FR-P04. App side: a
+- [x] **T473 [S2] Loop stats (D-63).** *(Done 2026-11-12: `:core` `claude/SnapLoopStats` test-first (16); events in
+  `DeviceLocalStore` via `claude/SnapLoop`; hooks per A-10; Diagnostics in Settings › About (`ui/settings/Diagnostics.kt`,
+  A-1, "בדרך כלל"); report on tap only; M-LOOP written; F30/F33 case IDs added, `qa_coverage.py` reads 005.)* `:core` `SnapLoopStats`, test-first with a fake clock, per FR-P04. App side: a
   device-only DataStore store (last 200 events); hooks in Snap, the handoff send, the Share/clipboard/paste import, the save
   of a Claude meal, and the craving sheet opening. Settings › Diagnostics: "זמן ממוצע לארוחה דרך Claude" (median + last
   seven); the diagnostics report includes the stats and the "זה עבד?" answer. Write `ops/manual-tests.md › M-LOOP`: the

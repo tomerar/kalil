@@ -230,6 +230,7 @@ fun KalilApp(
             askWorked
         if (!snapJobs.busy() && !asking) {
             claudeFood.mealHint(slot?.name, day)
+            claudeFood.record(app.kalil.core.claude.LoopEventType.SNAP_TAP) // T473 (A-10): every Snap that starts
             if (handoffOn == true) {
                 // A-15: no import came after the last send — "זה עבד?" first, then the sheet.
                 snapJobs.finding = scope.launch {
@@ -254,7 +255,10 @@ fun KalilApp(
             app.kalil.food.HandoffPhoto.Cancelled -> sourceSheet = true // back to Snap
             app.kalil.food.HandoffPhoto.Failed -> scope.launch {
                 val r = appSnackbar.showSnackbar(photoFailed, actionLabel = copyLabel, withDismissAction = true)
-                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) classicSnap()
+                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                    claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)
+                    classicSnap()
+                }
             }
         }
     }
@@ -265,16 +269,19 @@ fun KalilApp(
         app.kalil.ui.claudemeal.SnapSourceSheet(
             copyFirst = handoffWorked == false,
             onCamera = {
+                claudeFood.record(app.kalil.core.claude.LoopEventType.SOURCE_PICK)
                 sourceSheet = false
                 picking = true
                 photoSource.camera()
             },
             onGallery = {
+                claudeFood.record(app.kalil.core.claude.LoopEventType.SOURCE_PICK)
                 sourceSheet = false
                 picking = true
                 photoSource.gallery()
             },
             onCopy = {
+                claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)
                 sourceSheet = false
                 classicSnap()
             },
@@ -322,6 +329,7 @@ fun KalilApp(
                     preview = null
                 },
                 onCopy = {
+                    claudeFood.record(app.kalil.core.claude.LoopEventType.COPY_INSTRUCTIONS)
                     claudeFood.photos.discard(file)
                     preview = null
                     classicSnap()

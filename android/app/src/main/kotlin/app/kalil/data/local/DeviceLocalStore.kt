@@ -220,6 +220,15 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun setHandoffAskPending() = set { it[HANDOFF_ASK] = "1" }
 
+    /** 005 T473 (A-2, A-10 rule 8): the Snap loop events, one serialized key (`SnapLoopStats.encode`). */
+    suspend fun loopEvents(): String? = get(LOOP_EVENTS)
+
+    /** Read-modify-write under the store's lock: two events at once never lose one. */
+    suspend fun updateLoopEvents(change: (String?) -> String) = set {
+        it[LOOP_EVENTS] =
+            change(it.getProperty(LOOP_EVENTS))
+    }
+
     suspend fun answerHandoffWorked(worked: Boolean) = set {
         it[HANDOFF_WORKED] = if (worked) "1" else "0"
         it.remove(HANDOFF_ASK)
@@ -274,5 +283,6 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val HANDOFF = "handoffEnabled"
         const val HANDOFF_WORKED = "handoffWorked"
         const val HANDOFF_ASK = "handoffAskPending"
+        const val LOOP_EVENTS = "snapLoopEvents"
     }
 }
