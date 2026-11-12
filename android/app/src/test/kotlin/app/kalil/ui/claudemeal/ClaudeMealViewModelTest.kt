@@ -63,6 +63,7 @@ class ClaudeMealViewModelTest {
             settings,
             t.dayClock,
             UndoEvents(),
+            app.kalil.claude.testSnapLoop(),
         ).also { vm -> real { vm.state.first { !it.loading } } }
 
     /** Confirm runs on the view model's scope; wait until it's saved. */

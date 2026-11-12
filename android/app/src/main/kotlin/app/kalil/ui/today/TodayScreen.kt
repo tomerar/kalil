@@ -129,6 +129,8 @@ fun TodayRoute(
     /** T403: open the edit sheet for this meal (e.g. Review › "Enter manually"); [onEditRequestHandled] clears it. */
     editRequest: String? = null,
     onEditRequestHandled: () -> Unit = {},
+    /** 005 T473 (A-10 rule 7): the craving sheet opened by his tap (the chip, + › בא לי לנשנש) — a loop stat. */
+    onCravingOpen: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // T403 (US-L1, G21): a logged meal opens the edit sheet over Today. A new session per opening = a fresh form.
@@ -318,9 +320,7 @@ fun TodayRoute(
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()
     val mealMove by viewModel.mealMove.collectAsStateWithLifecycle()
     var snackSheet by rememberSaveable { mutableStateOf(false) }
-    // 005 T473 (A-10 rule 7): counted on his tap only — never the check-in reopen below, never a rotation.
-    val loopEvents: app.kalil.ui.settings.LoopEventsViewModel =
-        androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    // 005 T473 (A-10 rule 7): [onCravingOpen] is called on his tap only — never the check-in reopen, never a rotation.
     var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
     // Reloaded whenever the sheet is shown, including after rotation (review L2).
     LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
@@ -372,7 +372,7 @@ fun TodayRoute(
         onCaptureOnDay = onCaptureOnDay,
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCraving = {
-            loopEvents.cravingOpened()
+            onCravingOpen()
             snackSheet = true
         },
         onToday = viewModel::toToday,
@@ -395,7 +395,7 @@ fun TodayRoute(
                 CaptureMethod.WATER -> waterSheet = true // FT-01: "+" › Drinks opens the drinks sheet
                 CaptureMethod.WEIGHT -> weightDialog = true
                 CaptureMethod.SNACK -> {
-                    loopEvents.cravingOpened()
+                    onCravingOpen()
                     snackSheet = true
                 }
                 CaptureMethod.WORKOUT -> workoutDialog = true

@@ -60,7 +60,15 @@ class T420bClaudeImportTest {
     )
 
     private suspend fun vm(text: String, settings: SettingsStore, handle: SavedStateHandle = SavedStateHandle()) =
-        ClaudeMealViewModel(handle, ClaudeMealInbox().apply { put(text) }, food, settings, t.dayClock, undo)
+        ClaudeMealViewModel(
+            handle,
+            ClaudeMealInbox().apply { put(text) },
+            food,
+            settings,
+            t.dayClock,
+            undo,
+            app.kalil.claude.testSnapLoop(),
+        )
             .also { vm -> real { vm.state.first { !it.loading } } }
 
     private suspend fun ClaudeMealViewModel.confirmAndWait() {

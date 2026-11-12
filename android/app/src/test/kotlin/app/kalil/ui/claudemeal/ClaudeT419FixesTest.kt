@@ -77,6 +77,7 @@ class ClaudeT419FixesTest {
         settings,
         t.dayClock,
         UndoEvents(),
+        app.kalil.claude.testSnapLoop(),
     ).also { vm -> real { vm.state.first { !it.loading } } }
 
     @Test

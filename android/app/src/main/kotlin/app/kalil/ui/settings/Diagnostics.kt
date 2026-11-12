@@ -24,7 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.claude.SnapLoop
-import app.kalil.core.claude.LoopEventType
 import app.kalil.core.claude.LoopRecord
 import app.kalil.core.claude.LoopRoute
 import app.kalil.core.claude.SnapLoopStats
@@ -35,7 +34,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** One route's numbers: the median ("בדרך כלל", A-18) and the last seven, newest first. */
@@ -46,16 +44,10 @@ data class DiagnosticsUiState(
     val routes: Map<LoopRoute, RouteStats> = emptyMap(),
     val cravings: Int = 0,
     val handoffWorked: Boolean? = null,
-    val report: String = "",
+    /** P-05: the inputs of the report — the text itself is built only when he taps Share report. */
+    val events: List<app.kalil.core.claude.LoopEvent> = emptyList(),
+    val handoffOn: Boolean = false,
 )
-
-/** Records a Kalil-side loop event from screens without the Claude view models (the craving sheet on Today). */
-@HiltViewModel
-class LoopEventsViewModel
-    @Inject
-    constructor(private val loop: SnapLoop) : ViewModel() {
-        fun cravingOpened() = viewModelScope.launch { loop.record(LoopEventType.CRAVING_OPEN) }
-    }
 
 @HiltViewModel
 class DiagnosticsViewModel
@@ -65,6 +57,10 @@ class DiagnosticsViewModel
         val state: StateFlow<DiagnosticsUiState> = local.changes
             .map { diagnosticsOf(loop.events(), clock.nowMillis(), local.handoffWorked(), local.handoffEnabled()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), DiagnosticsUiState())
+
+        /** A-1, P-05: the plain-text report, built on his tap only. */
+        fun report(s: DiagnosticsUiState): String =
+            SnapLoopStats.report(s.events, clock.nowMillis(), s.handoffWorked, s.handoffOn)
 
         private companion object {
             const val STOP_MS = 5_000L
@@ -85,7 +81,8 @@ internal fun diagnosticsOf(
         routes = routes,
         cravings = SnapLoopStats.cravings(events, now),
         handoffWorked = worked,
-        report = SnapLoopStats.report(events, now, worked, handoffOn),
+        events = events,
+        handoffOn = handoffOn,
     )
 }
 
@@ -104,7 +101,7 @@ fun DiagnosticsSection(viewModel: DiagnosticsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val share = LocalShareReport.current
-    DiagnosticsBlock(state, onShare = { share(context, state.report) })
+    DiagnosticsBlock(state, onShare = { share(context, viewModel.report(state)) })
 }
 
 /** Stateless (screenshots): the loop per route, the craving count, the "זה עבד?" answer, Share report. */
