@@ -81,6 +81,13 @@ gone = [c for c in ours + workers if c not in kept]
 print(f"manifest components: {len(ours)}, workers: {len(workers)}, missing: {len(gone)}")
 errors += [f"component or worker renamed/missing: {c}" for c in gone]
 
+# T492 (D-65): the daily app (beta / release) is plain "Kalil"/"קליל" on the home screen, never the alpha's name.
+app_tag = re.search(r"<application\b[^>]*>", manifest, re.S)
+label = re.search(r'android:label="([^"]+)"', app_tag.group(0)) if app_tag else None
+print(f"application label: {label.group(1) if label else None}")
+if not label or label.group(1) != "@string/app_name":
+    errors.append(f"application label must be @string/app_name, was {label.group(1) if label else None}")
+
 if errors:
     print("\n".join("FAIL " + e for e in errors))
     sys.exit(1)

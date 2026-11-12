@@ -376,18 +376,21 @@ The architect prepared the change on branch `brand-mark-aperture` (PR) but could
 has no Android SDK (Google and Gradle hosts are blocked there). The builder gates, fixes if needed, merges and releases.
 Rules as in Phase 24 (schema 3 frozen, regression-first where there is logic, he/en, no secrets, D-43 key untouched).
 
-- [ ] **T490 [S2] Launcher icon.** `res/drawable/ic_launcher_foreground.xml` (new mark), new
+- [x] **T490 [S2] Launcher icon.** `res/drawable/ic_launcher_foreground.xml` (new mark), new
   `res/drawable/ic_launcher_monochrome.xml`, `mipmap-anydpi/ic_launcher.xml` points `<monochrome>` at it. Background colour
   unchanged (`#2F8F6B`). Check: the adaptive icon renders in Android Studio's preview in circle, squircle and rounded square;
   nothing touches the safe-zone edge; themed icon on Android 13+.
-- [ ] **T491 [S2] One mark in notifications and the tile.** `res/drawable/ic_stat_kalil.xml` replaced (all notifications and
+- [x] **T491 [S2] One mark in notifications and the tile.** `res/drawable/ic_stat_kalil.xml` replaced (all notifications and
   the water QS tile already use it). Check: a reminder on a real or emulated status bar at 24 dp is recognisable;
   re-record any screenshot that includes it.
-- [ ] **T492 [S2] Alpha and daily app never look alike.** Manifest `android:label="${appLabel}"`; `defaultConfig` sets
+- [x] **T492 [S2] Alpha and daily app never look alike.** Manifest `android:label="${appLabel}"`; `defaultConfig` sets
   `@string/app_name`, `debug` and `benchmark` set `@string/app_name_alpha`; `src/debug/res/values/colors.xml` overrides
   `kalil_launcher_background` with slate `#3E4C47`. Test (red first): a unit or manifest-merge check that the merged
   debug manifest's label resolves to `app_name_alpha` and the beta's to `app_name`. Beta keeps id `app.kalil.beta` and the
   fixed key (D-43/D-44): installing over 1.4.2 must keep data.
+  — 2026-11-12: `build_mark.py` regenerates all three XML files byte for byte; masks (circle/squircle/rounded square),
+  themed and 24 dp status-bar renders checked (build log). `T492AppLabelTest` (3) red on main → green; beta label checked
+  by `scripts/release_smoke.py` (merged release manifest label = `@string/app_name`).
 - [ ] **T493 [S3] Docs and release 1.4.3.** README (brand line + download), CHANGELOG ("new icon"), `ops/build-log.md`;
   gate per `ops/local-release.md`; run number 107; publish on the `downloads` branch; send the APK as a chat file too.
 
