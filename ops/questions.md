@@ -1016,6 +1016,12 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   water-only block (drinks diary, not a meal) don't. A Snap ignored by the SnapJobs guard isn't recorded. — status: assumed
 - [T473] Diagnostics with no craving opens → Assumed: the craving line is hidden at 0 (F33 R1 "no zeros pretending to
   be data"). — status: assumed
+- [T474] Build the optional direct-share target (`androidx.sharetarget` / sharing shortcuts with a `share-target`)? →
+  Assumed: skipped (A-22). It adds a dependency and changes the share sheet even with the handoff OFF, and the only
+  benefit (קליל first in Claude's share sheet) is ranked by the launcher/system on the OnePlus 10T — a unit test can't
+  show it and the builder can't check it on the phone. Kalil stays a plain `text/plain` share target as in 1.4.1; the
+  answer back is still Share + pick קליל. M-HANDOFF Q4 → (c) "T474 skipped"; revisit only if M-LOOP shows the share-sheet
+  scroll is a real cost. — status: assumed
 
 ## 2026-11-12 — v1.4.2 (005) part B, builder assumptions
 - [T475] English `claude_setup_skills` keeps lowercase "skills" so the T460c selector ("Already use Claude skills on a

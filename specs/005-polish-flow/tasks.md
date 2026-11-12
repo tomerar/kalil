@@ -49,8 +49,13 @@ The spike goes first because it is the least known and shapes T471/T472. T476 is
   of a Claude meal, and the craving sheet opening. Settings › Diagnostics: "זמן ממוצע לארוחה דרך Claude" (median + last
   seven); the diagnostics report includes the stats and the "זה עבד?" answer. Write `ops/manual-tests.md › M-LOOP`: the
   owner counts the taps inside Claude for 3 meals with handoff off and 3 with handoff on. Never uploaded.
-- [ ] **T474 [S3, optional] Direct-share target.** A sharing shortcut (`androidx.sharetarget`) so Kalil is first in the share
-  sheet for `text/plain`; skip and log in `ops/questions.md` if it can't be made reliable on the OnePlus 10T.
+- ~~**T474 [S3, optional] Direct-share target.**~~ — **skipped** 2026-11-12 (A-22): a sharing shortcut
+  (`androidx.sharetarget` / `ShortcutManagerCompat` + `share-target` in `res/xml/shortcuts.xml`) is a new dependency that
+  changes the share sheet even when the handoff is OFF, and its one benefit — קליל *first* in the sheet — is ranked by the
+  launcher/system (OxygenOS on the OnePlus 10T), which no unit test can prove and the builder can't check. Kalil stays an
+  ordinary `text/plain` share target, unchanged from 1.4.1. Logged in `ops/questions.md`; F30 note "T474 skipped";
+  M-HANDOFF Q4 = "skipped". *(Original: a sharing shortcut so Kalil is first in the share sheet for `text/plain`; skip
+  and log in `ops/questions.md` if it can't be made reliable on the OnePlus 10T.)*
 
 ### B. Copy and screen polish
 - [x] **T475 [S3] Setup note without developer ids (US-P3, FR-P05).** *(Done: literal `kalil-meal` in CopyLintTest.forbidden, red named `claude_setup_skills`; he "ה-Skill של קליל".)* Rewrite `claude_setup_skills` (he and en) without

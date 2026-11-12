@@ -39,6 +39,10 @@ was here plus the A-12/A-13/A-16/A-21 additions. `[D]` steps are in `ops/manual-
 - **U2** [A] the owner enables the experiment → the explanation says what is sent (one photo + instructions), to Claude
   only, on his tap.
 
+**T474 skipped** (A-16, A-22, 2026-11-12): no direct-share target is built, so there is no F30 case for it. Reason: a new
+dependency that changes the share sheet even when OFF, and "קליל first" is ranked by the launcher, which no test can show.
+The answer back stays Share + pick קליל (unchanged from 1.4.1, covered by F20/F21); M-HANDOFF Q4 is answered "skipped".
+
 ## F31 — Copy and header words (T475, T478)
 
 | Shape | Case | Expect |
