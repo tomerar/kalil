@@ -115,6 +115,11 @@ is an estimate; T473 measures Kalil's part and the owner counts Claude's part in
 - Scope of 1.4.2: **polish + shorten the Claude loop** (not polish only; not a craving button).
 - Research depth: **code and screens audit + comparison with leading apps**.
 - The spec is written now; real-use findings go to `ops/feedback.md` and 1.5.
+### 2026-11-30 (owner, multiple choice — hotfix 1.4.4)
+- The Settings › Reminders overlap (the „התראות“/„סוללה“ cards drawn over „כמה תזכורות“ and the toggles): **fix now, as
+  hotfix 1.4.4** (Phase 26, T495).
+- The weigh-in reminder **follows the wake-up time**: its default is **15 minutes after quiet hours end**; a time he chose
+  himself stays (and still gets the quiet-hours warning when it can't ring). Phase 26, T496.
 ### Decisions the architect took (owner can overturn)
 - D-61 scope; D-62 no new bidi rule (P7 stands); D-63 local loop measurement; D-64 handoff is an experiment, OFF by default.
 - Corrections to the architect's earlier advice: the craving flow already exists (measured, not rebuilt); the "+" button
