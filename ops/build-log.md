@@ -929,3 +929,12 @@ device-only. Red = the test run before the code (or against a stub that returns 
     green, the step re-run green). Step 2 buildSrc 18/18. Step 3: the first verify failed only on `todayUsualChips`
     (intended, finding 4) → recorded that test only; Hebrew PNG read at native size: RTL, ⋮ at each chip's end, nothing
     clipped → verify + assembleDebug green (1317). `qa_coverage.py --check`: 449/449, 0 missing.
+
+### T511 release (2026-11-30)
+- Owner approved the bank (Q-3). EGM drift report `docs/reviews/2026-11-30_006_DRIFT_REPORT.md`: D6-01 closed by the
+  approval, D6-02…D6-05 fixed in code (with the review fixes), doc S4s fixed (README, design-system §M, stack, CHANGELOG,
+  CLAUDE.md).
+- Release: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=109 :app:assembleRelease` → `app.kalil.beta` 1.5.0-beta.109
+  (code 10500109), cert SHA-256 3f247ba3…, release smoke OK (18.7 MB, 95/95 serializers, 11 components, 5 workers,
+  label @string/app_name), `assets/food-bank.json` 82,055 B, sha256 814a3afe89e6705a1db8464efdf7119ff3410d83154d2b8f65d7f59fc370f962.
+  Installs over 1.4.4 (higher code, same key, no schema change). Next run number 110.
