@@ -47,7 +47,8 @@ import app.kalil.ui.components.formatNumber
 fun ClaudeMealRoute(
     onDone: () -> Unit,
     onBack: () -> Unit,
-    onManual: () -> Unit,
+    /** 007 A-23: manual entry for the review's meal and day. */
+    onManual: (app.kalil.core.model.MealSlot?, String?) -> Unit,
     viewModel: ClaudeMealViewModel = hiltViewModel(),
     /** D4-03: "Open it" — Today's edit sheet on the meal it was already added as. */
     onOpenMeal: (String) -> Unit = {},
@@ -59,7 +60,10 @@ fun ClaudeMealRoute(
         state = state,
         actions = ClaudeMealActions(
             onBack = onBack,
-            onManual = onManual,
+            onManual = {
+                val (slot, day) = viewModel.manualTarget()
+                onManual(slot, day)
+            },
             onOpenClaude = { ClaudeApp.open(context) },
             onAddAnyway = viewModel::addAnyway,
             onEatenNow = viewModel::eatenNow,

@@ -97,6 +97,13 @@ class ManualEntryViewModel
             hebrew = on
         }
 
+        /** 007 A-5: the localized „קלוריות מהירות“ (the route sets it) — the name of an unnamed kcal-only item. */
+        private var quickName = "Quick calories"
+
+        fun setQuickName(name: String) {
+            quickName = name
+        }
+
         /** A forgotten meal for an earlier day (Today's ‹ day › view, T318). */
         private val day: String? = handle.get<String>("day")
 
@@ -124,7 +131,18 @@ class ManualEntryViewModel
             val saved = handle.get<String>(FORM)?.let {
                 runCatching { json.decodeFromString<List<ItemForm>>(it) }.getOrNull()
             }
-            if (saved != null) _state.update { it.copy(items = saved, mismatch = mismatches(saved)) }
+            if (saved != null) {
+                _state.update { it.copy(items = saved, mismatch = mismatches(saved)) }
+            } else {
+                // 007 FR-M05 / A-14: Add food's „לא מצאת…“ brings the typed name, or the typed kcal.
+                val name = handle.get<String>("name").orEmpty()
+                val kcal = handle.get<String>("kcal").orEmpty()
+                if (name.isNotBlank() ||
+                    kcal.isNotBlank()
+                ) {
+                    edit { it.copy(items = listOf(ItemForm(name = name, kcal = kcal))) }
+                }
+            }
             // 007 A-11: no "by the time" — the picker opens on the clock's meal (OTHER outside windows / earlier day).
             viewModelScope.launch {
                 if (_state.value.slot == null) {
@@ -272,7 +290,7 @@ class ManualEntryViewModel
         private fun save(mode: app.kalil.food.SaveMode?) = viewModelScope.launch {
             val s = _state.value
             if (s.saving || s.done || s.clash != null) return@launch // a double tap saves once (SM-F-05)
-            val parsed = s.items.map { it.parse() }
+            val parsed = s.items.map { it.parse(save = s.saveToMyFoods) }
             val invalid = parsed.indices.filter { parsed[it] == null }.toSet()
             if (invalid.isNotEmpty()) {
                 _state.update { it.copy(invalid = invalid, rejects = it.rejects + 1) }
@@ -287,6 +305,7 @@ class ManualEntryViewModel
                 val save = if (s.saveToMyFoods) ownerSave(items, mode ?: app.kalil.food.SaveMode.New) else null
                 val clash = if (save != null && mode == null) library.clash(save.name, save.shape) else null
                 if (clash != null) {
+                    _state.update { it.copy(saving = false) } // the answer starts a new save (no lost tap)
                     setClash(app.kalil.ui.library.ClashPrompt(clash.row.name, clash.canUpdate, clash.row.id))
                     return@launch
                 }
@@ -331,27 +350,21 @@ class ManualEntryViewModel
             _state.update { it.copy(done = true, saved = true) }
         }
 
-        private fun ItemForm.parse(): NewItem? {
+        private fun ItemForm.parse(save: Boolean = false): NewItem? {
+            if (itemProblem(this, unnamedOk = !save) != null) return null
             val kcal = kcal.num() ?: return null
-            val p = protein.num() ?: 0.0
-            val c = carbs.num() ?: 0.0
-            val f = fat.num() ?: 0.0
-            val g = grams.num()
-            val ok = name.isNotBlank() &&
-                kcal in 0.0..NutritionValidator.MAX_KCAL_PER_ITEM &&
-                listOf(p, c, f).all { it >= 0 } &&
-                (g == null || g in 0.0..NutritionValidator.MAX_GRAMS_PER_ITEM)
-            if (!ok) return null
+            // 007 A-5: kcal alone is quick calories — the same item as Add food's quick row, never learned.
+            if (quickOnly(this)) return NewItem(quickName, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL, learn = false)
             // A-6: a picked item points at his row (or the bank food's promoted id) and is never learned.
             val link = pickId ?: bankId?.let { app.kalil.food.BankFoods.promotedId(it) }
             val count = qty.num()?.takeIf { link != null && unit != null && unit != ItemPick.UNIT_G }
             return NewItem(
                 name.trim(),
-                g,
+                grams.num(),
                 kcal,
-                p,
-                c,
-                f,
+                protein.num() ?: 0.0,
+                carbs.num() ?: 0.0,
+                fat.num() ?: 0.0,
                 origin,
                 libraryFoodId = link,
                 qty = count,
@@ -378,19 +391,38 @@ class ManualEntryViewModel
 /** Which field of a meal item is wrong, first problem first (003 re-audit R-03); null = the item is fine. */
 enum class ItemProblem { NAME, KCAL, GRAMS, MACROS }
 
-fun itemProblem(item: ItemForm): ItemProblem? {
+/** 007 A-5: kcal and nothing else (no name, grams or macros) — quick calories. */
+fun quickOnly(item: ItemForm): Boolean = item.name.isBlank() &&
+    item.kcal.isNotBlank() &&
+    listOf(item.grams, item.protein, item.carbs, item.fat).all { it.isBlank() }
+
+/**
+ * [unnamedOk] (007 A-5, FR-M09): kcal alone is valid and becomes „קלוריות מהירות“; a name with no kcal is refused
+ * with the kcal field marked (A-25). Saving to My foods needs a name ([unnamedOk] false).
+ */
+fun itemProblem(item: ItemForm, unnamedOk: Boolean = true): ItemProblem? {
     fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
     val kcal = item.kcal.num()
     val grams = item.grams.num()
     val macros = listOf(item.protein, item.carbs, item.fat).map { it.num() ?: 0.0 }
     val badNumber = listOf(item.protein, item.carbs, item.fat).any { it.isNotBlank() && it.num() == null }
-    return when {
-        item.name.isBlank() -> ItemProblem.NAME
+    return nameProblem(item, unnamedOk) ?: when {
         kcal == null || kcal !in 0.0..app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM -> ItemProblem.KCAL
         item.grams.isNotBlank() &&
             (grams == null || grams !in 0.0..app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM) ->
             ItemProblem.GRAMS
         badNumber || macros.any { it < 0 } -> ItemProblem.MACROS
         else -> null
+    }
+}
+
+/** An unnamed item: empty = kcal is what's missing; kcal alone is fine (quick); anything more needs a name. */
+private fun nameProblem(item: ItemForm, unnamedOk: Boolean): ItemProblem? {
+    if (item.name.isNotBlank()) return null
+    val empty = item.kcal.isBlank() && listOf(item.grams, item.protein, item.carbs, item.fat).all { it.isBlank() }
+    return when {
+        empty -> ItemProblem.KCAL
+        unnamedOk && quickOnly(item) -> null
+        else -> ItemProblem.NAME
     }
 }

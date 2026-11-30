@@ -53,7 +53,7 @@ at the end is **binding** and wins over the spec.
     one character at a time (lesson 1.0.1).
 
 ### C. Screens
-- [ ] **T523 [S1] Manual entry (FR-M09, FR-M12 UI, FR-M14, FR-M06).**
+- [x] **T523 [S1] Manual entry (FR-M09, FR-M12 UI, FR-M14, FR-M06).**
   - Uses ItemEditor and MealPicker.
   - kcal-only items are valid; an empty name becomes „קלוריות מהירות“.
   - The checkbox „גם לשמור לאוכל שלי“ goes through T520's writer, with the clash dialog (update offered only for

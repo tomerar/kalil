@@ -102,7 +102,16 @@ data class MyFoodEditDest(
 )
 
 /** Manual entry of a new meal (editing a logged one is Today's edit sheet, T403). */
-@Serializable data class ManualEntryDest(val slot: String? = null, val day: String? = null)
+@Serializable data class ManualEntryDest(
+    val slot: String? = null,
+    val day: String? = null,
+    /** 007 FR-M05: the name typed in Add food („לא מצאת? הוסף „…“ ידנית“). */
+    val name: String? = null,
+    /** 007 A-14: the kcal typed in Add food (a number-only query). */
+    val kcal: String? = null,
+    /** 007 A-2: a barcode not found — carried to the saved food. */
+    val barcode: String? = null,
+)
 
 /** The 4 bottom-navigation destinations, in ux-flows §1 order. */
 enum class TopLevelDestination(

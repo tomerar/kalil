@@ -36,6 +36,9 @@ class ClaudeMealInbox
 
         fun takeMealHint(now: Long): String? = meal?.takeIf { now - it.second < HINT_MS }?.first.also { meal = null }
 
+        /** 007 A-23: the meal hint without taking it ("הזנה ידנית" on the problem screen keeps the meal). */
+        fun peekMealHint(now: Long): String? = meal?.takeIf { now - it.second < HINT_MS }?.first
+
         @Volatile private var day: Pair<String, Long>? = null
 
         /**

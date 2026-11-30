@@ -68,7 +68,10 @@ class ReauditFixesTest {
 
     @Test
     fun `F04_B5 manual entry - the message and the red mark name the wrong field`() {
-        assertThat(itemProblem(ItemForm(kcal = "300"))).isEqualTo(ItemProblem.NAME)
+        // 007 A-5 / FR-M09: kcal alone is quick calories; with more than kcal (or saving it) it needs a name
+        assertThat(itemProblem(ItemForm(kcal = "300"))).isNull()
+        assertThat(itemProblem(ItemForm(kcal = "300"), unnamedOk = false)).isEqualTo(ItemProblem.NAME)
+        assertThat(itemProblem(ItemForm(kcal = "300", grams = "100"))).isEqualTo(ItemProblem.NAME)
         assertThat(itemProblem(ItemForm(name = "Rice"))).isEqualTo(ItemProblem.KCAL)
         assertThat(itemProblem(ItemForm(name = "Rice", kcal = "300", grams = "90000"))).isEqualTo(ItemProblem.GRAMS)
         assertThat(itemProblem(ItemForm(name = "Rice", kcal = "300", fat = "-1"))).isEqualTo(ItemProblem.MACROS)
@@ -76,7 +79,7 @@ class ReauditFixesTest {
         compose.setContent {
             KalilTheme {
                 ManualEntryScreen(
-                    ManualEntryUiState(items = listOf(ItemForm(kcal = "300")), invalid = setOf(0)),
+                    ManualEntryUiState(items = listOf(ItemForm(kcal = "300", grams = "100")), invalid = setOf(0)),
                     {},
                     { _, _ -> },
                     {},
@@ -96,7 +99,7 @@ class ReauditFixesTest {
         compose.setContent {
             KalilTheme {
                 ManualEntryScreen(
-                    ManualEntryUiState(items = listOf(ItemForm(kcal = "300")), invalid = setOf(0)),
+                    ManualEntryUiState(items = listOf(ItemForm(kcal = "300", grams = "100")), invalid = setOf(0)),
                     {},
                     { _, _ -> },
                     {},

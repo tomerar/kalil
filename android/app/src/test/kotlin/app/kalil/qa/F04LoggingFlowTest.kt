@@ -164,7 +164,8 @@ class F04LoggingFlowTest : FlowTest() {
         vm.addItem()
         vm.onItem(1, ItemForm(name = "Butter", kcal = "100", fat = "-11")) // negative fat
         vm.addItem()
-        vm.onItem(2, ItemForm(name = " ", kcal = "50")) // no name
+        // no name (007 A-5: kcal alone would be quick calories; with grams it needs a name)
+        vm.onItem(2, ItemForm(name = " ", kcal = "50", grams = "30"))
         vm.addItem()
         vm.onItem(3, ItemForm(name = "Jam", kcal = "40", grams = "-20")) // negative grams
         vm.save()

@@ -514,8 +514,9 @@ fun KalilApp(
                                 onBack = {
                                     if (!navController.popBackStack()) navController.navigate(TodayRoute)
                                 },
-                                onManual = {
-                                    navController.navigate(ManualEntryDest()) {
+                                // 007 A-23 (FR-M06): the same meal and day, not a blank form.
+                                onManual = { slot, day ->
+                                    navController.navigate(ManualEntryDest(slot = slot?.name, day = day)) {
                                         popUpTo<ClaudeMealDest> { inclusive = true }
                                     }
                                 },

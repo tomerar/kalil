@@ -218,6 +218,19 @@ class ClaudeMealViewModel
         private val day: String? = handle.get<String>(DAY)
             ?: inbox.takeDayHint(clock.nowMillis())?.also { handle[DAY] = it }
 
+        /**
+         * 007 A-23 (FR-M06): „הזנה ידנית“ goes to manual entry for this meal and day — the review's meal when there is
+         * one, else the meal he chose before going to Claude. Nothing from Claude is written.
+         */
+        fun manualTarget(): Pair<MealSlot?, String?> {
+            val hinted = inbox.peekMealHint(clock.nowMillis())?.let { h ->
+                MealSlot.entries.firstOrNull { it.name == h }
+            }
+            val s = _state.value
+            val reviewed = s.review.slot.takeIf { s.problem == null && s.review.items.isNotEmpty() }
+            return (reviewed ?: hinted) to day
+        }
+
         init {
             _state.update { it.copy(day = day) }
             // Saved with the screen: the answer survives process death; the inbox hands it over only once.

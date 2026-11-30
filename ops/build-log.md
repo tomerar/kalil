@@ -999,3 +999,18 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   reads 3, clip reads 0), I1 (a new process on the same store still highlights), G1 (8 rows, no second Paste row, Paste
   routes to PASTE), accent tag, U1 (he RTL: Snap at start, two labelled buttons, ≥ 48 dp). Updated for the split row
   (text „הדבק“, TalkBack „הדבק מ-Claude“): F20 F05_G1 (same row, Snap first), F20 U8, T460b, F16_G1, T477 F32_G2.
+
+### T523 Manual entry
+- kcal alone is valid (FR-M09, A-5): an unnamed kcal-only item is logged as the localized „קלוריות מהירות“ with Add
+  food's quick shape (MANUAL, no grams, macros 0) and `learn = false`; a name with no kcal is refused with the kcal field
+  marked (A-25); saving to My foods needs a name. „גם לשמור לאוכל שלי“ is a checkbox row, off by default (FR-M14).
+  `ManualEntryDest` carries `name` / `kcal` / `barcode` (FR-M05, A-14, A-2); the Claude problem screen's „הזנה ידנית“
+  passes the meal (the review's, else the hint he chose — peeked, not taken) and the day (FR-M06, A-23).
+- Tests (green): `F37ManualSearchTest` B2 (name only → kcal marked, nothing written; kcal only → „קלוריות מהירות“, 350,
+  no grams, macros 0), A-5 (no library row after an unnamed kcal-only log; a named one is learned), A-5 save needs a
+  name, FR-M05/A-14 prefill; `F37ClaudeManualRouteTest` (problem screen → DINNER + 2026-11-05, nothing written; a
+  review on screen → its meal). Clash both ways: F38 (T520). Updated for FR-M09 on purpose: `ReauditFixesTest` F04_B5
+  and `F04LoggingFlowTest` F04_B3 (an unnamed item with grams still needs a name).
+- Fixed on the way: the clash answer could be dropped while the first save was still marked "saving" (F38_R1 flaked
+  once, 10 s timeout) — the clash branch now clears `saving` before asking. F23_U1 (Hebrew 200 %) failed once under
+  load, green alone.

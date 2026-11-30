@@ -229,7 +229,7 @@
     <string name="manual_fat">Fat</string>
     <string name="manual_add_item">+ Add another item</string>
     <string name="manual_remove_item">Remove item</string>
-    <string name="manual_save_favorite">Save as a favorite</string>
+    <string name="manual_save_favorite">Also save to My foods</string>
     <string name="action_save">Save</string>
     <string name="action_undo">Undo</string>
     <string name="snack_logged">Logged</string>

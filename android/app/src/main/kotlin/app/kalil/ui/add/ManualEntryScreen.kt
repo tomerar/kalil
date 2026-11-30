@@ -2,11 +2,13 @@ package app.kalil.ui.add
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,6 +25,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,7 +34,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.ui.components.KalilPreviews
-import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
 import app.kalil.ui.theme.KalilTheme
@@ -48,6 +50,8 @@ fun ManualEntryRoute(
         androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
     ) == app.kalil.i18n.AppLanguage.HEBREW
     androidx.compose.runtime.LaunchedEffect(hebrew) { viewModel.setHebrew(hebrew) }
+    val quickName = stringResource(R.string.quick_kcal_item)
+    androidx.compose.runtime.LaunchedEffect(quickName) { viewModel.setQuickName(quickName) }
     ManualEntryScreen(
         state = state,
         onBack = onBack,
@@ -132,18 +136,29 @@ fun ManualEntryScreen(
                     suggestions = if (state.suggestFor == index) state.suggestions else emptyList(),
                     onPick = { onPick(index, it) },
                     onAmount = { q, u -> onAmount(index, q, u) },
+                    saveToMyFoods = state.saveToMyFoods,
                 )
             }
             TextButton(onClick = onAddItem, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text(stringResource(R.string.manual_add_item))
             }
-            LabeledSwitch(
-                stringResource(R.string.manual_save_favorite),
-                state.saveToMyFoods,
-                onFavorite,
-                Modifier.padding(horizontal = 16.dp),
-            )
+            // 007 FR-M14: a checkbox, off by default — saving is not pinning (★ is My foods' / the row's).
+            SaveCheckbox(state.saveToMyFoods, onFavorite)
         }
+    }
+}
+
+/** „גם לשמור לאוכל שלי“ — the whole row toggles it (≥ 48 dp), read as one checkbox by TalkBack. */
+@Composable
+private fun SaveCheckbox(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = onChange)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = null)
+        Text(stringResource(R.string.manual_save_favorite), modifier = Modifier.padding(start = 12.dp))
     }
 }
 
@@ -160,9 +175,10 @@ internal fun ManualItemCard(
     suggestions: List<app.kalil.food.Suggestion> = emptyList(),
     onPick: (app.kalil.food.Suggestion) -> Unit = {},
     onAmount: (String, String) -> Unit = { _, _ -> },
+    saveToMyFoods: Boolean = false,
 ) {
     // Re-audit R-03: the message and the red mark go to the field that is actually wrong.
-    val problem = if (invalid) itemProblem(item) else null
+    val problem = if (invalid) itemProblem(item, unnamedOk = !saveToMyFoods) else null
     val maxKcal = app.kalil.ui.components.formatNumber(
         app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt(),
     )

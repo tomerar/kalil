@@ -11,6 +11,7 @@ import app.kalil.food.FoodAmount
 import app.kalil.food.LibraryRepository
 import app.kalil.food.Suggestion
 import app.kalil.food.UndoEvents
+import app.kalil.ui.add.ItemForm
 import app.kalil.ui.add.ManualEntryUiState
 import app.kalil.ui.add.ManualEntryViewModel
 import app.kalil.ui.components.ItemSource
@@ -216,5 +217,59 @@ class F37ManualSearchTest {
         assertThat(back.state.value.items[0].name).isEqualTo("תפוח")
         assertThat(back.state.value.items[0].linked).isTrue()
         assertThat(back.state.value.items[0].units).isNotEmpty()
+    }
+
+    @Test
+    fun `F37_B2 a name with no kcal is refused with the kcal field marked - kcal alone is valid, Quick calories`() =
+        runTest {
+            val v = vm()
+            v.setQuickName("קלוריות מהירות")
+            v.type("מרק")
+            v.save()
+            assertThat(v.state.value.invalid).containsExactly(0)
+            assertThat(
+                app.kalil.ui.add.itemProblem(v.state.value.items[0]),
+            ).isEqualTo(app.kalil.ui.add.ItemProblem.KCAL)
+            assertThat(t.db.foodEntryDao().all()).isEmpty()
+            v.onItem(0, ItemForm(kcal = "350"))
+            v.logNow()
+            val item = newest().items.single()
+            assertThat(item.name).isEqualTo("קלוריות מהירות")
+            assertThat(item.kcal).isEqualTo(350.0)
+            assertThat(item.grams).isNull()
+            assertThat(item.proteinG + item.carbsG + item.fatG).isEqualTo(0.0)
+        }
+
+    @Test
+    fun `A-5 an unnamed kcal-only item is never learned - no library row named Quick calories`() = runTest {
+        val v = vm()
+        v.setQuickName("Quick calories")
+        v.onItem(0, ItemForm(kcal = "200"))
+        v.logNow()
+        assertThat(dao.all()).isEmpty()
+        // a named kcal-only item is a normal manual item (learned)
+        val named = vm()
+        named.onItem(0, ItemForm(name = "עוגה", kcal = "300"))
+        named.logNow()
+        assertThat(dao.all().map { it.name }).containsExactly("עוגה")
+    }
+
+    @Test
+    fun `A-5 save to My foods needs a name - an unnamed kcal-only item is marked, nothing saved`() = runTest {
+        val v = vm()
+        v.onItem(0, ItemForm(kcal = "200"))
+        v.onSaveToMyFoods(true)
+        v.save()
+        assertThat(v.state.value.invalid).containsExactly(0)
+        assertThat(t.db.foodEntryDao().all()).isEmpty()
+    }
+
+    @Test
+    fun `FR-M05 A-14 the name or the kcal typed in Add food arrive prefilled`() = runTest {
+        assertThat(vm(SavedStateHandle(mapOf("name" to "מרק של אמא"))).state.value.items.single().name)
+            .isEqualTo("מרק של אמא")
+        val k = vm(SavedStateHandle(mapOf("kcal" to "350"))).state.value.items.single()
+        assertThat(k.kcal).isEqualTo("350")
+        assertThat(k.name).isEmpty()
     }
 }
