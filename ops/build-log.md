@@ -808,3 +808,6 @@ device-only. Red = the test run before the code (or against a stub that returns 
   SC-B1's 40 queries (each names its variant) all in the top 3 on the bank alone. Timing `F34_E2` (A-25: warm-up, median
   of 20 runs, each = build the index of 1,000 library rows + 246 bank foods, then one query): **4.59 ms** (limit 100,
   ×3 with `CI`).
+- T502 — `:core` `UsualNow` (test-first). `UsualNowTest` (7): red against the stub (no scores, no picks) — 7/7 failed,
+  e.g. `F35_G1 …` "missing (2): oats, coffee … but was: []", `T502 closeness …` "expected: 1.0 but was: 0.0",
+  `F35_U1 …` "expected: 6 but was: 0", `F35_E2 …` "NoSuchElementException: Key meal is missing in the map". Green 7/7.

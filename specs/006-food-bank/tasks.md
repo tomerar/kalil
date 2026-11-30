@@ -51,7 +51,8 @@ and wins over the spec text.
   - Deduplication by link or normalised name, archived rows included (A-4). `bank:` tokens are never matched.
   - Archived rows are excluded from the results.
   - A benchmark: warm up, then the median of 20 runs, ≤ 100 ms (×3 on CI).
-- [ ] **T502 [S1] `UsualNow`** (FR-B05, A-8, A-9, A-3, Q-2).
+- [x] **T502 [S1] `UsualNow`** — done: `:core` `UsualNow` (score, A-8 counting, 0.25, top 6, cold-start fill).
+  (FR-B05, A-8, A-9, A-3, Q-2).
   - Score: `closeness = max(slotMatch ? 0.5 : 0, linear(1 at ≤ 90 min → 0 at 180 min))` × a recency half-life of 14
     days, using local wall time from `tzOffsetMin`.
   - Counting:
