@@ -1566,4 +1566,7 @@
     <string name="add_food_quick_cd">רשום %1$s קלוריות</string>
     <string name="add_food_not_found_named">לא מצאת? הוסף „%1$s“ ידנית</string>
     <string name="add_food_not_found_manual">לא מצאת? הזנה ידנית</string>
+    <string name="quick_save_action">שמור לאוכל שלי</string>
+    <string name="quick_save_title">לשמור לאוכל שלי בשם</string>
+    <string name="quick_saved">נשמר לאוכל שלי</string>
 </resources>

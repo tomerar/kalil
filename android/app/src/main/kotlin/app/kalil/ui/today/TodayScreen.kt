@@ -236,6 +236,8 @@ fun TodayRoute(
     val moved = stringResource(R.string.snack_moved)
     val copied = stringResource(R.string.snack_copied)
     val replaced = stringResource(R.string.snack_claude_updated)
+    val saveToMyFoods = stringResource(R.string.quick_save_action)
+    var quickSave by rememberSaveable { mutableStateOf<Double?>(null) }
     val resources = androidx.compose.ui.platform.LocalResources.current
     var waterSheet by rememberSaveable { mutableStateOf(false) }
     var focusEntry by remember { mutableStateOf<String?>(null) }
@@ -292,6 +294,21 @@ fun TodayRoute(
                     .let { n -> resources.getQuantityString(R.plurals.snack_deleted_many, n, n) }
             }
             // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).
+            val quick = (event as? UndoEvent.Logged)?.quickKcal
+            if (quick != null) {
+                // 007 T525 (A-16): a quick-calories log also offers „שמור לאוכל שלי“.
+                var choice = QuickChoice.NONE
+                viewModel.offerUndo(event) {
+                    choice = snackbar.showQuickUndo(text, undoLabel, saveToMyFoods, talkBackOn(context))
+                    choice == QuickChoice.UNDO
+                }
+                when (choice) {
+                    QuickChoice.UNDO -> viewModel.undo(event)
+                    QuickChoice.SAVE -> quickSave = quick
+                    QuickChoice.NONE -> Unit
+                }
+                return@collectLatestWhileResumed
+            }
             val undo = viewModel.offerUndo(event) { snackbar.showUndo(text, undoLabel, talkBackOn(context)) }
             if (undo) viewModel.undo(event)
         }
@@ -311,6 +328,19 @@ fun TodayRoute(
                 TodayNotice.SELECTION_CLEARED -> snackbar.showSnackbar(selectionCleared)
                 TodayNotice.SAVED_AS_MEAL -> snackbar.showSnackbar(savedAsMeal)
             }
+        }
+    }
+    // 007 T525: the name dialog of a quick entry saved from its snackbar, then „נשמר לאוכל שלי · בטל“.
+    quickSave?.let { kcal ->
+        QuickSaveDialog(onSave = { name ->
+            quickSave = null
+            viewModel.saveQuick(name, kcal)
+        }, onDismiss = { quickSave = null })
+    }
+    val savedText = stringResource(R.string.quick_saved)
+    LaunchedEffect(Unit) {
+        viewModel.savedToMyFoods.collect { delta ->
+            if (snackbar.showUndo(savedText, undoLabel, talkBackOn(context))) viewModel.undoSave(delta)
         }
     }
     // 007 A-9: the selection's save asks before it updates or numbers a taken name.
@@ -897,7 +927,16 @@ fun TodayScreen(
                     item { DayFooter(state.dayComplete, onDayComplete) }
                 }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)) { data ->
+                // 007 A-16: the quick-calories snackbar has two actions; every other one is the usual one-action bar.
+                if (data.visuals is QuickSnackVisuals) {
+                    QuickSnackbar(
+                        data,
+                    )
+                } else {
+                    androidx.compose.material3.Snackbar(data)
+                }
+            }
             if (selecting) {
                 SelectionTopBar(
                     selection.size,

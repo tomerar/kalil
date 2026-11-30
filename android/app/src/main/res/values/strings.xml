@@ -1540,4 +1540,7 @@
     <string name="add_food_quick_cd">Log %1$s calories</string>
     <string name="add_food_not_found_named">Not found? Add “%1$s” manually</string>
     <string name="add_food_not_found_manual">Not found? Manual entry</string>
+    <string name="quick_save_action">Save to My foods</string>
+    <string name="quick_save_title">Save to My foods as</string>
+    <string name="quick_saved">Saved to My foods</string>
 </resources>

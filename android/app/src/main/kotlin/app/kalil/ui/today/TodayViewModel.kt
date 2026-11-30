@@ -477,53 +477,25 @@ class TodayViewModel
             food.softDeleteMany(ids)?.let(undoEvents::emit)
         }
 
-        /**
-         * Bottom bar "Save to My foods": the selected meals' items become one library food named [name] (007 T520: the
-         * one writer; a meal stays starred as in 1.5.0). A taken name asks „עדכן אותו / שמור כחדש“ first (A-9) —
-         * nothing is written while it shows.
-         */
+        /** 007 T520/T525: the saves to My foods Today starts (selection, the quick snackbar) — one writer. */
+        val saves = TodaySaves(library, viewModelScope) { _notices.tryEmit(TodayNotice.SAVED_AS_MEAL) }
+
+        /** Bottom bar "Save to My foods": the selected meals' items become one food named [name] ([TodaySaves]). */
         fun saveSelectedAsMeal(name: String) = viewModelScope.launch {
             val entries = takeSelection().mapNotNull { food.get(it) }.filter { it.counts }
             if (entries.isEmpty() || name.isBlank()) return@launch
-            val items = entries.flatMap { e -> e.items.map(app.kalil.food.LibraryComponent::of) }
-            val save = app.kalil.food.OwnerSave(name.trim(), items, star = items.size > 1)
-            val clash = library.clash(save.name, save.shape)
-            if (clash == null) {
-                saveSelection(save)
-            } else {
-                _saveClash.value = SelectionClash(
-                    app.kalil.ui.library.ClashPrompt(clash.row.name, clash.canUpdate, clash.row.id),
-                    save,
-                )
-            }
+            saves.selection(name, entries.flatMap { e -> e.items.map(app.kalil.food.LibraryComponent::of) })
         }
 
-        private val _saveClash = kotlinx.coroutines.flow.MutableStateFlow<SelectionClash?>(null)
+        val saveClash: StateFlow<SelectionClash?> get() = saves.clash
 
-        /** 007 A-9: the selection's save waiting for the clash answer (null = none). */
-        val saveClash: StateFlow<SelectionClash?> = _saveClash
+        fun onSaveClash(answer: app.kalil.ui.library.ClashAnswer) = saves.answer(answer)
 
-        fun onSaveClash(answer: app.kalil.ui.library.ClashAnswer) = viewModelScope.launch {
-            val pending = _saveClash.value ?: return@launch
-            _saveClash.value = null
-            val mode = when (answer) {
-                app.kalil.ui.library.ClashAnswer.CANCEL -> return@launch
-                app.kalil.ui.library.ClashAnswer.UPDATE ->
-                    if (pending.prompt.canUpdate) {
-                        app.kalil.food.SaveMode.Update(
-                            pending.prompt.rowId,
-                        )
-                    } else {
-                        return@launch
-                    }
-                app.kalil.ui.library.ClashAnswer.NEW -> app.kalil.food.SaveMode.New
-            }
-            saveSelection(pending.save.copy(mode = mode))
-        }
+        val savedToMyFoods: kotlinx.coroutines.flow.SharedFlow<app.kalil.food.LibraryDelta> get() = saves.saved
 
-        private suspend fun saveSelection(save: app.kalil.food.OwnerSave) {
-            if (library.saveOwner(save) != null) _notices.tryEmit(TodayNotice.SAVED_AS_MEAL)
-        }
+        fun saveQuick(name: String, kcal: Double) = saves.quick(name, kcal)
+
+        fun undoSave(delta: app.kalil.food.LibraryDelta) = saves.undo(delta)
 
         /** G22: switching the day ends selection mode — said in the snackbar. */
         private fun leaveSelection() {

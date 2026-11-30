@@ -1035,3 +1035,14 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
 - `FoodSuggest`'s index is lazy (built on the first suggestion) and ends quietly if the database closes — a later test
   saw an uncaught "connection pool has been closed" from a view model that outlived its test. Known flake `T404 F23_U1`
   once more (green alone).
+
+### T525 Save a quick entry
+- `UndoEvent.Logged.quickKcal` (A-16, in memory) marks Add food's quick row; Today shows `QuickSnackbar` — „בטל“ and
+  „שמור לאוכל שלי“ (TextButtons ≥ 48 dp, `showQuickUndo` = `showUndo`'s 6 s / TalkBack-indefinite rules); every other
+  Undo keeps the one-action bar. Save asks a name (`QuickSaveDialog`, one field) → `TodaySaves.quick` → the one writer
+  (a taken name asks first) → „נשמר לאוכל שלי · בטל“ with its own Undo (`revertSave`). The entry is not changed (A-34).
+  `TodaySaves` holds the selection save too (TodayViewModel hit detekt's LargeClass).
+- Tests (green): `F37QuickSaveTest` R1 (marker 350; OWNER kcal-only „עוגה בעבודה“, not starred; the entry stays an
+  unlinked „Quick calories“; Undo of the log keeps the food; its own Undo tombstones it), the two-action snackbar
+  (Save = its own choice), every other Undo one action. `ClaudeMealViewModelTest` F05_G2 failed once in the full run
+  ("UnconfinedTestCoroutineDispatcher.dispatch") and is green alone.

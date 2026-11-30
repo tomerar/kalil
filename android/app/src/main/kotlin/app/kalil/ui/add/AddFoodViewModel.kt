@@ -441,7 +441,13 @@ class AddFoodViewModel
             val kcal = app.kalil.core.food.search.QuickQuery.kcal(query.value)?.toDouble()
                 ?.takeIf { it > 0 && it <= NutritionValidator.MAX_KCAL_PER_ITEM } ?: return
             val item = NewItem(name, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL)
-            once { food.log(LogRequest(FoodSource.MANUAL, listOf(item), slot.value, day = day, entryId = entryId)) }
+            once {
+                val outcome = food.log(
+                    LogRequest(FoodSource.MANUAL, listOf(item), slot.value, day = day, entryId = entryId),
+                )
+                // A-16: marked as quick, so its Undo snackbar can offer „שמור לאוכל שלי“ (T525)
+                (outcome as? LogOutcome.Logged)?.let { LogOutcome.Logged(it.undo.copy(quickKcal = kcal)) } ?: outcome
+            }
         }
 
         private fun pick(u: UsualFood, hebrew: Boolean): FoodPick = when (u) {

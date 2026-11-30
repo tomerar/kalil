@@ -71,7 +71,7 @@ at the end is **binding** and wins over the spec.
   - While typing, filter chips „הכל · שלי · ארוחות ומתכונים · בסיסי“.
   - Method pills: the Claude split row (T526), barcode, „הזנה ידנית“, „האוכל שלי“.
   - Tests: every row; dedup; filters; tap budgets at 100 and 200 %.
-- [ ] **T525 [S2] Save a quick entry (FR-M15).**
+- [x] **T525 [S2] Save a quick entry (FR-M15).**
   - After a quick-calories log, the snackbar offers „בטל“ and „שמור לאוכל שלי“.
   - „שמור לאוכל שלי“ asks for a name (a dialog with one field), then calls T520's writer.
   - TalkBack: the snackbar stays until dismissed (`showUndo` rules).
