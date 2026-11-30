@@ -132,9 +132,9 @@ class AddFoodMore(
 )
 
 /**
- * Add Food hub (T037, ux-flows §3, T407; 006 A-12 order): meal chips → search → usual now → favorites → recents (minus
- * usual) → quick calories → methods. While typing: "שלך" (his foods), then "בסיסי" (the bank, 8 + "עוד"). A tap opens
- * the amount step with the usual amount; "+" logs it in one tap.
+ * Add Food hub (T037, ux-flows §3, T407; 007 FR-M20 / A-24 order): MealPicker → search → „עכשיו בדרך כלל“ → „שלך“ (★
+ * first) → methods. While typing (FR-M05/M07/M21): the filters, the quick row „רשום N קק״ל“ for a number, „שלך“ then
+ * „בסיסי“, and „לא מצאת…“ last. A tap opens the amount step with the usual amount; "+" logs it in one tap.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -315,18 +315,23 @@ private fun QuickRow(kcal: Int, onLog: () -> Unit) {
     }
 }
 
-/** 007 FR-M05 / A-14: the last row — manual entry with the typed name, or (a number) with the kcal. */
+/**
+ * 007 FR-M05 / A-14: the last row — manual entry with the typed name, or (a number) with the kcal. D7-04: a number above
+ * one item's bound ("3000") is still a number — „הזנה ידנית“ with neither the number as a name nor the kcal.
+ */
 @Composable
 private fun NotFoundRow(query: String, quick: Int?, onNotFound: (String?, String?) -> Unit) {
-    val text = if (quick != null) {
+    val number = quick != null || app.kalil.core.food.search.QuickQuery.isNumber(query)
+    val text = if (number) {
         stringResource(R.string.add_food_not_found_manual)
     } else {
-        stringResource(R.string.add_food_not_found_named, query.trim())
+        // R6: the name he typed is one bidi-isolated run inside the sentence
+        stringResource(R.string.add_food_not_found_named, app.kalil.ui.components.isolate(query.trim()))
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                if (quick != null) onNotFound(null, quick.toString()) else onNotFound(query.trim(), null)
+                if (number) onNotFound(null, quick?.toString()) else onNotFound(query.trim(), null)
             }
             .padding(horizontal = 16.dp).testTag("add-not-found"),
         verticalAlignment = Alignment.CenterVertically,

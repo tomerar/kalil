@@ -31,7 +31,8 @@ enum class ClashAnswer { UPDATE, NEW, CANCEL }
 fun SaveClashDialog(prompt: ClashPrompt, onAnswer: (ClashAnswer) -> Unit) {
     AlertDialog(
         onDismissRequest = { onAnswer(ClashAnswer.CANCEL) },
-        text = { Text(stringResource(R.string.save_clash_title, prompt.name)) },
+        // R6 / D7-08: the stored " (n)" stays plain; the name is shown as one bidi-isolated run
+        text = { Text(stringResource(R.string.save_clash_title, app.kalil.ui.components.isolate(prompt.name))) },
         confirmButton = {
             if (prompt.canUpdate && !prompt.restore) {
                 TextButton(onClick = { onAnswer(ClashAnswer.UPDATE) }, modifier = Modifier.heightIn(min = 48.dp)) {

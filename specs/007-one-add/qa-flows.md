@@ -18,6 +18,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   „לא מצאת…“ row still run.
 - **B2** [A] Manual entry with only a name and no kcal → Log stays enabled; tapping it marks the kcal field (shake,
   P3) and writes nothing (A-25). Only kcal → valid, name „קלוריות מהירות“, never learned (A-5).
+- **B3** [A] (D7-04) "3000" (above one item's 2500) → no quick row; the last row is „לא מצאת? הזנה ידנית“, which opens
+  manual entry with neither the number as a name nor the kcal (manual entry still refuses > 2500 with the marked field).
 - **M1** [A] Pick "תפוח", then change kcal to 90 → the entry has 90. The library row still has 76 (FR-M03).
 - **M2** [A] Pick, then clear the name and type "תפוח ירוק" → no link; a plain manual item.
 - **E1** [A] "350 קק״ל" and " 350 " → quick row 350; "350g" and "350 גרם" → no quick row (a weight, not calories).
@@ -53,6 +55,9 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **I1** [A] Process death while the clash dialog is open → no row is written; on return the form is intact.
 - **R1** [A] Undo after a save → the prior row state is restored exactly.
 - **U1** [A] ★ on a food → it moves to the top of „שלך“, and only ★ foods are offered in the notification fallback.
+- **U2** [A] (review R6, D7-08) A name he typed, shown inside a sentence (the clash dialog's title, Add food's
+  „לא מצאת? הוסף „…“ ידנית“, My foods' archive/restore snackbar), is one bidi-isolated run (`isolate()`); the stored
+  " (n)" stays plain ASCII.
 
 ## F39 — Claude split row, one suggestion rule, one meal picker (T521, T524, T526, T527)
 - **G1** [A] The "+" sheet has one row: camera icon + „צלם ב-Claude | הדבק“ (A-27: no emoji in the string; 8 rows in

@@ -239,4 +239,64 @@ class F37AddFoodBudgetTest {
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `F37_G1 budget manual item from a known food 4 - he 200`() = manualFromKnownFood()
+
+    private fun bigNumber() {
+        show()
+        typeInSearch("3000")
+        until { compose.onNodeWithTag("add-not-found").assertExists() }
+        assertThat(compose.onAllNodes(hasTestTag("add-quick")).fetchSemanticsNodes()).isEmpty() // above 2500 (A-4)
+        tap("add-not-found")
+        // D7-04: a number is never a food's name, and kcal above one item's bound isn't carried either
+        assertThat(manualArgs).isEqualTo(Triple(MealSlot.LUNCH, null, null))
+    }
+
+    @Test fun `F37_B3 a number above 2500 - no quick row, not-found opens manual entry with no name - en`() = bigNumber()
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F37_B3 a number above 2500 - no quick row, not-found opens manual entry with no name - he`() = bigNumber()
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F38_U2 the typed name in the not-found row is bidi-isolated - he`() {
+        show()
+        typeInSearch("Mom soup")
+        until { compose.onNodeWithTag("add-not-found").assertExists() }
+        compose.onNode(androidx.compose.ui.test.hasText("\u2068Mom soup\u2069", substring = true)).assertExists()
+    }
+
+    /** SC-M2 / A-15: barcode not found → manual entry, 1 tap after the scan. */
+    private fun barcodeNotFound() {
+        var manual: String? = null
+        compose.setContent {
+            KalilTheme {
+                app.kalil.ui.add.BarcodeScreen(
+                    app.kalil.ui.add.BarcodeUiState(phase = app.kalil.ui.add.BarcodePhase.NOT_FOUND, barcode = "729"),
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    onManual = { manual = it },
+                )
+            }
+        }
+        tap("barcode-manual")
+        assertThat(manual).isEqualTo("729")
+        assertThat(taps).isEqualTo(1)
+    }
+
+    @Test fun `F40_B1 budget barcode not found to manual 1 - en 100`() = barcodeNotFound()
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `F40_B1 budget barcode not found to manual 1 - en 200`() = barcodeNotFound()
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F40_B1 budget barcode not found to manual 1 - he 100`() = barcodeNotFound()
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `F40_B1 budget barcode not found to manual 1 - he 200`() = barcodeNotFound()
 }

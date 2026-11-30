@@ -37,4 +37,10 @@ class QuickQueryTest {
         assertThat(QuickQuery.kcal("٣٥٠")).isNull()
         assertThat(QuickQuery.kcal("שנ")).isNull()
     }
+
+    @Test
+    fun `F37_B3 D7-04 a number of any size is a number query, never a name - a weight or a word is not`() {
+        listOf("3000", "99999", "2501 kcal", " 350 ", "0").forEach { assertThat(QuickQuery.isNumber(it)).isTrue() }
+        listOf("350g", "3.5", "-5", "תפוח", "", "٣٥٠").forEach { assertThat(QuickQuery.isNumber(it)).isFalse() }
+    }
 }

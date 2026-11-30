@@ -123,8 +123,11 @@ fun MyFoodsRoute(
     val offer by viewModel.undoOffer.collectAsStateWithLifecycle()
     LaunchedEffect(state.logged) { if (state.logged) onLogged() }
     val snackbar = remember { SnackbarHostState() }
-    val archived = stringResource(R.string.my_foods_archived_snack, (offer as? MyFoodsUndo.Archived)?.name.orEmpty())
-    val restored = stringResource(R.string.my_foods_restored_snack, (offer as? MyFoodsUndo.Restored)?.name.orEmpty())
+    // R6: a food's name (a restored " (n)" too) is one bidi-isolated run in the sentence
+    val archivedName = app.kalil.ui.components.isolate((offer as? MyFoodsUndo.Archived)?.name.orEmpty())
+    val restoredName = app.kalil.ui.components.isolate((offer as? MyFoodsUndo.Restored)?.name.orEmpty())
+    val archived = stringResource(R.string.my_foods_archived_snack, archivedName)
+    val restored = stringResource(R.string.my_foods_restored_snack, restoredName)
     val undoLabel = stringResource(R.string.action_undo)
     LaunchedEffect(offer) {
         val o = offer ?: return@LaunchedEffect
