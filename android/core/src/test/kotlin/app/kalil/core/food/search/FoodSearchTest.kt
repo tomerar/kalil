@@ -99,7 +99,7 @@ class FoodSearchTest {
         assertThat(search("תפ", listOf(own)).bank.map { it.id }).doesNotContain("apple")
     }
 
-    /** A promoted row as the app writes it (BankFoods.transient, Hebrew): the English name + bank aliases + the link. */
+    /** A promoted row as the app writes it (BankFoods.transient, Hebrew): English name + bank aliases + the link. */
     private fun promoted(id: String) = BankFixture.byId(id).let { b ->
         row("p-$id", b.nameHe, listOf(b.nameEn) + b.aliases + b.link)
     }

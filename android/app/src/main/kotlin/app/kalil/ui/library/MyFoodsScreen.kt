@@ -208,7 +208,8 @@ fun MyFoodsScreen(
                 }
             }
             items(state.foods, key = { it.id }) { f ->
-                FoodRow(f, onEvent, onRename = { renaming = f }, suggestOff = MyFoods.dismissKeys(f).any { it in state.dismissed })
+                val off = MyFoods.dismissKeys(f).any { it in state.dismissed } // his id or its bank link (A-10)
+                FoodRow(f, onEvent, onRename = { renaming = f }, suggestOff = off)
             }
             // Room for the FAB over the last row.
             item { Box(Modifier.heightIn(min = 88.dp)) }

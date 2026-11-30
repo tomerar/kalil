@@ -181,7 +181,8 @@ class LibraryWrites(
      * portions
      * and name in the app's language ([hebrew]), the other language and the bank's aliases + the `bank:` link in
      * aliases, origin LEARNED, and this log's amount. Promoting again counts a use, unarchives an archived row and
-     * revives a tombstone (an Undone first log) as the bank food. Runs inside FoodRepository's log transaction; the delta is its Undo.
+     * revives a tombstone (an Undone first log) as the bank food. Runs inside FoodRepository's log transaction; the
+     * delta is its Undo.
      */
     suspend fun promote(bank: BankFood, hebrew: Boolean, qty: Double?, grams: Double?): LibraryDelta {
         val id = BankFoods.promotedId(bank.id)

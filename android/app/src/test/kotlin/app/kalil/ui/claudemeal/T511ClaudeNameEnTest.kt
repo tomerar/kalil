@@ -47,7 +47,8 @@ class T511ClaudeNameEnTest {
         withContext(Dispatchers.Default.limitedParallelism(1)) { withTimeout(5_000) { block() } }
 
     private val soup = "מרק של אמא.\n\n```kalil\n" +
-        "{\"kalil\":\"meal\",\"v\":1,\"ref\":\"soup-a1b2c3\",\"slot\":null,\"time\":null,\"items\":[{\"name\":\"מרק של אמא\"," +
+        "{\"kalil\":\"meal\",\"v\":1,\"ref\":\"soup-a1b2c3\",\"slot\":null,\"time\":null," +
+        "\"items\":[{\"name\":\"מרק של אמא\"," +
         "\"nameEn\":\"Mom's soup\",\"qty\":1,\"unit\":\"serving\",\"grams\":350,\"kcal\":210,\"proteinG\":9," +
         "\"carbsG\":28,\"fatG\":7,\"confidence\":0.7}],\"hiddenFatLikely\":false,\"notes\":\"\"}\n```"
 

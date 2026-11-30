@@ -103,17 +103,11 @@ class UsualNowSource
                 )
             }.filter { byId[it.foodId]?.archivedAt == null }
             val foods = bank.foods()
-            // T511 (A-10): a bank food and his promoted row are one food — dismissed under either id, both stay away.
-            val stored = local.dismissedFoods()
-            val dismissed = stored + foods.mapNotNull { b ->
-                val promoted = BankFoods.promotedId(b.id)
-                when {
-                    b.id in stored -> promoted
-                    promoted in stored -> b.id
-                    else -> null
-                }
-            }
-            val owned = FoodSearch.owned(mine.map { SearchFood(it.id, it.name, MyFoods.aliases(it.aliasesJson)) }, foods)
+            val dismissed = dismissed(local.dismissedFoods(), foods)
+            val owned = FoodSearch.owned(
+                mine.map { SearchFood(it.id, it.name, MyFoods.aliases(it.aliasesJson)) },
+                foods,
+            )
             val picks = UsualNow.pick(
                 logs,
                 UsualNow.Now(now, stamp.tzOffsetMin, target),
@@ -131,6 +125,17 @@ class UsualNowSource
                 }
             }
         }
+
+        /** T511 (A-10): a bank food and his promoted row are one food — dismissed under either id, both stay away. */
+        private fun dismissed(stored: Set<String>, foods: List<BankFood>): Set<String> = stored +
+            foods.mapNotNull { b ->
+                val promoted = BankFoods.promotedId(b.id)
+                when {
+                    b.id in stored -> promoted
+                    promoted in stored -> b.id
+                    else -> null
+                }
+            }
 
         private companion object {
             const val DAY_MS = 86_400_000L

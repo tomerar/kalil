@@ -894,3 +894,38 @@ device-only. Red = the test run before the code (or against a stub that returns 
   had 2 load failures (`F23_U1 Hebrew at 200 percent`, `T414 F26_U1 Hebrew`: alone green, the re-run green). Also fixed
   before the gate: a mechanical edit in T506 had replaced Today's water `roundToIntSafe()` (NaN guard) — restored.
   Report: `ops/qa/report-v1.5.0.md`.
+- T511 review fixes (independent review + drift report D6-02/D6-03, 2026-11-30). Each fix test-first (red on the code
+  before it, then green):
+  - S2-1 name-dedupe: `FoodSearch.owned` — a `bank:<id>` row hides only that id; an unlinked row hides a bank food only
+    by its own exact name (`FoodSearchText.exact`, no ו/י drop); UsualNowSource uses the same rule. `FoodSearchTest`
+    `T511 a promoted row hides only its own bank food …` (halva/challah, dill/fennel, bulgarian-24/feta,
+    almonds-roasted/almonds, popcorn-oil/popcorn) and `T511 an unlinked row hides … only by its own exact name …`: red →
+    green; app side `T511ReviewFixesTest` finding 1 (×2).
+  - S2-2 dismissal: UsualNowSource treats the bank id and `BankFoods.promotedId` as one food, both ways; My foods'
+    „הצע שוב“ shows for and clears both keys (`MyFoods.dismissKeys`, D6-03). `T511ReviewFixesTest` finding 2 (×2) and
+    `T511 D6-03 …`: red → green.
+  - S3-3 Add food's dismiss Undo uses `showUndo` (6 s). `T504 … T511 finding 3 …`: red (gone after 4 s) → green.
+  - S3-4 the usual chip: assist-chip look with `combinedClickable` (long-press + labelled TalkBack action) and a
+    labelled ⋮ IconButton (48 dp touch target) beside it, nothing clickable inside the chip. `T506 … T511 finding 4 …`:
+    red → green; golden `today_usual_chips` re-recorded (see the gate below).
+  - S3-5 My foods builds its index once per library emission, searches on Default (refactor; T507/My foods tests green).
+  - S3-6 ingredient picker: one index per library change, the screen's language via `setHebrew`. `T511AddFoodFixesTest`
+    finding 6: red (English name under a Hebrew screen) → green.
+  - S3-7 one usual-now Job, cancelled before a relaunch; a cancelled run writes nothing. finding 7: red → green.
+  - S3-8 `promote` rebuilds a tombstone from `BankFoods.transient` keeping its id. finding 8: red (90 kcal, OWNER) → green.
+  - S3-9 `learn`/`forget` also match a row's non-`bank:` aliases. finding 9: red (second row) → green.
+  - S3-10 not padded (architect): A-28 in tasks.md, a note under FR-B01, buildSrc enforces 1–5 portions.
+    `FoodBankTest` `T511 … more than five portions (A-28)`: red → green.
+  - S3-11 Add food's amount step shows the source of an already-promoted food („הערכים שלך“ once edited; shared
+    `valuesSource`). finding 11: red → green.
+  - S3-12 `BankCsv` strips U+FEFF. `BankCsvTest` `T511 a byte-order mark …`: red → green.
+  - S3-13 `repeatYesterday` reuses `yesterdayMealIds` (via `FoodRepository.yesterdayMeal`); T505 tests green (no
+    behaviour change, so no new red test).
+  - D6-02 `ReviewItem`/`SavedItem` carry `nameEn` (default null; saved form backwards compatible) into `NewItem.nameEn`.
+    `T511ClaudeNameEnTest` (2): red → green. S4: `hub_advanced_sub` (en + he) lists Not suggested / Food data.
+  - Gate (daemons stopped, `--max-workers=2`, Xmx4g): step 1 green — core 598/598, app 1317 / 1 skipped / 0 failed,
+    lint 0 errors / 66 warnings (none in changed files), ktlint + detekt clean; earlier attempts stopped on ktlint/detekt
+    line lengths and `picks` LongMethod (fixed), then on load flakes `T473 F33_G1 …` and `F23_U1 F24_U1 T404 …` (each alone
+    green, the step re-run green). Step 2 buildSrc 18/18. Step 3: the first verify failed only on `todayUsualChips`
+    (intended, finding 4) → recorded that test only; Hebrew PNG read at native size: RTL, ⋮ at each chip's end, nothing
+    clipped → verify + assembleDebug green (1317). `qa_coverage.py --check`: 449/449, 0 missing.
