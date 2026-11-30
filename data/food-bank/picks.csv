@@ -1,0 +1,247 @@
+id,source,code,name_he,name_en,group,meals,portions,aliases
+apple,moh,63101000,תפוח,Apple,fruit-veg,breakfast|snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,תפוח עץ|תפוחים|apples
+banana,moh,63107010,בננה,Banana,fruit-veg,breakfast|snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,בננות|bananas
+orange,moh,61119010,תפוז,Orange,fruit-veg,breakfast|snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,תפוזים|oranges
+clementine,moh,61125010,קלמנטינה,Clementine,fruit-veg,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה|פלח,מנדרינה|קלמנטינות|tangerine|mandarin
+grapefruit,moh,61101010,אשכולית,Grapefruit,fruit-veg,breakfast|snack,יחידה בינונית|פלח|כוס,אשכוליות
+pomelo,moh,61101020,פומלה,Pomelo,fruit-veg,snack,פלח|יחידה בינונית,פומלית|pomelit
+pear,moh,63137010,אגס,Pear,fruit-veg,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,אגסים|pears
+grapes,moh,63123000,ענבים,Grapes,fruit-veg,snack,כוס|יחידה בינונית,ענב|grape
+peach,moh,63135010,אפרסק,Peach,fruit-veg,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,אפרסקים
+nectarine,moh,63131010,נקטרינה,Nectarine,fruit-veg,snack,יחידה בינונית|יחידה גדולה,נקטרינות
+plum,moh,63143010,שזיף,Plum,fruit-veg,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,שזיפים
+apricot,moh,63103010,משמש,Apricot,fruit-veg,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,משמשים|מישמש
+cherries,usda,171719,דובדבנים,Cherries,fruit-veg,snack,כוס=154|יחידה=8.2,דובדבן|cherry
+strawberries,moh,63223020,תותים,Strawberries,fruit-veg,breakfast|snack,כוס|יחידה בינונית|יחידה גדולה,תות|תות שדה|strawberry
+blueberries,moh,63203010,אוכמניות,Blueberries,fruit-veg,breakfast|snack,כוס,אוכמנית|blueberry
+mango,moh,63129010,מנגו,Mango,fruit-veg,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,
+kiwi,moh,63126500,קיווי,Kiwi,fruit-veg,breakfast|snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,קיוי
+pineapple,moh,63141010,אננס,Pineapple,fruit-veg,snack,עיגול/כדור,
+lychee,moh,63126510,ליצ׳י,Lychee,fruit-veg,snack,יחידה בינונית|יחידה גדולה,ליצי|ליצ'י
+guava,moh,63125010,גויאבה,Guava,fruit-veg,snack,יחידה בינונית|יחידה קטנה,גויבה|גויאבות
+persimmon,moh,63139010,אפרסמון,Persimmon,fruit-veg,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,שרון|אפרסמונים
+pomegranate,moh,63145010,רימון,Pomegranate,fruit-veg,snack,כוס|כף|יחידה בינונית,רימונים|גרעיני רימון
+fig,moh,63119010,תאנה,Fig,fruit-veg,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,תאנים|figs
+loquat,moh,63126650,שסק,Loquat,fruit-veg,snack,יחידה בינונית|יחידה גדולה|כוס קוביות,שסקים
+watermelon,moh,63149010,אבטיח,Watermelon,fruit-veg,snack,פרוסה בינונית|פרוסה עבה|כוס,אבטיחים
+melon,moh,63109010,מלון,Melon,fruit-veg,snack,פלח|כוס קוביות|פרוסה בינונית,מלון כתום|cantaloupe
+avocado,moh,63105010,אבוקדו,Avocado,fruit-veg,breakfast|lunch|dinner,יחידה בינונית|יחידה קטנה|כף,אבוקדוים
+lemon,moh,61113010,לימון,Lemon,fruit-veg,lunch|dinner,פלח|יחידה בינונית,לימונים
+dates-medjool,moh,62110110,תמר מג׳הול,Medjool date,fruit-veg,snack,יחידה,מג'הול|מגהול|תמר|תמרים
+dates-dried,moh,62110100,תמרים מיובשים,Dried dates,fruit-veg,snack,יחידה|יחידה קטנה,תמרים|תמר דקל נור|dates
+dried-figs,moh,62113100,תאנה מיובשת,Dried fig,fruit-veg,snack,יחידה,תאנים מיובשות
+dried-apricot,moh,62104100,משמש מיובש,Dried apricot,fruit-veg,snack,יחידה|כוס,משמשים מיובשים|מישמש מיובש
+raisins,moh,62125100,צימוקים,Raisins,fruit-veg,breakfast|snack,כף|כפית|כוס,צימוק
+fruit-salad,moh,65101038,סלט פירות,Fruit salad,fruit-veg,breakfast|snack,קערית לפתן|כף,
+tomato,moh,74101000,עגבנייה,Tomato,fruit-veg,breakfast|lunch|dinner,יחידה בינונית|יחידה קטנה|פרוסה|יחידה קטנה מאד,עגבניה|עגבניות|עגבניות שרי|שרי
+cucumber,moh,75111030,מלפפון,Cucumber,fruit-veg,breakfast|lunch|dinner|snack,יחידה בינונית|יחידה קטנה|יחידה גדולה|פרוסה בינונית,מלפפונים
+red-pepper,moh,75122200,פלפל אדום,Red bell pepper,fruit-veg,breakfast|lunch|dinner|snack,יחידה בינונית|יחידה קטנה|כוס קצוץ|פס/מקל,גמבה|פלפל|bell pepper
+green-pepper,moh,75122100,פלפל ירוק,Green bell pepper,fruit-veg,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,פלפל
+yellow-pepper,usda,169383,פלפל צהוב,Yellow bell pepper,fruit-veg,lunch|dinner|snack,יחידה גדולה=186|רצועה=5.2,פלפל|גמבה צהובה
+onion,moh,75117020,בצל,Onion,fruit-veg,lunch|dinner,יחידה בינונית|כף|כוס קצוץ|פרוסה בינונית,בצל לבן|בצל אדום
+green-onion,moh,75117010,בצל ירוק,Green onion,fruit-veg,lunch|dinner,יחידה|כוס,scallion
+garlic,moh,75111500,שום,Garlic,fruit-veg,lunch|dinner,שן|כפית,שן שום
+eggplant,moh,75111200,חציל,Eggplant,fruit-veg,lunch|dinner,יחידה בינונית|כוס קוביות,חצילים
+eggplant-roasted,moh,75217018,חציל קלוי,Roasted eggplant,fruit-veg,lunch|dinner,כף,חציל על האש|חציל שרוף|חצילים קלויים
+zucchini,moh,75128000,קישוא,Zucchini,fruit-veg,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,קישואים|קישוא בהיר
+zucchini-cooked,moh,75233011,קישוא מבושל,Cooked zucchini,fruit-veg,lunch|dinner,יחידה בינונית|כוס|כף,קישואים מבושלים
+sweet-potato,moh,73402010,בטטה אפויה,Baked sweet potato,fruit-veg,lunch|dinner,יחידה בינונית|כוס|כף,בטטה|בטטות
+carrot,moh,73101010,גזר,Carrot,fruit-veg,lunch|dinner|snack,יחידה בינונית|יחידה קטנה|יחידה גדולה|כוס קצוץ,גזרים
+carrot-cooked,moh,73102211,גזר מבושל,Cooked carrot,fruit-veg,lunch|dinner,יחידה בינונית|כוס פרוסות|כף,
+lettuce,moh,72116000,חסה,Lettuce,fruit-veg,lunch|dinner,כוס קצוץ|עלה,חסה ערבית|חסה רומית|romaine
+iceberg,moh,75113000,חסה אייסברג,Iceberg lettuce,fruit-veg,lunch|dinner,כוס קצוץ|עלה,חסה אמריקאית
+cabbage,moh,75103000,כרוב לבן,White cabbage,fruit-veg,lunch|dinner,כוס|כף,כרוב
+red-cabbage,moh,75105000,כרוב אדום,Red cabbage,fruit-veg,lunch|dinner,עלה,כרוב סגול
+cauliflower,moh,75107000,כרובית,Cauliflower,fruit-veg,lunch|dinner,כוס|יחידה קטנה|יחידה בינונית,
+cauliflower-cooked,moh,75214011,כרובית מבושלת,Cooked cauliflower,fruit-veg,lunch|dinner,כוס|פרח,
+broccoli,moh,72201210,ברוקולי מבושל,Cooked broccoli,fruit-veg,lunch|dinner,כוס|פרח|מנה בינונית,ברוקולי
+mushrooms,moh,75115000,פטריות,Mushrooms,fruit-veg,lunch|dinner,כוס|יחידה|כף,פטריה|שמפיניון
+corn-cob,moh,75216030,קלח תירס,Corn on the cob,fruit-veg,lunch|dinner|snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,תירס|קלחי תירס
+corn-kernels,moh,75216111,תירס גרעינים,Corn kernels,fruit-veg,lunch|dinner,כף|כוס,תירס|תירס מתוק
+green-peas,moh,75224020,אפונה ירוקה,Green peas,fruit-veg,lunch|dinner,כף|כוס|מנה בינונית,אפונה
+green-beans,moh,75205021,שעועית ירוקה,Green beans,fruit-veg,lunch|dinner,כוס|כף|מנה בינונית,שעועית
+beet,moh,75208011,סלק מבושל,Cooked beet,fruit-veg,lunch|dinner,יחידה בינונית|פרוסה בינונית|מנה בינונית,סלק
+spinach,moh,72125100,תרד,Spinach,fruit-veg,lunch|dinner,כוס,עלי תרד
+celery,moh,75109000,סלרי,Celery,fruit-veg,lunch|dinner|snack,גבעול|כוס קצוץ,כרפס|סלרי גבעול
+kohlrabi,moh,75112000,קולרבי,Kohlrabi,fruit-veg,lunch|dinner|snack,יחידה בינונית|פרוסה בינונית,
+radish,moh,75125000,צנון,Radish,fruit-veg,lunch|dinner,יחידה קטנה|יחידה בינונית,צנונית|צנוניות
+fennel,moh,75109010,שומר,Fennel,fruit-veg,lunch|dinner,יחידה בינונית|פרוסה,
+leek,moh,75112500,כרישה,Leek,fruit-veg,lunch|dinner,יחידה|פרוסה,פרסה
+pumpkin,moh,73201011,דלעת מבושלת,Cooked pumpkin,fruit-veg,lunch|dinner,כוס מעוך,דלעת
+butternut,moh,73302080,דלעת ערמונים,Butternut squash,fruit-veg,lunch|dinner,כוס קוביות,באטרנאט
+parsley,moh,75119000,פטרוזיליה,Parsley,fruit-veg,lunch|dinner,כף|כוס קצוץ,
+cilantro,moh,75109550,כוסברה,Cilantro,fruit-veg,lunch|dinner,כף|כוס קצוץ,כוזברה|coriander
+dill,moh,75119010,שמיר,Dill,fruit-veg,lunch|dinner,כף|כוס קצוץ,
+mint,moh,75119020,נענע,Mint,fruit-veg,lunch|dinner,כף|גבעול,נענה
+pickled-cucumber,moh,75503010,מלפפון חמוץ,Pickled cucumber,fruit-veg,lunch|dinner|snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,חמוצים|מלפפון כבוש|pickle
+israeli-salad,moh,75145018,סלט ירקות,Chopped vegetable salad,fruit-veg,breakfast|lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה|כף,סלט ישראלי|סלט קצוץ|סלט ירקות קצוץ
+israeli-salad-no-oil,moh,75145058,סלט ירקות בלי שמן,Vegetable salad no oil,fruit-veg,breakfast|lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה|כף,סלט ישראלי בלי שמן|סלט קצוץ בלי שמן
+matbucha,moh,74207008,מטבוחה,Matbucha,fruit-veg,lunch|dinner,כף|כפית|מנה קטנה,סלט מטבוחה
+carrot-salad,moh,73101248,סלט גזר מרוקאי,Moroccan carrot salad,fruit-veg,lunch|dinner,כף|כפית,סלט גזר
+vegetable-soup,moh,75649038,מרק ירקות,Vegetable soup,staples,lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה,מרק
+white-bread,moh,51101009,לחם לבן,White bread,staples,breakfast|dinner,פרוסה בינונית|פרוסה דקה|פרוסה עבה,לחם|פרוסת לחם
+whole-wheat-bread,moh,51201029,לחם מחיטה מלאה,Whole wheat bread,staples,breakfast|dinner,פרוסה בינונית|פרוסה דקה|פרוסה עבה,לחם מלא|לחם חיטה מלאה
+light-bread,moh,51231029,לחם קל,Light bread,staples,breakfast|dinner,פרוסה,לחם דל קלוריות|לחם לייט
+rye-bread,moh,51401019,לחם שיפון,Rye bread,staples,breakfast|dinner,פרוסה עבה=46|פרוסה בינונית=32,שיפון
+toast-bread,moh,51101029,לחם קלוי,Toasted bread,staples,breakfast|dinner,פרוסה בינונית|פרוסה דקה|פרוסה עבה,טוסט|פרוסת טוסט
+challah,moh,51141009,חלה,Challah,staples,breakfast|dinner,פרוסה בינונית|פרוסה דקה|פרוסה עבה,חלות
+pita,moh,51140509,פיתה,Pita,staples,breakfast|lunch|dinner,יחידה|יחידה קטנה,פיתות|pitta
+lafa,usda,174915,לאפה,Lafa flatbread,staples,lunch|dinner,לאפה שלמה=120|חצי לאפה=60,לפה|לאפות|laffa
+roll,moh,51150009,לחמניה,Bread roll,staples,breakfast|lunch|dinner,יחידה,לחמנייה|לחמניית המבורגר|bun
+whole-wheat-roll,moh,51220019,לחמניה מחיטה מלאה,Whole wheat roll,staples,breakfast|lunch|dinner,יחידה,לחמניה מלאה|לחמנייה מלאה
+bagel,moh,51180019,בייגל,Bagel,staples,breakfast,יחידה|יחידה גדולה,בייגלס
+tortilla,moh,52215200,טורטייה,Flour tortilla,staples,lunch|dinner,יחידה בינונית,טורטיה|wrap|ראפ
+whole-wheat-tortilla,moh,52215260,טורטייה מחיטה מלאה,Whole wheat tortilla,staples,lunch|dinner,יחידה,טורטיה מלאה|wrap
+matzah,moh,54307009,מצה,Matzah,staples,breakfast|snack,יחידה,מצות|matza
+crackers,moh,54204029,קרקר מחיטה מלאה,Whole wheat crackers,staples,breakfast|snack,יחידה,קרקרים|קרקר
+rice-cakes,moh,54319039,פריכיות אורז,Rice cakes,staples,breakfast|snack,יחידה|יחידה בינונית,פריכית|פריכיות
+white-rice,moh,56204930,אורז לבן מבושל,Cooked white rice,staples,lunch|dinner,כוס|כף|מנה בינונית|מנה קטנה,אורז|אורז לבן
+brown-rice,moh,56205110,אורז מלא מבושל,Cooked brown rice,staples,lunch|dinner,כוס|כף גדושה,אורז מלא|אורז חום
+pasta,moh,56130010,פסטה מבושלת,Cooked pasta,staples,lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה,פסטה|ספגטי|מקרוני|אטריות
+pasta-tomato,moh,58132818,פסטה ברוטב עגבניות,Pasta in tomato sauce,staples,lunch|dinner,מנה בינונית|מנה קטנה|כוס,ספגטי ברוטב עגבניות|פסטה עגבניות
+egg-noodles,moh,56112010,אטריות ביצים מבושלות,Cooked egg noodles,staples,lunch|dinner,כוס|מנה בינונית|מנה קטנה,אטריות|נודלס
+ptitim,moh,56112048,פתיתים מבושלים,Cooked ptitim,staples,lunch|dinner,כוס|כף|מנה,פתיתים|ptitim
+couscous,moh,56207278,קוסקוס מבושל,Cooked couscous,staples,lunch|dinner,כוס|כף|מנה בינונית,קוסקוס|כוסכוס
+bulgur,moh,56207110,בורגול מבושל,Cooked bulgur,staples,lunch|dinner,כוס|כף,בורגול|בורגל
+quinoa,moh,56208068,קינואה מבושלת,Cooked quinoa,staples,lunch|dinner,כוס|כף,קינואה|קינווה
+buckwheat,moh,56200500,כוסמת מבושלת,Cooked buckwheat,staples,lunch|dinner,כוס|כף,כוסמת
+oats,moh,57602100,שיבולת שועל,Rolled oats,staples,breakfast,כף|כוס,oatmeal|פתיתי שיבולת שועל
+oatmeal,moh,56203010,דייסת שיבולת שועל,Oatmeal porridge,staples,breakfast,כוס,דייסה|porridge
+granola,moh,57227000,גרנולה,Granola,staples,breakfast|snack,מנה קטנה|כף|כוס,
+cornflakes,moh,57134009,קורנפלקס,Cornflakes,staples,breakfast|snack,כוס|מנה קטנה|כף,דגני בוקר|corn flakes
+lentils,moh,41305000,עדשים מבושלות,Cooked lentils,staples,lunch|dinner,כוס|כף|מנה בינונית,עדשים|עדשים כתומות|עדשים ירוקות
+chickpeas,moh,41302020,גרגירי חומוס מבושלים,Cooked chickpeas,staples,lunch|dinner,כף|כוס|מנה בינונית,חומוס גרגירים|גרגרי חומוס|חומוס מבושל
+white-beans,moh,41101120,שעועית לבנה מבושלת,Cooked white beans,staples,lunch|dinner,כוס|כף|מנה בינונית,שעועית לבנה|שעועית
+black-beans,moh,41102020,שעועית שחורה מבושלת,Cooked black beans,staples,lunch|dinner,כוס|כף|מנה בינונית,שעועית שחורה
+ful,moh,41105010,פול מבושל,Cooked fava beans,staples,breakfast|lunch|dinner,מנה בינונית|כף|קערית לפתן,פול מדמס|ful
+edamame,moh,41400030,אדממה,Edamame,staples,snack|lunch|dinner,כוס|כף,פולי סויה
+potato-boiled,moh,71103010,תפוח אדמה מבושל,Boiled potato,staples,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה|כף,תפוחי אדמה|תפו״א|תפוא|קרטופל
+potato-baked,moh,71101110,תפוח אדמה אפוי,Baked potato,staples,lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה,תפוחי אדמה אפויים|תפו״א בתנור
+mashed-potatoes,moh,71501018,פירה,Mashed potatoes,staples,lunch|dinner,מנה קטנה|מנה בינונית|כף,פירה תפוחי אדמה|מחית תפוחי אדמה
+fries-oven,moh,71401020,צ׳יפס בתנור,Oven fries,staples,lunch|dinner|snack,כוס|יחידה,צ'יפס אפוי|צ׳יפס
+fries,moh,71401038,צ׳יפס מטוגן,French fries,staples,lunch|dinner|snack,מנה בינונית|מנה קטנה|מנה גדולה,צ'יפס|ציפס|french fries
+potato-latkes,moh,71701018,לביבות תפוחי אדמה,Potato latkes,staples,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,לביבה|לביבות|לאטקס
+majadra,moh,58160218,מג׳דרה,Majadra,staples,lunch|dinner,כוס|כף|צלחת גדולה,מג'דרה|מג׳דרה אורז ועדשים|מוג'דרה
+schnitzel,moh,24126118,שניצל עוף,Chicken schnitzel,staples,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,שניצל|שניצלים
+shakshuka,moh,32105148,שקשוקה,Shakshuka,staples,breakfast|lunch|dinner,מנה בינונית|מנה קטנה,שקשוקה ביצים
+falafel,moh,41209008,פלאפל,Falafel,staples,lunch|dinner|snack,עיגול/כדור,כדורי פלאפל|falafel
+malawach,moh,58126148,מלאווח,Malawach,staples,breakfast|lunch,יחידה בינונית|יחידה קטנה,מלווח|מלוואח
+jachnun,moh,58126208,ג׳חנון,Jachnun,staples,breakfast,יחידה בינונית|יחידה קטנה|יחידה גדולה,ג'חנון|גחנון
+burekas-cheese,moh,58124368,בורקס גבינה,Cheese burekas,staples,breakfast|snack,יחידה,בורקס|בורקס בולגרית
+burekas-potato,moh,58124408,בורקס תפוחי אדמה,Potato burekas,staples,breakfast|snack,יחידה בינונית,בורקס|בורקס תפו״א
+pizza,moh,58106218,פיצה,Pizza,staples,lunch|dinner,מנה קטנה|מנה בינונית|מנה גדולה,משולש פיצה|פיצה מרגריטה
+lasagna,moh,58130318,לזניה,Lasagna,staples,lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה,לזניה חלבית
+tabbouleh,moh,58175118,טאבולה,Tabbouleh,staples,lunch|dinner,כף|מנה קטנה,טבולה|סלט טבולה
+chicken-soup,moh,28340218,מרק עוף,Chicken soup,staples,lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה,מרק
+lentil-soup,moh,41603018,מרק עדשים,Lentil soup,staples,lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה,מרק
+hamin,moh,21810068,חמין,Hamin (cholent),staples,lunch,מנה בינונית|מנה קטנה|מנה גדולה,צ'ולנט|צולנט|cholent
+egg-boiled,moh,31103000,ביצה קשה,Hard-boiled egg,protein-dairy,breakfast|lunch|dinner|snack,יחידה|יחידה קטנה|יחידה גדולה,ביצה|ביצים|ביצה מבושלת
+egg-soft,moh,31103010,ביצה רכה,Soft-boiled egg,protein-dairy,breakfast,יחידה בינונית|יחידה גדולה,ביצה עלומה
+egg-fried,moh,31105058,ביצת עין,Fried egg,protein-dairy,breakfast|dinner,מנה קטנה|מנה גדולה,ביצה מטוגנת|עין
+omelette,moh,31105038,חביתה,Omelette,protein-dairy,breakfast|dinner,מנה קטנה|מנה גדולה,חביתה מביצה אחת|ביצה מקושקשת|omelet
+omelette-no-oil,moh,31106018,חביתה בלי שמן,Omelette without oil,protein-dairy,breakfast|dinner,מנה|מנה גדולה,ביצה מקושקשת בלי שמן
+egg-salad,moh,34101008,סלט ביצים,Egg salad,protein-dairy,breakfast|dinner,כף|כפית,
+chicken-breast,moh,24122120,חזה עוף צלוי,Roasted chicken breast,protein-dairy,lunch|dinner,יחידה גדולה|יחידה קטנה,חזה עוף|פילה עוף|עוף
+chicken-breast-pan,moh,24127148,חזה עוף מוקפץ,Pan-fried chicken breast,protein-dairy,lunch|dinner,יחידה קטנה|יחידה בינונית,חזה עוף במחבת|פילה עוף מטוגן
+chicken-thigh,moh,24153220,פרגית,Chicken thigh (pargit),protein-dairy,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,ירך עוף|פרגיות|thigh
+chicken-drumstick,moh,24142210,שוק עוף,Chicken drumstick,protein-dairy,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,שוקיים|כרעיים
+chicken-leg,moh,24132220,רגל עוף צלויה,Roasted chicken leg,protein-dairy,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,כרע עוף|עוף צלוי
+ground-chicken,moh,24198720,עוף טחון,Ground chicken,protein-dairy,lunch|dinner,כף,בשר עוף טחון
+chicken-liver,moh,25110438,כבד עוף,Chicken liver,protein-dairy,lunch|dinner,יחידה|מנה,כבדים
+turkey-breast,moh,24201120,חזה הודו צלוי,Roasted turkey breast,protein-dairy,lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה,הודו|חזה הודו
+turkey-shawarma,moh,24201228,שווארמה,Shawarma,protein-dairy,lunch|dinner,מנה בינונית|מנה קטנה|כף,שווארמה הודו|שוורמה
+turkey-pastrami,moh,24201559,חזה הודו מעושן,Smoked turkey breast,protein-dairy,breakfast|dinner,פרוסה,פסטרמה|פסטרמה הודו|נקניק הודו
+hot-dogs,moh,25210269,נקניקייה,Hot dog,protein-dairy,lunch|dinner,יחידה,נקניקיות|נקניקיה|וינר
+beef-steak,moh,21101130,סטייק בקר,Beef steak,protein-dairy,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,סטייק|אנטריקוט|steak
+ground-beef,moh,21501318,בשר טחון מטוגן,Fried ground beef,protein-dairy,lunch|dinner,כף,בשר טחון|טחון|ground beef
+kebab,moh,21501308,קבב,Kebab,protein-dairy,lunch|dinner,יחידה קטנה|יחידה גדולה,קבב בקר|kabab
+hamburger,moh,21501458,המבורגר,Hamburger patty,protein-dairy,lunch|dinner,מנה קטנה|מנה בינונית,קציצת המבורגר|burger
+meatballs,moh,21501338,קציצות בשר ברוטב,Meatballs in tomato sauce,protein-dairy,lunch|dinner,יחידה בינונית|יחידה קטנה|יחידה גדולה,קציצות|כדורי בשר
+salmon,moh,26137108,סלמון אפוי,Baked salmon,protein-dairy,lunch|dinner,פרוסה בינונית|פרוסה דקה|פרוסה עבה,סלמון|דג סלמון|salmon
+tilapia,moh,26157998,אמנון,Tilapia,protein-dairy,lunch|dinner,פילה בינוני|פילה קטן|פילה גדול,מושט|אמנון בתנור|דג אמנון|tilapia
+cod,moh,26109160,בקלה,Cod,protein-dairy,lunch|dinner,מנה בינונית|מנה קטנה|מנה גדולה,דג בקלה|קוד
+denis,moh,26100158,דניס בגריל,Grilled sea bream,protein-dairy,lunch|dinner,יחידה קטנה|יחידה בינונית,דניס|דג דניס
+tuna-water,moh,26155190,טונה במים,Tuna in water,protein-dairy,lunch|dinner,קופסה|אריזה אישית|כף,טונה|קופסת טונה
+tuna-oil,moh,26155180,טונה בשמן,Tuna in oil,protein-dairy,lunch|dinner,קופסה|אריזה אישית|כף,טונה
+tofu,moh,41420259,טופו,Tofu,protein-dairy,lunch|dinner,פרוסה בינונית|פרוסה עבה|ריבוע/ קוביה,tofu
+cottage-5,moh,14201019,קוטג׳ 5%,Cottage cheese 5%,protein-dairy,breakfast|dinner|snack,כף|גביע,קוטג'|קוטג|cottage
+cottage-3,moh,14201079,קוטג׳ 3%,Cottage cheese 3%,protein-dairy,breakfast|dinner|snack,כף|גביע,קוטג' 3|קוטג לייט
+white-cheese-5,moh,14210109,גבינה לבנה 5%,White cheese 5%,protein-dairy,breakfast|dinner,כף|כפית|גביע,גבינה לבנה|לבנה 5
+white-cheese-9,moh,14210209,גבינה לבנה 9%,White cheese 9%,protein-dairy,breakfast|dinner,כף|כפית|גביע,גבינה לבנה|לבנה 9
+white-cheese-3,moh,14210059,גבינה לבנה 3%,White cheese 3%,protein-dairy,breakfast|dinner,כף|כפית|גביע,גבינה לבנה|לבנה 3
+cream-cheese-5,moh,14210169,גבינת שמנת 5%,Cream cheese 5%,protein-dairy,breakfast|dinner,כף,גבינת שמנת|גבינה למריחה
+cream-cheese-25,moh,14301119,גבינת שמנת 25%,Cream cheese 25%,protein-dairy,breakfast|dinner,כף|כפית,גבינת שמנת
+yellow-cheese,moh,14104209,גבינה צהובה 28%,Yellow cheese 28%,protein-dairy,breakfast|dinner,פרוסה|יחידה,גבינה צהובה|צהובה
+yellow-cheese-light,moh,14105029,גבינה צהובה 9%,Light yellow cheese 9%,protein-dairy,breakfast|dinner,פרוסה|כף,גבינה צהובה לייט|צהובה 9
+mozzarella,moh,14103039,מוצרלה,Mozzarella,protein-dairy,lunch|dinner,כף,גבינת מוצרלה|mozzarella
+parmesan,moh,14010139,פרמזן,Parmesan,protein-dairy,lunch|dinner,כף|כפית,גבינת פרמזן|פרמזן מגורר
+bulgarian-5,moh,14104399,גבינה בולגרית 5%,Bulgarian cheese 5%,protein-dairy,breakfast|dinner,כף,בולגרית|בולגרית 5
+bulgarian-24,moh,14104379,גבינה בולגרית 24%,Bulgarian cheese 24%,protein-dairy,breakfast|dinner,כף,בולגרית|פטה
+feta,moh,14104409,פטה,Feta cheese,protein-dairy,breakfast|lunch|dinner,כף,גבינת פטה|feta
+tzfatit,moh,14104439,גבינה צפתית 5%,Tzfatit cheese 5%,protein-dairy,breakfast|dinner,פרוסה|כף|מנה קטנה,צפתית|גבינה צפתית
+ricotta,moh,14201509,ריקוטה,Ricotta,protein-dairy,breakfast|dinner,כף,גבינת ריקוטה
+labaneh,moh,11443189,לאבנה 5%,Labneh 5%,protein-dairy,breakfast|dinner,כף|כפית|כף גדושה,לבנה|לאבנה|labneh
+labaneh-9,moh,11443059,לאבנה 9%,Labneh 9%,protein-dairy,breakfast|dinner,כף|כפית|כף גדושה,לבנה|לאבנה
+yogurt-3,moh,11411119,יוגורט 3%,Plain yogurt 3%,protein-dairy,breakfast|snack,גביע|כף,יוגורט|יוגורט טבעי|yogurt
+yogurt-1-5,moh,11411299,יוגורט 1.5%,Plain yogurt 1.5%,protein-dairy,breakfast|snack,גביע|כף,יוגורט|יוגורט דל שומן
+yogurt-0,moh,11411339,יוגורט 0%,Plain yogurt 0%,protein-dairy,breakfast|snack,גביע|כף,יוגורט|יוגורט דיאט
+greek-yogurt,usda,171304,יוגורט יווני,Greek yogurt,protein-dairy,breakfast|snack,גביע=170|כף=20,יוגורט|greek yogurt
+leben,moh,11412209,לבן 3%,Leben 3%,protein-dairy,breakfast|snack,גביע|כף,לבן|leben
+sour-cream,moh,12310309,שמנת חמוצה 15%,Sour cream 15%,protein-dairy,lunch|dinner,כף|כפית,שמנת חמוצה
+milk-3,moh,11111009,חלב 3%,Milk 3%,protein-dairy,breakfast|snack,כוס|כף,חלב|milk
+milk-1,moh,11112219,חלב 1%,Milk 1%,protein-dairy,breakfast|snack,כוס|כף,חלב|חלב דל שומן
+soy-drink,moh,41480219,משקה סויה,Soy drink,protein-dairy,breakfast|snack,כוס,חלב סויה|soy milk
+almond-drink,moh,92600010,משקה שקדים,Almond drink,protein-dairy,breakfast|snack,כוס,חלב שקדים|almond milk
+olive-oil,moh,82104000,שמן זית,Olive oil,fats-snacks,lunch|dinner,כף|כפית,שמן|olive oil
+canola-oil,moh,82105500,שמן קנולה,Canola oil,fats-snacks,lunch|dinner,כף|כפית,שמן|שמן צמחי
+butter,moh,81101100,חמאה,Butter,fats-snacks,breakfast|dinner,כפית|כף,butter
+tahini-raw,moh,43103339,טחינה גולמית,Raw tahini,fats-snacks,lunch|dinner,כף|כפית|כף גדושה,טחינה|טחינה משומשום
+tahini,moh,43103108,טחינה מוכנה,Prepared tahini,fats-snacks,lunch|dinner,כף|כפית|כף גדושה,טחינה|סלט טחינה|tahini
+hummus,moh,41205078,חומוס,Hummus,fats-snacks,lunch|dinner,כף|כף גדושה|כפית,ממרח חומוס|סלט חומוס|hummus
+avocado-spread,moh,63409018,ממרח אבוקדו,Avocado spread,fats-snacks,breakfast|dinner,כף גדושה|כף שטוחה|כפית גדושה,סלט אבוקדו|גואקמולי|guacamole
+mayonnaise,moh,83107000,מיונז,Mayonnaise,fats-snacks,lunch|dinner,כף|כפית,מיונית|mayo
+ketchup,moh,74401010,קטשופ,Ketchup,fats-snacks,lunch|dinner,כף|כפית,קטשופ עגבניות|ketchup
+mustard,moh,75506010,חרדל,Mustard,fats-snacks,lunch|dinner,כף|כפית,mustard
+soy-sauce,moh,41420300,רוטב סויה,Soy sauce,fats-snacks,lunch|dinner,כף|כפית,סויה
+pesto,moh,81302078,פסטו,Pesto,fats-snacks,lunch|dinner,כף|כפית,רוטב פסטו
+olives,moh,75510010,זיתים ירוקים,Green olives,fats-snacks,breakfast|lunch|dinner|snack,יחידה גדולה|יחידה קטנה,זיתים|זית
+black-olives,moh,75510020,זיתים שחורים,Black olives,fats-snacks,breakfast|lunch|dinner|snack,יחידה קטנה|יחידה גדולה,זיתים|זית שחור
+almonds,moh,42101000,שקדים,Almonds,fats-snacks,snack,חופן=28|יחידה,שקד|almonds
+almonds-roasted,moh,42101130,שקדים קלויים,Roasted almonds,fats-snacks,snack,חופן=28|כף|יחידה,שקדים
+walnuts,moh,42116000,אגוזי מלך,Walnuts,fats-snacks,snack,חופן=28|יחידה|כוס,אגוז מלך|אגוזים|walnut
+peanuts,moh,42111200,בוטנים קלויים,Roasted peanuts,fats-snacks,snack,חופן=28|כף|יחידה,בוטנים|בוטן|peanuts
+cashews,moh,42104110,קשיו,Cashews,fats-snacks,snack,חופן=28|יחידה,אגוזי קשיו|cashew
+pistachios,moh,42114100,פיסטוקים,Pistachios,fats-snacks,snack,חופן=28|יחידה|כוס,פיסטוק|pistachio
+hazelnuts,moh,42107000,אגוזי לוז,Hazelnuts,fats-snacks,snack,חופן=28|יחידה,לוז|hazelnut
+pecans,moh,42112000,פקאן,Pecans,fats-snacks,snack,חופן=28|יחידה,אגוזי פקאן|pecan
+mixed-nuts,usda,170585,תערובת אגוזים,Mixed nuts,fats-snacks,snack,חופן=28|כוס=131,אגוזים|פיצוחים|mixed nuts
+sunflower-seeds,moh,43102000,גרעיני חמניות קלופים,Sunflower kernels,fats-snacks,snack,כף|כפית,גרעינים|גרעיני חמנייה
+sunflower-in-shell,moh,43102130,גרעינים בקליפה,Sunflower seeds in shell,fats-snacks,snack,כף|כפית,גרעינים שחורים|גרעיני חמניות|פיצוחים
+pumpkin-seeds,moh,43101000,גרעיני דלעת,Pumpkin seeds,fats-snacks,snack,כף|כפית,גרעינים לבנים|דלעת גרעינים
+sesame,usda,170150,שומשום,Sesame seeds,fats-snacks,lunch|dinner,כף=9|כפית=3,זרעי שומשום|sesame
+chia,usda,170554,צ׳יה,Chia seeds,fats-snacks,breakfast,כף=12|כפית=4,זרעי צ'יה|ציה|chia
+flaxseed,usda,169414,זרעי פשתן,Flaxseed,fats-snacks,breakfast,כף=10.3|כפית=3.4,פשתן|flax
+peanut-butter,moh,42202000,חמאת בוטנים,Peanut butter,fats-snacks,breakfast|snack,כף|כפית,peanut butter
+chocolate-spread,moh,91304029,ממרח שוקולד,Chocolate spread,fats-snacks,breakfast|snack,כף|כפית,ממרח|שוקולד למריחה
+milk-chocolate,moh,91705010,שוקולד חלב,Milk chocolate,fats-snacks,snack,ריבוע/ קוביה|אריזה אישית|חפיסה,שוקולד|chocolate
+dark-chocolate,usda,170273,שוקולד מריר,Dark chocolate 70%,fats-snacks,snack,קובייה=5|שורה=20|חפיסה=100,שוקולד|מריר|dark chocolate
+halva,moh,91716010,חלבה,Halva,fats-snacks,snack,כף|כפית|אריזה אישית,חלווה|halva
+peanut-puffs,moh,54401059,חטיף בוטנים,Peanut puffs,fats-snacks,snack,שקית|כף|אריזה גדולה,חטיף תירס בוטנים|peanut snack
+pretzels,moh,54408019,בייגלה,Pretzel sticks,fats-snacks,snack,יחידה גדולה|יחידה גדולה מאד|יחידה,מקלות מלוחים|בייגלה מקלות|pretzels
+potato-chips,moh,71201010,צ׳יפס תפוחי אדמה (חטיף),Potato chips,fats-snacks,snack,כוס,תפוצ'יפס|תפוצ׳יפס|צ'יפס בשקית|chips
+popcorn,moh,54403010,פופקורן,Popcorn,fats-snacks,snack,כוס,פופקורן באוויר|popcorn
+popcorn-oil,moh,54403000,פופקורן בשמן,Popcorn with oil,fats-snacks,snack,כוס,פופקורן
+ice-cream,moh,13110120,גלידה,Ice cream,fats-snacks,snack,עיגול/כדור|כף גדושה,גלידת שמנת|כדור גלידה|ice cream
+biscuits,moh,53203109,ביסקוויט,Tea biscuit,fats-snacks,snack,יחידה בינונית|יחידה גדולה,ביסקוויטים|פתי בר|petit beurre
+choc-chip-cookies,moh,53206008,עוגיות שוקולד צ׳יפס,Chocolate chip cookies,fats-snacks,snack,יחידה בינונית|יחידה קטנה|יחידה גדולה,עוגיה|עוגיות|cookies
+wafers,moh,53242019,ופל,Wafers,fats-snacks,snack,יחידה|יחידה קטנה,ופלים|וופל|wafer
+sponge-cake,moh,53118308,עוגת ספוג,Sponge cake,fats-snacks,snack,פרוסה בינונית|פרוסה דקה|פרוסה עבה,טורט|עוגה
+chocolate-cake,moh,53116298,עוגת שוקולד,Chocolate cake,fats-snacks,snack,פרוסה בינונית|פרוסה דקה|פרוסה עבה,עוגה בחושה שוקולד|עוגה
+yeast-cake,moh,53100259,עוגת שמרים,Chocolate yeast cake,fats-snacks,breakfast|snack,פרוסה בינונית|פרוסה דקה|פרוסה עבה,עוגת שמרים שוקולד|בבקה|babka
+cheesecake,moh,53104548,עוגת גבינה,Cheesecake,fats-snacks,snack,פרוסה,cheesecake
+granola-bar,moh,53543100,חטיף גרנולה,Granola bar,fats-snacks,snack,יחידה,חטיף דגנים|חטיף אנרגיה
+honey,moh,91302010,דבש,Honey,fats-snacks,breakfast|snack,כפית|כף,honey
+jam,moh,91402000,ריבה,Jam,fats-snacks,breakfast,כפית|כף,ריבת פירות|jam
+sugar,moh,91101010,סוכר,Sugar,fats-snacks,breakfast|snack,כפית|כף|ריבוע/ קוביה,סוכר לבן|sugar
+gummies,moh,91745010,סוכריות גומי,Gummy candies,fats-snacks,snack,יחידה,גומי|סוכריות|ממתקים
+orange-juice,moh,61210010,מיץ תפוזים,Orange juice,fruit-veg,breakfast|snack,כוס,מיץ|מיץ תפוזים סחוט|orange juice
