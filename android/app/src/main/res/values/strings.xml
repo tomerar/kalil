@@ -1500,4 +1500,11 @@
     <!-- 006 T509: a bank food's source -->
     <string name="bank_source_moh">Source: Israel\'s National Nutrition Database, Ministry of Health (data.gov.il)</string>
     <string name="bank_source_usda">Source: USDA FoodData Central</string>
+    <!-- 006 T505: repeat yesterday's meal -->
+    <plurals name="repeat_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="repeat_row_cd">%1$s, %2$s calories</string>
+    <string name="repeat_add_cd">Log the same as yesterday</string>
 </resources>

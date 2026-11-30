@@ -841,3 +841,10 @@ device-only. Red = the test run before the code (or against a stub that returns 
   „180 ג׳ · 234 קק״ל“, תפוח „1 יחידה בינונית · 76 קק״ל“, ⋮ and + at the start edge, „מועדפים“ / „אחרונים“, „2 פרוסות ·
   150 קק״ל“, then קלוריות מהירות and the methods; `add_food_search_light_he_200pct` — „שלך“ / „בסיסי“ headings, „עוד
   בסיסיים (3)“, nothing clipped, the long „תפוח אדמה אפוי“ on one line.
+- T505 — repeat yesterday. `UsualNowSource.repeatYesterday` (yesterday only, the target slot's counted entries not
+  copied today yet) is row 1 of usual now and counts toward the 6; one tap = `FoodRepository.copyOnce` with action
+  `usual-repeat:<showingId>:<slot>` (showingId = the sheet's entry id), one Undo. `T505RepeatYesterdayTest` (2): red =
+  did not compile (no `repeatYesterday` / `repeat`), green 2/2 — `F35_G4` (both items copied into today's lunch, a
+  second tap and a redelivered call add nothing, Undo removes them). Tap count: **repeat yesterday = 2** from the meal
+  header. `add_food_usual` re-recorded with the row; read `add_food_usual_dark_he_200pct` at native size: „כמו אתמול“ /
+  „3 פריטים · 482 קק״ל“ with ↻ at the start and + at the end, rows below unclipped.

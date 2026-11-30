@@ -20,7 +20,6 @@ import app.kalil.food.LibraryComponent
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
-import app.kalil.ui.add.AddFoodViewModel
 import app.kalil.ui.add.ItemForm
 import app.kalil.ui.add.ManualEntryViewModel
 import com.google.common.truth.Truth.assertThat

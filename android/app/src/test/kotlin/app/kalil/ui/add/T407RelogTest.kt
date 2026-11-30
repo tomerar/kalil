@@ -75,7 +75,14 @@ class T407RelogTest {
 
     private fun show(slot: MealSlot? = MealSlot.LUNCH, day: String? = null, onLogged: () -> Unit = {}) {
         before = runBlocking { t.db.foodEntryDao().all().map { it.id }.toSet() }
-        val vm = app.kalil.data.testAddFood(SavedStateHandle(mapOf("slot" to slot?.name, "day" to day)), library, undo, food, t, bank = emptyList())
+        val vm = app.kalil.data.testAddFood(
+            SavedStateHandle(mapOf("slot" to slot?.name, "day" to day)),
+            library,
+            undo,
+            food,
+            t,
+            bank = emptyList(),
+        )
         compose.setContent {
             KalilTheme { AddFoodRoute(onBack = {}, onLogged = onLogged, onMethod = { _, _ -> }, viewModel = vm) }
         }

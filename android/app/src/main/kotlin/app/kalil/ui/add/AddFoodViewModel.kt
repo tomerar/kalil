@@ -7,6 +7,7 @@ import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.bank.BankFood
 import app.kalil.core.food.search.FoodSearch
 import app.kalil.core.food.search.SearchFood
+import app.kalil.core.food.search.UsualNow
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
@@ -22,6 +23,7 @@ import app.kalil.food.FoodAmount
 import app.kalil.food.FoodBank
 import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoods
+import app.kalil.food.RepeatYesterday
 import app.kalil.food.UndoEvents
 import app.kalil.food.UsualFood
 import app.kalil.food.UsualNowSource
@@ -90,6 +92,8 @@ data class AddFoodUiState(
     val dismissed: String? = null,
     /** 006 T509: the amount step is for a bank food — its source line. */
     val stepBank: BankFood? = null,
+    /** 006 T505 (A-13): "כמו אתמול" — row 1 of usual now (it counts toward the 6). */
+    val repeat: RepeatYesterday? = null,
 )
 
 /**
@@ -122,6 +126,7 @@ class AddFoodViewModel
         private val quickKcal = MutableStateFlow(handle.get<String>(QUICK_KCAL).orEmpty())
         private val allBank = MutableStateFlow(false)
         private val usualFoods = MutableStateFlow<List<UsualFood>>(emptyList())
+        private val repeat = MutableStateFlow<RepeatYesterday?>(null)
         private val dismissedName = MutableStateFlow<String?>(null)
         private var lastDismissed: String? = null
 
@@ -187,8 +192,8 @@ class AddFoodViewModel
             shown,
             step,
             stepBank,
-            dismissedName,
-        ) { (q, s, k), sh, st, sb, dn ->
+            combine(dismissedName, repeat, ::Pair),
+        ) { (q, s, k), sh, st, sb, (dn, rp) ->
             AddFoodUiState(
                 q,
                 s,
@@ -204,6 +209,7 @@ class AddFoodViewModel
                 amounts = sh.amounts,
                 dismissed = dn,
                 stepBank = sb,
+                repeat = rp,
             )
         }.stateIn(
             viewModelScope,
@@ -222,7 +228,17 @@ class AddFoodViewModel
         /** A-11 (as on Today): suggestions are computed when the screen opens or resumes, never while he looks. */
         fun refreshUsual() {
             viewModelScope.launch {
-                usualFoods.value = runCatching { usualSource.picks(slot.value) }.getOrDefault(emptyList())
+                // A-13: yesterday only, on today (an earlier day's sheet adds to that day, no repeat row)
+                val again = if (day ==
+                    null
+                ) {
+                    runCatching { usualSource.repeatYesterday(slot.value) }.getOrNull()
+                } else {
+                    null
+                }
+                val limit = UsualNow.SHOWN - if (again != null) 1 else 0
+                usualFoods.value = runCatching { usualSource.picks(slot.value, limit) }.getOrDefault(emptyList())
+                repeat.value = again
             }
         }
 
@@ -296,6 +312,19 @@ class AddFoodViewModel
             }
         }
 
+        /**
+         * 006 T505 (FR-B06, A-13): repeats yesterday's meal into this one, once per showing of the sheet — the same
+         * `copyOnce` as Today's "כמו אתמול" chip, action `usual-repeat:<showingId>:<slot>`; one Undo removes the copies.
+         */
+        fun repeatYesterday() {
+            val r = repeat.value ?: return
+            once {
+                val action = "usual-repeat:$entryId:${r.slot}"
+                val target = app.kalil.core.food.CopyPlan.Target(java.time.LocalDate.parse(r.today), r.slot)
+                food.copyOnce(action, r.entryIds, target)?.let { undo.emit(it) }?.let { REPEATED }
+            }
+        }
+
         /** A-10: ⋮ "אל תציע" — hidden from usual now until he restores it; Undo for 6 s (P9). */
         fun dismiss(p: FoodPick) = viewModelScope.launch {
             val id = dismissId(p)
@@ -355,12 +384,12 @@ class AddFoodViewModel
             }.toMap()
         }
 
-        private fun once(write: suspend () -> LogOutcome?) = viewModelScope.launch {
+        private fun once(write: suspend () -> Any?) = viewModelScope.launch {
             if (saving || _logged.value) return@launch // a double tap logs once
             saving = true
             try {
                 val outcome = withContext(NonCancellable) { write() }
-                outcome?.let(undo::emit)
+                (outcome as? LogOutcome)?.let(undo::emit)
                 if (outcome != null) {
                     step.value = null
                     stepBank.value = null
@@ -376,6 +405,9 @@ class AddFoodViewModel
             private const val QUERY = "add_query"
             private const val QUICK_KCAL = "add_quick_kcal"
             const val FAVORITES_SHOWN = 8
+
+            /** [once]'s "something was written" for a write that emitted its own Undo. */
+            private val REPEATED = Unit
             private const val STOP_TIMEOUT = 5_000L
             private const val MAX_KCAL_CHARS = 4
 

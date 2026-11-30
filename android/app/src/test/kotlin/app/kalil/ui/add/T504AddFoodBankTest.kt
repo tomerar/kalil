@@ -86,7 +86,9 @@ class T504AddFoodBankTest {
     }
 
     private fun plainCd(text: String) = androidx.compose.ui.test.SemanticsMatcher("cd $text") { n ->
-        n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }.orEmpty()
+        n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) {
+            null
+        }.orEmpty()
             .any { it.unmarked() == text }
     }
 
@@ -138,7 +140,9 @@ class T504AddFoodBankTest {
     fun `F34_B1 a query that matches nothing - one calm line, and the routes stay`() {
         show()
         type("zzqx")
-        until { compose.onNodeWithText("No match. Snap it in Claude, scan its barcode or add it manually.").assertExists() }
+        until {
+            compose.onNodeWithText("No match. Snap it in Claude, scan its barcode or add it manually.").assertExists()
+        }
         listOf("Snap in Claude", "Barcode", "Manual").forEach {
             compose.onNode(hasText(it)).performScrollTo().assertExists()
         }
@@ -267,7 +271,11 @@ class T504AddFoodBankTest {
     @Test
     fun `T504 A-27 the row text and its + use the same usual amount`() {
         runBlocking {
-            val out = library.logBank(TestBank.food("apple"), false, FoodAmount.Portion("medium", 2.0)) as LogOutcome.Logged
+            val out = library.logBank(
+                TestBank.food("apple"),
+                false,
+                FoodAmount.Portion("medium", 2.0),
+            ) as LogOutcome.Logged
             out.entryId
         }
         show()

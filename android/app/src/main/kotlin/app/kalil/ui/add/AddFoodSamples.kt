@@ -59,6 +59,13 @@ object AddFoodSamples {
             FoodPick.Bank(orange, BankFoods.transient(orange, hebrew)),
         )
         return AddFoodUiState(
+            repeat = app.kalil.food.RepeatYesterday(
+                app.kalil.core.model.MealSlot.LUNCH,
+                "2026-11-30",
+                listOf("y1", "y2"),
+                3,
+                482.0,
+            ),
             usual = usual,
             favorites = listOf(cottage),
             recents = listOf(bread),

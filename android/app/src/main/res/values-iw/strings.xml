@@ -1524,4 +1524,13 @@
     <!-- 006 T509: מקור של מזון בסיסי -->
     <string name="bank_source_moh">מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)</string>
     <string name="bank_source_usda">מקור: USDA FoodData Central</string>
+    <!-- 006 T505: לחזור על הארוחה של אתמול -->
+    <plurals name="repeat_items">
+        <item quantity="one">פריט אחד</item>
+        <item quantity="two">%1$d פריטים</item>
+        <item quantity="many">%1$d פריטים</item>
+        <item quantity="other">%1$d פריטים</item>
+    </plurals>
+    <string name="repeat_row_cd">%1$s, %2$s קלוריות</string>
+    <string name="repeat_add_cd">רשום כמו אתמול</string>
 </resources>

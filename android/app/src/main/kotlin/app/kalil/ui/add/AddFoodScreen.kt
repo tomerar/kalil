@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.StarOutline
@@ -105,6 +106,7 @@ fun AddFoodRoute(
             onUndoDismiss = viewModel::undoDismiss,
             onDismissShown = viewModel::dismissShown,
             onMoreBank = viewModel::showAllBank,
+            onRepeat = viewModel::repeatYesterday,
         ),
     )
 }
@@ -121,6 +123,7 @@ class AddFoodMore(
     val onUndoDismiss: () -> Unit = {},
     val onDismissShown: () -> Unit = {},
     val onMoreBank: () -> Unit = {},
+    val onRepeat: () -> Unit = {},
 )
 
 /**
@@ -199,8 +202,9 @@ fun AddFoodScreen(
             if (state.query.isNotBlank()) {
                 results(state, onLog, more)
             } else {
-                if (state.usual.isNotEmpty()) {
+                if (state.usual.isNotEmpty() || state.repeat != null) {
                     heading(R.string.add_food_usual)
+                    state.repeat?.let { r -> item(key = "usual-repeat") { RepeatRow(r, more.onRepeat) } }
                     items(state.usual, key = { "usual-${it.key}" }) { p ->
                         PickRow(p.entity.name, state.amounts[p.key], p.entity.kcalPerServing, { more.onPickOpen(p) }, {
                             more.onPickLog(p)
@@ -404,6 +408,34 @@ private fun PickRow(
                     )
                 }
             }
+        }
+    }
+}
+
+/** 006 T505 (A-13): "כמו אתמול · 3 פריטים · 420 קק״ל" — one tap repeats yesterday's meal (Undo in Today). */
+@Composable
+private fun RepeatRow(r: app.kalil.food.RepeatYesterday, onRepeat: () -> Unit) {
+    val items = androidx.compose.ui.res.pluralStringResource(R.plurals.repeat_items, r.items, r.items)
+    val kcal = "${formatNumber(r.kcal.roundToInt())} ${stringResource(R.string.unit_kcal)}"
+    val line = listOf(items, kcal).joinToString(" · ")
+    val spoken = stringResource(R.string.repeat_row_cd, items, formatNumber(r.kcal.roundToInt()))
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onRepeat)
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Replay, null, modifier = Modifier.padding(end = 12.dp))
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(stringResource(R.string.same_as_yesterday), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { contentDescription = spoken },
+            )
+        }
+        IconButton(onClick = onRepeat) {
+            Icon(Icons.Rounded.Add, stringResource(R.string.repeat_add_cd))
         }
     }
 }
