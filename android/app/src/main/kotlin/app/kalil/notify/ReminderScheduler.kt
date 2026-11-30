@@ -379,7 +379,10 @@ class ReminderScheduler
             val yesterday = yesterdayMealIds(db, clock, slot).isNotEmpty()
             // 007 T527 (FR-M19, A-12): his usual food for this meal, else the 1.5.0 favorite — never a bank basic
             val usual = usualNow?.let { runCatching { it.mine(slot, limit = 1).firstOrNull() }.getOrNull() }
-            val favorite = usual ?: favoriteFor(db, clock, slot)
+            val fallback = if (usual == null) favoriteFor(db, clock, slot) else null
+            // D7-06: the rule itself lives in :core (SuggestRules.notification); here only the rows it picks from
+            val pick = app.kalil.core.food.search.SuggestRules.notification(usual?.id, fallback?.id)
+            val favorite = listOfNotNull(usual, fallback).firstOrNull { it.id == pick }
             val claude = app.kalil.claude.ClaudeApp.installed(context)
             val b = NotificationCompat.Builder(context, CHANNEL_MEALS)
                 .setContentTitle(context.getString(R.string.reminder_meal_title, context.getString(slotName(slot))))
