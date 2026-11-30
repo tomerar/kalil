@@ -90,6 +90,10 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **E1** [A] A recipe part uses the same ItemEditor; suggestions match Add food's.
 - **I1** [A] Rotate while editing in review → the item edits are kept.
 - **R1** [A] Process death during review after a swap → the restored proposal keeps the swapped item (saved state).
+- **I2** [A] (review R4) Rotate after picking a bank food in the review's item editor → it is still a swap (not a
+  plain edit), and the source line is the bank food's own (USDA or MoH, from `FoodSuggest.sourceOf`).
+- **R2** [A] (review R3) Undo of a swap in the review → the whole item as Claude gave it (amount, English name,
+  confidence flag, match) comes back — also after a process death between the swap and the Undo.
 - **U1** [A] `CopyLintTest`: none of the banned variants (FR-M28) appear in he or en strings.
 - **U2** [D] A real day on the phone: log breakfast by manual search, a quick 350, a barcode not found, and a Claude
   round trip with paste highlighted. Note anything confusing.

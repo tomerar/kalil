@@ -142,16 +142,11 @@ internal data class SavedItem(
     val ml: Double? = null,
     /** 006 A-14: Claude's English name (added in 1.5.0; older saved forms have none). */
     val nameEn: String? = null,
-    /** 007 A-18: the swap (a bank food, Claude's values before it) survives process death; older forms have none. */
+    /** 007 A-18 (review R3): the swap (a bank food, the whole item before it) survives process death. */
     val bankId: String? = null,
-    val origName: String? = null,
-    val origGrams: Double? = null,
-    val origKcal: Double? = null,
-    val origProteinG: Double? = null,
-    val origCarbsG: Double? = null,
-    val origFatG: Double? = null,
+    val prior: SavedItem? = null,
 ) {
-    fun toReview() = ReviewItem(
+    fun toReview(): ReviewItem = ReviewItem(
         NutritionItem(name, grams, kcal, proteinG, carbsG, fatG, confidence),
         lowConfidence,
         matchedLibraryId,
@@ -160,21 +155,11 @@ internal data class SavedItem(
         ml,
         nameEn,
         bankId,
-        origName?.let { n ->
-            NutritionItem(
-                n,
-                origGrams,
-                origKcal ?: 0.0,
-                origProteinG ?: 0.0,
-                origCarbsG ?: 0.0,
-                origFatG ?: 0.0,
-                confidence,
-            )
-        },
+        prior?.toReview(),
     )
 
     companion object {
-        fun of(r: ReviewItem) = r.item.let {
+        fun of(r: ReviewItem): SavedItem = r.item.let {
             SavedItem(
                 it.name,
                 it.grams,
@@ -191,12 +176,7 @@ internal data class SavedItem(
                 r.ml,
                 r.nameEn,
                 r.bankId,
-                r.orig?.name,
-                r.orig?.grams,
-                r.orig?.kcal,
-                r.orig?.proteinG,
-                r.orig?.carbsG,
-                r.orig?.fatG,
+                r.orig?.let(::of),
             )
         }
     }
@@ -468,7 +448,19 @@ class ClaudeMealViewModel
 
         /** 007 A-18: swap item [index] for [s] with [item]'s values; Undo in the editor is [unswap]. */
         fun swap(index: Int, s: app.kalil.food.Suggestion, item: NutritionItem) =
-            edit { it.withSwap(index, item, s.entity.id.takeIf { s.mine }, s.bank?.id) }
+            swap(index, app.kalil.ui.add.ItemPickRef(s.entity.id.takeIf { s.mine }, s.bank?.id), item)
+
+        /** R4: the editor's pick as saveable ids (it survives a rotation). */
+        fun swap(index: Int, ref: app.kalil.ui.add.ItemPickRef, item: NutritionItem) =
+            edit { it.withSwap(index, item, ref.libraryId, ref.bankId) }
+
+        /** R4: the source line of a pick — the bank's own (USDA or MoH), or his. */
+        suspend fun sourceOf(s: app.kalil.food.Suggestion): app.kalil.ui.components.ItemSource =
+            suggest?.sourceOf(s) ?: if (s.mine) {
+                app.kalil.ui.components.ItemSource.MINE
+            } else {
+                app.kalil.ui.components.ItemSource.MOH
+            }
 
         fun unswap(index: Int) = edit { it.withUnswap(index) }
 

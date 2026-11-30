@@ -16,6 +16,8 @@ import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodDraft
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.ItemPick
+import app.kalil.ui.add.withSwap
+import app.kalil.ui.add.withUnswap
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -100,7 +102,7 @@ class F40ReviewSwapTest {
         val swapped = v.state.value.review.items[0]
         assertThat(swapped.item.name).isEqualTo("חזה עוף צלוי")
         assertThat(swapped.matchedLibraryId).isEqualTo(mine.id)
-        assertThat(swapped.orig!!.kcal).isEqualTo(300.0)
+        assertThat(swapped.orig!!.item.kcal).isEqualTo(300.0)
         v.unswap(0) // the editor's Undo
         assertThat(v.state.value.review.items[0].item.kcal).isEqualTo(300.0)
         assertThat(v.state.value.review.items[0].matchedLibraryId).isNull()
@@ -132,7 +134,7 @@ class F40ReviewSwapTest {
         val r = back.state.value.review.items[0]
         assertThat(r.item.name).isEqualTo("חזה עוף צלוי")
         assertThat(r.matchedLibraryId).isEqualTo(mine.id)
-        assertThat(r.orig!!.name).isEqualTo("עוף")
+        assertThat(r.orig!!.item.name).isEqualTo("עוף")
         back.unswap(0)
         assertThat(back.state.value.review.items[0].item.kcal).isEqualTo(300.0)
     }
@@ -153,5 +155,25 @@ class F40ReviewSwapTest {
                 t.db.foodItemDao().all()
             }.single { it.libraryFoodId == row.id }.kcal,
         ).isWithin(0.01).of(78.0)
+    }
+
+    @Test
+    fun `F40_R2 Undo of a swap restores the whole item - amount, English name, confidence flag and match, saved state too`() {
+        val claude = app.kalil.ui.add.ReviewItem(
+            app.kalil.core.food.NutritionItem("עוף", 150.0, 300.0, 40.0, 0.0, 15.0, 0.4),
+            lowConfidence = true,
+            matchedLibraryId = "learned-chicken",
+            amount = app.kalil.ui.add.ItemAmount(2.0, "piece"),
+            nameEn = "Chicken",
+        )
+        val start = app.kalil.ui.add.ReviewUiState(items = listOf(claude))
+        val his = app.kalil.core.food.NutritionItem("חזה עוף צלוי", 150.0, 247.5, 46.5, 0.0, 5.4, null)
+        val swapped = start.withSwap(0, his, "his-chicken", null)
+        assertThat(swapped.items[0].matchedLibraryId).isEqualTo("his-chicken")
+        assertThat(swapped.withUnswap(0).items[0]).isEqualTo(claude)
+        // process death between the swap and its Undo: the saved form brings the whole prior item back
+        val restored = SavedItem.of(swapped.items[0]).toReview()
+        assertThat(restored).isEqualTo(swapped.items[0])
+        assertThat(start.copy(items = listOf(restored)).withUnswap(0).items[0]).isEqualTo(claude)
     }
 }

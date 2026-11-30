@@ -62,6 +62,7 @@ import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import coil3.compose.rememberAsyncImagePainter
 import java.io.File
+import kotlinx.coroutines.launch
 
 @Composable
 fun ReviewProposalRoute(
@@ -117,8 +118,10 @@ fun ReviewProposalScreen(
     onAdd: (NutritionItem) -> Unit = {},
     /** 007 T529 (FR-M27): the item editor's name suggestions (null = none, the ≤ 1.2 proposals). */
     suggest: (suspend (String) -> List<app.kalil.food.Suggestion>)? = null,
-    onSwap: (Int, app.kalil.food.Suggestion, NutritionItem) -> Unit = { _, _, _ -> },
+    onSwap: (Int, ItemPickRef, NutritionItem) -> Unit = { _, _, _ -> },
     onUnswap: (Int) -> Unit = {},
+    /** 007 review R4: a pick's source line („מקור: …“, USDA or MoH, or „מתוך: שלך“) — [app.kalil.food.FoodSuggest]. */
+    sourceOf: (suspend (app.kalil.food.Suggestion) -> app.kalil.ui.components.ItemSource)? = null,
     /** 003 T351: "Meal from Claude" uses the same screen with its own title and a line about time / dropped items. */
     title: Int = R.string.review_title,
     header: @Composable () -> Unit = {},
@@ -235,6 +238,7 @@ fun ReviewProposalScreen(
                         ItemEditDialog(
                             initial = state.items.getOrNull(index),
                             suggest = suggest,
+                            sourceOf = sourceOf,
                             onDismiss = { editing = null },
                             onSwap = { s, item ->
                                 if (index == NEW_ITEM) onAdd(item) else onSwap(index, s, item)
@@ -365,8 +369,11 @@ private fun fatLabel(f: HiddenFat) = when (f) {
     HiddenFat.TWO_TABLESPOONS -> R.string.fat_two_tbsp
 }
 
-/** What the item editor holds now: the item to save (null = not valid yet) and the suggestion it was swapped for. */
-internal data class ItemDraft(val item: NutritionItem?, val picked: app.kalil.food.Suggestion?)
+/** 007 review R4: what a pick swaps to — his row, or a bank food — kept across a rotation (saveable ids only). */
+data class ItemPickRef(val libraryId: String?, val bankId: String?)
+
+/** What the item editor holds now: the item to save (null = not valid yet) and the food it was swapped for. */
+internal data class ItemDraft(val item: NutritionItem?, val picked: ItemPickRef?)
 
 /**
  * One item in the shared item editor (007 T529, FR-M26/M27): name with suggestions, grams, kcal, macros. A pick swaps
@@ -378,8 +385,9 @@ internal data class ItemDraft(val item: NutritionItem?, val picked: app.kalil.fo
 internal fun ItemEditDialog(
     initial: ReviewItem?,
     suggest: (suspend (String) -> List<app.kalil.food.Suggestion>)?,
+    sourceOf: (suspend (app.kalil.food.Suggestion) -> app.kalil.ui.components.ItemSource)?,
     onDismiss: () -> Unit,
-    onSwap: (app.kalil.food.Suggestion, NutritionItem) -> Unit,
+    onSwap: (ItemPickRef, NutritionItem) -> Unit,
     onUnswap: () -> Unit,
     onSave: (NutritionItem) -> Unit,
 ) {
@@ -387,7 +395,7 @@ internal fun ItemEditDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) R.string.manual_add_item else R.string.action_edit)) },
-        text = { ItemEditFields(initial, suggest, onUnswap) { draft = it } },
+        text = { ItemEditFields(initial, suggest, onUnswap, sourceOf) { draft = it } },
         confirmButton = {
             TextButton(
                 enabled = draft.item != null,
@@ -408,6 +416,7 @@ internal fun ItemEditFields(
     initial: ReviewItem?,
     suggest: (suspend (String) -> List<app.kalil.food.Suggestion>)?,
     onUnswap: () -> Unit,
+    sourceOf: (suspend (app.kalil.food.Suggestion) -> app.kalil.ui.components.ItemSource)? = null,
     onDraft: (ItemDraft) -> Unit,
 ) {
     fun Double?.txt() = this?.let {
@@ -420,7 +429,18 @@ internal fun ItemEditFields(
     var protein by rememberSaveable { mutableStateOf(start?.proteinG.txt()) }
     var carbs by rememberSaveable { mutableStateOf(start?.carbsG.txt()) }
     var fat by rememberSaveable { mutableStateOf(start?.fatG.txt()) }
-    var picked by remember { mutableStateOf<app.kalil.food.Suggestion?>(null) }
+    // R4: the pick survives a rotation (ids and its source line are saveable), so the swap stays a swap
+    var pickedLib by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickedBank by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickedSource by rememberSaveable { mutableStateOf<app.kalil.ui.components.ItemSource?>(null) }
+    val picked = if (pickedLib != null || pickedBank != null) ItemPickRef(pickedLib, pickedBank) else null
+
+    fun unpick() {
+        pickedLib = null
+        pickedBank = null
+        pickedSource = null
+    }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var suggestions by remember { mutableStateOf(emptyList<app.kalil.food.Suggestion>()) }
     var typedName by remember { mutableStateOf(false) }
     if (suggest != null) {
@@ -448,7 +468,7 @@ internal fun ItemEditFields(
             onValues = { v ->
                 if (v.name != name) {
                     typedName = true
-                    picked = null
+                    unpick()
                 }
                 name = v.name
                 kcal = v.kcal
@@ -460,7 +480,12 @@ internal fun ItemEditFields(
             suggestions = suggestions,
             onPick = { s ->
                 ItemPick.swapItem(s.entity, num(grams) ?: start?.grams)?.let { n ->
-                    picked = s
+                    pickedLib = s.entity.id.takeIf { s.mine }
+                    pickedBank = s.bank?.id
+                    pickedSource = provisional(s)
+                    sourceOf?.let { f ->
+                        scope.launch { pickedSource = runCatching { f(s) }.getOrNull() ?: provisional(s) }
+                    }
                     typedName = false
                     suggestions = emptyList()
                     name = n.name
@@ -471,16 +496,14 @@ internal fun ItemEditFields(
                     fat = n.fatG.txt()
                 }
             },
-            source = picked?.let {
-                if (it.mine) app.kalil.ui.components.ItemSource.MINE else app.kalil.ui.components.ItemSource.MOH
-            },
+            source = pickedSource.takeIf { picked != null },
         )
         // P9: a swap is undone in the editor — Claude's values come back (before or after saving it)
         if (picked != null || initial?.orig != null) {
             TextButton(
                 onClick = {
                     if (picked != null && start != null) {
-                        picked = null
+                        unpick()
                         name = start.name
                         grams = start.grams.txt()
                         kcal = start.kcal.txt()
@@ -495,6 +518,13 @@ internal fun ItemEditFields(
             ) { Text(stringResource(R.string.review_unswap)) }
         }
     }
+}
+
+/** R4: the source shown at once (the bank food's own: USDA or MoH), until [app.kalil.food.FoodSuggest.sourceOf] answers. */
+private fun provisional(s: app.kalil.food.Suggestion): app.kalil.ui.components.ItemSource = when {
+    s.bank == null -> app.kalil.ui.components.ItemSource.MINE
+    s.bank.usda -> app.kalil.ui.components.ItemSource.USDA
+    else -> app.kalil.ui.components.ItemSource.MOH
 }
 
 private const val NEW_ITEM = -1

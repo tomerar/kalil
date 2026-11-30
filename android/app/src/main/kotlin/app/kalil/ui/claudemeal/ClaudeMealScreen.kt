@@ -77,7 +77,8 @@ fun ClaudeMealRoute(
             onUpdate = viewModel::update,
             onAdd = viewModel::add,
             suggest = { q -> viewModel.suggestions(q) },
-            onSwap = { i, s, item -> viewModel.swap(i, s, item) },
+            onSwap = { i, ref, item -> viewModel.swap(i, ref, item) },
+            sourceOf = { s -> viewModel.sourceOf(s) },
             onUnswap = { viewModel.unswap(it) },
             onHiddenFat = viewModel::hiddenFat,
             onSlot = viewModel::slot,
@@ -102,7 +103,9 @@ data class ClaudeMealActions(
     val onAdd: (app.kalil.core.food.NutritionItem) -> Unit = {},
     /** 007 T529: the item editor's suggestions and its swap / undo (A-18). */
     val suggest: (suspend (String) -> List<app.kalil.food.Suggestion>)? = null,
-    val onSwap: (Int, app.kalil.food.Suggestion, app.kalil.core.food.NutritionItem) -> Unit = { _, _, _ -> },
+    val onSwap: (Int, app.kalil.ui.add.ItemPickRef, app.kalil.core.food.NutritionItem) -> Unit = { _, _, _ -> },
+    /** R4: a pick's source line (USDA / MoH / his). */
+    val sourceOf: (suspend (app.kalil.food.Suggestion) -> app.kalil.ui.components.ItemSource)? = null,
     val onUnswap: (Int) -> Unit = {},
     val onHiddenFat: (app.kalil.core.food.HiddenFat) -> Unit = {},
     val onSlot: (app.kalil.core.model.MealSlot) -> Unit = {},
@@ -137,6 +140,7 @@ fun ClaudeMealScreen(state: ClaudeMealUiState, actions: ClaudeMealActions) {
             suggest = actions.suggest,
             onSwap = actions.onSwap,
             onUnswap = actions.onUnswap,
+            sourceOf = actions.sourceOf,
             title = R.string.claude_meal_title,
             header = {
                 Header(state, actions.onEatenNow)

@@ -39,8 +39,11 @@ data class ReviewItem(
     val nameEn: String? = null,
     /** 007 A-18: swapped for a bank food (promoted on Confirm); [matchedLibraryId] = swapped for his row. */
     val bankId: String? = null,
-    /** 007 A-18: Claude's values before a swap — the editor's Undo puts them back; null = not swapped. */
-    val orig: NutritionItem? = null,
+    /**
+     * 007 A-18 (review R3): the whole item as Claude gave it before a swap (values, amount, English name, confidence
+     * flag, match) — the editor's Undo puts it back as it was; null = not swapped.
+     */
+    val orig: ReviewItem? = null,
 ) {
     val swapped: Boolean get() = orig != null
 
@@ -217,7 +220,7 @@ internal fun ReviewUiState.withSwap(index: Int, item: NutritionItem, libraryId: 
                 lowConfidence = false,
                 matchedLibraryId = libraryId,
                 bankId = bankId,
-                orig = r.orig ?: r.item,
+                orig = r.orig ?: r,
                 amount = null,
                 nameEn = null,
             )
@@ -225,12 +228,9 @@ internal fun ReviewUiState.withSwap(index: Int, item: NutritionItem, libraryId: 
     },
 )
 
-/** A-18: the editor's Undo — Claude's values back, the link gone. */
+/** A-18 (review R3): the editor's Undo — the item exactly as it was before the swap. */
 internal fun ReviewUiState.withUnswap(index: Int) = copy(
-    items = items.mapIndexed { i, r ->
-        val o = r.orig
-        if (i != index || o == null) r else r.copy(item = o, matchedLibraryId = null, bankId = null, orig = null)
-    },
+    items = items.mapIndexed { i, r -> r.orig?.takeIf { i == index } ?: r },
 )
 
 internal fun ReviewUiState.withAdded(item: NutritionItem) =
