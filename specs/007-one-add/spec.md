@@ -1,6 +1,6 @@
 # 007 — Merge overlapping logging tools
 
-**Status**: Draft v2, for discussion with the owner. Next: his choices, then the EGM Goldfish review, then tasks.
+**Status**: Draft v3 (deep pass, owner-facing summary = artifact "קליל — מאחדים חפיפות" v4). Next: owner Q-1…Q-4, then full spec (FRs, tap budgets), the EGM Goldfish review, tasks, QA flows.
 **Created**: 2026-11-30 · **Release**: v1.6.0 (UI and library-write rules; no schema change)
 
 ## Owner direction (2026-11-30, replaces draft v1 "one door")
@@ -33,6 +33,44 @@ The v1 proposal (the FAB goes straight to Add food, the sheet goes away) was **r
 | M6 | Meal chooser | 7 screens, built 3 ways; asked twice in Add food → amount | Chosen once per flow, on its first screen; later steps show it as text. One shared component | — |
 | M7 | Barcode not found | "Create from label" or scan again | Create from label, manual entry (barcode attached) or Claude. A found barcode uses the shared amount step | Noom "Yes, let's add it!" |
 | M8 | Names | e.g. „האוכל שלי“/„המאכלים שלך“; „הזנה ידנית“/„ידני“/„הוספה ידנית“; three craving wordings | One name each (table in the artifact) | — |
+
+## Draft v3 refinements (2026-11-30, after the owner asked for a deeper pass that loses no function and adds options)
+- **M1:** the name field is an autocomplete. It starts at 2 characters and shows ≤ 5 suggestions, his foods first, then
+  the bank. Picking one fills the values from the usual portion and switches the amount to portion chips, with a
+  "מתוך: שלך/בסיסי" line. Edits change this entry only (A-14 learn rules). Typing without picking works as today.
+  **New:** a multi-item meal built from library foods.
+- **M2:** a number-only query gives the row „רשום N קק״ל" (2 taps instead of 4). Manual entry accepts kcal alone, and
+  the name is optional (default „קלוריות מהירות"). The search placeholder becomes „חפש מזון או הקלד קלוריות".
+  **New:** a quick entry can have an optional name and a „שמור לאוכל שלי" follow-up.
+- **M3:** two verbs. „שמור לאוכל שלי" (create, one writer) and ★ (pin only). Manual's switch becomes the checkbox
+  „גם לשמור לאוכל שלי". On a name clash Kalil asks „עדכן / שמור כחדש". This is the one confirm, because it guards
+  stored values. The O-3 bug fix is proposed as hotfix **1.5.1**.
+- **M4:** a split button „📷 צלם ב-Claude | הדבק". „הדבק" is highlighted when he returned from Claude ≤ 30 min ago and
+  `ClipDescription` has text (the clip is not read). It is not a self-switching button: Android can't know what was
+  copied without reading it.
+- **M5:** one usual-now rule everywhere (Add food, Today chips, the craving sheet filtered by kcal left, the
+  notification). The lists before typing are „עכשיו בדרך כלל" + one „שלך" (★ first, then recent, no duplicates).
+  **New:** filter chips while typing: הכל · שלי · ארוחות ומתכונים · בסיסי. My foods stays the place to manage.
+- **M6:** one MealPicker component, shown on the flow's first screen only, as one row of 4 meals with the clock's meal
+  preselected (no „לפי השעה"). Later steps show „לארוחת צהריים ▾", which reopens it. The Edit sheet keeps „אחר".
+- **M7:** a found barcode uses the shared amount step with the source „ברקוד". Not found or offline offers „צור
+  מהתווית" / „הזנה ידנית" / „צלם את התווית ב-Claude", with the barcode attached when the food is saved.
+- **M8 (new):** one ItemEditor (the O-9 merge) for manual entry, the Edit sheet, Claude review and recipe parts, all
+  with the M1 autocomplete. **New:** swap a recognised item for his saved food. The problem screen's „הזנה ידנית" opens
+  the right meal (O-10).
+- **Names:** one each (artifact table).
+- **Rejected:**
+  - the one-door FAB;
+  - removing manual entry;
+  - a self-switching Claude button;
+  - folding My foods into Add;
+  - the ▾ header label as the main chooser.
+
+## Owner questions for this round
+- Q-1: the Claude split button (recommended), or keep two rows?
+- Q-2: the meal picker as one row of 4 (recommended), or a ▾ label?
+- Q-3: on a name clash ask „עדכן / שמור כחדש" (recommended), or always save as new?
+- Q-4: the O-3 bug as hotfix 1.5.1 now (recommended), or with 1.6.0?
 
 ## Unchanged
 - The "+" sheet keeps its rows. It loses one row because of M4.
