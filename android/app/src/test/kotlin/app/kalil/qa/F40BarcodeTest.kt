@@ -127,6 +127,26 @@ class F40BarcodeTest {
         assertThat(runBlocking { t.db.libraryFoodDao().all() }).hasSize(1)
     }
 
+    @Test
+    fun `F40_B3 scanning an archived product of his logs it and restores it, one Undo archives it again`() {
+        val mine = runBlocking {
+            library.saveProduct("729222", "Labane", LibraryComponent("Labane", 100.0, 160.0, 8.0, 4.0, 12.0)).also {
+                library.setArchived(it.id, true)
+            }
+        }
+        val vm = barcode(offline)
+        vm.codeScanned("729222")
+        assertThat(await { vm.state.first { it.phase == BarcodePhase.FOUND } }.libraryId).isEqualTo(mine.id)
+        vm.log()
+        await { vm.state.first { it.done } }
+        val row = runBlocking { t.db.libraryFoodDao().get(mine.id)!! }
+        assertThat(row.archivedAt).isNull() // 1.5.0: scanned and logged again = he uses it
+        assertThat(row.useCount).isEqualTo(1)
+        val event = await { undo.flow.first() }
+        assertThat(runBlocking { food.undo(event) }).isTrue()
+        assertThat(runBlocking { t.db.libraryFoodDao().get(mine.id)!! }.archivedAt).isNotNull()
+    }
+
     private fun missScreen(state: BarcodeUiState, onManual: (String) -> Unit = {}, onClaude: () -> Unit = {}) =
         compose.setContent {
             KalilTheme {

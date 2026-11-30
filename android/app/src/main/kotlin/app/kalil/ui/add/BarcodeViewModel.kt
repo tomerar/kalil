@@ -171,7 +171,16 @@ class BarcodeViewModel
                 // T407: the package's serving chip logs as "1 serving · N g" (grams stay the kcal source).
                 val counted = s.servingGrams?.takeIf { it == v.second }
                     ?.let { 1.0 to app.kalil.food.MyFoods.UNIT_SERVING }
-                library.logAmount(food.id, v.second, s.slot, entryId = entryId, day = s.day, counted = counted)
+                // R2: his archived product, scanned and logged, is restored in the log's transaction (1.5.0)
+                library.logAmount(
+                    food.id,
+                    v.second,
+                    s.slot,
+                    entryId = entryId,
+                    day = s.day,
+                    counted = counted,
+                    unarchive = true,
+                )
             }
             logged?.let(undo::emit)
             _state.update { it.copy(done = true, saving = false) }

@@ -126,6 +126,8 @@ data class LogRequest(
     /** G23: the amount [usedFoodId] remembers for its next log (servings / grams), in the same transaction. */
     val usedQty: Double? = null,
     val usedGrams: Double? = null,
+    /** 007 review R2: [usedFoodId] is restored from the archive in this transaction (a scanned product he logs). */
+    val unarchiveUsed: Boolean = false,
     /**
      * 006 A-2: the first log of a bank food makes it his row ([LibraryWrites.promote]) inside this transaction, with
      * [usedQty]/[usedGrams] as its last amount; its delta joins the Undo (an Undo tombstones the row). The items point
@@ -380,7 +382,9 @@ class FoodRepository
             request.promote.forEach { add(library.promote(it.bank, it.hebrew, it.qty, it.grams)) }
             if (request.learn) addAll(learnAll(rows.filter { (_, item) -> item.learn && !item.picked }))
             addAll(usePicked(rows.map { it.second }, request.promote))
-            request.usedFoodId?.let { library.markUsed(it, request.usedQty, request.usedGrams) }?.let(::add)
+            request.usedFoodId
+                ?.let { library.markUsed(it, request.usedQty, request.usedGrams, request.unarchiveUsed) }
+                ?.let(::add)
         }
 
         /**

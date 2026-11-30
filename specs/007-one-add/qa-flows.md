@@ -82,6 +82,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   rescan finds it. „צלם את התווית ב-Claude“ carries no barcode.
 - **B2** [A] Offline → the message, „נסה שוב“, the three actions, and the 1.5.0 per-100 g form below them (A-3); the
   message names that form; logging from the form saves the product with its barcode, as in 1.5.0.
+- **B3** [A] (review R2) Scanning an archived product of his → it logs and is restored from the archive in the same
+  transaction (1.5.0 behaviour); one Undo removes the entry and archives it again.
 - **M1** [A] Claude review: tap item "עוף" → ItemEditor → pick „חזה עוף צלוי“ (his) → values swap; Undo in the editor
   restores Claude's values; confirm saves the swapped values.
 - **M2** [A] Edit sheet: the same swap on a logged item; the library row is not rewritten.

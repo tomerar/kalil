@@ -155,9 +155,15 @@ class LibraryWrites(
 
     /**
      * `useCount + 1` of a live library food (a tombstone is never revived); null when it is gone. A log with an
-     * amount also remembers it ([qty] servings or [grams], G23) for the next amount step and quick-log.
+     * amount also remembers it ([qty] servings or [grams], G23) for the next amount step and quick-log. [unarchive]
+     * (007 review R2) brings an archived row back — he uses it again; the delta's Undo archives it again.
      */
-    suspend fun markUsed(foodId: String, qty: Double? = null, grams: Double? = null): LibraryDelta? {
+    suspend fun markUsed(
+        foodId: String,
+        qty: Double? = null,
+        grams: Double? = null,
+        unarchive: Boolean = false,
+    ): LibraryDelta? {
         val f = dao.get(foodId)?.takeIf { it.deletedAt == null } ?: return null
         val at = stamps.stamp(f.updatedAt)
         val remembered = qty != null || grams != null
@@ -167,6 +173,7 @@ class LibraryWrites(
             updatedAt = at,
             lastQty = if (remembered) qty else f.lastQty,
             lastGrams = if (remembered) grams else f.lastGrams,
+            archivedAt = if (unarchive) null else f.archivedAt,
         )
         dao.upsert(row)
         return LibraryDelta(row.id, f, row)
@@ -499,6 +506,8 @@ class LibraryRepository
             day: String? = null,
             /** T407: the count and unit he chose ("1 serving" from the package's serving chip); null = by weight. */
             counted: Pair<Double, String>? = null,
+            /** 007 review R2: an archived product he scans and logs is his again (1.5.0), in this transaction. */
+            unarchive: Boolean = false,
         ): LogOutcome? {
             val f = dao.get(foodId)?.takeIf { it.deletedAt == null } ?: return null
             val base = f.servingGrams?.takeIf { it > 0 } ?: return null
@@ -524,6 +533,7 @@ class LibraryRepository
                 entryId = entryId,
                 usedFoodId = f.id,
                 usedGrams = grams, // G23: the next scan of this product starts at this amount
+                unarchiveUsed = unarchive,
             )
             return food.log(request)
         }
