@@ -72,46 +72,59 @@ Goes into design-system §M as **D-68**.
   row is never rewritten by an entry edit (006 A-1, A-14).
 - **FR-M04:** typing without picking behaves exactly as in 1.5.0. Clearing the name after a pick removes the link.
 - **FR-M05:** every non-empty Add food query ends with the row „לא מצאת? הוסף „<text>“ ידנית“. It opens manual entry
-  with the name prefilled and the chosen meal kept.
-- **FR-M06:** the Claude problem screen's „הזנה ידנית“ opens manual entry for the same meal and day (O-10).
+  with the name prefilled and the chosen meal kept. For a number-only query the row is „לא מצאת? הזנה ידנית“ and opens
+  manual entry with the **kcal** prefilled and the name empty (A-14).
+- **FR-M06:** the Claude problem screen's „הזנה ידנית“ opens manual entry for the same meal and day (O-10, A-23).
+  Nothing from Claude is written until Log.
 
 ### M2 Quick calories (O-2)
-- **FR-M07:** a query that is only a number from 1 to 5000 (Hebrew or Latin digits) shows a first row: „רשום N קק״ל“,
-  subtitled „קלוריות מהירות“. "+" logs it as quick calories (US-L4 unchanged: never a food).
+- **FR-M07:** a query that is only a number from 1 to `NutritionValidator.MAX_KCAL_PER_ITEM` (2500; A-4), in ASCII
+  digits 0–9 with an optional calories unit („350 קק״ל“, "350 kcal"; A-14 — no decimals, no gematria, no Hebrew
+  digits), shows a first row: „רשום N קק״ל“, subtitled „קלוריות מהירות“. Above the bound there is no quick row. "+"
+  logs it as quick calories (US-L4 unchanged: never a food).
 - **FR-M08:** the always-visible quick-calories field and its Add button are removed from Add food.
-- **FR-M09:** manual entry accepts an item that has only kcal. An empty name is saved as „קלוריות מהירות“. A named
-  kcal-only item is a normal manual item.
-- **FR-M10:** the search placeholder is „חפש מזון או הקלד קלוריות“. A one-time hint (DeviceLocalStore) explains it on
-  the first Add food after the update.
+- **FR-M09:** manual entry accepts an item that has only kcal. An empty name is saved as the localized
+  `quick_kcal_item` („קלוריות מהירות“ / "Quick calories"), in Add food's quick shape, and is never learned (A-5). A
+  named kcal-only item is a normal manual item. A name with no kcal is refused with the kcal field marked; Log stays
+  enabled (A-25).
+- **FR-M10:** the search placeholder is „חפש מזון או הקלד קלוריות“. A one-time hint (DeviceLocalStore, device-only) explains it
+  the first time Add food opens, once per install (A-31).
 
 ### M3 One save path, ★ only pins (O-3)
 - **FR-M11:** "save to My foods" has one writer, with `saveMeal`-style rules. It creates or updates an OWNER row for one
-  item or a meal. `LibraryWrites.favorite` is retired. Every caller uses the one writer:
+  item or a meal. `LibraryWrites.favorite` is retired. In code (A-9): `LibraryWrites.saveOwner` + `clash` over
+  `ownerFood`; `saveFood` / `saveRecipe` / `saveMeal` are thin entry points. Every caller uses the one writer:
   - manual entry („גם לשמור לאוכל שלי“);
   - selection („שמור לאוכל שלי“);
   - My foods „חדש“.
 - **FR-M12:** on a name clash with a live row (any origin), Kalil asks: „כבר יש „X“ באוכל שלך — עדכן אותו / שמור
   כחדש“.
-  - **Update** overwrites values only on an OWNER row.
-  - On a LEARNED, bank-linked or product row, **update** is not offered; only „שמור כחדש“ and „ביטול“ are.
+  - **Update** overwrites values only on an OWNER row **of the same shape** (A-1): an item over a per-serving,
+    non-meal, non-recipe row with no barcode, no portions and no bank link; a meal over a meal.
+  - On every other row (LEARNED, bank-linked, product or barcode, per 100 g, with portions, a recipe), **update** is
+    not offered; only „שמור כחדש“ and „ביטול“ are.
+  - A clash is a live, non-archived row with the same `NameKey` (A-10: niqqud, quotes, final letters, spaces, hyphens
+    and Latin case folded; ו/י are not dropped).
   - **Save as new** appends " (2)" (next free number).
   - This is the only confirm added (P9 exception: it guards stored values).
-- **FR-M13:** ★ means *pin*. It moves a food to the top of „שלך“ lists and makes it eligible for the meal notification's
-  "log X" (M5). Saving does not star by itself. Exception: a meal saved from selection keeps 1.5.0 behaviour (starred).
+- **FR-M13:** ★ means *pin*. It moves a food to the top of „שלך“ and is the meal notification's fallback for "log X"
+  (A-12; M5). Saving does not star by itself. Exception: a meal saved from selection keeps 1.5.0 behaviour (starred).
 - **FR-M14:** manual entry's switch „שמור כמועדף“ becomes the checkbox „גם לשמור לאוכל שלי“, off by default.
 - **FR-M15:** after a quick-calories log, the Undo snackbar has a second action, „שמור לאוכל שלי“. It asks for a name
   and saves a kcal-only OWNER food.
 
 ### M4 Claude split button (O-5)
 - **FR-M16:** wherever Snap and Paste were two controls (the "+" sheet, Add food), there is one split row:
-  - main part: „📷 צלם ב-Claude“;
+  - main part: a camera icon + „צלם ב-Claude“ (the emoji is not in the string; A-27);
   - trailing part: „הדבק“.
   - Each part is ≥ 48 dp with its own label for TalkBack.
   - Order follows RTL: main at start.
 - **FR-M17:** „הדבק“ is highlighted (a tonal accent and „↩“) when both of these are true:
-  - Kalil opened Claude ≤ 30 min ago (a DeviceLocalStore timestamp);
-  - `ClipboardManager.primaryClipDescription` has a text MIME.
-  The clip itself is never read for this. A highlight is never a requirement to paste.
+  - Kalil opened Claude ≤ 30 min ago: the newest `SNAP_TAP`, `HANDOFF_SENT` or `COPY_INSTRUCTIONS` event in the
+    existing Snap-loop store (A-22; no new DeviceLocalStore key);
+  - `ClipboardManager.primaryClipDescription` has a `text/*` MIME, is not marked sensitive, and its timestamp is at or
+    after that open (A-22).
+  The clip itself is never read for this (an injected `ClipSource` seam). A highlight is never a requirement to paste.
 - **FR-M18:** the other routes stay unchanged: Share → Kalil, the Today clipboard banner, Settings › paste, and the
   dialogs. FAB long-press → Claude is unchanged.
 
@@ -119,25 +132,29 @@ Goes into design-system §M as **D-68**.
 - **FR-M19:** one source, `UsualNowSource`, feeds four places:
   - Add food;
   - Today chips;
-  - the craving sheet: snack usual-now filtered to kcal ≤ kcal left, with the favorites-that-fit fallback when it is
-    empty;
-  - the meal notification's "log X": the top usual-now food for that slot, else the 1.5.0 favorite.
+  - the craving sheet: his own snack usual-now foods (`UsualFood.Mine`, never a bank basic) whose usual-amount kcal
+    is ≤ kcal left, with the ★-that-fit fallback when it is empty (A-12);
+  - the meal notification's "log X": his top usual-now food for that slot (`UsualFood.Mine`), else the 1.5.0 favorite;
+    never a bank basic (A-12).
 - **FR-M20:** Add food before typing shows two sections:
   1. „עכשיו בדרך כלל“: „כמו אתמול“ first, then usual foods.
   2. „שלך“: ★ first by use, then recents, at most 10. A food that is already in section 1 is never repeated.
 
   „מועדפים“ and „אחרונים“ are no longer separate headings.
-- **FR-M21:** while typing, a filter row: „הכל · שלי · ארוחות ומתכונים · בסיסי“. „הכל“ is the default, and the choice
+- **FR-M21:** while typing, a filter row: „הכל · שלך · ארוחות ומתכונים · בסיסי“ (A-13: „שלך“, because „שלי“ is My
+  foods' OWNER filter; „בסיסי“ is uncapped). „הכל“ is the default, and the choice
   resets on leaving the screen. „ארוחות ומתכונים“ shows his meals and recipes. My foods stays the place to manage
   (create, rename, archive).
 
 ### M6 One meal picker (O-7)
 - **FR-M22:** one `MealPicker` component is used everywhere a meal is chosen: Add food, manual entry, barcode, Claude
   review, the edit sheet, and move/copy.
-  - It is one row of 4 chips: בוקר · צהריים · ערב · נשנוש.
-  - The clock's meal, or the meal "+" he tapped, is preselected.
+  - It is one row of 4 chips in the 1.5.0 time order: בוקר · צהריים · נשנוש · ערב (A-26).
+  - The meal "+" he tapped, else the clock's meal window on today, is preselected (A-11).
+  - When that is „אחר“ (outside the windows, or an earlier day with no meal given), a fifth chip „אחר“ shows,
+    preselected (A-11).
   - There is no „לפי השעה“ chip.
-  - The edit sheet adds „אחר“ when the entry has it.
+  - The edit sheet offers „אחר“.
 - **FR-M23:** a flow shows the picker only on its first screen. Later steps show „לארוחת X ▾“, and tapping it opens the
   picker in a small sheet. Specifically, the amount step after Add food or My foods no longer has chips.
 
@@ -181,14 +198,16 @@ Goes into design-system §M as **D-68**.
 
 ## Tap budgets (P10; counted from Today; typing not counted)
 
+Corrected by A-15 (counted the way `T407RelogTest` counts taps):
+
 | Action | 1.5.0 | 1.6.0 |
 |---|---|---|
-| Quick calories | 4 | **2** from a meal's "+" (+ › type › row); 3 from the FAB sheet |
-| Manual item from a known food | 2 + all fields | **3**, values filled (+ › הזנה ידנית › suggestion › רשום) |
-| Not found → manual | 4 + retype | **2**, name kept |
+| Quick calories | 2 | **2** from a meal's "+" (+ › type › row) |
+| Manual item from a known food | 2 + all fields | **4**, values filled (+ › הזנה ידנית › suggestion › רשום) |
+| Not found → manual form open with the name | 4 + retype | **2**, name kept (Log is the 3rd) |
 | Snap in Claude | 1 / 2 | 1 / 2 (unchanged) |
 | Paste from Claude | 2 | 2 (unchanged; highlighted) |
-| Log a recipe from Add food | 4 (via My foods) | **3** (filter › row › רשום) |
+| Log a recipe from Add food | 2 | **2** (with the filter: 3) |
 | Barcode not found → manual | not possible | 1 after the scan |
 
 ## Success criteria
@@ -204,13 +223,13 @@ Goes into design-system §M as **D-68**.
   entry-only edits (FR-M03).
 - **R39:** quick calories is harder to find without its field. Mitigations: the placeholder, a one-time hint, and the
   manual kcal-only path.
-- **R40:** the paste highlight is a false positive, because any copied text lights it. It is only a highlight, and
+- **R40:** the paste highlight is a false positive, because any text copied after Kalil opened Claude lights it (A-22). It is only a highlight, and
   paste still validates the block (1.3 rules).
 
 ## Decisions
 - **D-68:** P11, one job one tool. Merges M1–M8; nothing removed.
 - **D-69:** saving vs pinning. "Save to My foods" (one writer) creates foods; ★ pins. A name clash asks
-  update / new, and update is offered only for OWNER rows.
+  update / new, and update is offered only for OWNER rows of the same shape (A-1).
 
 ## Function table
 A-20 / SC-M1: every 1.5.0 food-logging function, where it lives in 1.6.0, and the test (or `[D]` step) that proves it

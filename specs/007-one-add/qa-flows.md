@@ -14,9 +14,10 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   "+".
 - **G3** [A] Add food: "מרק של אמא" finds nothing → „לא מצאת? הוסף „מרק של אמא“ ידנית“ → manual entry with the name and
   meal kept. Budget: 2.
-- **B1** [A] "0", "99999", "-5", "3.5.1" → no quick row (bounds 1–5000); the normal search still runs.
-- **B2** [A] Manual entry with only a name and no kcal → Log disabled, with a reason. Only kcal → valid, name
-  „קלוריות מהירות“.
+- **B1** [A] "0", "2501", "99999", "-5", "3.5.1" → no quick row (bounds 1…2500, A-4); the normal search and the
+  „לא מצאת…“ row still run.
+- **B2** [A] Manual entry with only a name and no kcal → Log stays enabled; tapping it marks the kcal field (shake,
+  P3) and writes nothing (A-25). Only kcal → valid, name „קלוריות מהירות“, never learned (A-5).
 - **M1** [A] Pick "תפוח", then change kcal to 90 → the entry has 90. The library row still has 76 (FR-M03).
 - **M2** [A] Pick, then clear the name and type "תפוח ירוק" → no link; a plain manual item.
 - **E1** [A] "350 קק״ל" and " 350 " → quick row 350; "350g" and "350 גרם" → no quick row (a weight, not calories).
@@ -35,16 +36,18 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **M1** [A] Clash with an OWNER row → „עדכן אותו“ overwrites its values; „שמור כחדש“ → "תפוח (2)", and a second time →
   "תפוח (3)".
 - **E1** [A] An archived row with the same name → no clash; a new row.
-- **E2** [A] Names that differ only in niqqud, final letters or spacing → treated as a clash (normalised compare).
+- **E2** [A] Names that differ only in niqqud, final letters, quotes, spacing or hyphens → treated as a clash
+  (`NameKey`, A-10); "גבינה" and "גבנה" do **not** clash.
 - **I1** [A] Process death while the clash dialog is open → no row is written; on return the form is intact.
 - **R1** [A] Undo after a save → the prior row state is restored exactly.
 - **U1** [A] ★ on a food → it moves to the top of „שלך“, and only ★ foods are offered in the notification fallback.
 
 ## F39 — Claude split row, one suggestion rule, one meal picker (T521, T524, T526, T527)
-- **G1** [A] The "+" sheet has one row: „📷 צלם ב-Claude | הדבק“ (8 rows in total, down from 9). Each part opens its
-  route.
-- **G2** [A] Claude opened 10 min ago and the clipboard description has text → „הדבק“ is highlighted. 40 min → not
-  highlighted. No clip read happens (the fake clipboard counts reads = 0).
+- **G1** [A] The "+" sheet has one row: camera icon + „צלם ב-Claude | הדבק“ (A-27: no emoji in the string; 8 rows in
+  total, down from 9). Each part opens its route.
+- **G2** [A] Claude opened 10 min ago and the clipboard description has text copied after that → „הדבק“ is
+  highlighted. 40 min → not highlighted. A clip copied *before* the open → not highlighted (A-22). No clip read happens
+  (the fake clipboard counts reads = 0).
 - **G3** [A] Add food before typing: „עכשיו בדרך כלל“ then „שלך“ (★ first). A food in usual-now does not appear again
   in „שלך“.
 - **G4** [A] Filters while typing: „ארוחות ומתכונים“ shows only meals and recipes; „בסיסי“ shows only the bank.
@@ -54,9 +57,11 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **M2** [A] The meal notification "log X" → the top usual-now food for the slot; with no usual data → the 1.5.0
   favorite.
 - **E1** [A] MealPicker at 13:00 preselects lunch; the dinner "+" preselects dinner; the amount step shows
-  „לארוחת ערב ▾“, and changing it there logs to the new meal.
+  „לארוחת ערב ▾“, and changing it there logs to the new meal. Between windows (15:30 with the default windows; 16:30
+  is inside the default snack window) → „אחר“; a back-filled day from the FAB → „אחר“ (A-11).
 - **E2** [A] MealPicker at 200 % in Hebrew → at most 2 rows, nothing clipped; the edit sheet shows „אחר“ when needed.
-- **I1** [A] Return from Claude with the app killed → the highlight still works (persisted timestamp).
+- **I1** [A] Return from Claude with the app killed → the highlight still works (the persisted Snap-loop events,
+  A-22).
 - **R1** [A] Change the meal in the compact form, then Undo the log → nothing is left in either meal.
 - **U1** [A] TalkBack reads „צלם ב-Claude“ and „הדבק מ-Claude“ as two buttons; the order is correct in RTL.
 
@@ -65,9 +70,11 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   1.5.0.
 - **G2** [A] A barcode that is already his library food → the amount step with his row and usual amount; logs as that
   row.
-- **B1** [A] Not found → three actions. „הזנה ידנית“ → manual entry; saving with the checkbox attaches the barcode; a
-  rescan finds it.
-- **B2** [A] Offline → the three actions plus „נסה שוב“; the copy no longer promises a form below.
+- **B1** [A] Not found → three actions. „הזנה ידנית“ → manual entry with „גם לשמור לאוכל שלי“ on and grams required
+  (A-2); no grams → the grams field marked, nothing written; with grams the barcode is attached to a per-100 g row; a
+  rescan finds it. „צלם את התווית ב-Claude“ carries no barcode.
+- **B2** [A] Offline → the message, „נסה שוב“, the three actions, and the 1.5.0 per-100 g form below them (A-3); the
+  message names that form; logging from the form saves the product with its barcode, as in 1.5.0.
 - **M1** [A] Claude review: tap item "עוף" → ItemEditor → pick „חזה עוף צלוי“ (his) → values swap; Undo in the editor
   restores Claude's values; confirm saves the swapped values.
 - **M2** [A] Edit sheet: the same swap on a logged item; the library row is not rewritten.

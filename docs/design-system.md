@@ -197,6 +197,8 @@ plain language first, numbers second; rough-week story is kind and forward-looki
 has ⋮ → „אל תציע“ with a 6 s Undo (P9). Today: under the meal in state NOW, one row of ≤ 3 assist chips (name + kcal,
 usual amount on tap, long-press / accessibility action „אל תציע“). A bank food's amount step and My foods form show a
 source line („מקור: מאגר התזונה הלאומי…“ / „הערכים שלך“). Settings › מתקדם: „לא מוצעים“ and „נתוני מזון“ (credits).
+Since 1.6.0 (007 FR-M20/M21): before typing, Add food shows „עכשיו בדרך כלל“ then one „שלך“ section (★ first, then
+recents, ≤ 10, nothing twice); while typing, filter chips „הכל · שלך · ארוחות ומתכונים · בסיסי“ („בסיסי“ uncapped).
 
 - **P11 One job, one tool (D-68, 007).** Map the job before adding or removing a control. Two tools that do the same
   job merge into the better one; a tool with its own job stays; the same job follows the same rules everywhere;
@@ -359,7 +361,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 | `FastingTimer` | Large ring timer with phase label, start/end times, actions |
 | `TrendChart` | Weight daily points + trend line (Vico), range chips 2W/1M/3M/All. In code: `WeightChart` inside `ui/progress/ProgressScreen.kt` |
 | `StreakChip` | Flame + count + freeze indicator |
-| `CaptureFab` | Expressive FAB: tap = the labelled logging sheet (Snap in Claude, Paste from Claude, Recent, Barcode, Manual, Craving, Water, Weight, Workout); long-press = Snap in Claude (D-52) |
+| `CaptureFab` | Expressive FAB: tap = the labelled logging sheet, 8 rows since 1.6.0 (Snap in Claude \| Paste as one split row `ClaudeSplitRow`, Add food, Barcode, Manual entry, I want a snack, Water, Weight, Workout); long-press = Snap in Claude (D-52) |
 | `EmptyState` | Friendly illustration-free empty states with one clear action |
 
 ### 9. Voice & copy (English default, Hebrew)

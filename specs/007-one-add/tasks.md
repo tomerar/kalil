@@ -62,8 +62,8 @@ at the end is **binding** and wins over the spec.
   - A picked bank food is promoted on save, as in Add food.
   - Tests: pick → log; kcal-only; clash dialog both ways; the problem-screen route.
 - [x] **T524 [S1] Add food (FR-M05, FR-M07, FR-M08, FR-M10, FR-M20, FR-M21).**
-  - A number-only query shows the row „רשום N קק״ל“. The bounds are 1–5000; Hebrew and Latin digits; "350 קק״ל"
-    counts as a number.
+  - A number-only query shows the row „רשום N קק״ל“. The bounds are 1…2500 (A-4); ASCII digits only (A-14);
+    "350 קק״ל" counts as a number.
   - Remove QuickKcal.
   - The last row is „לא מצאת? הוסף „q“ ידנית“, which carries the name and meal.
   - The placeholder changes, and a one-time hint is shown.
@@ -78,8 +78,8 @@ at the end is **binding** and wins over the spec.
   - Test.
 - [x] **T526 [S2] Claude split row (FR-M16…M18).**
   - The component is `ClaudeSplitRow`. It is used in the "+" sheet (replacing two rows) and in Add food.
-  - The highlight shows when `lastClaudeOpenAt` ≤ 30 min (DeviceLocalStore, set wherever Kalil opens Claude) and
-    `primaryClipDescription` has text. The clip is never read.
+  - The highlight shows when the newest Snap-loop "opened Claude" event is ≤ 30 min old (A-22; no new
+    DeviceLocalStore key) and `primaryClipDescription` has text copied after it. The clip is never read.
   - Tests:
     - with a fake clipboard description and a fake clock, the highlight is on or off;
     - each part is ≥ 48 dp and labelled;
