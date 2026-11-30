@@ -36,6 +36,8 @@ import app.kalil.ui.add.toNewItems
 import app.kalil.ui.add.withAdded
 import app.kalil.ui.add.withEdit
 import app.kalil.ui.add.withGrams
+import app.kalil.ui.add.withSwap
+import app.kalil.ui.add.withUnswap
 import app.kalil.ui.add.without
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,6 +142,14 @@ internal data class SavedItem(
     val ml: Double? = null,
     /** 006 A-14: Claude's English name (added in 1.5.0; older saved forms have none). */
     val nameEn: String? = null,
+    /** 007 A-18: the swap (a bank food, Claude's values before it) survives process death; older forms have none. */
+    val bankId: String? = null,
+    val origName: String? = null,
+    val origGrams: Double? = null,
+    val origKcal: Double? = null,
+    val origProteinG: Double? = null,
+    val origCarbsG: Double? = null,
+    val origFatG: Double? = null,
 ) {
     fun toReview() = ReviewItem(
         NutritionItem(name, grams, kcal, proteinG, carbsG, fatG, confidence),
@@ -149,6 +159,18 @@ internal data class SavedItem(
         drink,
         ml,
         nameEn,
+        bankId,
+        origName?.let { n ->
+            NutritionItem(
+                n,
+                origGrams,
+                origKcal ?: 0.0,
+                origProteinG ?: 0.0,
+                origCarbsG ?: 0.0,
+                origFatG ?: 0.0,
+                confidence,
+            )
+        },
     )
 
     companion object {
@@ -168,6 +190,13 @@ internal data class SavedItem(
                 r.drink,
                 r.ml,
                 r.nameEn,
+                r.bankId,
+                r.orig?.name,
+                r.orig?.grams,
+                r.orig?.kcal,
+                r.orig?.proteinG,
+                r.orig?.carbsG,
+                r.orig?.fatG,
             )
         }
     }
@@ -193,6 +222,7 @@ internal data class SavedMealForm(
  * the editable review (slot and time prefilled, totals by the app, low-confidence items marked) → Confirm.
  * Nothing is written before Confirm (Constitution II); the fingerprint stops a second import (T352).
  */
+@Suppress("TooManyFunctions") // the review's actions: amount, edit, swap / undo (A-18), add, remove, meal, Confirm
 @HiltViewModel
 class ClaudeMealViewModel
     @Inject
@@ -205,6 +235,9 @@ class ClaudeMealViewModel
         private val undo: UndoEvents,
         /** 005: the Snap loop on this phone ("זה עבד?", loop stats). P-04: always given (tests use testSnapLoop()). */
         private val loop: app.kalil.claude.SnapLoop,
+        /** 007 T529: the item editor's suggestions; none (a view model built by hand) = no suggestions. */
+        private val library: app.kalil.food.LibraryRepository? = null,
+        private val bank: app.kalil.food.FoodBank? = null,
     ) : ViewModel() {
         private val _state = MutableStateFlow(ClaudeMealUiState())
         val state: StateFlow<ClaudeMealUiState> = _state.asStateFlow()
@@ -427,6 +460,18 @@ class ClaudeMealViewModel
 
         fun update(index: Int, item: NutritionItem) = edit { it.withEdit(index, item) }
 
+        /** 007 T522/T529: the item editor's name suggestions (his foods first, then the bank). */
+        private val suggest = library?.let { app.kalil.food.FoodSuggest(it, bank, viewModelScope) }
+
+        suspend fun suggestions(query: String): List<app.kalil.food.Suggestion> =
+            runCatching { suggest?.suggest(query, hebrew) }.getOrNull().orEmpty()
+
+        /** 007 A-18: swap item [index] for [s] with [item]'s values; Undo in the editor is [unswap]. */
+        fun swap(index: Int, s: app.kalil.food.Suggestion, item: NutritionItem) =
+            edit { it.withSwap(index, item, s.entity.id.takeIf { s.mine }, s.bank?.id) }
+
+        fun unswap(index: Int) = edit { it.withUnswap(index) }
+
         fun add(item: NutritionItem) = edit { it.withAdded(item) }
 
         fun remove(index: Int) = edit { it.without(index) }
@@ -506,6 +551,19 @@ class ClaudeMealViewModel
             finish()
         }
 
+        private suspend fun promotions(s: ReviewUiState): List<app.kalil.data.repo.Promotion> =
+            s.items.mapNotNull { r ->
+                val b = r.bankId?.let { suggest?.bankFood(it) } ?: return@mapNotNull null
+                app.kalil.data.repo.Promotion(b, hebrew, null, r.item.grams)
+            }
+
+        /** 006 A-16: the language on screen (the route sets it) — bank names, and a promoted food's name. */
+        private var hebrew = false
+
+        fun setHebrew(on: Boolean) {
+            hebrew = on
+        }
+
         private suspend fun logNew(m: ClaudeMealParse.Meal, items: List<NewItem>) {
             val s = _state.value.review
             // G9 / SM-F-09: log + learn + fingerprint (+ the 24 h duplicate check) are one NonCancellable transaction,
@@ -529,6 +587,8 @@ class ClaudeMealViewModel
                         claudeRef = m.ref,
                         allowDuplicate = duplicateOk,
                         learn = true,
+                        // 007 A-6/A-18: each swapped bank food is promoted with this log
+                        promote = promotions(s),
                     ),
                 )
             }

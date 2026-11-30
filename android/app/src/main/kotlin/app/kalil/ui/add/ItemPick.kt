@@ -92,5 +92,15 @@ object ItemPick {
         )
     }
 
+    /**
+     * 007 A-18: a swap keeps the amount — [f]'s values for [grams] when it has a weight, else for its usual amount.
+     */
+    fun swapItem(f: LibraryFoodEntity, grams: Double?): app.kalil.core.food.NutritionItem? {
+        val def = MyFoods.definition(f)
+        val weighed = def.referenceGrams != null || def.basis == FoodBasis.PER_100G
+        val amount = grams?.takeIf { it > 0 && weighed }?.let { FoodAmount.Grams(it) } ?: MyFoods.usual(f)
+        return MyFoods.item(def, amount)?.copy(name = f.name)
+    }
+
     private fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 }

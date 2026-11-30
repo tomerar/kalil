@@ -1574,4 +1574,6 @@
     <string name="barcode_snap_label">צלם את התווית ב-Claude</string>
     <string name="barcode_snap_label_note">הברקוד לא יישמר — לשמירה עם ברקוד: צור מהתווית</string>
     <string name="manual_barcode_carried">ברקוד %1$s — יישמר עם המזון הזה (צריך גרמים).</string>
+    <string name="review_unswap">החזר את הערכים של Claude</string>
+    <string name="edit_unswap">בטל את ההחלפה</string>
 </resources>

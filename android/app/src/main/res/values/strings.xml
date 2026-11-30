@@ -1548,4 +1548,6 @@
     <string name="barcode_snap_label">Snap the label in Claude</string>
     <string name="barcode_snap_label_note">The barcode won’t be saved — to keep it: Create from the label</string>
     <string name="manual_barcode_carried">Barcode %1$s — it is saved with this food (grams needed).</string>
+    <string name="review_unswap">Put Claude’s values back</string>
+    <string name="edit_unswap">Undo the swap</string>
 </resources>

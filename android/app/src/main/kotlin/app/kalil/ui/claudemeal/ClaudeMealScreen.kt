@@ -55,6 +55,11 @@ fun ClaudeMealRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val oil = stringResource(R.string.review_oil_item)
+    // 006 A-16: a swapped bank food is named in the language on screen
+    val hebrew = app.kalil.i18n.AppLanguage.fromTag(
+        androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
+    ) == app.kalil.i18n.AppLanguage.HEBREW
+    androidx.compose.runtime.LaunchedEffect(hebrew) { viewModel.setHebrew(hebrew) }
     val context = LocalContext.current
     ClaudeMealScreen(
         state = state,
@@ -71,6 +76,9 @@ fun ClaudeMealRoute(
             onRemove = viewModel::remove,
             onUpdate = viewModel::update,
             onAdd = viewModel::add,
+            suggest = { q -> viewModel.suggestions(q) },
+            onSwap = { i, s, item -> viewModel.swap(i, s, item) },
+            onUnswap = { viewModel.unswap(it) },
             onHiddenFat = viewModel::hiddenFat,
             onSlot = viewModel::slot,
             onConfirm = { viewModel.confirm(oil) },
@@ -92,6 +100,10 @@ data class ClaudeMealActions(
     val onRemove: (Int) -> Unit = {},
     val onUpdate: (Int, app.kalil.core.food.NutritionItem) -> Unit = { _, _ -> },
     val onAdd: (app.kalil.core.food.NutritionItem) -> Unit = {},
+    /** 007 T529: the item editor's suggestions and its swap / undo (A-18). */
+    val suggest: (suspend (String) -> List<app.kalil.food.Suggestion>)? = null,
+    val onSwap: (Int, app.kalil.food.Suggestion, app.kalil.core.food.NutritionItem) -> Unit = { _, _, _ -> },
+    val onUnswap: (Int) -> Unit = {},
     val onHiddenFat: (app.kalil.core.food.HiddenFat) -> Unit = {},
     val onSlot: (app.kalil.core.model.MealSlot) -> Unit = {},
     val onConfirm: () -> Unit = {},
@@ -122,6 +134,9 @@ fun ClaudeMealScreen(state: ClaudeMealUiState, actions: ClaudeMealActions) {
             onFinished = actions.onFinished,
             onUpdate = actions.onUpdate,
             onAdd = actions.onAdd,
+            suggest = actions.suggest,
+            onSwap = actions.onSwap,
+            onUnswap = actions.onUnswap,
             title = R.string.claude_meal_title,
             header = {
                 Header(state, actions.onEatenNow)

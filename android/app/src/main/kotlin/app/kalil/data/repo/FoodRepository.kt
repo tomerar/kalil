@@ -872,7 +872,9 @@ class FoodRepository
             val before = current.entry
             val rows = newItems.map { it.toEntity(before.id, clock.nowMillis()) }
             saveRows(before.copy(aiStatus = AiStatus.CONFIRMED, mealSlot = slot), rows)
-            val deltas = learnAll(rows.zip(newItems))
+            // 007 A-6/A-18: a swapped item is his food — one use, never a learn
+            val pairs = rows.zip(newItems)
+            val deltas = learnAll(pairs.filter { (_, i) -> i.learn && !i.picked }) + usePicked(newItems, emptyList())
             val fx = SideEffects(
                 libraryDeltas = deltas,
                 aiStatusBefore = before.aiStatus,

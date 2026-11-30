@@ -78,9 +78,24 @@ data class EditItem(
     val keptUnit: Boolean = false,
     /** R3-07: the unit the item was loaded in; back in it, the stored unit is kept again. */
     val loadUnit: AmountUnit? = null,
+    /** 007 A-18: the item as it was before a swap (the editor's Undo); null = not swapped. */
+    val swapped: EditSwap? = null,
 ) {
     val base: Portion get() = Portion(baseGrams, baseQty, baseKcal, baseProtein, baseCarbs, baseFat)
 }
+
+/** 007 A-18: what a swap replaced — values, reference and link — so Undo (and a process death) gets it back. */
+@Serializable
+data class EditSwap(
+    val values: ItemValues,
+    val baseGrams: Double?,
+    val baseQty: Double?,
+    val baseKcal: Double,
+    val baseProtein: Double,
+    val baseCarbs: Double,
+    val baseFat: Double,
+    val libraryFoodId: String?,
+)
 
 /** The whole sheet's draft: survives process death in the SavedStateHandle (G21). */
 @Serializable
@@ -116,6 +131,9 @@ data class EditEntryUiState(
     val newItem: ItemForm? = null,
     /** The new item can't be added as typed (the field is marked, the same rules as manual entry). */
     val newItemInvalid: Boolean = false,
+    /** 007 T529: the item whose name shows [suggestions] (-1 = none). */
+    val suggestFor: Int = -1,
+    val suggestions: List<app.kalil.food.Suggestion> = emptyList(),
 ) {
     val kcal: Int get() = form?.items?.sumOf { it.values.kcal.num() ?: 0.0 }?.let(Math::round)?.toInt() ?: 0
 
@@ -139,7 +157,76 @@ class EditEntryViewModel
         private val food: FoodRepository,
         private val undo: UndoEvents,
         private val clock: DayClock,
+        /** 007 T529: the item editor's suggestions; none (a view model built by hand) = no suggestions. */
+        private val library: app.kalil.food.LibraryRepository? = null,
+        private val bank: app.kalil.food.FoodBank? = null,
     ) : ViewModel() {
+        private val suggest = library?.let { app.kalil.food.FoodSuggest(it, bank, viewModelScope) }
+        private var suggestJob: kotlinx.coroutines.Job? = null
+        private var hebrew = false
+
+        fun setHebrew(on: Boolean) {
+            hebrew = on
+        }
+
+        /** FR-M01: a typed name asks for ≤ 5 suggestions (off the main thread). */
+        private fun suggestFor(index: Int, name: String) {
+            suggestJob?.cancel()
+            val s = suggest ?: return
+            if (name.isBlank()) {
+                _state.update { it.copy(suggestFor = -1, suggestions = emptyList()) }
+                return
+            }
+            suggestJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                val found = runCatching { s.suggest(name, hebrew) }.getOrDefault(emptyList())
+                _state.update { it.copy(suggestFor = index, suggestions = found) }
+            }
+        }
+
+        /**
+         * 007 T529 (FR-M27, A-18): item [index] becomes [s] with its values for the current amount — his food links
+         * the item; a bank food is copied by value (no link, no library write, 006 A-14). Undo is [unswap].
+         */
+        fun swap(index: Int, s: app.kalil.food.Suggestion) {
+            suggestJob?.cancel()
+            _state.update { it.copy(suggestFor = -1, suggestions = emptyList()) }
+            editItem(index) { item ->
+                val now = item.current()
+                val n = app.kalil.ui.add.ItemPick.swapItem(s.entity, now.grams) ?: return@editItem item
+                val p = now.copy(kcal = n.kcal, proteinG = n.proteinG, carbsG = n.carbsG, fatG = n.fatG)
+                item.rebased(p).copy(
+                    values = ItemValues(n.name, n.kcal.fmt(), n.proteinG.fmt(), n.carbsG.fmt(), n.fatG.fmt()),
+                    libraryFoodId = s.entity.id.takeIf { s.mine },
+                    swapped = item.swapped ?: EditSwap(
+                        item.values,
+                        item.baseGrams,
+                        item.baseQty,
+                        item.baseKcal,
+                        item.baseProtein,
+                        item.baseCarbs,
+                        item.baseFat,
+                        item.libraryFoodId,
+                    ),
+                )
+            }
+        }
+
+        /** A-18: the swap undone in the editor — the item's own values and link back. */
+        fun unswap(index: Int) = editItem(index) { item ->
+            val o = item.swapped ?: return@editItem item
+            item.copy(
+                values = o.values,
+                baseGrams = o.baseGrams,
+                baseQty = o.baseQty,
+                baseKcal = o.baseKcal,
+                baseProtein = o.baseProtein,
+                baseCarbs = o.baseCarbs,
+                baseFat = o.baseFat,
+                libraryFoodId = o.libraryFoodId,
+                swapped = null,
+            )
+        }
+
         private val _state = MutableStateFlow(EditEntryUiState(form = restored(), newItem = restoredNewItem()))
         val state: StateFlow<EditEntryUiState> = _state.asStateFlow()
 
@@ -253,7 +340,13 @@ class EditEntryViewModel
         }
 
         /** Name, kcal or macros typed directly: they become the reference at the current amount. */
-        fun onValues(index: Int, values: ItemValues) = editItem(index) { item ->
+        fun onValues(index: Int, values: ItemValues) {
+            val before = _state.value.form?.items?.getOrNull(index)?.values?.name
+            setValues(index, values)
+            if (before != null && values.name != before) suggestFor(index, values.name)
+        }
+
+        private fun setValues(index: Int, values: ItemValues) = editItem(index) { item ->
             val current = item.current()
             // CR-17: a value he didn't retype stays exact (the text is only its rounded display).
             val typed = current.copy(

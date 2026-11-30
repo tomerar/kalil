@@ -96,7 +96,7 @@ at the end is **binding** and wins over the spec.
     saved to My foods. Use the existing barcode field on the row; no schema change.
   - Offline adds „נסה שוב“. Fix the copy of `barcode_offline`.
   - Tests per state.
-- [ ] **T529 [S2] Review and edit sheet use ItemEditor (FR-M27).**
+- [x] **T529 [S2] Review and edit sheet use ItemEditor (FR-M27).**
   - Picking a suggestion swaps the item, with values for the current amount and Undo in the editor.
   - Claude values are never saved without confirmation.
   - Tests: swap; undo; confirm writes the swapped values; the A-1 learn guard holds.

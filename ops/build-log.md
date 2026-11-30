@@ -1074,3 +1074,18 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   still saves with the barcode). `BarcodeMissTest` unchanged and green.
 - The shared amount-step composable was not swapped in: the barcode's amount block (serving chip, 100 g, grams, meal,
   Log) already is that step for a per-100 g food, and A-19 keeps `BarcodeViewModel.log` — logged in questions.
+
+### T529 Review and edit sheet use ItemEditor
+- Claude review: `ItemEditDialog` is now the shared `ItemEditor` (name suggestions via `FoodSuggest`); a pick swaps the
+  item with his food's (or a bank food's) values for Claude's grams (`ItemPick.swapItem`), „החזר את הערכים של Claude“
+  undoes it in the editor (before or after saving the dialog). `ReviewItem.bankId/orig`, `SavedItem` bank id + Claude's
+  values (old saved forms decode with defaults) → the swap and its Undo survive process death. Confirm: a swapped item
+  links his row (or the promoted bank id, `Promotion` on the log), is `picked` → one use, never learned (A-6, A-18);
+  the legacy `confirmProposal` applies the same filter. Nothing is written before Confirm.
+- Edit sheet: the values fields are the shared `ItemEditor`; a pick swaps the item for the current amount — his food sets
+  `libraryFoodId`, a bank food is copied by value (no link, no library write); „בטל את ההחלפה“ (`EditSwap`, saved state).
+- Tests (green): `F40ReviewSwapTest` M1 (swap → 247.5 kcal for 150 g, link; Undo → Claude's 300; nothing before
+  Confirm; Confirm saves the swap; his row unchanged with use 1; the unswapped rice is learned as before), R1 (process
+  death keeps the swap and Claude's values; Undo still works), A-18 bank swap (promoted, use 1, 78 kcal for 150 g);
+  `F40EditSwapTest` M2 (link, 247.5, Undo, swap survives process death, the row byte-equal after save), A-18 bank swap
+  by value (no library row). Full app suite green; ktlint + detekt clean (unused `ValuesFields`/`Number` removed).
