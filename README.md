@@ -39,6 +39,13 @@ The route since 1.4.1 (D-60). Kalil needs no key; the skill is optional.
    before that. Corrections in Claude come as a new complete block — share the latest one.
 6. Barcode, recent foods and manual entry are still in the + menu.
 
+**Without Claude (1.5.0, 006):** the meal's **+** opens **Add food**. On top, **עכשיו בדרך כלל** (usual now): what you
+usually eat at this hour, with **כמו אתמול** (yesterday's meal) as the first row; one tap on **+** logs your usual
+amount. Type in the search box to search your foods (**שלך**) and the built-in **food bank** of 246 basic foods
+(**בסיסי**, Israel's national nutrition database, USDA as fallback) in Hebrew or English. A bank food you log becomes
+yours; foods you type in by hand are remembered. On **Today**, the current meal shows up to 3 usual chips — one tap
+logs it. A suggestion's ⋮ (or a long-press on a Today chip) → „אל תציע“; Settings › מתקדם › לא מוצעים brings it back.
+
 **Optional:** already use Claude skills on a computer? The skill [`skills/kalil-meal`](skills/kalil-meal/README.md) does
 the same as the pasted instructions. **Experiment (1.4.2, OFF by default, D-64):** Settings › זיהוי אוכל › „ניסוי: שליחת
 תמונה ישירות ל-Claude“ lets Kalil take or pick the photo and send it to Claude together with the instructions; the
@@ -66,6 +73,7 @@ copy-and-open route above stays one tap away („לא עבד? העתק הורא�
 | [`docs/roadmap.md`](docs/roadmap.md) | Stages & gates: 001 → QA stable → live use → 002 → 1.0 |
 | [`docs/qa-strategy.md`](docs/qa-strategy.md) · [`qa-flows.md`](specs/001-mvp-core/qa-flows.md) | QA method (six flow shapes) and flow case catalog |
 | [`docs/risks.md`](docs/risks.md) | Risk register with prevention & detection |
+| [`specs/006-food-bank/`](specs/006-food-bank/) · [`data/food-bank/`](data/food-bank/README.md) | Food bank and smart reuse (1.5.0): research, spec, tasks, QA flows F34–F36; the bank's source file and maintenance script |
 | [`specs/002-design-refresh/`](specs/002-design-refresh/) | Design refresh (approved): spec, design-system-v2, plan, QA flows, tasks T201–T242 |
 | [`ops/finish-all-prompt.md`](ops/finish-all-prompt.md) | **Builder prompt: finish 001 → stable → 002 → v1.0.0** |
 | [`ops/kickoff-prompt.md`](ops/kickoff-prompt.md) | **The prompt to start a builder session** |
