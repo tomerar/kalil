@@ -871,3 +871,8 @@ device-only. Red = the test run before the code (or against a stub that returns 
   green. Screenshots: `my_foods_form_bank` and `settings_dismissed_foods` (8 each). Read `my_foods_form_bank_light_he_100pct`
   (source line „מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)“ under the name, RTL, nothing clipped) and
   `settings_dismissed_foods_dark_he_200pct` (first take: the name touched the ↻ icon → 12 dp gap, re-recorded).
+- T508 — manual entry learns. **Regression first:** `T508ManualLearnsTest` (3) red on 1.4.4's `ManualEntryViewModel`:
+  1 failed — `T508 a manual entry is remembered …` "missing (1): Mom's soup … but was: []"; the guards `F36_M1 manual
+  entry with save as favorite - one row, counted once` and `F36_B2 quick calories never create a library food` passed.
+  Green 3/3: `learn = !saveAsFavorite` (the item points at its row; Undo tombstones it); quick calories unchanged. Also
+  green: ManualEntry*, F04*, F23*, F28*. Edit-sheet corrections stay out of scope (ops/questions.md).

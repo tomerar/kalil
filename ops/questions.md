@@ -1149,3 +1149,44 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   (a) treat wake+30 as untouched too, in 1.4.5 (recommended)
   (b) leave it as is
   — status: open
+
+## 2026-11-30 — v1.5.0 (006) builder assumptions
+- [T500] Every portion needs an English name (A-16), and the caller's example was יחידה בינונית → "1 medium". → Assumed:
+  the bank stores the unit only ("medium", "cup", "tbsp", "slice", "piece" …, `UNIT_EN` in the script) and the app
+  puts the count in front ("1 medium · 76 kcal"), so "2 medium" never reads "2 1 medium". — status: assumed
+- [T500] A-18's tolerance failed for cooked lentils, chickpeas, white and black beans (fibre energy). → Assumed: fibre
+  counts 2 kcal/g (EU 1169/2011), so the check is |kcal − (4P + 4C + 9F + 2·fibre)| ≤ max(15 %, 20); and where the
+  Israeli row's carbs only fit "by difference" (one row: Medjool dates, 75 → 68.3 g) the fibre is taken off, as for
+  every USDA row. `bank.csv` has a new `fiber` column. — status: assumed
+- [T500] Density: the sources round each macro, chocolate spread sums to 103.5 g / 100 g. → Assumed: the generator
+  allows ≤ 105 g (more is a wrong row). — status: assumed
+- [T500] Cold-start order (A-18): 12 foods per meal chosen by the builder (breakfast: hard-boiled egg, whole-wheat bread,
+  cottage 5 %, chopped salad, white cheese 5 % …; lunch: roasted chicken breast, white rice, chopped salad, schnitzel,
+  hummus, pita …; dinner: omelette, chopped salad, whole-wheat bread, cottage …; snack: apple, banana, almonds, yogurt
+  3 %, clementine, Medjool date …). They are in `picks.csv` › `cold_rank`; the owner can reorder them. — status: assumed
+- [T500] FR-B03: the owner approves `data/food-bank/REVIEW.md` once before the bank first ships. → Pick one:
+  (a) approve the 246 foods as listed (recommended — no row is flagged)
+  (b) send changes ("להוסיף / להוריד / לשנות שם / מנה עיקרית") before 1.5.0
+  — status: open
+- [T503] A-1 "the grams are remembered": a later Claude/confirm log of a promoted or per-100 g food only counts a use and
+  remembers its grams (only when the row has a weight); "+" then logs that many grams with the bank's values (150 g of
+  apple = 78 kcal, never Claude's number). An OWNER row keeps 1.4's behaviour (use count only). — status: assumed
+- [T503] A bank food he already has as a row under the same name but without the link (made by hand before 1.5.0):
+  search and usual now hide the bank twin by name, so he keeps logging his own row; nothing merges them. — status:
+  assumed
+- [T504] The promoted name follows the language on screen (the configuration's locale, as `AppLanguage.fromTag` reads
+  it); in the ingredient picker a bank food's name follows the JVM default locale, which AppCompat sets with the app
+  language. — status: assumed
+- [T504] The search field's placeholder changed from "Search your foods" / „חפש במאכלים שלך“ to "Search foods" /
+  „חפש מזון“, since it now finds the bank too. — status: assumed
+- [T505] "Yesterday only" is relative to today; the add sheet opened for an earlier day (T408) shows no repeat row
+  (Today's „כמו אתמול“ chip covers that day). — status: assumed
+- [T506] The Today chips use the same usual-now list (his foods first, bank basics on a fresh install), so on a fresh
+  install the current meal offers e.g. „+ חזה עוף צלוי · 248 קק״ל“; a tap promotes it like any bank log. — status:
+  assumed
+- [T507] My foods' search uses FoodSearch on the rows of the chosen filter (archived ones are searchable under
+  „בארכיון“); results come in FoodSearch's order instead of the list's. — status: assumed
+- [T508] Edit-sheet corrections (changing an item's values on Today) still don't reach the library — out of scope by
+  A-14, kept for a later version. Also unchanged: Undo, delete and copy don't change use counts. — status: assumed
+- [T506] A-10 known limit: dismissals live in `noBackupFilesDir` (device-only); a reinstall forgets them. — status:
+  assumed
