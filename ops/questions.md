@@ -1137,3 +1137,15 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   default is no longer rewritten there (it follows the wake-up by itself, + 15 min as the owner chose); a time he chose
   is still moved into his day as before, and „the weigh-in and drinks reminders now start after you wake up“ still shows
   when the default's effective time moved. — status: assumed
+
+## 2026-11-30 — v1.4.4 hotfix review
+- [T496] R-1: every My day save says the reminders moved, even when nothing changed, because the weigh-in's effective time
+  differs from the stored 07:30. → Assumed: ship 1.4.4 as it is (a message, no data or alarm effect) and fix it in
+  1.4.5 by comparing the effective time before and after the save. — status: assumed
+- [T496] R-2: a 07:30 you pick yourself inside quiet hours rings 15 minutes after you wake, without a warning. A flag
+  would need storage that a reinstall loses, or a schema change. → Assumed: a known limit. — status: assumed
+- [T496] R-3: a weigh-in time saved by an older version as wake+30 now counts as "chosen", and won't follow later
+  wake-time changes unless it falls in quiet hours. → Pick one:
+  (a) treat wake+30 as untouched too, in 1.4.5 (recommended)
+  (b) leave it as is
+  — status: open
