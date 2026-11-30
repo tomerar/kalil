@@ -253,7 +253,7 @@
     <string name="barcode_scanning">קורא את הברקוד…</string>
     <string name="barcode_none">לא נמצא ברקוד בתמונה. נסה שוב מקרוב ובתאורה טובה.</string>
     <string name="barcode_scan_again">סרוק שוב</string>
-    <string name="barcode_offline">אין חיבור לחיפוש המוצר. נסה שוב, או הזן אותו למטה.</string>
+    <string name="barcode_offline">אין חיבור לחיפוש המוצר. נסה שוב, או מלא את הערכים למטה.</string>
     <string name="barcode_unknown">המוצר %1$s עוד לא מוכר — הוסף אותו פעם אחת וקליל יזכור.</string>
     <string name="barcode_per_100">ל-100 גרם (מהאריזה)</string>
     <string name="barcode_found_per_100">%1$s קק״ל ל-100 גרם</string>
@@ -1569,4 +1569,9 @@
     <string name="quick_save_action">שמור לאוכל שלי</string>
     <string name="quick_save_title">לשמור לאוכל שלי בשם</string>
     <string name="quick_saved">נשמר לאוכל שלי</string>
+    <string name="barcode_source_mine">מקור: ברקוד</string>
+    <string name="barcode_source_off">מקור: Open Food Facts</string>
+    <string name="barcode_snap_label">צלם את התווית ב-Claude</string>
+    <string name="barcode_snap_label_note">הברקוד לא יישמר — לשמירה עם ברקוד: צור מהתווית</string>
+    <string name="manual_barcode_carried">ברקוד %1$s — יישמר עם המזון הזה (צריך גרמים).</string>
 </resources>

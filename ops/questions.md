@@ -1215,3 +1215,8 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   „לארוחת X ▾“ when a meal came from an earlier screen (Add food, a meal "+"). — status: assumed
 - [T522] Suggestions leave out recipes (their values are the whole pot; Add food logs them by share); meals are
   suggested and fill one item at their servings. — status: assumed
+- [T528] Barcode FOUND keeps its own amount block (serving chip · 100 g · grams · meal · „רשום“) instead of embedding
+  `AmountStepContent`: it is the same step for a per-100 g product and A-19 keeps the barcode's own Log; the source line
+  and "his product logs as his row" are new. — status: assumed
+- [T528] A manual entry with a carried barcode attaches it only when the entry has one item (several items are a meal,
+  which has no barcode). — status: assumed

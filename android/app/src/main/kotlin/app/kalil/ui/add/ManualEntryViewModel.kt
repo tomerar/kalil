@@ -59,6 +59,8 @@ data class ManualEntryUiState(
     val clash: app.kalil.ui.library.ClashPrompt? = null,
     /** 007 FR-M23: the meal came from an earlier screen (Add food, a meal "+") — shown as „לארוחת X ▾“. */
     val slotGiven: Boolean = false,
+    /** 007 A-2: a barcode not found — carried to the saved food (per 100 g from its grams, which are required). */
+    val barcode: String? = null,
     /** Indexes of items with invalid numbers. */
     val invalid: Set<Int> = emptySet(),
     /** F04 B2: items whose kcal and macros disagree by > 25 % — a warning, saving still allowed. */
@@ -116,8 +118,10 @@ class ManualEntryViewModel
                 slot = (handle.get<String>(SLOT) ?: handle.get<String>("slot"))?.let { s ->
                     MealSlot.entries.firstOrNull { it.name == s }
                 },
-                saveToMyFoods = handle.get<Boolean>(FAVORITE) == true,
+                // A-2: with a carried barcode „גם לשמור לאוכל שלי“ starts on (it is what keeps the barcode)
+                saveToMyFoods = handle.get<Boolean>(FAVORITE) ?: (handle.get<String>("barcode") != null),
                 slotGiven = handle.get<String>("slot") != null,
+                barcode = handle.get<String>("barcode")?.takeIf { it.isNotBlank() },
                 // A-8 (F38 I1): the open clash question survives process death.
                 clash = handle.get<String>(CLASH)?.let {
                     runCatching { json.decodeFromString<app.kalil.ui.library.ClashPrompt>(it) }.getOrNull()
@@ -291,7 +295,8 @@ class ManualEntryViewModel
         private fun save(mode: app.kalil.food.SaveMode?) = viewModelScope.launch {
             val s = _state.value
             if (s.saving || s.done || s.clash != null) return@launch // a double tap saves once (SM-F-05)
-            val parsed = s.items.map { it.parse(save = s.saveToMyFoods) }
+            val gramsNeeded = s.barcode != null && s.saveToMyFoods
+            val parsed = s.items.map { it.parse(save = s.saveToMyFoods, gramsNeeded = gramsNeeded) }
             val invalid = parsed.indices.filter { parsed[it] == null }.toSet()
             if (invalid.isNotEmpty()) {
                 _state.update { it.copy(invalid = invalid, rejects = it.rejects + 1) }
@@ -307,7 +312,9 @@ class ManualEntryViewModel
                 val clash = if (save != null && mode == null) library.clash(save.name, save.shape) else null
                 if (clash != null) {
                     _state.update { it.copy(saving = false) } // the answer starts a new save (no lost tap)
-                    setClash(app.kalil.ui.library.ClashPrompt(clash.row.name, clash.canUpdate, clash.row.id))
+                    // A-1/A-2: a food saved with a barcode is per 100 g — it never updates a per-serving row
+                    val canUpdate = clash.canUpdate && s.barcode == null
+                    setClash(app.kalil.ui.library.ClashPrompt(clash.row.name, canUpdate, clash.row.id))
                     return@launch
                 }
                 persist(s, items, save)
@@ -331,6 +338,8 @@ class ManualEntryViewModel
             items.joinToString(" + ") { it.name },
             items.map { app.kalil.food.LibraryComponent(it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG) },
             mode,
+            // A-2: one food with grams carries the barcode (saved per 100 g); several items never do
+            barcode = _state.value.barcode?.takeIf { items.size == 1 },
         )
 
         private suspend fun persist(s: ManualEntryUiState, items: List<NewItem>, save: app.kalil.food.OwnerSave?) {
@@ -351,8 +360,8 @@ class ManualEntryViewModel
             _state.update { it.copy(done = true, saved = true) }
         }
 
-        private fun ItemForm.parse(save: Boolean = false): NewItem? {
-            if (itemProblem(this, unnamedOk = !save) != null) return null
+        private fun ItemForm.parse(save: Boolean = false, gramsNeeded: Boolean = false): NewItem? {
+            if (itemProblem(this, unnamedOk = !save, gramsNeeded = gramsNeeded) != null) return null
             val kcal = kcal.num() ?: return null
             // 007 A-5: kcal alone is quick calories — the same item as Add food's quick row, never learned.
             if (quickOnly(this)) return NewItem(quickName, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL, learn = false)
@@ -401,17 +410,25 @@ fun quickOnly(item: ItemForm): Boolean = item.name.isBlank() &&
  * [unnamedOk] (007 A-5, FR-M09): kcal alone is valid and becomes „קלוריות מהירות“; a name with no kcal is refused
  * with the kcal field marked (A-25). Saving to My foods needs a name ([unnamedOk] false).
  */
-fun itemProblem(item: ItemForm, unnamedOk: Boolean = true): ItemProblem? {
+fun itemProblem(item: ItemForm, unnamedOk: Boolean = true, gramsNeeded: Boolean = false): ItemProblem? =
+    nameProblem(item, unnamedOk) ?: barcodeProblem(item, gramsNeeded) ?: valueProblem(item)
+
+/** A-2: a carried barcode is saved per 100 g — its grams are the one thing it can't do without. */
+private fun barcodeProblem(item: ItemForm, gramsNeeded: Boolean): ItemProblem? {
+    val grams = item.grams.replace(',', '.').trim().toDoubleOrNull()
+    return ItemProblem.GRAMS.takeIf { gramsNeeded && (grams == null || grams <= 0) }
+}
+
+private fun valueProblem(item: ItemForm): ItemProblem? {
     fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
     val kcal = item.kcal.num()
     val grams = item.grams.num()
     val macros = listOf(item.protein, item.carbs, item.fat).map { it.num() ?: 0.0 }
     val badNumber = listOf(item.protein, item.carbs, item.fat).any { it.isNotBlank() && it.num() == null }
-    return nameProblem(item, unnamedOk) ?: when {
+    val maxGrams = app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM
+    return when {
         kcal == null || kcal !in 0.0..app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM -> ItemProblem.KCAL
-        item.grams.isNotBlank() &&
-            (grams == null || grams !in 0.0..app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM) ->
-            ItemProblem.GRAMS
+        item.grams.isNotBlank() && (grams == null || grams !in 0.0..maxGrams) -> ItemProblem.GRAMS
         badNumber || macros.any { it < 0 } -> ItemProblem.MACROS
         else -> null
     }

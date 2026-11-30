@@ -89,7 +89,7 @@ at the end is **binding** and wins over the spec.
   - The craving sheet uses snack usual-now, filtered to kcal ≤ left, and falls back to favorites that fit.
   - The notification's "log X" uses the top usual-now food for its slot, and falls back to the 1.5.0 favorite.
   - Regression tests for both, with a fixture where usual-now and the favorite differ.
-- [ ] **T528 [S2] Barcode (FR-M24, FR-M25).**
+- [x] **T528 [S2] Barcode (FR-M24, FR-M25).**
   - A found product (library or OFF) opens the shared amount step with its source line. A product already in his
     library logs as that row.
   - Not found shows three actions. The barcode is carried to the label form and to manual entry, and is attached when

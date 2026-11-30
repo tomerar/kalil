@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -118,6 +119,14 @@ fun ManualEntryScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            state.barcode?.let { code ->
+                Text(
+                    stringResource(R.string.manual_barcode_carried, app.kalil.ui.components.ltr(code)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             // FR-M23: the meal chosen on an earlier screen shows as „לארוחת X ▾“; opened directly, the full picker.
             if (state.slotGiven) {
                 app.kalil.ui.components.MealPickerCompact(state.slot, onSlot)
@@ -138,6 +147,7 @@ fun ManualEntryScreen(
                     onPick = { onPick(index, it) },
                     onAmount = { q, u -> onAmount(index, q, u) },
                     saveToMyFoods = state.saveToMyFoods,
+                    gramsNeeded = state.barcode != null && state.saveToMyFoods,
                 )
             }
             TextButton(onClick = onAddItem, modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -177,9 +187,10 @@ internal fun ManualItemCard(
     onPick: (app.kalil.food.Suggestion) -> Unit = {},
     onAmount: (String, String) -> Unit = { _, _ -> },
     saveToMyFoods: Boolean = false,
+    gramsNeeded: Boolean = false,
 ) {
     // Re-audit R-03: the message and the red mark go to the field that is actually wrong.
-    val problem = if (invalid) itemProblem(item, unnamedOk = !saveToMyFoods) else null
+    val problem = if (invalid) itemProblem(item, unnamedOk = !saveToMyFoods, gramsNeeded = gramsNeeded) else null
     val maxKcal = app.kalil.ui.components.formatNumber(
         app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt(),
     )

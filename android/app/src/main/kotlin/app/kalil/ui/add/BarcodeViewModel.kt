@@ -48,6 +48,10 @@ data class BarcodeUiState(
     val day: String? = null,
     /** 007 FR-M23: the meal came from an earlier screen (Add food, a meal "+") — shown as „לארוחת X ▾“. */
     val slotGiven: Boolean = false,
+    /** 007 A-19: the product is already his row — logged as that row (`logAmount(row.id)`), never saved again. */
+    val libraryId: String? = null,
+    /** 007 FR-M24: where the values come from — his row („מקור: ברקוד“) or Open Food Facts. */
+    val fromOff: Boolean = false,
 )
 
 @HiltViewModel
@@ -121,6 +125,8 @@ class BarcodeViewModel
                         carbs100 = v.carbsG.fmt(),
                         fat100 = v.fatG.fmt(),
                         grams = f.lastGrams?.fmt() ?: it.grams, // G23: the amount he logged last time
+                        libraryId = f.id,
+                        fromOff = false,
                     )
                 }
                 return
@@ -138,6 +144,8 @@ class BarcodeViewModel
                         fat100 = r.product.fatPer100g.fmt(),
                         servingGrams = r.product.servingGrams,
                         grams = (r.product.servingGrams ?: DEFAULT_GRAMS).fmt(),
+                        libraryId = null,
+                        fromOff = true,
                     )
                     LookupResult.NotFound -> s.copy(phase = BarcodePhase.NOT_FOUND, barcode = code)
                     LookupResult.Offline -> s.copy(phase = BarcodePhase.OFFLINE, barcode = code)
@@ -158,7 +166,8 @@ class BarcodeViewModel
             _state.update { it.copy(saving = true) }
             // SM-F-09: Back can't stop it halfway; a retry after a process kill reuses the id (logged once).
             val logged = withContext(NonCancellable) {
-                val food = library.saveProduct(code, s.name.trim(), v.first)
+                // A-19: his own product logs as that row (its values untouched); a new one is saved first (FR-007).
+                val food = s.libraryId?.let { library.get(it) } ?: library.saveProduct(code, s.name.trim(), v.first)
                 // T407: the package's serving chip logs as "1 serving · N g" (grams stay the kcal source).
                 val counted = s.servingGrams?.takeIf { it == v.second }
                     ?.let { 1.0 to app.kalil.food.MyFoods.UNIT_SERVING }

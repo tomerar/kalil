@@ -504,12 +504,20 @@ fun KalilApp(
                     }
                     composable<BarcodeDest> { entry ->
                         val slot = entry.toRoute<BarcodeDest>().slot
+                        val barcodeDay = entry.toRoute<BarcodeDest>().day
                         BarcodeRoute(
                             onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
                             onBack = { navController.popBackStack() },
                             // T413 (G30): a miss → the My food form with the barcode only; Save logs it.
                             onCreateFromLabel = { code ->
                                 navController.navigate(MyFoodEditDest(barcode = code, slot = slot))
+                            },
+                            // 007 FR-M25 / A-2: manual entry carries the barcode; Claude only gets the meal and day.
+                            onManual = { code ->
+                                navController.navigate(ManualEntryDest(slot = slot, day = barcodeDay, barcode = code))
+                            },
+                            onSnapLabel = {
+                                openClaude(slot?.let { s -> MealSlot.entries.firstOrNull { it.name == s } }, barcodeDay)
                             },
                         )
                     }

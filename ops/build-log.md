@@ -1059,3 +1059,18 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   — red (1.5.0 code): `expected to contain: Log ⁨Toast⁩ but was : [Log same as yesterday, Log ⁨Greek salad⁩, Later]` →
   green; `F39_M2 … cold start offers no bank food` green (no "Log X" on a fresh install; the favorite once starred).
 - Full app suite green (1382, 1 skipped); ktlint + detekt clean.
+
+### T528 Barcode
+- FOUND (FR-M24, A-19): a source line „מקור: ברקוד“ (his product) / „מקור: Open Food Facts“; his product opens at its
+  last grams and logs as that row (`logAmount(row.id)`, never saved again); the label values stay read-only. NOT_FOUND
+  (FR-M25, A-2): „צור מהתווית“, „הזנה ידנית“ (carries the barcode: manual entry starts with „גם לשמור לאוכל שלי“ on,
+  grams required, saved per 100 g from the item through the one writer; a clash never offers update), „צלם את התווית
+  ב-Claude“ (meal + day only, subtitle „הברקוד לא יישמר — לשמירה עם ברקוד: צור מהתווית“), and „סרוק שוב“. OFFLINE (A-3):
+  the message (reworded to name the form below), „נסה שוב“, the three ways, then the 1.5.0 form.
+- Tests (green): `F40BarcodeTest` G1 (OFF fixture via an OkHttp interceptor — MockWebServer hung in this sandbox; source
+  line; 50 g serving = 47.5 kcal), G2 (his row, 120 g remembered, values untouched, use + 1, no second row), B1 (three
+  ways; Claude carries nothing; manual: save on, no grams → GRAMS marked and nothing written; 30 g → per-100 g row 400
+  kcal with the barcode; a rescan finds it, 45 g = 180 kcal), B2 (offline: message, Retry, three ways, the form; the form
+  still saves with the barcode). `BarcodeMissTest` unchanged and green.
+- The shared amount-step composable was not swapped in: the barcode's amount block (serving chip, 100 g, grams, meal,
+  Log) already is that step for a per-100 g food, and A-19 keeps `BarcodeViewModel.log` — logged in questions.
