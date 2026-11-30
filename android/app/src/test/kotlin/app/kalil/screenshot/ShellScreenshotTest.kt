@@ -9,6 +9,7 @@ import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -160,6 +161,33 @@ class ShellScreenshotTest {
                 app.kalil.notify.ReminderRepository.TYPES.map { app.kalil.notify.ReminderRepository.default(it) },
                 {},
             )
+        }
+    }
+
+    /**
+     * T495 (owner 2026-11-30): the WHOLE Settings › Reminders place inside the same anchor SettingsScreen uses — the
+     * reminders, then „שהתזכורות יגיעו“ with the access cards stacked below them (they used to be drawn on top). A tall
+     * window so the cards are in the picture; dark, he + en, 100 %.
+     */
+    @Test
+    fun `T495 reminders place with the access cards`() {
+        RuntimeEnvironment.setQualifiers("+h1400dp")
+        try {
+            captureMatrix("settings_reminders_place", MATRIX.filter { it.dark && it.fontScale == 1f }) {
+                app.kalil.ui.settings.SettingsAnchor(app.kalil.ui.navigation.SettingsSection.REMINDERS) {
+                    app.kalil.ui.settings.ReminderSettingsPlace(
+                        app.kalil.notify.ReminderRepository.TYPES.map { app.kalil.notify.ReminderRepository.default(it) },
+                        {},
+                        access = app.kalil.ui.onboarding.ReminderAccess(
+                            notificationsAllowed = false,
+                            batteryUnrestricted = false,
+                        ),
+                        fixes = app.kalil.ui.onboarding.ReminderFixes({}, {}, {}),
+                    )
+                }
+            }
+        } finally {
+            RuntimeEnvironment.setQualifiers("+h891dp")
         }
     }
 

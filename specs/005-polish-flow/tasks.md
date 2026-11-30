@@ -400,7 +400,7 @@ Two bugs the owner hit on his phone; decisions in spec.md › Clarifications ›
 schema 3 frozen (D-58, no Migration, no column), backup goldens byte-identical, regression test red first, he/en strings,
 D-43 key untouched.
 
-- [ ] **T495 [S2] Reminder settings cards never overlap the controls.** `ReminderSettingsSection` emitted three siblings
+- [x] **T495 [S2] Reminder settings cards never overlap the controls.** `ReminderSettingsSection` emitted three siblings
   into Settings' `Anchor`, a `Box`, so the „שהתזכורות יגיעו“ title and the access cards were stacked on top of the
   intensity row and the toggles. Fix: one `Column` root; every other `Anchor { … }` content checked for the same
   multi-root pattern. Test (red first): the real Settings place REMINDERS (`SettingsScreen(section = REMINDERS)`, Hilt)

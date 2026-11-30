@@ -116,25 +116,44 @@ fun ReminderSettingsSection(onOpenMyDay: () -> Unit = {}, viewModel: ReminderSet
     val settings by viewModel.state.collectAsStateWithLifecycle()
     val meals by viewModel.meals.collectAsStateWithLifecycle()
     val intensity by viewModel.intensity.collectAsStateWithLifecycle()
-    ReminderSettingsContent(
+    ReminderSettingsPlace(
         settings,
         viewModel::update,
         meals = meals,
         onOpenMyDay = onOpenMyDay,
         intensity = intensity,
         onIntensity = viewModel::setIntensity,
+        access = app.kalil.ui.onboarding.rememberReminderAccess(),
+        fixes = app.kalil.ui.onboarding.rememberReminderFixes(),
     )
-    // Reminder reliability (T065, U-S-12): a titled card — "so reminders arrive".
-    Text(
-        stringResource(R.string.reminders_arrive_title),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
-    )
-    androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        app.kalil.ui.onboarding.ReminderAccessCard(
-            app.kalil.ui.onboarding.rememberReminderAccess(),
-            app.kalil.ui.onboarding.rememberReminderFixes(),
+}
+
+/**
+ * The whole Settings › Reminders place: the reminders, then "so reminders arrive" with the access cards.
+ * T495 (owner 2026-11-30): ONE root — Settings' anchor used to be a Box, which drew the cards on top of the controls.
+ */
+@Composable
+fun ReminderSettingsPlace(
+    settings: List<ReminderSetting>,
+    onUpdate: (ReminderSetting) -> Unit,
+    meals: List<app.kalil.core.reminders.MealWindow> = emptyList(),
+    onOpenMyDay: () -> Unit = {},
+    intensity: NotificationIntensity = NotificationIntensity.INTENSE,
+    onIntensity: (NotificationIntensity) -> Unit = {},
+    access: app.kalil.ui.onboarding.ReminderAccess,
+    fixes: app.kalil.ui.onboarding.ReminderFixes,
+) {
+    Column {
+        ReminderSettingsContent(settings, onUpdate, meals, onOpenMyDay, intensity, onIntensity)
+        // Reminder reliability (T065, U-S-12): a titled card — "so reminders arrive".
+        Text(
+            stringResource(R.string.reminders_arrive_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
         )
+        androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            app.kalil.ui.onboarding.ReminderAccessCard(access, fixes)
+        }
     }
 }
 
