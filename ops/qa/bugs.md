@@ -2,6 +2,25 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-034 The weigh-in reminder never rang when he wakes after 07:30 — S2 — status: verified
+Flow: F31 (shapes: good G3, edge E2)  ·  Build: 1.4.3-beta.107 (owner's phone, 2026-11-30)
+Steps: My day with a wake-up after 07:30 (quiet hours end e.g. 08:00), the weigh-in time never changed → Settings ›
+Reminders. Expected: a weigh-in reminder after he wakes. Actual: the shipped 07:30 sat inside quiet hours, so no alarm
+was ever armed, and Settings showed the red „השעה הזו בתוך שעות השקט…“.
+Fix (owner decision 2026-11-30): `ReminderRules.effectiveWeighIn` (:core) — the untouched default inside quiet hours
+rings at quiet end + 15 min; a time he chose stays and still warns. Used by the scheduler and Settings. Regression tests
+T496WeighInWakeTest (core, F31_G3/E2) and T496WeighInWakeAppTest (alarm at 08:15, Settings) — red before, green after.
+
+### BUG-033 Settings › Reminders: the access cards were drawn over the controls — S2 — status: verified
+Flow: F06 settings (shape: good, layout)  ·  Build: 1.4.3-beta.107 (owner's phone, 2026-11-30)
+Steps: Settings › תזכורות. Expected: „כמה תזכורות“, the switches, then „שהתזכורות יגיעו“ with the „התראות“ / „סוללה“
+cards below. Actual: the cards and their title were painted on top of the segmented row and the switches.
+Cause: `ReminderSettingsSection` emitted three siblings into Settings' `Anchor`, a `Box`. The screenshot test rendered
+only `ReminderSettingsContent`, so it never saw it.
+Fix: one `Column` root (`ReminderSettingsPlace`) and `SettingsAnchor` is a `Column`. Regression test
+T495ReminderSettingsLayoutTest (en + he, the real SettingsScreen, bounds) — red before (card top 88 dp < intensity row
+bottom 178 dp), green after; screenshot `settings_reminders_place_dark_{en,he}_100pct`.
+
 ### BUG-032 Today: the streak explanation closed after a process death — S4 — status: verified
 Flow: F31 (shape: recovery, R1)  ·  Build: 1.4.2-dev (T478, found by the T481 QA pass)
 Steps: Today › tap the streak chip ("12 ימים") → the explanation is open → the system kills Kalil in the background →

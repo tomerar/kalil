@@ -10,7 +10,7 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 | | Link | Use |
 |---|---|---|
-| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.3-beta.107 · 2026-11-12** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
+| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.4-beta.108 · 2026-11-30** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
 | Kalil beta (Releases) | [All releases](https://github.com/tomerar/kalil/releases) | Second option — GitHub Releases stop at an older beta while uploads from the build session are blocked; they update again from Dec 1 (D-50). Use the link above. |
 | Kalil alpha | [Releases › `alpha-…`](https://github.com/tomerar/kalil/releases) | Try the newest merge (bigger, slower) |
 
@@ -20,7 +20,7 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.4.3 in testing (beta 1.4.3, run 107, 2026-11-12): the new aperture icon (D-65).** 1.4.2: Polish and a shorter Claude loop (005): an OFF-by-default
+🧪 **v1.4.4 in testing (beta 1.4.4, run 108, 2026-11-30): hotfix — the Settings › Reminders cards no longer cover the controls, and the weigh-in follows your wake-up time.** 1.4.3: the new aperture icon (D-65). 1.4.2: Polish and a shorter Claude loop (005): an OFF-by-default
 experiment that sends the meal photo to Claude from Kalil, loop timing in Settings › מתקדם › About › אבחון, words for
 the streak and rings, a clearer Progress. Built on 1.4.1 (Snap in Claude copies the instructions, D-60) and 1.4.0.
 **Download:** the link above (the `downloads` branch); GitHub Releases update again from Dec 1 (D-50).

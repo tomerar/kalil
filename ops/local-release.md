@@ -52,4 +52,6 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
 **v1.4.2 (2026-11-12):** beta 1.4.2 run **106**, `app.kalil.beta` 1.4.2-beta.106 (code 10402106), fixed key, published
 via the `downloads` branch.
 **v1.4.3 (2026-11-12):** beta 1.4.3 run **107**, `app.kalil.beta` 1.4.3-beta.107 (code 10403107), fixed key, new icon (D-65),
-published via the `downloads` branch. **Next run number: 108.**
+published via the `downloads` branch.
+**v1.4.4 (2026-11-30):** hotfix, beta 1.4.4 run **108**, `app.kalil.beta` 1.4.4-beta.108 (code 10404108), fixed key
+(Phase 26: reminder cards overlap T495, weigh-in follows wake-up T496). **Next run number: 109.**

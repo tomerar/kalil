@@ -5,6 +5,15 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.4.4] — 2026-11-30 — hotfix: reminder settings and the weigh-in time
+### Fixed
+- **Settings › Reminders:** the "Notifications" and "Battery" cards were drawn on top of the "How often" choice and the
+  reminder switches. They now sit below them, under "So reminders arrive".
+- **The weigh-in reminder follows your wake-up time.** If you never changed its time (07:30) and you wake up later, it
+  now comes 15 minutes after your quiet hours end instead of never, and Settings no longer shows the red quiet-hours
+  warning for it. A time you picked yourself stays as it is.
+- עברית: הכרטיסים „התראות“ ו„סוללה“ כבר לא מכסים את „כמה תזכורות“, ותזכורת השקילה מגיעה רבע שעה אחרי שעות השקט אם לא שינית את השעה שלה.
+
 ## [1.4.3] — 2026-11-12 — new icon: the aperture (D-65)
 ### Changed
 - **New icon: the aperture.** Six rounded blades around a coral centre on Kalil green = "snap your food". One mark for

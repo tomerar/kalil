@@ -410,5 +410,5 @@ D-43 key untouched.
   (07:30) that falls inside the quiet hours rings at quiet end + 15 min; otherwise the stored time. Used where the alarm
   is armed and where Settings shows the time; no red quiet warning for the untouched default, a time he chose still warns.
   My day's save no longer pins the default to a fixed time. QA F31 G3, E2.
-- [ ] **T497 [S3] Release 1.4.4.** PATCH=4, CHANGELOG (en + one he line), README status + download row
+- [x] **T497 [S3] Release 1.4.4.** PATCH=4, CHANGELOG (en + one he line), README status + download row
   „1.4.4-beta.108 · 2026-11-30“, `ops/local-release.md` (run 108, next 109), build log, `ops/qa/bugs.md`, CLAUDE.md.

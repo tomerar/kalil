@@ -744,3 +744,26 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
 - T492: `T492AppLabelTest` (3) — red on main's manifest/gradle/icon (3/3 failed: labelRes app_name ≠ app_name_alpha,
   colour #2F8F6B ≠ #3E4C47, no `appLabel` placeholder / monochrome layer) → green on the branch.
   `scripts/release_smoke.py` now fails unless the merged release manifest's label is `@string/app_name`.
+
+## v1.4.4 hotfix (005 Phase 26, owner 2026-11-30)
+- T495 — `T495ReminderSettingsLayoutTest` (2, Hilt, the real `SettingsScreen(section = REMINDERS)`): `T495 Settings
+  Reminders - the Notifications card sits below the intensity row and the toggles` and `T495 Hebrew - the התראות card
+  sits below the כמה תזכורות row and the toggles`. Red on main 605d667: 2/2 failed — "the „Notifications“ card title sits
+  below the intensity row … expected to be at least: 178.0.dp but was: 88.0.dp" (he: same, „התראות“). Green: 2/2.
+  Other `Anchor { … }` contents (Backup, Movement, Health, Photo AI, Language, Appearance, Claude) checked: single Column
+  roots, dialogs only after them (windows) — no other multi-root. Defence: `SettingsAnchor` is now a Column.
+  Screenshot `settings_reminders_place_dark_{en,he}_100pct` (h1400dp so the cards are in frame). Checked the Hebrew PNG
+  at native size (1233×4200, two halves): RTL; „תזכורות“, „כמה תזכורות“, the segmented row רגוע / רגיל / הרבה ✓, its
+  note, then the switches (שתייה, לפי הקצב שלי, ארוחות, שקילת בוקר with „ב-07:30“), „שעות שקט: 22:30–07:00“, „שנה שעות
+  קימה ושינה“, the quiet note — and only then „שהתזכורות יגיעו“ with the „התראות“ and „סוללה“ cards, each with its
+  steps and a full-width button; nothing overlaps, nothing clipped. No other golden changed.
+- T496 — core `T496WeighInWakeTest` (6): red with the rule stubbed to return the stored time: 3 failed —
+  `F31_G3 quiet ends 08-00 …` "expected: Daily(atMin=495) but was: Daily(atMin=450)", `F31_G3 boundary - quiet ends
+  exactly 07-30 …` "expected Daily(466) but was Daily(450)", `F31_G3 a late riser …` "expected Daily(675) but was
+  Daily(450)" (the three F31_E2 cases are guards and passed). Green 6/6.
+  App `T496WeighInWakeAppTest` (4), red on main: `F31_G3 quiet ends 08-00 - the untouched weigh-in alarm is armed for
+  08-15 tomorrow` "expected: 1794100500000 but was: null"; `F31_G3 Settings shows the effective 08-15 and no red quiet
+  warning …` "ComposeTimeoutException: Condition still not satisfied after 5000 ms"; the two F31_E2 guards passed. Green
+  4/4. `F22DaySetupTest.F22_U3` updated (logged): the stored weigh-in stays 07:30 and its effective time is 08:45 (wake
+  08:30 + 15) instead of being pinned to 09:00; the moved count and message stay. Untouched-default choice: stored ==
+  07:30 (ops/questions.md). `qa_coverage.py --check`: 410/410.
