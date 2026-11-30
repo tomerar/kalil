@@ -105,10 +105,20 @@ Goes into design-system §M as **D-68**.
     not offered; only „שמור כחדש“ and „ביטול“ are.
   - A clash is a live, non-archived row with the same `NameKey` (A-10: niqqud, quotes, final letters, spaces, hyphens
     and Latin case folded; ו/י are not dropped).
-  - **Save as new** appends " (2)" (next free number).
+  - **Save as new** appends " (2)" (next free number), stored as plain ASCII; every displayed name is bidi-isolated
+    (D7-08).
+  - My foods „חדש“ (and Duplicate) asks too, with only „שמור כחדש“ / „ביטול“: the form is a whole definition, so it
+    never updates another food (to change that one, he edits it) (D7-02).
+  - A picked item left as it was is already his: saving it again asks nothing and writes nothing; a picked item's
+    values are for its amount, so „עדכן אותו“ is never offered for it (review R1).
+  - A save that can't happen when answered (the row is gone, its shape changed, a value fails the check) aborts its
+    log too: nothing is written and a kind line says so (review R7).
+  - Restoring an archived food whose name a live food has asks „שחזר בכל זאת“ / „ביטול“; restore anyway brings it
+    back under the first free " (n)" (A-33, D7-01).
   - This is the only confirm added (P9 exception: it guards stored values).
 - **FR-M13:** ★ means *pin*. It moves a food to the top of „שלך“ and is the meal notification's fallback for "log X"
-  (A-12; M5). Saving does not star by itself. Exception: a meal saved from selection keeps 1.5.0 behaviour (starred).
+  (A-12; M5). Saving does not star by itself. Exception: a meal saved from selection keeps 1.5.0 behaviour (starred);
+  a selection of a single item saves a food, not starred (D7-12).
 - **FR-M14:** manual entry's switch „שמור כמועדף“ becomes the checkbox „גם לשמור לאוכל שלי“, off by default.
 - **FR-M15:** after a quick-calories log, the Undo snackbar has a second action, „שמור לאוכל שלי“. It asks for a name
   and saves a kcal-only OWNER food.
@@ -147,19 +157,21 @@ Goes into design-system §M as **D-68**.
   (create, rename, archive).
 
 ### M6 One meal picker (O-7)
-- **FR-M22:** one `MealPicker` component is used everywhere a meal is chosen: Add food, manual entry, barcode, Claude
-  review, the edit sheet, and move/copy.
+- **FR-M22:** one `MealPicker` component is used everywhere a meal is chosen for a log: Add food, manual entry,
+  barcode, Claude review and the edit sheet. Move/copy keeps its own target list („השאר בארוחה“ + one button per
+  meal): its job differs (D7-10).
   - It is one row of 4 chips in the 1.5.0 time order: בוקר · צהריים · נשנוש · ערב (A-26).
   - The meal "+" he tapped, else the clock's meal window on today, is preselected (A-11).
   - When that is „אחר“ (outside the windows, or an earlier day with no meal given), a fifth chip „אחר“ shows,
     preselected (A-11).
   - There is no „לפי השעה“ chip.
-  - The edit sheet offers „אחר“.
+  - The edit sheet offers „אחר“. Once „אחר“ was shown, it stays after another meal is picked (review R9).
 - **FR-M23:** a flow shows the picker only on its first screen. Later steps show „לארוחת X ▾“, and tapping it opens the
   picker in a small sheet. Specifically, the amount step after Add food or My foods no longer has chips.
 
 ### M7 Barcode (O-8)
-- **FR-M24:** a found product, from his library or OpenFoodFacts, opens the shared amount step, with the source line
+- **FR-M24:** a found product, from his library or OpenFoodFacts, opens an amount step like the shared one (its own
+  block, same values and log path, A-19; D7-11), with the source line
   „מקור: ברקוד“ or „מקור: Open Food Facts“. Grams and portions work as in the amount step. A product he already has logs
   as his row.
 - **FR-M25:** "not found" offers three actions:
@@ -287,5 +299,20 @@ still works. Test names are `class › test`; `[D]` steps are in `ops/manual-tes
   - **Q-4:** the O-3 favorite-overwrite bug is fixed **with 1.6.0** (not as a 1.5.1 hotfix).
 - 2026-11-30: owner, "do everything properly, the spec way; build, check, save Actions, don't stop until done". The
   architect resolves open details, and the builder records assumptions in `ops/questions.md`.
+
+- **2026-11-30 (post-build review)** — the architect's rulings on the EGM drift report
+  (`docs/reviews/2026-11-30_007_DRIFT_REPORT.md`) and the fresh code review (R1–R13):
+  - **D7-05 accepted:** the Claude review edits items inline through the ItemEditor; manual entry never carries the
+    review's items. The review's toolbar „הזנה ידנית“ is reachable and opens manual entry with the review's meal and
+    day (so `manualTarget`'s review branch stays: it is not dead code); the problem screen opens it with the meal he
+    chose and the day. A-23 is read that way.
+  - **D7-08:** " (n)" is stored as plain ASCII; every displayed name is isolated (`isolate()`, R6) — the clash
+    dialog, Add food's not-found row and My foods' snackbars.
+  - **D7-09 (G-06) accepted:** ⋮ only on suggestion rows („עכשיו בדרך כלל“), where „אל תציע“ means something.
+  - **D7-10 accepted:** move/copy keeps its own target list (FR-M22 reworded).
+  - **D7-11 accepted:** barcode FOUND keeps its own amount block (an A-19 deviation: the same values and log path).
+  - **D7-12 accepted:** a selection of one item saves an unstarred food (FR-M13 reworded).
+  - Builder choices under R5: My foods „חדש“ asks only „שמור כחדש“ / „ביטול“ (the form is a whole definition); a
+    restore whose name is taken comes back as " (n)" (A-33's „שחזר בכל זאת“, never two live rows with one name).
 
 [NEEDS CLARIFICATION: none blocking.]

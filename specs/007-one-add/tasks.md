@@ -1,7 +1,13 @@
 # Tasks: merge overlapping logging tools (007) → v1.6.0
 
 **Input**: [spec.md](./spec.md) (FR-M01…M28), [gaps.md](./gaps.md) (O-1…O-12), [research.md](./research.md),
-[qa-flows.md](./qa-flows.md), the Goldfish review `docs/reviews/2026-11-30_007-goldfish.md`. The `## Amendments` block
+[qa-flows.md](./qa-flows.md), the Goldfish review `docs/reviews/2026-11-30_007-goldfish.md`. The `## Post-build review round (2026-11-30)
+- [x] **R1–R13 + drift D7-01…D7-13:** the fresh code review's findings and the EGM drift report's code items, fixed
+  test-first (regression tests named by flow id: F37 B3/R2/I2, F38 B3/B4/E3/M2/U2, F39 E3, F40 B3/I2/R2/M3/M4); the
+  architect's rulings are in spec.md › Clarifications › 2026-11-30 (post-build review). Report:
+  `ops/qa/report-v1.6.0.md` › Review round.
+
+## Amendments` block
 at the end is **binding** and wins over the spec.
 
 **Rules** (as in 006)
@@ -33,8 +39,8 @@ at the end is **binding** and wins over the spec.
 - [x] **T521 [S2] `MealPicker` (FR-M22, FR-M23).**
   - One composable: a row of 4 FilterChips, an optional „אחר“, and a preselected meal from `DayClock`/the "+" source.
   - A compact form „לארוחת X ▾“ opens the picker in a small sheet.
-  - It replaces SlotChips in Add food, the amount step, manual entry, barcode, MyFoodEdit, the edit sheet, review and
-    move/copy.
+  - It replaces SlotChips in Add food, the amount step, manual entry, barcode, MyFoodEdit, the edit sheet and review.
+    Move/copy keeps its own target list (D7-10 ruling).
   - The amount step reached from Add food or My foods shows the compact form only.
   - „לפי השעה“ (`slot_auto`) is retired from the UI. The resolved meal is always explicit.
   - Tests: preselection by time; "+" source wins; compact form changes the meal; 200 % wraps to 2 rows at most without
@@ -90,7 +96,8 @@ at the end is **binding** and wins over the spec.
   - The notification's "log X" uses the top usual-now food for its slot, and falls back to the 1.5.0 favorite.
   - Regression tests for both, with a fixture where usual-now and the favorite differ.
 - [x] **T528 [S2] Barcode (FR-M24, FR-M25).**
-  - A found product (library or OFF) opens the shared amount step with its source line. A product already in his
+  - A found product (library or OFF) opens an amount step like the shared one (its own block, D7-11 ruling) with its
+    source line. A product already in his
     library logs as that row.
   - Not found shows three actions. The barcode is carried to the label form and to manual entry, and is attached when
     saved to My foods. Use the existing barcode field on the row; no schema change.
@@ -303,7 +310,8 @@ otherwise.*
   - The clip is reached through an injected `ClipSource` seam. F39 G2 asserts zero `getPrimaryClip` calls, plus a
     clip copied *before* the open → not highlighted.
 - **A-23 (G7-23): „הזנה ידנית“ from Claude.** In the Claude meal review and on the problem screen, it opens manual
-  entry with the review's meal and day (and its items, in the review). Nothing from Claude is written until Log.
+  entry with the review's meal and day. The review's items are not carried: the review edits them inline in the
+  ItemEditor (D7-05 ruling, 2026-11-30). Nothing from Claude is written until Log.
 - **A-24 (G7-24): 006 Amendments that 007 replaces.**
   - FR-M20 replaces 006 A-12's order: MealPicker → search → „עכשיו בדרך כלל“ → „שלך“ → methods.
   - The quick-kcal field (T504) is removed by FR-M08.
@@ -324,7 +332,7 @@ otherwise.*
   - G-03 → M2;
   - G-04 → M6;
   - G-05 → FR-M20;
-  - G-06: ⋮ on every Add-food row;
+  - G-06: kept: ⋮ on suggestion rows („עכשיו בדרך כלל“), where „אל תציע“ applies (D7-09 ruling);
   - G-07 → FR-M23;
   - G-08 → M4;
   - G-09: kept by decision;
@@ -333,7 +341,8 @@ otherwise.*
 - **A-31 (G7-31):** The hint shows once per install, the first time Add food opens (a fresh install too). Losing it
   on reinstall is accepted.
 - **A-32 (G7-32):** The suffix is ` (n)` with n from `formatNumber`, wrapped as LTR inside RTL text. It is the same in en.
+  Ruling D7-08: stored as plain ASCII; the displayed name is bidi-isolated (`isolate()`).
 - **A-33 (G7-33):** Restoring an archived row whose `NameKey` clashes with a live row shows the same dialog (only
-  „שחזר בכל זאת“ / „ביטול“), with no merge.
+  „שחזר בכל זאת“ / „ביטול“), with no merge. „שחזר בכל זאת“ brings it back under the first free " (n)" (review R5).
 - **A-34 (G7-34):** The snackbar save does not change the logged entry. Its item stays an unlinked quick entry
   (US-L4).

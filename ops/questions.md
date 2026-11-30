@@ -1193,13 +1193,14 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 
 ## 2026-11-30 — v1.6.0 (007) builder assumptions
 - [T520] The " (n)" of „שמור כחדש“ is stored as plain ASCII `" (2)"` (A-32); Android's bidi shows it correctly at the
-  end of a Hebrew name, so no LRM marks are stored in the name. — status: assumed
+  end of a Hebrew name, so no LRM marks are stored in the name. — status: **resolved (ruling D7-08, 2026-11-30)**:
+  stored plain; every displayed name is isolated (review R6)
 - [T520] `NameKey` also removes spaces (A-10 "spaces and hyphens"), so „פי תה“ and „פיתה“ clash; the dialog then just
   asks. — status: assumed
 - [T520] Undo of a manual log that saved a new food also removes that food (A-8: one Undo removes the entry and reverts
   the row). — status: assumed
 - [T520] Selection „שמור לאוכל שלי“ of a single item now saves a food (not a one-part meal) and does not star it; a
-  selection of several items is a starred meal as in 1.5.0 (FR-M13 exception). — status: assumed
+  selection of several items is a starred meal as in 1.5.0 (FR-M13 exception). — status: **resolved (ruling D7-12)**
 - [T520] ~~My foods „חדש“ creates a second row with a taken name without the clash dialog.~~ — status: **resolved by
   code** (007 review R5, D7-02): a new food (or a copy) with a taken name asks „שמור כחדש“ (the first free " (n)") /
   „ביטול“; restoring an archived food whose name is taken asks „שחזר בכל זאת“ / „ביטול“ (A-33, D7-01).
@@ -1210,20 +1211,32 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   „אחר“ when the entry has it" is read as a minimum. — status: assumed
 - [T521] Move/copy keeps its own target list („השאר בארוחה“ + one button per meal, the no-op disabled): its job (where
   to put a meal, or keep it) differs from choosing the meal of a new log, so it was not replaced by MealPicker
-  (P11: a tool with its own job stays). — status: assumed
+  (P11: a tool with its own job stays). — status: **resolved (ruling D7-10)**
 - [T521] Manual entry and barcode show the full picker when opened with no meal (the "+" sheet) and the compact
   „לארוחת X ▾“ when a meal came from an earlier screen (Add food, a meal "+"). — status: assumed
 - [T522] Suggestions leave out recipes (their values are the whole pot; Add food logs them by share); meals are
   suggested and fill one item at their servings. — status: assumed
 - [T528] Barcode FOUND keeps its own amount block (serving chip · 100 g · grams · meal · „רשום“) instead of embedding
   `AmountStepContent`: it is the same step for a per-100 g product and A-19 keeps the barcode's own Log; the source line
-  and "his product logs as his row" are new. — status: assumed
+  and "his product logs as his row" are new. — status: **resolved (ruling D7-11)**
 - [T528] A manual entry with a carried barcode attaches it only when the entry has one item (several items are a meal,
   which has no barcode). — status: assumed
 - [T530] A-30 G-06 "⋮ on every Add-food row": kept as in 1.5.0 — ⋮ holds only „אל תציע“, which applies to a
-  suggestion („עכשיו בדרך כלל“); his search results and „שלך“ rows have nothing to put there. — status: assumed
+  suggestion („עכשיו בדרך כלל“); his search results and „שלך“ rows have nothing to put there. — status: **resolved
+  (ruling D7-09)**
 - [T530] A-30 G-11 (the empty meal row and the hero card say the same thing) is deferred to after 1.6.0, as the map
   says. — status: assumed (deferred)
 - [T530] FR-M28: „מאכל/מאכלים“ became „מזון/מזונות“ in every Hebrew string (My foods too), and the selection bar's
   „שמור כארוחה“ is „שמור לאוכל שלי“; manual entry's button is „רשום“ (logging), My food's form keeps „שמור“ / „שמור
   ורשום“ (it saves to My foods). — status: assumed
+
+## 2026-11-30 — v1.6.0 (007) post-build review round
+- [R12] Today's save-to-My-foods state: the quick-save Undo offer is now view-model state (it survives a rotation,
+  F37_I2), and the selection's clash question was already view-model state (it survives a rotation). Neither survives
+  a **process death**: `TodayViewModel` has no `SavedStateHandle`, and adding one changes the constructor of the
+  app's busiest view model and every hand-built test rig for a rare case. Both fail safe — while the question is open
+  nothing is written, and a lost Undo offer leaves a saved food he can archive in My foods. — status: logged (not
+  done, reason above)
+- [R5] My foods „חדש“ with a taken name offers only „שמור כחדש“ / „ביטול“, never „עדכן אותו“: the form is a whole
+  definition (basis, portions, star), so an "update" would replace the other food's shape and star; to change it he
+  edits that food. — status: assumed (recorded in spec.md › Clarifications)
