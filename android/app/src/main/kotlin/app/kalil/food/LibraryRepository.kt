@@ -338,8 +338,6 @@ class LibraryRepository
 
         fun observeRecents(limit: Int = RECENTS): Flow<List<LibraryFoodEntity>> = dao.observeRecents(limit)
 
-        fun search(query: String): Flow<List<LibraryFoodEntity>> = dao.search(query.trim())
-
         /** T464: every live food's portion names, by food id (a logged count shows its name only while listed). */
         fun observePortionNames(): Flow<Map<String, Set<String>>> = dao.observeLive().map { foods ->
             foods.associate { f -> f.id to MyFoods.portions(f.servingsJson).map { it.name }.toSet() }

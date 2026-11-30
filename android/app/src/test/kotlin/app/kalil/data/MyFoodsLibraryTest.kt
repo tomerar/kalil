@@ -123,7 +123,12 @@ class MyFoodsLibraryTest {
             library.setArchived(r.id, true)
             assertThat(library.observeRecents().first()).isEmpty()
             assertThat(library.observeFavorites().first()).isEmpty()
-            assertThat(library.search("Rice").first()).isEmpty()
+            // 006 T507: the one FoodSearch (the DAO search is retired) never shows an archived food
+            val found = app.kalil.core.food.search.FoodSearch(
+                library.observeMyFoods().first().map(app.kalil.ui.add.AddFoodViewModel::searchFood),
+                emptyList(),
+            ).search("Rice", t.clock.millis())
+            assertThat(found.yours).isEmpty()
             val all = library.observeMyFoods().first()
             assertThat(all.filter(MyFoodFilter.ALL::matches)).isEmpty()
             assertThat(all.filter(MyFoodFilter.ARCHIVED::matches).map { it.id }).containsExactly(r.id)

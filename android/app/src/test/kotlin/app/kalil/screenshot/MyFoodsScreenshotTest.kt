@@ -31,6 +31,26 @@ class MyFoodsScreenshotTest {
         MyFoodEditScreen(MyFoodsSamples.foodForm, MyFoodEditActions())
     }
 
+    /** 006 T507/T509 (A-24): a promoted bank food's form shows where its values come from. */
+    @Test
+    fun bankFoodForm() = captureMatrix("my_foods_form_bank") {
+        MyFoodEditScreen(
+            MyFoodsSamples.foodForm.copy(source = app.kalil.ui.library.FoodValuesSource.MOH, editing = true),
+            MyFoodEditActions(),
+        )
+    }
+
+    /** 006 T507 (A-10): Settings › מתקדם — the foods he asked not to suggest. */
+    @Test
+    fun dismissedFoods() = captureMatrix("settings_dismissed_foods") {
+        app.kalil.ui.settings.DismissedFoodsList(
+            listOf(
+                app.kalil.ui.settings.DismissedFood("a", "Chocolate spread"),
+                app.kalil.ui.settings.DismissedFood("b", "Milk chocolate"),
+            ),
+        ) {}
+    }
+
     @Test
     fun labelForm() = captureMatrix("my_foods_label_form", MATRIX.filter { it.fontScale == 1f && !it.dark }) {
         MyFoodEditScreen(MyFoodsSamples.labelForm, MyFoodEditActions())

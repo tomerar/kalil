@@ -1510,4 +1510,9 @@
     <!-- 006 T506: usual now on Today -->
     <string name="usual_chip_cd">Log %1$s, %2$s calories, the usual amount</string>
     <string name="usual_chip_dismissed">Won\'t be suggested</string>
+    <!-- 006 T507: suggest again, your values -->
+    <string name="bank_source_yours">Your values</string>
+    <string name="my_foods_suggest_again">Suggest again</string>
+    <string name="settings_dismissed_title">Not suggested</string>
+    <string name="settings_dismissed_body">Foods you asked not to suggest under “Usual now”. Tap to suggest one again.</string>
 </resources>

@@ -859,3 +859,15 @@ device-only. Red = the test run before the code (or against a stub that returns 
   action + Undo. Screenshot `today_usual_chips` (8, h1600dp so lunch is in frame); read `…_light_he_100pct` at native
   size: lunch (12:30–14:00) shows „כמו אתמול“ first (RTL start), then „+ אורז לבן מבושל · 234 קק״ל ⋮“, „+ חזה עוף צלוי ·
   248 קק״ל ⋮“, „+ תפוח · 76 קק״ל ⋮“ wrapping onto their own lines; the + header button untouched.
+- T507 — My foods + ingredient picker use `FoodSearch`. My foods searches its filtered rows with the same index (a
+  defective „קטג“ finds „קוטג׳ 5%“); the ingredient picker lists his non-recipe foods + bank foods and adds a bank food
+  by value (its transient definition — nothing promoted); editing a promoted food saves in place through `ownerFood`
+  (OWNER, link kept) and its form shows the source (`FoodValuesSource` MOH / USDA / YOURS = „הערכים שלך“); ⋮ / TalkBack
+  „הצע שוב“ in My foods for a dismissed food; Settings › מתקדם lists the dismissed foods („לא מוצעים“, shown only when
+  not empty). DAO `search` and `LibraryRepository.search` retired (`LibraryRepositoryTest` and `MyFoodsLibraryTest`
+  now check the same rules through `FoodSearch` — logged). `T507MyFoodsBankTest` (5: `F36_E3`, `F35_R1`, picker by
+  value, My foods search, the Settings list): red = did not compile (no `FoodValuesSource`, `suggestAgain`,
+  `DismissedFoodsList`, the `bank` parameter), green 5/5; with ui.library.*, F25, LibraryRepository, MyFoodsLibrary all
+  green. Screenshots: `my_foods_form_bank` and `settings_dismissed_foods` (8 each). Read `my_foods_form_bank_light_he_100pct`
+  (source line „מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)“ under the name, RTL, nothing clipped) and
+  `settings_dismissed_foods_dark_he_200pct` (first take: the name touched the ↻ icon → 12 dp gap, re-recorded).

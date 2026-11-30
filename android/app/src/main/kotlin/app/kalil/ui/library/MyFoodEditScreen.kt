@@ -160,6 +160,21 @@ fun MyFoodEditScreen(state: MyFoodEditUiState, actions: MyFoodEditActions) {
                 isError = state.problem == FormProblem.NAME,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             ) { v -> actions.onEdit { copy(name = v) } }
+            // 006 T509 (FR-B11, A-24): where the values come from.
+            state.source?.let { src ->
+                Text(
+                    stringResource(
+                        when (src) {
+                            FoodValuesSource.MOH -> R.string.bank_source_moh
+                            FoodValuesSource.USDA -> R.string.bank_source_usda
+                            FoodValuesSource.YOURS -> R.string.bank_source_yours
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             when (form.kind) {
                 MyFoodKind.FOOD -> FoodFields(state, actions)
                 MyFoodKind.RECIPE, MyFoodKind.MEAL -> PartFields(state, actions)

@@ -94,7 +94,12 @@ data class MyFoodEditUiState(
     val done: Boolean = false,
     /** T413: the new food was logged too (→ Today with its Undo). */
     val logged: Boolean = false,
+    /** 006 T507/T509 (A-24): where this food's values come from — the bank's source, or "הערכים שלך" after his edit. */
+    val source: FoodValuesSource? = null,
 )
+
+/** 006 A-24: a promoted bank food's source line in its form. */
+enum class FoodValuesSource { MOH, USDA, YOURS }
 
 /**
  * T412 create/edit form (US-L5, G23), T413 create from the label (barcode only, G30), T415 recipes (ingredients +
@@ -108,6 +113,8 @@ class MyFoodEditViewModel
         private val handle: SavedStateHandle,
         private val library: LibraryRepository,
         private val undo: UndoEvents,
+        /** 006 A-6: the ingredient picker also finds bank foods (copied by value); none = his foods only (tests). */
+        private val bank: app.kalil.food.FoodBank? = null,
     ) : ViewModel() {
         private val id: String? = handle.get<String>("id")
         private val copy: Boolean = handle.get<Boolean>("copy") == true
@@ -133,6 +140,7 @@ class MyFoodEditViewModel
         fun start(copyName: (String) -> String = { it }) = viewModelScope.launch {
             if (started) return@launch
             started = true
+            id?.takeIf { !copy }?.let { library.get(it) }?.let { f -> _state.update { it.copy(source = sourceOf(f)) } }
             handle.get<String>(FORM)?.let { saved ->
                 runCatching { json.decodeFromString<MyFoodForm>(saved) }.getOrNull()?.let { set(it) }
                 return@launch
@@ -169,10 +177,35 @@ class MyFoodEditViewModel
             copy(parts = parts.toMutableList().also { it[i] = p })
         }
 
-        /** "Add from My foods": search while typing. */
+        /** 006 A-24: a promoted food shows the bank's source; once he edits it (OWNER), "הערכים שלך". */
+        private suspend fun sourceOf(f: LibraryFoodEntity): FoodValuesSource? {
+            val link = MyFoods.bankLink(f) ?: return null
+            if (f.origin == app.kalil.core.model.FoodOrigin.OWNER) return FoodValuesSource.YOURS
+            val usda = bank?.byId(link)?.usda ?: return FoodValuesSource.MOH
+            return if (usda) FoodValuesSource.USDA else FoodValuesSource.MOH
+        }
+
+        /**
+         * "Add from My foods": search while typing — the one [FoodSearch] (A-6) over his foods (no recipes) and the
+         * bank; a bank food is added by value (its transient definition), never promoted.
+         */
         fun onQuery(q: String) = viewModelScope.launch {
             _state.update { it.copy(query = q) }
-            val found = if (q.isBlank()) emptyList() else library.search(q).first().filter { it.totalGrams == null }
+            val found = if (q.isBlank()) {
+                emptyList()
+            } else {
+                val mine = library.observeMyFoods().first().filter { it.totalGrams == null }
+                val foods = bank?.foods().orEmpty()
+                val hebrew = java.util.Locale.getDefault().language in setOf("iw", "he")
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    val r = app.kalil.core.food.search.FoodSearch(
+                        mine.map(app.kalil.ui.add.AddFoodViewModel::searchFood),
+                        foods,
+                    ).search(q, System.currentTimeMillis())
+                    val byId = mine.associateBy { it.id }
+                    r.yours.mapNotNull { byId[it] } + r.bank.map { app.kalil.food.BankFoods.transient(it, hebrew) }
+                }
+            }
             _state.update { if (it.query == q) it.copy(suggestions = found.take(SUGGESTIONS)) else it }
         }
 

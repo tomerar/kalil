@@ -83,6 +83,8 @@ data class MyFoodsUiState(
     val slot: MealSlot? = null,
     val step: AmountStep? = null,
     val logged: Boolean = false,
+    /** 006 A-10: his foods he said "אל תציע" to — ⋮ "הצע שוב" brings one back. */
+    val dismissed: Set<String> = emptySet(),
 )
 
 /** What the My foods snackbar offers to undo (P9). */
@@ -100,7 +102,11 @@ class MyFoodsViewModel
         private val handle: SavedStateHandle,
         private val library: LibraryRepository,
         private val undo: UndoEvents,
+        /** 006 A-10: the usual-now dismissals (none in a view model built by hand = no "הצע שוב"). */
+        private val local: app.kalil.data.local.DeviceLocalStore? = null,
     ) : ViewModel() {
+        private val dismissedIds = MutableStateFlow<Set<String>>(emptySet())
+
         private val filter = MutableStateFlow(
             handle.get<String>(FILTER)?.let { f -> MyFoodFilter.entries.firstOrNull { it.name == f } }
                 ?: MyFoodFilter.ALL,
@@ -121,10 +127,25 @@ class MyFoodsViewModel
             library.observeMyFoods(),
             step,
             logged,
-        ) { (f, q, s), all, st, done ->
-            val shown = all.filter { f.matches(it) && (q.isBlank() || it.name.contains(q.trim(), ignoreCase = true)) }
-            MyFoodsUiState(f, q, shown, all.isEmpty(), s, st, done)
+            dismissedIds,
+        ) { (f, q, s), all, st, done, off ->
+            val inFilter = all.filter { f.matches(it) }
+            MyFoodsUiState(f, q, searched(inFilter, q), all.isEmpty(), s, st, done, off)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MyFoodsUiState(filter = filter.value))
+
+        init {
+            refreshDismissed()
+        }
+
+        private fun refreshDismissed() {
+            viewModelScope.launch { dismissedIds.value = local?.dismissedFoods().orEmpty() }
+        }
+
+        /** 006 A-10: ⋮ "הצע שוב" — usual now may suggest it again. */
+        fun suggestAgain(f: LibraryFoodEntity) = viewModelScope.launch {
+            local?.setDismissed(f.id, false)
+            refreshDismissed()
+        }
 
         fun onFilter(f: MyFoodFilter) {
             filter.value = f
@@ -213,6 +234,18 @@ class MyFoodsViewModel
             const val STOP_TIMEOUT = 5_000L
         }
     }
+
+/**
+ * 006 A-6: My foods searches with the same [app.kalil.core.food.search.FoodSearch] as Add food (his rows only, in its
+ * order; the filter already chose which rows — archived ones under "Archived" — so none is dropped here).
+ */
+internal fun searched(foods: List<LibraryFoodEntity>, query: String): List<LibraryFoodEntity> {
+    if (query.isBlank()) return foods
+    val byId = foods.associateBy { it.id }
+    val rows = foods.map { app.kalil.ui.add.AddFoodViewModel.searchFood(it).copy(archived = false) }
+    return app.kalil.core.food.search.FoodSearch(rows, emptyList()).search(query, System.currentTimeMillis())
+        .yours.mapNotNull { byId[it] }
+}
 
 /**
  * The amount step for [f] at [draft] (T412; reused by the add sheet's re-log, T407): the units this food offers and

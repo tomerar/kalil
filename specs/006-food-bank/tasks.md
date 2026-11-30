@@ -102,7 +102,8 @@ and wins over the spec text.
     - in selection mode;
     - on Sick/Break days.
   - Recompute only on resume. Undo. ⋮ or a TalkBack action dismisses.
-- [ ] **T507 [S2] My foods and the ingredient picker use `FoodSearch`** (A-6, A-10, A-15, A-24).
+- [x] **T507 [S2] My foods and the ingredient picker use `FoodSearch`** (done: picker by value, edit in place,
+  „הערכים שלך“, „הצע שוב“, Settings list, DAO search retired) (A-6, A-10, A-15, A-24).
   - The ingredient picker can add bank foods by value, with no promotion.
   - Editing a promoted food goes through `ownerFood`: it becomes OWNER, keeps its link, and its source label becomes
     "הערכים שלך".

@@ -237,12 +237,6 @@ interface LibraryFoodDao : BaseDao<LibraryFoodEntity> {
     )
     fun observeRecents(limit: Int): Flow<List<LibraryFoodEntity>>
 
-    @Query(
-        "SELECT * FROM library_food WHERE deletedAt IS NULL AND archivedAt IS NULL AND (name LIKE '%' || :q || '%' " +
-            "OR aliasesJson LIKE '%' || :q || '%') ORDER BY useCount DESC LIMIT 50",
-    )
-    fun search(q: String): Flow<List<LibraryFoodEntity>>
-
     /** T412 My foods: every live food, archived ones too (the screen filters, G23). */
     @Query("SELECT * FROM library_food WHERE deletedAt IS NULL ORDER BY favorite DESC, lastUsedAt DESC, name")
     fun observeLive(): Flow<List<LibraryFoodEntity>>

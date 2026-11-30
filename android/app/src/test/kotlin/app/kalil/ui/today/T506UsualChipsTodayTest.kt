@@ -119,7 +119,9 @@ class T506UsualChipsTodayTest {
         showToday()
         val first = chips()
         // he dismisses one elsewhere and an hour passes: nothing moves while Today is on screen
-        runBlocking { rig.local.setDismissed(first.first().food.let { (it as app.kalil.food.UsualFood.Basic).food.id }, true) }
+        runBlocking {
+            rig.local.setDismissed(first.first().food.let { (it as app.kalil.food.UsualFood.Basic).food.id }, true)
+        }
         rig.t.advance(3_600_000L)
         compose.waitForIdle()
         assertThat(chips()).isEqualTo(first)
