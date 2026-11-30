@@ -93,7 +93,7 @@ and wins over the spec text.
   - Screenshots in he/en × light/dark × 100/200 %.
 - [x] **T505 [S2] Repeat yesterday's meal** (FR-B06, A-13). It is row 1 of usual now; yesterday only; it reuses
   `sameAsYesterday` with action id `usual-repeat:<showingId>:<slot>`. Undo. — done: `repeatYesterday` + `copyOnce`, 2 taps.
-- [ ] **T506 [S2] Usual now on Today** (FR-B13, A-11).
+- [x] **T506 [S2] Usual now on Today** (done: `TodayRules.usualChips`, chips after „כמו אתמול“, 1 tap, resume-only) (FR-B13, A-11).
   - Up to 3 chips in the meal footer FlowRow, after "כמו אתמול".
   - Only for the slot in state NOW, and only when `dayOffset == 0`.
   - Never shown:

@@ -39,6 +39,26 @@ object AddFoodSamples {
         sourceDate = "2022-10-26",
     )
 
+    /** 006 T506: Today's usual-now chips for lunch (two of his foods' names, one basic). */
+    fun todayChips(hebrew: Boolean): app.kalil.ui.today.UsualChipsUi = app.kalil.ui.today.UsualChipsUi(
+        app.kalil.core.model.MealSlot.LUNCH,
+        listOf(
+            app.kalil.ui.today.UsualChip(
+                "m1",
+                if (hebrew) "אורז לבן מבושל" else "Cooked white rice",
+                234,
+                app.kalil.food.UsualFood.Basic(apple),
+            ),
+            app.kalil.ui.today.UsualChip(
+                "m2",
+                if (hebrew) "חזה עוף צלוי" else "Roasted chicken breast",
+                248,
+                app.kalil.food.UsualFood.Basic(apple),
+            ),
+            app.kalil.ui.today.UsualChip(apple.link, apple.name(hebrew), 76, app.kalil.food.UsualFood.Basic(apple)),
+        ),
+    )
+
     private val apple = bank("apple", "תפוח", "Apple", 52.0, BankPortion("יחידה בינונית", "medium", 147.0))
     private val orange = bank("orange", "תפוז", "Orange", 47.0, BankPortion("יחידה בינונית", "medium", 186.0))
     private val potato =

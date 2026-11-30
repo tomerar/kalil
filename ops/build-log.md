@@ -848,3 +848,14 @@ device-only. Red = the test run before the code (or against a stub that returns 
   second tap and a redelivered call add nothing, Undo removes them). Tap count: **repeat yesterday = 2** from the meal
   header. `add_food_usual` re-recorded with the row; read `add_food_usual_dark_he_200pct` at native size: „כמו אתמול“ /
   „3 פריטים · 482 קק״ל“ with ↻ at the start and + at the end, rows below unclipped.
+- T506 — usual now on Today. `:core` `TodayRules.usualChips` (test-first): `UsualChipsRuleTest` (3) red against a stub
+  returning true — 2 failed (`F35_B1 …` "expected to be false", `F35_B2 SNACK while the craving chip shows …` "expected
+  to be false"), green 3/3. Up to 3 chips in the meal footer FlowRow after „כמו אתמול“, only the meal in state NOW,
+  today only; the rule is applied as Today draws, the list is computed on resume only (`LifecycleResumeEffect` →
+  `refreshUsualChips`). A tap = `quickLog` / `quickLogBank` into that meal with Undo; ⋮ or the TalkBack action
+  „אל תציע“ dismisses with a snackbar Undo (`TodayNotice.USUAL_DISMISSED`). `T506UsualChipsTodayTest` (6, TodayRig with
+  the real source): red = did not compile (no `usualChips` / `UsualChipsActions`), green 6/6 — **Today chip = 1 tap**
+  at 100 % and 200 %, Undo, Sick day and selection mode hide them, no recompute while visible (`F35_I1`), the TalkBack
+  action + Undo. Screenshot `today_usual_chips` (8, h1600dp so lunch is in frame); read `…_light_he_100pct` at native
+  size: lunch (12:30–14:00) shows „כמו אתמול“ first (RTL start), then „+ אורז לבן מבושל · 234 קק״ל ⋮“, „+ חזה עוף צלוי ·
+  248 קק״ל ⋮“, „+ תפוח · 76 קק״ל ⋮“ wrapping onto their own lines; the + header button untouched.

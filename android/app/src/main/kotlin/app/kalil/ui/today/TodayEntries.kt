@@ -104,7 +104,13 @@ fun TodayViewModel.entryActions() = TodayEntryActions(
 )
 
 /** Plain (no Undo) messages on Today's snackbar. */
-enum class TodayNotice { SELECTION_CLEARED, SAVED_AS_MEAL }
+enum class TodayNotice { SELECTION_CLEARED, SAVED_AS_MEAL, USUAL_DISMISSED }
+
+/** 006 T506 (FR-B13): one "usual now" chip under the meal in state NOW — name, the kcal "+" logs. */
+data class UsualChip(val key: String, val name: String, val kcal: Int, val food: app.kalil.food.UsualFood)
+
+/** 006 T506: the chips for [slot], computed on resume only (A-11). */
+data class UsualChipsUi(val slot: MealSlot, val chips: List<UsualChip>)
 
 /** A move/copy waiting for its target (the picker is open). */
 data class MoveCopyRequest(val ids: List<String>, val copy: Boolean, val slots: Set<MealSlot>)

@@ -104,8 +104,14 @@ class TodayRig(dir: File) {
             t.db.claudeMessageDao(),
             selected,
             app.kalil.habits.MealMoves(t.db, t.dayClock, settings, habits).takeIf { withMealMoves },
+            app.kalil.data.testUsualNow(t, food, local = local).takeIf { withUsualNow },
+            local,
         )
     }
+
+    /** 006 T506: build the view model with Today's usual-now chips (off by default, as before). */
+    var withUsualNow = false
+    val local = app.kalil.data.testLocal()
 
     /** T478 (A-6): the view model the app makes after a restart; [Today] shows it once [restart] ran. */
     var restarted by androidx.compose.runtime.mutableStateOf<TodayViewModel?>(null)
@@ -182,10 +188,12 @@ class TodayRig(dir: File) {
         val state by vm.state.collectAsStateWithLifecycle()
         val selection by vm.selection.collectAsStateWithLifecycle()
         val allSelected by vm.allPicked.collectAsStateWithLifecycle()
+        val usualChips by vm.usualChips.collectAsStateWithLifecycle()
         KalilTheme {
             TodayScreen(
                 state,
                 {},
+                usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
                 onCapture = onCapture,
                 onOpenEntry = onOpenEntry,
                 onDeleteEntry = { vm.deleteEntry(it) },

@@ -1533,4 +1533,7 @@
     </plurals>
     <string name="repeat_row_cd">%1$s, %2$s קלוריות</string>
     <string name="repeat_add_cd">רשום כמו אתמול</string>
+    <!-- 006 T506: עכשיו בדרך כלל ב„היום“ -->
+    <string name="usual_chip_cd">רשום %1$s, %2$s קלוריות, בכמות הרגילה</string>
+    <string name="usual_chip_dismissed">לא יוצע יותר</string>
 </resources>

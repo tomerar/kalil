@@ -1507,4 +1507,7 @@
     </plurals>
     <string name="repeat_row_cd">%1$s, %2$s calories</string>
     <string name="repeat_add_cd">Log the same as yesterday</string>
+    <!-- 006 T506: usual now on Today -->
+    <string name="usual_chip_cd">Log %1$s, %2$s calories, the usual amount</string>
+    <string name="usual_chip_dismissed">Won\'t be suggested</string>
 </resources>
