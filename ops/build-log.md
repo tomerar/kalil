@@ -781,3 +781,23 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
   10404108), label 'Kalil', cert SHA-256 3f247ba3…d11684 (D-43/D-44 key), `assets/kalil-instructions.txt` present,
   `release_smoke.py` OK (18.6 MB). APK sha256 8869065e229527d8654f8b5d1b63c7a9379f7124d524898197ec8665b4363bfe.
   Not published on `downloads` (by brief).
+
+## v1.5.0 (006)
+Builder session 2026-11-30, branch `ccr-a6cc6426-ttqle1`, T500 → T510 (T511 release is not this session's). Schema 3
+stays frozen (no Migration, no column/table/index; `FROZEN_V3_SHA256` green), backup goldens byte-identical, new keys
+device-only. Red = the test run before the code (or against a stub that returns the 1.4.4 behaviour); green = after.
+
+- T500 — bank data + generator. `scripts/food_bank/build_bank.py` now writes English portion names (`UNIT_EN`, a
+  he→en unit map: יחידה בינונית → "medium", כוס → "cup", כף → "tbsp", פרוסה → "slice" …), `fiber`, `cold_rank` per
+  meal (from the new `picks.csv` column; 12 per meal) and keeps `source_updated` (the app's `sourceDate`, A-18); the
+  A-18 tolerance (max(15 %, 20 kcal), 4P+4C+9F+2·fibre, carbs without fibre) is now an error, not a flag; deny-list in
+  `data/food-bank/deny.txt`; `data/food-bank/ids.txt` (append-only, `-id` retires) is written by the script. Run
+  `--offline` from the cache: 246 foods, 1 note (dates-medjool carbs 75 read as by difference → 68.3; lentils and black
+  beans, flagged before, fit once fibre counts 2 kcal/g). Deterministic (a second run changes nothing).
+  buildSrc `generateFoodBank` (FoodBank.kt, RFC 4180 parser, JSON asset 82 KB, wired per variant like the Claude
+  instructions). `FoodBankTest` (12): red against a stub that returns `[]` and validates nothing — 10 failed, e.g.
+  `F34_R1 … macro tolerance` "accepted a bad row: A-18 tolerance", `… a reused or unknown id (A-5)` "accepted a bad row:
+  retired", `T500 the real bank is valid …` "expected:<246> but was:<0>", golden "ComparisonFailure"; green 12/12 (the
+  first green run caught chocolate-spread at 103.5 g/100 g: density now allows ≤ 105 g for the sources' rounding).
+  `:core` `BankCsvTest` (5, BankFood / BankCsv / FoodBankAsset, the real CSV via `kalil.bankCsv`): red = did not compile
+  (no `app.kalil.core.food.bank`), green 5/5.

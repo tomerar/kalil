@@ -188,6 +188,15 @@ androidComponents {
             skillMd.set(rootProject.layout.projectDirectory.file("../skills/kalil-meal/SKILL.md"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(generate, GenerateClaudeInstructions::outputDir)
+        // 006 T500 (D-60 pattern, D-67, A-17): the read-only food bank, from data/food-bank/bank.csv (outside android/,
+        // a declared input), validated and turned into one compact JSON asset. Never checked in.
+        val bank = tasks.register<GenerateFoodBank>("generate${name}FoodBank") {
+            val dir = rootProject.layout.projectDirectory.dir("../data/food-bank")
+            bankCsv.set(dir.file("bank.csv"))
+            idsTxt.set(dir.file("ids.txt"))
+            denyTxt.set(dir.file("deny.txt"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(bank, GenerateFoodBank::outputDir)
     }
 }
 

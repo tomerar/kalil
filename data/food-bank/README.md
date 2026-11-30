@@ -9,6 +9,8 @@ answer before the owner has his own history.
 | `picks.csv` | The curated list: which foods, their Hebrew names, groups, meals, portions, aliases | **Yes**, this is the only source file |
 | `bank.csv` | Generated: values per 100 g and portions in grams. The app's asset is built from this file | No |
 | `REVIEW.md` | Generated: the owner's review table in Hebrew (FR-B03) | No |
+| `ids.txt` | Every bank id ever shipped, append-only (A-5). The script appends new ids; retire one by appending `-<id>` | Append only |
+| `deny.txt` | The brand deny-list, one name per line (A-18) | Yes |
 | `../../scripts/food_bank/build_bank.py` | The maintenance script that turns `picks.csv` into `bank.csv` + `REVIEW.md` | n/a |
 
 The script is run by a developer, never by the build or the app. The app makes no network
@@ -27,8 +29,8 @@ calls for the bank.
 2. Add one line to `picks.csv`:
 
    ```
-   id,source,code,name_he,name_en,group,meals,portions,aliases
-   zucchini,moh,75128000,קישוא,Zucchini,fruit-veg,lunch|dinner,יחידה בינונית|יחידה קטנה,קישואים
+   id,source,code,name_he,name_en,group,meals,portions,aliases,cold_rank
+   zucchini,moh,75128000,קישוא,Zucchini,fruit-veg,lunch|dinner,יחידה בינונית|יחידה קטנה,קישואים,
    ```
 
    | Column | Rule |
@@ -42,6 +44,9 @@ calls for the bank.
    | `meals` | A subset of `breakfast\|lunch\|dinner\|snack` |
    | `portions` | 2–4 portions separated by `\|`. The **first is the main portion**. A bare Hebrew unit name (`יחידה בינונית`, `כוס`, `כף`, `פרוסה`) is looked up in that food's rows of the Israeli grams-per-unit table. `name=grams` is a hand-set portion: required for USDA foods, and allowed for a common measure the table lacks (for example `חופן=28` for nuts). Hand-set portions are marked ✎ in `REVIEW.md` |
    | `aliases` | Extra Hebrew or English synonyms and spelling variants, separated by `\|` |
+   | `cold_rank` | Optional (A-18): the order "usual now" offers it on a fresh install, per meal, e.g. `breakfast:1\|snack:3` (1 = first). Only for meals in `meals`; one food per rank per meal |
+
+   Every portion name needs an English name in the script's `UNIT_EN` map (A-16); a new unit name means adding it there.
 
 3. Run the script and read its summary:
 
@@ -66,23 +71,30 @@ The script stops with an error, and `REVIEW.md` is not written, when any of thes
 - at most 300 foods;
 - every code exists in its source, and every bare portion name exists in that food's rows;
 - unique `id`s and unique Hebrew names; `id` is a slug; `group` and `meals` use the allowed values;
-- no brand name in `name_he`, `name_en` or `aliases` (deny-list in the script);
+- no brand name in `name_he`, `name_en` or `aliases` (`deny.txt`);
 - kcal ≤ 900 per 100 g;
+- kcal per 100 g matches 4·protein + 4·carbs + 9·fat + 2·fibre within max(15 %, 20 kcal) (A-18), with carbs
+  without fibre. Most Israeli rows give available carbs; a row whose carbs only fit when read "by difference" (and
+  every USDA row) has its fibre taken off, and the script says so in a note;
+- every portion has a Hebrew and an English name; cold ranks are valid and unique per meal;
+- no id was retired in `ids.txt` (new ids are appended to it);
 - at least one portion per food, and every portion > 0 g;
 - `bank.csv` < 150 KB.
 
-One check only **flags** a row, listed under "לבדיקה" in `REVIEW.md`: kcal per 100 g should match
-4·protein + 4·carbs + 9·fat within 20 % or 25 kcal. Fibre, alcohol and the database's own rounding
-explain most flags.
+The app's build (`android/buildSrc`, `generateFoodBank`) checks `bank.csv` again — the same tolerance, he + en for
+every name and portion, `ids.txt`, `deny.txt` and the size limits (≤ 300 rows, asset ≤ 200 KB) — and turns it into
+the one compact JSON asset the app reads (D-60 pattern, A-17).
 
 ## `bank.csv` columns
 
-`id,name_he,name_en,aliases,group,meals,kcal,protein,carbs,fat,portions,source,code,source_updated`
+`id,name_he,name_en,aliases,group,meals,kcal,protein,carbs,fat,fiber,portions,source,code,source_updated,cold_rank`
 
-- `kcal` (integer), `protein`, `carbs`, `fat` (grams, one decimal) are **per 100 g**.
-- `portions` is `name:grams|name:grams`, main portion first.
+- `kcal` (integer), `protein`, `carbs` (without fibre), `fat`, `fiber` (grams, one decimal) are **per 100 g**.
+- `portions` is `he:en:grams|he:en:grams`, main portion first (A-16).
+- `cold_rank` is `meal:n|meal:n` (A-18), as in `picks.csv`.
 - `source_updated` is the row's update date in the Israeli database (`tarich_idkun`), or the foods
-  file's last-modified date when the row has none. For USDA rows it is the SR Legacy release (`2018-04`).
+  file's last-modified date when the row has none. For USDA rows it is the SR Legacy release (`2018-04`). The app
+calls it `sourceDate` (A-18).
 
 ## Sources, licences and credit
 

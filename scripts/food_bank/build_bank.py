@@ -58,24 +58,43 @@ GROUP_HE = {
 }
 MEALS = {"breakfast", "lunch", "dinner", "snack"}
 PICK_COLUMNS = ["id", "source", "code", "name_he", "name_en", "group", "meals", "portions", "aliases"]
-BANK_COLUMNS = ["id", "name_he", "name_en", "aliases", "group", "meals", "kcal", "protein", "carbs", "fat",
-                "portions", "source", "code", "source_updated"]
+# Optional in picks.csv (006 A-18): the cold-start order per meal, `breakfast:1|snack:3` (1 = first).
+PICK_OPTIONAL = ["cold_rank"]
+BANK_COLUMNS = ["id", "name_he", "name_en", "aliases", "group", "meals", "kcal", "protein", "carbs", "fat", "fiber",
+                "portions", "source", "code", "source_updated", "cold_rank"]
+DENY = DATA / "deny.txt"
+IDS = DATA / "ids.txt"
 
 # Validation limits (FR-B01).
 MAX_ROWS = 300
 MAX_KCAL = 900
 MAX_BANK_BYTES = 150 * 1024
-ATWATER_REL = 0.20
-ATWATER_ABS = 25
-# Brand deny-list (FR-B01: no brand names). Checked against name_he, name_en and aliases.
-BRANDS = [
-    "תנובה", "שטראוס", "טרה", "יטבתה", "אסם", "עלית", "תלמה", "במבה", "ביסלי", "אנג'ל", "אנגל", "ברמן",
-    "דוידוביץ", "גד", "פיראוס", "סקי", "דנונה", "יופלה", "מולר", "נסטלה", "קנור", "שופרסל", "מקדונלדס",
-    "הגביע", "אפיפית", "פרומין", "ויטה", "אלפרו", "קוואקר", "צוריאל", "עוף טוב", "זוגלובק", "יחיעם",
-    "tnuva", "strauss", "osem", "elite", "telma", "bamba", "bissli", "angel", "berman", "danone", "yoplait",
-    "nestle", "knorr", "kellogg", "quaker", "oreo", "nutella", "philadelphia", "pringles", "ruffles", "alpro",
-    "mcdonald",
-]
+# 006 A-18: |kcal - (4P + 4C + 9F + 2·fibre)| <= max(15 %, 20 kcal), with C = carbs without fibre (the Israeli
+# database already gives available carbs; USDA's are by difference, so its fibre is taken off). Fibre counts 2 kcal/g
+# (EU 1169/2011 Annex XIV), which is what keeps cooked legumes inside the tolerance. The buildSrc generator re-checks it.
+ATWATER_REL = 0.15
+ATWATER_ABS = 20
+FIBER_KCAL = 2
+# Brand deny-list (FR-B01: no brand names), one per line in data/food-bank/deny.txt (A-18). Checked against name_he,
+# name_en and aliases, here and in the buildSrc generator.
+BRANDS = [ln.strip() for ln in DENY.read_text(encoding="utf-8").splitlines()
+          if ln.strip() and not ln.startswith("#")] if DENY.exists() else []
+# 006 A-16: every portion has an English name too. A Hebrew unit name -> its English name.
+UNIT_EN = {
+    "יחידה": "piece", "יחידה קטנה מאד": "extra small", "יחידה קטנה": "small", "יחידה בינונית": "medium",
+    "יחידה גדולה": "large", "יחידה גדולה מאד": "extra large",
+    "מנה": "serving", "מנה קטנה": "small serving", "מנה בינונית": "medium serving", "מנה גדולה": "large serving",
+    "כוס": "cup", "כוס קצוץ": "cup, chopped", "כוס קוביות": "cup, diced", "כוס פרוסות": "cup, sliced",
+    "כוס מעוך": "cup, mashed", "כף": "tbsp", "כף גדושה": "heaped tbsp", "כף שטוחה": "level tbsp",
+    "כפית": "tsp", "כפית גדושה": "heaped tsp",
+    "פרוסה": "slice", "פרוסה דקה": "thin slice", "פרוסה בינונית": "medium slice", "פרוסה עבה": "thick slice",
+    "גביע": "tub", "חופן": "handful", "פלח": "segment", "אריזה אישית": "single pack", "אריזה גדולה": "large pack",
+    "עיגול/כדור": "ball", "עלה": "leaf", "ריבוע/ קוביה": "square", "קובייה": "square", "שורה": "row",
+    "קערית לפתן": "small bowl", "פרח": "floret", "גבעול": "stalk", "קופסה": "can", "חפיסה": "bar",
+    "פס/מקל": "stick", "רצועה": "strip", "שן": "clove", "לאפה שלמה": "whole laffa", "חצי לאפה": "half laffa",
+    "צלחת גדולה": "large plate", "פילה קטן": "small fillet", "פילה בינוני": "medium fillet",
+    "פילה גדול": "large fillet", "שקית": "bag",
+}
 
 FLOAT_FMT = "{:.1f}"
 
@@ -198,8 +217,9 @@ def load_moh() -> tuple[dict, dict]:
             "name": norm_space(r["shmmitzrach"]),
             "kcal": num(r["food_energy"]),
             "protein": num(r["protein"]),
-            "carbs": num(r["carbohydrates"]),
+            "carbs": num(r["carbohydrates"]),  # available carbs (without fibre)
             "fat": num(r["total_fat"]),
+            "fiber": num(r.get("total_dietary_fiber", "")),
             "portions": grams.get(r["Code"].strip(), {}),
             "updated": iso_date(r.get("tarich_idkun", "")) or foods_updated,
             "makor": r.get("makor", "").strip(),
@@ -208,7 +228,7 @@ def load_moh() -> tuple[dict, dict]:
 
 
 def load_usda(wanted: set[str]) -> dict:
-    nutrients = {"1008": "kcal", "1003": "protein", "1005": "carbs", "1004": "fat"}
+    nutrients = {"1008": "kcal", "1003": "protein", "1005": "carbs", "1004": "fat", "1079": "fiber"}
     out = {fid: {"portions": {}, "updated": USDA_SR_RELEASE} for fid in wanted}
     if not wanted:
         return out
@@ -222,6 +242,9 @@ def load_usda(wanted: set[str]) -> dict:
             for r in csv.DictReader(io.TextIOWrapper(f, "utf-8")):
                 if r["fdc_id"] in out and r["nutrient_id"] in nutrients:
                     out[r["fdc_id"]][nutrients[r["nutrient_id"]]] = num(r["amount"])
+    for v in out.values():  # SR Legacy carbs are by difference: take the fibre off (A-18, as the Israeli database)
+        if v.get("carbs") is not None and v.get("fiber") is not None:
+            v["carbs"] = max(v["carbs"] - v["fiber"], 0.0)
     return out
 
 
@@ -253,6 +276,28 @@ def parse_portions(spec: str, available: dict[str, float]) -> tuple[list[tuple[s
     return portions, errors
 
 
+def atwater(vals: dict, carbs: float, fiber: float) -> float:
+    """kcal minus 4P + 4C + 9F + 2·fibre (A-18)."""
+    return vals["kcal"] - (4 * vals["protein"] + 4 * carbs + 9 * vals["fat"] + FIBER_KCAL * fiber)
+
+
+def parse_cold_rank(spec: str) -> tuple[dict[str, int], list[str]]:
+    """'breakfast:1|snack:3' -> {'breakfast': 1, 'snack': 3}, errors."""
+    ranks, errors = {}, []
+    for part in [p for p in (spec or "").split("|") if p.strip()]:
+        meal, _, n = part.partition(":")
+        if meal not in MEALS or not n.isdigit() or int(n) < 1:
+            errors.append(f"bad cold_rank '{part}'")
+            continue
+        ranks[meal] = int(n)
+    return ranks, errors
+
+
+def portion_cell(portions: list[tuple[str, float, bool]]) -> str:
+    """A-16: `he:en:grams|…`, main portion first."""
+    return "|".join(f"{n}:{UNIT_EN[n]}:{fmt_num(g)}" for n, g, _ in portions)
+
+
 def build(picks: list[dict], moh: dict, usda: dict) -> tuple[list[dict], list[str], list[str]]:
     rows, errors, flags = [], [], []
     for p in picks:
@@ -263,11 +308,28 @@ def build(picks: list[dict], moh: dict, usda: dict) -> tuple[list[dict], list[st
             continue
         portions, perr = parse_portions(p["portions"], src["portions"])
         errors.extend(f"{pid}: {e}" for e in perr)
+        errors.extend(f"{pid}: portion '{n}' has no English name in UNIT_EN" for n, _, _ in portions if n not in UNIT_EN)
+        portions = [x for x in portions if x[0] in UNIT_EN]
+        ranks, rerr = parse_cold_rank(p.get("cold_rank", ""))
+        errors.extend(f"{pid}: {e}" for e in rerr)
+        meals = set(p["meals"].split("|"))
+        errors.extend(f"{pid}: cold_rank for '{m}', which is not in its meals" for m in ranks if m not in meals)
         vals = {k: src.get(k) for k in ("kcal", "protein", "carbs", "fat")}
         for k, v in vals.items():
             if v is None:
                 flags.append(f"{pid}: {k} missing in source, set to 0")
                 vals[k] = 0.0
+        fiber = src.get("fiber") or 0.0
+        # A-18: carbs without fibre. Most Israeli rows give available carbs, a few (and every USDA row, handled in
+        # load_usda) give carbs by difference. Read the source's carbs both ways and keep the reading whose energy
+        # 4P + 4C + 9F + 2·fibre is closer to the source's kcal — only when the plain reading is outside the tolerance.
+        net = max(vals["carbs"] - fiber, 0.0)
+        tol = max(ATWATER_ABS, ATWATER_REL * vals["kcal"])
+        off = abs(atwater(vals, vals["carbs"], fiber))
+        if p["source"] == "moh" and fiber and off > tol and abs(atwater(vals, net, fiber)) < off:
+            notes_carbs = f"{pid}: carbs {fmt_num(vals['carbs'])} read as by difference, {fmt_num(net)} without fibre"
+            flags.append(notes_carbs)
+            vals["carbs"] = net
         rows.append({
             "id": pid,
             "name_he": p["name_he"],
@@ -279,10 +341,12 @@ def build(picks: list[dict], moh: dict, usda: dict) -> tuple[list[dict], list[st
             "protein": fmt_num(vals["protein"]),
             "carbs": fmt_num(vals["carbs"]),
             "fat": fmt_num(vals["fat"]),
-            "portions": "|".join(f"{n}:{fmt_num(g)}" for n, g, _ in portions),
+            "fiber": fmt_num(fiber),
+            "portions": portion_cell(portions),
             "source": p["source"],
             "code": p["code"],
             "source_updated": src["updated"],
+            "cold_rank": "|".join(f"{m}:{n}" for m, n in sorted(ranks.items(), key=lambda kv: (kv[1], kv[0]))),
             "_portions": portions,
             "_kcal": vals["kcal"],
             "_src_name": src.get("name", ""),
@@ -327,12 +391,41 @@ def validate(picks: list[dict], rows: list[dict]) -> tuple[list[str], list[tuple
         for n, g, _ in r["_portions"]:
             if g <= 0:
                 errors.append(f"{r['id']}: portion '{n}' is {g} g")
-        p, c, f = float(r["protein"]), float(r["carbs"]), float(r["fat"])
-        est = 4 * p + 4 * c + 9 * f
+        p, c, f, fib = float(r["protein"]), float(r["carbs"]), float(r["fat"]), float(r["fiber"])
+        est = 4 * p + 4 * c + 9 * f + FIBER_KCAL * fib
         diff = abs(r["_kcal"] - est)
-        if diff > ATWATER_ABS and diff > ATWATER_REL * max(r["_kcal"], 1):
-            flagged.append((r["id"], f"{r['kcal']} קק״ל מול {round(est)} לפי 4·חלבון+4·פחמימה+9·שומן"))
+        if diff > max(ATWATER_ABS, ATWATER_REL * r["_kcal"]):
+            errors.append(f"{r['id']}: {r['kcal']} kcal/100 g vs {round(est)} from 4P+4C+9F+2·fibre (A-18 tolerance)")
+    for m in sorted(MEALS):
+        seen_rank: dict[int, str] = {}
+        for r in rows:
+            for part in [x for x in r["cold_rank"].split("|") if x]:
+                meal, n = part.split(":")
+                if meal == m:
+                    if int(n) in seen_rank:
+                        errors.append(f"{r['id']}: cold_rank {m}:{n} also used by {seen_rank[int(n)]}")
+                    seen_rank[int(n)] = r["id"]
     return errors, flagged
+
+
+def check_ids(rows: list[dict]) -> list[str]:
+    """A-5: bank ids are append-only and never reused. ids.txt lists every id ever shipped, in order; a line `-id`
+    retires one (it may never come back). New ids are appended here, never removed."""
+    lines = [ln.strip() for ln in IDS.read_text(encoding="utf-8").splitlines()] if IDS.exists() else []
+    lines = [ln for ln in lines if ln and not ln.startswith("#")]
+    known = [ln for ln in lines if not ln.startswith("-")]
+    retired = {ln[1:] for ln in lines if ln.startswith("-")}
+    errors = [f"{r['id']}: retired in ids.txt, never reuse an id" for r in rows if r["id"] in retired]
+    if errors:
+        return errors
+    new = [r["id"] for r in rows if r["id"] not in set(known)]
+    if new:
+        with IDS.open("a", encoding="utf-8") as out:
+            if not IDS.exists() or IDS.stat().st_size == 0:
+                out.write("# Kalil food bank ids (006 A-5): append-only. Never edit or remove a line;\n"
+                          "# retire an id by appending '-<id>'. Checked by the buildSrc generator.\n")
+            out.writelines(f"{i}\n" for i in new)
+    return []
 
 
 # --------------------------------------------------------------------------- output
@@ -426,7 +519,7 @@ def main() -> int:
     if bad_cols:
         print(f"picks.csv is missing columns: {bad_cols}", file=sys.stderr)
         return 2
-    picks = [{k: (p.get(k) or "").strip() for k in PICK_COLUMNS} for p in picks]
+    picks = [{k: (p.get(k) or "").strip() for k in PICK_COLUMNS + PICK_OPTIONAL} for p in picks]
 
     moh, _ = load_moh()
     usda = load_usda({p["code"] for p in picks if p["source"] == "usda"})
@@ -435,6 +528,8 @@ def main() -> int:
     errors = build_errors + errors
 
     size = 0
+    if not errors:
+        errors = check_ids(rows)
     if not errors:
         size = write_bank(rows)
         if size > MAX_BANK_BYTES:
@@ -460,7 +555,8 @@ def main() -> int:
         for e in errors:
             print(f"  - {e}", file=sys.stderr)
         return 1
-    print("  validation: OK (kcal ≤ 900, unique ids and Hebrew names, portions > 0 g, ≥ 1 portion, no brands, size)")
+    print("  validation: OK (kcal ≤ 900, kcal vs macros (A-18), unique ids and Hebrew names, he+en portions,"
+          " portions > 0 g, ≥ 1 portion, no brands, cold ranks, ids.txt, size)")
     print(f"\nWrote {BANK.relative_to(ROOT)} and {REVIEW.relative_to(ROOT)}")
     return 0
 

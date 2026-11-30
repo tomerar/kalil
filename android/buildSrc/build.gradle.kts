@@ -7,9 +7,13 @@ dependencies {
 }
 
 val skillMd = rootDir.resolve("../../skills/kalil-meal/SKILL.md")
+val foodBank = rootDir.resolve("../../data/food-bank")
 
 tasks.test {
     // The golden test reads the real skill (the single source, D-60) next to the reviewed golden file.
     systemProperty("kalil.skillMd", skillMd.canonicalPath)
     inputs.file(skillMd)
+    // 006 T500 (A-17): the bank generator's tests read the real bank (outside android/, a declared input).
+    systemProperty("kalil.foodBankDir", foodBank.canonicalPath)
+    inputs.dir(foodBank)
 }

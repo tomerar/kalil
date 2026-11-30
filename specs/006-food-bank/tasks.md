@@ -19,7 +19,9 @@ and wins over the spec text.
 ## Phase 27 — v1.5.0
 
 ### A. The bank
-- [ ] **T500 [S1] Bank data and generator** (FR-B01–B03, A-16, A-17, A-18, A-5, A-23).
+- [x] **T500 [S1] Bank data and generator** — done: en portions (`UNIT_EN`), fibre, `cold_rank`, A-18 as an error,
+  `ids.txt`/`deny.txt`; buildSrc `generateFoodBank` → `food-bank.json` (82 KB); `:core` `BankFood`/`BankCsv`. Owner
+  approval of `REVIEW.md` is open (ops/questions.md). (FR-B01–B03, A-16, A-17, A-18, A-5, A-23).
   - The maintenance script `scripts/food_bank/build_bank.py` turns `data/food-bank/picks.csv` into `bank.csv` and
     `REVIEW.md`. Its cache dir is gitignored.
   - The buildSrc generator `generateFoodBank` parses `bank.csv` (RFC 4180, UTF-8) into one compact asset.
