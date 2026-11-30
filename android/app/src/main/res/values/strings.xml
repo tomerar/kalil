@@ -1517,4 +1517,7 @@
     <string name="about_food_data">Food data</string>
     <string name="credit_moh">Israel\'s National Nutrition Database, Ministry of Health (data.gov.il)</string>
     <string name="credit_usda">USDA FoodData Central</string>
+    <string name="save_clash_title">You already have “%1$s” in My foods</string>
+    <string name="save_clash_update">Update it</string>
+    <string name="save_clash_new">Save as new</string>
 </resources>

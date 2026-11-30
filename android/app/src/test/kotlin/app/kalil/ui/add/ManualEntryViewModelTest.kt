@@ -41,18 +41,21 @@ class ManualEntryViewModelTest {
         withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.done } } }
 
     @Test
-    fun `create with two items and a favorite, with its undo event`() = runTest {
+    fun `create with two items saved to My foods, with its undo event`() = runTest {
         val create = vm()
         create.onItem(0, ItemForm(name = "Rice", grams = "200", kcal = "260", protein = "5", carbs = "56", fat = "1"))
         create.addItem()
         create.onItem(1, ItemForm(name = "Chicken", kcal = "250,5", protein = "45"))
-        create.onFavorite(true)
+        create.onSaveToMyFoods(true)
         create.save()
         create.awaitDone()
         val logged = undo.flow.first() as UndoEvent.Logged
         val entry = food.get(logged.entryId)!!
         assertThat(entry.kcal).isEqualTo(510.5)
-        assertThat(library.observeFavorites().first().single().name).isEqualTo("Rice + Chicken")
+        val saved = t.db.libraryFoodDao().all().single()
+        assertThat(saved.name).isEqualTo("Rice + Chicken")
+        assertThat(saved.isMeal).isTrue()
+        assertThat(saved.favorite).isFalse() // FR-M13: saving is not pinning
     }
 
     @Test

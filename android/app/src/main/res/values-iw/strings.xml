@@ -1543,4 +1543,7 @@
     <string name="about_food_data">נתוני מזון</string>
     <string name="credit_moh">מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)&#x200F;</string>
     <string name="credit_usda">USDA FoodData Central</string>
+    <string name="save_clash_title">כבר יש „%1$s“ באוכל שלך</string>
+    <string name="save_clash_update">עדכן אותו</string>
+    <string name="save_clash_new">שמור כחדש</string>
 </resources>

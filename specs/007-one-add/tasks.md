@@ -18,7 +18,7 @@ at the end is **binding** and wins over the spec.
 ## Phase 28 — v1.6.0
 
 ### A. Data safety first
-- [ ] **T520 [S1] One save writer; O-3 fix (FR-M11, FR-M12 data, FR-M13, D-69).**
+- [x] **T520 [S1] One save writer; O-3 fix (FR-M11, FR-M12 data, FR-M13, D-69).**
   - First, a regression test that is red on 1.5.0: manual „שמור כמועדף“ named like a promoted bank food (or a LEARNED
     or product row) overwrites that row's values, basis and origin.
   - Then: one writer `LibraryWrites.saveOwner(name, parts, mode)`, where `mode` is NEW or UPDATE(id).

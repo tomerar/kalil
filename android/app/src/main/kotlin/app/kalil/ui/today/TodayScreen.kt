@@ -313,6 +313,9 @@ fun TodayRoute(
             }
         }
     }
+    // 007 A-9: the selection's save asks before it updates or numbers a taken name.
+    val saveClash by viewModel.saveClash.collectAsStateWithLifecycle()
+    saveClash?.let { app.kalil.ui.library.SaveClashDialog(it.prompt, viewModel::onSaveClash) }
     // 006 T506 (A-11): the usual-now chips are computed when Today resumes, never while it is visible.
     val usualChips by viewModel.usualChips.collectAsStateWithLifecycle()
     val hebrewNow = app.kalil.i18n.AppLanguage.fromTag(

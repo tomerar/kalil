@@ -55,7 +55,8 @@ fun ManualEntryRoute(
         onAddItem = viewModel::addItem,
         onRemoveItem = viewModel::removeItem,
         onSlot = viewModel::onSlot,
-        onFavorite = viewModel::onFavorite,
+        onFavorite = viewModel::onSaveToMyFoods,
+        onClash = viewModel::onClash,
         onSave = viewModel::save,
         onFinished = onDone,
     )
@@ -75,8 +76,10 @@ fun ManualEntryScreen(
     onSave: () -> Unit,
     onFinished: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onClash: (app.kalil.ui.library.ClashAnswer) -> Unit = {},
 ) {
     RejectOnInvalid(state.rejects)
+    state.clash?.let { app.kalil.ui.library.SaveClashDialog(it, onClash) }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -125,7 +128,7 @@ fun ManualEntryScreen(
             }
             LabeledSwitch(
                 stringResource(R.string.manual_save_favorite),
-                state.saveAsFavorite,
+                state.saveToMyFoods,
                 onFavorite,
                 Modifier.padding(horizontal = 16.dp),
             )

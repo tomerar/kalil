@@ -173,7 +173,7 @@ class MyFoodsLibraryTest {
         val e = food.get(
             food.log(FoodSource.MANUAL, listOf(NewItem("Toast", 40.0, 110.0, 4.0, 20.0, 1.0, ItemOrigin.MANUAL))),
         )!!
-        val saved = library.saveAsFavorite(e, "Toast")
+        val saved = library.starredFrom(e, "Toast")
         assertThat(saved.origin).isEqualTo(FoodOrigin.OWNER)
         assertThat(saved.basis).isEqualTo("perServing")
         assertThat(library.observeMyFoods().first().filter(MyFoodFilter.MINE::matches).map { it.name })
@@ -181,7 +181,7 @@ class MyFoodsLibraryTest {
     }
 
     @Test
-    fun `T412 L6 saveMeal - a named meal from logged items, the same name updates it`() = runTest {
+    fun `T412 L6 saveMeal - a named meal from logged items - 007 A-9 a taken name is never updated`() = runTest {
         val items = listOf(
             LibraryComponent("Egg", 100.0, 140.0, 12.0, 1.0, 10.0),
             LibraryComponent("Bread", 60.0, 150.0, 5.0, 28.0, 2.0),
@@ -191,8 +191,10 @@ class MyFoodsLibraryTest {
         assertThat(m.favorite).isTrue()
         assertThat(m.origin).isEqualTo(FoodOrigin.OWNER)
         val again = library.saveMeal("eggs on toast", items.take(1))!!
-        assertThat(again.id).isEqualTo(m.id)
-        assertThat(again.kcalPerServing).isEqualTo(140.0)
+        assertThat(again.id).isNotEqualTo(m.id)
+        assertThat(library.get(m.id)!!.kcalPerServing).isEqualTo(290.0)
+        // the edit form updates a given meal by its id
+        assertThat(library.saveMeal("Eggs on toast", items.take(1), id = m.id)!!.kcalPerServing).isEqualTo(140.0)
         assertThat(library.saveMeal(" ", items)).isNull()
         assertThat(library.saveMeal("Empty", emptyList())).isNull()
         // ×2 logs every part twice.

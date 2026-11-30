@@ -938,3 +938,24 @@ device-only. Red = the test run before the code (or against a stub that returns 
   (code 10500109), cert SHA-256 3f247ba3…, release smoke OK (18.7 MB, 95/95 serializers, 11 components, 5 workers,
   label @string/app_name), `assets/food-bank.json` 82,055 B, sha256 814a3afe89e6705a1db8464efdf7119ff3410d83154d2b8f65d7f59fc370f962.
   Installs over 1.4.4 (higher code, same key, no schema change). Next run number 110.
+
+## v1.6.0 (007)
+
+Builder run 2026-11-30, branch `ccr-a6cc6426-ttqle1`, tasks T520 → T531 in A-21 order (T532 is the architect's).
+Regression-first: each behaviour fix below names its test, the red line on the 1.5.0 code and the green run.
+
+### T520 one save writer; O-3 fix
+- `:core` `NameKey` (A-10 compare, A-32 " (n)"): `NameKeyTest` written first (red = no such class), then green (5).
+- `LibraryWrites.saveOwner` + `clash` + `updatable` (A-1, A-9) replace `favorite()`; `LibraryRepository.saveAsFavorite`
+  and `mealNamed` are gone. Manual entry saves through `LogRequest.save` inside the log's transaction (A-8: the delta
+  joins the Undo; a retry of the same entry id is `AlreadySaved` and never saves twice; the BUG-022 favorites guard is
+  removed). Selection asks before a taken name (A-9). Shared `SaveClashDialog` (P9 exception, A-29).
+- **O-3 regression** `F38SaveToMyFoodsTest` › `F38_B1 O-3 regression - a manual save named like a promoted bank food
+  never rewrites that row`
+  - red (527c3b9, 1.5.0 code): `expected: …kcalPerServing=52.0 … basis=per100g … origin=LEARNED … but was:
+    …kcalPerServing=300.0 … favorite=true, basis=perServing … origin=OWNER`
+  - green after T520 (the dialog offers only „שמור כחדש“; the bank row is byte-equal; the new row is „תפוח (2)“).
+- New tests (all green): F38_B2 ×2 (LEARNED, product; A-1 per-100 g with portions, recipe, barcode), F38_G1, F38_G2,
+  F38_M1 ×2, F38_E1, F38_E2, F38_I1, F38_R1 ×2, `T520 … saves nothing`. Updated on purpose (A-9 / FR-M13): the
+  same-name meal is no longer updated silently (`MyFoodsLibraryTest`), a save no longer stars (`T508`, F28_I1,
+  `ManualEntryViewModelTest`); tests that only needed "a favorite" use the `starredFrom` fixture.

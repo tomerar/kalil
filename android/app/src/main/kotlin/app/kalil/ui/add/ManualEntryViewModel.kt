@@ -9,7 +9,6 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
-import app.kalil.data.repo.LogOutcome
 import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
@@ -18,7 +17,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -39,7 +37,10 @@ data class ItemForm(
 data class ManualEntryUiState(
     val slot: MealSlot? = null,
     val items: List<ItemForm> = listOf(ItemForm()),
-    val saveAsFavorite: Boolean = false,
+    /** 007 FR-M14: „גם לשמור לאוכל שלי“ (off by default) — the one save writer (T520), never a ★. */
+    val saveToMyFoods: Boolean = false,
+    /** 007 A-8: a save whose name is taken waits for „עדכן אותו / שמור כחדש“ — nothing is written while it shows. */
+    val clash: app.kalil.ui.library.ClashPrompt? = null,
     /** Indexes of items with invalid numbers. */
     val invalid: Set<Int> = emptySet(),
     /** F04 B2: items whose kcal and macros disagree by > 25 % — a warning, saving still allowed. */
@@ -75,7 +76,11 @@ class ManualEntryViewModel
                 slot = (handle.get<String>(SLOT) ?: handle.get<String>("slot"))?.let { s ->
                     MealSlot.entries.firstOrNull { it.name == s }
                 },
-                saveAsFavorite = handle.get<Boolean>(FAVORITE) == true,
+                saveToMyFoods = handle.get<Boolean>(FAVORITE) == true,
+                // A-8 (F38 I1): the open clash question survives process death.
+                clash = handle.get<String>(CLASH)?.let {
+                    runCatching { json.decodeFromString<app.kalil.ui.library.ClashPrompt>(it) }.getOrNull()
+                },
             ),
         )
         val state: StateFlow<ManualEntryUiState> = _state.asStateFlow()
@@ -123,14 +128,36 @@ class ManualEntryViewModel
             handle[SLOT] = slot?.name ?: NO_SLOT
         }
 
-        fun onFavorite(on: Boolean) {
-            _state.update { it.copy(saveAsFavorite = on) }
+        fun onSaveToMyFoods(on: Boolean) {
+            _state.update { it.copy(saveToMyFoods = on) }
             handle[FAVORITE] = on
         }
 
-        fun save() = viewModelScope.launch {
+        /** 007 A-8: the clash answer — Cancel writes nothing; Update / Save as new log and save in one transaction. */
+        fun onClash(answer: app.kalil.ui.library.ClashAnswer) {
+            val prompt = _state.value.clash ?: return
+            setClash(null)
+            val mode = when (answer) {
+                app.kalil.ui.library.ClashAnswer.CANCEL -> return
+                app.kalil.ui.library.ClashAnswer.UPDATE ->
+                    if (prompt.canUpdate) app.kalil.food.SaveMode.Update(prompt.rowId) else return
+                app.kalil.ui.library.ClashAnswer.NEW -> app.kalil.food.SaveMode.New
+            }
+            save(mode)
+        }
+
+        /** The saved state first: whoever sees the question can rely on it surviving process death. */
+        private fun setClash(prompt: app.kalil.ui.library.ClashPrompt?) {
+            handle[CLASH] = prompt?.let { json.encodeToString(it) }
+            _state.update { it.copy(clash = prompt) }
+        }
+
+        fun save() = save(null)
+
+        /** [mode] null = not asked yet: a taken name asks first (A-8), a free one saves as new. */
+        private fun save(mode: app.kalil.food.SaveMode?) = viewModelScope.launch {
             val s = _state.value
-            if (s.saving || s.done) return@launch // a double tap saves once (SM-F-05)
+            if (s.saving || s.done || s.clash != null) return@launch // a double tap saves once (SM-F-05)
             val parsed = s.items.map { it.parse() }
             val invalid = parsed.indices.filter { parsed[it] == null }.toSet()
             if (invalid.isNotEmpty()) {
@@ -139,34 +166,42 @@ class ManualEntryViewModel
             }
             _state.update { it.copy(saving = true) }
             try {
-                persist(s, parsed.filterNotNull())
+                val items = parsed.filterNotNull()
+                // A-8: a retry after the log was written (process death) is AlreadySaved — never a second save or a
+                // clash with the row the first one made.
+                if (food.get(newEntryId) != null) return@launch persist(s, items, null)
+                val save = if (s.saveToMyFoods) ownerSave(items, mode ?: app.kalil.food.SaveMode.New) else null
+                val clash = if (save != null && mode == null) library.clash(save.name, save.shape) else null
+                if (clash != null) {
+                    setClash(app.kalil.ui.library.ClashPrompt(clash.row.name, clash.canUpdate, clash.row.id))
+                    return@launch
+                }
+                persist(s, items, save)
             } finally {
                 _state.update { it.copy(saving = false) }
             }
         }
 
-        private suspend fun persist(s: ManualEntryUiState, items: List<NewItem>) {
+        private fun ownerSave(items: List<NewItem>, mode: app.kalil.food.SaveMode) = app.kalil.food.OwnerSave(
+            items.joinToString(" + ") { it.name },
+            items.map { app.kalil.food.LibraryComponent(it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG) },
+            mode,
+        )
+
+        private suspend fun persist(s: ManualEntryUiState, items: List<NewItem>, save: app.kalil.food.OwnerSave?) {
             // 006 T508 (FR-B08, A-14): a manual entry is remembered like every other route — except when he saves it
-            // as a favorite, which is its own library row (learning too would count it twice).
+            // to My foods, which is its own library row (learning too would count it twice). 007 A-8: the save runs in
+            // the log's transaction and its Undo; a retry of the same entry id writes neither twice.
             val request = LogRequest(
                 FoodSource.MANUAL,
                 items,
                 s.slot,
                 day = day,
                 entryId = newEntryId,
-                learn = !s.saveAsFavorite,
+                learn = save == null,
+                save = save,
             )
-            val outcome = food.log(request)
-            undo.emit(outcome)
-            // A save repeated after a process death (the meal is already there): nothing is counted twice.
-            val retried = outcome is LogOutcome.AlreadySaved
-            if (s.saveAsFavorite) {
-                val name = items.joinToString(" + ") { i -> i.name }
-                // BUG-022 (F28 I1): a retry saves the favorite only if the first save died before it did.
-                val saved = retried &&
-                    library.observeFavorites().first().any { it.name.equals(name, ignoreCase = true) }
-                if (!saved) food.get(newEntryId)?.let { library.saveAsFavorite(it, name) }
-            }
+            undo.emit(food.log(request))
             _state.update { it.copy(done = true, saved = true) }
         }
 
@@ -190,6 +225,7 @@ class ManualEntryViewModel
             const val NEW_ID = "new_entry_id"
             const val SLOT = "form_slot"
             const val FAVORITE = "form_favorite"
+            const val CLASH = "form_clash"
 
             /** "By time" chosen explicitly (null slot) — distinct from "not chosen yet". */
             const val NO_SLOT = "-"

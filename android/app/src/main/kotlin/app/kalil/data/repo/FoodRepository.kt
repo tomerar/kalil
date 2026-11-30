@@ -126,6 +126,12 @@ data class LogRequest(
      * [app.kalil.food.BankFoods.promotedId] already.
      */
     val promote: Promotion? = null,
+    /**
+     * 007 T520 (A-8): "גם לשמור לאוכל שלי" — the one writer saves it in this same transaction (after the clash was
+     * answered); its delta joins the log's Undo, and a repeated [entryId] ([LogOutcome.AlreadySaved]) never saves
+     * twice. One saved food links the logged item to that row.
+     */
+    val save: app.kalil.food.OwnerSave? = null,
 )
 
 /** 006 A-2, A-16: which bank food to promote, and the app's language at that moment (the row's name). */
@@ -319,16 +325,16 @@ class FoodRepository
             entries.upsert(entry)
             // CR-19: plain water in a mixed meal is a drinks-diary row only, never a 0 kcal food item.
             val (foods, water) = request.items.splitWater()
-            val rows = foods.map { it.toEntity(entry.id, s.epochMillis).copy(updatedAt = at) to it }
+            // A-8: the save first, so one saved food is the row its logged item points at.
+            val saved = request.save?.let { library.saveOwner(it, used = true) }
+            val rows = linkedToSave(foods, saved).map {
+                it.toEntity(entry.id, s.epochMillis).copy(updatedAt = at) to it
+            }
             items.upsertAll(rows.map { it.first })
             // T420b (G13): Claude drink items also go to the drinks diary, linked to their item.
             val linked = drinks.forItems(entry, rows, ::setDeleted)
             val plain = drinks.plainWater(entry, water)
-            val deltas = buildList {
-                request.promote?.let { add(library.promote(it.bank, it.hebrew, request.usedQty, request.usedGrams)) }
-                if (request.learn) addAll(learnAll(rows.map { it.first to it.second }))
-                request.usedFoodId?.let { library.markUsed(it, request.usedQty, request.usedGrams) }?.let(::add)
-            }
+            val deltas = listOfNotNull(saved) + libraryDeltas(request, rows)
             val fx = SideEffects(
                 request.fingerprint,
                 deltas,
@@ -337,6 +343,22 @@ class FoodRepository
                 waterIds = plain.created,
             )
             return LogOutcome.Logged(UndoEvent.Logged(entry.id, fx))
+        }
+
+        /** A log's library side: bank promotion (006 A-2), learning (FR-005) and the re-logged food's use (G23). */
+        private suspend fun libraryDeltas(
+            request: LogRequest,
+            rows: List<Pair<FoodItemEntity, NewItem>>,
+        ): List<app.kalil.food.LibraryDelta> = buildList {
+            request.promote?.let { add(library.promote(it.bank, it.hebrew, request.usedQty, request.usedGrams)) }
+            if (request.learn) addAll(learnAll(rows))
+            request.usedFoodId?.let { library.markUsed(it, request.usedQty, request.usedGrams) }?.let(::add)
+        }
+
+        /** 007 A-8: one food saved with its log — its item points at the saved row. */
+        private fun linkedToSave(foods: List<NewItem>, saved: app.kalil.food.LibraryDelta?): List<NewItem> {
+            val id = saved?.foodId?.takeIf { foods.size == 1 && !saved.written.isMeal } ?: return foods
+            return foods.map { it.copy(libraryFoodId = it.libraryFoodId ?: id) }
         }
 
         /**

@@ -1190,3 +1190,16 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   A-14, kept for a later version. Also unchanged: Undo, delete and copy don't change use counts. — status: assumed
 - [T506] A-10 known limit: dismissals live in `noBackupFilesDir` (device-only); a reinstall forgets them. — status:
   assumed
+
+## 2026-11-30 — v1.6.0 (007) builder assumptions
+- [T520] The " (n)" of „שמור כחדש“ is stored as plain ASCII `" (2)"` (A-32); Android's bidi shows it correctly at the
+  end of a Hebrew name, so no LRM marks are stored in the name. — status: assumed
+- [T520] `NameKey` also removes spaces (A-10 "spaces and hyphens"), so „פי תה“ and „פיתה“ clash; the dialog then just
+  asks. — status: assumed
+- [T520] Undo of a manual log that saved a new food also removes that food (A-8: one Undo removes the entry and reverts
+  the row). — status: assumed
+- [T520] Selection „שמור לאוכל שלי“ of a single item now saves a food (not a one-part meal) and does not star it; a
+  selection of several items is a starred meal as in 1.5.0 (FR-M13 exception). — status: assumed
+- [T520] My foods „חדש“ already writes only through `ownerFood` (the one writer) and never overwrites — a new food with
+  a taken name is created as a second row without the clash dialog (as in 1.5.0); the dialog is on manual entry,
+  selection and the quick-calories snackbar. — status: assumed

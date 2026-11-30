@@ -103,6 +103,9 @@ fun TodayViewModel.entryActions() = TodayEntryActions(
     onSameAsYesterday = { sameAsYesterday(it) },
 )
 
+/** 007 A-9: a selection save that met a taken name, and what it would save. */
+data class SelectionClash(val prompt: app.kalil.ui.library.ClashPrompt, val save: app.kalil.food.OwnerSave)
+
 /** Plain (no Undo) messages on Today's snackbar. */
 enum class TodayNotice { SELECTION_CLEARED, SAVED_AS_MEAL, USUAL_DISMISSED }
 

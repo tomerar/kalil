@@ -49,7 +49,7 @@ class LibraryRepositoryTest {
     @Test
     fun `F04_G1 save meal as favorite then re-log it in one call (SC-001)`() = runTest {
         val first = food.get(food.log(FoodSource.MANUAL, listOf(shakshuka, bread)))!!
-        val fav = library.saveAsFavorite(first, "Shakshuka + bread")
+        val fav = library.starredFrom(first, "Shakshuka + bread")
         assertThat(library.observeFavorites().first().map { it.name }).containsExactly("Shakshuka + bread")
         assertThat(fav.kcalPerServing).isEqualTo(490.0)
 
