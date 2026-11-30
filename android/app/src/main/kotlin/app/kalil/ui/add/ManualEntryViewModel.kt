@@ -316,7 +316,7 @@ class ManualEntryViewModel
             } catch (e: Exception) {
                 // R13: whatever failed, the log ends — the form stays and a kind line says nothing was written
                 app.kalil.util.KLog.w("ManualEntry", "log failed", e)
-                _state.update { it.copy(failed = true) }
+                _state.update { it.copy(failed = true, saving = false) }
             } finally {
                 _state.update { it.copy(saving = false) }
             }
@@ -380,7 +380,7 @@ class ManualEntryViewModel
             val outcome = food.log(request)
             if (outcome is app.kalil.data.repo.LogOutcome.SaveRefused) {
                 // R7: the save couldn't happen, so nothing was logged — the form stays, he can try again
-                _state.update { it.copy(failed = true) }
+                _state.update { it.copy(failed = true, saving = false) }
                 return
             }
             undo.emit(outcome)
