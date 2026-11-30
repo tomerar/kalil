@@ -214,7 +214,8 @@ fun ReviewProposalScreen(
                     }
                 }
                 ReviewPhase.PROPOSED -> {
-                    var editing by remember { mutableStateOf<Int?>(null) }
+                    // 007 F40 I1: the open editor survives a rotation (its fields are saveable too)
+                    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
                     val reduced = app.kalil.ui.theme.rememberReduceMotion()
                     state.items.forEachIndexed { i, r ->
                         // Items appear as parsed, 40 ms apart (≤ 6), or at once with reduce motion.
@@ -364,20 +365,50 @@ private fun fatLabel(f: HiddenFat) = when (f) {
     HiddenFat.TWO_TABLESPOONS -> R.string.fat_two_tbsp
 }
 
+/** What the item editor holds now: the item to save (null = not valid yet) and the suggestion it was swapped for. */
+internal data class ItemDraft(val item: NutritionItem?, val picked: app.kalil.food.Suggestion?)
+
 /**
  * One item in the shared item editor (007 T529, FR-M26/M27): name with suggestions, grams, kcal, macros. A pick swaps
  * the item for his food or a bank food with values for the current amount; „החזר את הערכים של Claude“ undoes it (P9).
  * Nothing is saved before Confirm (constitution).
  */
-@Suppress("LongMethod", "LongParameterList")
+@Suppress("LongParameterList")
 @Composable
-private fun ItemEditDialog(
+internal fun ItemEditDialog(
     initial: ReviewItem?,
     suggest: (suspend (String) -> List<app.kalil.food.Suggestion>)?,
     onDismiss: () -> Unit,
     onSwap: (app.kalil.food.Suggestion, NutritionItem) -> Unit,
     onUnswap: () -> Unit,
     onSave: (NutritionItem) -> Unit,
+) {
+    var draft by remember { mutableStateOf(ItemDraft(initial?.item, null)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (initial == null) R.string.manual_add_item else R.string.action_edit)) },
+        text = { ItemEditFields(initial, suggest, onUnswap) { draft = it } },
+        confirmButton = {
+            TextButton(
+                enabled = draft.item != null,
+                onClick = {
+                    val item = draft.item ?: return@TextButton
+                    draft.picked?.let { onSwap(it, item) } ?: onSave(item)
+                },
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** The editor's fields — saveable (a rotation keeps what he typed, F40 I1); [onDraft] gets every change. */
+@Suppress("LongMethod")
+@Composable
+internal fun ItemEditFields(
+    initial: ReviewItem?,
+    suggest: (suspend (String) -> List<app.kalil.food.Suggestion>)?,
+    onUnswap: () -> Unit,
+    onDraft: (ItemDraft) -> Unit,
 ) {
     fun Double?.txt() = this?.let {
         if (it % 1.0 == 0.0) it.toLong().toString() else "%.1f".format(java.util.Locale.ROOT, it)
@@ -405,84 +436,65 @@ private fun ItemEditDialog(
         k != null &&
         k <= NutritionValidator.MAX_KCAL_PER_ITEM &&
         (grams.isBlank() || (g != null && g <= NutritionValidator.MAX_GRAMS_PER_ITEM))
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (initial == null) R.string.manual_add_item else R.string.action_edit)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                app.kalil.ui.components.ItemEditor(
-                    values = app.kalil.ui.components.EditorValues(name, kcal, protein, carbs, fat, grams),
-                    onValues = { v ->
-                        if (v.name != name) {
-                            typedName = true
-                            picked = null
-                        }
-                        name = v.name
-                        kcal = v.kcal
-                        protein = v.protein
-                        carbs = v.carbs
-                        fat = v.fat
-                        grams = v.grams.orEmpty()
-                    },
-                    suggestions = suggestions,
-                    onPick = { s ->
-                        ItemPick.swapItem(s.entity, num(grams) ?: start?.grams)?.let { item ->
-                            picked = s
-                            typedName = false
-                            suggestions = emptyList()
-                            name = item.name
-                            grams = item.grams.txt()
-                            kcal = item.kcal.txt()
-                            protein = item.proteinG.txt()
-                            carbs = item.carbsG.txt()
-                            fat = item.fatG.txt()
-                        }
-                    },
-                    source = picked?.let {
-                        if (it.mine) app.kalil.ui.components.ItemSource.MINE else app.kalil.ui.components.ItemSource.MOH
-                    },
-                )
-                // P9: a swap is undone in the editor — Claude's values come back (before or after saving it)
-                val orig = initial?.orig
-                if (picked != null || orig != null) {
-                    TextButton(
-                        onClick = {
-                            if (picked != null && start != null) {
-                                picked = null
-                                name = start.name
-                                grams = start.grams.txt()
-                                kcal = start.kcal.txt()
-                                protein = start.proteinG.txt()
-                                carbs = start.carbsG.txt()
-                                fat = start.fatG.txt()
-                            } else {
-                                onUnswap()
-                            }
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.review_unswap)) }
+    val item = if (valid) {
+        NutritionItem(name.trim(), g, k!!, num(protein) ?: 0.0, num(carbs) ?: 0.0, num(fat) ?: 0.0, null)
+    } else {
+        null
+    }
+    androidx.compose.runtime.SideEffect { onDraft(ItemDraft(item, picked)) }
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        app.kalil.ui.components.ItemEditor(
+            values = app.kalil.ui.components.EditorValues(name, kcal, protein, carbs, fat, grams),
+            onValues = { v ->
+                if (v.name != name) {
+                    typedName = true
+                    picked = null
                 }
-            }
-        },
-        confirmButton = {
+                name = v.name
+                kcal = v.kcal
+                protein = v.protein
+                carbs = v.carbs
+                fat = v.fat
+                grams = v.grams.orEmpty()
+            },
+            suggestions = suggestions,
+            onPick = { s ->
+                ItemPick.swapItem(s.entity, num(grams) ?: start?.grams)?.let { n ->
+                    picked = s
+                    typedName = false
+                    suggestions = emptyList()
+                    name = n.name
+                    grams = n.grams.txt()
+                    kcal = n.kcal.txt()
+                    protein = n.proteinG.txt()
+                    carbs = n.carbsG.txt()
+                    fat = n.fatG.txt()
+                }
+            },
+            source = picked?.let {
+                if (it.mine) app.kalil.ui.components.ItemSource.MINE else app.kalil.ui.components.ItemSource.MOH
+            },
+        )
+        // P9: a swap is undone in the editor — Claude's values come back (before or after saving it)
+        if (picked != null || initial?.orig != null) {
             TextButton(
-                enabled = valid,
                 onClick = {
-                    val item = NutritionItem(
-                        name.trim(),
-                        g,
-                        k!!,
-                        num(protein) ?: 0.0,
-                        num(carbs) ?: 0.0,
-                        num(fat) ?: 0.0,
-                        null,
-                    )
-                    picked?.let { onSwap(it, item) } ?: onSave(item)
+                    if (picked != null && start != null) {
+                        picked = null
+                        name = start.name
+                        grams = start.grams.txt()
+                        kcal = start.kcal.txt()
+                        protein = start.proteinG.txt()
+                        carbs = start.carbsG.txt()
+                        fat = start.fatG.txt()
+                    } else {
+                        onUnswap()
+                    }
                 },
-            ) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.review_unswap)) }
+        }
+    }
 }
 
 private const val NEW_ITEM = -1

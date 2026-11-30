@@ -541,3 +541,18 @@ Owner, OnePlus 10T, Hebrew. Everything else of 006 is automated (`ops/qa/coverag
      מוצעים“ lists it. (ok / not ok)
   4. „כמו אתמול“ as the first row: did one tap repeat yesterday's meal, and did Undo remove it? (yes / no)
   Write the answers to Claude; anything "no" becomes a bug with a regression test.
+
+## QA pass 1.6.0 (F37–F40)
+Owner, OnePlus 10T, Hebrew. Everything else of 007 is automated (`ops/qa/coverage.md`, `ops/qa/report-v1.6.0.md`).
+- **F40 U2 [D]** — a real day on the phone (≈ one day, no timer). Expected result after each step in brackets.
+  1. Breakfast by manual search: „+“ of breakfast › „הזנה ידנית“ › type 2–3 letters of something you eat (e.g. „קוט“)
+     › pick it from the list › „רשום“. [the name, amount and values fill in; „מתוך: שלך“ or „מקור: …“ under the name; the
+     entry shows on Today with Undo]
+  2. A quick 350: a meal's „+“ › type 350 in the search › „רשום 350 קק״ל“. [logged as „קלוריות מהירות“; the message
+     offers „בטל“ and „שמור לאוכל שלי“ — try „שמור לאוכל שלי“ › a name › it says „נשמר לאוכל שלי“]
+  3. A barcode that isn't known (any package not in Open Food Facts) › „הזנה ידנית“. [the barcode line shows, „גם
+     לשמור לאוכל שלי“ is on, „רשום“ without grams marks the grams; with grams it logs; scanning again finds it]
+  4. A Claude round trip: „+“ › „צלם ב-Claude“ › send the photo in Claude › copy the answer › back to Kalil › „+“.
+     [„הדבק ↩“ is highlighted (within 30 minutes); tapping it opens the review as before]
+  5. Anything confusing on the way? Write it down (which screen, what you expected).
+  Write the answers to Claude; anything "no" or confusing becomes a bug with a regression test.

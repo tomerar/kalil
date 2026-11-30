@@ -82,4 +82,13 @@ class F37ClaudeManualRouteTest {
         compose.eventually { !vm.state.value.loading && vm.state.value.review.items.isNotEmpty() }
         assertThat(vm.manualTarget()).isEqualTo(MealSlot.BREAKFAST to null)
     }
+
+    @Test
+    fun `F39_B1 Paste with a clip that is no Kalil block - the 1_3 no-block screen, nothing written`() {
+        val vm = claudeVm("a grocery list, not a meal", null, null)
+        compose.setContent { KalilTheme { androidx.compose.foundation.layout.Box {} } }
+        compose.eventually { vm.state.value.problem != null }
+        assertThat(vm.state.value.problem).isEqualTo(ClaudeMealProblem.NO_BLOCK)
+        assertThat(runBlocking { t.db.foodEntryDao().all() }).isEmpty()
+    }
 }

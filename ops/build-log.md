@@ -1103,3 +1103,14 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   Tests that looked for the old labels were moved to the new ones (LoggingFlow, T405, F09, F16, F23, F25, F39, T473).
 - design-system §M: P11 (D-68), the save-clash confirm under P9 (A-29), the 007 tap budgets and names; gaps.md G → FR
   map (A-30).
+
+### T531 QA F37–F40 and the gate
+- Added the last cases: `F38_U1` (★ = pin, notification fallback), `F39_B1` (non-Kalil paste), `F39_R1` (meal changed,
+  Undo leaves nothing), `F40_I1` (the review editor's fields survive a rotation — `ItemEditFields` split from the
+  dialog: an AlertDialog with a text field never idles in Robolectric); F40 U2 [D] in `ops/manual-tests.md`.
+  `qa_coverage.py --check` 494/494, 0 missing. `## Function table` in spec.md (A-20, 39 rows). Report:
+  `ops/qa/report-v1.6.0.md`.
+- Gate: step 1 green on the re-run (core 625, app 1397/1 skipped/0 failed, lint 0 errors/72 warnings, ktlint + detekt
+  clean; first run one `T414 F26_U1` load flake); step 2 buildSrc 18/18; step 3 verify + assembleDebug green after
+  re-recording 88 goldens of intentionally changed screens (Hebrew PNGs read: RTL, nothing clipped) and fixing the
+  `F39MealPickerTest` teardown race (load flakes `T473 F33_G1`, `T404` green alone, then the whole step green).

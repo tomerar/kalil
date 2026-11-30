@@ -293,4 +293,17 @@ class F38SaveToMyFoodsTest {
         assertThat(library.saveOwner(OwnerSave("X", one, barcode = "123"))).isNull()
         assertThat(dao.all()).isEmpty()
     }
+
+    @Test
+    fun `F38_U1 a star moves a food to the top of Yours, and only starred foods are the notification's fallback`() =
+        runTest {
+            val a = ownerSaveOf("Oats")
+            val b = ownerSaveOf("Yogurt")
+            library.setFavorite(b.id, true)
+            val favs = library.observeFavorites().first()
+            assertThat(favs.map { it.id }).containsExactly(b.id) // saving never stars, ★ pins (FR-M13)
+            val fallback = app.kalil.notify.favoriteFor(t.db, t.dayClock, app.kalil.core.model.MealSlot.BREAKFAST)
+            assertThat(fallback!!.id).isEqualTo(b.id)
+            assertThat(fallback.id).isNotEqualTo(a.id)
+        }
 }

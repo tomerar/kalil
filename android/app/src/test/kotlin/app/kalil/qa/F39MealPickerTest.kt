@@ -39,13 +39,20 @@ class F39MealPickerTest {
     @get:Rule val compose = createComposeRule()
 
     private var t = TestDb()
+    private val dbs = mutableListOf(t)
 
-    @After fun close() = t.close()
+    /** Every database this test opened, closed once the screen is idle (a view model may still be reading one). */
+    @After fun close() {
+        shown.value = null // nothing on screen reads a view model any more
+        compose.waitForIdle()
+        // the hand-built view models are never cleared: one may still be re-reading its library when the in-memory
+        // database closes — a teardown race of the test, not of the app (the app clears its view models)
+        dbs.forEach { db -> runCatching { db.close() } }
+    }
 
     /** His default meal windows (onboarding), at Bangkok [time] on 2026-11-07. */
     private fun at(time: String): TestDb {
-        t.close()
-        t = TestDb(Instant.parse("2026-11-07T$time:00+07:00"))
+        t = TestDb(Instant.parse("2026-11-07T$time:00+07:00")).also { dbs += it }
         val now = t.clock.millis()
         runBlocking {
             t.db.mealWindowDao().upsertAll(

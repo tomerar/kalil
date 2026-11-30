@@ -107,7 +107,7 @@ at the end is **binding** and wins over the spec.
   - Update the What's new text for 1.6.0 (4 items).
 
 ### D. QA and release
-- [ ] **T531 [S1] QA F37–F40 and the gate.**
+- [x] **T531 [S1] QA F37–F40 and the gate.**
   - Seven shapes; `qa_coverage.py` reads 007's flows, with 0 missing.
   - Screenshots, re-recorded only where the UI changed, with the Hebrew PNGs read at native size.
   - SC-M1 function table → tests: a test-name list in `ops/qa/report-v1.6.0.md`.

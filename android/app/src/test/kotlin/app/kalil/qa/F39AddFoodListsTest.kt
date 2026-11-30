@@ -174,4 +174,30 @@ class F39AddFoodListsTest {
             assertThat(v.await { it.query == q }.quick).isEqualTo(n)
         }
     }
+
+    @Test
+    fun `F39_R1 change the meal, log, then Undo - nothing is left in either meal`() {
+        val undo = UndoEvents()
+        val v = testAddFood(SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name)), library, undo, food, t)
+            .also { x -> CoroutineScope(Dispatchers.Main).launch { x.state.collect {} } }
+        v.onSlot(MealSlot.DINNER) // the compact form's change (FR-M23)
+        v.onQuery("350")
+        v.await { it.quick == 350 }
+        v.logQuickKcal("Quick calories")
+        val event = run {
+            val end = System.currentTimeMillis() + 10_000
+            var e: app.kalil.food.UndoEvent? = null
+            while (e == null && System.currentTimeMillis() < end) {
+                ShadowLooper.idleMainLooper()
+                e = undo.flow.replayCache.lastOrNull()
+                Thread.sleep(20)
+            }
+            e!!
+        }
+        val logged = runBlocking { food.get(event.entryId)!! }
+        assertThat(logged.entry.mealSlot).isEqualTo(MealSlot.DINNER)
+        assertThat(runBlocking { food.undo(event) }).isTrue()
+        val live = runBlocking { t.db.foodEntryDao().all() }.filter { it.deletedAt == null }
+        assertThat(live).isEmpty()
+    }
 }

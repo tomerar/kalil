@@ -212,6 +212,52 @@ Goes into design-system §M as **D-68**.
 - **D-69:** saving vs pinning. "Save to My foods" (one writer) creates foods; ★ pins. A name clash asks
   update / new, and update is offered only for OWNER rows.
 
+## Function table
+A-20 / SC-M1: every 1.5.0 food-logging function, where it lives in 1.6.0, and the test (or `[D]` step) that proves it
+still works. Test names are `class › test`; `[D]` steps are in `ops/manual-tests.md` › QA pass 1.6.0.
+
+| # | 1.5.0 function | 1.6.0 place | Proved by |
+|---|---|---|---|
+| 1 | "+" sheet › „צלם ב-Claude“ | the split row's main part („צלם ב-Claude \| הדבק“) | `F39ClaudeSplitRowTest › F39_G1`; `F20FirstRunAppTest › F20_U8` |
+| 2 | "+" sheet › „הדבק מ-Claude“ | the split row's trailing „הדבק“ (highlighted after a Claude visit) | `F39ClaudeSplitRowTest › F39_G1`, `F39_G2`; `F20FirstRunAppTest › F05_G1` |
+| 3 | Add food › Claude and Paste pills | Add food's split row | `T477EmptyFavoritesTest › F32_G2` |
+| 4 | Long-press the FAB → Claude | unchanged | `ComponentBehaviorTest` (FAB long-press → Claude), `› F16_G1 FAB - tap opens the labelled sheet, TalkBack action Snap in Claude…` |
+| 5 | "+" sheet › „מהאחרונים / חיפוש“ | „הוספת מזון“ (same screen) | `LoggingFlowTest › F04_G1`; `CopyLintTest › F40_U1` |
+| 6 | Barcode: product found (OFF) | the amount block + „מקור: Open Food Facts“ | `F40BarcodeTest › F40_G1` |
+| 7 | Barcode: his product again | logs as his row, last grams, „מקור: ברקוד“ | `F40BarcodeTest › F40_G2`; `F04LoggingFlowTest › F04_G5` |
+| 8 | Barcode not found › „צור מהתווית“ | one of three ways | `BarcodeMissTest › F25_G3`; `F40BarcodeTest › F40_B1` |
+| 9 | Barcode offline › the per-100 g form | kept, with „נסה שוב“ and the three ways above it | `F40BarcodeTest › F40_B2`; `F04LoggingFlowTest › F04_B1` |
+| 10 | Manual entry: several items, macros, mismatch note | the shared ItemEditor | `ManualEntryViewModelTest › create with two items saved to My foods…`; `F04LoggingFlowTest › F04_B3` |
+| 11 | Manual entry „שמור כמועדף“ | „גם לשמור לאוכל שלי“ (one writer, clash dialog, ★ not set) | `F38SaveToMyFoodsTest › F38_G1`, `F38_B1`, `F38_M1`, `F38_I1`, `F38_R1` |
+| 12 | Manual entry for an earlier day / a meal | unchanged (route `day`, MealPicker) | `F39MealPickerTest › F39_E1 …back-filled day…`; `T408PastDayImportTest` |
+| 13 | Add food › quick-calories field + Add | a number typed in the search › „רשום N קק״ל“ | `F37AddFoodBudgetTest › F37_G2 …` (en/he × 100/200 %); `T407RelogTest › F24_U1 F37_G2`; `T508ManualLearnsTest › F36_B2` |
+| 14 | Add food › „מועדפים“ list | „שלך“ (★ first) | `F39AddFoodListsTest › F39_G3`; `T477EmptyFavoritesTest › F32_M1` |
+| 15 | Add food › „אחרונים“ list | „שלך“ (after ★, ≤ 10, nothing twice) | `F39AddFoodListsTest › F39_G3` |
+| 16 | Add food › „עכשיו בדרך כלל“ + „כמו אתמול“ row | unchanged (section 1) | `T505RepeatYesterdayTest › F35_G4`; `F39AddFoodListsTest › F39_G3` |
+| 17 | ⋮ „אל תציע“ + Undo | unchanged | `T511AddFoodFixesTest`; `T506UsualChipsTodayTest › T506 A-10…` |
+| 18 | Search his foods + the bank, „עוד“ | unchanged + filters (בסיסי uncapped) | `F39AddFoodListsTest › F39_G4`; `T504AddFoodBankTest › F34_M1` |
+| 19 | Row "+" at the usual amount | unchanged | `T407RelogTest › F24_G4…`; `F37AddFoodBudgetTest › F39_G4 …` |
+| 20 | Amount step (tap a row) with meal chips | amount step with „לארוחת X ▾“ | `F39MealPickerTest › F39_E1 the compact form…`; `T407RelogTest` |
+| 21 | Meal chips incl. „לפי השעה“ | MealPicker (4 + „אחר“ when it is the meal; the clock preselects) | `F39MealPickerTest › F39_E1` ×3, `F39_E2` ×2; `MealPreselectTest` |
+| 22 | Edit sheet: meal incl. „אחר“ | MealPicker with „אחר“ | `EditEntrySheetTest › T403 L14 …` |
+| 23 | Claude review: meal chips | MealPicker | `T420bClaudeImportTest`, `ClaudeMealViewModelTest` |
+| 24 | Claude review: edit an item (dialog) | the ItemEditor (suggestions, swap, Undo) | `F40ReviewSwapTest › F40_M1`, `F40_R1`; `F40ReviewRotateTest › F40_I1` |
+| 25 | Edit sheet: an item's values | the ItemEditor (swap his food / a bank food by value) | `F40EditSwapTest › F40_M2`, `A-18 …`; `EditEntryViewModelTest` |
+| 26 | Edit sheet: a new item (T409) | the ItemEditor (ManualItemCard) | `F23EditDeleteFlowTest › F23_U1 …` |
+| 27 | MyFoodEdit › ingredient search ("Add from My foods") | each part's name field | `F40RecipePartEditorTest › F40_E1`; `MyFoodViewModelsTest › T415 L13…`; `T507MyFoodsBankTest` |
+| 28 | Selection › „שמור כארוחה“ | „שמור לאוכל שלי“ (one writer; a meal stays ★; a taken name asks) | `T405SelectionModeTest › T405 save the selection…`; `F38SaveToMyFoodsTest › F38_G2` |
+| 29 | My foods: ★, rename, archive, log with an amount, „חדש“ | unchanged; ★ = pin | `F38SaveToMyFoodsTest › F38_U1`; `MyFoodsFlowTest`; `F25MyFoodsQaTest` |
+| 30 | The craving sheet's planned snacks | usual-now snacks that fit, else ★ that fit | `F39CravingUsualTest › F39_M1` ×2 |
+| 31 | Meal notification › „Log favorite“ | top usual food, else the favorite | `F39NotificationUsualTest › F39_M2` ×2; `T418MealReminderActionsTest` |
+| 32 | Today: usual chips, „כמו אתמול“ chip, a meal's „+“ | unchanged (+ TalkBack „רשום כמו אתמול“) | `T506UsualChipsTodayTest › F35_G3`; `T406MoveCopyTargetsTest › T406 L5 the + on every meal card…`; `CopyLintTest › F40_U1 … one names` |
+| 33 | Claude problem screen › „הזנה ידנית“ | manual entry for the same meal and day | `F37ClaudeManualRouteTest › F37 FR-M06…`, `A-23 …` |
+| 34 | Legacy (≤ 1.2) review › „Enter manually“ | unchanged (the edit sheet, with its items) | `ReviewProposalViewModelTest` |
+| 35 | Paste of a non-Kalil clip | unchanged (the 1.3 no-block screen) | `F37ClaudeManualRouteTest › F39_B1`; `F20FirstRunAppTest › F05_G1` |
+| 36 | Share → Kalil, the clipboard banner, Settings › paste | unchanged | `ClaudeClipboardTest › F05_U1`; `F20FirstRunAppTest › F05_G2` |
+| 37 | Undo after a log | unchanged; a quick log also offers „שמור לאוכל שלי“ | `F37QuickSaveTest › F37_R1`, `A-16 …` ×2 |
+| 38 | Water, weight, workout rows in the "+" sheet | unchanged (kept by decision, G-09) | `F16CaptureMotionTest › F16_G1` |
+| 39 | A day of real use | — | `[D] F40 U2` |
+
 ## Clarifications
 - 2026-11-30: v1 ("one door") rejected; merge overlaps instead. The owner: "many buttons are fine if each has a purpose;
   merge overlaps; for example, why doesn't manual entry search?"
