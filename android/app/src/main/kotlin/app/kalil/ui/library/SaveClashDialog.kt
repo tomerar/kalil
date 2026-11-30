@@ -16,7 +16,13 @@ import app.kalil.R
  * shows).
  */
 @kotlinx.serialization.Serializable
-data class ClashPrompt(val name: String, val canUpdate: Boolean, val rowId: String)
+data class ClashPrompt(
+    val name: String,
+    val canUpdate: Boolean,
+    val rowId: String,
+    /** A-33: restoring an archived food — only „שחזר בכל זאת“ (it comes back as " (n)") and „ביטול“. */
+    val restore: Boolean = false,
+)
 
 enum class ClashAnswer { UPDATE, NEW, CANCEL }
 
@@ -27,13 +33,13 @@ fun SaveClashDialog(prompt: ClashPrompt, onAnswer: (ClashAnswer) -> Unit) {
         onDismissRequest = { onAnswer(ClashAnswer.CANCEL) },
         text = { Text(stringResource(R.string.save_clash_title, prompt.name)) },
         confirmButton = {
-            if (prompt.canUpdate) {
+            if (prompt.canUpdate && !prompt.restore) {
                 TextButton(onClick = { onAnswer(ClashAnswer.UPDATE) }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.save_clash_update))
                 }
             }
             TextButton(onClick = { onAnswer(ClashAnswer.NEW) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.save_clash_new))
+                Text(stringResource(if (prompt.restore) R.string.save_clash_restore else R.string.save_clash_new))
             }
         },
         dismissButton = {

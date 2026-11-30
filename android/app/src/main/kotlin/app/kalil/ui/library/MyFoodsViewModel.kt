@@ -94,7 +94,8 @@ data class MyFoodsUiState(
 sealed interface MyFoodsUndo {
     data class Archived(val id: String, val name: String) : MyFoodsUndo
 
-    data class Restored(val id: String, val name: String) : MyFoodsUndo
+    /** [delta] (A-33): the restore as written — its Undo puts the row back archived under its own name. */
+    data class Restored(val id: String, val name: String, val delta: app.kalil.food.LibraryDelta? = null) : MyFoodsUndo
 }
 
 /** T412 My foods (US-L5, G23): filters, search, star, rename, archive/restore, and logging with an amount step. */
@@ -186,18 +187,50 @@ class MyFoodsViewModel
 
         fun rename(id: String, name: String) = viewModelScope.launch { library.rename(id, name) }
 
+        /** 007 A-33: a restore whose name is taken waits for „שחזר בכל זאת / ביטול“ (kept in the saved state). */
+        private val _restoreClash = MutableStateFlow(
+            handle.get<String>(RESTORE)?.let {
+                runCatching { json.decodeFromString<ClashPrompt>(it) }.getOrNull()
+            },
+        )
+        val restoreClash: StateFlow<ClashPrompt?> = _restoreClash
+
+        private fun setRestoreClash(p: ClashPrompt?) {
+            handle[RESTORE] = p?.let { json.encodeToString(it) }
+            _restoreClash.value = p
+        }
+
         fun setArchived(f: LibraryFoodEntity, archived: Boolean) = viewModelScope.launch {
-            if (library.setArchived(f.id, archived)) {
-                _undoOffer.value =
-                    if (archived) MyFoodsUndo.Archived(f.id, f.name) else MyFoodsUndo.Restored(f.id, f.name)
+            if (archived) {
+                if (library.setArchived(f.id, true)) _undoOffer.value = MyFoodsUndo.Archived(f.id, f.name)
+                return@launch
             }
+            // A-33 (review R5): a live food of the same name → ask first; nothing changes while it asks
+            val clash = library.clash(f.name, app.kalil.food.SaveShape.ITEM)
+            if (clash != null) {
+                setRestoreClash(ClashPrompt(clash.row.name, canUpdate = false, rowId = f.id, restore = true))
+            } else {
+                restore(f.id)
+            }
+        }
+
+        /** A-33: „שחזר בכל זאת“ restores it under the first free " (n)"; „ביטול“ leaves it archived. */
+        fun onRestoreClash(answer: ClashAnswer) = viewModelScope.launch {
+            val p = _restoreClash.value ?: return@launch
+            setRestoreClash(null)
+            if (answer == ClashAnswer.NEW) restore(p.rowId)
+        }
+
+        private suspend fun restore(id: String) {
+            val delta = library.restore(id) ?: return
+            _undoOffer.value = MyFoodsUndo.Restored(id, delta.written.name, delta)
         }
 
         /** P9: the snackbar's Undo reverses the archive / restore. */
         fun undoLast() = viewModelScope.launch {
             when (val o = _undoOffer.value) {
                 is MyFoodsUndo.Archived -> library.setArchived(o.id, false)
-                is MyFoodsUndo.Restored -> library.setArchived(o.id, true)
+                is MyFoodsUndo.Restored -> o.delta?.let { library.revertSave(it) } ?: library.setArchived(o.id, true)
                 null -> Unit
             }
             _undoOffer.value = null
@@ -252,6 +285,8 @@ class MyFoodsViewModel
         private companion object {
             const val ENTRY_ID = "new_entry_id"
             const val FILTER = "my_foods_filter"
+            const val RESTORE = "my_foods_restore_clash"
+            val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
             const val STOP_TIMEOUT = 5_000L
         }
     }

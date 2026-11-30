@@ -42,7 +42,12 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   the form is intact.
 - **M1** [A] Clash with an OWNER row → „עדכן אותו“ overwrites its values; „שמור כחדש“ → "תפוח (2)", and a second time →
   "תפוח (3)".
+- **M2** [A] (FR-M11/M12, review R5) My foods „חדש“ with a taken name → the clash dialog („שמור כחדש“ / „ביטול“; the
+  form is a whole definition, so it never updates another food); „ביטול“ writes nothing; „שמור כחדש“ → "rice (2)".
 - **E1** [A] An archived row with the same name → no clash; a new row.
+- **E3** [A] (A-33, review R5) Restoring an archived food whose name a live food now has → the dialog „שחזר בכל זאת“ /
+  „ביטול“; nothing changes while it shows; „שחזר בכל זאת“ brings it back as "Toast (2)"; Undo archives it again under
+  its own name. With no live food of that name it restores at once.
 - **E2** [A] Names that differ only in niqqud, final letters, quotes, spacing or hyphens → treated as a clash
   (`NameKey`, A-10); "גבינה" and "גבנה" do **not** clash.
 - **I1** [A] Process death while the clash dialog is open → no row is written; on return the form is intact.

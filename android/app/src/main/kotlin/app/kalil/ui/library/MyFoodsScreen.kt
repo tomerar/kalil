@@ -132,6 +132,9 @@ fun MyFoodsRoute(
         val r = snackbar.showSnackbar(text, undoLabel, withDismissAction = true, duration = SnackbarDuration.Long)
         if (r == SnackbarResult.ActionPerformed) viewModel.undoLast() else viewModel.undoShown()
     }
+    // 007 A-33: restoring a food whose name is taken asks first („שחזר בכל זאת“ / „ביטול“).
+    val restoreClash by viewModel.restoreClash.collectAsStateWithLifecycle()
+    restoreClash?.let { SaveClashDialog(it) { a -> viewModel.onRestoreClash(a) } }
     MyFoodsScreen(state, onBack, snackbar) { e ->
         when (e) {
             is MyFoodsEvent.Filter -> viewModel.onFilter(e.filter)

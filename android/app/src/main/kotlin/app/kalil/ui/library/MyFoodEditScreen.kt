@@ -89,6 +89,8 @@ fun MyFoodEditRoute(
     ) == app.kalil.i18n.AppLanguage.HEBREW
     LaunchedEffect(hebrew) { viewModel.setHebrew(hebrew) }
     LaunchedEffect(state.done) { if (state.done) onSaved(state.logged) }
+    // 007 FR-M12 (review R5): a new food with a taken name asks „שמור כחדש / ביטול“ first.
+    state.clash?.let { SaveClashDialog(it, viewModel::onClash) }
     MyFoodEditScreen(
         state,
         MyFoodEditActions(

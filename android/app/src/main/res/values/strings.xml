@@ -1519,6 +1519,7 @@
     <string name="save_clash_title">You already have “%1$s” in My foods</string>
     <string name="save_clash_update">Update it</string>
     <string name="save_clash_new">Save as new</string>
+    <string name="save_clash_restore">Restore anyway</string>
     <string name="meal_for_breakfast">For breakfast</string>
     <string name="meal_for_lunch">For lunch</string>
     <string name="meal_for_dinner">For dinner</string>

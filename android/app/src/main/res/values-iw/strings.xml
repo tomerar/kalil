@@ -1545,6 +1545,7 @@
     <string name="save_clash_title">כבר יש „%1$s“ באוכל שלך</string>
     <string name="save_clash_update">עדכן אותו</string>
     <string name="save_clash_new">שמור כחדש</string>
+    <string name="save_clash_restore">שחזר בכל זאת</string>
     <string name="meal_for_breakfast">לארוחת בוקר</string>
     <string name="meal_for_lunch">לארוחת צהריים</string>
     <string name="meal_for_dinner">לארוחת ערב</string>

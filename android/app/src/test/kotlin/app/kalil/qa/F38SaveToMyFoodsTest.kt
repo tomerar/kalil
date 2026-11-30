@@ -57,6 +57,8 @@ class F38SaveToMyFoodsTest {
         t.close()
     }
 
+    private fun undo() = UndoEvents()
+
     private fun manual(handle: SavedStateHandle = SavedStateHandle()) =
         ManualEntryViewModel(handle, food, library, UndoEvents())
 
@@ -224,6 +226,73 @@ class F38SaveToMyFoodsTest {
             assertThat(t.db.foodEntryDao().all()).isEmpty()
             assertThat(dao.all().single().deletedAt).isNotNull()
         }
+
+    private suspend fun <T> real(block: suspend () -> T): T =
+        withContext(Dispatchers.Default) { withTimeout(10_000) { block() } }
+
+    @Test
+    fun `F38_E3 A-33 restoring a food whose name is taken asks - restore anyway renames it, Undo archives it back`() =
+        runTest {
+            val old = ownerSaveOf("Toast", kcal = 90.0)
+            library.setArchived(old.id, true)
+            val live = ownerSaveOf("Toast", kcal = 120.0)
+            val vm = app.kalil.ui.library.MyFoodsViewModel(SavedStateHandle(), library, UndoEvents())
+            vm.setArchived(dao.get(old.id)!!, false)
+            val asked = real { vm.restoreClash.first { it != null } }!!
+            assertThat(asked.restore).isTrue()
+            assertThat(asked.canUpdate).isFalse()
+            assertWithMessage("nothing restored while it asks").that(dao.get(old.id)!!.archivedAt).isNotNull()
+            vm.onRestoreClash(ClashAnswer.CANCEL)
+            assertThat(vm.restoreClash.value).isNull()
+            assertThat(dao.get(old.id)!!.archivedAt).isNotNull()
+            vm.setArchived(dao.get(old.id)!!, false)
+            real { vm.restoreClash.first { it != null } }
+            vm.onRestoreClash(ClashAnswer.NEW) // „שחזר בכל זאת“
+            val back = real { vm.undoOffer.first { it != null } }
+            val restored = dao.get(old.id)!!
+            assertThat(restored.archivedAt).isNull()
+            assertThat(restored.name).isEqualTo("Toast (2)") // never two live rows with one name
+            assertThat(dao.get(live.id)!!.name).isEqualTo("Toast")
+            assertThat(back).isInstanceOf(app.kalil.ui.library.MyFoodsUndo.Restored::class.java)
+            vm.undoLast()
+            real { vm.undoOffer.first { it == null } }
+            val undone = dao.get(old.id)!!
+            assertThat(undone.archivedAt).isNotNull()
+            assertThat(undone.name).isEqualTo("Toast")
+        }
+
+    @Test
+    fun `F38_E3 restoring with no live food of that name restores at once`() = runTest {
+        val old = ownerSaveOf("Toast")
+        library.setArchived(old.id, true)
+        val vm = app.kalil.ui.library.MyFoodsViewModel(SavedStateHandle(), library, UndoEvents())
+        vm.setArchived(dao.get(old.id)!!, false)
+        real { vm.undoOffer.first { it != null } }
+        assertThat(vm.restoreClash.value).isNull()
+        assertThat(dao.get(old.id)!!.archivedAt).isNull()
+        assertThat(dao.get(old.id)!!.name).isEqualTo("Toast")
+    }
+
+    @Test
+    fun `F38_M2 My foods New with a taken name asks - save as new numbers it, cancel writes nothing`() = runTest {
+        ownerSaveOf("Rice", kcal = 130.0)
+        fun form() = app.kalil.ui.library.MyFoodEditViewModel(SavedStateHandle(mapOf("kind" to "FOOD")), library, undo())
+        val vm = form()
+        vm.edit { copy(name = "rice", kcal = "350") }
+        vm.save()
+        val asked = real { vm.state.first { it.clash != null } }.clash!!
+        assertThat(asked.name).isEqualTo("Rice")
+        assertThat(asked.canUpdate).isFalse()
+        vm.onClash(ClashAnswer.CANCEL)
+        assertThat(vm.state.value.clash).isNull()
+        assertThat(vm.state.value.done).isFalse()
+        assertThat(dao.all()).hasSize(1)
+        vm.save()
+        real { vm.state.first { it.clash != null } }
+        vm.onClash(ClashAnswer.NEW)
+        real { vm.state.first { it.done } }
+        assertThat(dao.all().map { it.name }).containsExactly("Rice", "rice (2)")
+    }
 
     @Test
     fun `F38_G1 manual entry with save-to-My-foods - a new OWNER row, not starred, linked to the entry`() = runTest {

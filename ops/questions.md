@@ -1200,9 +1200,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   the row). — status: assumed
 - [T520] Selection „שמור לאוכל שלי“ of a single item now saves a food (not a one-part meal) and does not star it; a
   selection of several items is a starred meal as in 1.5.0 (FR-M13 exception). — status: assumed
-- [T520] My foods „חדש“ already writes only through `ownerFood` (the one writer) and never overwrites — a new food with
-  a taken name is created as a second row without the clash dialog (as in 1.5.0); the dialog is on manual entry,
-  selection and the quick-calories snackbar. — status: assumed
+- [T520] ~~My foods „חדש“ creates a second row with a taken name without the clash dialog.~~ — status: **resolved by
+  code** (007 review R5, D7-02): a new food (or a copy) with a taken name asks „שמור כחדש“ (the first free " (n)") /
+  „ביטול“; restoring an archived food whose name is taken asks „שחזר בכל זאת“ / „ביטול“ (A-33, D7-01).
 - [T521] F39 E1's "16:30 between windows" falls inside the default snack window (16:30–17:30); the test uses 15:30.
   Between windows the picker opens on „אחר“ (A-11), so such a log is now OTHER instead of 1.5.0's off-schedule SNACK
   (the off-schedule check-in is unchanged). — status: assumed
