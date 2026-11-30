@@ -211,8 +211,10 @@ class F22DaySetupTest : FlowTest() {
         compose.waitUntil(10_000) { v.state.value.done }
         assertThat(v.state.value.remindersMovedOnSave).isEqualTo(2)
         val all = runBlocking { reminders.all() }
-        assertThat(all.single { it.type == app.kalil.core.model.ReminderType.WEIGH_IN }.schedule)
-            .isEqualTo(app.kalil.core.reminders.ReminderSchedule.Daily(at(9)))
+        // T496 (owner 2026-11-30): the untouched weigh-in is not pinned — it follows the wake-up, 15 min after it.
+        val weigh = all.single { it.type == app.kalil.core.model.ReminderType.WEIGH_IN }
+        assertThat(weigh.schedule).isEqualTo(app.kalil.core.reminders.ReminderSchedule.Daily(at(7, 30)))
+        assertThat(weigh.effectiveSchedule).isEqualTo(app.kalil.core.reminders.ReminderSchedule.Daily(at(8, 45)))
         val water = all.single { it.type == app.kalil.core.model.ReminderType.WATER }.schedule
             as app.kalil.core.reminders.ReminderSchedule.Interval
         assertThat(water.startMin).isEqualTo(at(9))

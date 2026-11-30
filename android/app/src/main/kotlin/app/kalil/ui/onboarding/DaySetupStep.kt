@@ -38,9 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
 import app.kalil.core.model.MealSlot
+import app.kalil.core.model.ReminderType
 import app.kalil.core.reminders.DaySetup
 import app.kalil.core.reminders.MealPlanSuggester
 import app.kalil.core.reminders.MealWindow
+import app.kalil.core.reminders.ReminderRules
+import app.kalil.core.reminders.ReminderSchedule
 import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
 import app.kalil.notify.ReminderRepository
@@ -203,6 +206,12 @@ class DaySetupViewModel
             // Re-audit E-01: a weigh-in at 07:30 with a wake-up at 08:30 would never ring — move it into the day.
             var movedReminders = 0
             reminders.all().filter { it.schedule != null }.forEach { r ->
+                val weigh = r.schedule as? ReminderSchedule.Daily
+                if (r.type == ReminderType.WEIGH_IN && weigh != null && !ReminderRules.weighInChosen(weigh)) {
+                    // T496: the untouched default follows the wake-up by itself (+ 15 min) — never pinned here.
+                    if (r.effectiveSchedule != weigh) movedReminders++
+                    return@forEach
+                }
                 val fitted = DaySetup.fitReminder(r.schedule, s.wakeMin, s.sleepMin)
                 if (fitted != r.schedule) {
                     reminders.save(r.copy(schedule = fitted))

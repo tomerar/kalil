@@ -406,7 +406,7 @@ D-43 key untouched.
   multi-root pattern. Test (red first): the real Settings place REMINDERS (`SettingsScreen(section = REMINDERS)`, Hilt)
   — the "Notifications" card title sits below the intensity row, bounds compared. Screenshot of the whole place with the
   cards (he + en, dark, 100 %).
-- [ ] **T496 [S2] Weigh-in follows wake-up time.** Pure rule in `:core` (test-first): an untouched default weigh-in
+- [x] **T496 [S2] Weigh-in follows wake-up time.** Pure rule in `:core` (test-first): an untouched default weigh-in
   (07:30) that falls inside the quiet hours rings at quiet end + 15 min; otherwise the stored time. Used where the alarm
   is armed and where Settings shows the time; no red quiet warning for the untouched default, a time he chose still warns.
   My day's save no longer pins the default to a fixed time. QA F31 G3, E2.

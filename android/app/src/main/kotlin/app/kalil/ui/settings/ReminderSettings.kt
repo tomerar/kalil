@@ -192,7 +192,9 @@ fun ReminderSettingsContent(
                 ScheduleControls(s, meals, onUpdate) { picking = it }
             }
             // Never cancel silently (review M6): say why this reminder can't show.
-            if (!pace && s.schedule != null && ReminderRules.inQuiet(s.schedule, s.quiet)) {
+            // T496: an untouched weigh-in follows his wake-up, so only a time he chose can be stuck in quiet hours.
+            val rings = s.effectiveSchedule
+            if (!pace && rings != null && ReminderRules.inQuiet(rings, s.quiet)) {
                 QuietFix(s, onUpdate)
             }
         }
@@ -229,7 +231,7 @@ private fun ScheduleControls(
     onUpdate: (ReminderSetting) -> Unit,
     pick: (TimeTarget) -> Unit,
 ) {
-    when (val sch = s.schedule) {
+    when (val sch = s.effectiveSchedule) { // T496: the time that actually rings
         is ReminderSchedule.Interval -> {
             Stepper(
                 stringResource(R.string.reminder_every, sch.everyMin),

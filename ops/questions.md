@@ -1124,3 +1124,16 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   label on every beta build. — status: assumed
 - [T493] Is the old 1.4.2 home-screen name "Kalil" also the 1.4.3 beta's name? → Assumed: yes. The beta stays
   `@string/app_name` ("Kalil" / "קליל"), the same as before; only alpha and benchmark change. — status: assumed
+
+## 2026-11-30 — v1.4.4 hotfix (005 Phase 26), builder assumptions
+- [T496] How is an "untouched default" weigh-in told apart from a time he chose, with schema 3 frozen? → Assumed: the
+  conservative option — the stored weigh-in time equals the shipped default 07:30 → it is the default and follows the
+  wake-up (quiet end + 15 min) whenever 07:30 falls inside quiet hours; any other stored time is his and stays. No
+  device-only flag: he reinstalls often and restores from backup, and a flag in `noBackupFilesDir` would be lost exactly
+  then, so the same chosen time would behave differently before and after a reinstall. The one case this gives up: he
+  picks exactly 07:30 while it is inside his quiet hours — it then rings 15 min after he wakes instead of never. The
+  `:core` rule takes `chosen` explicitly, so a flag can plug in later without touching the rule. — status: assumed
+- [T496] My day's Save used to pin the default weigh-in to wake-up + 30 min (re-audit E-01). → Assumed: the untouched
+  default is no longer rewritten there (it follows the wake-up by itself, + 15 min as the owner chose); a time he chose
+  is still moved into his day as before, and „the weigh-in and drinks reminders now start after you wake up“ still shows
+  when the default's effective time moved. — status: assumed
