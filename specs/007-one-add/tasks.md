@@ -119,7 +119,7 @@ at the end is **binding** and wins over the spec.
   - Screenshots, re-recorded only where the UI changed, with the Hebrew PNGs read at native size.
   - SC-M1 function table → tests: a test-name list in `ops/qa/report-v1.6.0.md`.
   - The full local gate.
-- [ ] **T532 [S1] Release (architect).**
+- [x] **T532 [S1] Release (architect).**
   - A fresh-context review, then fixes.
   - The EGM drift report.
   - Version 1.6.0, CHANGELOG, README, `local-release` with run **110**, CLAUDE.md state.
