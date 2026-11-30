@@ -25,6 +25,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **I1** [A] Rotate while the suggestions are open → the query and selection are kept.
 - **R1** [A] Quick log → snackbar „שמור לאוכל שלי“ → name "עוגה בעבודה" → an OWNER kcal-only food is saved; Undo of the
   log does not delete the saved food.
+- **R2** [A] (review R13) A picked bank food whose bank can't be read at Log → Log ends at once with a kind line
+  („לא הצלחנו לרשום — שום דבר לא נשמר…“), nothing is written, the form stays; never a stuck „רשום“.
 - **U1** [A] First Add food after the update → the one-time hint for "type calories" appears once only.
 
 ## F38 — Save to My foods, ★ pins, and the O-3 fix (T520, T523)
@@ -33,6 +35,11 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **B1** [A] **O-3 regression:** save a manual item named "תפוח" when "תפוח" is a promoted bank row → the dialog offers
   only „שמור כחדש“ and „ביטול“. The bank row is unchanged (values, basis, origin, aliases). Red on 1.5.0.
 - **B2** [A] The same for a LEARNED row and for a barcode product row.
+- **B3** [A] (review R1) His food picked (2 servings) with „גם לשמור לאוכל שלי“ and left as it was → no dialog, no
+  second row, his row keeps its per-serving values. Picked and then edited → the dialog offers only „שמור כחדש“ /
+  „ביטול“ (never „עדכן אותו“ with 2 servings' values as one).
+- **B4** [A] (review R7) The row to update is gone before the answer → nothing is logged or saved, a kind line says so,
+  the form is intact.
 - **M1** [A] Clash with an OWNER row → „עדכן אותו“ overwrites its values; „שמור כחדש“ → "תפוח (2)", and a second time →
   "תפוח (3)".
 - **E1** [A] An archived row with the same name → no clash; a new row.

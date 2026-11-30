@@ -159,6 +159,72 @@ class F38SaveToMyFoodsTest {
             }
         }
 
+    private suspend fun ManualEntryViewModel.pickMine(row: LibraryFoodEntity, servings: Double) {
+        onPick(0, app.kalil.food.Suggestion(row, null, FoodAmount.Servings(servings), row.kcalPerServing * servings))
+        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.items[0].pickId == row.id } } }
+    }
+
+    @Test
+    fun `F38_B3 his food picked and saved again unchanged - no dialog, no second row, his row keeps its values`() =
+        runTest {
+            val mine = ownerSaveOf("Toast", kcal = 110.0)
+            val vm = ManualEntryViewModel(SavedStateHandle(), food, library, UndoEvents(), TestBank.bank())
+            vm.pickMine(mine, 2.0)
+            vm.onSaveToMyFoods(true)
+            vm.save()
+            vm.awaitDone()
+            assertWithMessage("R1: it is already his - no dialog").that(vm.state.value.clash).isNull()
+            val row = dao.all().single()
+            assertThat(row.kcalPerServing).isEqualTo(110.0) // never the 2 x values as one serving
+            assertThat(row.useCount).isEqualTo(1)
+            val item = t.db.foodItemDao().all().single()
+            assertThat(item.kcal).isEqualTo(220.0)
+            assertThat(item.libraryFoodId).isEqualTo(mine.id)
+        }
+
+    @Test
+    fun `F38_B3 his food picked, scaled and edited - only save as new, never update over the picked row`() = runTest {
+        val mine = ownerSaveOf("Toast", kcal = 110.0)
+        val before = dao.get(mine.id)!!
+        val vm = ManualEntryViewModel(SavedStateHandle(), food, library, UndoEvents(), TestBank.bank())
+        vm.pickMine(mine, 2.0)
+        vm.onItem(0, vm.state.value.items[0].copy(kcal = "250"))
+        vm.onSaveToMyFoods(true)
+        vm.save()
+        val asked = vm.awaitClash()
+        assertWithMessage("R1: an update would store 2 servings as one").that(asked.canUpdate).isFalse()
+        vm.onClash(ClashAnswer.UPDATE) // not offered: nothing happens
+        assertThat(vm.state.value.done).isFalse()
+        vm.save()
+        vm.awaitClash()
+        vm.onClash(ClashAnswer.NEW)
+        vm.awaitDone()
+        fun LibraryFoodEntity.values() = copy(updatedAt = 0, useCount = 0, lastUsedAt = null, lastQty = null)
+        assertThat(dao.get(mine.id)!!.values()).isEqualTo(before.values()) // his definition is not rewritten
+        assertThat(dao.all().single { it.id != mine.id }.name).isEqualTo("Toast (2)")
+    }
+
+    @Test
+    fun `F38_B4 the row to update is gone before the answer - nothing logged, a kind error, the form intact`() =
+        runTest {
+            val made = library.saveOwner(OwnerSave("Toast", listOf(LibraryComponent("Toast", 50.0, 110.0, 1.0, 2.0, 3.0))))!!
+            val vm = manual()
+            vm.onItem(0, ItemForm(name = "Toast", kcal = "150"))
+            vm.onSaveToMyFoods(true)
+            vm.save()
+            assertThat(vm.awaitClash().canUpdate).isTrue()
+            library.revertSave(made) // gone (Undo elsewhere) while the dialog was open
+            vm.onClash(ClashAnswer.UPDATE)
+            val s = withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.failed } } }
+            assertWithMessage("R7: never 'saved' when nothing was saved").that(s.done).isFalse()
+            assertThat(s.saved).isFalse()
+            assertThat(s.saving).isFalse()
+            assertThat(s.items.single().name).isEqualTo("Toast")
+            assertThat(s.items.single().kcal).isEqualTo("150")
+            assertThat(t.db.foodEntryDao().all()).isEmpty()
+            assertThat(dao.all().single().deletedAt).isNotNull()
+        }
+
     @Test
     fun `F38_G1 manual entry with save-to-My-foods - a new OWNER row, not starred, linked to the entry`() = runTest {
         val vm = manual()

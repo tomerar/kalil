@@ -166,7 +166,16 @@ sealed interface LogOutcome {
 
     /** G9: the same Claude block is already a live entry from the last 24 h — nothing written. */
     data class Duplicate(override val entryId: String) : LogOutcome
+
+    /**
+     * 007 review R7: the requested [LogRequest.save] could not happen (the row to update is gone, its shape changed,
+     * or a value failed the check) — the whole transaction rolled back: no entry, no row.
+     */
+    data class SaveRefused(override val entryId: String) : LogOutcome
 }
+
+/** R7: thrown inside the log transaction so it rolls back when its save writes nothing. */
+private class SaveRefusedException : RuntimeException()
 
 /**
  * T403 edit sheet → [FoodRepository.saveIfUnchanged]: the meal as the owner left it. [day]/[time] null = unchanged (the
@@ -296,8 +305,10 @@ class FoodRepository
         ): String = log(LogRequest(source, items, slot, photoPath, aiStatus, day, eatenAt, note)).entryId
 
         /** [LogRequest] → one transaction: the entry, its items, fingerprint, library deltas, fast recompute. */
-        suspend fun log(request: LogRequest): LogOutcome = write {
-            existingOutcome(request) ?: insert(request)
+        suspend fun log(request: LogRequest): LogOutcome = try {
+            write { existingOutcome(request) ?: insert(request) }
+        } catch (_: SaveRefusedException) {
+            LogOutcome.SaveRefused(request.entryId)
         }
 
         private suspend fun existingOutcome(request: LogRequest): LogOutcome? {
@@ -341,7 +352,8 @@ class FoodRepository
             // CR-19: plain water in a mixed meal is a drinks-diary row only, never a 0 kcal food item.
             val (foods, water) = request.items.splitWater()
             // A-8: the save first, so one saved food is the row its logged item points at.
-            val saved = request.save?.let { library.saveOwner(it, used = true) }
+            // R7: a save that writes nothing aborts the log too (rolled back) — never "saved" with nothing saved.
+            val saved = request.save?.let { library.saveOwner(it, used = true) ?: throw SaveRefusedException() }
             val rows = linkedToSave(foods, saved).map {
                 it.toEntity(entry.id, s.epochMillis).copy(updatedAt = at) to it
             }

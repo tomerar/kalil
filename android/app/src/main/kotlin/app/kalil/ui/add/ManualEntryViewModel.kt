@@ -72,6 +72,11 @@ data class ManualEntryUiState(
     val rejects: Int = 0,
     /** A save is running: a second tap does nothing (SM-F-05). */
     val saving: Boolean = false,
+    /**
+     * R7/R13 (007 review): the log (and its save) could not be written — nothing was written, the form stays, and a
+     * kind line says so; the next tap on „רשום“ tries again.
+     */
+    val failed: Boolean = false,
     /** 007 FR-M01: the item whose name field shows [suggestions] (-1 = none). Not saved (recomputed as he types). */
     val suggestFor: Int = -1,
     val suggestions: List<app.kalil.food.Suggestion> = emptyList(),
@@ -292,6 +297,7 @@ class ManualEntryViewModel
         fun save() = save(null)
 
         /** [mode] null = not asked yet: a taken name asks first (A-8), a free one saves as new. */
+        @Suppress("TooGenericExceptionCaught") // R13: any failure ends the log with the kind line, never a stuck save
         private fun save(mode: app.kalil.food.SaveMode?) = viewModelScope.launch {
             val s = _state.value
             if (s.saving || s.done || s.clash != null) return@launch // a double tap saves once (SM-F-05)
@@ -302,31 +308,45 @@ class ManualEntryViewModel
                 _state.update { it.copy(invalid = invalid, rejects = it.rejects + 1) }
                 return@launch
             }
-            _state.update { it.copy(saving = true) }
+            _state.update { it.copy(saving = true, failed = false) }
             try {
                 val items = parsed.filterNotNull()
                 // A-8: a retry after the log was written (process death) is AlreadySaved — never a second save or a
                 // clash with the row the first one made.
                 if (food.get(newEntryId) != null) return@launch persist(s, items, null)
-                val save = if (s.saveToMyFoods) ownerSave(items, mode ?: app.kalil.food.SaveMode.New) else null
+                val single = s.items.singleOrNull()?.takeIf { s.barcode == null && it.linked }
+                // R1: his food (or a bank food) picked and left as it was is already his — nothing to save, no dialog
+                val wanted = s.saveToMyFoods && !(single != null && !single.typed)
+                val save = if (wanted) ownerSave(items, mode ?: app.kalil.food.SaveMode.New) else null
                 val clash = if (save != null && mode == null) library.clash(save.name, save.shape) else null
                 if (clash != null) {
                     _state.update { it.copy(saving = false) } // the answer starts a new save (no lost tap)
-                    // A-1/A-2: a food saved with a barcode is per 100 g — it never updates a per-serving row
-                    val canUpdate = clash.canUpdate && s.barcode == null
+                    // A-1/A-2: a food saved with a barcode is per 100 g — it never updates a per-serving row. R1: a
+                    // picked item's values are for its amount (2 servings…), never one serving of a row.
+                    val canUpdate = clash.canUpdate && s.barcode == null && single == null
                     setClash(app.kalil.ui.library.ClashPrompt(clash.row.name, canUpdate, clash.row.id))
                     return@launch
                 }
                 persist(s, items, save)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // R13: whatever failed, the log ends — the form stays and a kind line says nothing was written
+                android.util.Log.w("ManualEntry", "log failed", e)
+                _state.update { it.copy(failed = true) }
             } finally {
                 _state.update { it.copy(saving = false) }
             }
         }
 
-        /** A-6: each picked bank food is promoted on log (006 rules), remembering its amount. */
+        /**
+         * A-6: each picked bank food is promoted on log (006 rules), remembering its amount. R13: a bank food that
+         * can't be read now fails the log (an item is never linked to a row that wasn't made).
+         */
         private suspend fun promotions(forms: List<ItemForm>): List<app.kalil.data.repo.Promotion> =
             forms.mapNotNull { form ->
-                val b = form.bankId?.let { suggest.bankFood(it) } ?: return@mapNotNull null
+                val id = form.bankId ?: return@mapNotNull null
+                val b = checkNotNull(suggest.bankFood(id)) { "bank food $id not readable" }
                 val q = form.qty.replace(',', '.').toDoubleOrNull()
                 val amount = q?.let { qty -> form.unit?.let { ItemPick.amount(qty, it) } }
                 val grams = form.grams.replace(',', '.').toDoubleOrNull()
@@ -356,7 +376,13 @@ class ManualEntryViewModel
                 save = save,
                 promote = promotions(s.items),
             )
-            undo.emit(food.log(request))
+            val outcome = food.log(request)
+            if (outcome is app.kalil.data.repo.LogOutcome.SaveRefused) {
+                // R7: the save couldn't happen, so nothing was logged — the form stays, he can try again
+                _state.update { it.copy(failed = true) }
+                return
+            }
+            undo.emit(outcome)
             _state.update { it.copy(done = true, saved = true) }
         }
 

@@ -229,6 +229,7 @@
     <string name="manual_add_item">+ Add another item</string>
     <string name="manual_remove_item">Remove item</string>
     <string name="manual_save_favorite">Also save to My foods</string>
+    <string name="manual_log_failed">Couldn’t log this — nothing was saved. Your entry is still here; tap Log to try again.</string>
     <string name="action_save">Save</string>
     <string name="action_undo">Undo</string>
     <string name="snack_logged">Logged</string>

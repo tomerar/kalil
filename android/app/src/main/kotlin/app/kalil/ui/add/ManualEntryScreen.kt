@@ -39,6 +39,9 @@ import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
 import app.kalil.ui.theme.KalilTheme
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun ManualEntryRoute(
@@ -156,6 +159,15 @@ fun ManualEntryScreen(
             }
             // 007 FR-M14: a checkbox, off by default — saving is not pinning (★ is My foods' / the row's).
             SaveCheckbox(state.saveToMyFoods, onFavorite)
+            // 007 review R7/R13: nothing was written — said kindly, the form stays, „רשום“ tries again
+            if (state.failed) {
+                Text(
+                    stringResource(R.string.manual_log_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
     }
 }

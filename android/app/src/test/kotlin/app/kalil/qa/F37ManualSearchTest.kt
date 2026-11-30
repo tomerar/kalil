@@ -272,4 +272,24 @@ class F37ManualSearchTest {
         assertThat(k.kcal).isEqualTo("350")
         assertThat(k.name).isEmpty()
     }
+
+    @Test
+    fun `F37_R2 a picked bank food whose bank can't be read - Log ends with a kind error, never stuck, nothing written`() =
+        runTest {
+            val form = listOf(
+                ItemForm(name = "תפוח", grams = "182", kcal = "95", bankId = "apple", qty = "1", unit = "g"),
+            )
+            val handle = SavedStateHandle(
+                mapOf("form" to kotlinx.serialization.json.Json.encodeToString(form)),
+            )
+            val broken = app.kalil.food.FoodBank { throw java.io.IOException("asset gone") }
+            val v = ManualEntryViewModel(handle, food, library, undo, broken).also { it.setHebrew(true) }
+            assertThat(v.state.value.items.single().bankId).isEqualTo("apple")
+            v.save()
+            val s = v.await { it.failed }
+            assertThat(s.saving).isFalse()
+            assertThat(s.done).isFalse()
+            assertThat(t.db.foodEntryDao().all()).isEmpty() // never an item linked to a row that doesn't exist
+            assertThat(dao.all()).isEmpty()
+        }
 }

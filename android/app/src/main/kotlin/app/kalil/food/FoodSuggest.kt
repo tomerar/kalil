@@ -90,16 +90,19 @@ class FoodSuggest(
     /** The food a kept pick points at (his live row, or the bank food's transient definition); null = gone. */
     suspend fun food(pickId: String?, bankId: String?, hebrew: Boolean): LibraryFoodEntity? = when {
         pickId != null -> library.get(pickId)
-        bankId != null -> index.filterNotNull().first().bank[bankId]?.let { BankFoods.transient(it, hebrew) }
+        bankId != null -> bankFood(bankId)?.let { BankFoods.transient(it, hebrew) }
         else -> null
     }
 
-    /** The bank food behind [bankId] (for promotion on log), or null. */
-    suspend fun bankFood(bankId: String): BankFood? = index.filterNotNull().first().bank[bankId]
+    /**
+     * The bank food behind [bankId] (for promotion on log), or null — read from the bank itself, never by waiting for
+     * the suggestion index (007 review R13: a log never hangs on an index that failed or never came).
+     */
+    suspend fun bankFood(bankId: String): BankFood? = runCatching { bank?.byId(bankId) }.getOrNull()
 
     /** FR-M02 / 006 FR-B11: „מתוך: שלך“, or the bank's source (his promoted row too, until he edited it). */
     suspend fun sourceOf(s: Suggestion): ItemSource {
-        val linked = s.bank ?: MyFoods.bankLink(s.entity)?.let { index.filterNotNull().first().bank[it] }
+        val linked = s.bank ?: MyFoods.bankLink(s.entity)?.let { bankFood(it) }
         return when {
             linked == null -> ItemSource.MINE
             s.mine && s.entity.origin == app.kalil.core.model.FoodOrigin.OWNER -> ItemSource.EDITED
