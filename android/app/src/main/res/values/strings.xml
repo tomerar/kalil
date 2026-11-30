@@ -212,12 +212,12 @@
 
     <!-- Add food / manual entry (T037–T038) -->
     <string name="add_food_title">Add food</string>
-    <string name="add_food_search">Search foods</string>
+    <string name="add_food_search">Search your foods</string>
+    <string name="add_food_search_all">Search foods</string>
     <string name="add_food_favorites">Favorites</string>
     <string name="add_food_recents">Recent</string>
     <string name="add_food_results">Results</string>
     <string name="add_food_no_favorites">A meal you mark as a favorite shows up here</string>
-    <string name="add_food_no_results">Nothing yet — add it manually and it will appear next time.</string>
     <string name="method_manual">Manual</string>
     <string name="slot_auto">By the time</string>
     <string name="manual_title">Add manually</string>

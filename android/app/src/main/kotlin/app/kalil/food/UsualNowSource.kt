@@ -8,7 +8,6 @@ import app.kalil.core.food.search.UsualPick
 import app.kalil.core.layout.LifeMode
 import app.kalil.core.lifemode.LifeModeRules
 import app.kalil.core.model.MealSlot
-import app.kalil.data.dao.LibraryFoodDao
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.DayClock
@@ -44,7 +43,7 @@ class UsualNowSource
     @Inject
     constructor(
         private val food: FoodRepository,
-        private val dao: LibraryFoodDao,
+        private val library: LibraryRepository,
         private val bank: FoodBank,
         private val lifeModes: LifeModeRepository,
         private val local: DeviceLocalStore,
@@ -81,9 +80,9 @@ class UsualNowSource
             val stamp = clock.stamp(now)
             val target = slot ?: food.slotAt(now)
             val rows = food.usualRows(now - UsualNow.LOOKBACK_DAYS * DAY_MS)
-            val library = dao.all().filter { it.deletedAt == null }
-            val byId = library.associateBy { it.id }
-            val byName = library.filter { !it.isMeal && it.barcode == null }.groupBy { it.name.lowercase() }
+            val mine = library.observeMyFoods().first() // live rows, archived ones too (B4: no DAO here)
+            val byId = mine.associateBy { it.id }
+            val byName = mine.filter { !it.isMeal && it.barcode == null }.groupBy { it.name.lowercase() }
             val periods = runCatching { lifeModes.periods() }.getOrDefault(emptyList())
             val excluded = rows.map { it.logicalDay }.distinct().filter { d ->
                 val day = runCatching { java.time.LocalDate.parse(d) }.getOrNull() ?: return@filter false
@@ -108,8 +107,8 @@ class UsualNowSource
             }.filter { byId[it.foodId]?.archivedAt == null }
             val foods = bank.foods()
             val dismissed = local.dismissedFoods()
-            val names = library.map { FoodSearchText.normalize(it.name) }.toSet()
-            val owned = library.mapNotNull { MyFoods.bankLink(it) }.toSet() +
+            val names = mine.map { FoodSearchText.normalize(it.name) }.toSet()
+            val owned = mine.mapNotNull { MyFoods.bankLink(it) }.toSet() +
                 foods.filter {
                     FoodSearchText.normalize(it.nameHe) in names ||
                         FoodSearchText.normalize(it.nameEn) in names

@@ -207,12 +207,12 @@
     <string name="slot_other">אחר</string>
 
     <string name="add_food_title">הוספת מזון</string>
-    <string name="add_food_search">חפש מזון</string>
+    <string name="add_food_search">חפש במאכלים שלך</string>
+    <string name="add_food_search_all">חפש מזון</string>
     <string name="add_food_favorites">מועדפים</string>
     <string name="add_food_recents">אחרונים</string>
     <string name="add_food_results">תוצאות</string>
     <string name="add_food_no_favorites">ארוחה שתסמן כמועדפת תופיע כאן</string>
-    <string name="add_food_no_results">עוד אין — הוסף ידנית וזה יופיע בפעם הבאה.</string>
     <string name="method_manual">ידני</string>
     <string name="slot_auto">לפי השעה</string>
     <string name="manual_title">הוספה ידנית</string>

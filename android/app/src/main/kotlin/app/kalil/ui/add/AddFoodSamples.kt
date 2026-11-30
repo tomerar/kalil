@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber") // sample data for previews and screenshots
+
 package app.kalil.ui.add
 
 import app.kalil.core.food.bank.BankFood

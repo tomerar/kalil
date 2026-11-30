@@ -45,7 +45,7 @@ fun testUsualNow(
     local: app.kalil.data.local.DeviceLocalStore = testLocal(),
 ) = app.kalil.food.UsualNowSource(
     food,
-    t.db.libraryFoodDao(),
+    app.kalil.food.LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock),
     TestBank.bank(bank),
     app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock),
     local,

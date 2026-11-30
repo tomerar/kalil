@@ -82,6 +82,7 @@ class LibraryWrites(
      * Remembers an item exactly as the owner confirmed/corrected it (FR-005), so the same name is suggested with
      * those values next time. One live row per name: find-or-create inside the caller's transaction.
      */
+    @Suppress("CyclomaticComplexMethod") // the rules of which rows a log may teach (FR-005, T412, A-1), in one place
     suspend fun learn(item: NewItem): LibraryDelta {
         // Never overwrite a packaged product (barcode rows are per 100 g) — review P4 #2.
         val existing = dao.all().firstOrNull {
@@ -170,7 +171,8 @@ class LibraryWrites(
 
     /**
      * 006 T503 (FR-B07, A-2, A-4, A-16): the first log of bank food [bank] makes it his own row — id
-     * `nameUUIDFromBytes("bank:<id>")` (two installs that promoted it merge into one row), per 100 g, the bank's portions
+     * `nameUUIDFromBytes("bank:<id>")` (two installs that promoted it merge into one row), per 100 g, the bank's
+     * portions
      * and name in the app's language ([hebrew]), the other language and the bank's aliases + the `bank:` link in
      * aliases, origin LEARNED, and this log's amount. Promoting again counts a use, unarchives an archived row and
      * revives a tombstone (an Undone first log). Runs inside FoodRepository's log transaction; the delta is its Undo.

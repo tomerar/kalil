@@ -35,7 +35,9 @@ class UsualChipsRuleTest {
         assertThat(shown(selecting = true)).isFalse()
         assertThat(shown(dayOffset = 1)).isFalse()
         assertThat(shown(dayOffset = -1)).isFalse()
-        listOf(SlotState.LOGGED, SlotState.MISSED, SlotState.UPCOMING).forEach { assertThat(shown(state = it)).isFalse() }
+        listOf(SlotState.LOGGED, SlotState.MISSED, SlotState.UPCOMING).forEach {
+            assertThat(shown(state = it)).isFalse()
+        }
     }
 
     @Test

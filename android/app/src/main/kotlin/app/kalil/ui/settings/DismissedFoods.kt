@@ -26,7 +26,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
-import app.kalil.data.dao.LibraryFoodDao
 import app.kalil.data.local.DeviceLocalStore
 import app.kalil.food.FoodBank
 import app.kalil.i18n.AppLanguage
@@ -45,7 +44,7 @@ class DismissedFoodsViewModel
     @Inject
     constructor(
         private val local: DeviceLocalStore,
-        private val dao: LibraryFoodDao,
+        private val library: app.kalil.food.LibraryRepository,
         private val bank: FoodBank,
     ) : ViewModel() {
         private val _foods = MutableStateFlow<List<DismissedFood>>(emptyList())
@@ -54,7 +53,7 @@ class DismissedFoodsViewModel
         fun load(hebrew: Boolean) = viewModelScope.launch {
             val ids = local.dismissedFoods()
             _foods.value = ids.mapNotNull { id ->
-                dao.get(id)?.takeIf { it.deletedAt == null }?.let { DismissedFood(id, it.name) }
+                library.get(id)?.let { DismissedFood(id, it.name) }
                     ?: bank.byId(id)?.let { DismissedFood(id, it.name(hebrew)) }
             }.sortedBy { it.name }
         }

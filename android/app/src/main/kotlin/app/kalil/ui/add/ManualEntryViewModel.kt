@@ -146,8 +146,8 @@ class ManualEntryViewModel
         }
 
         private suspend fun persist(s: ManualEntryUiState, items: List<NewItem>) {
-            // 006 T508 (FR-B08, A-14): a manual entry is remembered like every other route — except when he saves it as a
-            // favorite, which is its own library row (learning too would count it twice).
+            // 006 T508 (FR-B08, A-14): a manual entry is remembered like every other route — except when he saves it
+            // as a favorite, which is its own library row (learning too would count it twice).
             val request = LogRequest(
                 FoodSource.MANUAL,
                 items,

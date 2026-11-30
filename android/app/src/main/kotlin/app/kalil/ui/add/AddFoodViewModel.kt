@@ -314,7 +314,8 @@ class AddFoodViewModel
 
         /**
          * 006 T505 (FR-B06, A-13): repeats yesterday's meal into this one, once per showing of the sheet — the same
-         * `copyOnce` as Today's "כמו אתמול" chip, action `usual-repeat:<showingId>:<slot>`; one Undo removes the copies.
+         * `copyOnce` as Today's "כמו אתמול" chip, action `usual-repeat:<showingId>:<slot>`; one Undo removes the
+         * copies.
          */
         fun repeatYesterday() {
             val r = repeat.value ?: return

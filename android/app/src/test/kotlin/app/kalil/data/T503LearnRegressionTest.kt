@@ -17,7 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 006 T503 regression-first (Goldfish #1, A-1, A-3): `learn()` never rewrites a row that has a `basis` or a `bank:` link
+ * 006 T503 regression-first (Goldfish #1, A-1, A-3): `learn()` never rewrites a row that has a `basis` or a `bank:`
+ * link
  * (nor an OWNER row) — it only counts a use and remembers the grams; and it writes the row id back onto its item.
  * Written against 1.4.4's API so it runs red there.
  */

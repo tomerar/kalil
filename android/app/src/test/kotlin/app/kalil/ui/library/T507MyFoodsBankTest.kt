@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
-/** 006 T507 (A-6, A-10, A-15, A-24): My foods and the ingredient picker use FoodSearch; edit in place; suggest again. */
+/** 006 T507 (A-6, A-10, A-15, A-24): My foods + the ingredient picker use FoodSearch; edit in place; suggest again. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class T507MyFoodsBankTest {

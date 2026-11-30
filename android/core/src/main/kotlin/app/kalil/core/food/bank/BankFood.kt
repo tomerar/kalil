@@ -77,7 +77,7 @@ object BankCsv {
         val field = StringBuilder()
         var quoted = false
         var i = 0
-        val s = text.removePrefix("﻿")
+        val s = text.removePrefix("")
         while (i < s.length) {
             val c = s[i]
             when {
@@ -117,6 +117,7 @@ object BankCsv {
         val header = rows.first()
         return rows.drop(1).map { r ->
             fun f(name: String) = r[header.indexOf(name)].trim()
+
             fun list(name: String) = f(name).split('|').map { it.trim() }.filter { it.isNotEmpty() }
             BankFood(
                 id = f("id"),

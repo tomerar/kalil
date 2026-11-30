@@ -194,7 +194,7 @@ fun AddFoodScreen(
                         onQuery(it)
                     },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    placeholder = { Text(stringResource(R.string.add_food_search)) },
+                    placeholder = { Text(stringResource(R.string.add_food_search_all)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )

@@ -1177,8 +1177,8 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T504] The promoted name follows the language on screen (the configuration's locale, as `AppLanguage.fromTag` reads
   it); in the ingredient picker a bank food's name follows the JVM default locale, which AppCompat sets with the app
   language. — status: assumed
-- [T504] The search field's placeholder changed from "Search your foods" / „חפש במאכלים שלך“ to "Search foods" /
-  „חפש מזון“, since it now finds the bank too. — status: assumed
+- [T504] Add food's search placeholder is now "Search foods" / „חפש מזון“ (a new string), since it finds the bank too;
+  My foods keeps „חפש במאכלים שלך“ (it searches his foods only). — status: assumed
 - [T505] "Yesterday only" is relative to today; the add sheet opened for an earlier day (T408) shows no repeat row
   (Today's „כמו אתמול“ chip covers that day). — status: assumed
 - [T506] The Today chips use the same usual-now list (his foods first, bank basics on a fresh install), so on a fresh

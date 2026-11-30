@@ -24,6 +24,9 @@ object FoodSearchText {
     private val QUOTES = setOf('״', '׳', '\'', '"', '`', '’', '‘', '“', '”', '´')
     private const val MAQAF = '־'
 
+    /** A word needs a first, an inside and a last letter before anything inside it is dropped. */
+    private const val SHORTEST_WITH_INSIDE = 3
+
     private fun Char.mark() = this in '֑'..'ׇ' && this != MAQAF
 
     /** The words of [s], normalised. */
@@ -43,7 +46,7 @@ object FoodSearchText {
     fun normalize(s: String): String = words(s).joinToString(" ")
 
     /** ו/י after the first letter and before the last are dropped ("יוגורט" = "יוגרט" = "יגרט"). */
-    private fun dropMatres(w: String): String = if (w.length < 3) {
+    private fun dropMatres(w: String): String = if (w.length < SHORTEST_WITH_INSIDE) {
         w
     } else {
         buildString {
@@ -62,7 +65,8 @@ data class FoodSearchResult(val yours: List<String>, val bank: List<BankFood>, v
 /**
  * 006 T501 (FR-B04, A-4, A-5, A-6, A-7): one in-memory search over his live library and the bank — the index normalises
  * every row once; [search] is cheap. Levels: the whole name > a whole word > a word prefix > a substring (a missing
- * space or hyphen still matches); at the same level its own name beats an alias. Within a level his rows go favorite → use count with a 14-day decay → name; bank
+ * space or hyphen still matches); at the same level its own name beats an alias. Within a level his rows go
+ * favorite → use count with a 14-day decay → name; bank
  * rows go shorter name → name. A bank row is hidden when any of his rows (archived ones too) links it (`bank:<id>`) or
  * has its normalised name; archived rows are never shown. `bank:` tokens are never matched.
  */
@@ -80,7 +84,8 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
         val names = library.flatMap { f -> listOf(f.name) + f.aliases.filterNot(::isLink) }
             .map(FoodSearchText::normalize).toSet()
         basics = bank.filterNot { b ->
-            b.link in linked || FoodSearchText.normalize(b.nameHe) in names || FoodSearchText.normalize(b.nameEn) in names
+            val named = FoodSearchText.normalize(b.nameHe) in names || FoodSearchText.normalize(b.nameEn) in names
+            b.link in linked || named
         }.map { b ->
             Entry(b, (listOf(b.nameHe, b.nameEn) + b.aliases).map(FoodSearchText::words), b.nameHe, 2)
         }
@@ -106,7 +111,7 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
         return FoodSearchResult(yours, found.take(bankLimit), (found.size - bankLimit).coerceAtLeast(0))
     }
 
-    /** The typed text, without spaces: [strict] for whole names and words, [loose] (a trailing ו/י off) for prefixes. */
+    /** The typed text without spaces: [strict] for whole names and words, [loose] (a trailing ו/י off) for prefixes. */
     private class Query(val strict: String) {
         val loose: String = strict.takeIf { it.length > 1 && (it.last() == 'ו' || it.last() == 'י') }
             ?.dropLast(1) ?: strict
@@ -119,6 +124,7 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
         return best * 2 + if (levels.take(e.names).any { it == best }) 1 else 0
     }
 
+    @Suppress("NestedBlockDepth") // one pass over the word starts and runs
     private fun level(words: List<String>, q: Query): Int {
         if (words.isEmpty()) return 0
         val compact = words.joinToString("")

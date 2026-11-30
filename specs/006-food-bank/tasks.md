@@ -116,7 +116,7 @@ and wins over the spec text.
   About lists the National Nutrition Database (Ministry of Health, data.gov.il) and USDA FoodData Central.
 
 ### E. QA and release
-- [ ] **T510 [S2] QA** (A-19). F34–F36 in the seven shapes; `ops/qa/coverage.md`; `ops/qa/report-v1.5.0.md`. The tap
+- [x] **T510 [S2] QA** (done: 449/449, taps 3/2/1/2 at 100 and 200 %, gate green, `ops/qa/report-v1.5.0.md`) (A-19). F34–F36 in the seven shapes; `ops/qa/coverage.md`; `ops/qa/report-v1.5.0.md`. The tap
   budgets count from the meal header "+", with typing excluded, and are also checked at 200 %.
 - [ ] **T511 [S2] Release 1.5.0.**
   - A fresh-context review after the last fix round.

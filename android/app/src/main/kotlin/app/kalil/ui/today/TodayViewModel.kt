@@ -842,12 +842,12 @@ class TodayViewModel
         private suspend fun chip(u: app.kalil.food.UsualFood): UsualChip? = when (u) {
             is app.kalil.food.UsualFood.Mine -> {
                 val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(u.food, library.usual(u.food)) ?: return null
-                UsualChip(u.food.id, u.food.name, kotlin.math.round(kcal).toInt(), u)
+                UsualChip(u.food.id, u.food.name, kcal.roundToIntSafe(), u)
             }
             is app.kalil.food.UsualFood.Basic -> {
                 val f = app.kalil.food.BankFoods.transient(u.food, hebrew)
                 val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(f, app.kalil.food.MyFoods.usual(f)) ?: return null
-                UsualChip(u.food.link, f.name, kotlin.math.round(kcal).toInt(), u)
+                UsualChip(u.food.link, f.name, kcal.roundToIntSafe(), u)
             }
         }
 
@@ -944,7 +944,7 @@ class TodayViewModel
                 else -> entry?.kcal ?: 0.0
             }
             val time = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
-            WaterItem(w.id, time, w.ml, w.drink, kotlin.math.round(kcal).toInt(), min)
+            WaterItem(w.id, time, w.ml, w.drink, kcal.roundToIntSafe(), min)
         }
 
         private fun Double.roundToIntSafe(): Int = if (isFinite()) kotlin.math.round(this).toInt() else 0

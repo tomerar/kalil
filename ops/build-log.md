@@ -883,3 +883,14 @@ device-only. Red = the test run before the code (or against a stub that returns 
   `about_food_data` (8). Reading `about_food_data_dark_he_100pct` at native size caught the closing parenthesis jumping
   to the wrong end („(data.gov.il (“ after an LTR run at the end of an RTL line) → an RLM after it in both Hebrew
   strings; re-recorded and read again: „מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)“ reads right.
+- T510 — QA. F35 U2 added to `ops/manual-tests.md` (QA pass 1.5.0); `ops/qa/coverage.md` regenerated: **449/449**,
+  `--check` 0 missing. Gate fresh (daemons stopped): step 1 green (core 595/595, app 1303 / 1 skipped / 0 failed, lint 0
+  errors / 65 warnings, ktlint + detekt clean) — earlier attempts stopped on ktlint/detekt line lengths and
+  suppressions (fixed), on `FoodWriteArchitectureTest` B4 (UsualNowSource and DismissedFoodsViewModel referenced
+  `LibraryFoodDao` → now through `LibraryRepository`), and once on `T404DeleteAnyWayTest.F23_U1 F24_U1 …` under load
+  (alone 10/10, step re-run green). Step 2 buildSrc 17/17. Step 3 `verifyRoborazziDebug assembleDebug` green (1303,
+  every golden matches) — its first run caught `my_foods_list` changed: the new "Search foods" placeholder had leaked
+  into My foods through the shared string (a separate `add_food_search_all` now; My foods keeps „חפש במאכלים שלך“) and
+  had 2 load failures (`F23_U1 Hebrew at 200 percent`, `T414 F26_U1 Hebrew`: alone green, the re-run green). Also fixed
+  before the gate: a mechanical edit in T506 had replaced Today's water `roundToIntSafe()` (NaN guard) — restored.
+  Report: `ops/qa/report-v1.5.0.md`.

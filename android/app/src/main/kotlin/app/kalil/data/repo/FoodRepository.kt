@@ -46,7 +46,7 @@ data class NewItem(
     val ml: Double? = null,
     /** T420b (G13 "לקשר?"): his hand-logged drink this item is (linked instead of logged twice). */
     val linkWaterId: String? = null,
-    /** 006 A-14: Claude's English name — [LibraryWrites.learn] keeps it as an alias (never shown, never stored here). */
+    /** 006 A-14: Claude's English name — [LibraryWrites.learn] keeps it as an alias (never stored on the item). */
     val nameEn: String? = null,
 ) {
     fun toEntity(entryId: String, now: Long) = FoodItemEntity(
@@ -121,7 +121,8 @@ data class LogRequest(
     val usedGrams: Double? = null,
     /**
      * 006 A-2: the first log of a bank food makes it his row ([LibraryWrites.promote]) inside this transaction, with
-     * [usedQty]/[usedGrams] as its last amount; its delta joins the Undo (an Undo tombstones the row). The items point at
+     * [usedQty]/[usedGrams] as its last amount; its delta joins the Undo (an Undo tombstones the row). The items point
+     * at
      * [app.kalil.food.BankFoods.promotedId] already.
      */
     val promote: Promotion? = null,
@@ -218,7 +219,7 @@ sealed interface ConfirmOutcome {
  * invalidation observers (fast log → ongoing notification, food → widgets/backup). Deletes are soft (FR-008).
  * No Mutex is ever taken inside the transaction (B5).
  */
-@Suppress("TooManyFunctions") // the one write path for food (B4): every food mutation lives here
+@Suppress("TooManyFunctions", "LargeClass") // the one write path for food (B4): every food mutation lives here
 @Singleton
 class FoodRepository
     @Inject
@@ -400,11 +401,9 @@ class FoodRepository
                 )
             } ?: base
             // 006 A-3: each item points at the row it was learned into.
-            val rows = newItems.mapIndexed { i, it ->
-                it.toEntity(entry.id, clock.nowMillis()).let { r ->
-                    r.copy(libraryFoodId = r.libraryFoodId ?: linkIds[i])
-                } to
-                    it
+            val rows = newItems.mapIndexed { i, item ->
+                val row = item.toEntity(entry.id, clock.nowMillis())
+                row.copy(libraryFoodId = row.libraryFoodId ?: linkIds[i]) to item
             }
             saveRows(withOffSchedule(current.entry, entry), rows.map { it.first })
             val saved = checkNotNull(entries.get(entry.id))

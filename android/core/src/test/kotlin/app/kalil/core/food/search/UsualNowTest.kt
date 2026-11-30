@@ -99,17 +99,50 @@ class UsualNowTest {
     @Test
     fun `T502 closeness - 1 within 90 min, 0 from 180 min, 0_5 for the same slot (A-9)`() {
         val eatenAt = at(today, "08:00")
-        assertThat(UsualNow.closeness(eatenAt, offset, MealSlot.SNACK, UsualNow.Now(at(today, "09:30"), offset, MealSlot.LUNCH)))
+        assertThat(
+            UsualNow.closeness(
+                eatenAt,
+                offset,
+                MealSlot.SNACK,
+                UsualNow.Now(at(today, "09:30"), offset, MealSlot.LUNCH),
+            ),
+        )
             .isWithin(1e-9).of(1.0)
-        assertThat(UsualNow.closeness(eatenAt, offset, MealSlot.SNACK, UsualNow.Now(at(today, "10:15"), offset, MealSlot.LUNCH)))
+        assertThat(
+            UsualNow.closeness(
+                eatenAt,
+                offset,
+                MealSlot.SNACK,
+                UsualNow.Now(at(today, "10:15"), offset, MealSlot.LUNCH),
+            ),
+        )
             .isWithin(1e-9).of(0.5)
-        assertThat(UsualNow.closeness(eatenAt, offset, MealSlot.SNACK, UsualNow.Now(at(today, "11:00"), offset, MealSlot.LUNCH)))
+        assertThat(
+            UsualNow.closeness(
+                eatenAt,
+                offset,
+                MealSlot.SNACK,
+                UsualNow.Now(at(today, "11:00"), offset, MealSlot.LUNCH),
+            ),
+        )
             .isWithin(1e-9).of(0.0)
-        assertThat(UsualNow.closeness(eatenAt, offset, MealSlot.LUNCH, UsualNow.Now(at(today, "13:00"), offset, MealSlot.LUNCH)))
+        assertThat(
+            UsualNow.closeness(
+                eatenAt,
+                offset,
+                MealSlot.LUNCH,
+                UsualNow.Now(at(today, "13:00"), offset, MealSlot.LUNCH),
+            ),
+        )
             .isWithin(1e-9).of(0.5)
         // across midnight: 23:30 is 60 min from 00:30
         assertThat(
-            UsualNow.closeness(at(today, "23:30"), offset, MealSlot.SNACK, UsualNow.Now(at(today.plusDays(1), "00:30"), offset, MealSlot.DINNER)),
+            UsualNow.closeness(
+                at(today, "23:30"),
+                offset,
+                MealSlot.SNACK,
+                UsualNow.Now(at(today.plusDays(1), "00:30"), offset, MealSlot.DINNER),
+            ),
         ).isWithin(1e-9).of(1.0)
     }
 
@@ -123,7 +156,9 @@ class UsualNowTest {
         val planned = log("salad", 1, "13:00", MealSlot.LUNCH, planned = true)
         val score = UsualNow.scores(listOf(planned), UsualNow.Now(at(today, "13:00"), offset, MealSlot.LUNCH))
         assertThat(score.getValue("salad")).isWithin(1e-3).of(0.5 * UsualNow.recency(1.0))
-        assertThat(UsualNow.scores(listOf(planned), UsualNow.Now(at(today, "13:00"), offset, MealSlot.DINNER))).isEmpty()
+        assertThat(
+            UsualNow.scores(listOf(planned), UsualNow.Now(at(today, "13:00"), offset, MealSlot.DINNER)),
+        ).isEmpty()
         val backfilled = log("soup", 1, "12:00", MealSlot.LUNCH, backfilled = true)
         val later = log("pie", 1, "12:00", MealSlot.LUNCH, logLater = true)
         val s2 = UsualNow.scores(listOf(backfilled, later), UsualNow.Now(at(today, "12:00"), offset, MealSlot.LUNCH))
@@ -136,7 +171,9 @@ class UsualNowTest {
         val old = log("cake", 59, "08:00", MealSlot.BREAKFAST)
         assertThat(foods(pick(listOf(old), "08:00", MealSlot.BREAKFAST))).isEmpty()
         val older = log("cake", 61, "08:00", MealSlot.BREAKFAST)
-        assertThat(UsualNow.scores(listOf(older), UsualNow.Now(at(today, "08:00"), offset, MealSlot.BREAKFAST))).isEmpty()
+        assertThat(
+            UsualNow.scores(listOf(older), UsualNow.Now(at(today, "08:00"), offset, MealSlot.BREAKFAST)),
+        ).isEmpty()
         val recent = log("cake", 3, "08:00", MealSlot.BREAKFAST)
         assertThat(foods(pick(listOf(recent), "08:00", MealSlot.BREAKFAST))).containsExactly("cake")
     }

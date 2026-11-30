@@ -59,7 +59,7 @@ object UsualNow {
     private const val DAY_MIN = 24 * 60
     private const val HALF = 0.5
 
-    /** Now, as the score sees it: the moment, the phone's offset, and the slot (the chip he chose, else now's window). */
+    /** Now, as the score sees it: the moment, the phone's offset, the slot (the chip he chose, else now's window). */
     data class Now(val at: Long, val offsetMin: Int, val slot: MealSlot)
 
     /** A-9: max(slot match ? 0.5 : 0, linear 1 at ≤ 90 min → 0 at ≥ 180 min), minutes across midnight. */

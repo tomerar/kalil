@@ -60,6 +60,7 @@ enum class MyFoodFilter {
 private data class StoredPortion(val name: String, val grams: Double)
 
 /** `library_food` ↔ `:core` [FoodDefinition] (G23). Pure: no database access. */
+@Suppress("TooManyFunctions") // the row ↔ definition helpers, aliases and the bank link (006) in one place
 object MyFoods {
     /** A recipe logged in one tap with no last amount: a quarter of the pot, never the whole pot. */
     const val DEFAULT_RECIPE_SHARE = 0.25

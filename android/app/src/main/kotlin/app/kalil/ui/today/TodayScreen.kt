@@ -846,7 +846,7 @@ fun TodayScreen(
                     it.slot.name
                 }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
-                    // 006 T506 (A-11, R36): the rule is applied as Today draws (the list itself is from the last resume).
+                    // 006 T506 (A-11, R36): the rule is applied as Today draws (the list is from the last resume).
                     val chips = usual.ui?.takeIf {
                         it.slot == section.slot &&
                             app.kalil.core.today.TodayRules.usualChips(
