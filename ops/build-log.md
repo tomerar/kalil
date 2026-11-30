@@ -767,3 +767,17 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
   4/4. `F22DaySetupTest.F22_U3` updated (logged): the stored weigh-in stays 07:30 and its effective time is 08:45 (wake
   08:30 + 15) instead of being pinned to 09:00; the moved count and message stay. Untouched-default choice: stored ==
   07:30 (ops/questions.md). `qa_coverage.py --check`: 410/410.
+- Gate (fresh, after the gate-fix commit 5f4fb82): step 1 `clean ktlintCheck detekt lint :core:test
+  :app:testDebugUnitTest --rerun-tasks` green — core 567/567, app 1252 (1 skipped, 0 failed), lint 0 errors / 64
+  warnings, ktlint + detekt clean (the first run caught line length + import order in the new tests; fixed). Step 2
+  `-p buildSrc test --rerun-tasks` 5/5. Step 3 `:app:verifyRoborazziDebug :app:assembleDebug`: first run 1 failure under
+  load — `F23EditDeleteFlowTest.F23_U1 Hebrew at 200 percent …` ("performScrollTo … could not find any node … the
+  unmerged tree contains '1' node"; not in the files this hotfix touches, and green in step 1's full run); alone 5/5
+  green; step 3 re-run with `--rerun-tasks` green (1252, 0 failed, every golden matches). `qa_coverage.py --check`
+  410/410.
+- Review: the Agent tool was not available in this builder session, so no fresh-context reviewer ran; a self-review
+  of the diff found no S1–S3 (KDoc `[chose]` → `[chosen]` fixed).
+- Release: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=108 :app:assembleRelease` → `app.kalil.beta` 1.4.4-beta.108 (code
+  10404108), label 'Kalil', cert SHA-256 3f247ba3…d11684 (D-43/D-44 key), `assets/kalil-instructions.txt` present,
+  `release_smoke.py` OK (18.6 MB). APK sha256 8869065e229527d8654f8b5d1b63c7a9379f7124d524898197ec8665b4363bfe.
+  Not published on `downloads` (by brief).
