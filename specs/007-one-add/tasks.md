@@ -85,7 +85,7 @@ at the end is **binding** and wins over the spec.
     - each part is ≥ 48 dp and labelled;
     - in RTL the main part is at start;
     - paste still routes to the 1.3 import.
-- [ ] **T527 [S2] One suggestion source (FR-M19).**
+- [x] **T527 [S2] One suggestion source (FR-M19).**
   - The craving sheet uses snack usual-now, filtered to kcal ≤ left, and falls back to favorites that fit.
   - The notification's "log X" uses the top usual-now food for its slot, and falls back to the 1.5.0 favorite.
   - Regression tests for both, with a fixture where usual-now and the favorite differ.

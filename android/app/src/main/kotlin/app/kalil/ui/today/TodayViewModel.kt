@@ -243,12 +243,29 @@ class TodayViewModel
             return habits.shouldAskToBreakFast(s.energy.eatenKcal, s.floorKcal)
         }
 
-        /** "I want to snack" (FR-031): planned snacks = favorites that fit what's left today. */
+        /**
+         * "I want to snack" (FR-031) — 007 T527 (FR-M19, A-12): his usual-now snacks whose usual amount fits what's
+         * left today (a recipe by its share, never its pot), else his ★ foods that fit; [plannedKcal] = their kcal.
+         */
         suspend fun plannedSnacks(): List<app.kalil.data.entity.LibraryFoodEntity> {
             val left = state.value.energy.remainingKcal
-            return library.observeFavorites().first().filter { it.deletedAt == null && it.kcalPerServing <= left }
-                .sortedBy { it.kcalPerServing }.take(PLANNED_SNACKS)
+            val usual = usualNow?.let { runCatching { it.mine(MealSlot.SNACK) }.getOrNull() }.orEmpty()
+            val favorites = library.observeFavorites().first().filter { it.deletedAt == null }
+            val kcal = (usual + favorites).distinctBy { it.id }.associate { f ->
+                f.id to app.kalil.ui.add.AddFoodViewModel.rowKcal(f, library.usual(f))
+            }
+
+            fun candidates(list: List<app.kalil.data.entity.LibraryFoodEntity>) =
+                list.mapNotNull { f -> kcal[f.id]?.let { app.kalil.core.food.search.SuggestRules.Candidate(f.id, it) } }
+            val ids = app.kalil.core.food.search.SuggestRules.craving(candidates(usual), candidates(favorites), left)
+            val byId = (usual + favorites).associateBy { it.id }
+            plannedKcal = ids.associateWith { (kcal[it] ?: 0.0).toInt() }
+            return ids.mapNotNull { byId[it] }
         }
+
+        /** The kcal [plannedSnacks] showed for each food (its usual amount). */
+        var plannedKcal: Map<String, Int> = emptyMap()
+            private set
 
         fun logSnack(foodId: String) = viewModelScope.launch {
             cravingTimer.clear()
@@ -1011,7 +1028,6 @@ class TodayViewModel
              */
             const val MAX_DAYS_BACK = 3653
             private const val END_OF_DAY = 24 * 60 - 1
-            private const val PLANNED_SNACKS = 3
             private const val MINUTES_PER_HOUR = 60
             private const val STOP_TIMEOUT = 5_000L
             private const val WEEK_DAYS = 7L

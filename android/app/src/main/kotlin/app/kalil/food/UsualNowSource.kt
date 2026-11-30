@@ -71,6 +71,13 @@ class UsualNowSource
             )
         }
 
+        /**
+         * 007 T527 (FR-M19, A-12): his own usual-now foods for [slot] (non-archived, not dismissed), best first — what
+         * the craving sheet and the meal notification offer; a bank basic never logs without a choice.
+         */
+        suspend fun mine(slot: MealSlot, limit: Int = UsualNow.SHOWN): List<LibraryFoodEntity> =
+            picks(slot, limit).filterIsInstance<UsualFood.Mine>().map { it.food }
+
         /** Up to [limit] rows for [slot] (null = the window of now), best first. */
         suspend fun picks(slot: MealSlot?, limit: Int = UsualNow.SHOWN): List<UsualFood> {
             val now = clock.nowMillis()

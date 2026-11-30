@@ -495,6 +495,7 @@ fun TodayRoute(
         SnackSheet(
             remainingKcal = state.energy.remainingKcal,
             snacks = snacks,
+            kcal = viewModel.plannedKcal,
             onLog = {
                 viewModel.logSnack(it)
                 snackSheet = false

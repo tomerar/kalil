@@ -188,9 +188,22 @@ fun SnackSheet(
     waitEndsAt: Long? = null,
     onStartWait: () -> Long? = { null },
     onAskCoach: (() -> Unit)? = null,
+    /** 007 T527: each snack's kcal at its usual amount (a recipe's share); missing = its stored kcal. */
+    kcal: Map<String, Int> = emptyMap(),
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        SnackContent(remainingKcal, snacks, onLog, onWater, onLogOther, onDismiss, waitEndsAt, onStartWait, onAskCoach)
+        SnackContent(
+            remainingKcal,
+            snacks,
+            onLog,
+            onWater,
+            onLogOther,
+            onDismiss,
+            waitEndsAt,
+            onStartWait,
+            onAskCoach,
+            kcal,
+        )
     }
 }
 
@@ -208,6 +221,7 @@ fun SnackContent(
     onStartWait: () -> Long? = { null },
     /** Re-audit E-04: "Ideas from the coach" — the craving moment is when the coach helps most. */
     onAskCoach: (() -> Unit)? = null,
+    kcal: Map<String, Int> = emptyMap(),
 ) {
     // Saved so the wait survives rotation (review L2).
     var endsAt by rememberSaveable { mutableStateOf(waitEndsAt) }
@@ -240,7 +254,7 @@ fun SnackContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(food.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Text(
-                        stringResource(R.string.snack_kcal, formatNumber(food.kcalPerServing.toInt())),
+                        stringResource(R.string.snack_kcal, formatNumber(kcal[food.id] ?: food.kcalPerServing.toInt())),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     TextButton(onClick = {

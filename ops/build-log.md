@@ -1046,3 +1046,16 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   unlinked „Quick calories“; Undo of the log keeps the food; its own Undo tombstones it), the two-action snackbar
   (Save = its own choice), every other Undo one action. `ClaudeMealViewModelTest` F05_G2 failed once in the full run
   ("UnconfinedTestCoroutineDispatcher.dispatch") and is green alone.
+
+### T527 One suggestion source
+- `:core` `SuggestRules` (craving: usual-now snacks that fit by their usual-amount kcal, else ★ that fit smallest
+  first, ≤ 3; notification: usual top, else the favorite) — `SuggestRulesTest` red (no such object) → green (4).
+- App: `UsualNowSource.mine(slot)` (his rows only, not archived, not dismissed); `TodayViewModel.plannedSnacks` and
+  `ReminderScheduler.meal` use it; the snack sheet shows each one's usual-amount kcal (`plannedKcal`).
+- **Regression** `F39CravingUsualTest` › `F39_M1 the usual snack (a 2000 kcal pot, 300 kcal share) is offered, not the
+  starred bar` — red (1.5.0 code): `expected: Lentil soup but was : Chocolate bar` → green. (Its fallback twin `F39_M1 no
+  usual snack - the starred foods that fit` is green before and after.)
+- **Regression** `F39NotificationUsualTest` › `F39_M2 his usual lunch food is the one-tap log, not his starred favorite`
+  — red (1.5.0 code): `expected to contain: Log ⁨Toast⁩ but was : [Log same as yesterday, Log ⁨Greek salad⁩, Later]` →
+  green; `F39_M2 … cold start offers no bank food` green (no "Log X" on a fresh install; the favorite once starred).
+- Full app suite green (1388, 1 skipped); ktlint + detekt clean.
