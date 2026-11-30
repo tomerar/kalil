@@ -85,9 +85,7 @@ class LibraryWrites(
     @Suppress("CyclomaticComplexMethod") // the rules of which rows a log may teach (FR-005, T412, A-1), in one place
     suspend fun learn(item: NewItem): LibraryDelta {
         // Never overwrite a packaged product (barcode rows are per 100 g) — review P4 #2.
-        val existing = dao.all().firstOrNull {
-            it.deletedAt == null && !it.isMeal && it.barcode == null && it.name.equals(item.name, ignoreCase = true)
-        }
+        val existing = named(item.name)
         // T412: the owner's own food (My foods) is his definition — a log only counts as a use, never rewrites it.
         if (existing?.origin == FoodOrigin.OWNER) {
             return markUsed(existing.id) ?: LibraryDelta(existing.id, existing, existing)
@@ -117,6 +115,16 @@ class LibraryWrites(
     }
 
     /**
+     * The live food (no meal, no product) [name] means: its own name first, else one of its names (T511: "Apple" from
+     * Claude is his promoted „תפוח“; a `bank:` link is never a name).
+     */
+    private suspend fun named(name: String): LibraryFoodEntity? {
+        val rows = dao.all().filter { it.deletedAt == null && !it.isMeal && it.barcode == null }
+        return rows.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: rows.firstOrNull { f -> MyFoods.visibleAliases(f).any { it.equals(name, ignoreCase = true) } }
+    }
+
+    /**
      * `useCount + 1` of a live library food (a tombstone is never revived); null when it is gone. A log with an
      * amount also remembers it ([qty] servings or [grams], G23) for the next amount step and quick-log.
      */
@@ -141,9 +149,7 @@ class LibraryWrites(
      * touched. Null = no such learned food.
      */
     suspend fun forget(name: String): LibraryDelta? {
-        val f = dao.all().firstOrNull {
-            it.deletedAt == null && !it.isMeal && it.barcode == null && it.name.equals(name, ignoreCase = true)
-        }?.takeIf { it.origin != FoodOrigin.OWNER } ?: return null
+        val f = named(name)?.takeIf { it.origin != FoodOrigin.OWNER } ?: return null
         val at = stamps.stamp(f.updatedAt)
         val uses = (f.useCount - 1).coerceAtLeast(0)
         val row = f.copy(useCount = uses, updatedAt = at, deletedAt = if (uses == 0) at else null)
@@ -175,27 +181,28 @@ class LibraryWrites(
      * portions
      * and name in the app's language ([hebrew]), the other language and the bank's aliases + the `bank:` link in
      * aliases, origin LEARNED, and this log's amount. Promoting again counts a use, unarchives an archived row and
-     * revives a tombstone (an Undone first log). Runs inside FoodRepository's log transaction; the delta is its Undo.
+     * revives a tombstone (an Undone first log) as the bank food. Runs inside FoodRepository's log transaction; the delta is its Undo.
      */
     suspend fun promote(bank: BankFood, hebrew: Boolean, qty: Double?, grams: Double?): LibraryDelta {
         val id = BankFoods.promotedId(bank.id)
         val existing = dao.get(id)
         val now = clock.nowMillis()
         val remembered = qty != null || grams != null
-        val row = if (existing != null) {
+        val row = if (existing != null && existing.deletedAt == null) {
             existing.copy(
                 updatedAt = stamps.stamp(existing.updatedAt),
                 deletedAt = null,
                 archivedAt = null,
-                useCount = (if (existing.deletedAt != null) 0 else existing.useCount) + 1,
+                useCount = existing.useCount + 1,
                 lastUsedAt = now,
                 lastQty = if (remembered) qty else existing.lastQty,
                 lastGrams = if (remembered) grams else existing.lastGrams,
             )
         } else {
+            // T511: a tombstone comes back as the bank food (the values logBank just logged), never its old values.
             BankFoods.transient(bank, hebrew).copy(
-                createdAt = now,
-                updatedAt = stamps.stamp(Long.MIN_VALUE),
+                createdAt = existing?.createdAt ?: now,
+                updatedAt = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE),
                 useCount = 1,
                 lastUsedAt = now,
                 lastQty = qty,

@@ -143,7 +143,7 @@ class MyFoodsViewModel
 
         /** 006 A-10: ⋮ "הצע שוב" — usual now may suggest it again. */
         fun suggestAgain(f: LibraryFoodEntity) = viewModelScope.launch {
-            local?.setDismissed(f.id, false)
+            MyFoods.dismissKeys(f).forEach { local?.setDismissed(it, false) } // T511: his id and its bank link
             refreshDismissed()
         }
 

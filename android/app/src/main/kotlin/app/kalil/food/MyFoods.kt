@@ -149,6 +149,9 @@ object MyFoods {
     fun bankLink(f: LibraryFoodEntity): String? =
         aliases(f.aliasesJson).firstOrNull { it.startsWith(BankFood.LINK_PREFIX) }?.removePrefix(BankFood.LINK_PREFIX)
 
+    /** 006 A-10 / T511: the keys a dismissal of [f] may be stored under — its id and the bank food it links. */
+    fun dismissKeys(f: LibraryFoodEntity): List<String> = listOfNotNull(f.id, bankLink(f))
+
     /** The names search and the screens may show (never the `bank:` link token, A-5). */
     fun visibleAliases(f: LibraryFoodEntity): List<String> =
         aliases(f.aliasesJson).filterNot { it.startsWith(BankFood.LINK_PREFIX) }

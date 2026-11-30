@@ -1,7 +1,8 @@
 package app.kalil.food
 
 import app.kalil.core.food.bank.BankFood
-import app.kalil.core.food.search.FoodSearchText
+import app.kalil.core.food.search.FoodSearch
+import app.kalil.core.food.search.SearchFood
 import app.kalil.core.food.search.UsualLog
 import app.kalil.core.food.search.UsualNow
 import app.kalil.core.food.search.UsualPick
@@ -106,14 +107,17 @@ class UsualNowSource
                 )
             }.filter { byId[it.foodId]?.archivedAt == null }
             val foods = bank.foods()
-            val dismissed = local.dismissedFoods()
-            val names = mine.map { FoodSearchText.normalize(it.name) }.toSet()
-            val owned = mine.mapNotNull { MyFoods.bankLink(it) }.toSet() +
-                foods.filter {
-                    FoodSearchText.normalize(it.nameHe) in names ||
-                        FoodSearchText.normalize(it.nameEn) in names
+            // T511 (A-10): a bank food and his promoted row are one food — dismissed under either id, both stay away.
+            val stored = local.dismissedFoods()
+            val dismissed = stored + foods.mapNotNull { b ->
+                val promoted = BankFoods.promotedId(b.id)
+                when {
+                    b.id in stored -> promoted
+                    promoted in stored -> b.id
+                    else -> null
                 }
-                    .map { it.id }
+            }
+            val owned = FoodSearch.owned(mine.map { SearchFood(it.id, it.name, MyFoods.aliases(it.aliasesJson)) }, foods)
             val picks = UsualNow.pick(
                 logs,
                 UsualNow.Now(now, stamp.tzOffsetMin, target),
