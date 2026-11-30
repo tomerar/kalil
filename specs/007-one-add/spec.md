@@ -1,92 +1,226 @@
-# 007 — Merge overlapping logging tools
+# Feature spec: merge overlapping logging tools (007) → v1.6.0
 
-**Status**: Draft v3 (deep pass, owner-facing summary = artifact "קליל — מאחדים חפיפות" v4). Next: owner Q-1…Q-4, then full spec (FRs, tap budgets), the EGM Goldfish review, tasks, QA flows.
-**Created**: 2026-11-30 · **Release**: v1.6.0 (UI and library-write rules; no schema change)
+**Status**: Approved direction (owner 2026-11-30: „נהדר זה הכיוון“, Q-1…Q-4 answered) · EGM Goldfish review before
+tasks · **Created**: 2026-11-30 · **Release**: v1.6.0 · **No schema or backup change**
 
-## Owner direction (2026-11-30, replaces draft v1 "one door")
-"Many buttons are fine if each has a purpose and they don't overlap. I feel there is overlap. Merge things, but not
-aggressively. For example: why doesn't manual entry have built-in search?"
+**Inputs**:
+- [gaps.md](./gaps.md): round 1 G-01…G-11; round 2 overlaps O-1…O-12, with file:line evidence.
+- [research.md](./research.md): S1–S29.
+- The owner-facing summary is the artifact „קליל — מאחדים חפיפות“ v4.
 
-The v1 proposal (the FAB goes straight to Add food, the sheet goes away) was **rejected as too aggressive**.
+## Why
+After a day on 1.5.0 the owner said it was "still not user friendly". He rejected a one-button redesign (draft v1)
+and set the rule: *many buttons are fine if each has its own purpose and nothing overlaps; merge the overlaps; lose no
+function; more options are welcome.*
 
-## Principle
+The code audit found 5 jobs done by 2–5 tools each, with different rules (gaps.md O-1…O-12). Examples:
+- manual entry cannot search;
+- quick calories exists twice;
+- four ways to save, through two writers, and one of them overwrites stored foods (O-3, a data bug);
+- "snap" and "paste" are two buttons for one round trip;
+- three suggestion rules;
+- the meal chooser on 7 screens, asked twice per flow;
+- four item editors.
+
+## Principle (adds to P1–P10)
 **P11 One job, one tool.**
-- Before adding or removing a button, map the job it does.
-- Two tools doing the same job are merged into the better one.
-- A tool with its own job stays, even if that means many buttons.
-- The same job never runs on different rules in different places.
+- Map the job before adding or removing a control.
+- Two tools that do the same job merge into the better one.
+- A tool with its own job stays.
+- The same job follows the same rules everywhere.
+- Merging never removes a function and never adds taps.
 
-## Evidence
-- `gaps.md` §Round 2 has a code audit: 15 tools, overlaps O-1…O-12 with file:line, and naming inconsistencies.
-- `research.md` §5 covers how apps merge manual entry, search, quick add, the library and the AI round trip.
-- The owner-facing map is the artifact "קליל — מאחדים חפיפות".
+Goes into design-system §M as **D-68**.
 
-## Proposed merges (each is an owner decision; one Q per merge)
+## Scope
+**In:** merges M1–M8 (below), the O-3 fix, one name per thing, tap budgets, i18n/a11y, QA flows F37–F40.
 
-| ID | Merge | Today | Proposed | Evidence |
-|---|---|---|---|---|
-| M1 | Manual entry + search | The name field is plain text (ManualEntryScreen.kt:156) | The name field suggests foods from his library and the bank as he types; picking one fills the values. In search, the last row is "לא מצאת? הוסף „X“ ידנית", with the name prefilled | FatSecret, Noom; a Yazio complaint |
-| M2 | Quick calories + manual entry | An always-on field in Add food, and also a kcal-only manual entry | One tool: manual entry, where kcal alone is valid and the default name is „קלוריות מהירות“. The field leaves Add food | Noom, Yazio, MacroFactor |
-| M3 | Four ways to save | `writes.favorite` vs `saveMeal` vs ★ vs "new meal" | One path, „שמור לאוכל שלי“ (`saveMeal` rules); the star only pins. **Fixes O-3:** a manual "save as favorite" overwrote any row with the same name, including bank-linked rows | MacroFactor "Create & Add" |
-| M4 | Snap + Paste from Claude | Two buttons in the sheet and in Add food | One Claude button. When a Claude answer is waiting (`ClipDescription` text with no read, or he is returning from Claude), it reads „קבל תשובה מ-Claude“. Share → Kalil stays the main return path | Android copy-paste guide; NN/g on duplicate links |
-| M5 | Suggestion lists | Usual now, favorites and recents as 3 lists; the craving sheet uses favorites; the notification uses the most-logged favorite | Two lists: „עכשיו בדרך כלל“ (with „כמו אתמול“), then one „שלך“ list (★ first, then recent), with no duplicates. The craving sheet and the notification use the same usual-now rule | MacroFactor, Cronometer, MFP |
-| M6 | Meal chooser | 7 screens, built 3 ways; asked twice in Add food → amount | Chosen once per flow, on its first screen; later steps show it as text. One shared component | — |
-| M7 | Barcode not found | "Create from label" or scan again | Create from label, manual entry (barcode attached) or Claude. A found barcode uses the shared amount step | Noom "Yes, let's add it!" |
-| M8 | Names | e.g. „האוכל שלי“/„המאכלים שלך“; „הזנה ידנית“/„ידני“/„הוספה ידנית“; three craving wordings | One name each (table in the artifact) | — |
+**Out:**
+- schema and backup changes (D-58 frozen);
+- the bank's content;
+- recognition in Claude (D-52);
+- reminders logic, except the notification's suggestion source (M5);
+- removing the "+" sheet (rejected);
+- removing manual entry (rejected).
 
-## Draft v3 refinements (2026-11-30, after the owner asked for a deeper pass that loses no function and adds options)
-- **M1:** the name field is an autocomplete. It starts at 2 characters and shows ≤ 5 suggestions, his foods first, then
-  the bank. Picking one fills the values from the usual portion and switches the amount to portion chips, with a
-  "מתוך: שלך/בסיסי" line. Edits change this entry only (A-14 learn rules). Typing without picking works as today.
-  **New:** a multi-item meal built from library foods.
-- **M2:** a number-only query gives the row „רשום N קק״ל" (2 taps instead of 4). Manual entry accepts kcal alone, and
-  the name is optional (default „קלוריות מהירות"). The search placeholder becomes „חפש מזון או הקלד קלוריות".
-  **New:** a quick entry can have an optional name and a „שמור לאוכל שלי" follow-up.
-- **M3:** two verbs. „שמור לאוכל שלי" (create, one writer) and ★ (pin only). Manual's switch becomes the checkbox
-  „גם לשמור לאוכל שלי". On a name clash Kalil asks „עדכן / שמור כחדש". This is the one confirm, because it guards
-  stored values. The O-3 bug fix is proposed as hotfix **1.5.1**.
-- **M4:** a split button „📷 צלם ב-Claude | הדבק". „הדבק" is highlighted when he returned from Claude ≤ 30 min ago and
-  `ClipDescription` has text (the clip is not read). It is not a self-switching button: Android can't know what was
-  copied without reading it.
-- **M5:** one usual-now rule everywhere (Add food, Today chips, the craving sheet filtered by kcal left, the
-  notification). The lists before typing are „עכשיו בדרך כלל" + one „שלך" (★ first, then recent, no duplicates).
-  **New:** filter chips while typing: הכל · שלי · ארוחות ומתכונים · בסיסי. My foods stays the place to manage.
-- **M6:** one MealPicker component, shown on the flow's first screen only, as one row of 4 meals with the clock's meal
-  preselected (no „לפי השעה"). Later steps show „לארוחת צהריים ▾", which reopens it. The Edit sheet keeps „אחר".
-- **M7:** a found barcode uses the shared amount step with the source „ברקוד". Not found or offline offers „צור
-  מהתווית" / „הזנה ידנית" / „צלם את התווית ב-Claude", with the barcode attached when the food is saved.
-- **M8 (new):** one ItemEditor (the O-9 merge) for manual entry, the Edit sheet, Claude review and recipe parts, all
-  with the M1 autocomplete. **New:** swap a recognised item for his saved food. The problem screen's „הזנה ידנית" opens
-  the right meal (O-10).
-- **Names:** one each (artifact table).
-- **Rejected:**
-  - the one-door FAB;
-  - removing manual entry;
-  - a self-switching Claude button;
-  - folding My foods into Add;
-  - the ▾ header label as the main chooser.
+## User stories
+- **US-M1 (P1):** typing a name in manual entry suggests my foods and the bank; picking one fills the values. When search
+  finds nothing, I go to manual entry with the name already typed.
+- **US-M2 (P1):** I log "350 kcal" by typing 350 into the search. In manual entry, kcal alone is enough.
+- **US-M3 (P1):** there is one way to save a food or a meal to My foods. Saving never silently overwrites a food I
+  already have. ★ only pins.
+- **US-M4 (P1):** "snap in Claude" and "paste from Claude" are one row with two parts. Paste lights up when I'm back from
+  Claude.
+- **US-M5 (P2):** suggestions are the same everywhere (Add food, Today, the craving sheet, the notification). Before
+  typing I see "usual now" and one list of my foods. While typing I can filter to mine, meals and recipes, or the bank.
+- **US-M6 (P2):** I choose the meal once per log, in one row. The next steps show it and let me change it.
+- **US-M7 (P2):** a found barcode opens the usual amount step. A missing barcode offers create-from-label, manual entry
+  or Claude.
+- **US-M8 (P2):** every place I edit an item (manual entry, edit sheet, Claude review, recipe parts) is the same editor,
+  and its name field suggests foods. I can swap a recognised item for my saved food.
 
-## Owner questions for this round
-- Q-1: the Claude split button (recommended), or keep two rows?
-- Q-2: the meal picker as one row of 4 (recommended), or a ▾ label?
-- Q-3: on a name clash ask „עדכן / שמור כחדש" (recommended), or always save as new?
-- Q-4: the O-3 bug as hotfix 1.5.1 now (recommended), or with 1.6.0?
+## Functional requirements
 
-## Unchanged
-- The "+" sheet keeps its rows. It loses one row because of M4.
-- FAB long-press goes to Claude, and the Today hero card stays.
-- Today chips and „כמו אתמול“ stay.
-- Barcode, the craving helper, water, weight and workout stay.
-- Search, the bank and „אל תציע“ (006) stay.
-- No schema or backup change.
+### M1 Manual entry searches (O-1, O-10)
+- **FR-M01:** the item name field is an autocomplete. From 2 characters it shows ≤ 5 suggestions from `FoodSearch` (006):
+  his foods first ("שלך"), then the bank ("בסיסי"). Each suggestion shows its name and usual amount · kcal. The work runs
+  off the main thread and uses the same index rules as Add food (006 A-6).
+- **FR-M02:** picking a suggestion fills the name, the usual amount and the values for that amount. It links the item to
+  the food, through the same promotion rules as 006 for a bank food. The amount becomes the food's portion chips plus
+  grams. A source line shows „מתוך: שלך“ or „מקור: …“ (006 FR-B11).
+- **FR-M03:** after picking, he can still edit any number. The edited values belong to this entry only. The library
+  row is never rewritten by an entry edit (006 A-1, A-14).
+- **FR-M04:** typing without picking behaves exactly as in 1.5.0. Clearing the name after a pick removes the link.
+- **FR-M05:** every non-empty Add food query ends with the row „לא מצאת? הוסף „<text>“ ידנית“. It opens manual entry
+  with the name prefilled and the chosen meal kept.
+- **FR-M06:** the Claude problem screen's „הזנה ידנית“ opens manual entry for the same meal and day (O-10).
 
-## Open questions for the owner (multiple choice, after he reads the artifact)
-For each of M1–M7: take it / change it / skip it. M3's bug fix ships regardless, because it is data safety (Q-M3b).
+### M2 Quick calories (O-2)
+- **FR-M07:** a query that is only a number from 1 to 5000 (Hebrew or Latin digits) shows a first row: „רשום N קק״ל“,
+  subtitled „קלוריות מהירות“. "+" logs it as quick calories (US-L4 unchanged: never a food).
+- **FR-M08:** the always-visible quick-calories field and its Add button are removed from Add food.
+- **FR-M09:** manual entry accepts an item that has only kcal. An empty name is saved as „קלוריות מהירות“. A named
+  kcal-only item is a normal manual item.
+- **FR-M10:** the search placeholder is „חפש מזון או הקלד קלוריות“. A one-time hint (DeviceLocalStore) explains it on
+  the first Add food after the update.
+
+### M3 One save path, ★ only pins (O-3)
+- **FR-M11:** "save to My foods" has one writer, with `saveMeal`-style rules. It creates or updates an OWNER row for one
+  item or a meal. `LibraryWrites.favorite` is retired. Every caller uses the one writer:
+  - manual entry („גם לשמור לאוכל שלי“);
+  - selection („שמור לאוכל שלי“);
+  - My foods „חדש“.
+- **FR-M12:** on a name clash with a live row (any origin), Kalil asks: „כבר יש „X“ באוכל שלך — עדכן אותו / שמור
+  כחדש“.
+  - **Update** overwrites values only on an OWNER row.
+  - On a LEARNED, bank-linked or product row, **update** is not offered; only „שמור כחדש“ and „ביטול“ are.
+  - **Save as new** appends " (2)" (next free number).
+  - This is the only confirm added (P9 exception: it guards stored values).
+- **FR-M13:** ★ means *pin*. It moves a food to the top of „שלך“ lists and makes it eligible for the meal notification's
+  "log X" (M5). Saving does not star by itself. Exception: a meal saved from selection keeps 1.5.0 behaviour (starred).
+- **FR-M14:** manual entry's switch „שמור כמועדף“ becomes the checkbox „גם לשמור לאוכל שלי“, off by default.
+- **FR-M15:** after a quick-calories log, the Undo snackbar has a second action, „שמור לאוכל שלי“. It asks for a name
+  and saves a kcal-only OWNER food.
+
+### M4 Claude split button (O-5)
+- **FR-M16:** wherever Snap and Paste were two controls (the "+" sheet, Add food), there is one split row:
+  - main part: „📷 צלם ב-Claude“;
+  - trailing part: „הדבק“.
+  - Each part is ≥ 48 dp with its own label for TalkBack.
+  - Order follows RTL: main at start.
+- **FR-M17:** „הדבק“ is highlighted (a tonal accent and „↩“) when both of these are true:
+  - Kalil opened Claude ≤ 30 min ago (a DeviceLocalStore timestamp);
+  - `ClipboardManager.primaryClipDescription` has a text MIME.
+  The clip itself is never read for this. A highlight is never a requirement to paste.
+- **FR-M18:** the other routes stay unchanged: Share → Kalil, the Today clipboard banner, Settings › paste, and the
+  dialogs. FAB long-press → Claude is unchanged.
+
+### M5 One suggestion rule, two lists, filters (O-4, O-6)
+- **FR-M19:** one source, `UsualNowSource`, feeds four places:
+  - Add food;
+  - Today chips;
+  - the craving sheet: snack usual-now filtered to kcal ≤ kcal left, with the favorites-that-fit fallback when it is
+    empty;
+  - the meal notification's "log X": the top usual-now food for that slot, else the 1.5.0 favorite.
+- **FR-M20:** Add food before typing shows two sections:
+  1. „עכשיו בדרך כלל“: „כמו אתמול“ first, then usual foods.
+  2. „שלך“: ★ first by use, then recents, at most 10. A food that is already in section 1 is never repeated.
+
+  „מועדפים“ and „אחרונים“ are no longer separate headings.
+- **FR-M21:** while typing, a filter row: „הכל · שלי · ארוחות ומתכונים · בסיסי“. „הכל“ is the default, and the choice
+  resets on leaving the screen. „ארוחות ומתכונים“ shows his meals and recipes. My foods stays the place to manage
+  (create, rename, archive).
+
+### M6 One meal picker (O-7)
+- **FR-M22:** one `MealPicker` component is used everywhere a meal is chosen: Add food, manual entry, barcode, Claude
+  review, the edit sheet, and move/copy.
+  - It is one row of 4 chips: בוקר · צהריים · ערב · נשנוש.
+  - The clock's meal, or the meal "+" he tapped, is preselected.
+  - There is no „לפי השעה“ chip.
+  - The edit sheet adds „אחר“ when the entry has it.
+- **FR-M23:** a flow shows the picker only on its first screen. Later steps show „לארוחת X ▾“, and tapping it opens the
+  picker in a small sheet. Specifically, the amount step after Add food or My foods no longer has chips.
+
+### M7 Barcode (O-8)
+- **FR-M24:** a found product, from his library or OpenFoodFacts, opens the shared amount step, with the source line
+  „מקור: ברקוד“ or „מקור: Open Food Facts“. Grams and portions work as in the amount step. A product he already has logs
+  as his row.
+- **FR-M25:** "not found" offers three actions:
+  - „צור מהתווית“ (today's form);
+  - „הזנה ידנית“;
+  - „צלם את התווית ב-Claude“.
+
+  The barcode is attached to the food when it is saved to My foods. Offline adds „נסה שוב“. The wrong promise in
+  `barcode_offline` is fixed.
+
+### M8 One item editor (O-9)
+- **FR-M26:** one `ItemEditor` (name autocomplete per M1, amount, kcal, P/C/F, grams) is used in:
+  - manual entry;
+  - the edit sheet;
+  - Claude review (replacing ItemEditDialog);
+  - recipe/meal parts.
+- **FR-M27:** in Claude review and the edit sheet, picking a suggestion swaps the item for his food or the bank food,
+  with values for the current amount. It is undoable from the editor (P9). Claude's original numbers are never saved
+  without confirmation (constitution).
+
+### Names (one each; copy rules P7)
+- **FR-M28:** one name for each thing:
+
+| Thing | Name (he) | Name (en) |
+|---|---|---|
+| The library | „האוכל שלי“ | "My foods" |
+| An item | „מזון“ | "food" |
+| Manual entry | „הזנה ידנית“ | "Manual entry" |
+| The "+" sheet's search entry | „הוספת מזון“ | "Add food" |
+| Snacking | „בא לי לנשנש“ (chip, sheet, "+" row) | "I want a snack" |
+| Same as yesterday | „כמו אתמול“ (TalkBack: „רשום כמו אתמול“) | "Same as yesterday" |
+| Logging verb | „רשום“ | "Log" |
+| Saving to the library | „שמור“ (only there) | "Save" |
+
+  `CopyLintTest` gets the banned variants.
+
+## Tap budgets (P10; counted from Today; typing not counted)
+
+| Action | 1.5.0 | 1.6.0 |
+|---|---|---|
+| Quick calories | 4 | **2** from a meal's "+" (+ › type › row); 3 from the FAB sheet |
+| Manual item from a known food | 2 + all fields | **3**, values filled (+ › הזנה ידנית › suggestion › רשום) |
+| Not found → manual | 4 + retype | **2**, name kept |
+| Snap in Claude | 1 / 2 | 1 / 2 (unchanged) |
+| Paste from Claude | 2 | 2 (unchanged; highlighted) |
+| Log a recipe from Add food | 4 (via My foods) | **3** (filter › row › רשום) |
+| Barcode not found → manual | not possible | 1 after the scan |
+
+## Success criteria
+- **SC-M1:** every row of the function table (artifact v4) has a test or a manual step that proves it still works.
+- **SC-M2:** every 1.6.0 budget above is met in UI tests at 100 % and 200 %, in he and en.
+- **SC-M3:** the O-3 regression test fails on 1.5.0 and passes on 1.6.0. No library row of another origin is changed by
+  a save.
+- **SC-M4:** a first-time audit (D-48 shape) of Add food, manual entry, barcode and review finds 0 S1/S2.
+- **SC-M5:** `FROZEN_V3_SHA256` is green, and the backup goldens are byte-identical.
+
+## Risks
+- **R38:** autocomplete fills wrong values silently. Mitigations: the source line, values that stay editable, and the
+  entry-only edits (FR-M03).
+- **R39:** quick calories is harder to find without its field. Mitigations: the placeholder, a one-time hint, and the
+  manual kcal-only path.
+- **R40:** the paste highlight is a false positive, because any copied text lights it. It is only a highlight, and
+  paste still validates the block (1.3 rules).
+
+## Decisions
+- **D-68:** P11, one job one tool. Merges M1–M8; nothing removed.
+- **D-69:** saving vs pinning. "Save to My foods" (one writer) creates foods; ★ pins. A name clash asks
+  update / new, and update is offered only for OWNER rows.
 
 ## Clarifications
-- 2026-11-30: v1 ("one door") rejected; merge overlaps instead (owner, above).
+- 2026-11-30: v1 ("one door") rejected; merge overlaps instead. The owner: "many buttons are fine if each has a purpose;
+  merge overlaps; for example, why doesn't manual entry search?"
 - 2026-11-30, draft v3 approved as the direction (owner: "נהדר זה הכיוון"). His multiple-choice answers:
-  - **Q-1:** the Claude split button „📷 צלם ב-Claude | הדבק" (M4).
-  - **Q-2:** the meal picker is one row of 4 on the flow's first screen, and „לארוחת X ▾" after that (M6).
-  - **Q-3:** on a name clash ask „עדכן אותו / שמור כחדש" (M3).
-  - **Q-4:** the O-3 favorite-overwrite bug is fixed **with 1.6.0**, not as a 1.5.1 hotfix.
+  - **Q-1:** the Claude split button „📷 צלם ב-Claude | הדבק“ (M4).
+  - **Q-2:** the meal picker is one row of 4 on the flow's first screen, then „לארוחת X ▾“ (M6).
+  - **Q-3:** a name clash asks „עדכן אותו / שמור כחדש“ (M3).
+  - **Q-4:** the O-3 favorite-overwrite bug is fixed **with 1.6.0** (not as a 1.5.1 hotfix).
+- 2026-11-30: owner, "do everything properly, the spec way; build, check, save Actions, don't stop until done". The
+  architect resolves open details, and the builder records assumptions in `ops/questions.md`.
+
+[NEEDS CLARIFICATION: none blocking.]

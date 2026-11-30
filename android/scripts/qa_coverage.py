@@ -16,6 +16,7 @@ FLOWS = [
     ROOT / "specs/002-design-refresh/qa-flows.md",
     ROOT / "specs/005-polish-flow/qa-flows.md",  # F30–F33 as ID lists (T473, T481)
     ROOT / "specs/006-food-bank/qa-flows.md",  # F34–F36 (006 T510)
+    ROOT / "specs/007-one-add/qa-flows.md",  # F37–F40 (007 T531)
 ]
 # 002 flows whose phase isn't built yet: listed, never fail --check. Remove a flow when its phase starts.
 PLANNED: set[str] = set()  # emptied at T419 (v1.4.0): every flow F01–F28 is covered
