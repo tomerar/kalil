@@ -1558,4 +1558,12 @@
     <string name="item_amount">כמות</string>
     <string name="paste_short">הדבק</string>
     <string name="paste_short_ready">הדבק ↩</string>
+    <string name="add_food_search_kcal">חפש מזון או הקלד קלוריות</string>
+    <string name="add_food_kcal_hint">טיפ: אפשר להקליד מספר, למשל 350, כדי לרשום קלוריות מהירות.</string>
+    <string name="add_filter_all">הכל</string>
+    <string name="add_filter_meals">ארוחות ומתכונים</string>
+    <string name="add_food_quick_row">רשום %1$s קק״ל</string>
+    <string name="add_food_quick_cd">רשום %1$s קלוריות</string>
+    <string name="add_food_not_found_named">לא מצאת? הוסף „%1$s“ ידנית</string>
+    <string name="add_food_not_found_manual">לא מצאת? הזנה ידנית</string>
 </resources>

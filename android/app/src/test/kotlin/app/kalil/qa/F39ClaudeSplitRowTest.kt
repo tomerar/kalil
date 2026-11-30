@@ -101,7 +101,16 @@ class F39ClaudeSplitRowTest {
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Paste from Claude"), 10_000)
         val rows =
-            listOf("Snap in Claude", "Recent or search", "Barcode", "manually", "snack", "Drinks", "Weight", "Workout")
+            listOf(
+                "Snap in Claude",
+                "Recent or search",
+                "Barcode",
+                "Manual entry",
+                "snack",
+                "Drinks",
+                "Weight",
+                "Workout",
+            )
         rows.forEach { compose.onAllNodes(androidx.compose.ui.test.hasText(it, substring = true)).onFirstExists() }
         assertThat(compose.onAllNodes(androidx.compose.ui.test.hasText("Paste from Claude")).fetchSemanticsNodes())
             .isEmpty() // no second "Paste" row

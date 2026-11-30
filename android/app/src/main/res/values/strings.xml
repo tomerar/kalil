@@ -1261,7 +1261,7 @@
     <string name="handoff_oneplus_why">OnePlus closes background apps even when battery is allowed.</string>
     <string name="handoff_oneplus_step1">“Battery usage” › “Allow background activity”.</string>
     <string name="handoff_oneplus_step2">In the recent apps screen — long-press Kalil › Lock.</string>
-    <string name="capture_manual">Enter it manually</string>
+    <string name="capture_manual">Manual entry</string>
     <string name="capture_sheet_title">What to log?</string>
     <string name="feed_how_to_connect">How to connect</string>
     <string name="onb_day_sleep_set">Bedtime set to %1$s</string>
@@ -1532,4 +1532,12 @@
     <string name="item_amount">Amount</string>
     <string name="paste_short">Paste</string>
     <string name="paste_short_ready">Paste ↩</string>
+    <string name="add_food_search_kcal">Search food or type calories</string>
+    <string name="add_food_kcal_hint">Tip: type a number, like 350, to log quick calories.</string>
+    <string name="add_filter_all">All</string>
+    <string name="add_filter_meals">Meals and recipes</string>
+    <string name="add_food_quick_row">Log %1$s kcal</string>
+    <string name="add_food_quick_cd">Log %1$s calories</string>
+    <string name="add_food_not_found_named">Not found? Add “%1$s” manually</string>
+    <string name="add_food_not_found_manual">Not found? Manual entry</string>
 </resources>

@@ -134,12 +134,15 @@ class T407RelogTest {
     }
 
     @Test
-    fun `F24_U1 T407 L1 quick calories - 250 typed one by one, Add, logged as kcal only and not saved as a food`() {
+    fun `F24_U1 F37_G2 quick calories - 250 typed one by one in the search, its row logs kcal only (2 taps)`() {
         var logged = false
         show { logged = true }
-        val field = compose.onNode(hasSetTextAction() and hasText("Quick calories"))
-        "250".forEach { field.performTextInput(it.toString()) }
-        compose.onNodeWithText("Add").performClick()
+        taps++ // the meal card's "+" that opened this sheet for Lunch (T406)
+        val field = compose.onNode(hasSetTextAction())
+        "250".forEach { field.performTextInput(it.toString()) } // typing is not counted (A-15)
+        until { compose.onNodeWithText("Log 250 kcal").assertExists() }
+        compose.onNodeWithText("Log 250 kcal").tap()
+        assertThat(taps).isEqualTo(2)
         until { assertThat(logged).isTrue() }
         val e = newest()
         assertThat(e.entry.source).isEqualTo(FoodSource.MANUAL)
@@ -149,12 +152,11 @@ class T407RelogTest {
     }
 
     @Test
-    fun `V2-01 after process death the typed quick calories and search come back - Add logs the 250 he sees`() {
-        // Before: he typed 250 (and a search), Android killed Kalil while he was in another app.
+    fun `V2-01 after process death the typed search comes back - its quick row logs the 250 he sees`() {
+        // Before: he typed 250 in the search (007: calories are typed there), Android killed Kalil meanwhile.
         val handle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))
         app.kalil.data.testAddFood(handle, library, undo, food, t, bank = emptyList()).apply {
-            onQuickKcal("250")
-            onQuery("bre")
+            onQuery("250")
         }
         // After: a new view model from what the system saved; the screen is drawn fresh from it.
         val restored = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
@@ -167,8 +169,8 @@ class T407RelogTest {
             }
         }
         until { compose.onNode(hasSetTextAction() and hasText("250")).assertExists() }
-        compose.onNode(hasSetTextAction() and hasText("bre")).assertExists()
-        compose.onNodeWithText("Add").performClick()
+        until { compose.onNodeWithText("Log 250 kcal").assertExists() }
+        compose.onNodeWithText("Log 250 kcal").performClick()
         until { assertThat(logged).isTrue() }
         assertThat(newest().kcal).isEqualTo(250.0)
     }
@@ -190,7 +192,8 @@ class T407RelogTest {
     fun `F24_U1 T407 Hebrew - quick calories and the quick-log label read in Hebrew`() {
         breadLoggedTwice()
         show()
-        compose.onNode(hasSetTextAction() and hasText("קלוריות מהירות")).assertExists()
+        // 007 FR-M10: calories are typed in the search — its placeholder says so
+        compose.onNode(hasSetTextAction() and hasText("חפש מזון או הקלד קלוריות")).assertExists()
         until { compose.onAllNodesOf("רשום Bread, בכמות הרגילה").assertExists() }
     }
 }

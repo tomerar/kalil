@@ -55,7 +55,7 @@ class F16CaptureMotionTest {
             "Paste", // 007 T526: the split row's trailing part (TalkBack: "Paste from Claude")
             "Recent or search",
             "Barcode",
-            "manually",
+            "Manual entry",
             "snack",
             "Drinks", // FT-01: "+" › Drinks opens the drinks sheet
             "Weight",

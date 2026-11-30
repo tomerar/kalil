@@ -186,7 +186,8 @@ class ManualEntryViewModel
                 _state.update { it.copy(suggestFor = -1, suggestions = emptyList()) }
                 return
             }
-            suggestJob = viewModelScope.launch {
+            // off the main thread end to end (A-6): the index wait and the search never hold Main
+            suggestJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
                 val found = runCatching { suggest.suggest(item.name, hebrew) }.getOrDefault(emptyList())
                 _state.update {
                     if (it.items.getOrNull(index)?.name == item.name) {

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -62,6 +64,8 @@ fun AddFoodRoute(
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
     onMyFoods: (MealSlot?) -> Unit = {},
     viewModel: AddFoodViewModel = hiltViewModel(),
+    /** 007 FR-M05 / A-14: manual entry with the typed name (or kcal) and the meal. */
+    onManual: (MealSlot?, String?, String?) -> Unit = { slot, _, _ -> onMethod(CaptureMethod.MANUAL, slot) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logged by viewModel.logged.collectAsStateWithLifecycle()
@@ -95,8 +99,9 @@ fun AddFoodRoute(
                     else -> viewModel.dismissStep()
                 }
             },
-            onQuickKcal = viewModel::onQuickKcal,
             onAddQuickKcal = { viewModel.logQuickKcal(quickName) },
+            onFilter = viewModel::onFilter,
+            onNotFound = { name, kcal -> onManual(state.slot, name, kcal) },
             onPickOpen = viewModel::openPick,
             onPickLog = viewModel::logPick,
             onDismiss = viewModel::dismiss,
@@ -112,8 +117,11 @@ fun AddFoodRoute(
 class AddFoodMore(
     val onOpen: (LibraryFoodEntity) -> Unit = {},
     val onStep: (app.kalil.ui.library.MyFoodsEvent) -> Unit = {},
-    val onQuickKcal: (String) -> Unit = {},
     val onAddQuickKcal: () -> Unit = {},
+    /** 007 FR-M21: a filter chip while typing. */
+    val onFilter: (AddFilter) -> Unit = {},
+    /** 007 FR-M05 / A-14: „לא מצאת…“ — manual entry with the name, or (a number) the kcal. */
+    val onNotFound: (name: String?, kcal: String?) -> Unit = { _, _ -> },
     val onPickOpen: (FoodPick) -> Unit = { onOpen(it.entity) },
     val onPickLog: (FoodPick) -> Unit = {},
     val onDismiss: (FoodPick) -> Unit = {},
@@ -179,6 +187,7 @@ fun AddFoodScreen(
         snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // 006 A-12 → 007 A-24: MealPicker → search → „עכשיו בדרך כלל“ → „שלך“ → methods.
             item { app.kalil.ui.components.MealPicker(state.slot, onSlot) }
             item {
                 // T407 root cause: typed text is shown from local state, not the view model's late copy (caret jump).
@@ -190,13 +199,17 @@ fun AddFoodScreen(
                         onQuery(it)
                     },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    placeholder = { Text(stringResource(R.string.add_food_search_all)) },
+                    placeholder = { Text(stringResource(R.string.add_food_search_kcal)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
+            if (state.hint && state.query.isBlank()) item(key = "kcal-hint") { KcalHint() }
             if (state.query.isNotBlank()) {
+                item(key = "filters") { Filters(state.filter, more.onFilter) }
+                state.quick?.let { kcal -> item(key = "quick") { QuickRow(kcal, more.onAddQuickKcal) } }
                 results(state, onLog, more)
+                item(key = "not-found") { NotFoundRow(state.query, state.quick, more.onNotFound) }
             } else {
                 if (state.usual.isNotEmpty() || state.repeat != null) {
                     heading(R.string.add_food_usual)
@@ -207,19 +220,18 @@ fun AddFoodScreen(
                         }, onDismiss = { more.onDismiss(p) })
                     }
                 }
-                // T477 (A-19, G-07): no favorites yet = one quiet line, no heading above an empty list.
-                if (state.favorites.isEmpty()) {
+                // FR-M20: one list of his foods („שלך“: ★ first, then recents); T477: none yet = one quiet line.
+                if (state.mine.isEmpty()) {
                     item { NoFavoritesLine() }
                 } else {
-                    section(R.string.add_food_favorites, state.favorites, state.amounts, onLog, more.onOpen)
+                    section(R.string.add_food_yours, state.mine, state.amounts, onLog, more.onOpen)
                 }
-                section(R.string.add_food_recents, state.recents, state.amounts, onLog, more.onOpen)
             }
-            item { QuickKcal(state.quickKcal, more.onQuickKcal, more.onAddQuickKcal) }
             item {
                 FlowRow(
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // 007 T526 (FR-M16): Snap | Paste — one round trip, one row; Paste lights up after a Claude visit.
                     val pasteHint = app.kalil.ui.components.LocalPasteHint.current
@@ -234,7 +246,7 @@ fun AddFoodScreen(
                     Method(Icons.Rounded.QrCodeScanner, R.string.capture_barcode) {
                         onMethod(CaptureMethod.BARCODE, state.slot)
                     }
-                    Method(Icons.Rounded.Keyboard, R.string.method_manual) {
+                    Method(Icons.Rounded.Keyboard, R.string.capture_manual, Modifier.testTag("method-manual")) {
                         onMethod(CaptureMethod.MANUAL, state.slot)
                     }
                     // T412: foods, meals and recipes he made — log with an amount, create from a label.
@@ -242,6 +254,85 @@ fun AddFoodScreen(
                 }
             }
         }
+    }
+}
+
+/** 007 FR-M10 (A-31): once per install — calories can be typed in the search. */
+@Composable
+private fun KcalHint() {
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    ) {
+        Text(
+            stringResource(R.string.add_food_kcal_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+}
+
+/** 007 FR-M21 (A-13): „הכל · שלך · ארוחות ומתכונים · בסיסי“ while typing. */
+@Composable
+private fun Filters(selected: AddFilter, onFilter: (AddFilter) -> Unit) {
+    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            AddFilter.ALL to R.string.add_filter_all,
+            AddFilter.YOURS to R.string.add_food_yours,
+            AddFilter.MEALS to R.string.add_filter_meals,
+            AddFilter.BASICS to R.string.add_food_basics,
+        ).forEach { (f, label) ->
+            FilterChip(
+                selected = selected == f,
+                onClick = { onFilter(f) },
+                label = { Text(stringResource(label)) },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("add-filter-${f.name}"),
+            )
+        }
+    }
+}
+
+/** 007 FR-M07: „רשום 350 קק״ל“ · „קלוריות מהירות“ — a tap (or its "+") logs quick calories (never a food). */
+@Composable
+private fun QuickRow(kcal: Int, onLog: () -> Unit) {
+    val n = formatNumber(kcal)
+    val spoken = stringResource(R.string.add_food_quick_cd, n)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = spoken, onClick = onLog)
+            .padding(start = 16.dp, end = 4.dp).testTag("add-quick"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(stringResource(R.string.add_food_quick_row, n), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.quick_kcal_item),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = onLog) { Icon(Icons.Rounded.Add, spoken) }
+    }
+}
+
+/** 007 FR-M05 / A-14: the last row — manual entry with the typed name, or (a number) with the kcal. */
+@Composable
+private fun NotFoundRow(query: String, quick: Int?, onNotFound: (String?, String?) -> Unit) {
+    val text = if (quick != null) {
+        stringResource(R.string.add_food_not_found_manual)
+    } else {
+        stringResource(R.string.add_food_not_found_named, query.trim())
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                if (quick != null) onNotFound(null, quick.toString()) else onNotFound(query.trim(), null)
+            }
+            .padding(horizontal = 16.dp).testTag("add-not-found"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Keyboard, null, tint = MaterialTheme.colorScheme.primary)
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
@@ -389,7 +480,7 @@ private fun PickRow(
                 modifier = Modifier.semantics { contentDescription = spoken },
             )
         }
-        IconButton(onClick = onQuickLog) {
+        IconButton(onClick = onQuickLog, modifier = Modifier.testTag("pick-add-$name")) {
             Icon(Icons.Rounded.Add, stringResource(R.string.relog_quick_cd, name))
         }
         if (onDismiss != null) {
@@ -457,44 +548,14 @@ private fun BankSourceLine(source: app.kalil.ui.library.FoodValuesSource) {
     )
 }
 
-/** T407 quick calories (US-L4): a number and Add — logged as "Quick calories", never saved as a food. */
 @Composable
-private fun QuickKcal(initial: String, onText: (String) -> Unit, onAdd: () -> Unit) {
-    // T407 root cause: the view model's copy reaches the screen a frame late when the phone is busy; a recomposition
-    // with the stale text moved the caret to the start ("250" became "502"). What he types is shown from here.
-    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initial) }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                text = AddFoodViewModel.quickKcalText(it)
-                onText(text)
-            },
-            label = { Text(stringResource(R.string.quick_kcal)) },
-            suffix = { Text(stringResource(R.string.unit_kcal)) },
-            singleLine = true,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
-                imeAction = androidx.compose.ui.text.input.ImeAction.Done,
-            ),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onAdd() }),
-            modifier = Modifier.weight(1f),
-        )
-        FilledTonalButton(
-            onClick = onAdd,
-            enabled = (text.toIntOrNull() ?: 0) > 0,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.action_add)) }
-    }
-}
-
-@Composable
-private fun Method(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
+private fun Method(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    FilledTonalButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
         Icon(icon, null)
         Text(stringResource(label), modifier = Modifier.padding(start = 8.dp))
     }

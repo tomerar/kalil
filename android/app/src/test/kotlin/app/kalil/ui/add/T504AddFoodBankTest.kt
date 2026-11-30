@@ -146,7 +146,7 @@ class T504AddFoodBankTest {
         until {
             compose.onNodeWithText("No match. Snap it in Claude, scan its barcode or add it manually.").assertExists()
         }
-        listOf("Snap in Claude", "Barcode", "Manual").forEach {
+        listOf("Snap in Claude", "Barcode", "Manual entry").forEach {
             compose.onNode(hasText(it)).performScrollTo().assertExists()
         }
     }

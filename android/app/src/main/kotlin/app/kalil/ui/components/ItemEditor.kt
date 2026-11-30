@@ -156,7 +156,7 @@ private fun SuggestionList(suggestions: List<Suggestion>, onPick: (Suggestion) -
             val line = suggestionLine(s)
             val spoken = stringResource(R.string.suggestion_cd, s.entity.name, line, group)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SUGGESTION_ROW_TAG)
                     .clickable(onClickLabel = stringResource(R.string.suggestion_pick)) { onPick(s) }
                     .padding(horizontal = 4.dp, vertical = 4.dp)
                     .semantics(mergeDescendants = true) { contentDescription = spoken },
@@ -237,5 +237,6 @@ private const val NAME_TAG = ITEM_NAME_TAG
 const val ITEM_SUGGESTIONS_TAG = "item-suggestions"
 private const val SUGGESTIONS_TAG = ITEM_SUGGESTIONS_TAG
 const val ITEM_SOURCE_TAG = "item-source"
+const val SUGGESTION_ROW_TAG = "item-suggestion"
 private const val SOURCE_TAG = ITEM_SOURCE_TAG
 private const val MAX_CHARS = 7

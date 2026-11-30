@@ -315,6 +315,23 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     private val suggestLock = Any()
 
+    /**
+     * 007 A-31: true only the first time Add food opens on this install (the "type calories in the search" hint); the
+     * call marks it seen. Device-only, like the dismissals — a reinstall shows it once more (accepted).
+     */
+    suspend fun takeAddFoodHint(): Boolean {
+        ready()
+        val first = synchronized(suggestLock) {
+            var unseen = false
+            edit(SUGGEST_FILE) { p ->
+                unseen = p.getProperty(ADD_FOOD_HINT) == null
+                p[ADD_FOOD_HINT] = "1"
+            }
+            unseen
+        }
+        return first
+    }
+
     private suspend fun loopGet(key: String): String? {
         ready() // the install's one-time init still runs first (and off Main, R1-04)
         loopReady()
@@ -388,6 +405,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         /** 006 A-10: "usual now" dismissals (noBackupFilesDir, own lock). */
         const val SUGGEST_FILE = "suggestions.properties"
         const val DISMISSED = "dismissedFoods"
+        const val ADD_FOOD_HINT = "addFoodKcalHintSeen"
         const val INSTALL_ID = "installId"
         const val DEVICE_ID = "deviceId"
         const val REAL_UPGRADE = "realUpgrade"

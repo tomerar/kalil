@@ -77,7 +77,7 @@ class T508ManualLearnsTest {
     @Test
     fun `F36_B2 quick calories never create a library food (A-14)`() = runTest {
         val add = testAddFood(SavedStateHandle(), library, undo, food, t, bank = emptyList())
-        add.onQuickKcal("250")
+        add.onQuery("250") // 007 FR-M07: the number query
         add.logQuickKcal("Quick calories")
         withContext(Dispatchers.Default) { withTimeout(10_000) { add.logged.first { it } } }
         assertThat(t.db.foodEntryDao().all()).hasSize(1)

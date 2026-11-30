@@ -459,6 +459,12 @@ fun KalilApp(
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day)
                             },
                             onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name)) },
+                            // 007 FR-M05 / A-14: „לא מצאת…“ → manual entry with the name (or the kcal) and the meal.
+                            onManual = { slot, name, kcal ->
+                                navController.navigate(
+                                    ManualEntryDest(slot = slot?.name, day = day, name = name, kcal = kcal),
+                                )
+                            },
                         )
                     }
                     composable<MyFoodsDest> {

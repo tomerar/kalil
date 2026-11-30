@@ -1014,3 +1014,24 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
 - Fixed on the way: the clash answer could be dropped while the first save was still marked "saving" (F38_R1 flaked
   once, 10 s timeout) — the clash branch now clears `saving` before asking. F23_U1 (Hebrew 200 %) failed once under
   load, green alone.
+
+### T524 Add food
+- `:core` `QuickQuery` (FR-M07, A-4, A-14) test-first: `QuickQueryTest` red (no such object) → green (4): 1–2500 ASCII
+  digits with an optional calories unit; 0 / 2501 / 99999 / -5 / 3.5.1 / 3.5 / "350g" / "350 גרם" / Arabic-Indic → none.
+- Add food: the quick-calories field and its Add are gone (FR-M08); a number query shows „רשום N קק״ל“ · „קלוריות
+  מהירות“ first; every non-empty query ends with „לא מצאת? הוסף „q“ ידנית“ (a number: „לא מצאת? הזנה ידנית“ with the
+  kcal, A-14) → manual entry with the meal; placeholder „חפש מזון או הקלד קלוריות“ + a one-time hint (A-31,
+  `DeviceLocalStore.takeAddFoodHint`, device-only); before typing: „עכשיו בדרך כלל“ then „שלך“ (★ first by use, then
+  recents, ≤ 10, none from usual now; FR-M20); while typing: „הכל · שלך · ארוחות ומתכונים · בסיסי“ (A-13, saved with
+  the query); methods: Claude split row, barcode, „הזנה ידנית“, „האוכל שלי“.
+- Tap budgets (`F37AddFoodBudgetTest`, counted like T407RelogTest, typing not counted) — all met at en/he × 100/200 %:
+  quick calories **2**; not found → manual form open with the name **2**; recipe from Add food **2** (with the filter
+  **3**); manual item from a known food **4**, values filled (Bread, his usual 60 g = 150 kcal).
+- Other tests (green): `F39AddFoodListsTest` G3 (★ first, nothing twice), G4 (meals+recipes only; basics bank-only,
+  uncapped; Yours his only), A-13 filter survives process death, F37 U1 (hint once per install), F37 B1/E1 in the view
+  model. Migrated on purpose (the field is gone, SC-M1: its job is the number query): `T407RelogTest` F24_U1 (now
+  F24_U1 F37_G2, 2 taps) and V2-01 (the search survives), `T407QuickKcalLagTest` (the search field keeps fast typing),
+  `T508` F36_B2, `T477` (one „שלך“ list), T504/T477/F16 "Manual entry" label.
+- `FoodSuggest`'s index is lazy (built on the first suggestion) and ends quietly if the database closes — a later test
+  saw an uncaught "connection pool has been closed" from a view model that outlived its test. Known flake `T404 F23_U1`
+  once more (green alone).

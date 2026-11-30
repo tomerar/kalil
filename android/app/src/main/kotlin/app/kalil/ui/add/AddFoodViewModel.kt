@@ -81,8 +81,14 @@ data class AddFoodUiState(
     val results: List<LibraryFoodEntity> = emptyList(),
     /** T407: the amount step of the tapped food (null = closed). */
     val step: AmountStep? = null,
-    /** T407: quick calories as typed (kcal only, not saved as a food). */
-    val quickKcal: String = "",
+    /** 007 FR-M07 (A-4, A-14): the query is calories — the first row „רשום N קק״ל“; null = not a number. */
+    val quick: Int? = null,
+    /** 007 FR-M21 (A-13): the filter while typing („הכל · שלך · ארוחות ומתכונים · בסיסי“). */
+    val filter: AddFilter = AddFilter.ALL,
+    /** 007 FR-M20: section 2 „שלך“ — ★ first by use, then recents, at most 10, none already under usual now. */
+    val mine: List<LibraryFoodEntity> = emptyList(),
+    /** 007 FR-M10 (A-31): the one-time "type calories in the search" hint, on this showing only. */
+    val hint: Boolean = false,
     /** T408: an earlier day the food goes to (yyyy-MM-dd); null = now. */
     val day: String? = null,
     /** 006 FR-B05: "עכשיו בדרך כלל" before typing (up to 6, his foods first, then bank basics on a fresh install). */
@@ -101,6 +107,9 @@ data class AddFoodUiState(
     /** 006 T505 (A-13): "כמו אתמול" — row 1 of usual now (it counts toward the 6). */
     val repeat: RepeatYesterday? = null,
 )
+
+/** 007 FR-M21 (A-13): Add food's filters while typing. */
+enum class AddFilter { ALL, YOURS, MEALS, BASICS }
 
 /**
  * Add Food hub (T037, T407): favorites (top 8), recents, search, methods. A tap on a food opens its amount step with
@@ -130,8 +139,13 @@ class AddFoodViewModel
         private val step = MutableStateFlow<AmountStep?>(null)
         private val stepBank = MutableStateFlow<BankFood?>(null)
         private val stepSource = MutableStateFlow<FoodValuesSource?>(null)
-        private val quickKcal = MutableStateFlow(handle.get<String>(QUICK_KCAL).orEmpty())
         private val allBank = MutableStateFlow(false)
+
+        /** A-13: kept with the query (process death), reset when the screen closes (a new view model). */
+        private val filter = MutableStateFlow(
+            handle.get<String>(FILTER)?.let { f -> AddFilter.entries.firstOrNull { it.name == f } } ?: AddFilter.ALL,
+        )
+        private val hint = MutableStateFlow(false)
         private val usualFoods = MutableStateFlow<List<UsualFood>>(emptyList())
         private val repeat = MutableStateFlow<RepeatYesterday?>(null)
         private val dismissedName = MutableStateFlow<String?>(null)
@@ -152,15 +166,26 @@ class AddFoodViewModel
 
         private data class Found(val yours: List<String>, val bank: List<BankFood>, val more: Int)
 
-        private val found = combine(index, query, allBank, ::Triple).mapLatest { (ix, q, all) ->
+        private val found = combine(index, query, allBank, filter, ::Quad).mapLatest { input ->
+            val ix = input.a
+            val q = input.b
+            val all = input.c
+            val f = input.d
             if (q.isBlank()) {
                 Found(emptyList(), emptyList(), 0)
             } else {
-                val limit = if (all) Int.MAX_VALUE else FoodSearch.BANK_SHOWN
+                // A-13: „בסיסי“ = the bank only, uncapped; „שלך“ / „ארוחות ומתכונים“ = his rows only.
+                val limit = if (all || f == AddFilter.BASICS) Int.MAX_VALUE else FoodSearch.BANK_SHOWN
                 val r = withContext(Dispatchers.Default) { ix.search(q, System.currentTimeMillis(), limit) }
-                Found(r.yours, r.bank, r.moreBank)
+                when (f) {
+                    AddFilter.ALL -> Found(r.yours, r.bank, r.moreBank)
+                    AddFilter.BASICS -> Found(emptyList(), r.bank, 0)
+                    AddFilter.YOURS, AddFilter.MEALS -> Found(r.yours, emptyList(), 0)
+                }
             }
         }
+
+        private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
         private val lists = combine(
             library.observeFavorites(),
@@ -169,7 +194,10 @@ class AddFoodViewModel
             found,
         ) { fav, rec, mine, f ->
             val byId = mine.associateBy { it.id }
-            Lists(fav.take(FAVORITES_SHOWN), rec, f.yours.mapNotNull { byId[it] }, f.bank, f.more)
+            val yours = f.yours.mapNotNull { byId[it] }.let { list ->
+                if (filter.value == AddFilter.MEALS) list.filter { it.isMeal || it.totalGrams != null } else list
+            }
+            Lists(fav.take(FAVORITES_SHOWN), rec, yours, f.bank, f.more)
         }
 
         private data class Lists(
@@ -182,33 +210,49 @@ class AddFoodViewModel
 
         private val shown = combine(lists, usualFoods, hebrew) { l, u, he ->
             val usual = u.map { pick(it, he) }
-            // A-12: Recents minus the ones already shown under usual now.
+            // FR-M20: section 2 „שלך“ = ★ first (by use), then recents — at most 10, none already in usual now.
             val usualIds = usual.map { it.entity.id }.toSet()
-            Shown(l.copy(recents = l.recents.filterNot { it.id in usualIds }), usual, l.bank.map { bankPick(it, he) })
+            val mine = (l.favorites.sortedByDescending { it.useCount } + l.recents)
+                .distinctBy { it.id }.filterNot { it.id in usualIds }.take(MINE_SHOWN)
+            Shown(
+                l.copy(
+                    recents = l.recents.filterNot {
+                        it.id in usualIds
+                    },
+                ),
+                usual,
+                l.bank.map { bankPick(it, he) },
+                mine,
+            )
         }.mapLatest { s -> s.copy(amounts = amounts(s)) }
 
         private data class Shown(
             val lists: Lists,
             val usual: List<FoodPick>,
             val bank: List<FoodPick.Bank>,
+            val mine: List<LibraryFoodEntity> = emptyList(),
             val amounts: Map<String, PickAmount> = emptyMap(),
         )
 
         val state: StateFlow<AddFoodUiState> = combine(
-            combine(query, slot, quickKcal, ::Triple),
+            combine(query, slot, filter, hint) { q, s, f, h -> Quad(q, s, f, h) },
             shown,
             step,
             stepBank,
             combine(dismissedName, repeat, stepSource, ::Triple),
-        ) { (q, s, k), sh, st, sb, (dn, rp, src) ->
+        ) { head, sh, st, sb, (dn, rp, src) ->
+            val q = head.a
             AddFoodUiState(
                 q,
-                s,
+                head.b,
                 sh.lists.favorites,
                 sh.lists.recents,
                 sh.lists.yours,
                 st,
-                k,
+                app.kalil.core.food.search.QuickQuery.kcal(q),
+                head.c,
+                sh.mine,
+                head.d,
                 day,
                 usual = sh.usual,
                 bank = sh.bank,
@@ -222,7 +266,13 @@ class AddFoodViewModel
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT),
-            AddFoodUiState(query = query.value, slot = slot.value, quickKcal = quickKcal.value, day = day),
+            AddFoodUiState(
+                query = query.value,
+                slot = slot.value,
+                quick = app.kalil.core.food.search.QuickQuery.kcal(query.value),
+                filter = filter.value,
+                day = day,
+            ),
         )
 
         /** The one running "usual now" computation (T511: a newer slot cancels it). */
@@ -239,6 +289,14 @@ class AddFoodViewModel
                 }
             }
             refreshUsual()
+            // A-31: the hint shows once per install, the first time Add food opens.
+            viewModelScope.launch { hint.value = runCatching { local.takeAddFoodHint() }.getOrDefault(false) }
+        }
+
+        /** FR-M21: a filter chip while typing (A-13). */
+        fun onFilter(f: AddFilter) {
+            filter.value = f
+            handle[FILTER] = f.name
         }
 
         fun setHebrew(on: Boolean) {
@@ -375,15 +433,13 @@ class AddFoodViewModel
             dismissedName.value = null
         }
 
-        fun onQuickKcal(text: String) {
-            quickKcal.value = quickKcalText(text)
-            handle[QUICK_KCAL] = quickKcal.value
-        }
-
-        /** T407 quick calories (US-L4): kcal only, logged as one item named [name]; never saved as a food. */
+        /**
+         * T407 / 007 FR-M07 quick calories (US-L4): the query is a number („רשום N קק״ל“) — kcal only, logged as one
+         * item named [name]; never saved as a food (A-34). The Undo snackbar may offer „שמור לאוכל שלי“ (T525).
+         */
         fun logQuickKcal(name: String) {
-            val kcal = quickKcal.value.toDoubleOrNull()?.takeIf { it > 0 && it <= NutritionValidator.MAX_KCAL_PER_ITEM }
-                ?: return
+            val kcal = app.kalil.core.food.search.QuickQuery.kcal(query.value)?.toDouble()
+                ?.takeIf { it > 0 && it <= NutritionValidator.MAX_KCAL_PER_ITEM } ?: return
             val item = NewItem(name, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL)
             once { food.log(LogRequest(FoodSource.MANUAL, listOf(item), slot.value, day = day, entryId = entryId)) }
         }
@@ -398,7 +454,7 @@ class AddFoodViewModel
         /** A-27: one batch query for the last units of every listed food; then the same `usual()` as "+". */
         private suspend fun amounts(s: Shown): Map<String, PickAmount> {
             val mine = (
-                s.lists.favorites + s.lists.recents + s.lists.yours +
+                s.lists.favorites + s.lists.recents + s.lists.yours + s.mine +
                     s.usual.filterIsInstance<FoodPick.Library>().map { it.entity }
             ).distinctBy { it.id }
             // only the row text's unit: a failed read shows the amount by weight, never breaks the hub
@@ -434,16 +490,15 @@ class AddFoodViewModel
         companion object {
             private const val ENTRY_ID = "new_entry_id"
             private const val QUERY = "add_query"
-            private const val QUICK_KCAL = "add_quick_kcal"
+            private const val FILTER = "add_filter"
+
+            /** FR-M20: section „שלך“ shows at most this many rows. */
+            const val MINE_SHOWN = 10
             const val FAVORITES_SHOWN = 8
 
             /** [once]'s "something was written" for a write that emitted its own Undo. */
             private val REPEATED = Unit
             private const val STOP_TIMEOUT = 5_000L
-            private const val MAX_KCAL_CHARS = 4
-
-            /** Quick calories as the field keeps them: digits only, at most 4. */
-            fun quickKcalText(text: String) = text.filter { it.isDigit() }.take(MAX_KCAL_CHARS)
 
             /** A-10: dismissals are keyed by the bank id (a bank food) or the library id. */
             fun dismissId(p: FoodPick): String = when (p) {

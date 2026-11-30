@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -64,7 +65,11 @@ class FoodSuggest(
                     foods.associateBy { it.id },
                 )
             }
-        }.stateIn(scope, SharingStarted.Eagerly, null)
+        }
+        // a database that went away (the screen closing) ends the index quietly — suggestions are never worth a crash
+        .catch { }
+        // built on the first suggestion (nothing is indexed until he types), then one index per library emission
+        .stateIn(CoroutineScope(scope.coroutineContext + Dispatchers.Default), SharingStarted.Lazily, null)
 
     /** ≤ 5 rows for [query] (from 2 letters), his first; bank names in the app's language ([hebrew], 006 A-16). */
     suspend fun suggest(query: String, hebrew: Boolean): List<Suggestion> {

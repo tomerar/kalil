@@ -61,7 +61,7 @@ at the end is **binding** and wins over the spec.
   - The Claude problem screen's „הזנה ידנית“ passes the meal and day.
   - A picked bank food is promoted on save, as in Add food.
   - Tests: pick → log; kcal-only; clash dialog both ways; the problem-screen route.
-- [ ] **T524 [S1] Add food (FR-M05, FR-M07, FR-M08, FR-M10, FR-M20, FR-M21).**
+- [x] **T524 [S1] Add food (FR-M05, FR-M07, FR-M08, FR-M10, FR-M20, FR-M21).**
   - A number-only query shows the row „רשום N קק״ל“. The bounds are 1–5000; Hebrew and Latin digits; "350 קק״ל"
     counts as a number.
   - Remove QuickKcal.
