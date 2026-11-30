@@ -88,6 +88,29 @@ object ReminderRules {
     fun inQuiet(schedule: ReminderSchedule, quiet: QuietHours): Boolean =
         candidates(schedule).let { c -> c.isNotEmpty() && c.all { quiet.contains(it.minute) } }
 
+    /** The weigh-in time 1.0–1.4.3 shipped; a stored time equal to it is treated as never touched (T496). */
+    const val WEIGH_IN_DEFAULT_MIN = 7 * 60 + 30
+
+    /** T496 (owner 2026-11-30): the untouched weigh-in rings this long after quiet hours end. */
+    const val WEIGH_IN_AFTER_QUIET_MIN = 15
+
+    /** T496: any weigh-in time other than the shipped default is one he chose (no schema change: D-58). */
+    fun weighInChosen(stored: ReminderSchedule.Daily): Boolean = stored.atMin != WEIGH_IN_DEFAULT_MIN
+
+    /**
+     * T496 (owner 2026-11-30): the weigh-in follows the wake-up time. The untouched default that falls inside the
+     * [quiet] hours rings [WEIGH_IN_AFTER_QUIET_MIN] min after they end; a time he [chosen] stays (Settings warns).
+     */
+    fun effectiveWeighIn(
+        stored: ReminderSchedule.Daily,
+        quiet: QuietHours,
+        chosen: Boolean = weighInChosen(stored),
+    ): ReminderSchedule.Daily = if (chosen || !quiet.contains(stored.atMin)) {
+        stored
+    } else {
+        ReminderSchedule.Daily(Math.floorMod(quiet.endMin + WEIGH_IN_AFTER_QUIET_MIN, DAY))
+    }
+
     /** T065: the alarm was due more than [MISSED_GRACE_MIN] ago and never fired → battery optimisation. */
     fun missed(scheduledAt: Long?, firedAt: Long?, now: Long): Boolean =
         scheduledAt != null &&

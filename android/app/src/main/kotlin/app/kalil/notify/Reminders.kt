@@ -3,6 +3,7 @@ package app.kalil.notify
 import app.kalil.core.model.ReminderType
 import app.kalil.core.reminders.MealWindow
 import app.kalil.core.reminders.QuietHours
+import app.kalil.core.reminders.ReminderRules
 import app.kalil.core.reminders.ReminderSchedule
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.ReminderConfigEntity
@@ -31,7 +32,16 @@ data class ReminderSetting(
      * [schedule], which stays for when he turns pace off. Stored in the water row's scheduleJson (`pace`, absent = on).
      */
     val pace: Boolean = type == ReminderType.WATER,
-)
+) {
+    /**
+     * T496 (owner 2026-11-30): the schedule that actually rings and that Settings shows — an untouched weigh-in
+     * default follows the wake-up time (quiet end + 15 min); everything else is [schedule] as stored. Never saved.
+     */
+    val effectiveSchedule: ReminderSchedule?
+        get() = (schedule as? ReminderSchedule.Daily)?.takeIf { type == ReminderType.WEIGH_IN }
+            ?.let { ReminderRules.effectiveWeighIn(it, quiet) }
+            ?: schedule
+}
 
 /**
  * reminder_config rows with defaults (US3): water every 90 min 08:00–21:00, meal log reminders,
@@ -123,7 +133,7 @@ class ReminderRepository
             private const val WATER_EVERY = 90
             private const val WATER_FROM = 8 * 60
             private const val WATER_UNTIL = 21 * 60
-            private const val WEIGH_AT = 7 * 60 + 30
+            private const val WEIGH_AT = ReminderRules.WEIGH_IN_DEFAULT_MIN
             private val json = Json { ignoreUnknownKeys = true }
 
             fun default(type: ReminderType) = ReminderSetting(

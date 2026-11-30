@@ -142,6 +142,10 @@ Android project lives in `android/`.
 - 2026-11-12: Brand mark D-65 (aperture; owner's choice): `docs/brand/`, design-system §N, 005 Phase 25 T490–T493 →
   v1.4.3. Prepared by the architect on branch `brand-mark-aperture` (not compiled there: no Android SDK); the builder gates,
   merges and releases. Prompt: `ops/brand-mark-prompt.md`.
+- 2026-11-30: Hotfix v1.4.4 (005 Phase 26, T495–T497): Settings › Reminders cards no longer drawn over the controls
+  (one root; Settings anchors are Columns); the weigh-in follows the wake-up time — the untouched 07:30 default inside
+  quiet hours rings at quiet end + 15 min (owner decision 2026-11-30, `ReminderRules.effectiveWeighIn`). Beta
+  1.4.4-beta.108; next run number 109.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

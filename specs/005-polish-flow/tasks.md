@@ -394,3 +394,21 @@ Rules as in Phase 24 (schema 3 frozen, regression-first where there is logic, he
 - [ ] **T493 [S3] Docs and release 1.4.3.** README (brand line + download), CHANGELOG ("new icon"), `ops/build-log.md`;
   gate per `ops/local-release.md`; run number 107; publish on the `downloads` branch; send the APK as a chat file too.
 
+## Phase 26 — v1.4.4 hotfix (owner 2026-11-30)
+
+Two bugs the owner hit on his phone; decisions in spec.md › Clarifications › 2026-11-30. Rules as in Phase 24: Room
+schema 3 frozen (D-58, no Migration, no column), backup goldens byte-identical, regression test red first, he/en strings,
+D-43 key untouched.
+
+- [x] **T495 [S2] Reminder settings cards never overlap the controls.** `ReminderSettingsSection` emitted three siblings
+  into Settings' `Anchor`, a `Box`, so the „שהתזכורות יגיעו“ title and the access cards were stacked on top of the
+  intensity row and the toggles. Fix: one `Column` root; every other `Anchor { … }` content checked for the same
+  multi-root pattern. Test (red first): the real Settings place REMINDERS (`SettingsScreen(section = REMINDERS)`, Hilt)
+  — the "Notifications" card title sits below the intensity row, bounds compared. Screenshot of the whole place with the
+  cards (he + en, dark, 100 %).
+- [x] **T496 [S2] Weigh-in follows wake-up time.** Pure rule in `:core` (test-first): an untouched default weigh-in
+  (07:30) that falls inside the quiet hours rings at quiet end + 15 min; otherwise the stored time. Used where the alarm
+  is armed and where Settings shows the time; no red quiet warning for the untouched default, a time he chose still warns.
+  My day's save no longer pins the default to a fixed time. QA F31 G3, E2.
+- [x] **T497 [S3] Release 1.4.4.** PATCH=4, CHANGELOG (en + one he line), README status + download row
+  „1.4.4-beta.108 · 2026-11-30“, `ops/local-release.md` (run 108, next 109), build log, `ops/qa/bugs.md`, CLAUDE.md.

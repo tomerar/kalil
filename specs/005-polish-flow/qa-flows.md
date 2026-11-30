@@ -55,6 +55,10 @@ them like F30/F33. Same cases, same order; all automated.*
 - **I1** [A] rotate / dark mode with the freeze explanation open → state kept, no crash
 - **R1** [A] freeze sheet open + rings hint dismissed, then process death → the hint is not shown again; no crash (A-16)
 - **U1** [A] fresh install, first Today → the rings hint shows once and never again; tapping the chip explains the freeze rule
+- **G3** [A] (T496, 1.4.4) My day wake-up 08:00 (quiet 22:30–08:00), weigh-in never touched (07:30) → the alarm is armed for
+  08:15 (quiet end + 15 min), Settings shows 08:15 and no red „השעה הזו בתוך שעות השקט…“; the stored row stays 07:30
+- **E2** [A] (T496, 1.4.4) wake-up 07:00 → the default stays 07:30; a weigh-in time he chose himself inside quiet hours stays
+  his (no alarm moved behind his back) and Settings still shows the quiet warning with „Move into my day“
 
 ## F32 — Progress "עוד" and the Add-food hub empty state (T477, T479)
 *Case IDs added at T475 (Part B); turned from a table into this list at T481 (2026-11-12) so `qa_coverage.py` reads

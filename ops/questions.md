@@ -1124,3 +1124,28 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   label on every beta build. — status: assumed
 - [T493] Is the old 1.4.2 home-screen name "Kalil" also the 1.4.3 beta's name? → Assumed: yes. The beta stays
   `@string/app_name` ("Kalil" / "קליל"), the same as before; only alpha and benchmark change. — status: assumed
+
+## 2026-11-30 — v1.4.4 hotfix (005 Phase 26), builder assumptions
+- [T496] How is an "untouched default" weigh-in told apart from a time he chose, with schema 3 frozen? → Assumed: the
+  conservative option — the stored weigh-in time equals the shipped default 07:30 → it is the default and follows the
+  wake-up (quiet end + 15 min) whenever 07:30 falls inside quiet hours; any other stored time is his and stays. No
+  device-only flag: he reinstalls often and restores from backup, and a flag in `noBackupFilesDir` would be lost exactly
+  then, so the same chosen time would behave differently before and after a reinstall. The one case this gives up: he
+  picks exactly 07:30 while it is inside his quiet hours — it then rings 15 min after he wakes instead of never. The
+  `:core` rule takes `chosen` explicitly, so a flag can plug in later without touching the rule. — status: assumed
+- [T496] My day's Save used to pin the default weigh-in to wake-up + 30 min (re-audit E-01). → Assumed: the untouched
+  default is no longer rewritten there (it follows the wake-up by itself, + 15 min as the owner chose); a time he chose
+  is still moved into his day as before, and „the weigh-in and drinks reminders now start after you wake up“ still shows
+  when the default's effective time moved. — status: assumed
+
+## 2026-11-30 — v1.4.4 hotfix review
+- [T496] R-1: every My day save says the reminders moved, even when nothing changed, because the weigh-in's effective time
+  differs from the stored 07:30. → Assumed: ship 1.4.4 as it is (a message, no data or alarm effect) and fix it in
+  1.4.5 by comparing the effective time before and after the save. — status: assumed
+- [T496] R-2: a 07:30 you pick yourself inside quiet hours rings 15 minutes after you wake, without a warning. A flag
+  would need storage that a reinstall loses, or a schema change. → Assumed: a known limit. — status: assumed
+- [T496] R-3: a weigh-in time saved by an older version as wake+30 now counts as "chosen", and won't follow later
+  wake-time changes unless it falls in quiet hours. → Pick one:
+  (a) treat wake+30 as untouched too, in 1.4.5 (recommended)
+  (b) leave it as is
+  — status: open

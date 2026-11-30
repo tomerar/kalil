@@ -161,7 +161,8 @@ class ReminderScheduler
                 ReminderType.WATER -> (s.schedule as? ReminderSchedule.Interval)?.let {
                     it.copy(everyMin = NotificationIntensityRules.waterIntervalMin(it.everyMin, intensity))
                 } ?: s.schedule
-                else -> s.schedule
+                // T496: an untouched weigh-in follows the wake-up time.
+                else -> s.effectiveSchedule
             }
 
         /** Which meal a reminder due at [at] was for (the slot isn't stored: it follows from the windows). */

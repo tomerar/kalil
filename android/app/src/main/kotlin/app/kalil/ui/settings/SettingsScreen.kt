@@ -283,13 +283,8 @@ private fun SettingsPlaceScreen(
     }
 
     @Composable
-    fun Anchor(s: app.kalil.ui.navigation.SettingsSection, content: @Composable () -> Unit) {
-        androidx.compose.foundation.layout.Box(
-            Modifier
-                .onGloballyPositioned { tops[s] = it.positionInParent().y.toInt() }
-                .testTag("settings_${s.name}"),
-        ) { content() }
-    }
+    fun Anchor(s: app.kalil.ui.navigation.SettingsSection, content: @Composable () -> Unit) =
+        SettingsAnchor(s, onTop = { tops[s] = it }, content = content)
     val title = stringResource(
         when (place) {
             SettingsPlace.BACKUP -> R.string.hub_backup
@@ -372,6 +367,24 @@ private fun SettingsPlaceScreen(
             }
         }
     }
+}
+
+/**
+ * One section inside a Settings place, tagged `settings_<SECTION>` and reporting its top for deep links.
+ * T495: a Column, never a Box — a section that emits several children stacks them, never draws them on top of
+ * each other.
+ */
+@Composable
+internal fun SettingsAnchor(
+    s: app.kalil.ui.navigation.SettingsSection,
+    onTop: (Int) -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    Column(
+        Modifier
+            .onGloballyPositioned { onTop(it.positionInParent().y.toInt()) }
+            .testTag("settings_${s.name}"),
+    ) { content() }
 }
 
 /** Settings › Language (ux-flows §10). Language names are shown in their own script. */
