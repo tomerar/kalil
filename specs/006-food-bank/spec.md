@@ -61,7 +61,7 @@ device-only. Backup goldens stay byte-identical.
 | Action | Today | 1.5.0 target |
 |---|---|---|
 | Log a basic food never logged before (e.g. "תפוח") | not possible without Claude, barcode or manual (≥ 6 fields) | + › type 2–3 letters › tap › **Log** = **3 taps** |
-| Log what he usually eats now | meal "+" › find it in Recents › "+" = 2–3 taps | open Add food › "+" on a "usual now" row = **2 taps** (1 from the Today row, if Q-1 = yes) |
+| Log what he usually eats now | meal "+" › find it in Recents › "+" = 2–3 taps | open Add food › "+" on a "usual now" row = **2 taps**; from the Today row = **1 tap** (Q-1) |
 | Repeat yesterday's breakfast | "כמו אתמול" chip on the meal card = 1 tap (exists; hard to notice) | also a row in "usual now" = 2 taps from Add food; the card chip stays |
 
 ## User stories
@@ -142,6 +142,11 @@ device-only. Backup goldens stay byte-identical.
 - **FR-B11 Source and credit.**
   - A bank food's detail shows its source.
   - Settings › About lists: "מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)" and "USDA FoodData Central".
+- **FR-B13 Usual now on Today (Q-1).**
+  - Under the current meal's card, one compact row shows up to 3 chips from FR-B05: name and kcal, with "+".
+  - A tap logs the usual amount into that meal, with Undo for 6 s (P9).
+  - The row hides when the meal already has entries, and in Sick or Break mode.
+  - It never covers the + button, and it wraps at 200 %.
 - **FR-B12 i18n, accessibility, Easy Mode.**
   - Every string in he/en, with "קליל" and „…“ (P7).
   - Rows ≥ 48 dp, with TalkBack labels that read the full row ("תפוח בינוני, 80 קלוריות, הוסף").
@@ -186,8 +191,9 @@ device-only. Backup goldens stay byte-identical.
 - Source: "whatever you think is best — free and easy to maintain". After research: the national database, with USDA
   as fallback (D-66). It is free, offline, and maintained as one file.
 
-### Open (owner, multiple choice)
-- **Q-1** Should "usual now" also show **on Today**, as one row of up to 3 foods under the current meal, so a usual food
-  is 1 tap from the home screen? (a) yes (recommended) · (b) only inside Add food.
-- **Q-2** In the first week, with little history, should "usual now" fill with bank basics for the meal (e.g.
-  breakfast: egg, bread, cottage, cucumber)? (a) yes (recommended) · (b) no, show it only once there is history.
+- **Q-1 → yes:** "usual now" also shows **on Today**, as one row of up to 3 foods under the current meal. A usual food
+  is 1 tap from the home screen (FR-B13).
+- **Q-2 → yes:** in the first week, with little history, "usual now" fills with bank basics for the meal (FR-B05 cold
+  start).
+
+[NEEDS CLARIFICATION: none blocking.]
