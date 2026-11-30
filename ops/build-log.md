@@ -1058,4 +1058,4 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
 - **Regression** `F39NotificationUsualTest` › `F39_M2 his usual lunch food is the one-tap log, not his starred favorite`
   — red (1.5.0 code): `expected to contain: Log ⁨Toast⁩ but was : [Log same as yesterday, Log ⁨Greek salad⁩, Later]` →
   green; `F39_M2 … cold start offers no bank food` green (no "Log X" on a fresh install; the favorite once starred).
-- Full app suite green (1388, 1 skipped); ktlint + detekt clean.
+- Full app suite green (1382, 1 skipped); ktlint + detekt clean.
