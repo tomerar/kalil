@@ -179,7 +179,14 @@ class EditEntryViewModel
             }
             suggestJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
                 val found = runCatching { s.suggest(name, hebrew) }.getOrDefault(emptyList())
-                _state.update { it.copy(suggestFor = index, suggestions = found) }
+                // R11: results for a name no longer in the field are dropped (as manual entry does)
+                _state.update {
+                    if (it.form?.items?.getOrNull(index)?.values?.name == name) {
+                        it.copy(suggestFor = index, suggestions = found)
+                    } else {
+                        it
+                    }
+                }
             }
         }
 
@@ -193,8 +200,10 @@ class EditEntryViewModel
             editItem(index) { item ->
                 val now = item.current()
                 val n = app.kalil.ui.add.ItemPick.swapItem(s.entity, now.grams) ?: return@editItem item
-                val p = now.copy(kcal = n.kcal, proteinG = n.proteinG, carbsG = n.carbsG, fatG = n.fatG)
+                // R8: the grams follow the new food (null when it has no weight), so later rescales are right
+                val p = now.copy(grams = n.grams, kcal = n.kcal, proteinG = n.proteinG, carbsG = n.carbsG, fatG = n.fatG)
                 item.rebased(p).copy(
+                    amount = if (item.unit == AmountUnit.GRAM) n.grams?.fmt().orEmpty() else item.amount,
                     values = ItemValues(n.name, n.kcal.fmt(), n.proteinG.fmt(), n.carbsG.fmt(), n.fatG.fmt()),
                     libraryFoodId = s.entity.id.takeIf { s.mine },
                     swapped = item.swapped ?: EditSwap(

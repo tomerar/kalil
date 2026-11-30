@@ -97,6 +97,9 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **M1** [A] Claude review: tap item "עוף" → ItemEditor → pick „חזה עוף צלוי“ (his) → values swap; Undo in the editor
   restores Claude's values; confirm saves the swapped values.
 - **M2** [A] Edit sheet: the same swap on a logged item; the library row is not rewritten.
+- **M3** [A] (review R8) Edit sheet: swap a 150 g item for his food that has no weight → the old 150 g doesn't stay;
+  the grams follow the new food (none), and the saved item has the new food's amount and values.
+- **M4** [A] (review R11) Edit sheet: suggestions that come back for a name no longer in the field are dropped.
 - **E1** [A] A recipe part uses the same ItemEditor; suggestions match Add food's.
 - **I1** [A] Rotate while editing in review → the item edits are kept.
 - **R1** [A] Process death during review after a swap → the restored proposal keeps the swapped item (saved state).

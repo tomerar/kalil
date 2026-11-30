@@ -104,4 +104,40 @@ class F40EditSwapTest {
         assertThat(food.get(id)!!.items.single().kcal).isWithin(0.01).of(78.0)
         assertThat(t.db.libraryFoodDao().all()).isEmpty()
     }
+
+    @Test
+    fun `F40_M3 swap to a food with no weight - the old grams don't stay, the saved item has the new food's amount`() =
+        runTest {
+            val part = app.kalil.food.LibraryComponent("Cookie", null, 120.0, 2.0, 15.0, 6.0)
+            val cookie = library.saveOwner(app.kalil.food.OwnerSave("Cookie", listOf(part)))!!.written
+            val id = food.log(
+                FoodSource.MANUAL,
+                listOf(NewItem("עוף", 150.0, 300.0, 40.0, 0.0, 15.0, ItemOrigin.MANUAL)),
+            )
+            val vm = sheet(id)
+            vm.swap(0, Suggestion(cookie, null, FoodAmount.Servings(1.0), 120.0))
+            assertThat(vm.item().values.kcal).isEqualTo("120")
+            assertThat(vm.item().baseGrams).isNull() // R8: never 150 g of a cookie that has no weight
+            vm.save()
+            real { vm.state.first { it.done } }
+            val saved = food.get(id)!!.items.single()
+            assertThat(saved.grams).isNull()
+            assertThat(saved.kcal).isEqualTo(120.0)
+            assertThat(saved.libraryFoodId).isEqualTo(cookie.id)
+        }
+
+    @Test
+    fun `F40_M4 suggestions that come back for a name no longer in the field are dropped`() = runTest {
+        val mine = library.saveFood(
+            MyFoodDraft(FoodDefinition("חזה עוף צלוי", FoodBasis.PER_100G, 100.0, Nutrients(165.0, 31.0, 0.0, 3.6))),
+        )!!
+        val id = food.log(FoodSource.MANUAL, listOf(NewItem("עוף", 150.0, 300.0, 40.0, 0.0, 15.0, ItemOrigin.MANUAL)))
+        val vm = sheet(id)
+        vm.swap(0, Suggestion(mine, null, FoodAmount.Grams(100.0), 165.0))
+        vm.onValues(0, vm.item().values.copy(name = "חזה עוף צל")) // he edits the name: a search starts
+        vm.unswap(0) // and undoes the swap at once: the name is "עוף" again, with no search for it
+        real { kotlinx.coroutines.delay(1_500) }
+        assertThat(vm.item().values.name).isEqualTo("עוף")
+        assertThat(vm.state.value.suggestions).isEmpty()
+    }
 }
