@@ -87,3 +87,40 @@ confirmed from a primary page.
 - S18 https://pmc.ncbi.nlm.nih.gov/articles/PMC7593856
 - S19 https://developer.android.com/develop/ui/views/touch-and-input/copy-paste
 - S20 https://m2.material.io/go/design-bidirectionality · https://firefox-source-docs.mozilla.org/code-quality/coding-style/rtl_guidelines.html
+
+## 5. Round 2: how apps merge overlapping tools (2026-11-30)
+
+**Manual entry from search.**
+- FatSecret shows "Add New Food" at the end of the results [S21]. Noom shows "Can't find it? Let's add it!", where
+  only a name is needed and kcal is optional; an unknown barcode gets the same form [S12].
+- In Yazio, users complain that the create form opens empty and does not carry over the typed name [S22].
+- MacroFactor and MFP create foods in the library, not from search [S1, S23]. No app documents a create-form name field
+  that autocompletes from the database; search is the door and create is the fallback. Kalil's M1 adds the
+  autocomplete because the owner asked for it.
+
+**Quick add.**
+- It is one form where only kcal is required: MacroFactor tab [S24], Yazio ⋮ [S25], MFP [S26].
+- MacroFactor's "Copy to custom" turns a quick entry into a food [S24].
+
+**Library vs logging.** You log library items from search through a filter chip or tab, and manage them in the
+library: Cronometer chips [S27], MacroFactor ribbon [S1], MFP lists [S23].
+
+**Before typing.** Apps show one list, with favorites as a filter or sort (MacroFactor, Cronometer, MFP). None stacks
+recents, frequents and suggestions as separate sections.
+
+**AI round trip.** No major tracker sends the user to an external AI app and back. The share sheet as the return path,
+with a paste offer only when the clipboard holds a block, fits Android's guidance [S19].
+
+**Principle.** NN/g: duplicated features "treat the symptom". Duplicate few high-priority paths, and never show two
+copies in one view [S28, S29].
+
+Sources:
+- S21 https://www.fatsecret.com/fatsecret-app-help/add-new-or-custom-foods/add-new-food-when-missing
+- S22 https://yazioen.featureupvote.com/?tag=Foods (snippet)
+- S23 https://support.myfitnesspal.com/hc/en-us/articles/360032623471 (snippet)
+- S24 https://help.macrofactorapp.com/en/articles/41-quick-add-calories-and-macros-to-your-food-log
+- S25 https://help.yazio.com/hc/en-us/articles/360000530018 (snippet)
+- S26 https://support.myfitnesspal.com/hc/en-us/articles/360032621971-What-is-Quick-Add (snippet)
+- S27 https://cronometer.com/blog/food-search-updated
+- S28 https://www.nngroup.com/articles/reduce-redundancydecrease-duplicated-design-decisions/
+- S29 https://www.nngroup.com/articles/duplicate-links/

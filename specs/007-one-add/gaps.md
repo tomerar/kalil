@@ -44,3 +44,42 @@ E5, E6).
 
 ## Out of scope
 - Recognition itself (Claude app, D-52), the bank's content, the reminders.
+
+## Round 2 (2026-11-30): overlaps, after the owner rejected "one door"
+Code audit of every logging tool. Overlaps proven from the code:
+- **O-1, manual entry has no search.** The name field is plain text (`ManualEntryScreen.kt:156`), while Add food
+  (`AddFoodViewModel.kt:149`) and the ingredient picker (`MyFoodEditViewModel.kt:211`) do search.
+- **O-2, quick calories duplicates a kcal-only manual entry.** One is in Add food only (`AddFoodScreen.kt:222`), the
+  other is one tap from the FAB.
+- **O-3, four ways to save, through two writers.**
+  - Manual „שמור כמועדף“ goes through `LibraryWrites.favorite` (`LibraryRepository.kt:218`). It matches **any** live
+    row by name and overwrites its values, basis and origin. That includes a bank-promoted or learned row. **Bug
+    (S2, library values silently replaced); fix in 007 M3.**
+  - Selection „שמור כארוחה“ and My foods „ארוחה“ go through `saveMeal` (`:493`, meals only).
+  - The star (`MyFoodsViewModel.kt:173`) is a third, separate "favorite".
+- **O-4, two searches over his library.** My foods covers his rows only (`MyFoodsViewModel.kt:248`); Add food covers his
+  rows plus the bank.
+- **O-5, Claude.**
+  - Five doors into "meal from Claude": share, paste (FAB / Add food / Settings), the clipboard banner, and two dialogs.
+  - "Snap" has 9 entry points.
+  - Snap and Paste are shown together, as two buttons for one round trip.
+- **O-6, the same job on different rules.**
+  - Favorites, recents and usual now are separate lists.
+  - The craving sheet uses favorites filtered by kcal left (`TodayViewModel.kt:246`).
+  - The notification uses the most-logged favorite (`MealQuickLog.kt`).
+- **O-7, the meal chooser.** It appears on 7 screens, built 3 ways, and is asked twice in Add food → amount.
+- **O-8, barcode.**
+  - A found product uses its own form, not the amount step, even when the product is already in his library
+    (`BarcodeViewModel.kt:97`).
+  - Not found offers only "create from label" or scan again.
+- **O-9, item editing is built four times.** ManualItemCard, Review's ItemEditDialog, PartCard, and the barcode
+  fields.
+- **O-10, „הזנה ידנית“ leads to two different places.** On Review it keeps the items (`KalilApp.kt:482`); on the
+  Claude problem screen it opens a blank form (`:503`).
+- **O-11, five ways to repeat food.** Some share `copyOnce` under different keys.
+- **O-12, the meal "+" and „מהאחרונים / חיפוש“ do the same thing.** The empty meal's main button goes to Claude
+  instead.
+
+**Names:** „האוכל שלי“ / „המאכלים שלך“ / „מאכל“ / „מזון“; „הזנה ידנית“ / „ידני“ / „הוספה ידנית“;
+„בא לי לנשנש“ / „מתחשק לך לנשנש?“ / „בא לך לנשנש?“; „רשום“ / „שמור“ / „הוסף“ / „שמור ורשום“; and `barcode_offline`
+promises a form below it that the not-found state does not have.
