@@ -1140,3 +1140,10 @@ test was red first (a behaviour failure, or a compile failure where the API had 
   detekt clean; the earlier runs failed on ktlint/detekt/KLog and on an F37_R2 state race, both fixed). Step 2 buildSrc
   18/18. Step 3 verify + assembleDebug green after re-recording `add_food_search` (en ×4); one load flake on the first
   run, `EditRound3FixesTest FT3-01`, was green alone. `qa_coverage.py --check` 508/508.
+
+### T532 Release (2026-11-30)
+- Version 1.6.0; CHANGELOG [1.6.0], README download row and status, `ops/local-release.md`, CLAUDE.md state.
+- Local release build `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=110`: `app.kalil.beta` 1.6.0-beta.110, versionCode 10600110,
+  cert SHA-256 3f247ba3…11684 (fixed key), `release_smoke.py` OK (18.8 MB), `assets/food-bank.json` present,
+  sha256 45d020b23b94129472cc8c71ac1bd432a8da5ad1ba09fbf571201aa67430630e. Published on `downloads`; no Actions run
+  (`[skip ci]`, D-50). Owner: F40 U2 (a real day on the phone).

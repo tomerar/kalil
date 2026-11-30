@@ -5,6 +5,30 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-11-30 — one job, one tool (007, D-68/D-69)
+### Changed
+- **Manual entry searches as you type:** the name field suggests your foods and the bank; a pick fills the amount and
+  calories. Calories alone are fine ("Quick calories").
+- **Quick calories live in the search:** type a number in Add food and the first row is "Log N kcal" (1–2500). The
+  separate quick-calories field is gone. Nothing found? "Not found? Add it by hand" opens manual entry with the name.
+- **Claude is one split row:** "Snap in Claude | Paste" (the "+" sheet has 8 rows instead of 9). Paste is highlighted
+  for 30 minutes after a Claude visit; Kalil never reads the clipboard to decide this.
+- **One meal picker everywhere:** one row of 4 meals (breakfast · lunch · snack · dinner), chosen by the time; the
+  amount step shows "For lunch ▾". "By the time" is gone.
+- **Add food shows two lists:** "Usual now", then "Yours" (★ first), with no food twice; filters while typing.
+- **One way to save to My foods,** and it asks when the name is taken: update (only your own food of the same kind) or
+  save as new. ★ only pins. The craving sheet and the meal notification now offer your usual foods.
+- **Barcode:** a product already in My foods logs as yours; not found offers Manual entry (the barcode is attached),
+  Scan again or From the label. The Claude review and the edit sheet can swap an item for one of your foods, with Undo.
+- One name for each thing in Hebrew and English.
+### Fixed
+- "Save as favorite" in manual entry could overwrite a bank or learned food with the same name (O-3).
+### Known limits
+- A pending "name taken" question or the quick-save Undo is lost if Android kills the app while it is open; nothing is
+  written wrongly.
+- No schema or backup change: install over 1.5.0, your data stays.
+- עברית: הזנה ידנית עם חיפוש, קלוריות מהירות מתוך החיפוש, שורת Claude אחת („צלם | הדבק“), בורר ארוחה אחד, שתי רשימות בהוספת מזון, דרך אחת לשמור לאוכל שלי עם שאלה כשהשם תפוס, ותיקון באג שדרס מזון מהמאגר.
+
 ## [1.5.0] — 2026-11-30 — food bank and smart reuse (006, D-66/D-67)
 ### Added
 - **Food bank: 246 basic foods** (fruit, vegetables, bread and grains, dairy, eggs, meat and fish, oils, sauces and

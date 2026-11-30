@@ -152,6 +152,10 @@ Android project lives in `android/`.
   bank (MoH national DB + USDA; `data/food-bank/`, owner-approved), `:core` FoodSearch/UsualNow, promotion on first log,
   usual-now in Add food and Today chips, repeat yesterday, „אל תציע“. No schema/backup change. Fresh review (13 findings)
   + EGM drift (D6-01…D6-20) fixed. Beta 1.5.0-beta.109; next run number 110.
+- 2026-11-30: 007 one job, one tool → v1.6.0 (Phase 28 T520–T532, D-68/D-69, P11, Amendments A-1…A-34): manual entry
+  autocomplete, quick calories from the search, Claude split row, one MealPicker, two lists, one save writer with a name
+  clash dialog (O-3 fix), barcode three ways, shared ItemEditor. No schema/backup change. Fresh review (R1–R13) + EGM
+  drift (D7-01…D7-37) fixed; QA 508/508. Beta 1.6.0-beta.110; next run number 111.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
