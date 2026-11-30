@@ -33,7 +33,8 @@ import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.slotName
 
 /**
- * 007 T521 (FR-M22, A-11, A-26): the one meal picker — 4 chips in the day's time order, „אחר“ only when it is the meal.
+ * 007 T521 (FR-M22, A-11, A-26): the one meal picker — 4 chips in the day's time order, „אחר“ only when it is (or
+ * was, R9) the meal.
  * [selected] null = still being resolved (nothing chosen yet). Chips wrap (at most 2 rows at 200 %, U-D-14); each
  * ≥ 48 dp.
  */
@@ -45,11 +46,14 @@ fun MealPicker(
     /** The edit sheet offers „אחר“ when the logged meal has it (L14). */
     showOther: Boolean = MealPreselect.showsOther(selected),
 ) {
+    // R9: once „אחר“ was shown (preselected), it stays after he picks another meal — he can go back to it
+    var otherSeen by rememberSaveable { mutableStateOf(false) }
+    if (showOther && !otherSeen) otherSeen = true
     FlowRow(
         modifier.padding(horizontal = 16.dp).testTag(TAG),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val slots = if (showOther) MealPreselect.CHIPS + MealSlot.OTHER else MealPreselect.CHIPS
+        val slots = if (showOther || otherSeen) MealPreselect.CHIPS + MealSlot.OTHER else MealPreselect.CHIPS
         slots.forEach { slot ->
             FilterChip(
                 selected = selected == slot,

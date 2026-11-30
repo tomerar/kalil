@@ -2,6 +2,8 @@ package app.kalil.qa
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -143,5 +145,18 @@ class F39MealPickerTest {
         compose.setContent { KalilTheme { Surface { MealPicker(MealSlot.LUNCH, {}) } } }
         assertThat(compose.onAllNodes(hasText("Other")).fetchSemanticsNodes()).isEmpty()
         assertThat(compose.onAllNodes(hasText("By the time")).fetchSemanticsNodes()).isEmpty()
+    }
+
+    @Test
+    fun `F39_E3 once Other was shown it stays after picking another meal, so he can go back`() {
+        var slot by androidx.compose.runtime.mutableStateOf(MealSlot.OTHER)
+        compose.setContent { KalilTheme { Surface { MealPicker(slot, { slot = it }) } } }
+        compose.onNodeWithText("Other").assertIsDisplayed()
+        compose.onNodeWithText("Lunch").performClick()
+        compose.waitForIdle()
+        assertThat(slot).isEqualTo(MealSlot.LUNCH)
+        compose.onNodeWithText("Other").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertThat(slot).isEqualTo(MealSlot.OTHER)
     }
 }

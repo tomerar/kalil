@@ -77,6 +77,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   „לארוחת ערב ▾“, and changing it there logs to the new meal. Between windows (15:30 with the default windows; 16:30
   is inside the default snack window) → „אחר“; a back-filled day from the FAB → „אחר“ (A-11).
 - **E2** [A] MealPicker at 200 % in Hebrew → at most 2 rows, nothing clipped; the edit sheet shows „אחר“ when needed.
+- **E3** [A] (review R9) The picker opened on „אחר“ (between windows): after he picks lunch, „אחר“ stays so he can go
+  back to it.
 - **I1** [A] Return from Claude with the app killed → the highlight still works (the persisted Snap-loop events,
   A-22).
 - **R1** [A] Change the meal in the compact form, then Undo the log → nothing is left in either meal.
