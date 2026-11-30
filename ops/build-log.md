@@ -781,3 +781,160 @@ Regression-first: each task's new test was run red on the pre-task code, then gr
   10404108), label 'Kalil', cert SHA-256 3f247ba3…d11684 (D-43/D-44 key), `assets/kalil-instructions.txt` present,
   `release_smoke.py` OK (18.6 MB). APK sha256 8869065e229527d8654f8b5d1b63c7a9379f7124d524898197ec8665b4363bfe.
   Not published on `downloads` (by brief).
+
+## v1.5.0 (006)
+Builder session 2026-11-30, branch `ccr-a6cc6426-ttqle1`, T500 → T510 (T511 release is not this session's). Schema 3
+stays frozen (no Migration, no column/table/index; `FROZEN_V3_SHA256` green), backup goldens byte-identical, new keys
+device-only. Red = the test run before the code (or against a stub that returns the 1.4.4 behaviour); green = after.
+
+- T500 — bank data + generator. `scripts/food_bank/build_bank.py` now writes English portion names (`UNIT_EN`, a
+  he→en unit map: יחידה בינונית → "medium", כוס → "cup", כף → "tbsp", פרוסה → "slice" …), `fiber`, `cold_rank` per
+  meal (from the new `picks.csv` column; 12 per meal) and keeps `source_updated` (the app's `sourceDate`, A-18); the
+  A-18 tolerance (max(15 %, 20 kcal), 4P+4C+9F+2·fibre, carbs without fibre) is now an error, not a flag; deny-list in
+  `data/food-bank/deny.txt`; `data/food-bank/ids.txt` (append-only, `-id` retires) is written by the script. Run
+  `--offline` from the cache: 246 foods, 1 note (dates-medjool carbs 75 read as by difference → 68.3; lentils and black
+  beans, flagged before, fit once fibre counts 2 kcal/g). Deterministic (a second run changes nothing).
+  buildSrc `generateFoodBank` (FoodBank.kt, RFC 4180 parser, JSON asset 82 KB, wired per variant like the Claude
+  instructions). `FoodBankTest` (12): red against a stub that returns `[]` and validates nothing — 10 failed, e.g.
+  `F34_R1 … macro tolerance` "accepted a bad row: A-18 tolerance", `… a reused or unknown id (A-5)` "accepted a bad row:
+  retired", `T500 the real bank is valid …` "expected:<246> but was:<0>", golden "ComparisonFailure"; green 12/12 (the
+  first green run caught chocolate-spread at 103.5 g/100 g: density now allows ≤ 105 g for the sources' rounding).
+  `:core` `BankCsvTest` (5, BankFood / BankCsv / FoodBankAsset, the real CSV via `kalil.bankCsv`): red = did not compile
+  (no `app.kalil.core.food.bank`), green 5/5.
+- T501 — `:core` `FoodSearch` / `FoodSearchText` (test-first). `FoodSearchTest` (12): red against the stub (no
+  results, identity normalise) — 8 failed, e.g. `F34_G1 …` "top3(...) expected to contain: apple but was: []",
+  `F34_G4 … 40 queries …` "expected to be empty but was: [תפ → apple got [], …]", `F34_E1 …` "expected: מלפפונ but
+  was: מלפפון"; the 4 guards (`F34_B2`, `F34_E3`, blank query, `F34_E2` timing) passed on the stub. Green 12/12 —
+  SC-B1's 40 queries (each names its variant) all in the top 3 on the bank alone. Timing `F34_E2` (A-25: warm-up, median
+  of 20 runs, each = build the index of 1,000 library rows + 246 bank foods, then one query): **4.59 ms** (limit 100,
+  ×3 with `CI`).
+- T502 — `:core` `UsualNow` (test-first). `UsualNowTest` (7): red against the stub (no scores, no picks) — 7/7 failed,
+  e.g. `F35_G1 …` "missing (2): oats, coffee … but was: []", `T502 closeness …` "expected: 1.0 but was: 0.0",
+  `F35_U1 …` "expected: 6 but was: 0", `F35_E2 …` "NoSuchElementException: Key meal is missing in the map". Green 7/7.
+- T503 — promotion + learning. **Regression first:** `T503LearnRegressionTest` (4, only 1.4.4's API), red on 1.4.4
+  (27610d2's app code): 3 failed — `F36_B1 promoted apple then a Claude import of 150 g - the per-100 g row is unchanged
+  (A-1)` "expected: 52.0 but was: 90.0"; `F36_B1 a learned per-100 g row without a link is not rewritten either (A-1
+  basis)` "expected: 52.0 but was: 90.0"; `T503 a plain learned row still learns … and is linked (A-3)` "expected not
+  to be: null" (the item's `libraryFoodId`); the OWNER guard passed. Green 4/4: `learn()` only `markUsed`s a row with a
+  `basis`, a `bank:` link or OWNER (grams remembered when the row has a weight), keeps `NewItem.nameEn` as an alias,
+  and writes the row id back onto its item (log, Review Confirm, Claude Replace). `T503PromotionTest` (9: F36 G1, G2,
+  R1, R2, E1, E2, U1, the asset = bank.csv check, the `usualSince`/`lastUnits` queries): red = did not compile (no
+  `logBank` / `promote` / `FoodBank`), green 9/9. New: `LibraryWrites.promote` (id `nameUUIDFromBytes("bank:<id>")`,
+  revives / unarchives), `LogRequest.promote`, `FoodBank` (lazy, `Dispatchers.IO`), `BankFoods.transient`, DAO
+  `@Query`s `usualSince` (items ⋈ entries ⋈ copy source) and `lastUnits` (batch). Wider check: data, backup, claude,
+  claudemeal, add and qa.F2* — 461 tests, 0 failed (MigrationTest's `FROZEN_V3_SHA256` included).
+- T504 — Add food. `FoodPick { Library | Bank }` (a bank food's amount step runs on its transient definition,
+  `BankFoods.transient`; only Log promotes), A-12 order (meal chips → search → usual now → favorites → recents minus
+  usual → quick kcal → methods), groups „שלך“ / „בסיסי“ (8 + „עוד בסיסיים (N)“), rows show the usual amount + kcal from
+  one batch `lastUnits` query (A-27), ⋮ „אל תציע“ + TalkBack action, snackbar Undo (A-10, `DeviceLocalStore`
+  `suggestions.properties`), `UsualNowSource` (items ⋈ entries → `UsualNow`), search through `FoodSearch` with the index
+  built on `Dispatchers.Default`, recompute on resume only. Search placeholder „חפש מזון“ / "Search foods".
+  `T504AddFoodBankTest` (14): red = did not compile (no `FoodPick`, `testAddFood`, bank rows). First green runs caught
+  (1) the test's field matcher (the placeholder goes once he types — found by index now), (2) „פירה“ above „תפוח“ for
+  „תפ“: a name now beats an alias at the same level (`FoodSearchTest` `T501 at the same level a name beats an alias`,
+  red "expected … less than" → green), (3) the index flow collected the DAO on `Default` and outlived the test's
+  database — only the CPU work moves to `Default` now; green 14/14. Tap counts (from the meal header "+", typing not
+  counted): **bank food never logged = 3** at 100 % and 200 %; **usual now from Add food = 2** at 100 % and 200 %
+  (usual now on screen without scrolling at 200 %). Wider check: qa.*, ui.*, i18n.* — 756 tests, 0 failed.
+  Screenshots: `add_food` (8, the new order) re-recorded; new `add_food_usual` and `add_food_search` (8 each). Read at
+  native size: `add_food_usual_light_he_100pct` — RTL, chips wrap, „חפש מזון“, „עכשיו בדרך כלל“ with אורז לבן מבושל
+  „180 ג׳ · 234 קק״ל“, תפוח „1 יחידה בינונית · 76 קק״ל“, ⋮ and + at the start edge, „מועדפים“ / „אחרונים“, „2 פרוסות ·
+  150 קק״ל“, then קלוריות מהירות and the methods; `add_food_search_light_he_200pct` — „שלך“ / „בסיסי“ headings, „עוד
+  בסיסיים (3)“, nothing clipped, the long „תפוח אדמה אפוי“ on one line.
+- T505 — repeat yesterday. `UsualNowSource.repeatYesterday` (yesterday only, the target slot's counted entries not
+  copied today yet) is row 1 of usual now and counts toward the 6; one tap = `FoodRepository.copyOnce` with action
+  `usual-repeat:<showingId>:<slot>` (showingId = the sheet's entry id), one Undo. `T505RepeatYesterdayTest` (2): red =
+  did not compile (no `repeatYesterday` / `repeat`), green 2/2 — `F35_G4` (both items copied into today's lunch, a
+  second tap and a redelivered call add nothing, Undo removes them). Tap count: **repeat yesterday = 2** from the meal
+  header. `add_food_usual` re-recorded with the row; read `add_food_usual_dark_he_200pct` at native size: „כמו אתמול“ /
+  „3 פריטים · 482 קק״ל“ with ↻ at the start and + at the end, rows below unclipped.
+- T506 — usual now on Today. `:core` `TodayRules.usualChips` (test-first): `UsualChipsRuleTest` (3) red against a stub
+  returning true — 2 failed (`F35_B1 …` "expected to be false", `F35_B2 SNACK while the craving chip shows …` "expected
+  to be false"), green 3/3. Up to 3 chips in the meal footer FlowRow after „כמו אתמול“, only the meal in state NOW,
+  today only; the rule is applied as Today draws, the list is computed on resume only (`LifecycleResumeEffect` →
+  `refreshUsualChips`). A tap = `quickLog` / `quickLogBank` into that meal with Undo; ⋮ or the TalkBack action
+  „אל תציע“ dismisses with a snackbar Undo (`TodayNotice.USUAL_DISMISSED`). `T506UsualChipsTodayTest` (6, TodayRig with
+  the real source): red = did not compile (no `usualChips` / `UsualChipsActions`), green 6/6 — **Today chip = 1 tap**
+  at 100 % and 200 %, Undo, Sick day and selection mode hide them, no recompute while visible (`F35_I1`), the TalkBack
+  action + Undo. Screenshot `today_usual_chips` (8, h1600dp so lunch is in frame); read `…_light_he_100pct` at native
+  size: lunch (12:30–14:00) shows „כמו אתמול“ first (RTL start), then „+ אורז לבן מבושל · 234 קק״ל ⋮“, „+ חזה עוף צלוי ·
+  248 קק״ל ⋮“, „+ תפוח · 76 קק״ל ⋮“ wrapping onto their own lines; the + header button untouched.
+- T507 — My foods + ingredient picker use `FoodSearch`. My foods searches its filtered rows with the same index (a
+  defective „קטג“ finds „קוטג׳ 5%“); the ingredient picker lists his non-recipe foods + bank foods and adds a bank food
+  by value (its transient definition — nothing promoted); editing a promoted food saves in place through `ownerFood`
+  (OWNER, link kept) and its form shows the source (`FoodValuesSource` MOH / USDA / YOURS = „הערכים שלך“); ⋮ / TalkBack
+  „הצע שוב“ in My foods for a dismissed food; Settings › מתקדם lists the dismissed foods („לא מוצעים“, shown only when
+  not empty). DAO `search` and `LibraryRepository.search` retired (`LibraryRepositoryTest` and `MyFoodsLibraryTest`
+  now check the same rules through `FoodSearch` — logged). `T507MyFoodsBankTest` (5: `F36_E3`, `F35_R1`, picker by
+  value, My foods search, the Settings list): red = did not compile (no `FoodValuesSource`, `suggestAgain`,
+  `DismissedFoodsList`, the `bank` parameter), green 5/5; with ui.library.*, F25, LibraryRepository, MyFoodsLibrary all
+  green. Screenshots: `my_foods_form_bank` and `settings_dismissed_foods` (8 each). Read `my_foods_form_bank_light_he_100pct`
+  (source line „מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)“ under the name, RTL, nothing clipped) and
+  `settings_dismissed_foods_dark_he_200pct` (first take: the name touched the ↻ icon → 12 dp gap, re-recorded).
+- T508 — manual entry learns. **Regression first:** `T508ManualLearnsTest` (3) red on 1.4.4's `ManualEntryViewModel`:
+  1 failed — `T508 a manual entry is remembered …` "missing (1): Mom's soup … but was: []"; the guards `F36_M1 manual
+  entry with save as favorite - one row, counted once` and `F36_B2 quick calories never create a library food` passed.
+  Green 3/3: `learn = !saveAsFavorite` (the item points at its row; Undo tombstones it); quick calories unchanged. Also
+  green: ManualEntry*, F04*, F23*, F28*. Edit-sheet corrections stay out of scope (ops/questions.md).
+- T509 — source and credit. A bank food's amount step shows „מקור: …“ (USDA or the National Nutrition Database; the
+  line shipped with T504's sheet, asserted now in `F34_G1 SC-B3 …`); a promoted food's form shows it too (T507); Settings
+  › מתקדם › About gets „נתוני מזון“ with „מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)“ and „USDA FoodData Central“
+  (`DataCredits`). `T509CreditsTest` (2, en/he): red = did not compile (no `DataCredits`), green 2/2. Screenshot
+  `about_food_data` (8). Reading `about_food_data_dark_he_100pct` at native size caught the closing parenthesis jumping
+  to the wrong end („(data.gov.il (“ after an LTR run at the end of an RTL line) → an RLM after it in both Hebrew
+  strings; re-recorded and read again: „מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)“ reads right.
+- T510 — QA. F35 U2 added to `ops/manual-tests.md` (QA pass 1.5.0); `ops/qa/coverage.md` regenerated: **449/449**,
+  `--check` 0 missing. Gate fresh (daemons stopped): step 1 green (core 595/595, app 1303 / 1 skipped / 0 failed, lint 0
+  errors / 65 warnings, ktlint + detekt clean) — earlier attempts stopped on ktlint/detekt line lengths and
+  suppressions (fixed), on `FoodWriteArchitectureTest` B4 (UsualNowSource and DismissedFoodsViewModel referenced
+  `LibraryFoodDao` → now through `LibraryRepository`), and once on `T404DeleteAnyWayTest.F23_U1 F24_U1 …` under load
+  (alone 10/10, step re-run green). Step 2 buildSrc 17/17. Step 3 `verifyRoborazziDebug assembleDebug` green (1303,
+  every golden matches) — its first run caught `my_foods_list` changed: the new "Search foods" placeholder had leaked
+  into My foods through the shared string (a separate `add_food_search_all` now; My foods keeps „חפש במאכלים שלך“) and
+  had 2 load failures (`F23_U1 Hebrew at 200 percent`, `T414 F26_U1 Hebrew`: alone green, the re-run green). Also fixed
+  before the gate: a mechanical edit in T506 had replaced Today's water `roundToIntSafe()` (NaN guard) — restored.
+  Report: `ops/qa/report-v1.5.0.md`.
+- T511 review fixes (independent review + drift report D6-02/D6-03, 2026-11-30). Each fix test-first (red on the code
+  before it, then green):
+  - S2-1 name-dedupe: `FoodSearch.owned` — a `bank:<id>` row hides only that id; an unlinked row hides a bank food only
+    by its own exact name (`FoodSearchText.exact`, no ו/י drop); UsualNowSource uses the same rule. `FoodSearchTest`
+    `T511 a promoted row hides only its own bank food …` (halva/challah, dill/fennel, bulgarian-24/feta,
+    almonds-roasted/almonds, popcorn-oil/popcorn) and `T511 an unlinked row hides … only by its own exact name …`: red →
+    green; app side `T511ReviewFixesTest` finding 1 (×2).
+  - S2-2 dismissal: UsualNowSource treats the bank id and `BankFoods.promotedId` as one food, both ways; My foods'
+    „הצע שוב“ shows for and clears both keys (`MyFoods.dismissKeys`, D6-03). `T511ReviewFixesTest` finding 2 (×2) and
+    `T511 D6-03 …`: red → green.
+  - S3-3 Add food's dismiss Undo uses `showUndo` (6 s). `T504 … T511 finding 3 …`: red (gone after 4 s) → green.
+  - S3-4 the usual chip: assist-chip look with `combinedClickable` (long-press + labelled TalkBack action) and a
+    labelled ⋮ IconButton (48 dp touch target) beside it, nothing clickable inside the chip. `T506 … T511 finding 4 …`:
+    red → green; golden `today_usual_chips` re-recorded (see the gate below).
+  - S3-5 My foods builds its index once per library emission, searches on Default (refactor; T507/My foods tests green).
+  - S3-6 ingredient picker: one index per library change, the screen's language via `setHebrew`. `T511AddFoodFixesTest`
+    finding 6: red (English name under a Hebrew screen) → green.
+  - S3-7 one usual-now Job, cancelled before a relaunch; a cancelled run writes nothing. finding 7: red → green.
+  - S3-8 `promote` rebuilds a tombstone from `BankFoods.transient` keeping its id. finding 8: red (90 kcal, OWNER) → green.
+  - S3-9 `learn`/`forget` also match a row's non-`bank:` aliases. finding 9: red (second row) → green.
+  - S3-10 not padded (architect): A-28 in tasks.md, a note under FR-B01, buildSrc enforces 1–5 portions.
+    `FoodBankTest` `T511 … more than five portions (A-28)`: red → green.
+  - S3-11 Add food's amount step shows the source of an already-promoted food („הערכים שלך“ once edited; shared
+    `valuesSource`). finding 11: red → green.
+  - S3-12 `BankCsv` strips U+FEFF. `BankCsvTest` `T511 a byte-order mark …`: red → green.
+  - S3-13 `repeatYesterday` reuses `yesterdayMealIds` (via `FoodRepository.yesterdayMeal`); T505 tests green (no
+    behaviour change, so no new red test).
+  - D6-02 `ReviewItem`/`SavedItem` carry `nameEn` (default null; saved form backwards compatible) into `NewItem.nameEn`.
+    `T511ClaudeNameEnTest` (2): red → green. S4: `hub_advanced_sub` (en + he) lists Not suggested / Food data.
+  - Gate (daemons stopped, `--max-workers=2`, Xmx4g): step 1 green — core 598/598, app 1317 / 1 skipped / 0 failed,
+    lint 0 errors / 66 warnings (none in changed files), ktlint + detekt clean; earlier attempts stopped on ktlint/detekt
+    line lengths and `picks` LongMethod (fixed), then on load flakes `T473 F33_G1 …` and `F23_U1 F24_U1 T404 …` (each alone
+    green, the step re-run green). Step 2 buildSrc 18/18. Step 3: the first verify failed only on `todayUsualChips`
+    (intended, finding 4) → recorded that test only; Hebrew PNG read at native size: RTL, ⋮ at each chip's end, nothing
+    clipped → verify + assembleDebug green (1317). `qa_coverage.py --check`: 449/449, 0 missing.
+
+### T511 release (2026-11-30)
+- Owner approved the bank (Q-3). EGM drift report `docs/reviews/2026-11-30_006_DRIFT_REPORT.md`: D6-01 closed by the
+  approval, D6-02…D6-05 fixed in code (with the review fixes), doc S4s fixed (README, design-system §M, stack, CHANGELOG,
+  CLAUDE.md).
+- Release: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=109 :app:assembleRelease` → `app.kalil.beta` 1.5.0-beta.109
+  (code 10500109), cert SHA-256 3f247ba3…, release smoke OK (18.7 MB, 95/95 serializers, 11 components, 5 workers,
+  label @string/app_name), `assets/food-bank.json` 82,055 B, sha256 814a3afe89e6705a1db8464efdf7119ff3410d83154d2b8f65d7f59fc370f962.
+  Installs over 1.4.4 (higher code, same key, no schema change). Next run number 110.

@@ -195,6 +195,9 @@ class TodayViewModel
         private val selectedDay: SelectedDay,
         /** T418 "להזיז?": none in a view model built by hand (tests) = no card. */
         private val mealMoves: app.kalil.habits.MealMoves? = null,
+        /** 006 T506: none in a view model built by hand (tests) = no usual-now chips. */
+        private val usualNow: app.kalil.food.UsualNowSource? = null,
+        private val deviceLocal: app.kalil.data.local.DeviceLocalStore? = null,
     ) : ViewModel() {
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
@@ -811,6 +814,74 @@ class TodayViewModel
             }
         }
 
+        private val _usualChips = kotlinx.coroutines.flow.MutableStateFlow<UsualChipsUi?>(null)
+
+        /** 006 T506 (FR-B13, A-11): up to 3 "usual now" chips for the meal in state NOW; recomputed on resume only. */
+        val usualChips: StateFlow<UsualChipsUi?> = _usualChips
+
+        /** 006 A-16: the language on screen (bank names, the name a promoted food keeps). */
+        @Volatile private var hebrew = false
+
+        fun setHebrew(on: Boolean) {
+            hebrew = on
+        }
+
+        /** A-11: on resume — the meal in state NOW today; the screen applies [TodayRules.usualChips] as it draws. */
+        fun refreshUsualChips() = viewModelScope.launch {
+            val source = usualNow ?: return@launch
+            val s = state.first { !it.loading }
+            val meal = s.meals.firstOrNull { it.state == SlotState.NOW }
+            if (s.dayOffset != 0 || meal == null) {
+                _usualChips.value = null
+                return@launch
+            }
+            val picks = runCatching { source.picks(meal.slot, USUAL_CHIPS) }.getOrDefault(emptyList())
+            _usualChips.value = UsualChipsUi(meal.slot, picks.mapNotNull { chip(it) })
+        }
+
+        private suspend fun chip(u: app.kalil.food.UsualFood): UsualChip? = when (u) {
+            is app.kalil.food.UsualFood.Mine -> {
+                val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(u.food, library.usual(u.food)) ?: return null
+                UsualChip(u.food.id, u.food.name, kcal.roundToIntSafe(), u)
+            }
+            is app.kalil.food.UsualFood.Basic -> {
+                val f = app.kalil.food.BankFoods.transient(u.food, hebrew)
+                val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(f, app.kalil.food.MyFoods.usual(f)) ?: return null
+                UsualChip(u.food.link, f.name, kcal.roundToIntSafe(), u)
+            }
+        }
+
+        /** FR-B13: a chip logs its usual amount into that meal in one tap (Undo in the snackbar, P9). */
+        fun logUsualChip(chip: UsualChip) {
+            val slot = _usualChips.value?.slot ?: return
+            guarded("usual-chip:${chip.key}") {
+                when (val f = chip.food) {
+                    is app.kalil.food.UsualFood.Mine -> library.quickLog(f.food.id, slot)
+                    is app.kalil.food.UsualFood.Basic -> library.quickLogBank(f.food, hebrew, slot)
+                }?.let(undoEvents::emit)
+            }
+        }
+
+        private var lastDismissed: String? = null
+
+        /** A-10: ⋮ / TalkBack "אל תציע" on a chip — gone from the row; the snackbar offers Undo. */
+        fun dismissUsualChip(chip: UsualChip) = viewModelScope.launch {
+            val id = when (val f = chip.food) {
+                is app.kalil.food.UsualFood.Mine -> f.food.id
+                is app.kalil.food.UsualFood.Basic -> f.food.id
+            }
+            deviceLocal?.setDismissed(id, true)
+            lastDismissed = id
+            _usualChips.update { u -> u?.copy(chips = u.chips.filterNot { it.key == chip.key }) }
+            _notices.tryEmit(TodayNotice.USUAL_DISMISSED)
+        }
+
+        fun undoUsualDismiss() = viewModelScope.launch {
+            lastDismissed?.let { deviceLocal?.setDismissed(it, false) }
+            lastDismissed = null
+            refreshUsualChips()
+        }
+
         /** T074: "this day's log is complete" — the weekly target update counts it (plan.md §2). */
         fun setDayComplete(complete: Boolean) = viewModelScope.launch {
             state.value.day.takeIf { it.isNotEmpty() }?.let { dayStatus.setComplete(it, complete) }
@@ -916,6 +987,9 @@ class TodayViewModel
             }
 
         companion object {
+            /** 006 FR-B13: at most this many chips under a meal. */
+            const val USUAL_CHIPS = 3
+
             private const val TICK_MILLIS = 60_000L
             private const val DELETED_LOOKBACK_MS = 60 * 60_000L
 

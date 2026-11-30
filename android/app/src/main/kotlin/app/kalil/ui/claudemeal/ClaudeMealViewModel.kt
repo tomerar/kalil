@@ -138,6 +138,8 @@ internal data class SavedItem(
     val unit: String?,
     val drink: String? = null,
     val ml: Double? = null,
+    /** 006 A-14: Claude's English name (added in 1.5.0; older saved forms have none). */
+    val nameEn: String? = null,
 ) {
     fun toReview() = ReviewItem(
         NutritionItem(name, grams, kcal, proteinG, carbsG, fatG, confidence),
@@ -146,6 +148,7 @@ internal data class SavedItem(
         qty?.let { ItemAmount(it, unit) },
         drink,
         ml,
+        nameEn,
     )
 
     companion object {
@@ -164,6 +167,7 @@ internal data class SavedItem(
                 r.amount?.unit,
                 r.drink,
                 r.ml,
+                r.nameEn,
             )
         }
     }
@@ -296,6 +300,7 @@ class ClaudeMealViewModel
                                 i.qty?.let { ItemAmount(it, i.unit) },
                                 drink = i.drink,
                                 ml = i.ml,
+                                nameEn = i.nameEn,
                             )
                         },
                     ),

@@ -10,7 +10,7 @@ developed with **Spec-Driven Development** ([GitHub Spec Kit](https://github.com
 
 | | Link | Use |
 |---|---|---|
-| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.4.4-beta.108 · 2026-11-30** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
+| **Kalil beta** | **[Download APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — **1.5.0-beta.109 · 2026-11-30** ([version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt)) | Daily use — a new build with every version |
 | Kalil beta (Releases) | [All releases](https://github.com/tomerar/kalil/releases) | Second option — GitHub Releases stop at an older beta while uploads from the build session are blocked; they update again from Dec 1 (D-50). Use the link above. |
 | Kalil alpha | [Releases › `alpha-…`](https://github.com/tomerar/kalil/releases) | Try the newest merge (bigger, slower) |
 
@@ -20,7 +20,7 @@ app. Never uninstall first: your data stays. First-time setup and moving data be
 
 ## Status
 
-🧪 **v1.4.4 in testing (beta 1.4.4, run 108, 2026-11-30): hotfix — the Settings › Reminders cards no longer cover the controls, and the weigh-in follows your wake-up time.** 1.4.3: the new aperture icon (D-65). 1.4.2: Polish and a shorter Claude loop (005): an OFF-by-default
+🧪 **v1.5.0 in testing (beta 1.5.0, run 109, 2026-11-30): food bank and smart reuse (006) — 246 basic foods from Israel's national nutrition database, one search in Hebrew and English, „עכשיו בדרך כלל“ in Add food and on Today, „כמו אתמול“, „אל תציע“; foods you log become yours.** 1.4.4: hotfix — the Settings › Reminders cards no longer cover the controls, and the weigh-in follows your wake-up time. 1.4.3: the new aperture icon (D-65). 1.4.2: Polish and a shorter Claude loop (005): an OFF-by-default
 experiment that sends the meal photo to Claude from Kalil, loop timing in Settings › מתקדם › About › אבחון, words for
 the streak and rings, a clearer Progress. Built on 1.4.1 (Snap in Claude copies the instructions, D-60) and 1.4.0.
 **Download:** the link above (the `downloads` branch); GitHub Releases update again from Dec 1 (D-50).
@@ -38,6 +38,13 @@ The route since 1.4.1 (D-60). Kalil needs no key; the skill is optional.
 5. Kalil shows **ארוחה מ-Claude**: the items, Claude's count and note. Fix anything, then **אשר**. Nothing is saved
    before that. Corrections in Claude come as a new complete block — share the latest one.
 6. Barcode, recent foods and manual entry are still in the + menu.
+
+**Without Claude (1.5.0, 006):** the meal's **+** opens **Add food**. On top, **עכשיו בדרך כלל** (usual now): what you
+usually eat at this hour, with **כמו אתמול** (yesterday's meal) as the first row; one tap on **+** logs your usual
+amount. Type in the search box to search your foods (**שלך**) and the built-in **food bank** of 246 basic foods
+(**בסיסי**, Israel's national nutrition database, USDA as fallback) in Hebrew or English. A bank food you log becomes
+yours; foods you type in by hand are remembered. On **Today**, the current meal shows up to 3 usual chips — one tap
+logs it. A suggestion's ⋮ (or a long-press on a Today chip) → „אל תציע“; Settings › מתקדם › לא מוצעים brings it back.
 
 **Optional:** already use Claude skills on a computer? The skill [`skills/kalil-meal`](skills/kalil-meal/README.md) does
 the same as the pasted instructions. **Experiment (1.4.2, OFF by default, D-64):** Settings › זיהוי אוכל › „ניסוי: שליחת
@@ -66,6 +73,7 @@ copy-and-open route above stays one tap away („לא עבד? העתק הורא�
 | [`docs/roadmap.md`](docs/roadmap.md) | Stages & gates: 001 → QA stable → live use → 002 → 1.0 |
 | [`docs/qa-strategy.md`](docs/qa-strategy.md) · [`qa-flows.md`](specs/001-mvp-core/qa-flows.md) | QA method (six flow shapes) and flow case catalog |
 | [`docs/risks.md`](docs/risks.md) | Risk register with prevention & detection |
+| [`specs/006-food-bank/`](specs/006-food-bank/) · [`data/food-bank/`](data/food-bank/README.md) | Food bank and smart reuse (1.5.0): research, spec, tasks, QA flows F34–F36; the bank's source file and maintenance script |
 | [`specs/002-design-refresh/`](specs/002-design-refresh/) | Design refresh (approved): spec, design-system-v2, plan, QA flows, tasks T201–T242 |
 | [`ops/finish-all-prompt.md`](ops/finish-all-prompt.md) | **Builder prompt: finish 001 → stable → 002 → v1.0.0** |
 | [`ops/kickoff-prompt.md`](ops/kickoff-prompt.md) | **The prompt to start a builder session** |

@@ -4,6 +4,7 @@ import app.kalil.core.food.FoodBasis
 import app.kalil.core.food.FoodDefinition
 import app.kalil.core.food.Nutrients
 import app.kalil.core.food.NutritionItem
+import app.kalil.core.food.bank.BankFood
 import app.kalil.core.model.FoodOrigin
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
@@ -17,6 +18,7 @@ import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.LogOutcome
 import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
+import app.kalil.data.repo.Promotion
 import app.kalil.data.repo.WriteClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -80,18 +82,26 @@ class LibraryWrites(
      * Remembers an item exactly as the owner confirmed/corrected it (FR-005), so the same name is suggested with
      * those values next time. One live row per name: find-or-create inside the caller's transaction.
      */
+    @Suppress("CyclomaticComplexMethod") // the rules of which rows a log may teach (FR-005, T412, A-1), in one place
     suspend fun learn(item: NewItem): LibraryDelta {
         // Never overwrite a packaged product (barcode rows are per 100 g) — review P4 #2.
-        val existing = dao.all().firstOrNull {
-            it.deletedAt == null && !it.isMeal && it.barcode == null && it.name.equals(item.name, ignoreCase = true)
-        }
+        val existing = named(item.name)
         // T412: the owner's own food (My foods) is his definition — a log only counts as a use, never rewrites it.
         if (existing?.origin == FoodOrigin.OWNER) {
             return markUsed(existing.id) ?: LibraryDelta(existing.id, existing, existing)
         }
+        // 006 A-1 (Goldfish #1): a row with a basis (per 100 g, his portions) or a bank link is a definition too —
+        // a later log of the same name only counts a use and remembers its grams, never rewrites the values.
+        if (existing != null && (existing.basis != null || MyFoods.bankLink(existing) != null)) {
+            val grams = item.grams?.takeIf { it > 0 && MyFoods.definition(existing).referenceGrams != null }
+            val used = if (grams != null) markUsed(existing.id, grams = grams) else markUsed(existing.id)
+            return used ?: LibraryDelta(existing.id, existing, existing)
+        }
         val now = clock.nowMillis()
         val row = (existing ?: blank(item.name, now)).copy(
             updatedAt = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE),
+            // 006 A-14: Claude's English name is kept as an alias (search finds it by either name).
+            aliasesJson = MyFoods.withAlias(existing?.aliasesJson ?: "[]", item.nameEn, item.name),
             servingGrams = item.grams,
             kcalPerServing = item.kcal,
             proteinG = item.proteinG,
@@ -102,6 +112,16 @@ class LibraryWrites(
         )
         dao.upsert(row)
         return LibraryDelta(row.id, existing, row)
+    }
+
+    /**
+     * The live food (no meal, no product) [name] means: its own name first, else one of its names (T511: "Apple" from
+     * Claude is his promoted „תפוח“; a `bank:` link is never a name).
+     */
+    private suspend fun named(name: String): LibraryFoodEntity? {
+        val rows = dao.all().filter { it.deletedAt == null && !it.isMeal && it.barcode == null }
+        return rows.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: rows.firstOrNull { f -> MyFoods.visibleAliases(f).any { it.equals(name, ignoreCase = true) } }
     }
 
     /**
@@ -129,9 +149,7 @@ class LibraryWrites(
      * touched. Null = no such learned food.
      */
     suspend fun forget(name: String): LibraryDelta? {
-        val f = dao.all().firstOrNull {
-            it.deletedAt == null && !it.isMeal && it.barcode == null && it.name.equals(name, ignoreCase = true)
-        }?.takeIf { it.origin != FoodOrigin.OWNER } ?: return null
+        val f = named(name)?.takeIf { it.origin != FoodOrigin.OWNER } ?: return null
         val at = stamps.stamp(f.updatedAt)
         val uses = (f.useCount - 1).coerceAtLeast(0)
         val row = f.copy(useCount = uses, updatedAt = at, deletedAt = if (uses == 0) at else null)
@@ -155,6 +173,45 @@ class LibraryWrites(
             else -> delta.before
         }
         dao.upsert(back.copy(updatedAt = at))
+    }
+
+    /**
+     * 006 T503 (FR-B07, A-2, A-4, A-16): the first log of bank food [bank] makes it his own row — id
+     * `nameUUIDFromBytes("bank:<id>")` (two installs that promoted it merge into one row), per 100 g, the bank's
+     * portions
+     * and name in the app's language ([hebrew]), the other language and the bank's aliases + the `bank:` link in
+     * aliases, origin LEARNED, and this log's amount. Promoting again counts a use, unarchives an archived row and
+     * revives a tombstone (an Undone first log) as the bank food. Runs inside FoodRepository's log transaction; the
+     * delta is its Undo.
+     */
+    suspend fun promote(bank: BankFood, hebrew: Boolean, qty: Double?, grams: Double?): LibraryDelta {
+        val id = BankFoods.promotedId(bank.id)
+        val existing = dao.get(id)
+        val now = clock.nowMillis()
+        val remembered = qty != null || grams != null
+        val row = if (existing != null && existing.deletedAt == null) {
+            existing.copy(
+                updatedAt = stamps.stamp(existing.updatedAt),
+                deletedAt = null,
+                archivedAt = null,
+                useCount = existing.useCount + 1,
+                lastUsedAt = now,
+                lastQty = if (remembered) qty else existing.lastQty,
+                lastGrams = if (remembered) grams else existing.lastGrams,
+            )
+        } else {
+            // T511: a tombstone comes back as the bank food (the values logBank just logged), never its old values.
+            BankFoods.transient(bank, hebrew).copy(
+                createdAt = existing?.createdAt ?: now,
+                updatedAt = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE),
+                useCount = 1,
+                lastUsedAt = now,
+                lastQty = qty,
+                lastGrams = grams,
+            )
+        }
+        dao.upsert(row)
+        return LibraryDelta(row.id, existing, row)
     }
 
     /** Find-or-create the named favorite meal; the same name updates it. */
@@ -290,8 +347,6 @@ class LibraryRepository
         fun observeFavorites(): Flow<List<LibraryFoodEntity>> = dao.observeFavorites()
 
         fun observeRecents(limit: Int = RECENTS): Flow<List<LibraryFoodEntity>> = dao.observeRecents(limit)
-
-        fun search(query: String): Flow<List<LibraryFoodEntity>> = dao.search(query.trim())
 
         /** T464: every live food's portion names, by food id (a logged count shows its name only while listed). */
         fun observePortionNames(): Flow<Map<String, Set<String>>> = dao.observeLive().map { foods ->
@@ -510,6 +565,70 @@ class LibraryRepository
             )
             return food.log(request)
         }
+
+        /**
+         * 006 T503 (A-2): logs [amount] of bank food [bank]. The first log makes it his row inside the same transaction
+         * ([LogRequest.promote]; Undo tombstones it); while his live row exists, it is a plain My-food log of that row.
+         * [hebrew] = the app's language now (the promoted row's name, A-16). Null when the amount can't be computed.
+         */
+        suspend fun logBank(
+            bank: BankFood,
+            hebrew: Boolean,
+            amount: FoodAmount,
+            slot: MealSlot? = null,
+            entryId: String = DayClock.newId(),
+            day: String? = null,
+        ): LogOutcome? {
+            val existing = dao.get(BankFoods.promotedId(bank.id))
+            if (existing != null && existing.deletedAt == null && existing.archivedAt == null) {
+                return logMyFood(existing.id, amount, slot, entryId, day)
+            }
+            val f = existing?.takeIf { it.deletedAt == null } ?: BankFoods.transient(bank, hebrew)
+            val item = MyFoods.item(MyFoods.definition(f), amount) ?: return null
+            val (qty, lastGrams) = MyFoods.remembered(amount, item.grams)
+            val counted = MyFoods.counted(amount)
+            val newItem = NewItem(
+                f.name,
+                item.grams,
+                item.kcal,
+                item.proteinG,
+                item.carbsG,
+                item.fatG,
+                ItemOrigin.LIBRARY,
+                null,
+                f.id,
+                qty = counted?.first,
+                unit = counted?.second,
+            )
+            val request = LogRequest(
+                FoodSource.LIBRARY,
+                listOf(newItem),
+                slot,
+                day = day,
+                entryId = entryId,
+                usedQty = qty,
+                usedGrams = lastGrams,
+                promote = Promotion(bank, hebrew),
+            )
+            return food.log(request)
+        }
+
+        /** 006 A-2: a bank food at its usual amount (its main portion) — "+" on a bank row, in one tap. */
+        suspend fun quickLogBank(
+            bank: BankFood,
+            hebrew: Boolean,
+            slot: MealSlot? = null,
+            entryId: String = DayClock.newId(),
+            day: String? = null,
+        ): LogOutcome? {
+            val live = dao.get(BankFoods.promotedId(bank.id))?.takeIf { it.deletedAt == null && it.archivedAt == null }
+            val amount = live?.let { usual(it) } ?: MyFoods.usual(BankFoods.transient(bank, hebrew))
+            return logBank(bank, hebrew, amount, slot, entryId, day)
+        }
+
+        /** 006 A-27: the unit of each listed food's newest live item, from one query ("+" and the row's text agree). */
+        suspend fun lastUnits(ids: Collection<String>): Map<String, String> =
+            if (ids.isEmpty()) emptyMap() else food.lastUnits(ids)
 
         /** T407 (G23): the amount the amount step opens with and "+" logs — the last one, in its own unit. */
         suspend fun usual(f: LibraryFoodEntity): FoodAmount = MyFoods.usual(f, food.lastUnitOf(f.id))

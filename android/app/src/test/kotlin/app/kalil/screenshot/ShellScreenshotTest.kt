@@ -338,8 +338,41 @@ class ShellScreenshotTest {
 
     @Test
     fun addFood() = captureMatrix("add_food") {
-        // T477: 200 % added (the empty favorites line)
+        // T477: 200 % added (the empty favorites line); 006 T504: the A-12 order (search → usual now → favorites)
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
+    }
+
+    /** 006 T506 (FR-B13): Today's lunch (state NOW) with „כמו אתמול“ and three usual-now chips; tall, to show it. */
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp-xxhdpi")
+    fun todayUsualChips() = captureMatrix("today_usual_chips") {
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+        val state = app.kalil.ui.today.TodaySamples.lunchtime.let { s ->
+            s.copy(
+                meals = s.meals.map {
+                    if (it.slot == app.kalil.core.model.MealSlot.LUNCH) it.copy(yesterdayIds = listOf("y1")) else it
+                },
+            )
+        }
+        app.kalil.ui.today.TodayScreen(
+            state,
+            {},
+            usual = app.kalil.ui.today.UsualChipsActions(app.kalil.ui.add.AddFoodSamples.todayChips(hebrew)),
+        )
+    }
+
+    /** 006 T504: usual now (his foods + bank basics), favorites, recents — each row with its usual amount. */
+    @Test
+    fun addFoodUsual() = captureMatrix("add_food_usual") {
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+        app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodSamples.hub(hebrew), {}, {}, {}, {}) { _, _ -> }
+    }
+
+    /** 006 T504: a search — "שלך" (his promoted apple), then "בסיסי" and "עוד". */
+    @Test
+    fun addFoodSearch() = captureMatrix("add_food_search") {
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+        app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodSamples.search(hebrew), {}, {}, {}, {}) { _, _ -> }
     }
 
     @Test

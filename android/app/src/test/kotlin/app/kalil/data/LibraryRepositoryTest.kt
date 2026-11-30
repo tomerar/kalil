@@ -64,7 +64,12 @@ class LibraryRepositoryTest {
     fun `corrections are learned and preferred next time (FR-005)`() = runTest {
         library.learn(NewItem("Rice", 150.0, 195.0, 4.0, 42.0, 0.5, ItemOrigin.AI))
         library.learn(NewItem("rice", 250.0, 325.0, 7.0, 70.0, 1.0, ItemOrigin.MANUAL)) // owner corrected
-        val rice = library.search("rice").first().single()
+        // 006 T507: the DAO search is retired; the one FoodSearch finds it
+        val id = app.kalil.core.food.search.FoodSearch(
+            library.observeMyFoods().first().map(app.kalil.ui.add.AddFoodViewModel::searchFood),
+            emptyList(),
+        ).search("rice", t.clock.millis()).yours.single()
+        val rice = library.get(id)!!
         assertThat(rice.servingGrams).isEqualTo(250.0)
         assertThat(rice.useCount).isEqualTo(2)
     }

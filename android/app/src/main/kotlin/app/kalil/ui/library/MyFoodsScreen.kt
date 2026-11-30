@@ -108,6 +108,9 @@ sealed interface MyFoodsEvent {
     data object Log : MyFoodsEvent
 
     data object Dismiss : MyFoodsEvent
+
+    /** 006 A-10: ⋮ "הצע שוב". */
+    data class SuggestAgain(val food: LibraryFoodEntity) : MyFoodsEvent
 }
 
 @Composable
@@ -144,6 +147,7 @@ fun MyFoodsRoute(
             is MyFoodsEvent.Slot -> viewModel.onSlot(e.slot)
             MyFoodsEvent.Log -> viewModel.log()
             MyFoodsEvent.Dismiss -> viewModel.dismiss()
+            is MyFoodsEvent.SuggestAgain -> viewModel.suggestAgain(e.food)
         }
     }
 }
@@ -204,7 +208,8 @@ fun MyFoodsScreen(
                 }
             }
             items(state.foods, key = { it.id }) { f ->
-                FoodRow(f, onEvent, onRename = { renaming = f })
+                val off = MyFoods.dismissKeys(f).any { it in state.dismissed } // his id or its bank link (A-10)
+                FoodRow(f, onEvent, onRename = { renaming = f }, suggestOff = off)
             }
             // Room for the FAB over the last row.
             item { Box(Modifier.heightIn(min = 88.dp)) }
@@ -279,7 +284,13 @@ private fun NewButton(onEvent: (MyFoodsEvent) -> Unit) {
 
 /** One food: tap = amount step; star; ⋮ = edit, rename, duplicate & edit, archive/restore (also TalkBack actions). */
 @Composable
-private fun FoodRow(f: LibraryFoodEntity, onEvent: (MyFoodsEvent) -> Unit, onRename: () -> Unit) {
+private fun FoodRow(
+    f: LibraryFoodEntity,
+    onEvent: (MyFoodsEvent) -> Unit,
+    onRename: () -> Unit,
+    suggestOff: Boolean = false,
+) {
+    val suggestAgain = stringResource(R.string.my_foods_suggest_again)
     var menu by remember { mutableStateOf(false) }
     val archived = f.archivedAt != null
     val labels = MenuLabels(
@@ -306,7 +317,15 @@ private fun FoodRow(f: LibraryFoodEntity, onEvent: (MyFoodsEvent) -> Unit, onRen
                     CustomAccessibilityAction(labels.archive) {
                         true.also { onEvent(MyFoodsEvent.Archive(f, !archived)) }
                     },
-                )
+                ) + if (suggestOff) {
+                    listOf(
+                        CustomAccessibilityAction(suggestAgain) {
+                            true.also { onEvent(MyFoodsEvent.SuggestAgain(f)) }
+                        },
+                    )
+                } else {
+                    emptyList()
+                }
             }
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -352,6 +371,12 @@ private fun FoodRow(f: LibraryFoodEntity, onEvent: (MyFoodsEvent) -> Unit, onRen
                     menu = false
                     onEvent(MyFoodsEvent.Archive(f, !archived))
                 })
+                if (suggestOff) {
+                    DropdownMenuItem(text = { Text(suggestAgain) }, onClick = {
+                        menu = false
+                        onEvent(MyFoodsEvent.SuggestAgain(f))
+                    })
+                }
             }
         }
     }

@@ -20,7 +20,6 @@ import app.kalil.food.LibraryComponent
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
-import app.kalil.ui.add.AddFoodViewModel
 import app.kalil.ui.add.ItemForm
 import app.kalil.ui.add.ManualEntryViewModel
 import com.google.common.truth.Truth.assertThat
@@ -86,7 +85,7 @@ class FoodWritePathTest {
     @Test
     fun `F28_B7 SM-F-05 Add food - a double tap on a favorite logs it once`() = runTest {
         val fav = library.saveAsFavorite(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice")
-        val vm = AddFoodViewModel(SavedStateHandle(), library, undo, food)
+        val vm = app.kalil.data.testAddFood(SavedStateHandle(), library, undo, food, t, bank = emptyList())
         vm.log(fav.id)
         vm.log(fav.id)
         real { vm.logged.first { it } }

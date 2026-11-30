@@ -208,11 +208,11 @@
 
     <string name="add_food_title">הוספת מזון</string>
     <string name="add_food_search">חפש במאכלים שלך</string>
+    <string name="add_food_search_all">חפש מזון</string>
     <string name="add_food_favorites">מועדפים</string>
     <string name="add_food_recents">אחרונים</string>
     <string name="add_food_results">תוצאות</string>
     <string name="add_food_no_favorites">ארוחה שתסמן כמועדפת תופיע כאן</string>
-    <string name="add_food_no_results">עוד אין — הוסף ידנית וזה יופיע בפעם הבאה.</string>
     <string name="method_manual">ידני</string>
     <string name="slot_auto">לפי השעה</string>
     <string name="manual_title">הוספה ידנית</string>
@@ -1071,12 +1071,10 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>מתקנים ארוחה במקום: הקש עליה כדי לשנות כמות, או ⋮ כדי להעביר, להעתיק או לשכפל. תמיד אפשר לבטל.</item>
-        <item>לחיצה ארוכה על ארוחה בוחרת כמה, ואז אפשר להעביר, להעתיק או למחוק אותן יחד.</item>
-        <item>המאכלים שלי: שמור מאכל מהתווית, מתכונים וארוחות משלך — ורשום אותם שוב בשתי נגיעות.</item>
-        <item>שתייה: קפה, תה, מיץ ועוד נספרים ליעד. משקה עם קלוריות נרשם גם באוכל.</item>
-        <item>תזכורות חכמות יותר: רשום „כמו אתמול“ ישר מההתראה, והזז את שעת הארוחה למתי שאתה באמת אוכל.</item>
-        <item>תיקון מ-Claude מעדכן את הארוחה שכבר הוספת. לוח השנה לוקח אותך לכל יום.</item>
+        <item>בנק מזון: 246 מזונות בסיסיים — פירות, ירקות, לחם, מוצרי חלב, ביצים ועוד — עם ערכים ממאגר התזונה הלאומי. חפש בעברית או באנגלית והוסף במנות ביתיות.</item>
+        <item>עכשיו בדרך כלל: „הוספת מזון“ ו„היום“ מציעים את מה שאתה אוכל בדרך כלל בשעה הזו. הקשה אחת רושמת את הכמות הרגילה.</item>
+        <item>כמו אתמול: חוזרים על הארוחה של אתמול ישר מ„הוספת מזון“.</item>
+        <item>קליל לומד: מזון מהבנק שרשמת הופך לשלך, ומזון שהקלדת ידנית נשמר. לא רוצה הצעה? הקש „אל תציע“.</item>
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
@@ -1302,7 +1300,7 @@
     <string name="hub_workouts_title">אימונים</string>
     <string name="hub_appearance">מראה ושפה</string>
     <string name="hub_advanced">מתקדם</string>
-    <string name="hub_advanced_sub">סקירות של Claude ‏(GitHub), גרסה, אבחון</string>
+    <string name="hub_advanced_sub">סקירות של Claude ‏(GitHub), לא מוצעים, נתוני מזון, גרסה, אבחון</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">תזכורת אחת פעילה</item>
         <item quantity="two">שתי תזכורות פעילות</item>
@@ -1511,4 +1509,38 @@
     <string name="today_ring_cd_past">נשארו %1$s קילוקלוריות מתוך %2$s ביום הזה</string>
     <string name="history_planned_cd">%1$s, מתוכנן</string>
     <string name="today_ring_cd_planned">נשארו %1$s קילוקלוריות מתוך %2$s, לפי התכנון</string>
+    <!-- 006 T504: הוספת מזון — עכשיו בדרך כלל, שלך ובסיסי -->
+    <string name="add_food_usual">עכשיו בדרך כלל</string>
+    <string name="add_food_yours">שלך</string>
+    <string name="add_food_basics">בסיסי</string>
+    <string name="add_food_more_basics">עוד בסיסיים (%1$d)</string>
+    <string name="add_food_no_match">לא נמצא. אפשר לצלם ב-Claude, לסרוק ברקוד או להוסיף ידנית.</string>
+    <string name="add_food_dont_suggest">אל תציע</string>
+    <string name="add_food_dismissed">„%1$s“ לא יוצע יותר</string>
+    <string name="pick_row_cd">%1$s, %2$s קלוריות</string>
+    <string name="pick_menu_cd">עוד עבור %1$s</string>
+    <!-- 006 T509: מקור של מזון בסיסי -->
+    <string name="bank_source_moh">מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)&#x200F;</string>
+    <string name="bank_source_usda">מקור: USDA FoodData Central</string>
+    <!-- 006 T505: לחזור על הארוחה של אתמול -->
+    <plurals name="repeat_items">
+        <item quantity="one">פריט אחד</item>
+        <item quantity="two">%1$d פריטים</item>
+        <item quantity="many">%1$d פריטים</item>
+        <item quantity="other">%1$d פריטים</item>
+    </plurals>
+    <string name="repeat_row_cd">%1$s, %2$s קלוריות</string>
+    <string name="repeat_add_cd">רשום כמו אתמול</string>
+    <!-- 006 T506: עכשיו בדרך כלל ב„היום“ -->
+    <string name="usual_chip_cd">רשום %1$s, %2$s קלוריות, בכמות הרגילה</string>
+    <string name="usual_chip_dismissed">לא יוצע יותר</string>
+    <!-- 006 T507: הצע שוב, הערכים שלך -->
+    <string name="bank_source_yours">הערכים שלך</string>
+    <string name="my_foods_suggest_again">הצע שוב</string>
+    <string name="settings_dismissed_title">לא מוצעים</string>
+    <string name="settings_dismissed_body">מזונות שביקשת לא להציע ב„עכשיו בדרך כלל“. אפשר להחזיר כל אחד בהקשה.</string>
+    <!-- 006 T509: קרדיט -->
+    <string name="about_food_data">נתוני מזון</string>
+    <string name="credit_moh">מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)&#x200F;</string>
+    <string name="credit_usda">USDA FoodData Central</string>
 </resources>

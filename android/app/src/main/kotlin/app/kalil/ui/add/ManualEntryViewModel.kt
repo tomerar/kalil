@@ -146,7 +146,17 @@ class ManualEntryViewModel
         }
 
         private suspend fun persist(s: ManualEntryUiState, items: List<NewItem>) {
-            val outcome = food.log(LogRequest(FoodSource.MANUAL, items, s.slot, day = day, entryId = newEntryId))
+            // 006 T508 (FR-B08, A-14): a manual entry is remembered like every other route — except when he saves it
+            // as a favorite, which is its own library row (learning too would count it twice).
+            val request = LogRequest(
+                FoodSource.MANUAL,
+                items,
+                s.slot,
+                day = day,
+                entryId = newEntryId,
+                learn = !s.saveAsFavorite,
+            )
+            val outcome = food.log(request)
             undo.emit(outcome)
             // A save repeated after a process death (the meal is already there): nothing is counted twice.
             val retried = outcome is LogOutcome.AlreadySaved

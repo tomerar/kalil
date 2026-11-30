@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Replay
@@ -47,6 +48,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,12 +59,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -297,10 +301,27 @@ fun TodayRoute(
     val allSelected by viewModel.allPicked.collectAsStateWithLifecycle()
     val selectionCleared = stringResource(R.string.select_cleared)
     val savedAsMeal = stringResource(R.string.select_saved_meal)
+    val usualDismissed = stringResource(R.string.usual_chip_dismissed)
     LaunchedEffect(Unit) {
         viewModel.notices.collect { n ->
-            snackbar.showSnackbar(if (n == TodayNotice.SELECTION_CLEARED) selectionCleared else savedAsMeal)
+            when (n) {
+                // 006 A-10 (P9): "won't be suggested · Undo"
+                TodayNotice.USUAL_DISMISSED ->
+                    if (snackbar.showUndo(usualDismissed, undoLabel, talkBackOn(context))) viewModel.undoUsualDismiss()
+                TodayNotice.SELECTION_CLEARED -> snackbar.showSnackbar(selectionCleared)
+                TodayNotice.SAVED_AS_MEAL -> snackbar.showSnackbar(savedAsMeal)
+            }
         }
+    }
+    // 006 T506 (A-11): the usual-now chips are computed when Today resumes, never while it is visible.
+    val usualChips by viewModel.usualChips.collectAsStateWithLifecycle()
+    val hebrewNow = app.kalil.i18n.AppLanguage.fromTag(
+        androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
+    ) == app.kalil.i18n.AppLanguage.HEBREW
+    LaunchedEffect(hebrewNow) { viewModel.setHebrew(hebrewNow) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(state.loading, state.dayOffset) {
+        if (!state.loading) viewModel.refreshUsualChips()
+        onPauseOrDispose {}
     }
     // FT-09: "Meal time moved · Undo" after Move on the "you usually eat…" card.
     val mealMoved = stringResource(R.string.snack_meal_time_moved)
@@ -420,6 +441,7 @@ fun TodayRoute(
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
         entryActions = remember(viewModel) { viewModel.entryActions() },
+        usual = UsualChipsActions(usualChips, viewModel::logUsualChip) { viewModel.dismissUsualChip(it) },
         selection = selection,
         allSelected = allSelected,
         mealMove = mealMove,
@@ -572,6 +594,8 @@ fun TodayScreen(
     onOpenClaude: () -> Unit = {},
     /** 004 Phase 21: the rows' ⋮ menu, selection mode and move/copy targets. */
     entryActions: TodayEntryActions = TodayEntryActions(),
+    /** 006 T506: the usual-now chips under the meal in state NOW (null = none). */
+    usual: UsualChipsActions = UsualChipsActions(),
     /** T405: the selected meals (empty = not in selection mode); [allSelected] = it came from "Select all". */
     selection: Set<String> = emptySet(),
     allSelected: Boolean = false,
@@ -824,11 +848,25 @@ fun TodayScreen(
                     it.slot.name
                 }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
+                    // 006 T506 (A-11, R36): the rule is applied as Today draws (the list is from the last resume).
+                    val chips = usual.ui?.takeIf {
+                        it.slot == section.slot &&
+                            app.kalil.core.today.TodayRules.usualChips(
+                                section.slot,
+                                section.state,
+                                state.dayOffset,
+                                state.cravingChip,
+                                state.fasting,
+                                rows.selecting,
+                                state.lifeMode,
+                            )
+                    }?.chips.orEmpty()
                     Meal(
                         section,
                         capture,
                         rows,
                         onCraving.takeIf { craving },
+                        usual = usual.copy(ui = usual.ui?.copy(chips = chips)),
                         pastDay = past,
                         highlightEntryId = highlightEntryId,
                         aheadDay = ahead,
@@ -1678,6 +1716,7 @@ private fun Meal(
     highlightEntryId: String? = null,
     /** FT2-02: a day ahead — no per-meal "+" (anything added from there goes to today, the card says so). */
     aheadDay: Boolean = false,
+    usual: UsualChipsActions = UsualChipsActions(),
 ) {
     val context = LocalContext.current
     val range = if (section.startMin != null &&
@@ -1702,7 +1741,7 @@ private fun Meal(
         onSnap = { onCapture(if (pastDay) CaptureMethod.MANUAL else CaptureMethod.CLAUDE, section.slot) },
         // Re-audit E-10: on an earlier day the button adds a meal to that day — it says so.
         snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
-        footer = mealChips(section, onCraving, rows),
+        footer = mealChips(section, onCraving, rows, usual.ui?.chips.orEmpty(), usual),
         // T406: "+" adds to this meal (the add sheet with the meal chosen) — ≤ 2 taps with the row's "+" (P10).
         headerEnd = if (rows.selecting || aheadDay) {
             null
@@ -1761,9 +1800,11 @@ private fun mealChips(
     section: MealSectionUi,
     onCraving: (() -> Unit)?,
     rows: MealRows,
+    usualChips: List<UsualChip> = emptyList(),
+    usual: UsualChipsActions = UsualChipsActions(),
 ): (@Composable () -> Unit)? {
     val again = section.yesterdayIds.isNotEmpty() && !rows.selecting
-    if (!again && onCraving == null) return null
+    if (!again && onCraving == null && usualChips.isEmpty()) return null
     return {
         androidx.compose.foundation.layout.FlowRow(
             Modifier.padding(horizontal = 16.dp),
@@ -1780,6 +1821,8 @@ private fun mealChips(
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
             }
+            // 006 T506 (FR-B13): after "כמו אתמול", up to 3 usual foods — a tap logs the usual amount (Undo).
+            usualChips.forEach { chip -> UsualFoodChip(chip, usual) }
             onCraving?.let { open ->
                 androidx.compose.material3.AssistChip(
                     onClick = open,
@@ -1787,6 +1830,72 @@ private fun mealChips(
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
             }
+        }
+    }
+}
+
+/** 006 T506: what Today shows and does with the usual-now chips. */
+data class UsualChipsActions(
+    val ui: UsualChipsUi? = null,
+    val onLog: (UsualChip) -> Unit = {},
+    val onDismiss: (UsualChip) -> Unit = {},
+)
+
+/**
+ * "+ תפוח · 76" — a tap logs it; „אל תציע“ (A-10) by long-press, the TalkBack action, or the labelled ⋮ beside it
+ * (T511: a 48 dp button of its own, never a small clickable inside the chip).
+ */
+@Composable
+private fun UsualFoodChip(chip: UsualChip, usual: UsualChipsActions) {
+    val kcal = "${app.kalil.ui.components.formatNumber(chip.kcal)} ${stringResource(R.string.unit_kcal)}"
+    val spoken = stringResource(R.string.usual_chip_cd, chip.name, app.kalil.ui.components.formatNumber(chip.kcal))
+    val dontSuggest = stringResource(R.string.add_food_dont_suggest)
+    var menu by remember { mutableStateOf(false) }
+    val shape = androidx.compose.material3.AssistChipDefaults.shape
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            // An assist chip's look (32 dp, outlined) with a long-press: AssistChip has no onLongClick.
+            Surface(
+                shape = shape,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.minimumInteractiveComponentSize()
+                    .clip(shape)
+                    .combinedClickable(
+                        onLongClickLabel = dontSuggest,
+                        onLongClick = { menu = true },
+                        onClick = { usual.onLog(chip) },
+                    )
+                    .semantics {
+                        contentDescription = spoken
+                        customActions = listOf(
+                            androidx.compose.ui.semantics.CustomAccessibilityAction(dontSuggest) {
+                                usual.onDismiss(chip)
+                                true
+                            },
+                        )
+                    },
+            ) {
+                Row(
+                    Modifier.heightIn(min = 32.dp).padding(start = 8.dp, end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text("${chip.name} · $kcal", style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                }
+            }
+            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(dontSuggest) },
+                    onClick = {
+                        menu = false
+                        usual.onDismiss(chip)
+                    },
+                )
+            }
+        }
+        IconButton(onClick = { menu = true }) {
+            Icon(Icons.Rounded.MoreVert, stringResource(R.string.pick_menu_cd, chip.name))
         }
     }
 }

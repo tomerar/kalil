@@ -54,4 +54,7 @@ via the `downloads` branch.
 **v1.4.3 (2026-11-12):** beta 1.4.3 run **107**, `app.kalil.beta` 1.4.3-beta.107 (code 10403107), fixed key, new icon (D-65),
 published via the `downloads` branch.
 **v1.4.4 (2026-11-30):** hotfix, beta 1.4.4 run **108**, `app.kalil.beta` 1.4.4-beta.108 (code 10404108), fixed key
-(Phase 26: reminder cards overlap T495, weigh-in follows wake-up T496). **Next run number: 109.**
+(Phase 26: reminder cards overlap T495, weigh-in follows wake-up T496).
+**v1.5.0 (2026-11-30):** food bank (006 Phase 27), beta 1.5.0 run **109**, `app.kalil.beta` 1.5.0-beta.109 (code 10500109),
+fixed key 3F:24:7B…, smoke OK (18.7 MB), holds `assets/food-bank.json` (82 KB); sha256 814a3afe…0f962; published via the
+`downloads` branch. **Next run number: 110.**

@@ -160,6 +160,28 @@ object TodayRules {
      */
     fun cravingChip(minuteOfDay: Int): Boolean = minuteOfDay >= CRAVING_FROM || minuteOfDay < CRAVING_UNTIL
 
+    /**
+     * 006 T506 (FR-B13, A-11, R36): "usual now" chips under a meal — only the meal in state NOW, only today, never on
+     * SNACK while the craving chip shows, never during a fast or after the cut-off, never in selection mode, never on a
+     * Sick or Break day.
+     */
+    @Suppress("LongParameterList") // every condition A-11 names
+    fun usualChips(
+        slot: MealSlot,
+        state: SlotState,
+        dayOffset: Int,
+        cravingChip: Boolean,
+        fast: app.kalil.core.habits.FastState,
+        selecting: Boolean,
+        mode: app.kalil.core.layout.LifeMode,
+    ): Boolean {
+        val fasting = fast is app.kalil.core.habits.FastState.Fasting ||
+            fast is app.kalil.core.habits.FastState.KitchenClosed
+        val resting = mode == app.kalil.core.layout.LifeMode.SICK || mode == app.kalil.core.layout.LifeMode.BREAK
+        val craving = slot == MealSlot.SNACK && cravingChip
+        return state == SlotState.NOW && dayOffset == 0 && !craving && !fasting && !selecting && !resting
+    }
+
     /** 0..1 fraction for bars; the exact number is always shown next to it. */
     fun fraction(value: Double, goal: Int): Float = if (goal <= 0) 0f else (value / goal).toFloat().coerceIn(0f, 1f)
 }

@@ -22,8 +22,13 @@ dependencies {
     testImplementation(libs.truth)
 }
 
+val bankCsv = rootDir.resolve("../data/food-bank/bank.csv")
+
 tasks.test {
     useJUnitPlatform()
+    // 006 A-17: :core tests read the real bank (outside android/, a declared input) with :core's own parser.
+    systemProperty("kalil.bankCsv", bankCsv.canonicalPath)
+    inputs.file(bankCsv)
 }
 
 // Guard: fail the build if any Android / AndroidX artifact sneaks into :core.

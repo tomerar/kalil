@@ -85,6 +85,11 @@ fun MyFoodEditRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resources = androidx.compose.ui.platform.LocalResources.current // configuration-aware (lint)
     LaunchedEffect(Unit) { viewModel.start { resources.getString(R.string.my_food_copy_name, it) } }
+    // 006 A-16 (T511): a bank ingredient is named in the language on screen, as in Add food.
+    val hebrew = app.kalil.i18n.AppLanguage.fromTag(
+        androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
+    ) == app.kalil.i18n.AppLanguage.HEBREW
+    LaunchedEffect(hebrew) { viewModel.setHebrew(hebrew) }
     LaunchedEffect(state.done) { if (state.done) onSaved(state.logged) }
     MyFoodEditScreen(
         state,
@@ -160,6 +165,21 @@ fun MyFoodEditScreen(state: MyFoodEditUiState, actions: MyFoodEditActions) {
                 isError = state.problem == FormProblem.NAME,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             ) { v -> actions.onEdit { copy(name = v) } }
+            // 006 T509 (FR-B11, A-24): where the values come from.
+            state.source?.let { src ->
+                Text(
+                    stringResource(
+                        when (src) {
+                            FoodValuesSource.MOH -> R.string.bank_source_moh
+                            FoodValuesSource.USDA -> R.string.bank_source_usda
+                            FoodValuesSource.YOURS -> R.string.bank_source_yours
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             when (form.kind) {
                 MyFoodKind.FOOD -> FoodFields(state, actions)
                 MyFoodKind.RECIPE, MyFoodKind.MEAL -> PartFields(state, actions)

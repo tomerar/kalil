@@ -5,6 +5,7 @@ import app.kalil.core.food.FoodDefinition
 import app.kalil.core.food.NamedPortion
 import app.kalil.core.food.Nutrients
 import app.kalil.core.food.NutritionItem
+import app.kalil.core.food.bank.BankFood
 import app.kalil.core.model.FoodOrigin
 import app.kalil.data.entity.LibraryFoodEntity
 import kotlinx.serialization.Serializable
@@ -59,6 +60,7 @@ enum class MyFoodFilter {
 private data class StoredPortion(val name: String, val grams: Double)
 
 /** `library_food` ↔ `:core` [FoodDefinition] (G23). Pure: no database access. */
+@Suppress("TooManyFunctions") // the row ↔ definition helpers, aliases and the bank link (006) in one place
 object MyFoods {
     /** A recipe logged in one tap with no last amount: a quarter of the pot, never the whole pot. */
     const val DEFAULT_RECIPE_SHARE = 0.25
@@ -127,6 +129,32 @@ object MyFoods {
         is FoodAmount.Servings -> amount.count to UNIT_SERVING
         is FoodAmount.Grams, is FoodAmount.Share -> null
     }
+
+    /** `aliasesJson` (A-5, A-16): a JSON array of names. */
+    fun aliases(stored: String?): List<String> = stored?.let {
+        runCatching { json.decodeFromString<List<String>>(it) }.getOrNull()
+    }.orEmpty()
+
+    fun aliasesJson(names: List<String>): String =
+        json.encodeToString(names.map { it.trim() }.filter { it.isNotEmpty() }.distinct())
+
+    /** [stored] with [alias] added (none when blank, already there, or [name] itself). */
+    fun withAlias(stored: String, alias: String?, name: String): String {
+        val a = alias?.trim()?.takeIf { it.isNotEmpty() && !it.equals(name.trim(), ignoreCase = true) } ?: return stored
+        val list = aliases(stored)
+        return if (list.any { it.equals(a, ignoreCase = true) }) stored else aliasesJson(list + a)
+    }
+
+    /** 006 A-4/A-5: the bank id a promoted row links ("bank:apple" → "apple"); null = not from the bank. */
+    fun bankLink(f: LibraryFoodEntity): String? =
+        aliases(f.aliasesJson).firstOrNull { it.startsWith(BankFood.LINK_PREFIX) }?.removePrefix(BankFood.LINK_PREFIX)
+
+    /** 006 A-10 / T511: the keys a dismissal of [f] may be stored under — its id and the bank food it links. */
+    fun dismissKeys(f: LibraryFoodEntity): List<String> = listOfNotNull(f.id, bankLink(f))
+
+    /** The names search and the screens may show (never the `bank:` link token, A-5). */
+    fun visibleAliases(f: LibraryFoodEntity): List<String> =
+        aliases(f.aliasesJson).filterNot { it.startsWith(BankFood.LINK_PREFIX) }
 
     /** The unit code of a serving (food_item.unit, G5). */
     const val UNIT_SERVING = "serving"

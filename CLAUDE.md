@@ -19,6 +19,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
   qa-flows F14–F19, tasks T201–T242
 - `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T357
 - `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T450–T455 (1.3 leftovers, EGM), T430–T449 (stability), T401–T420
+- `specs/006-food-bank/` — food bank + smart reuse (1.5.0, D-66/D-67): research, gaps, spec, tasks T500–T511 (Amendments A-1…A-28 bind), qa-flows F34–F36; data in `data/food-bank/`
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
@@ -146,6 +147,10 @@ Android project lives in `android/`.
   (one root; Settings anchors are Columns); the weigh-in follows the wake-up time — the untouched 07:30 default inside
   quiet hours rings at quiet end + 15 min (owner decision 2026-11-30, `ReminderRules.effectiveWeighIn`). Beta
   1.4.4-beta.108; next run number 109.
+- 2026-11-30: 006 food bank + smart reuse → v1.5.0 (Phase 27 T500–T511, D-66/D-67, Amendments A-1…A-28): 246-food bundled
+  bank (MoH national DB + USDA; `data/food-bank/`, owner-approved), `:core` FoodSearch/UsualNow, promotion on first log,
+  usual-now in Add food and Today chips, repeat yesterday, „אל תציע“. No schema/backup change. Fresh review (13 findings)
+  + EGM drift (D6-01…D6-20) fixed. Beta 1.5.0-beta.109; next run number 110.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

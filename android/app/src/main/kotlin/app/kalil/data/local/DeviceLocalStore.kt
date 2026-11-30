@@ -289,6 +289,32 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         }
     }
 
+    /**
+     * 006 A-10: the foods he said "אל תציע" to (library ids and bank ids) — device-only (noBackupFilesDir, its own file
+     * and lock), so a reinstall forgets them (a documented known limit). Logging a food never clears it; only
+     * "הצע שוב" or the Settings list does.
+     */
+    suspend fun dismissedFoods(): Set<String> {
+        ready()
+        return synchronized(suggestLock) { load(SUGGEST_FILE).getProperty(DISMISSED) }
+            ?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty()
+    }
+
+    suspend fun setDismissed(id: String, dismissed: Boolean) {
+        require(',' !in id)
+        ready()
+        synchronized(suggestLock) {
+            edit(SUGGEST_FILE) { p ->
+                val now = p.getProperty(DISMISSED)?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+                val next = if (dismissed) (now + id).distinct() else now - id
+                if (next.isEmpty()) p.remove(DISMISSED) else p[DISMISSED] = next.joinToString(",")
+            }
+        }
+        version.value++
+    }
+
+    private val suggestLock = Any()
+
     private suspend fun loopGet(key: String): String? {
         ready() // the install's one-time init still runs first (and off Main, R1-04)
         loopReady()
@@ -358,6 +384,10 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
         /** R2-02: the Snap loop stats and the handoff keys (A-2: noBackupFilesDir too, never Auto Backup). */
         const val LOOP_FILE = "snap-loop.properties"
+
+        /** 006 A-10: "usual now" dismissals (noBackupFilesDir, own lock). */
+        const val SUGGEST_FILE = "suggestions.properties"
+        const val DISMISSED = "dismissedFoods"
         const val INSTALL_ID = "installId"
         const val DEVICE_ID = "deviceId"
         const val REAL_UPGRADE = "realUpgrade"

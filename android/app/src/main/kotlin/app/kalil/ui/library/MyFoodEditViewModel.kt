@@ -9,6 +9,7 @@ import app.kalil.core.food.FoodDefinition
 import app.kalil.core.food.NamedPortion
 import app.kalil.core.food.Nutrients
 import app.kalil.core.food.NutritionValidator
+import app.kalil.core.food.search.FoodSearch
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.data.repo.DayClock
@@ -18,12 +19,19 @@ import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodDraft
 import app.kalil.food.MyFoods
 import app.kalil.food.UndoEvents
+import app.kalil.ui.add.AddFoodViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,7 +102,23 @@ data class MyFoodEditUiState(
     val done: Boolean = false,
     /** T413: the new food was logged too (→ Today with its Undo). */
     val logged: Boolean = false,
+    /** 006 T507/T509 (A-24): where this food's values come from — the bank's source, or "הערכים שלך" after his edit. */
+    val source: FoodValuesSource? = null,
 )
+
+/** 006 A-24: a promoted bank food's source line in its form. */
+enum class FoodValuesSource { MOH, USDA, YOURS }
+
+/**
+ * 006 A-24 / FR-B11: where [f]'s values come from — null when it isn't from the bank; "הערכים שלך" once he edited it
+ * (OWNER); else its bank food's source ([linked], MOH when unknown). The form and Add food's amount step share it.
+ */
+fun valuesSource(f: LibraryFoodEntity, linked: app.kalil.core.food.bank.BankFood?): FoodValuesSource? = when {
+    MyFoods.bankLink(f) == null -> null
+    f.origin == app.kalil.core.model.FoodOrigin.OWNER -> FoodValuesSource.YOURS
+    linked?.usda == true -> FoodValuesSource.USDA
+    else -> FoodValuesSource.MOH
+}
 
 /**
  * T412 create/edit form (US-L5, G23), T413 create from the label (barcode only, G30), T415 recipes (ingredients +
@@ -108,6 +132,8 @@ class MyFoodEditViewModel
         private val handle: SavedStateHandle,
         private val library: LibraryRepository,
         private val undo: UndoEvents,
+        /** 006 A-6: the ingredient picker also finds bank foods (copied by value); none = his foods only (tests). */
+        private val bank: app.kalil.food.FoodBank? = null,
     ) : ViewModel() {
         private val id: String? = handle.get<String>("id")
         private val copy: Boolean = handle.get<Boolean>("copy") == true
@@ -133,6 +159,7 @@ class MyFoodEditViewModel
         fun start(copyName: (String) -> String = { it }) = viewModelScope.launch {
             if (started) return@launch
             started = true
+            id?.takeIf { !copy }?.let { library.get(it) }?.let { f -> _state.update { it.copy(source = sourceOf(f)) } }
             handle.get<String>(FORM)?.let { saved ->
                 runCatching { json.decodeFromString<MyFoodForm>(saved) }.getOrNull()?.let { set(it) }
                 return@launch
@@ -140,6 +167,13 @@ class MyFoodEditViewModel
             val f = id?.let { library.get(it) } ?: return@launch
             val form = formOf(f)
             set(if (copy) form.copy(name = copyName(form.name)) else form)
+        }
+
+        private var hebrew = false
+
+        /** 006 A-16: the language on screen (the route sets it, as Add food's) — the name a bank ingredient gets. */
+        fun setHebrew(on: Boolean) {
+            hebrew = on
         }
 
         fun edit(change: MyFoodForm.() -> MyFoodForm) = set(_state.value.form.change(), clear = true)
@@ -169,12 +203,42 @@ class MyFoodEditViewModel
             copy(parts = parts.toMutableList().also { it[i] = p })
         }
 
-        /** "Add from My foods": search while typing. */
+        /** 006 A-24: a promoted food shows the bank's source; once he edits it (OWNER), "הערכים שלך". */
+        private suspend fun sourceOf(f: LibraryFoodEntity): FoodValuesSource? =
+            MyFoods.bankLink(f)?.let { valuesSource(f, bank?.byId(it)) }
+
+        /**
+         * "Add from My foods": search while typing — the one [FoodSearch] (A-6) over his foods (no recipes) and the
+         * bank; a bank food is added by value (its transient definition), never promoted.
+         */
         fun onQuery(q: String) = viewModelScope.launch {
             _state.update { it.copy(query = q) }
-            val found = if (q.isBlank()) emptyList() else library.search(q).first().filter { it.totalGrams == null }
+            val found = if (q.isBlank()) {
+                emptyList()
+            } else {
+                val p = picker.filterNotNull().first()
+                val he = hebrew
+                withContext(Dispatchers.Default) {
+                    val r = p.index.search(q, System.currentTimeMillis())
+                    r.yours.mapNotNull { p.byId[it] } + r.bank.map { app.kalil.food.BankFoods.transient(it, he) }
+                }
+            }
             _state.update { if (it.query == q) it.copy(suggestions = found.take(SUGGESTIONS)) else it }
         }
+
+        private class Picker(val byId: Map<String, LibraryFoodEntity>, val index: FoodSearch)
+
+        /** A-6 (T511): the picker's index, built off the main thread once per library change — not per key. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val picker = kotlinx.coroutines.flow.combine(
+            library.observeMyFoods(),
+            kotlinx.coroutines.flow.flow { emit(bank?.foods().orEmpty()) },
+        ) { all, foods -> all.filter { it.totalGrams == null } to foods }
+            .mapLatest { (mine, foods) ->
+                withContext(Dispatchers.Default) {
+                    Picker(mine.associateBy { it.id }, FoodSearch(mine.map(AddFoodViewModel::searchFood), foods))
+                }
+            }.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
         /** Adds a My food as an ingredient at its usual weight (100 g when it has none). */
         fun pick(f: LibraryFoodEntity) {

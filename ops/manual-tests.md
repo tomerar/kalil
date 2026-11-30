@@ -530,3 +530,14 @@ measured Kalil's taps: **ON 4** (Snap, צלם, שלח ל-Claude, אשר) vs **OF
 3. **Diagnostics.** Settings › מתקדם › About › אבחון. - Expected: two routes, each with „בדרך כלל“ and up to 7 rows;
    „שתף דוח“ opens the share sheet only when tapped. Share the report into `ops/feedback.md` (or a chat) with the six
    counts above — together they decide whether the handoff may default to ON in 1.4.3.
+
+## QA pass 1.5.0 (F34–F36)
+Owner, OnePlus 10T, Hebrew. Everything else of 006 is automated (`ops/qa/coverage.md`).
+- **F35 U2 [D]** — a meal day of real use (≈ one day, no timer): before each meal open the meal's „+“ and look at
+  „עכשיו בדרך כלל“, and look at the chips under the current meal on Today.
+  1. Breakfast, lunch, a snack and dinner: are the suggestions what you would eat now? (yes / mostly / no)
+  2. Did a bank food you never logged appear when you typed 2–3 letters (e.g. „תפ“, „קוטג“)? (yes / no — which?)
+  3. Did any suggestion push a food you're trying to cut down? If so, „⋮ › אל תציע“ hid it, and Settings › מתקדם › „לא
+     מוצעים“ lists it. (ok / not ok)
+  4. „כמו אתמול“ as the first row: did one tap repeat yesterday's meal, and did Undo remove it? (yes / no)
+  Write the answers to Claude; anything "no" becomes a bug with a regression test.

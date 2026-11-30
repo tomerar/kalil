@@ -1,5 +1,7 @@
 package app.kalil.screenshot
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.food.Nutrients
 import app.kalil.ui.library.AmountDraft
@@ -29,6 +31,35 @@ class MyFoodsScreenshotTest {
     @Test
     fun foodForm() = captureMatrix("my_foods_form") {
         MyFoodEditScreen(MyFoodsSamples.foodForm, MyFoodEditActions())
+    }
+
+    /** 006 T507/T509 (A-24): a promoted bank food's form shows where its values come from. */
+    @Test
+    fun bankFoodForm() = captureMatrix("my_foods_form_bank") {
+        MyFoodEditScreen(
+            MyFoodsSamples.foodForm.copy(source = app.kalil.ui.library.FoodValuesSource.MOH, editing = true),
+            MyFoodEditActions(),
+        )
+    }
+
+    /** 006 T507 (A-10): Settings › מתקדם — the foods he asked not to suggest. */
+    @Test
+    fun dismissedFoods() = captureMatrix("settings_dismissed_foods") {
+        app.kalil.ui.settings.DismissedFoodsList(
+            listOf(
+                app.kalil.ui.settings.DismissedFood("a", "Chocolate spread"),
+                app.kalil.ui.settings.DismissedFood("b", "Milk chocolate"),
+            ),
+        ) {}
+    }
+
+    /** 006 T509: Settings › מתקדם › About — the food data credit. */
+    @Test
+    fun foodDataCredits() = captureMatrix("about_food_data") {
+        // inside About's padded column, as in Settings
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+            app.kalil.ui.settings.DataCredits()
+        }
     }
 
     @Test

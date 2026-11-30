@@ -5,6 +5,29 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-11-30 — food bank and smart reuse (006, D-66/D-67)
+### Added
+- **Food bank: 246 basic foods** (fruit, vegetables, bread and grains, dairy, eggs, meat and fish, oils, sauces and
+  snacks), bundled in the app and read-only. Values per 100 g come from Israel's National Nutrition Database (Ministry
+  of Health, data.gov.il, open licence), with a USDA FoodData Central fallback; each food has 1–4 home portions in
+  English and Hebrew. Settings › Advanced › Food data credits both sources.
+- **One search for all foods** (Add food, My foods, the ingredient picker): Hebrew and English, ignores niqqud,
+  final letters and full/short spelling (יוגורט = יוגרט); your foods come first ("Yours"), then "Basics".
+- **Usual now:** Add food and Today suggest what you usually eat at this hour (recency × closeness to the time).
+  In the first week it is filled from the bank. One tap on a Today chip logs your usual amount.
+- **Same as yesterday:** yesterday's meal is the first row of Usual now in Add food.
+- **"Don't suggest"** on any suggestion; Settings › Advanced › Not suggested brings it back ("Suggest again").
+### Changed
+- A bank food you log becomes your own food (with its source line), so later logs use your last amount.
+- A food you type by hand is remembered for next time (quick calories are not).
+- A learned food never overwrites values you entered or values from the bank.
+### Known limits
+- Claude's meal recognition keeps its own baseline values, which can differ slightly from the bank's (A-26).
+- "Don't suggest" is kept on this phone only; a reinstall forgets it (A-10).
+- Corrections in the edit sheet do not update My foods yet (A-14).
+- No schema or backup change: install over 1.4.4, your data stays.
+- עברית: בנק של 246 מזונות בסיסיים ממאגר התזונה הלאומי, חיפוש אחד בעברית ובאנגלית, „עכשיו בדרך כלל“ ב„הוספת מזון“ וב„היום“, „כמו אתמול“, „אל תציע“, ומזון שרשמת נשמר כשלך.
+
 ## [1.4.4] — 2026-11-30 — hotfix: reminder settings and the weigh-in time
 ### Fixed
 - **Settings › Reminders:** the "Notifications" and "Battery" cards were drawn on top of the "How often" choice and the

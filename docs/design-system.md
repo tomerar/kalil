@@ -180,6 +180,16 @@ plain language first, numbers second; rough-week story is kind and forward-looki
 | Add water (usual cup) | 1 |
 | Edit a drink | ≤ 3 |
 | Create a custom food from a label | ≤ 8 fields + save |
+| Log a bank food never logged before (+ › search › row › add; typing not counted) | ≤ 3 (006) |
+| Log a "usual now" food from Add food | ≤ 2 (006) |
+| Log a usual chip on Today | 1 (006) |
+| Repeat yesterday's meal from Add food | ≤ 2 (006) |
+
+**006 components (food bank, `specs/006-food-bank/`):** Add food lists **עכשיו בדרך כלל** (usual now; row 1 = „כמו
+אתמול“), then search results grouped **שלך** → **בסיסי** (≤ 8 bank rows, then „עוד בסיסיים (n)“). Every suggestion row
+has ⋮ → „אל תציע“ with a 6 s Undo (P9). Today: under the meal in state NOW, one row of ≤ 3 assist chips (name + kcal,
+usual amount on tap, long-press / accessibility action „אל תציע“). A bank food's amount step and My foods form show a
+source line („מקור: מאגר התזונה הלאומי…“ / „הערכים שלך“). Settings › מתקדם: „לא מוצעים“ and „נתוני מזון“ (credits).
 
 ### N. Brand mark (D-65)
 The aperture mark (six rounded cream/mint blades, coral centre, brand-green background) is the only brand symbol:
@@ -411,3 +421,4 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
   approved) merged as Part A by T201. Themes, strong data tones, motion/haptic tokens, bento
   layout, shape scale, RTL/typography/component/copy additions.
 - **v2.1** (2026-11-09): §L Easy Mode P1–P7 (003); §M P8–P10 (004, D-53); §L P5/P6 updated for D-52 (DD-23).
+- **v2.2** (2026-11-30): §M 006 tap budgets and food-bank components (D-66/D-67).

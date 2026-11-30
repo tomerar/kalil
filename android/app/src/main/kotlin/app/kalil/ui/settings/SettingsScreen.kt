@@ -362,6 +362,7 @@ private fun SettingsPlaceScreen(
                 }
                 SettingsPlace.ADVANCED -> {
                     Anchor(S.CLAUDE) { ClaudeSyncSection() }
+                    DismissedFoodsSection() // 006 T507 (A-10)
                     AboutSection()
                 }
             }

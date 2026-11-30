@@ -46,6 +46,8 @@ data class NewItem(
     val ml: Double? = null,
     /** T420b (G13 "לקשר?"): his hand-logged drink this item is (linked instead of logged twice). */
     val linkWaterId: String? = null,
+    /** 006 A-14: Claude's English name — [LibraryWrites.learn] keeps it as an alias (never stored on the item). */
+    val nameEn: String? = null,
 ) {
     fun toEntity(entryId: String, now: Long) = FoodItemEntity(
         DayClock.newId(),
@@ -117,7 +119,17 @@ data class LogRequest(
     /** G23: the amount [usedFoodId] remembers for its next log (servings / grams), in the same transaction. */
     val usedQty: Double? = null,
     val usedGrams: Double? = null,
+    /**
+     * 006 A-2: the first log of a bank food makes it his row ([LibraryWrites.promote]) inside this transaction, with
+     * [usedQty]/[usedGrams] as its last amount; its delta joins the Undo (an Undo tombstones the row). The items point
+     * at
+     * [app.kalil.food.BankFoods.promotedId] already.
+     */
+    val promote: Promotion? = null,
 )
+
+/** 006 A-2, A-16: which bank food to promote, and the app's language at that moment (the row's name). */
+data class Promotion(val bank: app.kalil.core.food.bank.BankFood, val hebrew: Boolean)
 
 /** What [FoodRepository.log] did. */
 sealed interface LogOutcome {
@@ -207,7 +219,7 @@ sealed interface ConfirmOutcome {
  * invalidation observers (fast log → ongoing notification, food → widgets/backup). Deletes are soft (FR-008).
  * No Mutex is ever taken inside the transaction (B5).
  */
-@Suppress("TooManyFunctions") // the one write path for food (B4): every food mutation lives here
+@Suppress("TooManyFunctions", "LargeClass") // the one write path for food (B4): every food mutation lives here
 @Singleton
 class FoodRepository
     @Inject
@@ -222,6 +234,13 @@ class FoodRepository
         private val library = LibraryWrites(db.libraryFoodDao(), writeClock, clock)
         private val fast = FoodFastStep(db, clock, writeClock)
         private val drinks = FoodDrinkStep(db, clock, writeClock)
+
+        /**
+         * T406/T418/T505: yesterday's counted [slot] meal not yet copied today — the one rule behind Today's chip, the
+         * reminder's "כמו אתמול" and Add food's repeat row ([app.kalil.notify.yesterdayMealIds]).
+         */
+        suspend fun yesterdayMeal(slot: MealSlot): List<EntryWithItems> =
+            app.kalil.notify.yesterdayMealIds(db, clock, slot).mapNotNull { get(it) }
 
         /** The day's live entries, each with its live items, from ONE query (B14, SM-F-19: no 0-kcal flash). */
         fun observeDay(day: String): Flow<List<EntryWithItems>> =
@@ -306,7 +325,8 @@ class FoodRepository
             val linked = drinks.forItems(entry, rows, ::setDeleted)
             val plain = drinks.plainWater(entry, water)
             val deltas = buildList {
-                if (request.learn) foods.forEach { add(library.learn(it)) }
+                request.promote?.let { add(library.promote(it.bank, it.hebrew, request.usedQty, request.usedGrams)) }
+                if (request.learn) addAll(learnAll(rows.map { it.first to it.second }))
                 request.usedFoodId?.let { library.markUsed(it, request.usedQty, request.usedGrams) }?.let(::add)
             }
             val fx = SideEffects(
@@ -318,6 +338,20 @@ class FoodRepository
             )
             return LogOutcome.Logged(UndoEvent.Logged(entry.id, fx))
         }
+
+        /**
+         * FR-005 learn of every item, and (006 A-3) the library row each one resolved to written back onto its item, so
+         * "usual now" counts it by that row.
+         */
+        private suspend fun learnAll(rows: List<Pair<FoodItemEntity, NewItem>>): List<app.kalil.food.LibraryDelta> =
+            rows.map { (row, item) ->
+                library.learn(item).also { d ->
+                    if (row.libraryFoodId == null) {
+                        items.allForEntry(row.entryId).firstOrNull { it.id == row.id }
+                            ?.let { items.upsert(it.copy(libraryFoodId = d.foodId)) }
+                    }
+                }
+            }
 
         // ---- T420b Claude meals first-class (G9, G10, G13) ----------------------------------------------------------
 
@@ -354,6 +388,7 @@ class FoodRepository
             // archive, last amount); only one that disappears is forgotten.
             val learned = newItems.map { library.learn(it) }
             val forgot = current.items.mapNotNull { library.forget(it.name) }
+            val linkIds = learned.map { it.foodId }
             val base = current.entry.copy(
                 mealSlot = r.slot ?: current.entry.mealSlot,
                 note = r.note ?: current.entry.note, // CR-14
@@ -372,7 +407,11 @@ class FoodRepository
                     ),
                 )
             } ?: base
-            val rows = newItems.map { it.toEntity(entry.id, clock.nowMillis()) to it }
+            // 006 A-3: each item points at the row it was learned into.
+            val rows = newItems.mapIndexed { i, item ->
+                val row = item.toEntity(entry.id, clock.nowMillis())
+                row.copy(libraryFoodId = row.libraryFoodId ?: linkIds[i]) to item
+            }
             saveRows(withOffSchedule(current.entry, entry), rows.map { it.first })
             val saved = checkNotNull(entries.get(entry.id))
             drinks.forItems(saved, rows, ::setDeleted)
@@ -500,6 +539,13 @@ class FoodRepository
 
         /** T407: the unit the library food [foodId] was last logged in ("slice"); null = by weight / never. */
         suspend fun lastUnitOf(foodId: String): String? = items.lastUnit(foodId)
+
+        /** 006 A-27: [lastUnitOf] for many foods in one query. */
+        suspend fun lastUnits(foodIds: Collection<String>): Map<String, String> =
+            items.lastUnits(foodIds.toList()).associate { it.libraryFoodId to it.unit }
+
+        /** 006 A-3: every live counted item with its entry's times since [since] (usual now; no new table). */
+        suspend fun usualRows(since: Long): List<app.kalil.data.dao.UsualRow> = items.usualSince(since)
 
         /** T464: the named-portion names of the live library food [foodId]; null = no such food (or no id). */
         suspend fun portionNamesOf(foodId: String?): Set<String>? = foodId
@@ -752,7 +798,7 @@ class FoodRepository
             val before = current.entry
             val rows = newItems.map { it.toEntity(before.id, clock.nowMillis()) }
             saveRows(before.copy(aiStatus = AiStatus.CONFIRMED, mealSlot = slot), rows)
-            val deltas = newItems.map { library.learn(it) }
+            val deltas = learnAll(rows.zip(newItems))
             val fx = SideEffects(
                 libraryDeltas = deltas,
                 aiStatusBefore = before.aiStatus,

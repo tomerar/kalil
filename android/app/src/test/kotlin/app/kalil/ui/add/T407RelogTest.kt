@@ -75,7 +75,14 @@ class T407RelogTest {
 
     private fun show(slot: MealSlot? = MealSlot.LUNCH, day: String? = null, onLogged: () -> Unit = {}) {
         before = runBlocking { t.db.foodEntryDao().all().map { it.id }.toSet() }
-        val vm = AddFoodViewModel(SavedStateHandle(mapOf("slot" to slot?.name, "day" to day)), library, undo, food)
+        val vm = app.kalil.data.testAddFood(
+            SavedStateHandle(mapOf("slot" to slot?.name, "day" to day)),
+            library,
+            undo,
+            food,
+            t,
+            bank = emptyList(),
+        )
         compose.setContent {
             KalilTheme { AddFoodRoute(onBack = {}, onLogged = onLogged, onMethod = { _, _ -> }, viewModel = vm) }
         }
@@ -145,7 +152,7 @@ class T407RelogTest {
     fun `V2-01 after process death the typed quick calories and search come back - Add logs the 250 he sees`() {
         // Before: he typed 250 (and a search), Android killed Kalil while he was in another app.
         val handle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))
-        AddFoodViewModel(handle, library, undo, food).apply {
+        app.kalil.data.testAddFood(handle, library, undo, food, t, bank = emptyList()).apply {
             onQuickKcal("250")
             onQuery("bre")
         }
@@ -153,7 +160,7 @@ class T407RelogTest {
         val restored = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
         before = runBlocking { t.db.foodEntryDao().all().map { it.id }.toSet() }
         var logged = false
-        val vm = AddFoodViewModel(restored, library, undo, food)
+        val vm = app.kalil.data.testAddFood(restored, library, undo, food, t, bank = emptyList())
         compose.setContent {
             KalilTheme {
                 AddFoodRoute(onBack = {}, onLogged = { logged = true }, onMethod = { _, _ -> }, viewModel = vm)

@@ -301,8 +301,8 @@ class TodayRound2FixesTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `FT2-07 What's new lists only the six 1_4_0 items, and its list scrolls`() {
-        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(6)
+    fun `FT2-07 What's new lists only the four 1_5_0 items, and its list scrolls`() {
+        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(4)
         compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}) } }
         compose.onNode(androidx.compose.ui.test.hasScrollAction()).assertExists()
         val last = res().getStringArray(R.array.whats_new_items).last()
@@ -312,9 +312,9 @@ class TodayRound2FixesTest {
     }
 
     @Test
-    fun `FT2-07 English has the same six items`() {
-        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(6)
-        assertThat(res().getStringArray(R.array.whats_new_items).first()).startsWith("Fix a meal in place")
+    fun `FT2-07 English has the same four items`() {
+        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(4)
+        assertThat(res().getStringArray(R.array.whats_new_items).first()).startsWith("A food bank")
     }
 
     @Test

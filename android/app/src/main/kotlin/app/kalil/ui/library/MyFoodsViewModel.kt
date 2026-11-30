@@ -14,11 +14,14 @@ import app.kalil.food.MyFoodFilter
 import app.kalil.food.MyFoods
 import app.kalil.food.UndoEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -83,6 +86,8 @@ data class MyFoodsUiState(
     val slot: MealSlot? = null,
     val step: AmountStep? = null,
     val logged: Boolean = false,
+    /** 006 A-10: his foods he said "אל תציע" to — ⋮ "הצע שוב" brings one back. */
+    val dismissed: Set<String> = emptySet(),
 )
 
 /** What the My foods snackbar offers to undo (P9). */
@@ -100,7 +105,11 @@ class MyFoodsViewModel
         private val handle: SavedStateHandle,
         private val library: LibraryRepository,
         private val undo: UndoEvents,
+        /** 006 A-10: the usual-now dismissals (none in a view model built by hand = no "הצע שוב"). */
+        private val local: app.kalil.data.local.DeviceLocalStore? = null,
     ) : ViewModel() {
+        private val dismissedIds = MutableStateFlow<Set<String>>(emptySet())
+
         private val filter = MutableStateFlow(
             handle.get<String>(FILTER)?.let { f -> MyFoodFilter.entries.firstOrNull { it.name == f } }
                 ?: MyFoodFilter.ALL,
@@ -116,15 +125,36 @@ class MyFoodsViewModel
         private val _undoOffer = MutableStateFlow<MyFoodsUndo?>(null)
         val undoOffer: StateFlow<MyFoodsUndo?> = _undoOffer
 
+        /** A-6 (T511): the index is built once per library change, off the main thread; a query runs there too. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val found = library.observeMyFoods()
+            .mapLatest { all -> withContext(Dispatchers.Default) { Indexed(all) } }
+            .combine(query, ::Pair)
+            .mapLatest { (ix, q) -> ix.all to withContext(Dispatchers.Default) { ix.search(q) } }
+
         val state: StateFlow<MyFoodsUiState> = combine(
             combine(filter, query, slot, ::Triple),
-            library.observeMyFoods(),
+            found,
             step,
             logged,
-        ) { (f, q, s), all, st, done ->
-            val shown = all.filter { f.matches(it) && (q.isBlank() || it.name.contains(q.trim(), ignoreCase = true)) }
-            MyFoodsUiState(f, q, shown, all.isEmpty(), s, st, done)
+            dismissedIds,
+        ) { (f, q, s), (all, hits), st, done, off ->
+            MyFoodsUiState(f, q, hits.filter { f.matches(it) }, all.isEmpty(), s, st, done, off)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MyFoodsUiState(filter = filter.value))
+
+        init {
+            refreshDismissed()
+        }
+
+        private fun refreshDismissed() {
+            viewModelScope.launch { dismissedIds.value = local?.dismissedFoods().orEmpty() }
+        }
+
+        /** 006 A-10: ⋮ "הצע שוב" — usual now may suggest it again. */
+        fun suggestAgain(f: LibraryFoodEntity) = viewModelScope.launch {
+            MyFoods.dismissKeys(f).forEach { local?.setDismissed(it, false) } // T511: his id and its bank link
+            refreshDismissed()
+        }
 
         fun onFilter(f: MyFoodFilter) {
             filter.value = f
@@ -213,6 +243,24 @@ class MyFoodsViewModel
             const val STOP_TIMEOUT = 5_000L
         }
     }
+
+/**
+ * 006 A-6: My foods searches with the same [app.kalil.core.food.search.FoodSearch] as Add food (his rows only, in its
+ * order; the filter then chooses which rows — archived ones under "Archived" — so none is dropped by the index).
+ */
+private class Indexed(val all: List<LibraryFoodEntity>) {
+    private val byId = all.associateBy { it.id }
+    private val index = app.kalil.core.food.search.FoodSearch(
+        all.map { app.kalil.ui.add.AddFoodViewModel.searchFood(it).copy(archived = false) },
+        emptyList(),
+    )
+
+    fun search(query: String): List<LibraryFoodEntity> = if (query.isBlank()) {
+        all
+    } else {
+        index.search(query, System.currentTimeMillis()).yours.mapNotNull { byId[it] }
+    }
+}
 
 /**
  * The amount step for [f] at [draft] (T412; reused by the add sheet's re-log, T407): the units this food offers and
