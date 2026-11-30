@@ -79,6 +79,12 @@ class FoodBankTest {
         rejects(apple.replace("יחידה קטנה:small:120", "יחידה קטנה::120"), "English name")
 
     @Test
+    fun `T511 the generator rejects a bad row - more than five portions (A-28)`() {
+        val six = (1..6).joinToString("|") { "מנה $it:portion $it:${it * 10}" }
+        rejects(apple.replace("יחידה בינונית:medium:147|יחידה קטנה:small:120", six), "1–5 portions")
+    }
+
+    @Test
     fun `F34_R1 the generator rejects a bad row - a missing English name`() =
         rejects(apple.replace(",Apple,", ",,"), "name_en needs English")
 

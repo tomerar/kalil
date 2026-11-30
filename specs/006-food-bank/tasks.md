@@ -194,3 +194,4 @@ and wins over the spec text.
 - **A-25** The timing test warms up, takes the median of 20 runs, and allows ×3 on CI.
 - **A-26** Claude's SKILL baseline may differ from the bank: a known limit, noted in the CHANGELOG.
 - **A-27** One batch query gets the last unit for the listed ids; a row's text and its "+" use the same `usual()`.
+- **A-28** (T511 review, 2026-11-30): FR-B01 portions = 1–5 per food, at least one household unit where one exists; the generator enforces 1–5.

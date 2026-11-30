@@ -30,7 +30,17 @@ object FoodSearchText {
     private fun Char.mark() = this in '֑'..'ׇ' && this != MAQAF
 
     /** The words of [s], normalised. */
-    fun words(s: String): List<String> {
+    fun words(s: String): List<String> = folded(s).map(::dropMatres)
+
+    fun normalize(s: String): String = words(s).joinToString(" ")
+
+    /**
+     * 006 T511: [s] for "is this the same food name" — niqqud, quotes, finals, punctuation and case folded like
+     * [normalize], but no ו/י dropped (שמיר ≠ שומר, חלה ≠ חלווה).
+     */
+    fun exact(s: String): String = folded(s).joinToString(" ")
+
+    private fun folded(s: String): List<String> {
         val folded = buildString {
             for (c in s.lowercase()) {
                 when {
@@ -40,10 +50,8 @@ object FoodSearchText {
                 }
             }
         }
-        return folded.split(' ').filter { it.isNotEmpty() }.map(::dropMatres)
+        return folded.split(' ').filter { it.isNotEmpty() }
     }
-
-    fun normalize(s: String): String = words(s).joinToString(" ")
 
     /** ו/י after the first letter and before the last are dropped ("יוגורט" = "יוגרט" = "יגרט"). */
     private fun dropMatres(w: String): String = if (w.length < SHORTEST_WITH_INSIDE) {
@@ -67,8 +75,8 @@ data class FoodSearchResult(val yours: List<String>, val bank: List<BankFood>, v
  * every row once; [search] is cheap. Levels: the whole name > a whole word > a word prefix > a substring (a missing
  * space or hyphen still matches); at the same level its own name beats an alias. Within a level his rows go
  * favorite → use count with a 14-day decay → name; bank
- * rows go shorter name → name. A bank row is hidden when any of his rows (archived ones too) links it (`bank:<id>`) or
- * has its normalised name; archived rows are never shown. `bank:` tokens are never matched.
+ * rows go shorter name → name. A bank row is hidden when one of his rows (archived ones too) stands for it ([owned]);
+ * archived rows are never shown. `bank:` tokens are never matched.
  */
 class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
     /** [names] = how many of [variants] are its own names (the rest are aliases): a name match wins a tie. */
@@ -80,13 +88,8 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
     private val basics: List<Entry<BankFood>>
 
     init {
-        val linked = library.flatMap { it.aliases }.filter(::isLink).toSet()
-        val names = library.flatMap { f -> listOf(f.name) + f.aliases.filterNot(::isLink) }
-            .map(FoodSearchText::normalize).toSet()
-        basics = bank.filterNot { b ->
-            val named = FoodSearchText.normalize(b.nameHe) in names || FoodSearchText.normalize(b.nameEn) in names
-            b.link in linked || named
-        }.map { b ->
+        val owned = owned(library, bank)
+        basics = bank.filterNot { it.id in owned }.map { b ->
             Entry(b, (listOf(b.nameHe, b.nameEn) + b.aliases).map(FoodSearchText::words), b.nameHe, 2)
         }
     }
@@ -161,6 +164,19 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
         private const val DECAY_DAYS = 14.0
         private const val HALF = 0.5
         private const val DAY_MS = 86_400_000L
+
+        /**
+         * The bank ids his rows (archived ones too) already stand for — search and "usual now" hide them (006 T511): a
+         * row with a `bank:<id>` link stands for exactly that food; an unlinked row for a bank food whose Hebrew or
+         * English name is its own name ([FoodSearchText.exact]; its aliases never hide anything).
+         */
+        fun owned(library: List<SearchFood>, bank: List<BankFood>): Set<String> {
+            val linked = library.flatMap { it.aliases }.filter(::isLink).map { it.removePrefix(BankFood.LINK_PREFIX) }
+            val names = library.filterNot { f -> f.aliases.any(::isLink) }.map { FoodSearchText.exact(it.name) }.toSet()
+            return linked.toSet() + bank.filter { b ->
+                FoodSearchText.exact(b.nameHe) in names || FoodSearchText.exact(b.nameEn) in names
+            }.map { it.id }
+        }
 
         /** A-5: the link token on a promoted row — never matched, never shown. */
         fun isLink(alias: String): Boolean = alias.startsWith(BankFood.LINK_PREFIX)

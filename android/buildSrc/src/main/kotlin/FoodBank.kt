@@ -18,6 +18,9 @@ const val FOOD_BANK_MAX_ROWS = 300
 const val FOOD_BANK_MAX_ASSET_BYTES = 200 * 1024
 const val FOOD_BANK_MAX_KCAL = 900.0
 
+/** 006 A-28 (FR-B01): 1–5 portions per food. */
+const val FOOD_BANK_MAX_PORTIONS = 5
+
 private val COLUMNS = listOf(
     "id", "name_he", "name_en", "aliases", "group", "meals", "kcal", "protein", "carbs", "fat", "fiber",
     "portions", "source", "code", "source_updated", "cold_rank",
@@ -162,7 +165,7 @@ fun generateFoodBank(csv: String, ids: String, deny: String): String {
             e("$kcal kcal vs ${"%.0f".format(est)} from 4P+4C+9F+2·fibre (A-18 tolerance)")
         }
         val portions = f("portions").split('|').filter { it.isNotBlank() }.map { it.split(':') }
-        if (portions.isEmpty()) e("no portion")
+        if (portions.size !in 1..FOOD_BANK_MAX_PORTIONS) e("${portions.size} portions - a food has 1–5 portions (A-28)")
         portions.forEach { part ->
             val g = part.getOrNull(2)?.toDoubleOrNull()
             when {

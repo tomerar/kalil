@@ -2,6 +2,7 @@ package app.kalil.core.food.search
 
 import app.kalil.core.food.bank.BankFixture
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.jupiter.api.Test
 
 /** 006 T501 (FR-B04, A-4, A-5, A-6, A-7, A-25): one search over his library and the bank. */
@@ -96,6 +97,41 @@ class FoodSearchTest {
         // the same normalised name hides it too (a food he made himself)
         val own = row("own", "תַּפּוּחַ")
         assertThat(search("תפ", listOf(own)).bank.map { it.id }).doesNotContain("apple")
+    }
+
+    /** A promoted row as the app writes it (BankFoods.transient, Hebrew): the English name + bank aliases + the link. */
+    private fun promoted(id: String) = BankFixture.byId(id).let { b ->
+        row("p-$id", b.nameHe, listOf(b.nameEn) + b.aliases + b.link)
+    }
+
+    @Test
+    fun `T511 a promoted row hides only its own bank food - real pairs whose names meet after the matres drop`() {
+        val pairs = listOf(
+            "halva" to "challah", // alias חלווה → "חלה"
+            "dill" to "fennel", // שמיר / שומר → "שמר"
+            "fennel" to "dill",
+            "bulgarian-24" to "feta", // alias פטה
+            "almonds-roasted" to "almonds", // alias שקדים
+            "popcorn-oil" to "popcorn", // alias פופקורן
+        )
+        pairs.forEach { (his, other) ->
+            val q = BankFixture.byId(other).nameHe
+            val ids = search(q, listOf(promoted(his)), limit = Int.MAX_VALUE).bank.map { it.id }
+            assertWithMessage("$his must not hide $other").that(ids).contains(other)
+            assertWithMessage("$his stays hidden").that(ids).doesNotContain(his)
+        }
+    }
+
+    @Test
+    fun `T511 an unlinked row hides a bank food only by its own exact name, not an alias or a matres match`() {
+        fun shown(lib: SearchFood, id: String) =
+            id in search(BankFixture.byId(id).nameHe, listOf(lib), limit = Int.MAX_VALUE).bank.map { it.id }
+        assertThat(shown(row("own", "שמיר"), "fennel")).isTrue() // שמיר ≠ שומר without the ו/י drop
+        assertThat(shown(row("own", "שמיר"), "dill")).isFalse() // his own name = the bank name
+        assertThat(shown(row("own", "Dill"), "dill")).isFalse() // the English name, case-folded
+        assertThat(shown(row("own", "חלבה ביתית", listOf("פטה")), "feta")).isTrue() // an alias never hides
+        assertThat(FoodSearch.owned(listOf(row("own", "שמיר"), promoted("halva")), bank))
+            .containsExactly("dill", "halva")
     }
 
     @Test

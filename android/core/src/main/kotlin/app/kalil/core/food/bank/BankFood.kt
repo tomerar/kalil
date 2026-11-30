@@ -16,8 +16,8 @@ data class BankPortion(
 }
 
 /**
- * 006 FR-B01 (D-67): one read-only food of the bundled bank — values per 100 g, 2–4 portions (the first is the main
- * one), its source (`moh:<code>` / `usda:<fdcId>`) and date (A-18), and its cold-start rank per meal (A-18, Q-2).
+ * 006 FR-B01 (D-67): one read-only food of the bundled bank — values per 100 g, 1–5 portions (A-28; the first is
+ * the main one), its source (`moh:<code>` / `usda:<fdcId>`) and date (A-18), and its cold-start rank per meal (A-18, Q-2).
  * Never stored in Room; logging it makes it his own `library_food` row (A-2).
  */
 @Serializable
@@ -77,7 +77,7 @@ object BankCsv {
         val field = StringBuilder()
         var quoted = false
         var i = 0
-        val s = text.removePrefix("")
+        val s = text.removePrefix("\uFEFF")
         while (i < s.length) {
             val c = s[i]
             when {

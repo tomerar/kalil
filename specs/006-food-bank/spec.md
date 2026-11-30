@@ -92,7 +92,7 @@ device-only. Backup goldens stay byte-identical.
     - a `group` (fruit-veg / staples / protein-dairy / fats-snacks);
     - `meals` (the slots it fits, for the cold start);
     - kcal, P, C and F per 100 g;
-    - 3–5 portions `{he name, grams}`;
+    - 3–5 portions `{he name, grams}`; (amended by A-28 in tasks.md: 1–5 per food, at least one household unit where one exists);
     - the `source` (`moh:<code>` or `usda:<fdcId>`).
   - **Validation:**
     - at most 300 rows; asset ≤ 200 KB;

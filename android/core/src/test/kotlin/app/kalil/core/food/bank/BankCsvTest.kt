@@ -57,6 +57,14 @@ class BankCsvTest {
     }
 
     @Test
+    fun `T511 a byte-order mark at the start is dropped like buildSrc does - the first header is id`() {
+        val rows = BankCsv.parse("\uFEFFid,name_he\r\napple,תפוח\r\n")
+        assertThat(rows.first()).containsExactly("id", "name_he").inOrder()
+        val withBom = "\uFEFF" + BankFixture.file.readText().removePrefix("\uFEFF")
+        assertThat(BankCsv.foods(withBom).first().id).isEqualTo(BankFixture.foods.first().id)
+    }
+
+    @Test
     fun `T500 RFC 4180 - quoted commas and doubled quotes`() {
         assertThat(BankCsv.parse("a,b\r\n\"x, y\",\"q \"\"z\"\"\"\n"))
             .isEqualTo(listOf(listOf("a", "b"), listOf("x, y", "q \"z\"")))
