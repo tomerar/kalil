@@ -100,7 +100,7 @@ at the end is **binding** and wins over the spec.
   - Picking a suggestion swaps the item, with values for the current amount and Undo in the editor.
   - Claude values are never saved without confirmation.
   - Tests: swap; undo; confirm writes the swapped values; the A-1 learn guard holds.
-- [ ] **T530 [S3] Names (FR-M28).**
+- [x] **T530 [S3] Names (FR-M28).**
   - Apply the table to the he and en strings.
   - `CopyLintTest` bans the old variants: „המאכלים שלך“, „ידני“ as a button, „הוספה ידנית“, „מתחשק לך לנשנש“, „בא לך
     לנשנש“, „מהאחרונים / חיפוש“.

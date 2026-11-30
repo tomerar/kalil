@@ -511,7 +511,8 @@ private fun RepeatRow(r: app.kalil.food.RepeatYesterday, onRepeat: () -> Unit) {
     val line = listOf(items, kcal).joinToString(" · ")
     val spoken = stringResource(R.string.repeat_row_cd, items, formatNumber(r.kcal.roundToInt()))
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onRepeat)
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clickable(onClickLabel = stringResource(R.string.repeat_add_cd), onClick = onRepeat)
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

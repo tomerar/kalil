@@ -1089,3 +1089,17 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   death keeps the swap and Claude's values; Undo still works), A-18 bank swap (promoted, use 1, 78 kcal for 150 g);
   `F40EditSwapTest` M2 (link, 247.5, Undo, swap survives process death, the row byte-equal after save), A-18 bank swap
   by value (no library row). Full app suite green; ktlint + detekt clean (unused `ValuesFields`/`Number` removed).
+
+### T530 Names
+- FR-M28 applied (he + en): „הוספת מזון“ / "Add food" (the "+" row, was „מהאחרונים / חיפוש“), „הזנה ידנית“ / "Manual
+  entry" (title and pill; „ידני“ and „הוספה ידנית“ gone), „מזון/מזונות“ for „מאכל/מאכלים“, „בא לי לנשנש“ / "I want a
+  snack" (chip, sheet, "+" row), „כמו אתמול“ read as „רשום כמו אתמול“ by TalkBack (Today chip, Add food row), manual
+  entry's button „רשום“ / "Log", selection „שמור לאוכל שלי“. What's new → 1.6.0 with 4 items (one manual entry that
+  searches, quick calories in the search, one way to save, one Claude row / one meal picker).
+- **Rule test** `CopyLintTest` › `F40_U1 FR-M28 Hebrew - none of the banned name variants` — red against the 1.5.0
+  strings (adf7608/fdbbbf1 tree: 5 hits — capture_favorite „מהאחרונים / חיפוש“, method_manual „ידני“, manual_title „הוספה
+  ידנית“, snack_title „בא לך לנשנש?“, craving_chip „מתחשק לך לנשנש?“) → green; `F40_U1 … the one names are there in both
+  languages` green. `TodayRound2FixesTest` FT2-07 now asserts the four 1.6.0 items ("Manual entry searches" first).
+  Tests that looked for the old labels were moved to the new ones (LoggingFlow, T405, F09, F16, F23, F25, F39, T473).
+- design-system §M: P11 (D-68), the save-clash confirm under P9 (A-29), the 007 tap budgets and names; gaps.md G → FR
+  map (A-30).

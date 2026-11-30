@@ -105,7 +105,8 @@ fun ManualEntryScreen(
         bottomBar = {
             Surface(tonalElevation = 2.dp) {
                 app.kalil.ui.components.ConfirmMorphButton(
-                    text = stringResource(R.string.action_save),
+                    // 007 FR-M28: logging is „רשום“ („שמור“ is only for My foods)
+                    text = stringResource(R.string.action_log),
                     confirmed = state.saved,
                     onClick = onSave,
                     onFinished = onFinished,

@@ -1220,3 +1220,10 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   and "his product logs as his row" are new. — status: assumed
 - [T528] A manual entry with a carried barcode attaches it only when the entry has one item (several items are a meal,
   which has no barcode). — status: assumed
+- [T530] A-30 G-06 "⋮ on every Add-food row": kept as in 1.5.0 — ⋮ holds only „אל תציע“, which applies to a
+  suggestion („עכשיו בדרך כלל“); his search results and „שלך“ rows have nothing to put there. — status: assumed
+- [T530] A-30 G-11 (the empty meal row and the hero card say the same thing) is deferred to after 1.6.0, as the map
+  says. — status: assumed (deferred)
+- [T530] FR-M28: „מאכל/מאכלים“ became „מזון/מזונות“ in every Hebrew string (My foods too), and the selection bar's
+  „שמור כארוחה“ is „שמור לאוכל שלי“; manual entry's button is „רשום“ (logging), My food's form keeps „שמור“ / „שמור
+  ורשום“ (it saves to My foods). — status: assumed

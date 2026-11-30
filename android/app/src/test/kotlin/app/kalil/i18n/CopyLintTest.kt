@@ -67,4 +67,28 @@ class CopyLintTest {
         }
         assertWithMessage("strings with quotes aapt strips").that(bad).isEmpty()
     }
+
+    /**
+     * 007 FR-M28 / A-28: one name per thing on the food-logging screens — the old variants are gone („ידני“ as a whole
+     * string value; the others anywhere in a value).
+     */
+    @Test
+    fun `F40_U1 FR-M28 Hebrew - none of the banned name variants`() {
+        val banned = listOf("המאכלים שלך", "הוספה ידנית", "מתחשק לך לנשנש", "בא לך לנשנש", "מהאחרונים / חיפוש")
+        val he = values("values-iw")
+        val bad = he.filter { (_, text) -> text.trim() == "ידני" || banned.any { it in text } }
+        assertWithMessage("Hebrew strings with an old name (FR-M28)").that(bad).isEmpty()
+    }
+
+    @Test
+    fun `F40_U1 FR-M28 the one names are there in both languages`() {
+        val he = values("values-iw").map { it.second }
+        val en = values("values").map { it.second }
+        listOf("הזנה ידנית", "הוספת מזון", "בא לי לנשנש", "כמו אתמול", "רשום כמו אתמול").forEach { name ->
+            assertWithMessage("he: $name").that(he).contains(name)
+        }
+        listOf("Manual entry", "Add food", "I want a snack", "Same as yesterday", "My foods").forEach { name ->
+            assertWithMessage("en: $name").that(en).contains(name)
+        }
+    }
 }

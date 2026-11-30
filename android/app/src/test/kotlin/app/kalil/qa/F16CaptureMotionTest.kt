@@ -53,7 +53,7 @@ class F16CaptureMotionTest {
         listOf(
             "Snap in Claude",
             "Paste", // 007 T526: the split row's trailing part (TalkBack: "Paste from Claude")
-            "Recent or search",
+            "Add food",
             "Barcode",
             "Manual entry",
             "snack",

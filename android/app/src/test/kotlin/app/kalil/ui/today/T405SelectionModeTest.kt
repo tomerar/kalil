@@ -192,7 +192,7 @@ class T405SelectionModeTest {
         with(rig) { row("Toast").hold() }
         with(rig) { row("Egg").tap() }
         compose.onNodeWithText("2 selected").assertExists()
-        bar("Save as meal").assertExists()
+        bar("Save to My foods").assertExists()
         // The name dialog (a text field) over Today never idles in Robolectric: it is tested on its own below, and
         // its Save is the view model call made here.
         compose.runOnIdle { rig.vm.saveSelectedAsMeal("Toast + Egg") }
@@ -237,7 +237,7 @@ class T405SelectionModeTest {
         bar("מחק").performClick()
         compose.onNodeWithText("מחק 3 פריטים").assertExists()
         compose.onNodeWithText("השאר").assertExists()
-        bar("שמור כארוחה").assertExists()
+        bar("שמור לאוכל שלי").assertExists()
     }
 
     @Test
@@ -246,7 +246,7 @@ class T405SelectionModeTest {
         threeBreakfastItems()
         compose.setContent { rig.Today() }
         with(rig) { row("Toast").hold() }
-        listOf("Move", "Copy", "Delete", "Save as meal", "Select all").forEach { bar(it).assertExists() }
+        listOf("Move", "Copy", "Delete", "Save to My foods", "Select all").forEach { bar(it).assertExists() }
         compose.onNodeWithContentDescription("Exit selection").assertExists()
     }
 }

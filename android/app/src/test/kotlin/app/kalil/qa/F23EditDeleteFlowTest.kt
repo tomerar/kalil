@@ -218,7 +218,7 @@ class F23EditDeleteFlowTest {
             }
         }
         compose.onNodeWithText("אין עדיין כלום בארוחה הזו. כתוב מה אכלת ושמור.").performScrollTo().assertExists()
-        listOf("מאכל", "קלוריות").forEach {
+        listOf("מזון", "קלוריות").forEach {
             compose.onNode(hasSetTextAction() and hasText(it)).performScrollTo().assertExists()
         }
         compose.onNodeWithText("+ הוסף פריט").performScrollTo().assertExists()

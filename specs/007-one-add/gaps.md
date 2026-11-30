@@ -83,3 +83,19 @@ Code audit of every logging tool. Overlaps proven from the code:
 **Names:** „האוכל שלי“ / „המאכלים שלך“ / „מאכל“ / „מזון“; „הזנה ידנית“ / „ידני“ / „הוספה ידנית“;
 „בא לי לנשנש“ / „מתחשק לך לנשנש?“ / „בא לך לנשנש?“; „רשום“ / „שמור“ / „הוסף“ / „שמור ורשום“; and `barcode_offline`
 promises a form below it that the not-found state does not have.
+
+## G → FR map (A-30)
+| Gap | Where 1.6.0 answers it |
+|---|---|
+| G-01 the "+" sheet's 9 rows | M4 (Snap \| Paste is one row: 8 rows) and FR-M28 („הוספת מזון“ replaces „מהאחרונים / חיפוש“) |
+| G-02 Add food repeats the sheet | M4 / T524: one Claude split row, barcode, „הזנה ידנית“, „האוכל שלי“ |
+| G-03 the permanent quick-calories field | M2: calories are typed in the search („רשום N קק״ל“) |
+| G-04 the meal chooser | M6: one MealPicker, one row of 4, no „לפי השעה“ |
+| G-05 three lists | FR-M20: „עכשיו בדרך כלל“ then „שלך“, nothing twice |
+| G-06 ⋮ only on usual rows | kept: ⋮ holds „אל תציע“, which only means something for a suggestion (logged as an assumption) |
+| G-07 the amount step repeats the meal | FR-M23: the amount step shows „לארוחת X ▾“ |
+| G-08 two Paste buttons | M4: one trailing „הדבק“, highlighted after a Claude visit |
+| G-09 water / weight / workout in the food sheet | kept by decision (owner: many buttons are fine when each has its job) |
+| G-10 manual entry can't search | M1: the name field is the autocomplete; „לא מצאת?“ opens it with the name |
+| G-11 the empty meal says the same as the hero card | deferred — logged in `ops/questions.md` |
+

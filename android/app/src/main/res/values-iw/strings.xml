@@ -65,7 +65,7 @@
     <string name="fasting_ends">מסתיים %1$s</string>
     <string name="capture_camera">צלם ב-Claude</string>
     <string name="capture_open_menu">רשום משהו</string>
-    <string name="capture_favorite">מהאחרונים / חיפוש</string>
+    <string name="capture_favorite">הוספת מזון</string>
     <string name="capture_barcode">ברקוד</string>
     <string name="capture_water">שתייה</string>
     <string name="capture_weight">משקל</string>
@@ -207,16 +207,15 @@
     <string name="slot_other">אחר</string>
 
     <string name="add_food_title">הוספת מזון</string>
-    <string name="add_food_search">חפש במאכלים שלך</string>
+    <string name="add_food_search">חפש במזונות שלך</string>
     <string name="add_food_search_all">חפש מזון</string>
     <string name="add_food_favorites">מועדפים</string>
     <string name="add_food_recents">אחרונים</string>
     <string name="add_food_results">תוצאות</string>
     <string name="add_food_no_favorites">ארוחה שתסמן כמועדפת תופיע כאן</string>
-    <string name="method_manual">ידני</string>
-    <string name="manual_title">הוספה ידנית</string>
+    <string name="manual_title">הזנה ידנית</string>
     <string name="edit_entry_title">עריכת רישום</string>
-    <string name="manual_name">מאכל</string>
+    <string name="manual_name">מזון</string>
     <string name="manual_kcal">קלוריות</string>
     <string name="manual_grams">כמות</string>
     <string name="manual_protein">חלבון</string>
@@ -447,7 +446,7 @@
     <string name="reason_social">חברתי</string>
     <string name="reason_craving">חשק</string>
     <string name="reason_other">אחר</string>
-    <string name="snack_title">בא לך לנשנש?</string>
+    <string name="snack_title">בא לי לנשנש</string>
     <string name="snack_left">נשארו %1$s קק״ל היום</string>
     <string name="snack_planned">מתאים ליום שלך:</string>
     <string name="snack_kcal">%1$s קק״ל</string>
@@ -683,22 +682,22 @@
     <string name="edit_no_items">אין עדיין כלום בארוחה הזו. כתוב מה אכלת ושמור.</string>
     <!-- Phase 22 my foods -->
     <string name="my_foods_title">האוכל שלי</string>
-    <string name="my_foods_sub">המאכלים, הארוחות והמתכונים שלך — נרשמים בשתי נגיעות</string>
+    <string name="my_foods_sub">המזונות, הארוחות והמתכונים שלך — נרשמים בשתי נגיעות</string>
     <string name="my_foods_filter_all">הכל</string>
     <string name="my_foods_filter_favorites">מועדפים</string>
     <string name="my_foods_filter_mine">שלי</string>
     <string name="my_foods_filter_meals">ארוחות</string>
     <string name="my_foods_filter_recipes">מתכונים</string>
     <string name="my_foods_filter_archived">בארכיון</string>
-    <string name="my_foods_empty">עוד אין כאן כלום. צור מאכל מהתווית, מתכון או ארוחה — ואז הוא נרשם מכאן בשתי נגיעות.</string>
-    <string name="my_foods_filter_empty">אין כאן מאכל שמתאים למה שהקלדת.</string>
-    <string name="my_foods_empty_favorites">עוד אין מועדפים. הקש על הכוכב ליד מאכל והוא יחכה כאן.</string>
-    <string name="my_foods_empty_mine">עוד לא יצרת מאכלים משלך. הקש „חדש“ כדי ליצור מאכל מהתווית, מתכון או ארוחה.</string>
-    <string name="my_foods_empty_meals">עוד אין ארוחות שמורות. הקש חדש ← ארוחה, או בחר מאכלים במסך היום והקש שמור כארוחה.</string>
+    <string name="my_foods_empty">עוד אין כאן כלום. צור מזון מהתווית, מתכון או ארוחה — ואז הוא נרשם מכאן בשתי נגיעות.</string>
+    <string name="my_foods_filter_empty">אין כאן מזון שמתאים למה שהקלדת.</string>
+    <string name="my_foods_empty_favorites">עוד אין מועדפים. הקש על הכוכב ליד מזון והוא יחכה כאן.</string>
+    <string name="my_foods_empty_mine">עוד לא יצרת מזונות משלך. הקש „חדש“ כדי ליצור מזון מהתווית, מתכון או ארוחה.</string>
+    <string name="my_foods_empty_meals">עוד אין ארוחות שמורות. הקש חדש ← ארוחה, או בחר מזונות במסך היום והקש „שמור לאוכל שלי“.</string>
     <string name="my_foods_empty_recipes">עוד אין מתכונים. הקש חדש ← מתכון: המרכיבים ומשקל הסיר המבושל.</string>
-    <string name="my_foods_empty_archived">אין כלום בארכיון. מאכל שתעביר לארכיון (מהתפריט ⋮ שלו) יוצא מהחיפוש ומהאחרונים ומחכה כאן.</string>
+    <string name="my_foods_empty_archived">אין כלום בארכיון. מזון שתעביר לארכיון (מהתפריט ⋮ שלו) יוצא מהחיפוש ומהאחרונים ומחכה כאן.</string>
     <string name="my_foods_new">חדש</string>
-    <string name="my_foods_new_food">מאכל מתווית</string>
+    <string name="my_foods_new_food">מזון מתווית</string>
     <string name="my_foods_new_recipe">מתכון</string>
     <string name="my_foods_new_meal">ארוחה</string>
     <string name="my_foods_per100">%1$s קק״ל ל-100 גרם</string>
@@ -722,8 +721,8 @@
     <string name="my_foods_share_half">½</string>
     <string name="my_foods_share_all">את כולו</string>
     <string name="my_foods_share_cd">%1$s מהמתכון</string>
-    <string name="my_food_new_title">מאכל חדש</string>
-    <string name="my_food_edit_title">עריכת מאכל</string>
+    <string name="my_food_new_title">מזון חדש</string>
+    <string name="my_food_edit_title">עריכת מזון</string>
     <string name="my_recipe_new_title">מתכון חדש</string>
     <string name="my_recipe_edit_title">עריכת מתכון</string>
     <string name="my_meal_new_title">ארוחה חדשה</string>
@@ -758,7 +757,7 @@
     <string name="my_food_err_portions">לכל מנה צריך שם ומשקל, ולשתי מנות אי אפשר לתת אותו שם.</string>
     <string name="my_food_err_parts">הוסף לפחות פריט אחד, לכל אחד שם וקלוריות.</string>
     <string name="my_food_err_cooked">שקול את המתכון המבושל: בין 1 ל-10,000 גרם.</string>
-    <string name="my_food_err_gone">המאכל הזה הוסר בינתיים, ולכן לא נשמר כלום.</string>
+    <string name="my_food_err_gone">המזון הזה הוסר בינתיים, ולכן לא נשמר כלום.</string>
     <string name="barcode_create_from_label">צור מהתווית</string>
     <string name="barcode_create_hint">הקלד פעם אחת את המספרים מהאריזה — בפעם הבאה סריקה רושמת אותו.</string>
     <!-- Phase 21 select -->
@@ -789,10 +788,10 @@
     </plurals>
     <string name="select_all">בחר הכול</string>
     <string name="select_meal_cd">בחר %1$s</string>
-    <string name="select_save_meal">שמור כארוחה</string>
-    <string name="select_save_meal_title">שמירה כארוחה</string>
+    <string name="select_save_meal">שמור לאוכל שלי</string>
+    <string name="select_save_meal_title">שמירה לאוכל שלי</string>
     <string name="select_save_meal_name">שם</string>
-    <string name="select_saved_meal">נשמר בארוחות שלך</string>
+    <string name="select_saved_meal">נשמר לאוכל שלי</string>
     <string name="select_cleared">הבחירה נוקתה: עברת ליום אחר</string>
     <plurals name="select_delete_all_title">
         <item quantity="one">למחוק את הפריט היחיד של היום הזה?</item>
@@ -1070,10 +1069,10 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>בנק מזון: 246 מזונות בסיסיים — פירות, ירקות, לחם, מוצרי חלב, ביצים ועוד — עם ערכים ממאגר התזונה הלאומי. חפש בעברית או באנגלית והוסף במנות ביתיות.</item>
-        <item>עכשיו בדרך כלל: „הוספת מזון“ ו„היום“ מציעים את מה שאתה אוכל בדרך כלל בשעה הזו. הקשה אחת רושמת את הכמות הרגילה.</item>
-        <item>כמו אתמול: חוזרים על הארוחה של אתמול ישר מ„הוספת מזון“.</item>
-        <item>קליל לומד: מזון מהבנק שרשמת הופך לשלך, ומזון שהקלדת ידנית נשמר. לא רוצה הצעה? הקש „אל תציע“.</item>
+        <item>הזנה ידנית מחפשת: הקלד שם ובחר מזון שלך או בסיסי — הערכים מתמלאים. לא מצאת ב„הוספת מזון“? הקשה אחת פותחת הזנה ידנית עם השם.</item>
+        <item>קלוריות מהירות: הקלד מספר, למשל 350, בחיפוש של „הוספת מזון“ ורשום בהקשה אחת. אפשר לשמור אותו לאוכל שלך מההודעה שאחרי.</item>
+        <item>דרך אחת לשמור: „גם לשמור לאוכל שלי“ לא דורס אף פעם מזון שכבר יש לך — הוא שואל קודם. הכוכב רק מצמיד מזון למעלה.</item>
+        <item>שורה אחת ל-Claude: „צלם ב-Claude | הדבק“ — „הדבק“ נדלק כשחוזרים מ-Claude. והארוחה נבחרת פעם אחת, בשורה אחת.</item>
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
@@ -1125,7 +1124,7 @@
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
     <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
-    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: „צלם ב-Claude“, „הדבק מ-Claude“, מהאחרונים, ברקוד וידני. לחיצה ארוכה — ישר ל-Claude.</string>
+    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: „צלם ב-Claude | הדבק“, „הוספת מזון“, ברקוד ו„הזנה ידנית“. לחיצה ארוכה — ישר ל-Claude.</string>
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
@@ -1332,7 +1331,7 @@
     <string name="cd_next_day">יום הבא</string>
     <string name="past_day_text">זה יום קודם. שכחת ארוחה? הוסף אותה מכאן — היא תירשם ליום הזה.</string>
     <string name="past_day_add">הוסף ארוחה ליום הזה</string>
-    <string name="craving_chip">מתחשק לך לנשנש?</string>
+    <string name="craving_chip">בא לי לנשנש</string>
     <string name="fast_start_now">התחל צום עכשיו</string>
     <string name="channel_craving">טיימר נשנוש</string>
     <string name="craving_done_title">עברו 10 דקות</string>
@@ -1353,7 +1352,7 @@
     <string name="rings_legend_move">תנועה: %1$d%%</string>
     <string name="rings_legend_close">הבנתי</string>
     <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
-    <string name="error_item_kcal">קלוריות למאכל הזה, בין 0 ל-%1$s</string>
+    <string name="error_item_kcal">קלוריות למזון הזה, בין 0 ל-%1$s</string>
     <string name="error_item_macros">חלבון, פחמימות ושומן: מספר גרמים, או להשאיר ריק</string>
     <string name="keys_prompt_both">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח GitHub של Claude.</string>
     <string name="claude_wiz_step1">1. יצירת מפתח ב-GitHub</string>
@@ -1396,7 +1395,7 @@
     <string name="claude_problem_cut_off">התשובה נחתכה</string>
     <string name="claude_problem_cut_off_body">החלק של קליל בתשובה לא שלם. כתוב ל-Claude „שלח שוב את הבלוק לקליל“ ושתף את התשובה החדשה.</string>
     <string name="claude_problem_no_items">אין פריטים שאפשר לשמור</string>
-    <string name="claude_problem_no_items_body">Claude לא מנה מאכל עם מספרים הגיוניים. בקש ממנו לנסות שוב, או הזן ידנית.</string>
+    <string name="claude_problem_no_items_body">Claude לא מנה מזון עם מספרים הגיוניים. בקש ממנו לנסות שוב, או הזן ידנית.</string>
     <string name="claude_problem_newer">צריך לעדכן את קליל</string>
     <string name="claude_problem_newer_body">הארוחה נשלחה לפי גרסה חדשה של ההוראות ל-Claude. עדכן את קליל ושתף שוב; בינתיים אפשר להזין ידנית.</string>
     <string name="claude_problem_already">כבר הוספת את הארוחה הזו</string>
@@ -1576,4 +1575,5 @@
     <string name="manual_barcode_carried">ברקוד %1$s — יישמר עם המזון הזה (צריך גרמים).</string>
     <string name="review_unswap">החזר את הערכים של Claude</string>
     <string name="edit_unswap">בטל את ההחלפה</string>
+    <string name="action_log">רשום</string>
 </resources>

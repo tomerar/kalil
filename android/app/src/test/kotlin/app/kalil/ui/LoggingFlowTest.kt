@@ -74,7 +74,7 @@ class LoggingFlowTest {
         start()
         // Open the capture menu (long-press) — then: tap 1 "Favorite", tap 2 the meal.
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
-        compose.onNodeWithText("Recent or search").performTouchInput { click() }
+        compose.onNodeWithText("Add food").performTouchInput { click() }
         compose.waitUntilAtLeastOneExists(hasText("Shakshuka + bread"), timeoutMillis = 10_000)
         // Shown under Favorites and Recent; T407: the Favorites row's "+" logs its usual amount (a tap on the name
         // opens the amount step instead).

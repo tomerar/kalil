@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -237,7 +238,7 @@ class T473LoopStatsAppTest {
         compose.setContent { KalilTheme { DiagnosticsSection() } }
         waitFor("No meals through Claude yet")
         assertThat(gone("Usually")).isTrue() // no zeros pretending to be data
-        assertThat(gone("I want to snack")).isTrue() // no "0 times" either
+        assertThat(gone("I want a snack")).isTrue() // no "0 times" either
         assertThat(events()).isEmpty()
     }
 
@@ -278,7 +279,9 @@ class T473LoopStatsAppTest {
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
-        tap("I want to snack")
+        // 007 FR-M28: Today's chip and the "+" sheet's row share the name „בא לי לנשנש“ — the sheet's row (last)
+        compose.waitUntilAtLeastOneExists(hasText("I want a snack"), 10_000)
+        compose.onAllNodesWithText("I want a snack").onLast().performTouchInput { click() }
         compose.eventually { events().count { it.type == LoopEventType.CRAVING_OPEN } == 1 }
     }
 

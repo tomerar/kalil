@@ -1868,6 +1868,7 @@ private fun mealChips(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (again) {
+                val repeatCd = stringResource(R.string.repeat_add_cd)
                 androidx.compose.material3.AssistChip(
                     onClick = { rows.actions.onSameAsYesterday(section.slot) },
                     label = {
@@ -1875,7 +1876,10 @@ private fun mealChips(
                         Text(stringResource(chip))
                     },
                     leadingIcon = { Icon(Icons.Rounded.Replay, null) },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    // 007 FR-M28: TalkBack says what it does — „רשום כמו אתמול“
+                    modifier = Modifier.heightIn(min = 48.dp).let { m ->
+                        if (rows.sameAsToday) m else m.semantics { contentDescription = repeatCd }
+                    },
                 )
             }
             // 006 T506 (FR-B13): after "כמו אתמול", up to 3 usual foods — a tap logs the usual amount (Undo).

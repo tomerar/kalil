@@ -103,7 +103,7 @@ class F39ClaudeSplitRowTest {
         val rows =
             listOf(
                 "Snap in Claude",
-                "Recent or search",
+                "Add food",
                 "Barcode",
                 "Manual entry",
                 "snack",
