@@ -250,7 +250,7 @@ class F37AddFoodBudgetTest {
         assertThat(manualArgs).isEqualTo(Triple(MealSlot.LUNCH, null, null))
     }
 
-    @Test fun `F37_B3 a number above 2500 - no quick row, not-found opens manual entry with no name - en`() = bigNumber()
+    @Test fun `F37_B3 a number above 2500 - no quick row, not-found opens manual entry, no name - en`() = bigNumber()
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")

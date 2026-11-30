@@ -316,8 +316,8 @@ private fun QuickRow(kcal: Int, onLog: () -> Unit) {
 }
 
 /**
- * 007 FR-M05 / A-14: the last row — manual entry with the typed name, or (a number) with the kcal. D7-04: a number above
- * one item's bound ("3000") is still a number — „הזנה ידנית“ with neither the number as a name nor the kcal.
+ * 007 FR-M05 / A-14: the last row — manual entry with the typed name, or (a number) with the kcal. D7-04: a number
+ * above one item's bound ("3000") is still a number — „הזנה ידנית“ with neither the number as a name nor the kcal.
  */
 @Composable
 private fun NotFoundRow(query: String, quick: Int?, onNotFound: (String?, String?) -> Unit) {

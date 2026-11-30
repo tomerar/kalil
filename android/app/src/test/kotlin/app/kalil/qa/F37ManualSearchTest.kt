@@ -274,7 +274,7 @@ class F37ManualSearchTest {
     }
 
     @Test
-    fun `F37_R2 a picked bank food whose bank can't be read - Log ends with a kind error, never stuck, nothing written`() =
+    fun `F37_R2 a picked bank food whose bank can't be read - Log ends with a kind error, nothing written`() =
         runTest {
             val form = listOf(
                 ItemForm(name = "תפוח", grams = "182", kcal = "95", bankId = "apple", qty = "1", unit = "g"),

@@ -61,8 +61,8 @@ import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import coil3.compose.rememberAsyncImagePainter
-import java.io.File
 import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun ReviewProposalRoute(
@@ -520,7 +520,7 @@ internal fun ItemEditFields(
     }
 }
 
-/** R4: the source shown at once (the bank food's own: USDA or MoH), until [app.kalil.food.FoodSuggest.sourceOf] answers. */
+/** R4: the source shown at once (the bank food's own: USDA or MoH), until `FoodSuggest.sourceOf` answers. */
 private fun provisional(s: app.kalil.food.Suggestion): app.kalil.ui.components.ItemSource = when {
     s.bank == null -> app.kalil.ui.components.ItemSource.MINE
     s.bank.usda -> app.kalil.ui.components.ItemSource.USDA

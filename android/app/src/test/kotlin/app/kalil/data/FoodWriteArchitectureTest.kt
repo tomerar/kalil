@@ -49,7 +49,7 @@ class FoodWriteArchitectureTest {
         assertWithMessage("a read is fine").that(chainedWrite.containsMatchIn("db.foodEntryDao().all()")).isFalse()
     }
 
-    /** 007 A-9 (D7-03): the one `library_food` writer is LibraryWrites; restore (BackupSerializer) replaces the table. */
+    /** 007 A-9 (D7-03): the one `library_food` writer is LibraryWrites; restore (BackupSerializer) replaces it. */
     private val libraryWriters = setOf(
         "food/LibraryRepository.kt",
         "backup/BackupSerializer.kt",

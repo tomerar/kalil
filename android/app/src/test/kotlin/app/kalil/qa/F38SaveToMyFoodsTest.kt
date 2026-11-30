@@ -201,6 +201,7 @@ class F38SaveToMyFoodsTest {
         vm.awaitClash()
         vm.onClash(ClashAnswer.NEW)
         vm.awaitDone()
+
         fun LibraryFoodEntity.values() = copy(updatedAt = 0, useCount = 0, lastUsedAt = null, lastQty = null)
         assertThat(dao.get(mine.id)!!.values()).isEqualTo(before.values()) // his definition is not rewritten
         assertThat(dao.all().single { it.id != mine.id }.name).isEqualTo("Toast (2)")
@@ -209,7 +210,9 @@ class F38SaveToMyFoodsTest {
     @Test
     fun `F38_B4 the row to update is gone before the answer - nothing logged, a kind error, the form intact`() =
         runTest {
-            val made = library.saveOwner(OwnerSave("Toast", listOf(LibraryComponent("Toast", 50.0, 110.0, 1.0, 2.0, 3.0))))!!
+            val made = library.saveOwner(
+                OwnerSave("Toast", listOf(LibraryComponent("Toast", 50.0, 110.0, 1.0, 2.0, 3.0))),
+            )!!
             val vm = manual()
             vm.onItem(0, ItemForm(name = "Toast", kcal = "150"))
             vm.onSaveToMyFoods(true)
@@ -276,7 +279,12 @@ class F38SaveToMyFoodsTest {
     @Test
     fun `F38_M2 My foods New with a taken name asks - save as new numbers it, cancel writes nothing`() = runTest {
         ownerSaveOf("Rice", kcal = 130.0)
-        fun form() = app.kalil.ui.library.MyFoodEditViewModel(SavedStateHandle(mapOf("kind" to "FOOD")), library, undo())
+
+        fun form() = app.kalil.ui.library.MyFoodEditViewModel(
+            SavedStateHandle(mapOf("kind" to "FOOD")),
+            library,
+            undo(),
+        )
         val vm = form()
         vm.edit { copy(name = "rice", kcal = "350") }
         vm.save()

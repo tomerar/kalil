@@ -310,33 +310,34 @@ class ManualEntryViewModel
             }
             _state.update { it.copy(saving = true, failed = false) }
             try {
-                val items = parsed.filterNotNull()
-                // A-8: a retry after the log was written (process death) is AlreadySaved — never a second save or a
-                // clash with the row the first one made.
-                if (food.get(newEntryId) != null) return@launch persist(s, items, null)
-                val single = s.items.singleOrNull()?.takeIf { s.barcode == null && it.linked }
-                // R1: his food (or a bank food) picked and left as it was is already his — nothing to save, no dialog
-                val wanted = s.saveToMyFoods && !(single != null && !single.typed)
-                val save = if (wanted) ownerSave(items, mode ?: app.kalil.food.SaveMode.New) else null
-                val clash = if (save != null && mode == null) library.clash(save.name, save.shape) else null
-                if (clash != null) {
-                    _state.update { it.copy(saving = false) } // the answer starts a new save (no lost tap)
-                    // A-1/A-2: a food saved with a barcode is per 100 g — it never updates a per-serving row. R1: a
-                    // picked item's values are for its amount (2 servings…), never one serving of a row.
-                    val canUpdate = clash.canUpdate && s.barcode == null && single == null
-                    setClash(app.kalil.ui.library.ClashPrompt(clash.row.name, canUpdate, clash.row.id))
-                    return@launch
-                }
-                persist(s, items, save)
+                logOrAsk(s, parsed.filterNotNull(), mode)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // R13: whatever failed, the log ends — the form stays and a kind line says nothing was written
-                android.util.Log.w("ManualEntry", "log failed", e)
+                app.kalil.util.KLog.w("ManualEntry", "log failed", e)
                 _state.update { it.copy(failed = true) }
             } finally {
                 _state.update { it.copy(saving = false) }
             }
+        }
+
+        /** A-8: a taken name asks first (nothing written); otherwise the log (and its save) in one transaction. */
+        private suspend fun logOrAsk(s: ManualEntryUiState, items: List<NewItem>, mode: app.kalil.food.SaveMode?) {
+            // A-8: a retry after the log was written (process death) is AlreadySaved — never a second save or a
+            // clash with the row the first one made.
+            if (food.get(newEntryId) != null) return persist(s, items, null)
+            val single = s.items.singleOrNull()?.takeIf { s.barcode == null && it.linked }
+            // R1: his food (or a bank food) picked and left as it was is already his — nothing to save, no dialog
+            val wanted = s.saveToMyFoods && !(single != null && !single.typed)
+            val save = if (wanted) ownerSave(items, mode ?: app.kalil.food.SaveMode.New) else null
+            val clash = if (save != null && mode == null) library.clash(save.name, save.shape) else null
+            if (clash == null) return persist(s, items, save)
+            _state.update { it.copy(saving = false) } // the answer starts a new save (no lost tap)
+            // A-1/A-2: a food saved with a barcode is per 100 g — it never updates a per-serving row. R1: a picked
+            // item's values are for its amount (2 servings…), never one serving of a row.
+            val canUpdate = clash.canUpdate && s.barcode == null && single == null
+            setClash(app.kalil.ui.library.ClashPrompt(clash.row.name, canUpdate, clash.row.id))
         }
 
         /**

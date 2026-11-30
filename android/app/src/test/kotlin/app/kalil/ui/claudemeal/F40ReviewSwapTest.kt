@@ -158,7 +158,7 @@ class F40ReviewSwapTest {
     }
 
     @Test
-    fun `F40_R2 Undo of a swap restores the whole item - amount, English name, confidence flag and match, saved state too`() {
+    fun `F40_R2 Undo of a swap restores the whole item - amount, English name, confidence, match, saved state too`() {
         val claude = app.kalil.ui.add.ReviewItem(
             app.kalil.core.food.NutritionItem("עוף", 150.0, 300.0, 40.0, 0.0, 15.0, 0.4),
             lowConfidence = true,
