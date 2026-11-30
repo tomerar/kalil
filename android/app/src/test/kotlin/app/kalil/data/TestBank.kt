@@ -15,3 +15,39 @@ object TestBank {
     /** A [FoodBank] that serves [foods] (the app's asset holds the same, see T503AssetTest). */
     fun bank(list: List<BankFood> = foods): FoodBank = FoodBank { app.kalil.core.food.bank.FoodBankAsset.encode(list) }
 }
+
+/**
+ * 006: an Add food view model over [t] with the real bank and a fresh device store — what Hilt builds, by hand.
+ * [bank] = the bank it serves ([TestBank.foods] by default; `emptyList()` = the 1.4 hub without bank rows).
+ */
+fun testAddFood(
+    handle: androidx.lifecycle.SavedStateHandle,
+    library: app.kalil.food.LibraryRepository,
+    undo: app.kalil.food.UndoEvents,
+    food: app.kalil.data.repo.FoodRepository,
+    t: TestDb,
+    bank: List<BankFood> = TestBank.foods,
+    local: app.kalil.data.local.DeviceLocalStore = testLocal(),
+) = app.kalil.ui.add.AddFoodViewModel(
+    handle,
+    library,
+    undo,
+    food,
+    TestBank.bank(bank),
+    testUsualNow(t, food, bank, local),
+    local,
+)
+
+fun testUsualNow(
+    t: TestDb,
+    food: app.kalil.data.repo.FoodRepository,
+    bank: List<BankFood> = TestBank.foods,
+    local: app.kalil.data.local.DeviceLocalStore = testLocal(),
+) = app.kalil.food.UsualNowSource(
+    food,
+    t.db.libraryFoodDao(),
+    TestBank.bank(bank),
+    app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock),
+    local,
+    t.dayClock,
+)

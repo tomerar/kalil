@@ -125,6 +125,13 @@ class FoodSearchTest {
     }
 
     @Test
+    fun `T501 at the same level a name beats an alias - "תפ" puts the apple before mashed potatoes`() {
+        val ids = search("תפ").bank.map { it.id }
+        assertThat(ids.indexOf("apple")).isLessThan(ids.indexOf("mashed-potatoes").let { if (it < 0) 99 else it })
+        assertThat(ids.first()).isAnyOf("apple", "orange")
+    }
+
+    @Test
     fun `T501 within a level - favorite, then use count with a 14-day decay, then name`() {
         val lib = listOf(
             row("b-old-many", "לחם ב", uses = 10, lastUsed = now - 60 * day),

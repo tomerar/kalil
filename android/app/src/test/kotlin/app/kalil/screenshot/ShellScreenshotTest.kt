@@ -338,8 +338,22 @@ class ShellScreenshotTest {
 
     @Test
     fun addFood() = captureMatrix("add_food") {
-        // T477: 200 % added (the empty favorites line)
+        // T477: 200 % added (the empty favorites line); 006 T504: the A-12 order (search → usual now → favorites)
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
+    }
+
+    /** 006 T504: usual now (his foods + bank basics), favorites, recents — each row with its usual amount. */
+    @Test
+    fun addFoodUsual() = captureMatrix("add_food_usual") {
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+        app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodSamples.hub(hebrew), {}, {}, {}, {}) { _, _ -> }
+    }
+
+    /** 006 T504: a search — "שלך" (his promoted apple), then "בסיסי" and "עוד". */
+    @Test
+    fun addFoodSearch() = captureMatrix("add_food_search") {
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+        app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodSamples.search(hebrew), {}, {}, {}, {}) { _, _ -> }
     }
 
     @Test

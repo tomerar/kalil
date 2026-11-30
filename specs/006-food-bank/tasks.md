@@ -81,7 +81,8 @@ and wins over the spec text.
     - a language switch after promotion.
 
 ### D. UI
-- [ ] **T504 [S2] Add food** (FR-B04, FR-B05, FR-B09, FR-B10, A-2, A-10, A-12, A-15, A-27).
+- [x] **T504 [S2] Add food** — done: `FoodPick`, A-12 order, „שלך“/„בסיסי“ + „עוד“, usual amounts (batch), ⋮ „אל תציע“
+  + Undo; taps 3 (bank) / 2 (usual) at 100 and 200 %; screenshots `add_food*`. (FR-B04, FR-B05, FR-B09, FR-B10, A-2, A-10, A-12, A-15, A-27).
   - Results are `FoodPick { Library | Bank }`.
   - Order: slot chips, search, usual now, favorites, recents (minus the ones shown in usual now), quick kcal,
     methods.

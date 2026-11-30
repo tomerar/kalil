@@ -401,7 +401,10 @@ class FoodRepository
             } ?: base
             // 006 A-3: each item points at the row it was learned into.
             val rows = newItems.mapIndexed { i, it ->
-                it.toEntity(entry.id, clock.nowMillis()).let { r -> r.copy(libraryFoodId = r.libraryFoodId ?: linkIds[i]) } to it
+                it.toEntity(entry.id, clock.nowMillis()).let { r ->
+                    r.copy(libraryFoodId = r.libraryFoodId ?: linkIds[i])
+                } to
+                    it
             }
             saveRows(withOffSchedule(current.entry, entry), rows.map { it.first })
             val saved = checkNotNull(entries.get(entry.id))

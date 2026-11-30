@@ -823,3 +823,21 @@ device-only. Red = the test run before the code (or against a stub that returns 
   revives / unarchives), `LogRequest.promote`, `FoodBank` (lazy, `Dispatchers.IO`), `BankFoods.transient`, DAO
   `@Query`s `usualSince` (items ⋈ entries ⋈ copy source) and `lastUnits` (batch). Wider check: data, backup, claude,
   claudemeal, add and qa.F2* — 461 tests, 0 failed (MigrationTest's `FROZEN_V3_SHA256` included).
+- T504 — Add food. `FoodPick { Library | Bank }` (a bank food's amount step runs on its transient definition,
+  `BankFoods.transient`; only Log promotes), A-12 order (meal chips → search → usual now → favorites → recents minus
+  usual → quick kcal → methods), groups „שלך“ / „בסיסי“ (8 + „עוד בסיסיים (N)“), rows show the usual amount + kcal from
+  one batch `lastUnits` query (A-27), ⋮ „אל תציע“ + TalkBack action, snackbar Undo (A-10, `DeviceLocalStore`
+  `suggestions.properties`), `UsualNowSource` (items ⋈ entries → `UsualNow`), search through `FoodSearch` with the index
+  built on `Dispatchers.Default`, recompute on resume only. Search placeholder „חפש מזון“ / "Search foods".
+  `T504AddFoodBankTest` (14): red = did not compile (no `FoodPick`, `testAddFood`, bank rows). First green runs caught
+  (1) the test's field matcher (the placeholder goes once he types — found by index now), (2) „פירה“ above „תפוח“ for
+  „תפ“: a name now beats an alias at the same level (`FoodSearchTest` `T501 at the same level a name beats an alias`,
+  red "expected … less than" → green), (3) the index flow collected the DAO on `Default` and outlived the test's
+  database — only the CPU work moves to `Default` now; green 14/14. Tap counts (from the meal header "+", typing not
+  counted): **bank food never logged = 3** at 100 % and 200 %; **usual now from Add food = 2** at 100 % and 200 %
+  (usual now on screen without scrolling at 200 %). Wider check: qa.*, ui.*, i18n.* — 756 tests, 0 failed.
+  Screenshots: `add_food` (8, the new order) re-recorded; new `add_food_usual` and `add_food_search` (8 each). Read at
+  native size: `add_food_usual_light_he_100pct` — RTL, chips wrap, „חפש מזון“, „עכשיו בדרך כלל“ with אורז לבן מבושל
+  „180 ג׳ · 234 קק״ל“, תפוח „1 יחידה בינונית · 76 קק״ל“, ⋮ and + at the start edge, „מועדפים“ / „אחרונים“, „2 פרוסות ·
+  150 קק״ל“, then קלוריות מהירות and the methods; `add_food_search_light_he_200pct` — „שלך“ / „בסיסי“ headings, „עוד
+  בסיסיים (3)“, nothing clipped, the long „תפוח אדמה אפוי“ on one line.

@@ -4,36 +4,66 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.core.food.NutritionValidator
+import app.kalil.core.food.bank.BankFood
+import app.kalil.core.food.search.FoodSearch
+import app.kalil.core.food.search.SearchFood
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
+import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.LogOutcome
 import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
+import app.kalil.food.BankFoods
+import app.kalil.food.FoodAmount
+import app.kalil.food.FoodBank
 import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoods
 import app.kalil.food.UndoEvents
+import app.kalil.food.UsualFood
+import app.kalil.food.UsualNowSource
 import app.kalil.ui.library.AmountDraft
 import app.kalil.ui.library.AmountStep
 import app.kalil.ui.library.amountStep
 import app.kalil.ui.library.usualStep
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+
+/** 006 T504 (FR-B10, A-27): what a row's "+" logs and its kcal — the row's text and its "+" use the same `usual()`. */
+data class PickAmount(val amount: FoodAmount, val kcal: Double)
+
+/**
+ * 006 A-2: a row of Add food — one of his foods, or a bank food whose [entity] is its transient definition (nothing is
+ * saved until he logs it).
+ */
+sealed interface FoodPick {
+    val key: String
+    val entity: LibraryFoodEntity
+
+    data class Library(override val entity: LibraryFoodEntity) : FoodPick {
+        override val key: String get() = entity.id
+    }
+
+    data class Bank(val food: BankFood, override val entity: LibraryFoodEntity) : FoodPick {
+        override val key: String get() = food.link
+    }
+}
 
 data class AddFoodUiState(
     val query: String = "",
@@ -41,6 +71,7 @@ data class AddFoodUiState(
     val slot: MealSlot? = null,
     val favorites: List<LibraryFoodEntity> = emptyList(),
     val recents: List<LibraryFoodEntity> = emptyList(),
+    /** 006: his foods matching the query ("שלך"). */
     val results: List<LibraryFoodEntity> = emptyList(),
     /** T407: the amount step of the tapped food (null = closed). */
     val step: AmountStep? = null,
@@ -48,6 +79,17 @@ data class AddFoodUiState(
     val quickKcal: String = "",
     /** T408: an earlier day the food goes to (yyyy-MM-dd); null = now. */
     val day: String? = null,
+    /** 006 FR-B05: "עכשיו בדרך כלל" before typing (up to 6, his foods first, then bank basics on a fresh install). */
+    val usual: List<FoodPick> = emptyList(),
+    /** 006 FR-B04: bank foods matching the query ("בסיסי", at most 8) and how many more "עוד" shows. */
+    val bank: List<FoodPick.Bank> = emptyList(),
+    val moreBank: Int = 0,
+    /** 006 FR-B10: each listed row's usual amount and kcal, by [FoodPick.key] / library id. */
+    val amounts: Map<String, PickAmount> = emptyMap(),
+    /** 006 A-10: the food just dismissed ("won't be suggested · Undo"). */
+    val dismissed: String? = null,
+    /** 006 T509: the amount step is for a bank food — its source line. */
+    val stepBank: BankFood? = null,
 )
 
 /**
@@ -57,6 +99,7 @@ data class AddFoodUiState(
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
+@Suppress("TooManyFunctions") // the hub's actions: search, usual now, the amount step, quick kcal, dismiss
 class AddFoodViewModel
     @Inject
     constructor(
@@ -64,6 +107,9 @@ class AddFoodViewModel
         private val library: LibraryRepository,
         private val undo: UndoEvents,
         private val food: FoodRepository,
+        private val bankSource: FoodBank,
+        private val usualSource: UsualNowSource,
+        private val local: DeviceLocalStore,
     ) : ViewModel() {
         // V2-01: what he typed survives process death like the fields showing it (their rememberSaveable).
         private val query = MutableStateFlow(handle.get<String>(QUERY).orEmpty())
@@ -72,33 +118,129 @@ class AddFoodViewModel
         )
         private val day: String? = handle.get<String>("day")
         private val step = MutableStateFlow<AmountStep?>(null)
+        private val stepBank = MutableStateFlow<BankFood?>(null)
         private val quickKcal = MutableStateFlow(handle.get<String>(QUICK_KCAL).orEmpty())
+        private val allBank = MutableStateFlow(false)
+        private val usualFoods = MutableStateFlow<List<UsualFood>>(emptyList())
+        private val dismissedName = MutableStateFlow<String?>(null)
+        private var lastDismissed: String? = null
+
+        /** 006 A-16: the app's language now (the route sets it): bank names, and the name a promoted food keeps. */
+        private val hebrew = MutableStateFlow(false)
 
         private val _logged = MutableStateFlow(false)
         val logged: StateFlow<Boolean> = _logged
 
+        private val bankFoods = flow { emit(bankSource.foods()) }
+
+        /** A-6: the index is rebuilt off the main thread when his library changes; a query is then cheap. */
+        private val index = combine(library.observeMyFoods(), bankFoods, ::Pair).mapLatest { (mine, bank) ->
+            withContext(Dispatchers.Default) { FoodSearch(mine.map(::searchFood), bank) } // the database read stays put
+        }
+
+        private data class Found(val yours: List<String>, val bank: List<BankFood>, val more: Int)
+
+        private val found = combine(index, query, allBank, ::Triple).mapLatest { (ix, q, all) ->
+            if (q.isBlank()) {
+                Found(emptyList(), emptyList(), 0)
+            } else {
+                val limit = if (all) Int.MAX_VALUE else FoodSearch.BANK_SHOWN
+                val r = withContext(Dispatchers.Default) { ix.search(q, System.currentTimeMillis(), limit) }
+                Found(r.yours, r.bank, r.moreBank)
+            }
+        }
+
         private val lists = combine(
             library.observeFavorites(),
             library.observeRecents(),
-            query.flatMapLatest { q -> if (q.isBlank()) flowOf(emptyList()) else library.search(q) },
-        ) { fav, rec, res -> Triple(fav.take(FAVORITES_SHOWN), rec, res) }
+            library.observeMyFoods(),
+            found,
+        ) { fav, rec, mine, f ->
+            val byId = mine.associateBy { it.id }
+            Lists(fav.take(FAVORITES_SHOWN), rec, f.yours.mapNotNull { byId[it] }, f.bank, f.more)
+        }
 
-        val state: StateFlow<AddFoodUiState> = combine(query, slot, lists, step, quickKcal) { q, s, l, st, k ->
-            AddFoodUiState(q, s, l.first, l.second, l.third, st, k, day)
+        private data class Lists(
+            val favorites: List<LibraryFoodEntity>,
+            val recents: List<LibraryFoodEntity>,
+            val yours: List<LibraryFoodEntity>,
+            val bank: List<BankFood>,
+            val more: Int,
+        )
+
+        private val shown = combine(lists, usualFoods, hebrew) { l, u, he ->
+            val usual = u.map { pick(it, he) }
+            // A-12: Recents minus the ones already shown under usual now.
+            val usualIds = usual.map { it.entity.id }.toSet()
+            Shown(l.copy(recents = l.recents.filterNot { it.id in usualIds }), usual, l.bank.map { bankPick(it, he) })
+        }.mapLatest { s -> s.copy(amounts = amounts(s)) }
+
+        private data class Shown(
+            val lists: Lists,
+            val usual: List<FoodPick>,
+            val bank: List<FoodPick.Bank>,
+            val amounts: Map<String, PickAmount> = emptyMap(),
+        )
+
+        val state: StateFlow<AddFoodUiState> = combine(
+            combine(query, slot, quickKcal, ::Triple),
+            shown,
+            step,
+            stepBank,
+            dismissedName,
+        ) { (q, s, k), sh, st, sb, dn ->
+            AddFoodUiState(
+                q,
+                s,
+                sh.lists.favorites,
+                sh.lists.recents,
+                sh.lists.yours,
+                st,
+                k,
+                day,
+                usual = sh.usual,
+                bank = sh.bank,
+                moreBank = sh.lists.more,
+                amounts = sh.amounts,
+                dismissed = dn,
+                stepBank = sb,
+            )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT),
             AddFoodUiState(query = query.value, slot = slot.value, quickKcal = quickKcal.value, day = day),
         )
 
+        init {
+            refreshUsual()
+        }
+
+        fun setHebrew(on: Boolean) {
+            hebrew.value = on
+        }
+
+        /** A-11 (as on Today): suggestions are computed when the screen opens or resumes, never while he looks. */
+        fun refreshUsual() {
+            viewModelScope.launch {
+                usualFoods.value = runCatching { usualSource.picks(slot.value) }.getOrDefault(emptyList())
+            }
+        }
+
         fun onQuery(q: String) {
             query.value = q
             handle[QUERY] = q
+            if (q.isBlank()) allBank.value = false
         }
 
         fun onSlot(s: MealSlot?) {
             slot.value = s
             handle["slot"] = s?.name // SM-F-10: the chosen meal survives process death
+            refreshUsual() // A-9: the slot is the chip he chose
+        }
+
+        /** FR-B04: "עוד" — every bank match. */
+        fun showAllBank() {
+            allBank.value = true
         }
 
         /** One log per screen: its id is made once and kept in the saved state (SM-F-05). */
@@ -108,8 +250,15 @@ class AddFoodViewModel
         /** T407 "+": [foodId] at its usual amount, in one tap (a double tap logs once). */
         fun log(foodId: String) = once { library.quickLog(foodId, slot.value, entryId, day) }
 
+        /** 006: "+" on any row — his food, or a bank food (its first log makes it his, A-2). */
+        fun logPick(p: FoodPick) = when (p) {
+            is FoodPick.Library -> log(p.entity.id)
+            is FoodPick.Bank -> once { library.quickLogBank(p.food, hebrew.value, slot.value, entryId, day) }
+        }
+
         /** T407: a tap on a food opens the amount step with its usual amount, in the unit he used last. */
         fun open(f: LibraryFoodEntity) {
+            stepBank.value = null
             step.value = usualStep(f, MyFoods.usual(f))
             viewModelScope.launch {
                 val usual = library.usual(f) // in the unit of his last item ("2 slices")
@@ -117,17 +266,54 @@ class AddFoodViewModel
             }
         }
 
+        /** 006 A-2: a bank food's amount step runs on its transient definition; nothing is saved before Log. */
+        fun openPick(p: FoodPick) = when (p) {
+            is FoodPick.Library -> open(p.entity)
+            is FoodPick.Bank -> {
+                stepBank.value = p.food
+                step.value = usualStep(p.entity, MyFoods.usual(p.entity))
+            }
+        }
+
         fun onDraft(draft: AmountDraft) = step.update { s -> s?.let { amountStep(it.food, draft, it.usual) } }
 
         fun dismissStep() {
             step.value = null
+            stepBank.value = null
         }
 
-        /** The amount step's Log (2nd tap). */
+        /** The amount step's Log (2nd tap; a bank food's 3rd from the meal header). */
         fun logStep() {
             val s = step.value ?: return
             val amount = s.draft.amount() ?: return
-            once { library.logMyFood(s.food.id, amount, slot.value, entryId, day) }
+            val bank = stepBank.value
+            once {
+                if (bank != null) {
+                    library.logBank(bank, hebrew.value, amount, slot.value, entryId, day)
+                } else {
+                    library.logMyFood(s.food.id, amount, slot.value, entryId, day)
+                }
+            }
+        }
+
+        /** A-10: ⋮ "אל תציע" — hidden from usual now until he restores it; Undo for 6 s (P9). */
+        fun dismiss(p: FoodPick) = viewModelScope.launch {
+            val id = dismissId(p)
+            local.setDismissed(id, true)
+            lastDismissed = id
+            usualFoods.update { list -> list.filterNot { dismissId(it) == id } }
+            dismissedName.value = p.entity.name
+        }
+
+        fun undoDismiss() = viewModelScope.launch {
+            lastDismissed?.let { local.setDismissed(it, false) }
+            lastDismissed = null
+            dismissedName.value = null
+            refreshUsual()
+        }
+
+        fun dismissShown() {
+            dismissedName.value = null
         }
 
         fun onQuickKcal(text: String) {
@@ -143,6 +329,32 @@ class AddFoodViewModel
             once { food.log(LogRequest(FoodSource.MANUAL, listOf(item), slot.value, day = day, entryId = entryId)) }
         }
 
+        private fun pick(u: UsualFood, hebrew: Boolean): FoodPick = when (u) {
+            is UsualFood.Mine -> FoodPick.Library(u.food)
+            is UsualFood.Basic -> bankPick(u.food, hebrew)
+        }
+
+        private fun bankPick(b: BankFood, hebrew: Boolean) = FoodPick.Bank(b, BankFoods.transient(b, hebrew))
+
+        /** A-27: one batch query for the last units of every listed food; then the same `usual()` as "+". */
+        private suspend fun amounts(s: Shown): Map<String, PickAmount> {
+            val mine = (
+                s.lists.favorites + s.lists.recents + s.lists.yours +
+                    s.usual.filterIsInstance<FoodPick.Library>().map { it.entity }
+            ).distinctBy { it.id }
+            // only the row text's unit: a failed read shows the amount by weight, never breaks the hub
+            val units = runCatching { library.lastUnits(mine.map { it.id }) }.getOrDefault(emptyMap())
+            val rows = mine.map { it.id to it to MyFoods.usual(it, units[it.id]) } +
+                (s.usual.filterIsInstance<FoodPick.Bank>() + s.bank).map {
+                    it.key to it.entity to
+                        MyFoods.usual(it.entity)
+                }
+            return rows.mapNotNull { (keyed, amount) ->
+                val (key, f) = keyed
+                rowKcal(f, amount)?.let { key to PickAmount(amount, it) }
+            }.toMap()
+        }
+
         private fun once(write: suspend () -> LogOutcome?) = viewModelScope.launch {
             if (saving || _logged.value) return@launch // a double tap logs once
             saving = true
@@ -151,6 +363,7 @@ class AddFoodViewModel
                 outcome?.let(undo::emit)
                 if (outcome != null) {
                     step.value = null
+                    stepBank.value = null
                     _logged.value = true
                 }
             } finally {
@@ -168,5 +381,35 @@ class AddFoodViewModel
 
             /** Quick calories as the field keeps them: digits only, at most 4. */
             fun quickKcalText(text: String) = text.filter { it.isDigit() }.take(MAX_KCAL_CHARS)
+
+            /** A-10: dismissals are keyed by the bank id (a bank food) or the library id. */
+            fun dismissId(p: FoodPick): String = when (p) {
+                is FoodPick.Bank -> p.food.id
+                is FoodPick.Library -> p.entity.id
+            }
+
+            fun dismissId(u: UsualFood): String = when (u) {
+                is UsualFood.Basic -> u.food.id
+                is UsualFood.Mine -> u.food.id
+            }
+
+            /** A library row as the one search sees it (A-6). */
+            fun searchFood(f: LibraryFoodEntity) = SearchFood(
+                f.id,
+                f.name,
+                MyFoods.aliases(f.aliasesJson),
+                f.favorite,
+                f.useCount,
+                f.lastUsedAt,
+                archived = f.archivedAt != null,
+            )
+
+            /** What [amount] of [f] is in kcal — a meal by its servings, every other food by `:core`. */
+            fun rowKcal(f: LibraryFoodEntity, amount: FoodAmount): Double? =
+                if (f.isMeal && f.totalGrams == null) {
+                    (amount as? FoodAmount.Servings)?.let { f.kcalPerServing * it.count }
+                } else {
+                    MyFoods.item(MyFoods.definition(f), amount)?.kcal
+                }
         }
     }

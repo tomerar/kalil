@@ -212,7 +212,7 @@
 
     <!-- Add food / manual entry (T037–T038) -->
     <string name="add_food_title">Add food</string>
-    <string name="add_food_search">Search your foods</string>
+    <string name="add_food_search">Search foods</string>
     <string name="add_food_favorites">Favorites</string>
     <string name="add_food_recents">Recent</string>
     <string name="add_food_results">Results</string>
@@ -1487,4 +1487,17 @@
     <string name="today_ring_cd_past">%1$s kilocalories left of %2$s that day</string>
     <string name="history_planned_cd">%1$s, planned</string>
     <string name="today_ring_cd_planned">%1$s kilocalories left of %2$s, as planned</string>
+    <!-- 006 T504: Add food — usual now, his foods and the bank -->
+    <string name="add_food_usual">Usual now</string>
+    <string name="add_food_yours">Yours</string>
+    <string name="add_food_basics">Basics</string>
+    <string name="add_food_more_basics">More basics (%1$d)</string>
+    <string name="add_food_no_match">No match. Snap it in Claude, scan its barcode or add it manually.</string>
+    <string name="add_food_dont_suggest">Don\'t suggest</string>
+    <string name="add_food_dismissed">%1$s won\'t be suggested</string>
+    <string name="pick_row_cd">%1$s, %2$s calories</string>
+    <string name="pick_menu_cd">More for %1$s</string>
+    <!-- 006 T509: a bank food's source -->
+    <string name="bank_source_moh">Source: Israel\'s National Nutrition Database, Ministry of Health (data.gov.il)</string>
+    <string name="bank_source_usda">Source: USDA FoodData Central</string>
 </resources>

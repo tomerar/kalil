@@ -29,7 +29,13 @@ class T503PromotionTest {
 
     @After fun close() = t.close()
 
-    private suspend fun logApple(amount: FoodAmount = FoodAmount.Portion("יחידה בינונית", 1.0), hebrew: Boolean = true) =
+    private suspend fun logApple(
+        amount: FoodAmount = FoodAmount.Portion(
+            "יחידה בינונית",
+            1.0,
+        ),
+        hebrew: Boolean = true,
+    ) =
         library.logBank(apple, hebrew, amount)!!
 
     @Test
@@ -148,7 +154,8 @@ class T503PromotionTest {
             assertThat(row.name).isEqualTo("תפוח")
             assertThat(MyFoods.bankLink(row)).isEqualTo("apple")
             // and the bank still works: logging it again is a use of the restored row
-            val lib = LibraryRepository(fresh.db.libraryFoodDao(), FoodRepository(fresh.db, fresh.dayClock), fresh.dayClock)
+            val lib =
+                LibraryRepository(fresh.db.libraryFoodDao(), FoodRepository(fresh.db, fresh.dayClock), fresh.dayClock)
             lib.logBank(apple, true, FoodAmount.Grams(100.0))
             assertThat(fresh.db.libraryFoodDao().all()).hasSize(1)
             assertThat(fresh.db.libraryFoodDao().get(appleId)!!.useCount).isEqualTo(2)

@@ -62,15 +62,16 @@ data class FoodSearchResult(val yours: List<String>, val bank: List<BankFood>, v
 /**
  * 006 T501 (FR-B04, A-4, A-5, A-6, A-7): one in-memory search over his live library and the bank — the index normalises
  * every row once; [search] is cheap. Levels: the whole name > a whole word > a word prefix > a substring (a missing
- * space or hyphen still matches). Within a level his rows go favorite → use count with a 14-day decay → name; bank
+ * space or hyphen still matches); at the same level its own name beats an alias. Within a level his rows go favorite → use count with a 14-day decay → name; bank
  * rows go shorter name → name. A bank row is hidden when any of his rows (archived ones too) links it (`bank:<id>`) or
  * has its normalised name; archived rows are never shown. `bank:` tokens are never matched.
  */
 class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
-    private class Entry<T>(val item: T, val variants: List<List<String>>, val sortName: String)
+    /** [names] = how many of [variants] are its own names (the rest are aliases): a name match wins a tie. */
+    private class Entry<T>(val item: T, val variants: List<List<String>>, val sortName: String, val names: Int)
 
     private val mine: List<Entry<SearchFood>> = library.filterNot { it.archived }.map { f ->
-        Entry(f, (listOf(f.name) + f.aliases.filterNot(::isLink)).map(FoodSearchText::words), f.name)
+        Entry(f, (listOf(f.name) + f.aliases.filterNot(::isLink)).map(FoodSearchText::words), f.name, 1)
     }
     private val basics: List<Entry<BankFood>>
 
@@ -81,7 +82,7 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
         basics = bank.filterNot { b ->
             b.link in linked || FoodSearchText.normalize(b.nameHe) in names || FoodSearchText.normalize(b.nameEn) in names
         }.map { b ->
-            Entry(b, (listOf(b.nameHe, b.nameEn) + b.aliases).map(FoodSearchText::words), b.nameHe)
+            Entry(b, (listOf(b.nameHe, b.nameEn) + b.aliases).map(FoodSearchText::words), b.nameHe, 2)
         }
     }
 
@@ -111,7 +112,12 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
             ?.dropLast(1) ?: strict
     }
 
-    private fun <T> level(e: Entry<T>, q: Query): Int? = e.variants.maxOfOrNull { level(it, q) }?.takeIf { it > 0 }
+    /** The best level ×2, +1 when one of its own names reaches it (a name beats an alias at the same level). */
+    private fun <T> level(e: Entry<T>, q: Query): Int? {
+        val levels = e.variants.map { level(it, q) }
+        val best = levels.max().takeIf { it > 0 } ?: return null
+        return best * 2 + if (levels.take(e.names).any { it == best }) 1 else 0
+    }
 
     private fun level(words: List<String>, q: Query): Int {
         if (words.isEmpty()) return 0

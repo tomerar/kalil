@@ -207,7 +207,7 @@
     <string name="slot_other">אחר</string>
 
     <string name="add_food_title">הוספת מזון</string>
-    <string name="add_food_search">חפש במאכלים שלך</string>
+    <string name="add_food_search">חפש מזון</string>
     <string name="add_food_favorites">מועדפים</string>
     <string name="add_food_recents">אחרונים</string>
     <string name="add_food_results">תוצאות</string>
@@ -1511,4 +1511,17 @@
     <string name="today_ring_cd_past">נשארו %1$s קילוקלוריות מתוך %2$s ביום הזה</string>
     <string name="history_planned_cd">%1$s, מתוכנן</string>
     <string name="today_ring_cd_planned">נשארו %1$s קילוקלוריות מתוך %2$s, לפי התכנון</string>
+    <!-- 006 T504: הוספת מזון — עכשיו בדרך כלל, שלך ובסיסי -->
+    <string name="add_food_usual">עכשיו בדרך כלל</string>
+    <string name="add_food_yours">שלך</string>
+    <string name="add_food_basics">בסיסי</string>
+    <string name="add_food_more_basics">עוד בסיסיים (%1$d)</string>
+    <string name="add_food_no_match">לא נמצא. אפשר לצלם ב-Claude, לסרוק ברקוד או להוסיף ידנית.</string>
+    <string name="add_food_dont_suggest">אל תציע</string>
+    <string name="add_food_dismissed">„%1$s“ לא יוצע יותר</string>
+    <string name="pick_row_cd">%1$s, %2$s קלוריות</string>
+    <string name="pick_menu_cd">עוד עבור %1$s</string>
+    <!-- 006 T509: מקור של מזון בסיסי -->
+    <string name="bank_source_moh">מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)</string>
+    <string name="bank_source_usda">מקור: USDA FoodData Central</string>
 </resources>

@@ -22,7 +22,9 @@ import javax.inject.Singleton
 @Singleton
 class FoodBank(private val read: () -> String) {
     @Inject
-    constructor(@ApplicationContext context: Context) : this({
+    constructor(
+        @ApplicationContext context: Context,
+    ) : this({
         context.assets.open(ASSET).use { it.readBytes().decodeToString() }
     })
 
@@ -31,7 +33,10 @@ class FoodBank(private val read: () -> String) {
 
     /** Every bank food; empty if the asset can't be read (search and suggestions then show his foods only). */
     suspend fun foods(): List<BankFood> = cache ?: withContext(Dispatchers.IO) {
-        lock.withLock { cache ?: (runCatching { FoodBankAsset.decode(read()) }.getOrDefault(emptyList())).also { cache = it } }
+        lock.withLock {
+            cache
+                ?: (runCatching { FoodBankAsset.decode(read()) }.getOrDefault(emptyList())).also { cache = it }
+        }
     }
 
     suspend fun byId(id: String): BankFood? = foods().firstOrNull { it.id == id }
