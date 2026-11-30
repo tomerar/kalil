@@ -1515,4 +1515,8 @@
     <string name="my_foods_suggest_again">Suggest again</string>
     <string name="settings_dismissed_title">Not suggested</string>
     <string name="settings_dismissed_body">Foods you asked not to suggest under “Usual now”. Tap to suggest one again.</string>
+    <!-- 006 T509: credits -->
+    <string name="about_food_data">Food data</string>
+    <string name="credit_moh">Israel\'s National Nutrition Database, Ministry of Health (data.gov.il)</string>
+    <string name="credit_usda">USDA FoodData Central</string>
 </resources>

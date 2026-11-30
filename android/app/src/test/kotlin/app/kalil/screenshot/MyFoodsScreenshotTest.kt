@@ -1,5 +1,7 @@
 package app.kalil.screenshot
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.food.Nutrients
 import app.kalil.ui.library.AmountDraft
@@ -49,6 +51,15 @@ class MyFoodsScreenshotTest {
                 app.kalil.ui.settings.DismissedFood("b", "Milk chocolate"),
             ),
         ) {}
+    }
+
+    /** 006 T509: Settings › מתקדם › About — the food data credit. */
+    @Test
+    fun foodDataCredits() = captureMatrix("about_food_data") {
+        // inside About's padded column, as in Settings
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+            app.kalil.ui.settings.DataCredits()
+        }
     }
 
     @Test

@@ -876,3 +876,10 @@ device-only. Red = the test run before the code (or against a stub that returns 
   entry with save as favorite - one row, counted once` and `F36_B2 quick calories never create a library food` passed.
   Green 3/3: `learn = !saveAsFavorite` (the item points at its row; Undo tombstones it); quick calories unchanged. Also
   green: ManualEntry*, F04*, F23*, F28*. Edit-sheet corrections stay out of scope (ops/questions.md).
+- T509 — source and credit. A bank food's amount step shows „מקור: …“ (USDA or the National Nutrition Database; the
+  line shipped with T504's sheet, asserted now in `F34_G1 SC-B3 …`); a promoted food's form shows it too (T507); Settings
+  › מתקדם › About gets „נתוני מזון“ with „מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)“ and „USDA FoodData Central“
+  (`DataCredits`). `T509CreditsTest` (2, en/he): red = did not compile (no `DataCredits`), green 2/2. Screenshot
+  `about_food_data` (8). Reading `about_food_data_dark_he_100pct` at native size caught the closing parenthesis jumping
+  to the wrong end („(data.gov.il (“ after an LTR run at the end of an RTL line) → an RLM after it in both Hebrew
+  strings; re-recorded and read again: „מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)“ reads right.

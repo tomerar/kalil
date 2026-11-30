@@ -1522,7 +1522,7 @@
     <string name="pick_row_cd">%1$s, %2$s קלוריות</string>
     <string name="pick_menu_cd">עוד עבור %1$s</string>
     <!-- 006 T509: מקור של מזון בסיסי -->
-    <string name="bank_source_moh">מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)</string>
+    <string name="bank_source_moh">מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)&#x200F;</string>
     <string name="bank_source_usda">מקור: USDA FoodData Central</string>
     <!-- 006 T505: לחזור על הארוחה של אתמול -->
     <plurals name="repeat_items">
@@ -1541,4 +1541,8 @@
     <string name="my_foods_suggest_again">הצע שוב</string>
     <string name="settings_dismissed_title">לא מוצעים</string>
     <string name="settings_dismissed_body">מזונות שביקשת לא להציע ב„עכשיו בדרך כלל“. אפשר להחזיר כל אחד בהקשה.</string>
+    <!-- 006 T509: קרדיט -->
+    <string name="about_food_data">נתוני מזון</string>
+    <string name="credit_moh">מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)&#x200F;</string>
+    <string name="credit_usda">USDA FoodData Central</string>
 </resources>

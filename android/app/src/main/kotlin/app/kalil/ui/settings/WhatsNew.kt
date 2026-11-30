@@ -113,7 +113,22 @@ fun AboutSection() {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.whats_new_open))
         }
+        DataCredits() // 006 T509 (FR-B11, A-22): the bank's sources
         DiagnosticsSection() // 005 T473 (A-1): the Snap loop, on this phone only
     }
     if (open) WhatsNewDialog(onDismiss = { open = false })
+}
+
+/** 006 T509 (FR-B11, D-66): the food bank's sources, credited as their licences ask. */
+@Composable
+fun DataCredits() {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.about_food_data),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.credit_moh), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.credit_usda), style = MaterialTheme.typography.bodyMedium)
+    }
 }

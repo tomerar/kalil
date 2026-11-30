@@ -113,6 +113,7 @@ class T507MyFoodsBankTest {
     fun `F35_R1 dont suggest - hidden, logging does not bring it back, suggest again in My foods does (A-10)`() {
         repeat(3) { promoteApple() }
         val source = testUsualNow(t, food, local = local)
+
         fun usual() = runBlocking { source.picks(MealSlot.LUNCH) }.filterIsInstance<UsualFood.Mine>().map { it.food.id }
         assertThat(usual()).contains(appleId)
         runBlocking { local.setDismissed(appleId, true) }

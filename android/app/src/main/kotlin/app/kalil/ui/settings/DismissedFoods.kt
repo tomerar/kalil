@@ -93,7 +93,11 @@ fun DismissedFoodsList(foods: List<DismissedFood>, onRestore: (String) -> Unit) 
                     .clickable(role = Role.Button, onClickLabel = again) { onRestore(f.id) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(f.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                Text(
+                    f.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                )
                 Icon(Icons.Rounded.Replay, null, tint = MaterialTheme.colorScheme.primary)
                 Text(again, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
             }

@@ -101,6 +101,9 @@ class T504AddFoodBankTest {
         until { compose.onNodeWithText("1 medium · 76 kcal").assertExists() }
         compose.onAllNodes(hasText("Apple"))[0].tap() // the row → its amount step (transient, nothing saved yet)
         until { compose.onNodeWithText("Log · 76 kcal").assertExists() }
+        // T509 (FR-B11): a bank food's detail shows its source
+        compose.onNodeWithText("Source: Israel's National Nutrition Database, Ministry of Health (data.gov.il)")
+            .assertExists()
         assertThat(runBlocking { t.db.libraryFoodDao().all() }).isEmpty()
         compose.onNodeWithText("Log · 76 kcal").tap()
         until { assertThat(logged).isTrue() }

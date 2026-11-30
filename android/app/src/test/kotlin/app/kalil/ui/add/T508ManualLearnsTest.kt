@@ -61,7 +61,10 @@ class T508ManualLearnsTest {
     @Test
     fun `F36_M1 manual entry with save as favorite - one row, counted once (A-14)`() = runTest {
         val v = vm()
-        v.onItem(0, ItemForm(name = "Granola bowl", grams = "250", kcal = "420", protein = "12", carbs = "60", fat = "14"))
+        v.onItem(
+            0,
+            ItemForm(name = "Granola bowl", grams = "250", kcal = "420", protein = "12", carbs = "60", fat = "14"),
+        )
         v.onFavorite(true)
         v.save()
         v.awaitDone()

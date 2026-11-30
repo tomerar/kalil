@@ -112,7 +112,7 @@ and wins over the spec text.
 - [x] **T508 [S2] Manual entry learns** (done: `learn = !saveAsFavorite`; red on 1.4.4 → green) (FR-B08, A-14). Only `ManualEntryViewModel` sets `learn=true`; quick calories
   never learn; saving as a favorite skips the learn (no double count). Edit-sheet corrections stay out of scope, logged
   in `ops/questions.md`.
-- [ ] **T509 [S3] Source and credit** (FR-B11, A-22, A-24). A bank food's detail shows its source. Settings › מתקדם ›
+- [x] **T509 [S3] Source and credit** (done: source line in the amount step and the form; About › „נתוני מזון“) (FR-B11, A-22, A-24). A bank food's detail shows its source. Settings › מתקדם ›
   About lists the National Nutrition Database (Ministry of Health, data.gov.il) and USDA FoodData Central.
 
 ### E. QA and release
