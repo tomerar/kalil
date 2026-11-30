@@ -1,6 +1,6 @@
 # Feature Spec: Food bank and smart reuse (006)
 
-**Status**: Draft (EGM Goldfish review before tasks) · **Created**: 2026-11-30 · **Release**: v1.5.0
+**Status**: Built in v1.5.0 (Goldfish-reviewed; tasks.md Amendments A-1…A-28 refine this text and win where they differ) · **Created**: 2026-11-30 · **Release**: v1.5.0
 **Input**: owner request 2026-11-30, from his first days of real use ("I really miss a bank of products and reusing
 things… make it smart"); [research.md](./research.md); [gaps.md](./gaps.md).
 **Builds on**: 004 (P8 two ways, P9 undo don't ask, P10 tap budgets; My foods, re-log, "כמו אתמול"), 003 (P1–P7),
@@ -195,5 +195,7 @@ device-only. Backup goldens stay byte-identical.
   is 1 tap from the home screen (FR-B13).
 - **Q-2 → yes:** in the first week, with little history, "usual now" fills with bank basics for the meal (FR-B05 cold
   start).
+- **Q-3 → approved (2026-11-30, multiple choice):** the owner approved `data/food-bank/REVIEW.md` (246 foods) as listed
+  for v1.5.0 (FR-B03, SC-B5). Later additions or fixes are one-row changes in `picks.csv`.
 
 [NEEDS CLARIFICATION: none blocking.]

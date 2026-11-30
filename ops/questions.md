@@ -1167,7 +1167,7 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T500] FR-B03: the owner approves `data/food-bank/REVIEW.md` once before the bank first ships. → Pick one:
   (a) approve the 246 foods as listed (recommended — no row is flagged)
   (b) send changes ("להוסיף / להוריד / לשנות שם / מנה עיקרית") before 1.5.0
-  — status: open
+  — status: answered 2026-11-30 — owner picked (a), approved as listed (spec › Clarifications Q-3)
 - [T503] A-1 "the grams are remembered": a later Claude/confirm log of a promoted or per-100 g food only counts a use and
   remembers its grams (only when the row has a weight); "+" then logs that many grams with the bank's values (150 g of
   apple = 78 kcal, never Claude's number). An OWNER row keeps 1.4's behaviour (use count only). — status: assumed
