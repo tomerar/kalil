@@ -1058,14 +1058,12 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.4.0</string>
+    <string name="whats_new_version" translatable="false">1.5.0</string>
     <string-array name="whats_new_items">
-        <item>Fix a meal in place: tap it to change the amount, or use ⋮ to move, copy or duplicate it. You can always undo.</item>
-        <item>Press and hold a meal to select several, then move, copy or delete them together.</item>
-        <item>My foods: save a food from its label, your own recipes and meals — then log them again in two taps.</item>
-        <item>Drinks: coffee, tea, juice and more count toward your goal. Drinks with calories are added to your food too.</item>
-        <item>Smarter reminders: log “same as yesterday” right from the notification, and move a meal\'s time to when you really eat.</item>
-        <item>A correction from Claude updates the meal you already added. The calendar takes you to any day.</item>
+        <item>A food bank: 246 basic foods — fruit, vegetables, bread, dairy, eggs and more — with values from Israel\'s national nutrition database. Search in English or Hebrew and add them in home portions.</item>
+        <item>Usual now: Add food and Today suggest what you usually eat at this hour. One tap logs your usual amount.</item>
+        <item>Same as yesterday: repeat yesterday\'s meal right from Add food.</item>
+        <item>Kalil learns: a bank food you log becomes yours, and foods you type in by hand are remembered. Don\'t want a suggestion? Tap “Don\'t suggest”.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
