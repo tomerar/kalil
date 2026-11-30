@@ -48,6 +48,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +59,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -1839,43 +1841,61 @@ data class UsualChipsActions(
     val onDismiss: (UsualChip) -> Unit = {},
 )
 
-/** "+ תפוח · 76" — a tap logs it; ⋮ or the TalkBack action „אל תציע“ hides it (A-10). */
+/**
+ * "+ תפוח · 76" — a tap logs it; „אל תציע“ (A-10) by long-press, the TalkBack action, or the labelled ⋮ beside it
+ * (T511: a 48 dp button of its own, never a small clickable inside the chip).
+ */
 @Composable
 private fun UsualFoodChip(chip: UsualChip, usual: UsualChipsActions) {
     val kcal = "${app.kalil.ui.components.formatNumber(chip.kcal)} ${stringResource(R.string.unit_kcal)}"
     val spoken = stringResource(R.string.usual_chip_cd, chip.name, app.kalil.ui.components.formatNumber(chip.kcal))
     val dontSuggest = stringResource(R.string.add_food_dont_suggest)
     var menu by remember { mutableStateOf(false) }
-    androidx.compose.foundation.layout.Box {
-        androidx.compose.material3.AssistChip(
-            onClick = { usual.onLog(chip) },
-            label = { Text("${chip.name} · $kcal", maxLines = 2) },
-            leadingIcon = { Icon(Icons.Rounded.Add, null) },
-            trailingIcon = {
-                Icon(
-                    Icons.Rounded.MoreVert,
-                    contentDescription = null,
-                    modifier = Modifier.clickable(onClickLabel = dontSuggest) { menu = true },
-                )
-            },
-            modifier = Modifier.heightIn(min = 48.dp).semantics {
-                contentDescription = spoken
-                customActions = listOf(
-                    androidx.compose.ui.semantics.CustomAccessibilityAction(dontSuggest) {
+    val shape = androidx.compose.material3.AssistChipDefaults.shape
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            // An assist chip's look (32 dp, outlined) with a long-press: AssistChip has no onLongClick.
+            Surface(
+                shape = shape,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.minimumInteractiveComponentSize()
+                    .clip(shape)
+                    .combinedClickable(
+                        onLongClickLabel = dontSuggest,
+                        onLongClick = { menu = true },
+                        onClick = { usual.onLog(chip) },
+                    )
+                    .semantics {
+                        contentDescription = spoken
+                        customActions = listOf(
+                            androidx.compose.ui.semantics.CustomAccessibilityAction(dontSuggest) {
+                                usual.onDismiss(chip)
+                                true
+                            },
+                        )
+                    },
+            ) {
+                Row(
+                    Modifier.heightIn(min = 32.dp).padding(start = 8.dp, end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text("${chip.name} · $kcal", style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                }
+            }
+            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(dontSuggest) },
+                    onClick = {
+                        menu = false
                         usual.onDismiss(chip)
-                        true
                     },
                 )
-            },
-        )
-        androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
-            androidx.compose.material3.DropdownMenuItem(
-                text = { Text(dontSuggest) },
-                onClick = {
-                    menu = false
-                    usual.onDismiss(chip)
-                },
-            )
+            }
+        }
+        IconButton(onClick = { menu = true }) {
+            Icon(Icons.Rounded.MoreVert, stringResource(R.string.pick_menu_cd, chip.name))
         }
     }
 }

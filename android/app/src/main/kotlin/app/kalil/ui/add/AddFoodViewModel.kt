@@ -29,12 +29,16 @@ import app.kalil.food.UsualFood
 import app.kalil.food.UsualNowSource
 import app.kalil.ui.library.AmountDraft
 import app.kalil.ui.library.AmountStep
+import app.kalil.ui.library.FoodValuesSource
 import app.kalil.ui.library.amountStep
 import app.kalil.ui.library.usualStep
+import app.kalil.ui.library.valuesSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -90,8 +94,10 @@ data class AddFoodUiState(
     val amounts: Map<String, PickAmount> = emptyMap(),
     /** 006 A-10: the food just dismissed ("won't be suggested · Undo"). */
     val dismissed: String? = null,
-    /** 006 T509: the amount step is for a bank food — its source line. */
+    /** 006 T509: the amount step is for a bank food (logging it promotes it). */
     val stepBank: BankFood? = null,
+    /** 006 T509 / FR-B11: where the amount step's values come from (a bank food, promoted or not); null = no line. */
+    val stepSource: app.kalil.ui.library.FoodValuesSource? = null,
     /** 006 T505 (A-13): "כמו אתמול" — row 1 of usual now (it counts toward the 6). */
     val repeat: RepeatYesterday? = null,
 )
@@ -123,6 +129,7 @@ class AddFoodViewModel
         private val day: String? = handle.get<String>("day")
         private val step = MutableStateFlow<AmountStep?>(null)
         private val stepBank = MutableStateFlow<BankFood?>(null)
+        private val stepSource = MutableStateFlow<FoodValuesSource?>(null)
         private val quickKcal = MutableStateFlow(handle.get<String>(QUICK_KCAL).orEmpty())
         private val allBank = MutableStateFlow(false)
         private val usualFoods = MutableStateFlow<List<UsualFood>>(emptyList())
@@ -192,8 +199,8 @@ class AddFoodViewModel
             shown,
             step,
             stepBank,
-            combine(dismissedName, repeat, ::Pair),
-        ) { (q, s, k), sh, st, sb, (dn, rp) ->
+            combine(dismissedName, repeat, stepSource, ::Triple),
+        ) { (q, s, k), sh, st, sb, (dn, rp, src) ->
             AddFoodUiState(
                 q,
                 s,
@@ -209,6 +216,7 @@ class AddFoodViewModel
                 amounts = sh.amounts,
                 dismissed = dn,
                 stepBank = sb,
+                stepSource = src,
                 repeat = rp,
             )
         }.stateIn(
@@ -216,6 +224,10 @@ class AddFoodViewModel
             SharingStarted.WhileSubscribed(STOP_TIMEOUT),
             AddFoodUiState(query = query.value, slot = slot.value, quickKcal = quickKcal.value, day = day),
         )
+
+        /** The one running "usual now" computation (T511: a newer slot cancels it). */
+        internal var usualJob: Job? = null
+            private set
 
         init {
             refreshUsual()
@@ -227,7 +239,8 @@ class AddFoodViewModel
 
         /** A-11 (as on Today): suggestions are computed when the screen opens or resumes, never while he looks. */
         fun refreshUsual() {
-            viewModelScope.launch {
+            usualJob?.cancel() // T511: a stale slot's result never lands after the new one
+            usualJob = viewModelScope.launch {
                 // A-13: yesterday only, on today (an earlier day's sheet adds to that day, no repeat row)
                 val again = if (day ==
                     null
@@ -237,7 +250,9 @@ class AddFoodViewModel
                     null
                 }
                 val limit = UsualNow.SHOWN - if (again != null) 1 else 0
-                usualFoods.value = runCatching { usualSource.picks(slot.value, limit) }.getOrDefault(emptyList())
+                val picks = runCatching { usualSource.picks(slot.value, limit) }.getOrDefault(emptyList())
+                ensureActive() // runCatching swallowed a cancellation: write nothing
+                usualFoods.value = picks
                 repeat.value = again
             }
         }
@@ -275,8 +290,12 @@ class AddFoodViewModel
         /** T407: a tap on a food opens the amount step with its usual amount, in the unit he used last. */
         fun open(f: LibraryFoodEntity) {
             stepBank.value = null
+            stepSource.value = null
             step.value = usualStep(f, MyFoods.usual(f))
             viewModelScope.launch {
+                // FR-B11 (T511): a promoted food still shows where its values come from ("Your values" once edited)
+                val src = MyFoods.bankLink(f)?.let { valuesSource(f, bankSource.byId(it)) }
+                stepSource.update { s -> if (step.value?.food?.id == f.id) src else s }
                 val usual = library.usual(f) // in the unit of his last item ("2 slices")
                 step.update { s -> if (s?.food?.id == f.id && s.draft == s.usual) usualStep(f, usual) else s }
             }
@@ -287,6 +306,7 @@ class AddFoodViewModel
             is FoodPick.Library -> open(p.entity)
             is FoodPick.Bank -> {
                 stepBank.value = p.food
+                stepSource.value = if (p.food.usda) FoodValuesSource.USDA else FoodValuesSource.MOH
                 step.value = usualStep(p.entity, MyFoods.usual(p.entity))
             }
         }
@@ -296,6 +316,7 @@ class AddFoodViewModel
         fun dismissStep() {
             step.value = null
             stepBank.value = null
+            stepSource.value = null
         }
 
         /** The amount step's Log (2nd tap; a bank food's 3rd from the meal header). */
@@ -394,6 +415,7 @@ class AddFoodViewModel
                 if (outcome != null) {
                     step.value = null
                     stepBank.value = null
+                    stepSource.value = null
                     _logged.value = true
                 }
             } finally {

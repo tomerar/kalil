@@ -253,6 +253,23 @@ class T504AddFoodBankTest {
         settle()
     }
 
+    @Test
+    fun `T511 finding 3 the dismiss Undo stays 6 s like every Undo (P9, FR-B09) - not the 4 s short snackbar`() {
+        appleUsual()
+        show()
+        until { compose.onAllNodes(hasContentDescription("More for Apple"))[0].assertExists() }
+        compose.onAllNodes(hasContentDescription("More for Apple"))[0].performClick()
+        compose.onNodeWithText("Don't suggest").performClick()
+        until { compose.onNodeWithText("Apple won't be suggested").assertExists() }
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("Apple won't be suggested").assertExists() // a short snackbar is gone after 4 s
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.onNodeWithText("Apple won't be suggested").assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        settle()
+    }
+
     /** The last write's re-query (Room's executor) finishes before @After closes the database. */
     private fun settle() {
         repeat(3) {

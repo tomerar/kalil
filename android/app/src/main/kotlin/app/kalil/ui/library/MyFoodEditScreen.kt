@@ -85,6 +85,11 @@ fun MyFoodEditRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resources = androidx.compose.ui.platform.LocalResources.current // configuration-aware (lint)
     LaunchedEffect(Unit) { viewModel.start { resources.getString(R.string.my_food_copy_name, it) } }
+    // 006 A-16 (T511): a bank ingredient is named in the language on screen, as in Add food.
+    val hebrew = app.kalil.i18n.AppLanguage.fromTag(
+        androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
+    ) == app.kalil.i18n.AppLanguage.HEBREW
+    LaunchedEffect(hebrew) { viewModel.setHebrew(hebrew) }
     LaunchedEffect(state.done) { if (state.done) onSaved(state.logged) }
     MyFoodEditScreen(
         state,

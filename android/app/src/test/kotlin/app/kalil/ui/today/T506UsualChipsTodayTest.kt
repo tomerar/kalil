@@ -2,7 +2,14 @@ package app.kalil.ui.today
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -142,5 +149,29 @@ class T506UsualChipsTodayTest {
         assertThat(runBlocking { rig.local.dismissedFoods() }).isNotEmpty()
         rig.vm.undoUsualDismiss()
         until { chips().any { it.key == chip.key } }
+    }
+
+    @Test
+    fun `T511 finding 4 dont suggest by long-press on the chip, or its own 48 dp More button outside the chip`() {
+        showToday()
+        val chip = chips().first()
+        chipNode(chip.name).performTouchInput { longClick() }
+        until { runCatching { compose.onNode(hasText("Don't suggest")).assertExists() }.isSuccess }
+        compose.onNode(hasText("Don't suggest")).performClick()
+        until { chips().none { it.key == chip.key } }
+        rig.vm.undoUsualDismiss()
+        until { chips().any { it.key == chip.key } }
+        // the visible ⋮: a labelled button with a 48 dp touch target, not a node inside the chip
+        val more = compose.onNode(hasContentDescription("More for ${chip.name}"))
+        val touch = more.fetchSemanticsNode().touchBoundsInRoot
+        val density = more.fetchSemanticsNode().layoutInfo.density.density
+        assertThat(touch.width / density).isAtLeast(48f)
+        assertThat(touch.height / density).isAtLeast(48f)
+        // and the chip itself: a 48 dp touch target too
+        val chipTouch = chipNode(chip.name).fetchSemanticsNode().touchBoundsInRoot
+        assertThat(chipTouch.height / density).isAtLeast(48f)
+        chipNode(chip.name).onChildren().filter(hasClickAction()).assertCountEquals(0)
+        more.performClick()
+        until { runCatching { compose.onNode(hasText("Don't suggest")).assertExists() }.isSuccess }
     }
 }

@@ -35,6 +35,8 @@ data class ReviewItem(
     /** T420b (G12, G13): a Claude drink item's code and volume — it also goes to the drinks diary. */
     val drink: String? = null,
     val ml: Double? = null,
+    /** 006 A-14 / FR-B08: Claude's English name — learn() keeps it as an alias of the food. */
+    val nameEn: String? = null,
 ) {
     /** Shape + text badge (US-D4 #3); a mismatch flagged as low stays low. */
     val confidence: app.kalil.core.food.Confidence
@@ -218,6 +220,7 @@ internal fun ReviewUiState.toNewItems(oilName: String): List<NewItem> = items.ma
         unit = r.amount?.unit,
         drink = r.drink?.takeIf { r.ml != null },
         ml = r.ml?.takeIf { r.drink != null },
+        nameEn = r.nameEn, // A-14: learn() keeps it as an alias
     )
 } + listOfNotNull(
     PortionMath.hiddenFat(hiddenFat, oilName)?.let {

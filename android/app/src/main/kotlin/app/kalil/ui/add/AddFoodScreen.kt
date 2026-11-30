@@ -55,6 +55,7 @@ import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.today.showUndo
 import app.kalil.ui.today.slotName
 import kotlin.math.roundToInt
 
@@ -149,7 +150,7 @@ fun AddFoodScreen(
             sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             androidx.compose.foundation.layout.Column {
-                state.stepBank?.let { BankSourceLine(it) }
+                state.stepSource?.let { BankSourceLine(it) }
                 app.kalil.ui.library.AmountStepContent(step, state.slot, more.onStep)
             }
         }
@@ -158,11 +159,10 @@ fun AddFoodScreen(
     state.dismissed?.let { name ->
         val text = stringResource(R.string.add_food_dismissed, name)
         val undo = stringResource(R.string.action_undo)
+        val context = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(name) {
-            val r = snackbar.showSnackbar(text, undo, duration = androidx.compose.material3.SnackbarDuration.Short)
-            if (r ==
-                androidx.compose.material3.SnackbarResult.ActionPerformed
-            ) {
+            // P9 / FR-B09 (T511): the same 6 s Undo as Today (indefinite with TalkBack)
+            if (snackbar.showUndo(text, undo, app.kalil.ui.today.talkBackOn(context))) {
                 more.onUndoDismiss()
             } else {
                 more.onDismissShown()
@@ -442,9 +442,15 @@ private fun RepeatRow(r: app.kalil.food.RepeatYesterday, onRepeat: () -> Unit) {
 
 /** 006 T509 (FR-B11): a bank food's source, under its amount step. */
 @Composable
-private fun BankSourceLine(food: app.kalil.core.food.bank.BankFood) {
+private fun BankSourceLine(source: app.kalil.ui.library.FoodValuesSource) {
     Text(
-        stringResource(if (food.usda) R.string.bank_source_usda else R.string.bank_source_moh),
+        stringResource(
+            when (source) {
+                app.kalil.ui.library.FoodValuesSource.MOH -> R.string.bank_source_moh
+                app.kalil.ui.library.FoodValuesSource.USDA -> R.string.bank_source_usda
+                app.kalil.ui.library.FoodValuesSource.YOURS -> R.string.bank_source_yours
+            },
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),

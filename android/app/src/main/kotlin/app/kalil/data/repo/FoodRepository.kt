@@ -235,6 +235,13 @@ class FoodRepository
         private val fast = FoodFastStep(db, clock, writeClock)
         private val drinks = FoodDrinkStep(db, clock, writeClock)
 
+        /**
+         * T406/T418/T505: yesterday's counted [slot] meal not yet copied today — the one rule behind Today's chip, the
+         * reminder's "כמו אתמול" and Add food's repeat row ([app.kalil.notify.yesterdayMealIds]).
+         */
+        suspend fun yesterdayMeal(slot: MealSlot): List<EntryWithItems> =
+            app.kalil.notify.yesterdayMealIds(db, clock, slot).mapNotNull { get(it) }
+
         /** The day's live entries, each with its live items, from ONE query (B14, SM-F-19: no 0-kcal flash). */
         fun observeDay(day: String): Flow<List<EntryWithItems>> =
             entries.observeDayWithItems(day).map { rows -> rows.map { it.live() } }

@@ -1300,7 +1300,7 @@
     <string name="hub_workouts_title">אימונים</string>
     <string name="hub_appearance">מראה ושפה</string>
     <string name="hub_advanced">מתקדם</string>
-    <string name="hub_advanced_sub">סקירות של Claude ‏(GitHub), גרסה, אבחון</string>
+    <string name="hub_advanced_sub">סקירות של Claude ‏(GitHub), לא מוצעים, נתוני מזון, גרסה, אבחון</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">תזכורת אחת פעילה</item>
         <item quantity="two">שתי תזכורות פעילות</item>

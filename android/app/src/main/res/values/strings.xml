@@ -1286,7 +1286,7 @@
     <string name="hub_workouts_title">Workouts</string>
     <string name="hub_appearance">Look and language</string>
     <string name="hub_advanced">Advanced</string>
-    <string name="hub_advanced_sub">Claude reviews (GitHub), version, Diagnostics</string>
+    <string name="hub_advanced_sub">Claude reviews (GitHub), Not suggested, Food data, version, Diagnostics</string>
     <plurals name="hub_reminders_on">
         <item quantity="one">1 reminder on</item>
         <item quantity="other">%d reminders on</item>

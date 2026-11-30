@@ -55,15 +55,11 @@ class UsualNowSource
          * copy today yet — "כמו אתמול" as the first usual-now row. Yesterday only; null = nothing to repeat.
          */
         suspend fun repeatYesterday(slot: MealSlot?): RepeatYesterday? {
-            val now = clock.stamp()
-            val target = slot ?: food.slotAt(now.epochMillis)
-            val today = now.logicalDay
-            val yesterday = java.time.LocalDate.parse(today).minusDays(1).toString()
-            val copied = food.observeDay(today).first().mapNotNull { it.entry.copiedFromId }.toSet()
-            val meal = food.observeDay(yesterday).first()
-                .filter { it.counts && it.entry.mealSlot == target && it.entry.id !in copied }
-                .sortedBy { it.entry.loggedAt }
+            val target = slot ?: food.slotAt(clock.nowMillis())
+            // A-13 (T511): the same rule as the reminder action and Today's chip — they cannot drift apart
+            val meal = food.yesterdayMeal(target)
             if (meal.isEmpty()) return null
+            val today = clock.today()
             return RepeatYesterday(
                 target,
                 today,

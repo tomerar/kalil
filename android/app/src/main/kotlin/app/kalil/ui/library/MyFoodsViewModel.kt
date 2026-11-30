@@ -14,11 +14,14 @@ import app.kalil.food.MyFoodFilter
 import app.kalil.food.MyFoods
 import app.kalil.food.UndoEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -122,15 +125,21 @@ class MyFoodsViewModel
         private val _undoOffer = MutableStateFlow<MyFoodsUndo?>(null)
         val undoOffer: StateFlow<MyFoodsUndo?> = _undoOffer
 
+        /** A-6 (T511): the index is built once per library change, off the main thread; a query runs there too. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val found = library.observeMyFoods()
+            .mapLatest { all -> withContext(Dispatchers.Default) { Indexed(all) } }
+            .combine(query, ::Pair)
+            .mapLatest { (ix, q) -> ix.all to withContext(Dispatchers.Default) { ix.search(q) } }
+
         val state: StateFlow<MyFoodsUiState> = combine(
             combine(filter, query, slot, ::Triple),
-            library.observeMyFoods(),
+            found,
             step,
             logged,
             dismissedIds,
-        ) { (f, q, s), all, st, done, off ->
-            val inFilter = all.filter { f.matches(it) }
-            MyFoodsUiState(f, q, searched(inFilter, q), all.isEmpty(), s, st, done, off)
+        ) { (f, q, s), (all, hits), st, done, off ->
+            MyFoodsUiState(f, q, hits.filter { f.matches(it) }, all.isEmpty(), s, st, done, off)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MyFoodsUiState(filter = filter.value))
 
         init {
@@ -237,14 +246,20 @@ class MyFoodsViewModel
 
 /**
  * 006 A-6: My foods searches with the same [app.kalil.core.food.search.FoodSearch] as Add food (his rows only, in its
- * order; the filter already chose which rows — archived ones under "Archived" — so none is dropped here).
+ * order; the filter then chooses which rows — archived ones under "Archived" — so none is dropped by the index).
  */
-internal fun searched(foods: List<LibraryFoodEntity>, query: String): List<LibraryFoodEntity> {
-    if (query.isBlank()) return foods
-    val byId = foods.associateBy { it.id }
-    val rows = foods.map { app.kalil.ui.add.AddFoodViewModel.searchFood(it).copy(archived = false) }
-    return app.kalil.core.food.search.FoodSearch(rows, emptyList()).search(query, System.currentTimeMillis())
-        .yours.mapNotNull { byId[it] }
+private class Indexed(val all: List<LibraryFoodEntity>) {
+    private val byId = all.associateBy { it.id }
+    private val index = app.kalil.core.food.search.FoodSearch(
+        all.map { app.kalil.ui.add.AddFoodViewModel.searchFood(it).copy(archived = false) },
+        emptyList(),
+    )
+
+    fun search(query: String): List<LibraryFoodEntity> = if (query.isBlank()) {
+        all
+    } else {
+        index.search(query, System.currentTimeMillis()).yours.mapNotNull { byId[it] }
+    }
 }
 
 /**
