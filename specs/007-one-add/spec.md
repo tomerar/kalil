@@ -1,7 +1,7 @@
 # Feature spec: merge overlapping logging tools (007) → v1.6.0
 
-**Status**: Approved direction (owner 2026-11-30: „נהדר זה הכיוון“, Q-1…Q-4 answered) · EGM Goldfish review before
-tasks · **Created**: 2026-11-30 · **Release**: v1.6.0 · **No schema or backup change**
+**Status**: Approved direction (owner 2026-11-30: „נהדר זה הכיוון“, Q-1…Q-4 answered) · Goldfish-reviewed (tasks.md Amendments
+A-1…A-34 bind and win where they differ) · **Created**: 2026-11-30 · **Release**: v1.6.0 · **No schema or backup change**
 
 **Inputs**:
 - [gaps.md](./gaps.md): round 1 G-01…G-11; round 2 overlaps O-1…O-12, with file:line evidence.
