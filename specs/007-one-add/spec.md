@@ -85,3 +85,8 @@ For each of M1–M7: take it / change it / skip it. M3's bug fix ships regardles
 
 ## Clarifications
 - 2026-11-30: v1 ("one door") rejected; merge overlaps instead (owner, above).
+- 2026-11-30, draft v3 approved as the direction (owner: "נהדר זה הכיוון"). His multiple-choice answers:
+  - **Q-1:** the Claude split button „📷 צלם ב-Claude | הדבק" (M4).
+  - **Q-2:** the meal picker is one row of 4 on the flow's first screen, and „לארוחת X ▾" after that (M6).
+  - **Q-3:** on a name clash ask „עדכן אותו / שמור כחדש" (M3).
+  - **Q-4:** the O-3 favorite-overwrite bug is fixed **with 1.6.0**, not as a 1.5.1 hotfix.
