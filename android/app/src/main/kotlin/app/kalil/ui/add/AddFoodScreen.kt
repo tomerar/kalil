@@ -14,10 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Restaurant
@@ -223,12 +221,16 @@ fun AddFoodScreen(
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Method(Icons.Rounded.PhotoCamera, R.string.capture_claude) {
-                        onMethod(CaptureMethod.CLAUDE, state.slot)
-                    }
-                    Method(Icons.Rounded.ContentPaste, R.string.capture_paste_claude) {
-                        onMethod(CaptureMethod.PASTE, state.slot)
-                    }
+                    // 007 T526 (FR-M16): Snap | Paste — one round trip, one row; Paste lights up after a Claude visit.
+                    val pasteHint = app.kalil.ui.components.LocalPasteHint.current
+                    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+                    LaunchedEffect(focused) { if (focused) pasteHint.refresh() }
+                    app.kalil.ui.components.ClaudeSplitRow(
+                        onSnap = { onMethod(CaptureMethod.CLAUDE, state.slot) },
+                        onPaste = { onMethod(CaptureMethod.PASTE, state.slot) },
+                        highlighted = pasteHint.highlighted,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Method(Icons.Rounded.QrCodeScanner, R.string.capture_barcode) {
                         onMethod(CaptureMethod.BARCODE, state.slot)
                     }

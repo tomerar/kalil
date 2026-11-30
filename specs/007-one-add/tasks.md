@@ -76,7 +76,7 @@ at the end is **binding** and wins over the spec.
   - „שמור לאוכל שלי“ asks for a name (a dialog with one field), then calls T520's writer.
   - TalkBack: the snackbar stays until dismissed (`showUndo` rules).
   - Test.
-- [ ] **T526 [S2] Claude split row (FR-M16…M18).**
+- [x] **T526 [S2] Claude split row (FR-M16…M18).**
   - The component is `ClaudeSplitRow`. It is used in the "+" sheet (replacing two rows) and in Add food.
   - The highlight shows when `lastClaudeOpenAt` ≤ 30 min (DeviceLocalStore, set wherever Kalil opens Claude) and
     `primaryClipDescription` has text. The clip is never read.

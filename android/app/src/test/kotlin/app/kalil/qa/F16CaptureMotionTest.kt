@@ -52,7 +52,7 @@ class F16CaptureMotionTest {
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         listOf(
             "Snap in Claude",
-            "Paste from Claude",
+            "Paste", // 007 T526: the split row's trailing part (TalkBack: "Paste from Claude")
             "Recent or search",
             "Barcode",
             "manually",

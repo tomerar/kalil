@@ -928,11 +928,15 @@ fun TodayScreen(
                 )
             } else if (!ahead) {
                 // FT3-05: no FAB on a day ahead — its card's "Back to today" is the way to add (it never hides it).
+                // 007 FR-M17 (A-22): „הדבק“'s highlight is recomputed each time the sheet opens (window focused).
+                val pasteHint = app.kalil.ui.components.LocalPasteHint.current
+                val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+                LaunchedEffect(fabExpanded, focused) { if (fabExpanded && focused) pasteHint.refresh() }
                 app.kalil.ui.components.KalilFabMenu(
                     expanded = fabExpanded,
                     onExpandedChange = { fabExpanded = it },
                     onPrimary = { capture(CaptureMethod.CLAUDE, null) }, // long-press: straight to Claude (D-52)
-                    items = captureActions(capture),
+                    items = captureActions(capture, pasteHint.highlighted),
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
                         .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
                 )
@@ -942,14 +946,24 @@ fun TodayScreen(
 }
 
 @Composable
-private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<CaptureAction> = listOf(
-    // T353 order: Snap in Claude · Paste from Claude · recents · barcode · manual · craving,
+private fun captureActions(
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    pasteHighlighted: Boolean = false,
+): List<CaptureAction> = listOf(
+    // T353 order: Snap in Claude | Paste (007 T526: one split row) · recents · barcode · manual · craving,
     // then water, weight, workout.
-    CaptureAction(Icons.Rounded.PhotoCamera, stringResource(R.string.capture_claude)) {
+    CaptureAction(
+        Icons.Rounded.PhotoCamera,
+        stringResource(R.string.capture_claude),
+        trailing = CaptureAction(
+            Icons.Rounded.ContentPaste,
+            stringResource(R.string.capture_paste_claude),
+            accent = pasteHighlighted,
+        ) {
+            onCapture(CaptureMethod.PASTE, null)
+        },
+    ) {
         onCapture(CaptureMethod.CLAUDE, null)
-    },
-    CaptureAction(Icons.Rounded.ContentPaste, stringResource(R.string.capture_paste_claude)) {
-        onCapture(CaptureMethod.PASTE, null)
     },
     CaptureAction(Icons.Rounded.Star, stringResource(R.string.capture_favorite)) {
         onCapture(CaptureMethod.FAVORITE, null)

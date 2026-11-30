@@ -65,9 +65,12 @@ class T477EmptyFavoritesTest {
     @Test
     fun `F32_G2 every capture action is still there (C-08)`() {
         show()
-        listOf("Snap in Claude", "Paste from Claude", "Barcode", "Manual", "My foods").forEach {
+        listOf("Snap in Claude", "Barcode", "Manual", "My foods").forEach {
             compose.onNode(hasText(it)).performScrollTo().assertHasClickAction()
         }
+        // 007 T526: Paste is the split row's trailing part — read as "Paste from Claude"
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Paste from Claude")).performScrollTo()
+            .assertHasClickAction()
     }
 
     @Test

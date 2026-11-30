@@ -179,6 +179,11 @@ fun KalilApp(
     }
     // 005 T472 (A-4, A-11): the photo handoff experiment — the source sheet, the camera/picker, the preview.
     val handoffOn by claudeFood.handoffEnabled.collectAsStateWithLifecycle()
+    // 007 T526 (FR-M17): „הדבק“'s highlight, recomputed by the "+" sheet and Add food when they are shown.
+    val pasteOn by claudeFood.pasteHighlighted.collectAsStateWithLifecycle()
+    val pasteHint = androidx.compose.runtime.remember(pasteOn) {
+        app.kalil.ui.components.PasteHintState(pasteOn) { claudeFood.refreshPasteHint() }
+    }
     val askWorked by claudeFood.askWorked.collectAsStateWithLifecycle()
     val handoff = app.kalil.ui.claudemeal.rememberSnapHandoffState()
     // The 1.4.1 route (D-60): the clipboard-pending check, the focus wait, the guide — unchanged (A-11, A-12).
@@ -368,6 +373,7 @@ fun KalilApp(
             androidx.compose.runtime.CompositionLocalProvider(
                 app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
                 app.kalil.ui.claudemeal.LocalCopyAndOpenClaude provides copyAndOpen,
+                app.kalil.ui.components.LocalPasteHint provides pasteHint,
             ) {
                 NavHost(
                     navController = navController,

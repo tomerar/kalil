@@ -109,7 +109,7 @@ class F20FirstRunAppTest {
         eventually { opened.size == 1 && runBlocking { settings.claudeGuideSeen.first() } }
         eventually { runCatching { compose.onNodeWithText("Log food with Claude").assertDoesNotExist() }.isSuccess }
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
-        waitFor("Paste from Claude")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Paste from Claude"), 10_000)
         compose.waitForIdle() // the sheet has finished sliding in
         sheetSnap().performTouchInput { click() }
         eventually {
@@ -124,13 +124,15 @@ class F20FirstRunAppTest {
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
-        waitFor("Paste from Claude")
-        val top = sheetSnap().fetchSemanticsNode().boundsInRoot.top
-        val next = compose.onNodeWithText("Paste from Claude").fetchSemanticsNode().boundsInRoot.top
-        assertThat(top).isLessThan(next)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Paste from Claude"), 10_000)
+        // 007 T526: one split row — Snap at start, Paste at its end (same row)
+        val snap = sheetSnap().fetchSemanticsNode().boundsInRoot
+        val paste = compose.onNodeWithContentDescription("Paste from Claude").fetchSemanticsNode().boundsInRoot
+        assertThat(paste.top).isLessThan(snap.bottom)
+        assertThat(snap.left).isLessThan(paste.left)
         compose.onNodeWithText("Write what you ate").assertDoesNotExist()
         compose.onNodeWithText("Snap a meal").assertDoesNotExist()
-        compose.onNodeWithText("Paste from Claude").performTouchInput { click() } // empty clipboard
+        compose.onNodeWithContentDescription("Paste from Claude").performTouchInput { click() } // empty clipboard
         waitFor("Nothing to import")
         compose.onNodeWithText("Enter manually").assertIsDisplayed()
         compose.onNodeWithText("Open Claude").assertIsDisplayed()

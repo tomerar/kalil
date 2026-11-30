@@ -1530,4 +1530,6 @@
     <string name="suggestion_cd">%1$s, %2$s, %3$s</string>
     <string name="suggestion_pick">Fill in this food</string>
     <string name="item_amount">Amount</string>
+    <string name="paste_short">Paste</string>
+    <string name="paste_short_ready">Paste ↩</string>
 </resources>

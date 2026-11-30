@@ -1556,4 +1556,6 @@
     <string name="suggestion_cd">%1$s, %2$s, %3$s</string>
     <string name="suggestion_pick">מלא לפי המזון הזה</string>
     <string name="item_amount">כמות</string>
+    <string name="paste_short">הדבק</string>
+    <string name="paste_short_ready">הדבק ↩</string>
 </resources>

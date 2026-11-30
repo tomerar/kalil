@@ -986,3 +986,16 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   `F40RecipePartEditorTest` E1. Full app suite green except the known load flake `T404 F23_U1 F24_U1` (alone: green).
 - T521 and T522 are one commit: they rewrite the same files (manual entry, MyFoodEdit, FoodRepository) and could not
   be split without interactive staging.
+
+### T526 Claude split row
+- `:core` `PasteHint` (FR-M17, A-22) test-first: `PasteHintTest` red (no such object) → green (6): 10 min + text clip
+  copied after the open → on; 40 min → off; clip before the open, no clip, not text, sensitive → off; Snap, handoff and
+  "copy instructions" open Claude, an import doesn't; the newest open counts.
+- App: `ClipSource` seam (`primaryClipDescription` only — no way to read the clip), `PasteHighlight` (Snap-loop events,
+  no new key), `ClaudeFoodViewModel.pasteHighlighted/refreshPasteHint`, `LocalPasteHint`; `ClaudeSplitRow` /
+  `PasteTrailing`; `CaptureAction.trailing/accent` (A-27). The "+" sheet has 8 rows (Snap | Paste on one), Add food's
+  two pills are one split row; both recompute the highlight when shown with the window focused.
+- Tests (green): `F39ClaudeSplitRowTest` G2 (fake clock + clip description: on / off / copied-before; description
+  reads 3, clip reads 0), I1 (a new process on the same store still highlights), G1 (8 rows, no second Paste row, Paste
+  routes to PASTE), accent tag, U1 (he RTL: Snap at start, two labelled buttons, ≥ 48 dp). Updated for the split row
+  (text „הדבק“, TalkBack „הדבק מ-Claude“): F20 F05_G1 (same row, Snap first), F20 U8, T460b, F16_G1, T477 F32_G2.
