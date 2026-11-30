@@ -64,7 +64,6 @@ import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.add.ItemForm
 import app.kalil.ui.add.ManualItemCard
-import app.kalil.ui.add.SlotChips
 import app.kalil.ui.add.itemProblem
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.RejectOnInvalid
@@ -192,7 +191,8 @@ private fun EditFields(
     // ×½ / ×2 have nothing to scale in an empty meal (T409).
     if (form.items.isNotEmpty()) ScaleChips(actions)
     Label(R.string.edit_meal)
-    SlotChips(form.slot, { it?.let(actions.onSlot) }, allowAuto = false, includeOther = true)
+    // L14 / FR-M22: the one meal picker; the edit sheet keeps „אחר“ (a logged meal can be moved there, 1.5.0).
+    app.kalil.ui.components.MealPicker(form.slot, actions.onSlot, showOther = true)
     DayAndTime(form, state.canGoLater, actions)
     OutlinedTextField(
         value = form.note,

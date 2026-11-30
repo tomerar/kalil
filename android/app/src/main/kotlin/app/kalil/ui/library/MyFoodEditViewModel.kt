@@ -96,6 +96,8 @@ data class MyFoodEditUiState(
     val totalPer100: Nutrients? = null,
     val query: String = "",
     val suggestions: List<LibraryFoodEntity> = emptyList(),
+    /** 007 A-17: the part whose name field shows the suggestions (-1 = the list is for an appended part). */
+    val suggestFor: Int = -1,
     val slot: MealSlot? = null,
     val rejects: Int = 0,
     val saving: Boolean = false,
@@ -151,6 +153,16 @@ class MyFoodEditViewModel
         )
         val state: StateFlow<MyFoodEditUiState> = _state.asStateFlow()
         private var started = false
+
+        init {
+            // 007 A-11: "save and log" goes to an explicit meal (the clock's when none was given).
+            viewModelScope.launch {
+                if (_state.value.slot == null) {
+                    val s = runCatching { library.preselect(null) }.getOrNull()
+                    if (s != null) _state.update { if (it.slot == null) it.copy(slot = s) else it }
+                }
+            }
+        }
 
         /**
          * Loads the food to edit or copy, once. [copyName] names a copy ("Rice (copy)", from resources). A form
@@ -240,8 +252,31 @@ class MyFoodEditViewModel
                 }
             }.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
+        /**
+         * 007 A-17 (P11): a part's name field is the ingredient picker — typing searches like Add food (the same
+         * [onQuery]); a pick fills that part by value ([pickInto]), never a link or a promotion (006 A-6).
+         */
+        fun onPartName(i: Int, part: PartForm) {
+            onPart(i, part)
+            _state.update { it.copy(suggestFor = i) }
+            onQuery(part.name)
+        }
+
+        /** A-17: [f] fills part [i] by value at its usual weight. */
+        fun pickInto(i: Int, f: LibraryFoodEntity) {
+            val part = partOf(f) ?: return
+            _state.update { it.copy(query = "", suggestions = emptyList(), suggestFor = -1) }
+            edit { copy(parts = parts.toMutableList().also { if (i in it.indices) it[i] = part else it += part }) }
+        }
+
         /** Adds a My food as an ingredient at its usual weight (100 g when it has none). */
         fun pick(f: LibraryFoodEntity) {
+            val part = partOf(f) ?: return
+            _state.update { it.copy(query = "", suggestions = emptyList()) }
+            edit { copy(parts = parts + part) }
+        }
+
+        private fun partOf(f: LibraryFoodEntity): PartForm? {
             val def = MyFoods.definition(f)
             val per100 = def.per100g()
             val item = (MyFoods.usual(f).let { MyFoods.item(def, it) }?.takeIf { it.grams != null })
@@ -257,9 +292,8 @@ class MyFoodEditViewModel
                     fmt(it.fatG),
                     per100?.let { v -> listOf(v.kcal, v.proteinG, v.carbsG, v.fatG) },
                 )
-            } ?: return
-            _state.update { it.copy(query = "", suggestions = emptyList()) }
-            edit { copy(parts = parts + part) }
+            }
+            return part
         }
 
         fun save() = viewModelScope.launch {

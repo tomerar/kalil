@@ -219,7 +219,6 @@
     <string name="add_food_results">Results</string>
     <string name="add_food_no_favorites">A meal you mark as a favorite shows up here</string>
     <string name="method_manual">Manual</string>
-    <string name="slot_auto">By the time</string>
     <string name="manual_title">Add manually</string>
     <string name="edit_entry_title">Edit entry</string>
     <string name="manual_name">Food</string>
@@ -1520,4 +1519,15 @@
     <string name="save_clash_title">You already have “%1$s” in My foods</string>
     <string name="save_clash_update">Update it</string>
     <string name="save_clash_new">Save as new</string>
+    <string name="meal_for_breakfast">For breakfast</string>
+    <string name="meal_for_lunch">For lunch</string>
+    <string name="meal_for_dinner">For dinner</string>
+    <string name="meal_for_snack">As a snack</string>
+    <string name="meal_for_other">For another meal</string>
+    <string name="meal_picker_change">Change meal</string>
+    <string name="meal_picker_title">Which meal?</string>
+    <string name="item_source_mine">From: yours</string>
+    <string name="suggestion_cd">%1$s, %2$s, %3$s</string>
+    <string name="suggestion_pick">Fill in this food</string>
+    <string name="item_amount">Amount</string>
 </resources>

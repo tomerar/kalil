@@ -62,7 +62,6 @@ import app.kalil.ui.components.formatNumber
 import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
-import app.kalil.ui.today.slotName
 import coil3.compose.rememberAsyncImagePainter
 import java.io.File
 
@@ -253,15 +252,8 @@ fun ReviewProposalScreen(
                             }, { Text(stringResource(fatLabel(amount))) })
                         }
                     }
-                    // Re-audit #4 A-15: meal chips wrap (never "Dinner" cut off), as in manual entry.
-                    androidx.compose.foundation.layout.FlowRow(
-                        Modifier.padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER).forEach { slot ->
-                            FilterChip(state.slot == slot, { onSlot(slot) }, { Text(stringResource(slotName(slot))) })
-                        }
-                    }
+                    // Re-audit #4 A-15 / 007 FR-M22: the one meal picker (it wraps; never "Dinner" cut off).
+                    app.kalil.ui.components.MealPicker(state.slot, onSlot)
                 }
             }
         }

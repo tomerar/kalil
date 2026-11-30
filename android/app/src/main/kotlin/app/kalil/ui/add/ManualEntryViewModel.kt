@@ -32,7 +32,23 @@ data class ItemForm(
     val carbs: String = "",
     val fat: String = "",
     val origin: ItemOrigin = ItemOrigin.MANUAL,
-)
+    /** 007 A-6/A-7: picked from a suggestion — his row ([pickId]) or a bank food ([bankId], promoted on log). */
+    val pickId: String? = null,
+    val bankId: String? = null,
+    /** A-7: the picked food's amount as typed and its unit (a portion name, "serving" or "g"), and the choices. */
+    val qty: String = "",
+    val unit: String? = null,
+    val units: List<String> = emptyList(),
+    /** FR-M02: „מתוך: שלך“ / „מקור: …“, and „הערכים שלך“ once he typed a value ([typed]). */
+    val source: app.kalil.ui.components.ItemSource? = null,
+    /** A-7: he typed a value after the pick — amount changes now scale his values linearly (CR-17). */
+    val typed: Boolean = false,
+) {
+    val linked: Boolean get() = pickId != null || bankId != null
+
+    /** A-6: the plain manual item this becomes when the link drops (the name changed, or was cleared). */
+    fun unlinked() = copy(pickId = null, bankId = null, qty = "", unit = null, units = emptyList(), source = null)
+}
 
 data class ManualEntryUiState(
     val slot: MealSlot? = null,
@@ -41,6 +57,8 @@ data class ManualEntryUiState(
     val saveToMyFoods: Boolean = false,
     /** 007 A-8: a save whose name is taken waits for „עדכן אותו / שמור כחדש“ — nothing is written while it shows. */
     val clash: app.kalil.ui.library.ClashPrompt? = null,
+    /** 007 FR-M23: the meal came from an earlier screen (Add food, a meal "+") — shown as „לארוחת X ▾“. */
+    val slotGiven: Boolean = false,
     /** Indexes of items with invalid numbers. */
     val invalid: Set<Int> = emptySet(),
     /** F04 B2: items whose kcal and macros disagree by > 25 % — a warning, saving still allowed. */
@@ -52,6 +70,9 @@ data class ManualEntryUiState(
     val rejects: Int = 0,
     /** A save is running: a second tap does nothing (SM-F-05). */
     val saving: Boolean = false,
+    /** 007 FR-M01: the item whose name field shows [suggestions] (-1 = none). Not saved (recomputed as he types). */
+    val suggestFor: Int = -1,
+    val suggestions: List<app.kalil.food.Suggestion> = emptyList(),
 )
 
 /** Manual entry of a new meal (T038). Editing a logged meal is the edit sheet's job (T403, G21). */
@@ -63,7 +84,19 @@ class ManualEntryViewModel
         private val food: FoodRepository,
         private val library: LibraryRepository,
         private val undo: UndoEvents,
+        /** 007 T522: the autocomplete also finds bank foods; none = his foods only (tests built by hand). */
+        private val bank: app.kalil.food.FoodBank? = null,
     ) : ViewModel() {
+        private val suggest = app.kalil.food.FoodSuggest(library, bank, viewModelScope)
+        private var suggestJob: kotlinx.coroutines.Job? = null
+
+        /** 006 A-16: the language on screen (the route sets it) — bank names, and the name a promoted food keeps. */
+        private var hebrew = false
+
+        fun setHebrew(on: Boolean) {
+            hebrew = on
+        }
+
         /** A forgotten meal for an earlier day (Today's ‹ day › view, T318). */
         private val day: String? = handle.get<String>("day")
 
@@ -77,6 +110,7 @@ class ManualEntryViewModel
                     MealSlot.entries.firstOrNull { it.name == s }
                 },
                 saveToMyFoods = handle.get<Boolean>(FAVORITE) == true,
+                slotGiven = handle.get<String>("slot") != null,
                 // A-8 (F38 I1): the open clash question survives process death.
                 clash = handle.get<String>(CLASH)?.let {
                     runCatching { json.decodeFromString<app.kalil.ui.library.ClashPrompt>(it) }.getOrNull()
@@ -91,11 +125,91 @@ class ManualEntryViewModel
                 runCatching { json.decodeFromString<List<ItemForm>>(it) }.getOrNull()
             }
             if (saved != null) _state.update { it.copy(items = saved, mismatch = mismatches(saved)) }
+            // 007 A-11: no "by the time" — the picker opens on the clock's meal (OTHER outside windows / earlier day).
+            viewModelScope.launch {
+                if (_state.value.slot == null) {
+                    val s = runCatching { food.preselect(null, day) }.getOrNull()
+                    if (s != null && _state.value.slot == null) onSlot(s)
+                }
+            }
         }
 
-        fun onItem(index: Int, item: ItemForm) = edit {
-            val items = it.items.toMutableList().also { l -> l[index] = item }
-            it.copy(items = items, invalid = it.invalid - index, mismatch = mismatches(items))
+        fun onItem(index: Int, item: ItemForm) {
+            val before = _state.value.items.getOrNull(index) ?: return
+            val next = linkRules(before, item)
+            edit {
+                val items = it.items.toMutableList().also { l -> l[index] = next }
+                it.copy(items = items, invalid = it.invalid - index, mismatch = mismatches(items))
+            }
+            if (next.name != before.name) suggestFor(index, next)
+        }
+
+        /**
+         * A-6/A-7: a new name (not the picked one, by the normalised compare) drops the link; a typed value after a
+         * pick keeps the link for identity but makes the values his („הערכים שלך“).
+         */
+        private fun linkRules(before: ItemForm, item: ItemForm): ItemForm {
+            if (!item.linked) return item
+            val renamed = app.kalil.core.food.search.FoodSearchText.exact(item.name) !=
+                app.kalil.core.food.search.FoodSearchText.exact(before.name)
+            if (renamed) return item.unlinked()
+            val typed = item.kcal != before.kcal ||
+                item.protein != before.protein ||
+                item.carbs != before.carbs ||
+                item.fat != before.fat ||
+                item.grams != before.grams
+            return if (typed) item.copy(typed = true, source = app.kalil.ui.components.ItemSource.EDITED) else item
+        }
+
+        /** FR-M01: ≤ 5 suggestions for the name being typed (off the main thread); none once it is linked. */
+        private fun suggestFor(index: Int, item: ItemForm) {
+            suggestJob?.cancel()
+            if (item.linked || item.name.isBlank()) {
+                _state.update { it.copy(suggestFor = -1, suggestions = emptyList()) }
+                return
+            }
+            suggestJob = viewModelScope.launch {
+                val found = runCatching { suggest.suggest(item.name, hebrew) }.getOrDefault(emptyList())
+                _state.update {
+                    if (it.items.getOrNull(index)?.name == item.name) {
+                        it.copy(suggestFor = index, suggestions = found)
+                    } else {
+                        it
+                    }
+                }
+            }
+        }
+
+        /** FR-M02: a pick fills the name, the usual amount and its values, and links the item (A-6). */
+        fun onPick(index: Int, s: app.kalil.food.Suggestion) = viewModelScope.launch {
+            val form = _state.value.items.getOrNull(index) ?: return@launch
+            val source = suggest.sourceOf(s)
+            val filled = ItemPick.fill(form, s.entity, s.amount, source, s.entity.id.takeIf { s.mine }, s.bank?.id)
+                ?: return@launch
+            suggestJob?.cancel()
+            edit {
+                val items = it.items.toMutableList().also { l -> l[index] = filled }
+                it.copy(
+                    items = items,
+                    invalid = it.invalid - index,
+                    mismatch = mismatches(items),
+                    suggestFor = -1,
+                    suggestions = emptyList(),
+                )
+            }
+        }
+
+        /** A-7: a portion chip or a typed amount of a picked food — its values follow (or scale his typed ones). */
+        fun onAmount(index: Int, qty: String, unit: String) = viewModelScope.launch {
+            val form = _state.value.items.getOrNull(index) ?: return@launch
+            val q = qty.replace(',', '.').toDoubleOrNull()
+            val f = suggest.food(form.pickId, form.bankId, hebrew)
+            val next = q?.takeIf { it > 0 }?.let { f?.let { food -> ItemPick.rescale(form, food, it, unit) } }
+                ?: form.copy(qty = qty, unit = unit)
+            edit {
+                val items = it.items.toMutableList().also { l -> l[index] = next }
+                it.copy(items = items, mismatch = mismatches(items))
+            }
         }
 
         fun addItem() = edit { it.copy(items = it.items + ItemForm()) }
@@ -182,6 +296,17 @@ class ManualEntryViewModel
             }
         }
 
+        /** A-6: each picked bank food is promoted on log (006 rules), remembering its amount. */
+        private suspend fun promotions(forms: List<ItemForm>): List<app.kalil.data.repo.Promotion> =
+            forms.mapNotNull { form ->
+                val b = form.bankId?.let { suggest.bankFood(it) } ?: return@mapNotNull null
+                val q = form.qty.replace(',', '.').toDoubleOrNull()
+                val amount = q?.let { qty -> form.unit?.let { ItemPick.amount(qty, it) } }
+                val grams = form.grams.replace(',', '.').toDoubleOrNull()
+                val (qty, last) = amount?.let { app.kalil.food.MyFoods.remembered(it, grams) } ?: (null to grams)
+                app.kalil.data.repo.Promotion(b, hebrew, qty, last)
+            }
+
         private fun ownerSave(items: List<NewItem>, mode: app.kalil.food.SaveMode) = app.kalil.food.OwnerSave(
             items.joinToString(" + ") { it.name },
             items.map { app.kalil.food.LibraryComponent(it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG) },
@@ -200,6 +325,7 @@ class ManualEntryViewModel
                 entryId = newEntryId,
                 learn = save == null,
                 save = save,
+                promote = promotions(s.items),
             )
             undo.emit(food.log(request))
             _state.update { it.copy(done = true, saved = true) }
@@ -215,7 +341,23 @@ class ManualEntryViewModel
                 kcal in 0.0..NutritionValidator.MAX_KCAL_PER_ITEM &&
                 listOf(p, c, f).all { it >= 0 } &&
                 (g == null || g in 0.0..NutritionValidator.MAX_GRAMS_PER_ITEM)
-            return if (ok) NewItem(name.trim(), g, kcal, p, c, f, origin) else null
+            if (!ok) return null
+            // A-6: a picked item points at his row (or the bank food's promoted id) and is never learned.
+            val link = pickId ?: bankId?.let { app.kalil.food.BankFoods.promotedId(it) }
+            val count = qty.num()?.takeIf { link != null && unit != null && unit != ItemPick.UNIT_G }
+            return NewItem(
+                name.trim(),
+                g,
+                kcal,
+                p,
+                c,
+                f,
+                origin,
+                libraryFoodId = link,
+                qty = count,
+                unit = unit.takeIf { count != null },
+                picked = link != null,
+            )
         }
 
         private fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()

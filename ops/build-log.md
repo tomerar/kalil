@@ -959,3 +959,30 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   F38_M1 ×2, F38_E1, F38_E2, F38_I1, F38_R1 ×2, `T520 … saves nothing`. Updated on purpose (A-9 / FR-M13): the
   same-name meal is no longer updated silently (`MyFoodsLibraryTest`), a save no longer stars (`T508`, F28_I1,
   `ManualEntryViewModelTest`); tests that only needed "a favorite" use the `starredFrom` fixture.
+
+### T521 MealPicker
+- `:core` `MealPreselect` (A-11, A-26) test-first: `MealPreselectTest` red (no such object) → green (5).
+- `ui/components/MealPicker` (4 chips in the 1.5.0 time order, „אחר“ only when it is the meal) + `MealPickerCompact`
+  („לארוחת X ▾“ → the picker in a small sheet). `SlotChips` and `slot_auto` („לפי השעה“) are gone; Add food, manual
+  entry, barcode, the amount step (compact), MyFoodEdit, the edit sheet (keeps „אחר“, L14) and the review use it.
+  `FoodRepository.preselect` resolves the "+" meal, else the clock's window, else „אחר“ (off-schedule or an earlier day).
+- Tests: `F39MealPickerTest` (5): E1 13:00 → lunch, the dinner "+" → dinner, 15:30 → „אחר“, a back-filled FAB day →
+  „אחר“, the compact form changes the meal; E2 Hebrew 200 % at 320 dp → ≤ 2 rows, nothing clipped. F15 U2 now runs on
+  `MealPicker`. Behaviour change (no red test, it is new): F39 E1's 16:30 is inside the default snack window, so the test
+  uses 15:30 (logged in questions).
+
+### T522 ItemEditor + name autocomplete
+- `:core` `FoodSearch.suggest` (≤ 5, his first, from 2 letters) test-first: `FoodSuggestTest` red (no `suggest`) →
+  green (3). App `FoodSuggest` (one index per library emission, built and queried off the main thread, last units per
+  006 A-27), `ItemPick` (fill / rescale, A-7), `ui/components/ItemEditor` (name + suggestions + source line + amount slot
+  + kcal/grams/P/C/F). Manual entry items and recipe parts use it; MyFoodEdit's separate ingredient search is gone — the
+  part's name field is the picker (A-17).
+- `NewItem.picked` / `NewItem.learn`, `LogRequest.promote` is a list of `Promotion(bank, hebrew, qty, grams)` (A-6):
+  picked items are never learned and count one `markUsed` with their amount; picked bank foods are promoted.
+- Tests (green): `F37ManualSearchTest` G1 (typed one letter at a time; ת → nothing, תפ → his apple first; pick → 1
+  medium · 76 kcal, MOH source; Log links the row, use count 2), M1 (kcal 90 on the entry, the LEARNED row keeps its
+  values), M2, A-6 rename/niqqud, E2 (two bank foods → two promoted rows, use 1 each; again → use 2, no duplicate), A-7
+  (portion ×2 = 152.9 kcal / 294 g; 100 g = 52; typed 60 then 200 g = 120), I1 (process death keeps name + link);
+  `F40RecipePartEditorTest` E1. Full app suite green except the known load flake `T404 F23_U1 F24_U1` (alone: green).
+- T521 and T522 are one commit: they rewrite the same files (manual entry, MyFoodEdit, FoodRepository) and could not
+  be split without interactive staging.

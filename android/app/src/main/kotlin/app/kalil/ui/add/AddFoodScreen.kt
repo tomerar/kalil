@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +55,6 @@ import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.showUndo
-import app.kalil.ui.today.slotName
 import kotlin.math.roundToInt
 
 @Composable
@@ -183,7 +181,7 @@ fun AddFoodScreen(
         snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            item { SlotChips(state.slot, onSlot) }
+            item { app.kalil.ui.components.MealPicker(state.slot, onSlot) }
             item {
                 // T407 root cause: typed text is shown from local state, not the view model's late copy (caret jump).
                 var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.query) }
@@ -489,27 +487,6 @@ private fun QuickKcal(initial: String, onText: (String) -> Unit, onAdd: () -> Un
             enabled = (text.toIntOrNull() ?: 0) > 0,
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.action_add)) }
-    }
-}
-
-/** Meal chips wrap onto a second line instead of hiding "Dinner" off-screen (U-D-14); in the day's time order. */
-@Composable
-fun SlotChips(
-    selected: MealSlot?,
-    onSlot: (MealSlot?) -> Unit,
-    allowAuto: Boolean = true,
-    /** L14: the edit sheet offers "Other" too (a meal saved as OTHER must show as chosen). */
-    includeOther: Boolean = false,
-) {
-    androidx.compose.foundation.layout.FlowRow(
-        Modifier.padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (allowAuto) FilterChip(selected == null, { onSlot(null) }, { Text(stringResource(R.string.slot_auto)) })
-        val slots = listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER)
-        (if (includeOther) slots + MealSlot.OTHER else slots).forEach { slot ->
-            FilterChip(selected == slot, { onSlot(slot) }, { Text(stringResource(slotName(slot))) })
-        }
     }
 }
 

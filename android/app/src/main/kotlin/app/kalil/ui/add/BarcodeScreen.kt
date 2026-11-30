@@ -202,7 +202,12 @@ private fun ProductForm(
     Field(state.grams, R.string.manual_grams, R.string.unit_g) { v -> onEdit { copy(grams = v) } }
     // T407 (L5): the meal it goes to — by the time unless he picks one (a meal card's "+" pre-picks it).
     Text(stringResource(R.string.edit_meal), style = MaterialTheme.typography.titleMedium)
-    SlotChips(state.slot, { s -> onEdit { copy(slot = s) } })
+    // FR-M23: chosen before (Add food, a meal "+") = „לארוחת X ▾“; opened from the "+" sheet = the full picker.
+    if (state.slotGiven) {
+        app.kalil.ui.components.MealPickerCompact(state.slot, { s -> onEdit { copy(slot = s) } })
+    } else {
+        app.kalil.ui.components.MealPicker(state.slot, { s -> onEdit { copy(slot = s) } })
+    }
     if (state.invalid) {
         Text(
             stringResource(

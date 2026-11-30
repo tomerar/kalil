@@ -478,6 +478,9 @@ class LibraryRepository
 
         suspend fun byBarcode(barcode: String): LibraryFoodEntity? = dao.byBarcode(barcode)
 
+        /** 007 T521 (A-11): the meal a picker opens with ([FoodRepository.preselect]). */
+        suspend fun preselect(given: MealSlot?, day: String? = null): MealSlot = food.preselect(given, day)
+
         /** Saves/updates a packaged product per 100 g, keyed by barcode (FR-007). */
         suspend fun saveProduct(barcode: String, name: String, per100: LibraryComponent): LibraryFoodEntity =
             food.transaction { writes.product(barcode, name, per100) }
@@ -694,7 +697,7 @@ class LibraryRepository
                 entryId = entryId,
                 usedQty = qty,
                 usedGrams = lastGrams,
-                promote = Promotion(bank, hebrew),
+                promote = listOf(Promotion(bank, hebrew, qty, lastGrams)),
             )
             return food.log(request)
         }

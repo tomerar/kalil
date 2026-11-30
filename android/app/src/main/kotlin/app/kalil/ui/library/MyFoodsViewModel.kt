@@ -118,6 +118,18 @@ class MyFoodsViewModel
         private val slot = MutableStateFlow(
             handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } },
         )
+
+        init {
+            // 007 A-11: the amount step logs into an explicit meal (the clock's when none was given).
+            viewModelScope.launch {
+                if (slot.value ==
+                    null
+                ) {
+                    runCatching { library.preselect(null) }.getOrNull()?.let { slot.compareAndSet(null, it) }
+                }
+            }
+        }
+
         private val step = MutableStateFlow<AmountStep?>(null)
         private val logged = MutableStateFlow(false)
 

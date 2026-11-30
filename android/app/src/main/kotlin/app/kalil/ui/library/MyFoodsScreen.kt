@@ -76,7 +76,6 @@ import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.food.MyFoodFilter
 import app.kalil.food.MyFoods
-import app.kalil.ui.add.SlotChips
 import app.kalil.ui.components.EmptyState
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
@@ -483,7 +482,8 @@ fun AmountStepContent(step: AmountStep, slot: MealSlot?, onEvent: (MyFoodsEvent)
             )
             TimesChips(step) { onEvent(MyFoodsEvent.Draft(it)) }
         }
-        SlotChips(slot, { onEvent(MyFoodsEvent.Slot(it)) })
+        // FR-M23: the amount step is a later step — the meal shows as „לארוחת X ▾“.
+        app.kalil.ui.components.MealPickerCompact(slot, { onEvent(MyFoodsEvent.Slot(it)) })
         val kcal = step.preview?.kcal?.roundToInt() ?: 0
         Button(
             onClick = { onEvent(MyFoodsEvent.Log) },

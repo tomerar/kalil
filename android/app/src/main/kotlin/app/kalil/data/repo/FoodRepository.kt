@@ -48,6 +48,13 @@ data class NewItem(
     val linkWaterId: String? = null,
     /** 006 A-14: Claude's English name — [LibraryWrites.learn] keeps it as an alias (never stored on the item). */
     val nameEn: String? = null,
+    /**
+     * 007 A-6: picked from a suggestion — [libraryFoodId] is his row (or a promoted bank id): never learned, one
+     * `markUsed` with its amount instead (FR-M03: the row is never rewritten by an entry).
+     */
+    val picked: Boolean = false,
+    /** 007 A-5: false = never learned (an unnamed kcal-only item, „קלוריות מהירות“). Not stored. */
+    val learn: Boolean = true,
 ) {
     fun toEntity(entryId: String, now: Long) = FoodItemEntity(
         DayClock.newId(),
@@ -125,7 +132,7 @@ data class LogRequest(
      * at
      * [app.kalil.food.BankFoods.promotedId] already.
      */
-    val promote: Promotion? = null,
+    val promote: List<Promotion> = emptyList(),
     /**
      * 007 T520 (A-8): "גם לשמור לאוכל שלי" — the one writer saves it in this same transaction (after the clash was
      * answered); its delta joins the log's Undo, and a repeated [entryId] ([LogOutcome.AlreadySaved]) never saves
@@ -134,8 +141,16 @@ data class LogRequest(
     val save: app.kalil.food.OwnerSave? = null,
 )
 
-/** 006 A-2, A-16: which bank food to promote, and the app's language at that moment (the row's name). */
-data class Promotion(val bank: app.kalil.core.food.bank.BankFood, val hebrew: Boolean)
+/**
+ * 006 A-2, A-16: which bank food to promote, the app's language at that moment (the row's name), and (007 A-6) the
+ * amount the row remembers — one promotion per picked bank item.
+ */
+data class Promotion(
+    val bank: app.kalil.core.food.bank.BankFood,
+    val hebrew: Boolean,
+    val qty: Double? = null,
+    val grams: Double? = null,
+)
 
 /** What [FoodRepository.log] did. */
 sealed interface LogOutcome {
@@ -350,9 +365,32 @@ class FoodRepository
             request: LogRequest,
             rows: List<Pair<FoodItemEntity, NewItem>>,
         ): List<app.kalil.food.LibraryDelta> = buildList {
-            request.promote?.let { add(library.promote(it.bank, it.hebrew, request.usedQty, request.usedGrams)) }
-            if (request.learn) addAll(learnAll(rows))
+            request.promote.forEach { add(library.promote(it.bank, it.hebrew, it.qty, it.grams)) }
+            if (request.learn) addAll(learnAll(rows.filter { (_, item) -> item.learn && !item.picked }))
+            addAll(usePicked(rows.map { it.second }, request.promote))
             request.usedFoodId?.let { library.markUsed(it, request.usedQty, request.usedGrams) }?.let(::add)
+        }
+
+        /**
+         * 007 A-6: each picked item of his own counts one use of its row, with its amount (a promoted one is counted by
+         * its promotion).
+         */
+        private suspend fun usePicked(
+            items: List<NewItem>,
+            promoted: List<Promotion>,
+        ): List<app.kalil.food.LibraryDelta> {
+            val promotedIds = promoted.map { app.kalil.food.BankFoods.promotedId(it.bank.id) }.toSet()
+            return items.filter { it.picked && it.libraryFoodId != null && it.libraryFoodId !in promotedIds }
+                .mapNotNull { i ->
+                    val (qty, grams) = if (i.unit ==
+                        app.kalil.food.MyFoods.UNIT_SERVING
+                    ) {
+                        i.qty to null
+                    } else {
+                        i.qty to i.grams
+                    }
+                    library.markUsed(checkNotNull(i.libraryFoodId), qty, grams)
+                }
         }
 
         /** 007 A-8: one food saved with its log — its item points at the saved row. */
@@ -530,6 +568,20 @@ class FoodRepository
         suspend fun slotAt(epochMillis: Long): MealSlot {
             val s = clock.stamp(epochMillis)
             return MealTiming.classify(windows(), LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin)).slot
+        }
+
+        /**
+         * 007 T521 (A-11): the meal the one meal picker opens with — [given] (the "+" he tapped), else on today the
+         * meal window of now, else (outside the windows, or an earlier [day]) OTHER.
+         */
+        suspend fun preselect(given: MealSlot?, day: String?): MealSlot {
+            if (given != null) return given
+            val today = day == null || day == clock.today()
+            val s = clock.stamp(clock.nowMillis())
+            val timing = MealTiming.classify(windows(), LogicalDay.minuteOfDay(s.epochMillis, s.tzOffsetMin))
+            // A-11 / F39 E1: between windows the picker says „אחר“ (visible), never a silent off-schedule snack.
+            val now = if (timing.offSchedule) MealSlot.OTHER else timing.slot
+            return app.kalil.core.food.MealPreselect.of(null, today, now)
         }
 
         /** CR-11 (G18): noon of [day] in his zone, with that day's own UTC offset (not today's). */

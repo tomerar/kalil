@@ -1203,3 +1203,15 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T520] My foods „חדש“ already writes only through `ownerFood` (the one writer) and never overwrites — a new food with
   a taken name is created as a second row without the clash dialog (as in 1.5.0); the dialog is on manual entry,
   selection and the quick-calories snackbar. — status: assumed
+- [T521] F39 E1's "16:30 between windows" falls inside the default snack window (16:30–17:30); the test uses 15:30.
+  Between windows the picker opens on „אחר“ (A-11), so such a log is now OTHER instead of 1.5.0's off-schedule SNACK
+  (the off-schedule check-in is unchanged). — status: assumed
+- [T521] The edit sheet always offers „אחר“ (as 1.5.0, L14) so a logged meal can still be moved there; FR-M22's "adds
+  „אחר“ when the entry has it" is read as a minimum. — status: assumed
+- [T521] Move/copy keeps its own target list („השאר בארוחה“ + one button per meal, the no-op disabled): its job (where
+  to put a meal, or keep it) differs from choosing the meal of a new log, so it was not replaced by MealPicker
+  (P11: a tool with its own job stays). — status: assumed
+- [T521] Manual entry and barcode show the full picker when opened with no meal (the "+" sheet) and the compact
+  „לארוחת X ▾“ when a meal came from an earlier screen (Add food, a meal "+"). — status: assumed
+- [T522] Suggestions leave out recipes (their values are the whole pot; Add food logs them by share); meals are
+  suggested and fill one item at their servings. — status: assumed

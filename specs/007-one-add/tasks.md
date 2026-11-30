@@ -30,7 +30,7 @@ at the end is **binding** and wins over the spec.
   - Tests: every origin × NEW/UPDATE; suffix numbering; an archived clash is not a clash; Undo restores the prior row.
 
 ### B. Shared components
-- [ ] **T521 [S2] `MealPicker` (FR-M22, FR-M23).**
+- [x] **T521 [S2] `MealPicker` (FR-M22, FR-M23).**
   - One composable: a row of 4 FilterChips, an optional „אחר“, and a preselected meal from `DayClock`/the "+" source.
   - A compact form „לארוחת X ▾“ opens the picker in a small sheet.
   - It replaces SlotChips in Add food, the amount step, manual entry, barcode, MyFoodEdit, the edit sheet, review and
@@ -39,7 +39,7 @@ at the end is **binding** and wins over the spec.
   - „לפי השעה“ (`slot_auto`) is retired from the UI. The resolved meal is always explicit.
   - Tests: preselection by time; "+" source wins; compact form changes the meal; 200 % wraps to 2 rows at most without
     clipping.
-- [ ] **T522 [S1] `ItemEditor` with name autocomplete (FR-M01…M04, FR-M26).**
+- [x] **T522 [S1] `ItemEditor` with name autocomplete (FR-M01…M04, FR-M26).**
   - The shared editor replaces ManualItemCard, Review's ItemEditDialog and recipe PartCard. Barcode's per-100 g form
     stays in T528.
   - The name field queries a shared `FoodSuggest` built on `FoodSearch` (006). It runs off the main thread and keeps

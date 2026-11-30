@@ -214,7 +214,6 @@
     <string name="add_food_results">תוצאות</string>
     <string name="add_food_no_favorites">ארוחה שתסמן כמועדפת תופיע כאן</string>
     <string name="method_manual">ידני</string>
-    <string name="slot_auto">לפי השעה</string>
     <string name="manual_title">הוספה ידנית</string>
     <string name="edit_entry_title">עריכת רישום</string>
     <string name="manual_name">מאכל</string>
@@ -1546,4 +1545,15 @@
     <string name="save_clash_title">כבר יש „%1$s“ באוכל שלך</string>
     <string name="save_clash_update">עדכן אותו</string>
     <string name="save_clash_new">שמור כחדש</string>
+    <string name="meal_for_breakfast">לארוחת בוקר</string>
+    <string name="meal_for_lunch">לארוחת צהריים</string>
+    <string name="meal_for_dinner">לארוחת ערב</string>
+    <string name="meal_for_snack">לנשנוש</string>
+    <string name="meal_for_other">לארוחה אחרת</string>
+    <string name="meal_picker_change">שנה ארוחה</string>
+    <string name="meal_picker_title">לאיזו ארוחה?</string>
+    <string name="item_source_mine">מתוך: שלך</string>
+    <string name="suggestion_cd">%1$s, %2$s, %3$s</string>
+    <string name="suggestion_pick">מלא לפי המזון הזה</string>
+    <string name="item_amount">כמות</string>
 </resources>

@@ -1,6 +1,5 @@
 package app.kalil.ui.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -14,9 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -36,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -50,14 +46,13 @@ import app.kalil.R
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
-import app.kalil.ui.add.SlotChips
+import app.kalil.food.MyFoods
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.components.shakeOn
-import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import kotlin.math.roundToInt
 
@@ -72,6 +67,9 @@ class MyFoodEditActions(
     val onRemovePortion: (Int) -> Unit = {},
     val onQuery: (String) -> Unit = {},
     val onPick: (LibraryFoodEntity) -> Unit = {},
+    /** 007 A-17: a part's name typed (its autocomplete) and a pick into that part. */
+    val onPartName: (Int, PartForm) -> Unit = { i, p -> onPart(i, p) },
+    val onPickInto: (Int, LibraryFoodEntity) -> Unit = { _, f -> onPick(f) },
     val onSlot: (MealSlot?) -> Unit = {},
     val onSave: () -> Unit = {},
 )
@@ -103,6 +101,8 @@ fun MyFoodEditRoute(
             onRemovePortion = viewModel::removePortion,
             onQuery = { viewModel.onQuery(it) },
             onPick = viewModel::pick,
+            onPartName = viewModel::onPartName,
+            onPickInto = viewModel::pickInto,
             onSlot = viewModel::onSlot,
             onSave = { viewModel.save() },
         ),
@@ -264,7 +264,7 @@ private fun FoodFields(state: MyFoodEditUiState, actions: MyFoodEditActions) {
             state.problem == FormProblem.EATEN,
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         ) { v -> actions.onEdit { copy(eatenGrams = v) } }
-        SlotChips(state.slot, actions.onSlot)
+        app.kalil.ui.components.MealPicker(state.slot, actions.onSlot)
     }
 }
 
@@ -307,30 +307,17 @@ private fun PartFields(state: MyFoodEditUiState, actions: MyFoodEditActions) {
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
     )
+    // 007 A-17 (P11): each part is the one item editor; its name field is the ingredient picker (no second search).
     form.parts.forEachIndexed { i, p ->
-        PartCard(p, i in state.badParts, onChange = { actions.onPart(i, it) }) { actions.onRemovePart(i) }
-    }
-    OutlinedTextField(
-        value = state.query,
-        onValueChange = actions.onQuery,
-        leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        label = { Text(stringResource(R.string.my_recipe_search)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-    )
-    state.suggestions.forEach { f ->
-        val label = stringResource(R.string.my_recipe_pick, f.name)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = label) { actions.onPick(f) }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary)
-            Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp))
-        }
+        val rows = if (state.suggestFor == i && state.query == p.name) state.suggestions else emptyList()
+        PartEditor(
+            p,
+            i in state.badParts,
+            suggestions = rows.map { f -> partSuggestion(f) },
+            onChange = { actions.onPart(i, it) },
+            onName = { actions.onPartName(i, it) },
+            onPick = { s -> actions.onPickInto(i, s.entity) },
+        ) { actions.onRemovePart(i) }
     }
     TextButton(onClick = actions.onAddPart, modifier = Modifier.padding(horizontal = 8.dp)) {
         Text(stringResource(R.string.my_recipe_add_ingredient))
@@ -366,43 +353,55 @@ private fun PartFields(state: MyFoodEditUiState, actions: MyFoodEditActions) {
     }
 }
 
+/** A suggestion row for a part: the food at its usual amount (bank foods arrive as their transient rows). */
+private fun partSuggestion(f: LibraryFoodEntity): app.kalil.food.Suggestion {
+    val amount = MyFoods.usual(f)
+    val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(f, amount) ?: f.kcalPerServing
+    // a transient bank row is not in his library (no use count, no last use): shown under „בסיסי“
+    val bank = MyFoods.bankLink(f)?.takeIf { f.useCount == 0 && f.lastUsedAt == null }
+    return app.kalil.food.Suggestion(f, null, amount, kcal, basic = bank != null)
+}
+
+@Suppress("LongParameterList")
 @Composable
-private fun PartCard(part: PartForm, bad: Boolean, onChange: (PartForm) -> Unit, onRemove: () -> Unit) {
-    Surface(
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+private fun PartEditor(
+    part: PartForm,
+    bad: Boolean,
+    suggestions: List<app.kalil.food.Suggestion>,
+    onChange: (PartForm) -> Unit,
+    onName: (PartForm) -> Unit,
+    onPick: (app.kalil.food.Suggestion) -> Unit,
+    onRemove: () -> Unit,
+) {
+    app.kalil.ui.components.ItemEditor(
+        values = app.kalil.ui.components.EditorValues(
+            part.name,
+            part.kcal,
+            part.protein,
+            part.carbs,
+            part.fat,
+            part.grams,
+        ),
+        onValues = { v ->
+            when {
+                v.name != part.name -> onName(part.copy(name = v.name))
+                v.grams != part.grams -> onChange(part.copy(grams = v.grams.orEmpty()))
+                // a typed value is his: the part stops following its per-100 g values
+                else -> onChange(
+                    part.copy(kcal = v.kcal, protein = v.protein, carbs = v.carbs, fat = v.fat, per100 = null),
+                )
+            }
+        },
+        suggestions = suggestions,
+        onPick = onPick,
         modifier = Modifier.padding(horizontal = 16.dp),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextInput(part.name, R.string.manual_name, bad && part.name.isBlank(), Modifier.weight(1f)) {
-                    onChange(part.copy(name = it))
-                }
-                IconButton(onClick = onRemove) {
-                    Icon(Icons.Rounded.Close, stringResource(R.string.manual_remove_item))
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Num(part.grams, R.string.manual_grams, R.string.unit_g, false, Modifier.weight(1f)) {
-                    onChange(part.copy(grams = it))
-                }
-                Num(part.kcal, R.string.manual_kcal, R.string.unit_kcal, bad, Modifier.weight(1f)) {
-                    onChange(part.copy(kcal = it, per100 = null))
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Num(part.protein, R.string.manual_protein, R.string.unit_g, false, Modifier.weight(1f)) {
-                    onChange(part.copy(protein = it, per100 = null))
-                }
-                Num(part.carbs, R.string.manual_carbs, R.string.unit_g, false, Modifier.weight(1f)) {
-                    onChange(part.copy(carbs = it, per100 = null))
-                }
-                Num(part.fat, R.string.manual_fat, R.string.unit_g, false, Modifier.weight(1f)) {
-                    onChange(part.copy(fat = it, per100 = null))
-                }
-            }
-        }
-    }
+        problem = when {
+            bad && part.name.isBlank() -> app.kalil.ui.components.EditorField.NAME
+            bad -> app.kalil.ui.components.EditorField.KCAL
+            else -> null
+        },
+        onRemove = onRemove,
+    )
 }
 
 @Composable

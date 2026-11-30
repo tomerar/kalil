@@ -114,6 +114,23 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
         return FoodSearchResult(yours, found.take(bankLimit), (found.size - bankLimit).coerceAtLeast(0))
     }
 
+    /** 007 T522 (FR-M01): one autocomplete row — his row (by id) or a bank food. */
+    sealed interface Hit {
+        data class Mine(val id: String) : Hit
+
+        data class Bank(val food: BankFood) : Hit
+    }
+
+    /**
+     * 007 T522 (FR-M01, A-6): the item name field's suggestions — the same [search] (same index, same order), from
+     * [MIN_SUGGEST_CHARS] letters, his rows first, then the bank, at most [limit] rows.
+     */
+    fun suggest(query: String, now: Long, limit: Int = SUGGESTED): List<Hit> {
+        if (FoodSearchText.words(query).joinToString("").length < MIN_SUGGEST_CHARS) return emptyList()
+        val r = search(query, now, limit)
+        return (r.yours.map { Hit.Mine(it) } + r.bank.map { Hit.Bank(it) }).take(limit)
+    }
+
     /** The typed text without spaces: [strict] for whole names and words, [loose] (a trailing ו/י off) for prefixes. */
     private class Query(val strict: String) {
         val loose: String = strict.takeIf { it.length > 1 && (it.last() == 'ו' || it.last() == 'י') }
@@ -157,6 +174,10 @@ class FoodSearch(library: List<SearchFood>, bank: List<BankFood>) {
     companion object {
         /** FR-B04: at most this many bank rows, then "עוד". */
         const val BANK_SHOWN = 8
+
+        /** 007 FR-M01: the autocomplete shows at most this many rows, from this many letters. */
+        const val SUGGESTED = 5
+        const val MIN_SUGGEST_CHARS = 2
         private const val EXACT = 4
         private const val WORD = 3
         private const val PREFIX = 2

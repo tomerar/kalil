@@ -106,10 +106,10 @@ class FoodWritePathTest {
         assertThat(restored.slot).isEqualTo(MealSlot.DINNER)
         assertThat(restored.saveToMyFoods).isTrue()
         assertThat(restored.items.single().name).isEqualTo("Rice")
-        // "By time" chosen on purpose is kept too, even over the route's start value.
+        // A meal chosen on purpose is kept over the route's start value (007: there is no "by the time" any more).
         val routed = SavedStateHandle(mapOf("slot" to "LUNCH"))
-        manual(routed).onSlot(null)
-        assertThat(manual(routed).state.value.slot).isNull()
+        manual(routed).onSlot(MealSlot.SNACK)
+        assertThat(manual(routed).state.value.slot).isEqualTo(MealSlot.SNACK)
     }
 
     @Test

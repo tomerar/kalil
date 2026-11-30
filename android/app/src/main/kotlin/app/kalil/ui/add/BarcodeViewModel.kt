@@ -46,6 +46,8 @@ data class BarcodeUiState(
     val slot: MealSlot? = null,
     /** T408: an earlier day it goes to (yyyy-MM-dd), from Today's ‹ day ›; null = now. */
     val day: String? = null,
+    /** 007 FR-M23: the meal came from an earlier screen (Add food, a meal "+") — shown as „לארוחת X ▾“. */
+    val slotGiven: Boolean = false,
 )
 
 @HiltViewModel
@@ -66,9 +68,20 @@ class BarcodeViewModel
             BarcodeUiState(
                 slot = handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } },
                 day = handle.get<String>("day"),
+                slotGiven = handle.get<String>("slot") != null,
             ),
         )
         val state: StateFlow<BarcodeUiState> = _state.asStateFlow()
+
+        init {
+            // 007 A-11: the picker opens on an explicit meal (the clock's, or OTHER on an earlier day).
+            viewModelScope.launch {
+                if (_state.value.slot == null) {
+                    val s = runCatching { library.preselect(null, _state.value.day) }.getOrNull()
+                    if (s != null) _state.update { if (it.slot == null) it.copy(slot = s) else it }
+                }
+            }
+        }
 
         fun target() = photos.newCaptureTarget()
 

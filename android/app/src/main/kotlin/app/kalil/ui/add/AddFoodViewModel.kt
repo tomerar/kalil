@@ -230,6 +230,14 @@ class AddFoodViewModel
             private set
 
         init {
+            // 007 A-11: no "by the time" — the picker opens on the "+" meal, else the clock's (OTHER outside windows).
+            viewModelScope.launch {
+                if (slot.value == null) {
+                    runCatching { library.preselect(null, day) }.getOrNull()?.let { s ->
+                        if (slot.value == null) onSlot(s)
+                    }
+                }
+            }
             refreshUsual()
         }
 

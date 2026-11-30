@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.screenshot.MovementSamples
-import app.kalil.ui.add.SlotChips
+import app.kalil.ui.components.MealPicker
 import app.kalil.ui.components.MetricTile
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
@@ -54,7 +54,7 @@ class F15PolishTest : FlowTest() {
     @Test
     @Config(qualifiers = "iw-w320dp-h700dp-xxhdpi")
     fun `F04_U2 narrow Hebrew screen - every meal chip is visible (they wrap), in the day's order`() {
-        compose.setContent { KalilTheme { Surface { SlotChips(null, {}) } } }
+        compose.setContent { KalilTheme { Surface { MealPicker(null, {}) } } }
         listOf("ארוחת בוקר", "ארוחת צהריים", "נשנוש", "ארוחת ערב").forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
