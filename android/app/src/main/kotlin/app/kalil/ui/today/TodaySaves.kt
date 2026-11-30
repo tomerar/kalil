@@ -8,9 +8,7 @@ import app.kalil.food.SaveMode
 import app.kalil.ui.library.ClashAnswer
 import app.kalil.ui.library.ClashPrompt
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -27,10 +25,17 @@ class TodaySaves(
     private val pending = MutableStateFlow<SelectionClash?>(null)
     val clash: StateFlow<SelectionClash?> = pending
 
-    private val savedFlow = MutableSharedFlow<LibraryDelta>(extraBufferCapacity = 1)
+    private val savedOffer = MutableStateFlow<LibraryDelta?>(null)
 
-    /** A quick entry saved — „נשמר לאוכל שלי · בטל“ (its own Undo, A-8 / F37 R1). */
-    val saved: SharedFlow<LibraryDelta> = savedFlow
+    /**
+     * A quick entry saved — „נשמר לאוכל שלי · בטל“ (its own Undo, A-8 / F37 R1). Review R12: state, not an event, so
+     * a rotation while the snackbar shows offers it again; [shown] clears it once the snackbar finished.
+     */
+    val saved: StateFlow<LibraryDelta?> = savedOffer
+
+    fun shown() {
+        savedOffer.value = null
+    }
 
     suspend fun selection(name: String, items: List<LibraryComponent>) =
         ask(OwnerSave(name.trim(), items, star = items.size > 1), quick = false)
@@ -66,6 +71,6 @@ class TodaySaves(
 
     private suspend fun write(save: OwnerSave, quick: Boolean) {
         val delta = library.saveOwner(save) ?: return
-        if (quick) savedFlow.tryEmit(delta) else onSelectionSaved()
+        if (quick) savedOffer.value = delta else onSelectionSaved()
     }
 }

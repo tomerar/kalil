@@ -508,7 +508,10 @@ class TodayViewModel
 
         fun onSaveClash(answer: app.kalil.ui.library.ClashAnswer) = saves.answer(answer)
 
-        val savedToMyFoods: kotlinx.coroutines.flow.SharedFlow<app.kalil.food.LibraryDelta> get() = saves.saved
+        val savedToMyFoods: StateFlow<app.kalil.food.LibraryDelta?> get() = saves.saved
+
+        /** R12: the „נשמר לאוכל שלי · בטל“ snackbar finished (acted on or timed out) — the offer is gone. */
+        fun savedShown() = saves.shown()
 
         fun saveQuick(name: String, kcal: Double) = saves.quick(name, kcal)
 

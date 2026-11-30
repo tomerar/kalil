@@ -338,10 +338,13 @@ fun TodayRoute(
         }, onDismiss = { quickSave = null })
     }
     val savedText = stringResource(R.string.quick_saved)
-    LaunchedEffect(Unit) {
-        viewModel.savedToMyFoods.collect { delta ->
-            if (snackbar.showUndo(savedText, undoLabel, talkBackOn(context))) viewModel.undoSave(delta)
-        }
+    // R12: the offer is state — a rotation while it shows starts this again with the same offer
+    val savedOffer by viewModel.savedToMyFoods.collectAsStateWithLifecycle()
+    LaunchedEffect(savedOffer) {
+        val delta = savedOffer ?: return@LaunchedEffect
+        val undo = snackbar.showUndo(savedText, undoLabel, talkBackOn(context))
+        viewModel.savedShown()
+        if (undo) viewModel.undoSave(delta)
     }
     // 007 A-9: the selection's save asks before it updates or numbers a taken name.
     val saveClash by viewModel.saveClash.collectAsStateWithLifecycle()

@@ -25,6 +25,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **E1** [A] "350 קק״ל" and " 350 " → quick row 350; "350g" and "350 גרם" → no quick row (a weight, not calories).
 - **E2** [A] Pick a bank food in manual entry → saved as a promoted row on log (006 rules); no duplicate on a second log.
 - **I1** [A] Rotate while the suggestions are open → the query and selection are kept.
+- **I2** [A] (review R12) A rotation while „נשמר לאוכל שלי · בטל“ shows → the same Undo offer is shown again (it is
+  view-model state until the snackbar finished); the selection's clash question lives in the view model too.
 - **R1** [A] Quick log → snackbar „שמור לאוכל שלי“ → name "עוגה בעבודה" → an OWNER kcal-only food is saved; Undo of the
   log does not delete the saved food.
 - **R2** [A] (review R13) A picked bank food whose bank can't be read at Log → Log ends at once with a kind line

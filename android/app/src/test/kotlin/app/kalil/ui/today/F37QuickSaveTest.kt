@@ -4,7 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -51,7 +54,7 @@ class F37QuickSaveTest {
         assertThat(event.quickKcal).isEqualTo(350.0) // A-16: the marker
         var got: app.kalil.food.LibraryDelta? = null
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-            rig.vm.savedToMyFoods.collect { got = it }
+            rig.vm.savedToMyFoods.collect { if (it != null) got = it }
         }
         compose.runOnIdle { rig.vm.saveQuick("עוגה בעבודה", 350.0) }
         until { got != null }
@@ -71,6 +74,25 @@ class F37QuickSaveTest {
         // its own Undo does
         compose.runOnIdle { rig.vm.undoSave(saved) }
         until { runBlocking { rig.t.db.libraryFoodDao().get(saved.foodId)!! }.deletedAt != null }
+    }
+
+    @Test
+    fun `F37_I2 the Saved-to-My-foods Undo offer survives a rotation until the snackbar was shown`() {
+        var round by androidx.compose.runtime.mutableStateOf(0)
+        val seen = mutableListOf<Int>()
+        compose.setContent {
+            // a rotation: the snackbar's effect is torn down and started again
+            androidx.compose.runtime.key(round) {
+                val offer = rig.vm.savedToMyFoods.collectAsState().value
+                androidx.compose.runtime.LaunchedEffect(offer) { if (offer != null) seen += round }
+            }
+        }
+        compose.runOnIdle { rig.vm.saveQuick("Cake", 300.0) }
+        until { seen == listOf(0) }
+        compose.runOnIdle { round = 1 } // rotated before the snackbar finished
+        until { seen == listOf(0, 1) } // the same offer is shown again
+        compose.runOnIdle { rig.vm.savedShown() }
+        until { rig.vm.savedToMyFoods.value == null }
     }
 
     @Test
