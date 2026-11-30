@@ -73,6 +73,33 @@ key is device-only (`addFoodKcalHintSeen` in `noBackupFilesDir`). Claude's numbe
 3. `:app:verifyRoborazziDebug :app:assembleDebug`: green after re-recording the changed goldens (runs in between:
    `F39_E1` teardown race fixed; `T473 F33_G1` + `T404` load flakes, green alone, then the whole step green).
 
+## Review round (2026-11-30)
+The fresh code review (R1–R13) and the drift report's code items (D7-01…D7-13) were fixed test-first. 14 new case IDs
+were added to qa-flows (none renumbered): F37 B3/R2/I2, F38 B3/B4/E3/M2/U2, F39 E3, F40 B3/I2/R2/M3/M4.
+Coverage: **508/508**, 0 missing.
+
+| Finding | Sev | Fix | Regression test (red → green) |
+|---|---|---|---|
+| R1 a picked item clashed with its own row; „עדכן“ wrote the qty× values as one serving | S2 | an unchanged pick isn't saved; a pick never gets „עדכן“ | `F38SaveToMyFoodsTest` F38_B3 ×2 |
+| R2 an archived product he scans and logs stayed archived | S3 | unarchive in the log transaction | `F40BarcodeTest` F40_B3 |
+| R3 Undo of a review swap lost the amount, nameEn, flags and match | S3 | `orig` is the whole item; `SavedItem.prior` | `F40ReviewSwapTest` F40_R2 |
+| R4 a bank pick showed MoH for USDA; rotation turned the swap into an edit | S3 | `sourceOf` + saveable `ItemPickRef` | `F40ReviewRotateTest` F40_I2 |
+| R5 / D7-01 / D7-02 restore and My foods „חדש“ skipped the clash rule | S3 | the restore and new-food dialogs | F38_E3 ×2, F38_M2 |
+| R6 / D7-08 names in sentences were not bidi-isolated | S3 | `isolate()` | `F38BidiNamesTest`, F38_U2 (Add food) |
+| R7 a refused save still logged and said "saved" | S3 | `LogOutcome.SaveRefused` (rollback) | F38_B4 |
+| R8 a swap to a weightless food kept the old grams | S3 | rebase on the new grams | `F40EditSwapTest` F40_M3 |
+| R9 „אחר“ disappeared after picking another meal | S4 | sticky „אחר“ | `F39MealPickerTest` F39_E3 |
+| R10 no real clip-source test; F38_G2 bypassed the VM | S4 | new tests | `AndroidClipSourceTest`, `F38SelectionSaveTest` |
+| R11 stale edit-sheet suggestions | S4 | name check | F40_M4 |
+| R12 the quick-save Undo was lost on rotation | S4 | offer as state (process death: logged) | `F37QuickSaveTest` F37_I2 |
+| R13 a log could hang on the suggestion index | S4 | read the bank directly; failures end the log | F37_R2 |
+| D7-03 / D7-04 / D7-06 / D7-07 / D7-13 | S3–S4 | arch test, `isNumber`, SuggestRules, KDoc, budget ×4 | `FoodWriteArchitectureTest`, F37_B3, F40_B1 ×4 |
+
+Gate after the round: step 1 core 626, app 1424 (1 skipped, 0 failed), lint 0 errors / 72 warnings, ktlint + detekt
+clean. Step 2 buildSrc 18/18. Step 3 verify + assembleDebug green, with `add_food_search` (en ×4) re-recorded on
+purpose. Load flake: `EditRound3FixesTest FT3-01` once, green alone. Data safety is unchanged: no schema, entity or
+backup change, so `FROZEN_V3_SHA256` and the backup goldens stay green.
+
 ## Recommendation
 **Ship** v1.6.0 to beta after T532 (architect: fresh-context review, EGM drift, version, release) and the owner's F40 U2
 day — no open S1/S2.

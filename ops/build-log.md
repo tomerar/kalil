@@ -1114,3 +1114,29 @@ Regression-first: each behaviour fix below names its test, the red line on the 1
   clean; first run one `T414 F26_U1` load flake); step 2 buildSrc 18/18; step 3 verify + assembleDebug green after
   re-recording 88 goldens of intentionally changed screens (Hebrew PNGs read: RTL, nothing clipped) and fixing the
   `F39MealPickerTest` teardown race (load flakes `T473 F33_G1`, `T404` green alone, then the whole step green).
+
+### Review round (2026-11-30, after T532's drift report)
+A fresh code review (R1–R13) and the EGM drift report's code items (D7-01…D7-13), fixed test-first: every regression
+test was red first (a behaviour failure, or a compile failure where the API had to change, e.g. R4 / R5), then green.
+- R1 a picked item saved again doesn't ask and doesn't write; a scaled pick never gets „עדכן אותו“ (F38_B3).
+  R7 `LogOutcome.SaveRefused`: a save that can't happen rolls back the log, with a kind line, the form kept (F38_B4).
+  R13 a bank food is read from the bank, not by waiting for the suggestion index; any failure ends the log (F37_R2).
+- R2 an archived product he scans and logs is restored in the log's transaction (F40_B3).
+- R3 a review swap's Undo restores the whole item, saved state too (F40_R2). R4 the pick survives rotation, with the
+  bank's own source line from `FoodSuggest.sourceOf` (F40_I2).
+- R5 / D7-01 / D7-02: restore with a taken name asks „שחזר בכל זאת“ (comes back as " (n)") and My foods „חדש“ asks
+  „שמור כחדש / ביטול“ (F38_E3, F38_M2).
+- R6 / D7-08: displayed names are `isolate()`d (F38_U2); goldens `add_food_search_*_en` re-recorded (a subpixel
+  shift of the not-found row only).
+- R8 an edit-sheet swap takes the new food's grams (F40_M3); R11 stale suggestions are dropped (F40_M4).
+- R9 „אחר“ stays once shown (F39_E3). R10 real `AndroidClipSource` test with a counting ClipboardManager shadow
+  (F39_G2) and the selection save through `TodayViewModel` and its dialog (F38_G2). R12 the quick-save Undo offer is
+  view-model state and survives a rotation (F37_I2); process death is logged in `ops/questions.md`.
+- D7-03 architecture test for the one library writer; D7-04 `QuickQuery.isNumber` (F37_B3); D7-06 the notification
+  calls `SuggestRules.notification`; D7-07 KDoc; D7-13 barcode budget ×4. Rulings D7-05, D7-08…D7-12 are in spec.md ›
+  Clarifications › 2026-11-30 (post-build review). D7-05: the review's „הזנה ידנית“ is reachable, so
+  `manualTarget`'s review branch stays.
+- Gate: step 1 green on the 3rd run (core 626, app 1424/1 skipped/0 failed, lint 0 errors/72 warnings, ktlint +
+  detekt clean; the earlier runs failed on ktlint/detekt/KLog and on an F37_R2 state race, both fixed). Step 2 buildSrc
+  18/18. Step 3 verify + assembleDebug green after re-recording `add_food_search` (en ×4); one load flake on the first
+  run, `EditRound3FixesTest FT3-01`, was green alone. `qa_coverage.py --check` 508/508.
