@@ -3,8 +3,8 @@ package app.kalil.ui.settings
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.unit.DpRect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
@@ -51,7 +51,13 @@ class T495ReminderSettingsLayoutTest {
         compose.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).onFirst()
             .getUnclippedBoundsInRoot()
 
-    private fun assertCardsBelowControls(howOften: String, calm: String, lastNote: String, arrive: String, notif: String) {
+    private fun assertCardsBelowControls(
+        howOften: String,
+        calm: String,
+        lastNote: String,
+        arrive: String,
+        notif: String,
+    ) {
         compose.setContent { KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.REMINDERS) } }
         compose.waitUntilAtLeastOneExists(hasText(lastNote, substring = true), 10_000)
         compose.waitUntilAtLeastOneExists(hasText(notif), 10_000)

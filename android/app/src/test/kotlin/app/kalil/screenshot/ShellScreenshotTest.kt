@@ -176,7 +176,9 @@ class ShellScreenshotTest {
             captureMatrix("settings_reminders_place", MATRIX.filter { it.dark && it.fontScale == 1f }) {
                 app.kalil.ui.settings.SettingsAnchor(app.kalil.ui.navigation.SettingsSection.REMINDERS) {
                     app.kalil.ui.settings.ReminderSettingsPlace(
-                        app.kalil.notify.ReminderRepository.TYPES.map { app.kalil.notify.ReminderRepository.default(it) },
+                        app.kalil.notify.ReminderRepository.TYPES.map {
+                            app.kalil.notify.ReminderRepository.default(it)
+                        },
                         {},
                         access = app.kalil.ui.onboarding.ReminderAccess(
                             notificationsAllowed = false,

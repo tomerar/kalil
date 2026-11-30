@@ -99,7 +99,7 @@ object ReminderRules {
 
     /**
      * T496 (owner 2026-11-30): the weigh-in follows the wake-up time. The untouched default that falls inside the
-     * [quiet] hours rings [WEIGH_IN_AFTER_QUIET_MIN] min after they end; a time he [chose] stays (Settings warns).
+     * [quiet] hours rings [WEIGH_IN_AFTER_QUIET_MIN] min after they end; a time he [chosen] stays (Settings warns).
      */
     fun effectiveWeighIn(
         stored: ReminderSchedule.Daily,

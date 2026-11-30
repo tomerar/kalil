@@ -371,7 +371,8 @@ private fun SettingsPlaceScreen(
 
 /**
  * One section inside a Settings place, tagged `settings_<SECTION>` and reporting its top for deep links.
- * T495: a Column, never a Box — a section that emits several children stacks them, it never draws them on top of each other.
+ * T495: a Column, never a Box — a section that emits several children stacks them, never draws them on top of
+ * each other.
  */
 @Composable
 internal fun SettingsAnchor(
