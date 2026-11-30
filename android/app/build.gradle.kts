@@ -164,6 +164,10 @@ android {
                     "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
                     "--add-opens=java.base/java.io=ALL-UNNAMED",
                 )
+                // 006 A-17: app tests read the real bank with :core's parser (outside android/, a declared input).
+                val bankCsv = rootProject.layout.projectDirectory.file("../data/food-bank/bank.csv").asFile
+                test.systemProperty("kalil.bankCsv", bankCsv.canonicalPath)
+                test.inputs.file(bankCsv)
                 // Optional local override (e.g. a Maven Central mirror) for Robolectric's android-all jars.
                 providers.gradleProperty("kalil.robolectricRepoUrl").orNull?.let {
                     test.systemProperty("robolectric.dependency.repo.url", it)

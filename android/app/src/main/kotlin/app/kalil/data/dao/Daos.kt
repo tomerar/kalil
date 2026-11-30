@@ -187,6 +187,31 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
     )
     suspend fun lastUnit(foodId: String): String?
 
+    /**
+     * 006 A-27: the unit of each listed food's newest live item (one query for a whole list). Unit-less newest items
+     * are skipped, like [lastUnit]'s ORDER BY takes the newest of any.
+     */
+    @Query(
+        "SELECT i.libraryFoodId AS libraryFoodId, i.unit AS unit FROM food_item i WHERE i.deletedAt IS NULL " +
+            "AND i.unit IS NOT NULL AND i.libraryFoodId IN (:foodIds) AND i.createdAt = (SELECT MAX(j.createdAt) " +
+            "FROM food_item j WHERE j.libraryFoodId = i.libraryFoodId AND j.deletedAt IS NULL)",
+    )
+    suspend fun lastUnits(foodIds: List<String>): List<FoodUnit>
+
+    /**
+     * 006 A-3 (usual now): every live item of a live, counted entry since [since], with the entry's times and — for a
+     * copy — its source's moment (A-8). A read-only join: no new table, column or index (D-58).
+     */
+    @Query(
+        "SELECT i.libraryFoodId AS libraryFoodId, i.name AS name, e.id AS entryId, e.logicalDay AS logicalDay, " +
+            "e.mealSlot AS mealSlot, e.loggedAt AS loggedAt, e.tzOffsetMin AS tzOffsetMin, e.createdAt AS createdAt, " +
+            "e.copiedFromId AS copiedFromId, s.loggedAt AS sourceLoggedAt, s.tzOffsetMin AS sourceTzOffsetMin " +
+            "FROM food_item i JOIN food_entry e ON e.id = i.entryId LEFT JOIN food_entry s ON s.id = e.copiedFromId " +
+            "WHERE i.deletedAt IS NULL AND e.deletedAt IS NULL AND e.aiStatus IN ('NONE', 'CONFIRMED') " +
+            "AND e.loggedAt >= :since",
+    )
+    suspend fun usualSince(since: Long): List<UsualRow>
+
     /** CR-15: the live items logged from a library food since [since] (the meal reminder's favorite). */
     @Query(
         "SELECT i.* FROM food_item i JOIN food_entry e ON e.id = i.entryId WHERE i.deletedAt IS NULL " +
@@ -566,3 +591,21 @@ interface WeeklyStoryDao : BaseDao<app.kalil.data.entity.WeeklyStoryEntity> {
     @Query("DELETE FROM weekly_story")
     suspend fun clear()
 }
+
+/** 006 A-27: a food's last unit. */
+data class FoodUnit(val libraryFoodId: String, val unit: String)
+
+/** 006 A-3: one logged item with its entry's times (usual now). */
+data class UsualRow(
+    val libraryFoodId: String?,
+    val name: String,
+    val entryId: String,
+    val logicalDay: String,
+    val mealSlot: app.kalil.core.model.MealSlot,
+    val loggedAt: Long,
+    val tzOffsetMin: Int,
+    val createdAt: Long,
+    val copiedFromId: String?,
+    val sourceLoggedAt: Long?,
+    val sourceTzOffsetMin: Int?,
+)

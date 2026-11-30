@@ -811,3 +811,15 @@ device-only. Red = the test run before the code (or against a stub that returns 
 - T502 — `:core` `UsualNow` (test-first). `UsualNowTest` (7): red against the stub (no scores, no picks) — 7/7 failed,
   e.g. `F35_G1 …` "missing (2): oats, coffee … but was: []", `T502 closeness …` "expected: 1.0 but was: 0.0",
   `F35_U1 …` "expected: 6 but was: 0", `F35_E2 …` "NoSuchElementException: Key meal is missing in the map". Green 7/7.
+- T503 — promotion + learning. **Regression first:** `T503LearnRegressionTest` (4, only 1.4.4's API), red on 1.4.4
+  (27610d2's app code): 3 failed — `F36_B1 promoted apple then a Claude import of 150 g - the per-100 g row is unchanged
+  (A-1)` "expected: 52.0 but was: 90.0"; `F36_B1 a learned per-100 g row without a link is not rewritten either (A-1
+  basis)` "expected: 52.0 but was: 90.0"; `T503 a plain learned row still learns … and is linked (A-3)` "expected not
+  to be: null" (the item's `libraryFoodId`); the OWNER guard passed. Green 4/4: `learn()` only `markUsed`s a row with a
+  `basis`, a `bank:` link or OWNER (grams remembered when the row has a weight), keeps `NewItem.nameEn` as an alias,
+  and writes the row id back onto its item (log, Review Confirm, Claude Replace). `T503PromotionTest` (9: F36 G1, G2,
+  R1, R2, E1, E2, U1, the asset = bank.csv check, the `usualSince`/`lastUnits` queries): red = did not compile (no
+  `logBank` / `promote` / `FoodBank`), green 9/9. New: `LibraryWrites.promote` (id `nameUUIDFromBytes("bank:<id>")`,
+  revives / unarchives), `LogRequest.promote`, `FoodBank` (lazy, `Dispatchers.IO`), `BankFoods.transient`, DAO
+  `@Query`s `usualSince` (items ⋈ entries ⋈ copy source) and `lastUnits` (batch). Wider check: data, backup, claude,
+  claudemeal, add and qa.F2* — 461 tests, 0 failed (MigrationTest's `FROZEN_V3_SHA256` included).

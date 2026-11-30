@@ -59,6 +59,9 @@ object FoodBankAsset {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun decode(text: String): List<BankFood> = json.decodeFromString(text)
+
+    /** The same shape (tests and tools; the app only ever reads the generated asset). */
+    fun encode(foods: List<BankFood>): String = json.encodeToString(foods)
 }
 
 /**

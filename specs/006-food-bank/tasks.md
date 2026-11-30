@@ -64,7 +64,8 @@ and wins over the spec text.
   - Cold start: with fewer than 7 logging days, fill from the bank's `coldRank` for the slot.
 
 ### C. Data (app, no schema change)
-- [ ] **T503 [S1] Promotion and learning** (FR-B07, FR-B08, A-1, A-2, A-3, A-4, A-14).
+- [x] **T503 [S1] Promotion and learning** — done: A-1 regression red on 1.4.4 → green; `promote`, `LogRequest.promote`,
+  `NewItem.nameEn`, item ← row id, DAO `usualSince`/`lastUnits`. (FR-B07, FR-B08, A-1, A-2, A-3, A-4, A-14).
   - `learn()` never rewrites a row that has a `basis` or a bank link; it only calls `markUsed`. This is a regression
     test first: it must fail on 1.4.4.
   - `learn()` writes the library row id back onto its item.
