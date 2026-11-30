@@ -36,7 +36,8 @@ and wins over the spec text.
   - Owner review: `REVIEW.md` is sent to him, and the approval date goes into the spec's Clarifications.
 
 ### B. Logic (`:core`, test-first)
-- [ ] **T501 [S1] `FoodSearch`** (FR-B04, A-6, A-7, A-5, A-25).
+- [x] **T501 [S1] `FoodSearch`** — done: `:core` `FoodSearch`/`FoodSearchText`; 40 SC-B1 queries top 3; 4.6 ms median.
+  (FR-B04, A-6, A-7, A-5, A-25).
   - Normalisation:
     - strip niqqud;
     - fold ״ ׳ ' " and the backtick;

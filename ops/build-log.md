@@ -801,3 +801,10 @@ device-only. Red = the test run before the code (or against a stub that returns 
   first green run caught chocolate-spread at 103.5 g/100 g: density now allows ≤ 105 g for the sources' rounding).
   `:core` `BankCsvTest` (5, BankFood / BankCsv / FoodBankAsset, the real CSV via `kalil.bankCsv`): red = did not compile
   (no `app.kalil.core.food.bank`), green 5/5.
+- T501 — `:core` `FoodSearch` / `FoodSearchText` (test-first). `FoodSearchTest` (12): red against the stub (no
+  results, identity normalise) — 8 failed, e.g. `F34_G1 …` "top3(...) expected to contain: apple but was: []",
+  `F34_G4 … 40 queries …` "expected to be empty but was: [תפ → apple got [], …]", `F34_E1 …` "expected: מלפפונ but
+  was: מלפפון"; the 4 guards (`F34_B2`, `F34_E3`, blank query, `F34_E2` timing) passed on the stub. Green 12/12 —
+  SC-B1's 40 queries (each names its variant) all in the top 3 on the bank alone. Timing `F34_E2` (A-25: warm-up, median
+  of 20 runs, each = build the index of 1,000 library rows + 246 bank foods, then one query): **4.59 ms** (limit 100,
+  ×3 with `CI`).
