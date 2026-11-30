@@ -32,7 +32,16 @@ class ClaudeFoodViewModel
         /** 005 T471: the handoff photos (cache/capture, swept after 24 h). */
         val photos: app.kalil.food.HandoffPhotos,
         private val loop: app.kalil.claude.SnapLoop,
+        /** 007 T526: whether „הדבק“ is highlighted (null in a view model built by hand = never). */
+        private val paste: app.kalil.claude.PasteHighlight? = null,
     ) : ViewModel() {
+        private val pasteOn = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+        /** 007 FR-M17 (A-22): „הדבק“ highlighted — recomputed each time the "+" sheet or Add food is shown. */
+        val pasteHighlighted: StateFlow<Boolean> = pasteOn
+
+        fun refreshPasteHint() = viewModelScope.launch { pasteOn.value = paste?.highlighted() == true }
+
         /** 005 T472 (D-64): the experiment "send the photo straight to Claude" — null until loaded, default off. */
         val handoffEnabled: StateFlow<Boolean?> = readOnEach<Boolean?>(local.changes, false) { local.handoffEnabled() }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)

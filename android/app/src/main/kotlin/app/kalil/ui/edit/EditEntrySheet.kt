@@ -64,7 +64,6 @@ import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.add.ItemForm
 import app.kalil.ui.add.ManualItemCard
-import app.kalil.ui.add.SlotChips
 import app.kalil.ui.add.itemProblem
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.RejectOnInvalid
@@ -95,6 +94,9 @@ class EditEntryActions(
     val onStartNewItem: () -> Unit = {},
     val onNewItem: (ItemForm) -> Unit = {},
     val onCancelNewItem: () -> Unit = {},
+    /** 007 T529: a suggestion swaps the item; Undo in the editor puts it back (A-18). */
+    val onSwap: (Int, app.kalil.food.Suggestion) -> Unit = { _, _ -> },
+    val onUnswap: (Int) -> Unit = {},
 )
 
 fun EditEntryViewModel.actions() = EditEntryActions(
@@ -116,6 +118,8 @@ fun EditEntryViewModel.actions() = EditEntryActions(
     onStartNewItem = ::startNewItem,
     onNewItem = ::onNewItem,
     onCancelNewItem = ::cancelNewItem,
+    onSwap = ::swap,
+    onUnswap = ::unswap,
 )
 
 /** T403: the one editor for a logged meal (US-L1), as a bottom sheet over Today. Closes when the work is done. */
@@ -128,6 +132,10 @@ fun EditEntrySheet(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onClose() }
+    val hebrew = app.kalil.i18n.AppLanguage.fromTag(
+        androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
+    ) == app.kalil.i18n.AppLanguage.HEBREW
+    LaunchedEffect(hebrew) { viewModel.setHebrew(hebrew) }
     // FT2-01: a draft that couldn't be saved closes the sheet too - Today offers "Not saved … · Keep editing" (FT3-01).
     val notSaved by androidx.compose.runtime.rememberUpdatedState(onNotSaved)
     LaunchedEffect(viewModel) { viewModel.closedUnsaved.collect { notSaved(it) } }
@@ -186,13 +194,15 @@ private fun EditFields(
             actions = actions,
             index = index,
             moveDays = LocalDate.parse(form.day) to LocalDate.parse(form.today),
+            suggestions = if (state.suggestFor == index) state.suggestions else emptyList(),
         )
     }
     NewItem(state, actions)
     // ×½ / ×2 have nothing to scale in an empty meal (T409).
     if (form.items.isNotEmpty()) ScaleChips(actions)
     Label(R.string.edit_meal)
-    SlotChips(form.slot, { it?.let(actions.onSlot) }, allowAuto = false, includeOther = true)
+    // L14 / FR-M22: the one meal picker; the edit sheet keeps „אחר“ (a logged meal can be moved there, 1.5.0).
+    app.kalil.ui.components.MealPicker(form.slot, actions.onSlot, showOther = true)
     DayAndTime(form, state.canGoLater, actions)
     OutlinedTextField(
         value = form.note,
@@ -321,6 +331,7 @@ private fun ItemCard(
     index: Int,
     /** The meal's day and today: where "Move this item" can go. */
     moveDays: Pair<LocalDate, LocalDate>,
+    suggestions: List<app.kalil.food.Suggestion> = emptyList(),
 ) {
     var editValues by rememberSaveable(item.id) { mutableStateOf(false) }
     Surface(
@@ -383,7 +394,27 @@ private fun ItemCard(
                 // The live rescale is announced as he types (polite).
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            if (editValues) ValuesFields(item.values) { actions.onValues(index, it) }
+            if (editValues) {
+                // 007 T529 (FR-M26): the one item editor — its name suggests his foods and the bank
+                app.kalil.ui.components.ItemEditor(
+                    values = app.kalil.ui.components.EditorValues(
+                        item.values.name,
+                        item.values.kcal,
+                        item.values.protein,
+                        item.values.carbs,
+                        item.values.fat,
+                    ),
+                    onValues = { v -> actions.onValues(index, ItemValues(v.name, v.kcal, v.protein, v.carbs, v.fat)) },
+                    suggestions = suggestions,
+                    onPick = { actions.onSwap(index, it) },
+                )
+                if (item.swapped != null) {
+                    androidx.compose.material3.TextButton(
+                        onClick = { actions.onUnswap(index) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.edit_unswap)) }
+                }
+            }
             if (invalid) {
                 Text(
                     stringResource(R.string.edit_item_error),
@@ -467,37 +498,6 @@ private fun UnitChips(selected: AmountUnit, onUnit: (AmountUnit) -> Unit) {
             )
         }
     }
-}
-
-@Composable
-private fun ValuesFields(values: ItemValues, onValues: (ItemValues) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = values.name,
-            onValueChange = { onValues(values.copy(name = it)) },
-            label = { Text(stringResource(R.string.manual_name)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Number(values.kcal, R.string.manual_kcal) { onValues(values.copy(kcal = it)) }
-            Number(values.protein, R.string.manual_protein) { onValues(values.copy(protein = it)) }
-            Number(values.carbs, R.string.manual_carbs) { onValues(values.copy(carbs = it)) }
-            Number(values.fat, R.string.manual_fat) { onValues(values.copy(fat = it)) }
-        }
-    }
-}
-
-@Composable
-private fun Number(value: String, label: Int, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { v -> onChange(v.filter { it.isDigit() || it == '.' || it == ',' }.take(MAX_CHARS)) },
-        label = { Text(stringResource(label)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth(NUMBER_WIDTH),
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -587,7 +587,6 @@ private fun ltr() = androidx.compose.material3.LocalTextStyle.current.copy(
 
 private const val HALF = 0.5
 private const val MAX_CHARS = 7
-private const val NUMBER_WIDTH = 0.45f
 
 /** A two-item lunch (previews and screenshots). */
 object EditEntrySamples {

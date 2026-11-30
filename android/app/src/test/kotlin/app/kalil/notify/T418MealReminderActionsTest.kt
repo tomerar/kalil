@@ -19,6 +19,7 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
 import app.kalil.data.repo.ZoneProvider
+import app.kalil.data.starredFrom
 import app.kalil.di.TimeModule
 import app.kalil.food.LibraryRepository
 import com.google.common.truth.Truth.assertThat
@@ -94,7 +95,7 @@ class T418MealReminderActionsTest {
     private fun yesterdayLunch(): String = runBlocking {
         val item = NewItem("Greek salad", 300.0, 420.0, 12.0, 20.0, 30.0, ItemOrigin.MANUAL)
         val id = food.log(FoodSource.MANUAL, listOf(item), MealSlot.LUNCH, day = "2026-11-06")
-        library.saveAsFavorite(food.get(id)!!, "Greek salad")
+        library.starredFrom(food.get(id)!!, "Greek salad")
         id
     }
 

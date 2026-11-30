@@ -48,3 +48,6 @@ a **preventive control** (stop it happening), a **detective control** (notice ea
 | R35 | **Wrong values in the food bank** → wrong totals every day | Low · High | Official sources only; generator density and macro checks; owner reviews `data/food-bank/REVIEW.md`; source shown per food | Generator tests; owner corrections become his own row | F34 |
 | R36 | **Suggestions push foods he is trying to cut down** (craving) | Medium · Medium | "אל תציע"; no auto-favorites; a suggestion never logs by itself | Owner feedback | F35 |
 | R37 | **Stale bank data** | Low · Low | Generic foods only; the source date is kept per row | Maintenance script re-run | F34 |
+| R38 | **Autocomplete fills wrong values silently** (manual entry, review) | Medium · Medium | Source line on every pick; values stay editable; edits are entry-only | F37 M1, F40 M1 | F37 |
+| R39 | **Quick calories harder to find** without its field | Medium · Low | Placeholder „חפש מזון או הקלד קלוריות“, one-time hint, manual kcal-only path | Owner feedback | F37 |
+| R40 | **Paste highlight false positive** (any text copied after Kalil opened Claude lights it, 007 A-22) | Medium · Low | Highlight only, never auto-paste; paste validates the block (1.3 rules); metadata only, the clip is never read | F39 G2/B1 | F39 |

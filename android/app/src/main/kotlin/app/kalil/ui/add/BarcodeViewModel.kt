@@ -46,6 +46,12 @@ data class BarcodeUiState(
     val slot: MealSlot? = null,
     /** T408: an earlier day it goes to (yyyy-MM-dd), from Today's ‹ day ›; null = now. */
     val day: String? = null,
+    /** 007 FR-M23: the meal came from an earlier screen (Add food, a meal "+") — shown as „לארוחת X ▾“. */
+    val slotGiven: Boolean = false,
+    /** 007 A-19: the product is already his row — logged as that row (`logAmount(row.id)`), never saved again. */
+    val libraryId: String? = null,
+    /** 007 FR-M24: where the values come from — his row („מקור: ברקוד“) or Open Food Facts. */
+    val fromOff: Boolean = false,
 )
 
 @HiltViewModel
@@ -66,9 +72,20 @@ class BarcodeViewModel
             BarcodeUiState(
                 slot = handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } },
                 day = handle.get<String>("day"),
+                slotGiven = handle.get<String>("slot") != null,
             ),
         )
         val state: StateFlow<BarcodeUiState> = _state.asStateFlow()
+
+        init {
+            // 007 A-11: the picker opens on an explicit meal (the clock's, or OTHER on an earlier day).
+            viewModelScope.launch {
+                if (_state.value.slot == null) {
+                    val s = runCatching { library.preselect(null, _state.value.day) }.getOrNull()
+                    if (s != null) _state.update { if (it.slot == null) it.copy(slot = s) else it }
+                }
+            }
+        }
 
         fun target() = photos.newCaptureTarget()
 
@@ -108,6 +125,8 @@ class BarcodeViewModel
                         carbs100 = v.carbsG.fmt(),
                         fat100 = v.fatG.fmt(),
                         grams = f.lastGrams?.fmt() ?: it.grams, // G23: the amount he logged last time
+                        libraryId = f.id,
+                        fromOff = false,
                     )
                 }
                 return
@@ -125,6 +144,8 @@ class BarcodeViewModel
                         fat100 = r.product.fatPer100g.fmt(),
                         servingGrams = r.product.servingGrams,
                         grams = (r.product.servingGrams ?: DEFAULT_GRAMS).fmt(),
+                        libraryId = null,
+                        fromOff = true,
                     )
                     LookupResult.NotFound -> s.copy(phase = BarcodePhase.NOT_FOUND, barcode = code)
                     LookupResult.Offline -> s.copy(phase = BarcodePhase.OFFLINE, barcode = code)
@@ -145,11 +166,21 @@ class BarcodeViewModel
             _state.update { it.copy(saving = true) }
             // SM-F-09: Back can't stop it halfway; a retry after a process kill reuses the id (logged once).
             val logged = withContext(NonCancellable) {
-                val food = library.saveProduct(code, s.name.trim(), v.first)
+                // A-19: his own product logs as that row (its values untouched); a new one is saved first (FR-007).
+                val food = s.libraryId?.let { library.get(it) } ?: library.saveProduct(code, s.name.trim(), v.first)
                 // T407: the package's serving chip logs as "1 serving · N g" (grams stay the kcal source).
                 val counted = s.servingGrams?.takeIf { it == v.second }
                     ?.let { 1.0 to app.kalil.food.MyFoods.UNIT_SERVING }
-                library.logAmount(food.id, v.second, s.slot, entryId = entryId, day = s.day, counted = counted)
+                // R2: his archived product, scanned and logged, is restored in the log's transaction (1.5.0)
+                library.logAmount(
+                    food.id,
+                    v.second,
+                    s.slot,
+                    entryId = entryId,
+                    day = s.day,
+                    counted = counted,
+                    unarchive = true,
+                )
             }
             logged?.let(undo::emit)
             _state.update { it.copy(done = true, saving = false) }

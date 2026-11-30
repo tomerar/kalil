@@ -47,19 +47,28 @@ import app.kalil.ui.components.formatNumber
 fun ClaudeMealRoute(
     onDone: () -> Unit,
     onBack: () -> Unit,
-    onManual: () -> Unit,
+    /** 007 A-23: manual entry for the review's meal and day. */
+    onManual: (app.kalil.core.model.MealSlot?, String?) -> Unit,
     viewModel: ClaudeMealViewModel = hiltViewModel(),
     /** D4-03: "Open it" — Today's edit sheet on the meal it was already added as. */
     onOpenMeal: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val oil = stringResource(R.string.review_oil_item)
+    // 006 A-16: a swapped bank food is named in the language on screen
+    val hebrew = app.kalil.i18n.AppLanguage.fromTag(
+        androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
+    ) == app.kalil.i18n.AppLanguage.HEBREW
+    androidx.compose.runtime.LaunchedEffect(hebrew) { viewModel.setHebrew(hebrew) }
     val context = LocalContext.current
     ClaudeMealScreen(
         state = state,
         actions = ClaudeMealActions(
             onBack = onBack,
-            onManual = onManual,
+            onManual = {
+                val (slot, day) = viewModel.manualTarget()
+                onManual(slot, day)
+            },
             onOpenClaude = { ClaudeApp.open(context) },
             onAddAnyway = viewModel::addAnyway,
             onEatenNow = viewModel::eatenNow,
@@ -67,6 +76,10 @@ fun ClaudeMealRoute(
             onRemove = viewModel::remove,
             onUpdate = viewModel::update,
             onAdd = viewModel::add,
+            suggest = { q -> viewModel.suggestions(q) },
+            onSwap = { i, ref, item -> viewModel.swap(i, ref, item) },
+            sourceOf = { s -> viewModel.sourceOf(s) },
+            onUnswap = { viewModel.unswap(it) },
             onHiddenFat = viewModel::hiddenFat,
             onSlot = viewModel::slot,
             onConfirm = { viewModel.confirm(oil) },
@@ -88,6 +101,12 @@ data class ClaudeMealActions(
     val onRemove: (Int) -> Unit = {},
     val onUpdate: (Int, app.kalil.core.food.NutritionItem) -> Unit = { _, _ -> },
     val onAdd: (app.kalil.core.food.NutritionItem) -> Unit = {},
+    /** 007 T529: the item editor's suggestions and its swap / undo (A-18). */
+    val suggest: (suspend (String) -> List<app.kalil.food.Suggestion>)? = null,
+    val onSwap: (Int, app.kalil.ui.add.ItemPickRef, app.kalil.core.food.NutritionItem) -> Unit = { _, _, _ -> },
+    /** R4: a pick's source line (USDA / MoH / his). */
+    val sourceOf: (suspend (app.kalil.food.Suggestion) -> app.kalil.ui.components.ItemSource)? = null,
+    val onUnswap: (Int) -> Unit = {},
     val onHiddenFat: (app.kalil.core.food.HiddenFat) -> Unit = {},
     val onSlot: (app.kalil.core.model.MealSlot) -> Unit = {},
     val onConfirm: () -> Unit = {},
@@ -118,6 +137,10 @@ fun ClaudeMealScreen(state: ClaudeMealUiState, actions: ClaudeMealActions) {
             onFinished = actions.onFinished,
             onUpdate = actions.onUpdate,
             onAdd = actions.onAdd,
+            suggest = actions.suggest,
+            onSwap = actions.onSwap,
+            onUnswap = actions.onUnswap,
+            sourceOf = actions.sourceOf,
             title = R.string.claude_meal_title,
             header = {
                 Header(state, actions.onEatenNow)

@@ -179,6 +179,11 @@ fun KalilApp(
     }
     // 005 T472 (A-4, A-11): the photo handoff experiment — the source sheet, the camera/picker, the preview.
     val handoffOn by claudeFood.handoffEnabled.collectAsStateWithLifecycle()
+    // 007 T526 (FR-M17): „הדבק“'s highlight, recomputed by the "+" sheet and Add food when they are shown.
+    val pasteOn by claudeFood.pasteHighlighted.collectAsStateWithLifecycle()
+    val pasteHint = androidx.compose.runtime.remember(pasteOn) {
+        app.kalil.ui.components.PasteHintState(pasteOn) { claudeFood.refreshPasteHint() }
+    }
     val askWorked by claudeFood.askWorked.collectAsStateWithLifecycle()
     val handoff = app.kalil.ui.claudemeal.rememberSnapHandoffState()
     // The 1.4.1 route (D-60): the clipboard-pending check, the focus wait, the guide — unchanged (A-11, A-12).
@@ -368,6 +373,7 @@ fun KalilApp(
             androidx.compose.runtime.CompositionLocalProvider(
                 app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
                 app.kalil.ui.claudemeal.LocalCopyAndOpenClaude provides copyAndOpen,
+                app.kalil.ui.components.LocalPasteHint provides pasteHint,
             ) {
                 NavHost(
                     navController = navController,
@@ -453,6 +459,12 @@ fun KalilApp(
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day)
                             },
                             onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name)) },
+                            // 007 FR-M05 / A-14: „לא מצאת…“ → manual entry with the name (or the kcal) and the meal.
+                            onManual = { slot, name, kcal ->
+                                navController.navigate(
+                                    ManualEntryDest(slot = slot?.name, day = day, name = name, kcal = kcal),
+                                )
+                            },
                         )
                     }
                     composable<MyFoodsDest> {
@@ -492,12 +504,20 @@ fun KalilApp(
                     }
                     composable<BarcodeDest> { entry ->
                         val slot = entry.toRoute<BarcodeDest>().slot
+                        val barcodeDay = entry.toRoute<BarcodeDest>().day
                         BarcodeRoute(
                             onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
                             onBack = { navController.popBackStack() },
                             // T413 (G30): a miss → the My food form with the barcode only; Save logs it.
                             onCreateFromLabel = { code ->
                                 navController.navigate(MyFoodEditDest(barcode = code, slot = slot))
+                            },
+                            // 007 FR-M25 / A-2: manual entry carries the barcode; Claude only gets the meal and day.
+                            onManual = { code ->
+                                navController.navigate(ManualEntryDest(slot = slot, day = barcodeDay, barcode = code))
+                            },
+                            onSnapLabel = {
+                                openClaude(slot?.let { s -> MealSlot.entries.firstOrNull { it.name == s } }, barcodeDay)
                             },
                         )
                     }
@@ -508,8 +528,9 @@ fun KalilApp(
                                 onBack = {
                                     if (!navController.popBackStack()) navController.navigate(TodayRoute)
                                 },
-                                onManual = {
-                                    navController.navigate(ManualEntryDest()) {
+                                // 007 A-23 (FR-M06): the same meal and day, not a blank form.
+                                onManual = { slot, day ->
+                                    navController.navigate(ManualEntryDest(slot = slot?.name, day = day)) {
                                         popUpTo<ClaudeMealDest> { inclusive = true }
                                     }
                                 },

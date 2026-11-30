@@ -938,3 +938,212 @@ device-only. Red = the test run before the code (or against a stub that returns 
   (code 10500109), cert SHA-256 3f247ba3…, release smoke OK (18.7 MB, 95/95 serializers, 11 components, 5 workers,
   label @string/app_name), `assets/food-bank.json` 82,055 B, sha256 814a3afe89e6705a1db8464efdf7119ff3410d83154d2b8f65d7f59fc370f962.
   Installs over 1.4.4 (higher code, same key, no schema change). Next run number 110.
+
+## v1.6.0 (007)
+
+Builder run 2026-11-30, branch `ccr-a6cc6426-ttqle1`, tasks T520 → T531 in A-21 order (T532 is the architect's).
+Regression-first: each behaviour fix below names its test, the red line on the 1.5.0 code and the green run.
+
+### T520 one save writer; O-3 fix
+- `:core` `NameKey` (A-10 compare, A-32 " (n)"): `NameKeyTest` written first (red = no such class), then green (5).
+- `LibraryWrites.saveOwner` + `clash` + `updatable` (A-1, A-9) replace `favorite()`; `LibraryRepository.saveAsFavorite`
+  and `mealNamed` are gone. Manual entry saves through `LogRequest.save` inside the log's transaction (A-8: the delta
+  joins the Undo; a retry of the same entry id is `AlreadySaved` and never saves twice; the BUG-022 favorites guard is
+  removed). Selection asks before a taken name (A-9). Shared `SaveClashDialog` (P9 exception, A-29).
+- **O-3 regression** `F38SaveToMyFoodsTest` › `F38_B1 O-3 regression - a manual save named like a promoted bank food
+  never rewrites that row`
+  - red (527c3b9, 1.5.0 code): `expected: …kcalPerServing=52.0 … basis=per100g … origin=LEARNED … but was:
+    …kcalPerServing=300.0 … favorite=true, basis=perServing … origin=OWNER`
+  - green after T520 (the dialog offers only „שמור כחדש“; the bank row is byte-equal; the new row is „תפוח (2)“).
+- New tests (all green): F38_B2 ×2 (LEARNED, product; A-1 per-100 g with portions, recipe, barcode), F38_G1, F38_G2,
+  F38_M1 ×2, F38_E1, F38_E2, F38_I1, F38_R1 ×2, `T520 … saves nothing`. Updated on purpose (A-9 / FR-M13): the
+  same-name meal is no longer updated silently (`MyFoodsLibraryTest`), a save no longer stars (`T508`, F28_I1,
+  `ManualEntryViewModelTest`); tests that only needed "a favorite" use the `starredFrom` fixture.
+
+### T521 MealPicker
+- `:core` `MealPreselect` (A-11, A-26) test-first: `MealPreselectTest` red (no such object) → green (5).
+- `ui/components/MealPicker` (4 chips in the 1.5.0 time order, „אחר“ only when it is the meal) + `MealPickerCompact`
+  („לארוחת X ▾“ → the picker in a small sheet). `SlotChips` and `slot_auto` („לפי השעה“) are gone; Add food, manual
+  entry, barcode, the amount step (compact), MyFoodEdit, the edit sheet (keeps „אחר“, L14) and the review use it.
+  `FoodRepository.preselect` resolves the "+" meal, else the clock's window, else „אחר“ (off-schedule or an earlier day).
+- Tests: `F39MealPickerTest` (5): E1 13:00 → lunch, the dinner "+" → dinner, 15:30 → „אחר“, a back-filled FAB day →
+  „אחר“, the compact form changes the meal; E2 Hebrew 200 % at 320 dp → ≤ 2 rows, nothing clipped. F15 U2 now runs on
+  `MealPicker`. Behaviour change (no red test, it is new): F39 E1's 16:30 is inside the default snack window, so the test
+  uses 15:30 (logged in questions).
+
+### T522 ItemEditor + name autocomplete
+- `:core` `FoodSearch.suggest` (≤ 5, his first, from 2 letters) test-first: `FoodSuggestTest` red (no `suggest`) →
+  green (3). App `FoodSuggest` (one index per library emission, built and queried off the main thread, last units per
+  006 A-27), `ItemPick` (fill / rescale, A-7), `ui/components/ItemEditor` (name + suggestions + source line + amount slot
+  + kcal/grams/P/C/F). Manual entry items and recipe parts use it; MyFoodEdit's separate ingredient search is gone — the
+  part's name field is the picker (A-17).
+- `NewItem.picked` / `NewItem.learn`, `LogRequest.promote` is a list of `Promotion(bank, hebrew, qty, grams)` (A-6):
+  picked items are never learned and count one `markUsed` with their amount; picked bank foods are promoted.
+- Tests (green): `F37ManualSearchTest` G1 (typed one letter at a time; ת → nothing, תפ → his apple first; pick → 1
+  medium · 76 kcal, MOH source; Log links the row, use count 2), M1 (kcal 90 on the entry, the LEARNED row keeps its
+  values), M2, A-6 rename/niqqud, E2 (two bank foods → two promoted rows, use 1 each; again → use 2, no duplicate), A-7
+  (portion ×2 = 152.9 kcal / 294 g; 100 g = 52; typed 60 then 200 g = 120), I1 (process death keeps name + link);
+  `F40RecipePartEditorTest` E1. Full app suite green except the known load flake `T404 F23_U1 F24_U1` (alone: green).
+- T521 and T522 are one commit: they rewrite the same files (manual entry, MyFoodEdit, FoodRepository) and could not
+  be split without interactive staging.
+
+### T526 Claude split row
+- `:core` `PasteHint` (FR-M17, A-22) test-first: `PasteHintTest` red (no such object) → green (6): 10 min + text clip
+  copied after the open → on; 40 min → off; clip before the open, no clip, not text, sensitive → off; Snap, handoff and
+  "copy instructions" open Claude, an import doesn't; the newest open counts.
+- App: `ClipSource` seam (`primaryClipDescription` only — no way to read the clip), `PasteHighlight` (Snap-loop events,
+  no new key), `ClaudeFoodViewModel.pasteHighlighted/refreshPasteHint`, `LocalPasteHint`; `ClaudeSplitRow` /
+  `PasteTrailing`; `CaptureAction.trailing/accent` (A-27). The "+" sheet has 8 rows (Snap | Paste on one), Add food's
+  two pills are one split row; both recompute the highlight when shown with the window focused.
+- Tests (green): `F39ClaudeSplitRowTest` G2 (fake clock + clip description: on / off / copied-before; description
+  reads 3, clip reads 0), I1 (a new process on the same store still highlights), G1 (8 rows, no second Paste row, Paste
+  routes to PASTE), accent tag, U1 (he RTL: Snap at start, two labelled buttons, ≥ 48 dp). Updated for the split row
+  (text „הדבק“, TalkBack „הדבק מ-Claude“): F20 F05_G1 (same row, Snap first), F20 U8, T460b, F16_G1, T477 F32_G2.
+
+### T523 Manual entry
+- kcal alone is valid (FR-M09, A-5): an unnamed kcal-only item is logged as the localized „קלוריות מהירות“ with Add
+  food's quick shape (MANUAL, no grams, macros 0) and `learn = false`; a name with no kcal is refused with the kcal field
+  marked (A-25); saving to My foods needs a name. „גם לשמור לאוכל שלי“ is a checkbox row, off by default (FR-M14).
+  `ManualEntryDest` carries `name` / `kcal` / `barcode` (FR-M05, A-14, A-2); the Claude problem screen's „הזנה ידנית“
+  passes the meal (the review's, else the hint he chose — peeked, not taken) and the day (FR-M06, A-23).
+- Tests (green): `F37ManualSearchTest` B2 (name only → kcal marked, nothing written; kcal only → „קלוריות מהירות“, 350,
+  no grams, macros 0), A-5 (no library row after an unnamed kcal-only log; a named one is learned), A-5 save needs a
+  name, FR-M05/A-14 prefill; `F37ClaudeManualRouteTest` (problem screen → DINNER + 2026-11-05, nothing written; a
+  review on screen → its meal). Clash both ways: F38 (T520). Updated for FR-M09 on purpose: `ReauditFixesTest` F04_B5
+  and `F04LoggingFlowTest` F04_B3 (an unnamed item with grams still needs a name).
+- Fixed on the way: the clash answer could be dropped while the first save was still marked "saving" (F38_R1 flaked
+  once, 10 s timeout) — the clash branch now clears `saving` before asking. F23_U1 (Hebrew 200 %) failed once under
+  load, green alone.
+
+### T524 Add food
+- `:core` `QuickQuery` (FR-M07, A-4, A-14) test-first: `QuickQueryTest` red (no such object) → green (4): 1–2500 ASCII
+  digits with an optional calories unit; 0 / 2501 / 99999 / -5 / 3.5.1 / 3.5 / "350g" / "350 גרם" / Arabic-Indic → none.
+- Add food: the quick-calories field and its Add are gone (FR-M08); a number query shows „רשום N קק״ל“ · „קלוריות
+  מהירות“ first; every non-empty query ends with „לא מצאת? הוסף „q“ ידנית“ (a number: „לא מצאת? הזנה ידנית“ with the
+  kcal, A-14) → manual entry with the meal; placeholder „חפש מזון או הקלד קלוריות“ + a one-time hint (A-31,
+  `DeviceLocalStore.takeAddFoodHint`, device-only); before typing: „עכשיו בדרך כלל“ then „שלך“ (★ first by use, then
+  recents, ≤ 10, none from usual now; FR-M20); while typing: „הכל · שלך · ארוחות ומתכונים · בסיסי“ (A-13, saved with
+  the query); methods: Claude split row, barcode, „הזנה ידנית“, „האוכל שלי“.
+- Tap budgets (`F37AddFoodBudgetTest`, counted like T407RelogTest, typing not counted) — all met at en/he × 100/200 %:
+  quick calories **2**; not found → manual form open with the name **2**; recipe from Add food **2** (with the filter
+  **3**); manual item from a known food **4**, values filled (Bread, his usual 60 g = 150 kcal).
+- Other tests (green): `F39AddFoodListsTest` G3 (★ first, nothing twice), G4 (meals+recipes only; basics bank-only,
+  uncapped; Yours his only), A-13 filter survives process death, F37 U1 (hint once per install), F37 B1/E1 in the view
+  model. Migrated on purpose (the field is gone, SC-M1: its job is the number query): `T407RelogTest` F24_U1 (now
+  F24_U1 F37_G2, 2 taps) and V2-01 (the search survives), `T407QuickKcalLagTest` (the search field keeps fast typing),
+  `T508` F36_B2, `T477` (one „שלך“ list), T504/T477/F16 "Manual entry" label.
+- `FoodSuggest`'s index is lazy (built on the first suggestion) and ends quietly if the database closes — a later test
+  saw an uncaught "connection pool has been closed" from a view model that outlived its test. Known flake `T404 F23_U1`
+  once more (green alone).
+
+### T525 Save a quick entry
+- `UndoEvent.Logged.quickKcal` (A-16, in memory) marks Add food's quick row; Today shows `QuickSnackbar` — „בטל“ and
+  „שמור לאוכל שלי“ (TextButtons ≥ 48 dp, `showQuickUndo` = `showUndo`'s 6 s / TalkBack-indefinite rules); every other
+  Undo keeps the one-action bar. Save asks a name (`QuickSaveDialog`, one field) → `TodaySaves.quick` → the one writer
+  (a taken name asks first) → „נשמר לאוכל שלי · בטל“ with its own Undo (`revertSave`). The entry is not changed (A-34).
+  `TodaySaves` holds the selection save too (TodayViewModel hit detekt's LargeClass).
+- Tests (green): `F37QuickSaveTest` R1 (marker 350; OWNER kcal-only „עוגה בעבודה“, not starred; the entry stays an
+  unlinked „Quick calories“; Undo of the log keeps the food; its own Undo tombstones it), the two-action snackbar
+  (Save = its own choice), every other Undo one action. `ClaudeMealViewModelTest` F05_G2 failed once in the full run
+  ("UnconfinedTestCoroutineDispatcher.dispatch") and is green alone.
+
+### T527 One suggestion source
+- `:core` `SuggestRules` (craving: usual-now snacks that fit by their usual-amount kcal, else ★ that fit smallest
+  first, ≤ 3; notification: usual top, else the favorite) — `SuggestRulesTest` red (no such object) → green (4).
+- App: `UsualNowSource.mine(slot)` (his rows only, not archived, not dismissed); `TodayViewModel.plannedSnacks` and
+  `ReminderScheduler.meal` use it; the snack sheet shows each one's usual-amount kcal (`plannedKcal`).
+- **Regression** `F39CravingUsualTest` › `F39_M1 the usual snack (a 2000 kcal pot, 300 kcal share) is offered, not the
+  starred bar` — red (1.5.0 code): `expected: Lentil soup but was : Chocolate bar` → green. (Its fallback twin `F39_M1 no
+  usual snack - the starred foods that fit` is green before and after.)
+- **Regression** `F39NotificationUsualTest` › `F39_M2 his usual lunch food is the one-tap log, not his starred favorite`
+  — red (1.5.0 code): `expected to contain: Log ⁨Toast⁩ but was : [Log same as yesterday, Log ⁨Greek salad⁩, Later]` →
+  green; `F39_M2 … cold start offers no bank food` green (no "Log X" on a fresh install; the favorite once starred).
+- Full app suite green (1382, 1 skipped); ktlint + detekt clean.
+
+### T528 Barcode
+- FOUND (FR-M24, A-19): a source line „מקור: ברקוד“ (his product) / „מקור: Open Food Facts“; his product opens at its
+  last grams and logs as that row (`logAmount(row.id)`, never saved again); the label values stay read-only. NOT_FOUND
+  (FR-M25, A-2): „צור מהתווית“, „הזנה ידנית“ (carries the barcode: manual entry starts with „גם לשמור לאוכל שלי“ on,
+  grams required, saved per 100 g from the item through the one writer; a clash never offers update), „צלם את התווית
+  ב-Claude“ (meal + day only, subtitle „הברקוד לא יישמר — לשמירה עם ברקוד: צור מהתווית“), and „סרוק שוב“. OFFLINE (A-3):
+  the message (reworded to name the form below), „נסה שוב“, the three ways, then the 1.5.0 form.
+- Tests (green): `F40BarcodeTest` G1 (OFF fixture via an OkHttp interceptor — MockWebServer hung in this sandbox; source
+  line; 50 g serving = 47.5 kcal), G2 (his row, 120 g remembered, values untouched, use + 1, no second row), B1 (three
+  ways; Claude carries nothing; manual: save on, no grams → GRAMS marked and nothing written; 30 g → per-100 g row 400
+  kcal with the barcode; a rescan finds it, 45 g = 180 kcal), B2 (offline: message, Retry, three ways, the form; the form
+  still saves with the barcode). `BarcodeMissTest` unchanged and green.
+- The shared amount-step composable was not swapped in: the barcode's amount block (serving chip, 100 g, grams, meal,
+  Log) already is that step for a per-100 g food, and A-19 keeps `BarcodeViewModel.log` — logged in questions.
+
+### T529 Review and edit sheet use ItemEditor
+- Claude review: `ItemEditDialog` is now the shared `ItemEditor` (name suggestions via `FoodSuggest`); a pick swaps the
+  item with his food's (or a bank food's) values for Claude's grams (`ItemPick.swapItem`), „החזר את הערכים של Claude“
+  undoes it in the editor (before or after saving the dialog). `ReviewItem.bankId/orig`, `SavedItem` bank id + Claude's
+  values (old saved forms decode with defaults) → the swap and its Undo survive process death. Confirm: a swapped item
+  links his row (or the promoted bank id, `Promotion` on the log), is `picked` → one use, never learned (A-6, A-18);
+  the legacy `confirmProposal` applies the same filter. Nothing is written before Confirm.
+- Edit sheet: the values fields are the shared `ItemEditor`; a pick swaps the item for the current amount — his food sets
+  `libraryFoodId`, a bank food is copied by value (no link, no library write); „בטל את ההחלפה“ (`EditSwap`, saved state).
+- Tests (green): `F40ReviewSwapTest` M1 (swap → 247.5 kcal for 150 g, link; Undo → Claude's 300; nothing before
+  Confirm; Confirm saves the swap; his row unchanged with use 1; the unswapped rice is learned as before), R1 (process
+  death keeps the swap and Claude's values; Undo still works), A-18 bank swap (promoted, use 1, 78 kcal for 150 g);
+  `F40EditSwapTest` M2 (link, 247.5, Undo, swap survives process death, the row byte-equal after save), A-18 bank swap
+  by value (no library row). Full app suite green; ktlint + detekt clean (unused `ValuesFields`/`Number` removed).
+
+### T530 Names
+- FR-M28 applied (he + en): „הוספת מזון“ / "Add food" (the "+" row, was „מהאחרונים / חיפוש“), „הזנה ידנית“ / "Manual
+  entry" (title and pill; „ידני“ and „הוספה ידנית“ gone), „מזון/מזונות“ for „מאכל/מאכלים“, „בא לי לנשנש“ / "I want a
+  snack" (chip, sheet, "+" row), „כמו אתמול“ read as „רשום כמו אתמול“ by TalkBack (Today chip, Add food row), manual
+  entry's button „רשום“ / "Log", selection „שמור לאוכל שלי“. What's new → 1.6.0 with 4 items (one manual entry that
+  searches, quick calories in the search, one way to save, one Claude row / one meal picker).
+- **Rule test** `CopyLintTest` › `F40_U1 FR-M28 Hebrew - none of the banned name variants` — red against the 1.5.0
+  strings (adf7608/fdbbbf1 tree: 5 hits — capture_favorite „מהאחרונים / חיפוש“, method_manual „ידני“, manual_title „הוספה
+  ידנית“, snack_title „בא לך לנשנש?“, craving_chip „מתחשק לך לנשנש?“) → green; `F40_U1 … the one names are there in both
+  languages` green. `TodayRound2FixesTest` FT2-07 now asserts the four 1.6.0 items ("Manual entry searches" first).
+  Tests that looked for the old labels were moved to the new ones (LoggingFlow, T405, F09, F16, F23, F25, F39, T473).
+- design-system §M: P11 (D-68), the save-clash confirm under P9 (A-29), the 007 tap budgets and names; gaps.md G → FR
+  map (A-30).
+
+### T531 QA F37–F40 and the gate
+- Added the last cases: `F38_U1` (★ = pin, notification fallback), `F39_B1` (non-Kalil paste), `F39_R1` (meal changed,
+  Undo leaves nothing), `F40_I1` (the review editor's fields survive a rotation — `ItemEditFields` split from the
+  dialog: an AlertDialog with a text field never idles in Robolectric); F40 U2 [D] in `ops/manual-tests.md`.
+  `qa_coverage.py --check` 494/494, 0 missing. `## Function table` in spec.md (A-20, 39 rows). Report:
+  `ops/qa/report-v1.6.0.md`.
+- Gate: step 1 green on the re-run (core 625, app 1397/1 skipped/0 failed, lint 0 errors/72 warnings, ktlint + detekt
+  clean; first run one `T414 F26_U1` load flake); step 2 buildSrc 18/18; step 3 verify + assembleDebug green after
+  re-recording 88 goldens of intentionally changed screens (Hebrew PNGs read: RTL, nothing clipped) and fixing the
+  `F39MealPickerTest` teardown race (load flakes `T473 F33_G1`, `T404` green alone, then the whole step green).
+
+### Review round (2026-11-30, after T532's drift report)
+A fresh code review (R1–R13) and the EGM drift report's code items (D7-01…D7-13), fixed test-first: every regression
+test was red first (a behaviour failure, or a compile failure where the API had to change, e.g. R4 / R5), then green.
+- R1 a picked item saved again doesn't ask and doesn't write; a scaled pick never gets „עדכן אותו“ (F38_B3).
+  R7 `LogOutcome.SaveRefused`: a save that can't happen rolls back the log, with a kind line, the form kept (F38_B4).
+  R13 a bank food is read from the bank, not by waiting for the suggestion index; any failure ends the log (F37_R2).
+- R2 an archived product he scans and logs is restored in the log's transaction (F40_B3).
+- R3 a review swap's Undo restores the whole item, saved state too (F40_R2). R4 the pick survives rotation, with the
+  bank's own source line from `FoodSuggest.sourceOf` (F40_I2).
+- R5 / D7-01 / D7-02: restore with a taken name asks „שחזר בכל זאת“ (comes back as " (n)") and My foods „חדש“ asks
+  „שמור כחדש / ביטול“ (F38_E3, F38_M2).
+- R6 / D7-08: displayed names are `isolate()`d (F38_U2); goldens `add_food_search_*_en` re-recorded (a subpixel
+  shift of the not-found row only).
+- R8 an edit-sheet swap takes the new food's grams (F40_M3); R11 stale suggestions are dropped (F40_M4).
+- R9 „אחר“ stays once shown (F39_E3). R10 real `AndroidClipSource` test with a counting ClipboardManager shadow
+  (F39_G2) and the selection save through `TodayViewModel` and its dialog (F38_G2). R12 the quick-save Undo offer is
+  view-model state and survives a rotation (F37_I2); process death is logged in `ops/questions.md`.
+- D7-03 architecture test for the one library writer; D7-04 `QuickQuery.isNumber` (F37_B3); D7-06 the notification
+  calls `SuggestRules.notification`; D7-07 KDoc; D7-13 barcode budget ×4. Rulings D7-05, D7-08…D7-12 are in spec.md ›
+  Clarifications › 2026-11-30 (post-build review). D7-05: the review's „הזנה ידנית“ is reachable, so
+  `manualTarget`'s review branch stays.
+- Gate: step 1 green on the 3rd run (core 626, app 1424/1 skipped/0 failed, lint 0 errors/72 warnings, ktlint +
+  detekt clean; the earlier runs failed on ktlint/detekt/KLog and on an F37_R2 state race, both fixed). Step 2 buildSrc
+  18/18. Step 3 verify + assembleDebug green after re-recording `add_food_search` (en ×4); one load flake on the first
+  run, `EditRound3FixesTest FT3-01`, was green alone. `qa_coverage.py --check` 508/508.
+
+### T532 Release (2026-11-30)
+- Version 1.6.0; CHANGELOG [1.6.0], README download row and status, `ops/local-release.md`, CLAUDE.md state.
+- Local release build `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=110`: `app.kalil.beta` 1.6.0-beta.110, versionCode 10600110,
+  cert SHA-256 3f247ba3…11684 (fixed key), `release_smoke.py` OK (18.8 MB), `assets/food-bank.json` present,
+  sha256 45d020b23b94129472cc8c71ac1bd432a8da5ad1ba09fbf571201aa67430630e. Published on `downloads`; no Actions run
+  (`[skip ci]`, D-50). Owner: F40 U2 (a real day on the phone).

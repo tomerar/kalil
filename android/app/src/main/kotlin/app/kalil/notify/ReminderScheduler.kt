@@ -65,6 +65,8 @@ class ReminderScheduler
         private val coordinator: AlarmCoordinator = AlarmCoordinator.local(context, db, clock),
         /** T414e: his cups (the usual two are the actions); none = the default cups (a scheduler built in a test). */
         private val settings: app.kalil.data.settings.SettingsStore? = null,
+        /** 007 T527 (A-12): "log X" = the slot's top usual-now food of his; none = the 1.5.0 favorite only. */
+        private val usualNow: app.kalil.food.UsualNowSource? = null,
     ) : AlarmPlanner {
         init {
             coordinator.attach(this)
@@ -375,7 +377,12 @@ class ReminderScheduler
         private suspend fun meal(slot: MealSlot): NotificationCompat.Builder {
             val firing = java.util.UUID.randomUUID().toString()
             val yesterday = yesterdayMealIds(db, clock, slot).isNotEmpty()
-            val favorite = favoriteFor(db, clock, slot)
+            // 007 T527 (FR-M19, A-12): his usual food for this meal, else the 1.5.0 favorite — never a bank basic
+            val usual = usualNow?.let { runCatching { it.mine(slot, limit = 1).firstOrNull() }.getOrNull() }
+            val fallback = if (usual == null) favoriteFor(db, clock, slot) else null
+            // D7-06: the rule itself lives in :core (SuggestRules.notification); here only the rows it picks from
+            val pick = app.kalil.core.food.search.SuggestRules.notification(usual?.id, fallback?.id)
+            val favorite = listOfNotNull(usual, fallback).firstOrNull { it.id == pick }
             val claude = app.kalil.claude.ClaudeApp.installed(context)
             val b = NotificationCompat.Builder(context, CHANNEL_MEALS)
                 .setContentTitle(context.getString(R.string.reminder_meal_title, context.getString(slotName(slot))))

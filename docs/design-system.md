@@ -165,7 +165,9 @@ plain language first, numbers second; rough-week story is kind and forward-looki
   shows a ⋮ that opens its single-row menu; long-press on a row = selection mode only (G22).
 - **P9 Undo, don't ask.** Deletes, moves and edits are undoable from a snackbar (6 s; no timeout while TalkBack
   is on; it names what happened, e.g. "נמחקה ארוחה · 3 פריטים · בטל"). Confirm dialogs only for "delete the
-  whole day" / Select all → Delete, with specific labels ("מחק 7 פריטים" / "השאר").
+  whole day" / Select all → Delete, with specific labels ("מחק 7 פריטים" / "השאר"), and (007 A-29, the third allowed
+  confirm, it guards stored values) the **save clash**: „כבר יש „X“ באוכל שלך — עדכן אותו / שמור כחדש / ביטול“
+  („עדכן אותו“ only over his own food of the same shape, D-69).
 - **P10 Tap budgets.** Core actions have tap budgets, counted from Today and checked in QA (first-time shape,
   the UI test counts performed actions) like performance budgets:
 
@@ -184,12 +186,30 @@ plain language first, numbers second; rough-week story is kind and forward-looki
 | Log a "usual now" food from Add food | ≤ 2 (006) |
 | Log a usual chip on Today | 1 (006) |
 | Repeat yesterday's meal from Add food | ≤ 2 (006) |
+| Quick calories (meal "+" › type › „רשום N קק״ל“) | 2 (007) |
+| Not found → manual form open with the name | 2; Log is the 3rd (007) |
+| A recipe from Add food | 2; with the filter 3 (007) |
+| A manual item from a known food (+ › הזנה ידנית › suggestion › רשום), values filled | 4 (007) |
+| Barcode not found → manual entry | 1 after the scan (007) |
 
 **006 components (food bank, `specs/006-food-bank/`):** Add food lists **עכשיו בדרך כלל** (usual now; row 1 = „כמו
 אתמול“), then search results grouped **שלך** → **בסיסי** (≤ 8 bank rows, then „עוד בסיסיים (n)“). Every suggestion row
 has ⋮ → „אל תציע“ with a 6 s Undo (P9). Today: under the meal in state NOW, one row of ≤ 3 assist chips (name + kcal,
 usual amount on tap, long-press / accessibility action „אל תציע“). A bank food's amount step and My foods form show a
 source line („מקור: מאגר התזונה הלאומי…“ / „הערכים שלך“). Settings › מתקדם: „לא מוצעים“ and „נתוני מזון“ (credits).
+Since 1.6.0 (007 FR-M20/M21): before typing, Add food shows „עכשיו בדרך כלל“ then one „שלך“ section (★ first, then
+recents, ≤ 10, nothing twice); while typing, filter chips „הכל · שלך · ארוחות ומתכונים · בסיסי“ („בסיסי“ uncapped).
+
+- **P11 One job, one tool (D-68, 007).** Map the job before adding or removing a control. Two tools that do the same
+  job merge into the better one; a tool with its own job stays; the same job follows the same rules everywhere;
+  merging never removes a function and never adds taps. In 1.6.0: one item editor (name autocomplete), one meal picker
+  (4 chips + „אחר“ when it is the meal; later steps show „לארוחת X ▾“), one save writer („גם לשמור לאוכל שלי“; ★ only
+  pins), one Claude row („צלם ב-Claude | הדבק“), one suggestion source (usual now → Add food, Today, the craving sheet,
+  the notification), quick calories typed in the search.
+
+**007 names (FR-M28):** „האוכל שלי“ (My foods) · „מזון“ (food) · „הזנה ידנית“ (Manual entry) · „הוספת מזון“ (Add
+food) · „בא לי לנשנש“ (I want a snack) · „כמו אתמול“ (TalkBack „רשום כמו אתמול“) · logging is „רשום“; „שמור“ only for
+My foods. `CopyLintTest` bans the old variants.
 
 ### N. Brand mark (D-65)
 The aperture mark (six rounded cream/mint blades, coral centre, brand-green background) is the only brand symbol:
@@ -341,7 +361,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 | `FastingTimer` | Large ring timer with phase label, start/end times, actions |
 | `TrendChart` | Weight daily points + trend line (Vico), range chips 2W/1M/3M/All. In code: `WeightChart` inside `ui/progress/ProgressScreen.kt` |
 | `StreakChip` | Flame + count + freeze indicator |
-| `CaptureFab` | Expressive FAB: tap = the labelled logging sheet (Snap in Claude, Paste from Claude, Recent, Barcode, Manual, Craving, Water, Weight, Workout); long-press = Snap in Claude (D-52) |
+| `CaptureFab` | Expressive FAB: tap = the labelled logging sheet, 8 rows since 1.6.0 (Snap in Claude \| Paste as one split row `ClaudeSplitRow`, Add food, Barcode, Manual entry, I want a snack, Water, Weight, Workout); long-press = Snap in Claude (D-52) |
 | `EmptyState` | Friendly illustration-free empty states with one clear action |
 
 ### 9. Voice & copy (English default, Hebrew)

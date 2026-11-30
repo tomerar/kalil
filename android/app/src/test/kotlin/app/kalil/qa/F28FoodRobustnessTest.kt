@@ -135,16 +135,21 @@ class F28FoodRobustnessTest : FlowTest() {
 
     private fun manual(handle: SavedStateHandle) = ManualEntryViewModel(handle, food, library, undo)
 
+    private suspend fun owned() =
+        t.db.libraryFoodDao().all().filter {
+            it.deletedAt == null && it.origin == app.kalil.core.model.FoodOrigin.OWNER
+        }
+
     @Test
-    fun `F28_I1 Manual - killed after Save wrote the meal - the reopened form saves it once, the favorite once`() =
+    fun `F28_I1 Manual - killed after Save wrote the meal - the reopened form saves it once, the My food once`() =
         runTest {
             val handle = SavedStateHandle()
             manual(handle).apply {
                 onItem(0, ItemForm(name = "Rice", grams = "200", kcal = "260"))
-                onFavorite(true)
+                onSaveToMyFoods(true)
                 save()
             }
-            until { library.observeFavorites().first().isNotEmpty() } // meal and favorite written, no "done" seen
+            until { owned().isNotEmpty() } // meal and My food written (one transaction, A-8), no "done" seen
             val again = manual(handle) // the form comes back from the saved state
             assertThat(again.state.value.items.single().name).isEqualTo("Rice")
             again.save()
@@ -152,9 +157,10 @@ class F28FoodRobustnessTest : FlowTest() {
             val manual = t.db.foodEntryDao().all().filter { it.source == FoodSource.MANUAL }
             assertThat(manual).hasSize(1)
             assertThat(t.db.foodItemDao().forEntry(manual.single().id)).hasSize(1)
-            val favorite = library.observeFavorites().first().single()
-            assertThat(favorite.name).isEqualTo("Rice")
-            assertThat(favorite.useCount).isEqualTo(1)
+            val saved = owned().single()
+            assertThat(saved.name).isEqualTo("Rice")
+            assertThat(saved.useCount).isEqualTo(1)
+            assertThat(saved.favorite).isFalse() // FR-M13: saving never stars
         }
 
     @Test

@@ -69,7 +69,7 @@
     <string name="fasting_ends">Ends %1$s</string>
     <string name="capture_camera">Snap in Claude</string>
     <string name="capture_open_menu">Log something</string>
-    <string name="capture_favorite">Recent or search</string>
+    <string name="capture_favorite">Add food</string>
     <string name="capture_barcode">Barcode</string>
     <string name="capture_water">Drinks</string>
     <string name="capture_weight">Weight</string>
@@ -218,9 +218,7 @@
     <string name="add_food_recents">Recent</string>
     <string name="add_food_results">Results</string>
     <string name="add_food_no_favorites">A meal you mark as a favorite shows up here</string>
-    <string name="method_manual">Manual</string>
-    <string name="slot_auto">By the time</string>
-    <string name="manual_title">Add manually</string>
+    <string name="manual_title">Manual entry</string>
     <string name="edit_entry_title">Edit entry</string>
     <string name="manual_name">Food</string>
     <string name="manual_kcal">Calories</string>
@@ -230,7 +228,8 @@
     <string name="manual_fat">Fat</string>
     <string name="manual_add_item">+ Add another item</string>
     <string name="manual_remove_item">Remove item</string>
-    <string name="manual_save_favorite">Save as a favorite</string>
+    <string name="manual_save_favorite">Also save to My foods</string>
+    <string name="manual_log_failed">Couldn’t log this — nothing was saved. Your entry is still here; tap Log to try again.</string>
     <string name="action_save">Save</string>
     <string name="action_undo">Undo</string>
     <string name="snack_logged">Logged</string>
@@ -262,7 +261,7 @@
     <string name="barcode_scanning">Reading the barcode…</string>
     <string name="barcode_none">No barcode found in the photo. Try again closer, with good light.</string>
     <string name="barcode_scan_again">Scan again</string>
-    <string name="barcode_offline">No connection to look the product up. Retry, or enter it below.</string>
+    <string name="barcode_offline">No connection to look the product up. Retry, or fill in the values below.</string>
     <string name="barcode_unknown">Product %1$s isn\'t known yet — add it once and Kalil will remember it.</string>
     <string name="barcode_per_100">Per 100 g (from the package)</string>
     <string name="barcode_found_per_100">%1$s kcal per 100 g</string>
@@ -434,7 +433,7 @@
     <string name="fasting_closes_title">Eating window closes in 30 min</string>
     <string name="fasting_closes_text">Anything left to eat? Check Today for what\'s left.</string>
     <string name="fasting_cutoff_title">Kitchen closes in 30 min</string>
-    <string name="capture_snack">I want to snack</string>
+    <string name="capture_snack">I want a snack</string>
     <string name="fast_eating">Eating window</string>
     <string name="fast_fasting">Fasting · %1$s</string>
     <string name="fast_closes_in">Closes in %1$s</string>
@@ -454,7 +453,7 @@
     <string name="reason_social">Social</string>
     <string name="reason_craving">Craving</string>
     <string name="reason_other">Other</string>
-    <string name="snack_title">Want a snack?</string>
+    <string name="snack_title">I want a snack</string>
     <string name="snack_left">%1$s kcal left today</string>
     <string name="snack_planned">Fits your day:</string>
     <string name="snack_kcal">%1$s kcal</string>
@@ -819,10 +818,10 @@
     </plurals>
     <string name="select_all">Select all</string>
     <string name="select_meal_cd">Select %1$s</string>
-    <string name="select_save_meal">Save as meal</string>
-    <string name="select_save_meal_title">Save as a meal</string>
+    <string name="select_save_meal">Save to My foods</string>
+    <string name="select_save_meal_title">Save to My foods</string>
     <string name="select_save_meal_name">Name</string>
-    <string name="select_saved_meal">Saved in your meals</string>
+    <string name="select_saved_meal">Saved to My foods</string>
     <string name="select_cleared">Selection cleared: you moved to another day</string>
     <plurals name="select_delete_all_title">
         <item quantity="one">Delete the only item of this day?</item>
@@ -1058,12 +1057,12 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.5.0</string>
+    <string name="whats_new_version" translatable="false">1.6.0</string>
     <string-array name="whats_new_items">
-        <item>A food bank: 246 basic foods — fruit, vegetables, bread, dairy, eggs and more — with values from Israel\'s national nutrition database. Search in English or Hebrew and add them in home portions.</item>
-        <item>Usual now: Add food and Today suggest what you usually eat at this hour. One tap logs your usual amount.</item>
-        <item>Same as yesterday: repeat yesterday\'s meal right from Add food.</item>
-        <item>Kalil learns: a bank food you log becomes yours, and foods you type in by hand are remembered. Don\'t want a suggestion? Tap “Don\'t suggest”.</item>
+        <item>Manual entry searches: type a name and pick your food or a basic one — its values fill in. Not found in Add food? One tap opens manual entry with that name.</item>
+        <item>Quick calories: type a number, like 350, in Add food\'s search and log it in one tap. You can save it to My foods from the message that follows.</item>
+        <item>One way to save: “Also save to My foods” never overwrites a food you already have — it asks first. The star only pins a food to the top.</item>
+        <item>One row for Claude: “Snap in Claude | Paste” — Paste lights up when you come back from Claude. And you choose the meal once, in one row.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
@@ -1114,7 +1113,7 @@
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
     <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
-    <string name="coach_capture">The button below opens every way to log: “Snap in Claude”, “Paste from Claude”, recent, barcode and manual. Long-press goes straight to Claude.</string>
+    <string name="coach_capture">The button below opens every way to log: “Snap in Claude | Paste”, “Add food”, barcode and “Manual entry”. Long-press goes straight to Claude.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>
@@ -1262,7 +1261,7 @@
     <string name="handoff_oneplus_why">OnePlus closes background apps even when battery is allowed.</string>
     <string name="handoff_oneplus_step1">“Battery usage” › “Allow background activity”.</string>
     <string name="handoff_oneplus_step2">In the recent apps screen — long-press Kalil › Lock.</string>
-    <string name="capture_manual">Enter it manually</string>
+    <string name="capture_manual">Manual entry</string>
     <string name="capture_sheet_title">What to log?</string>
     <string name="feed_how_to_connect">How to connect</string>
     <string name="onb_day_sleep_set">Bedtime set to %1$s</string>
@@ -1317,7 +1316,7 @@
     <string name="cd_next_day">Next day</string>
     <string name="past_day_text">This is an earlier day. Forgot a meal? Add it from here — it\'s logged to this day.</string>
     <string name="past_day_add">Add a meal to this day</string>
-    <string name="craving_chip">Craving something?</string>
+    <string name="craving_chip">I want a snack</string>
     <string name="fast_start_now">Start fast now</string>
     <string name="channel_craving">Snack timer</string>
     <string name="craving_done_title">10 minutes are up</string>
@@ -1517,4 +1516,40 @@
     <string name="about_food_data">Food data</string>
     <string name="credit_moh">Israel\'s National Nutrition Database, Ministry of Health (data.gov.il)</string>
     <string name="credit_usda">USDA FoodData Central</string>
+    <string name="save_clash_title">You already have “%1$s” in My foods</string>
+    <string name="save_clash_update">Update it</string>
+    <string name="save_clash_new">Save as new</string>
+    <string name="save_clash_restore">Restore anyway</string>
+    <string name="meal_for_breakfast">For breakfast</string>
+    <string name="meal_for_lunch">For lunch</string>
+    <string name="meal_for_dinner">For dinner</string>
+    <string name="meal_for_snack">As a snack</string>
+    <string name="meal_for_other">For another meal</string>
+    <string name="meal_picker_change">Change meal</string>
+    <string name="meal_picker_title">Which meal?</string>
+    <string name="item_source_mine">From: yours</string>
+    <string name="suggestion_cd">%1$s, %2$s, %3$s</string>
+    <string name="suggestion_pick">Fill in this food</string>
+    <string name="item_amount">Amount</string>
+    <string name="paste_short">Paste</string>
+    <string name="paste_short_ready">Paste ↩</string>
+    <string name="add_food_search_kcal">Search food or type calories</string>
+    <string name="add_food_kcal_hint">Tip: type a number, like 350, to log quick calories.</string>
+    <string name="add_filter_all">All</string>
+    <string name="add_filter_meals">Meals and recipes</string>
+    <string name="add_food_quick_row">Log %1$s kcal</string>
+    <string name="add_food_quick_cd">Log %1$s calories</string>
+    <string name="add_food_not_found_named">Not found? Add “%1$s” manually</string>
+    <string name="add_food_not_found_manual">Not found? Manual entry</string>
+    <string name="quick_save_action">Save to My foods</string>
+    <string name="quick_save_title">Save to My foods as</string>
+    <string name="quick_saved">Saved to My foods</string>
+    <string name="barcode_source_mine">Source: barcode</string>
+    <string name="barcode_source_off">Source: Open Food Facts</string>
+    <string name="barcode_snap_label">Snap the label in Claude</string>
+    <string name="barcode_snap_label_note">The barcode won’t be saved — to keep it: Create from the label</string>
+    <string name="manual_barcode_carried">Barcode %1$s — it is saved with this food (grams needed).</string>
+    <string name="review_unswap">Put Claude’s values back</string>
+    <string name="edit_unswap">Undo the swap</string>
+    <string name="action_log">Log</string>
 </resources>

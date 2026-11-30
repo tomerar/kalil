@@ -84,7 +84,7 @@ class FoodWritePathTest {
 
     @Test
     fun `F28_B7 SM-F-05 Add food - a double tap on a favorite logs it once`() = runTest {
-        val fav = library.saveAsFavorite(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice")
+        val fav = library.starredFrom(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice")
         val vm = app.kalil.data.testAddFood(SavedStateHandle(), library, undo, food, t, bank = emptyList())
         vm.log(fav.id)
         vm.log(fav.id)
@@ -95,21 +95,21 @@ class FoodWritePathTest {
     }
 
     @Test
-    fun `SM-F-10 manual slot and favorite survive process death`() = runTest {
+    fun `SM-F-10 manual slot and save-to-My-foods survive process death`() = runTest {
         val handle = SavedStateHandle()
         manual(handle).apply {
             onItem(0, ItemForm(name = "Rice", kcal = "260"))
             onSlot(MealSlot.DINNER)
-            onFavorite(true)
+            onSaveToMyFoods(true)
         }
         val restored = manual(handle).state.value
         assertThat(restored.slot).isEqualTo(MealSlot.DINNER)
-        assertThat(restored.saveAsFavorite).isTrue()
+        assertThat(restored.saveToMyFoods).isTrue()
         assertThat(restored.items.single().name).isEqualTo("Rice")
-        // "By time" chosen on purpose is kept too, even over the route's start value.
+        // A meal chosen on purpose is kept over the route's start value (007: there is no "by the time" any more).
         val routed = SavedStateHandle(mapOf("slot" to "LUNCH"))
-        manual(routed).onSlot(null)
-        assertThat(manual(routed).state.value.slot).isNull()
+        manual(routed).onSlot(MealSlot.SNACK)
+        assertThat(manual(routed).state.value.slot).isEqualTo(MealSlot.SNACK)
     }
 
     @Test
@@ -123,7 +123,7 @@ class FoodWritePathTest {
 
     @Test
     fun `SM-F-16 two logs at once count twice, and one name is learned into one row`() = runTest {
-        val fav = library.saveAsFavorite(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice bowl")
+        val fav = library.starredFrom(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice bowl")
         real {
             (1..4).map { async(Dispatchers.Default) { library.log(fav.id) } }.awaitAll()
             (1..4).map {

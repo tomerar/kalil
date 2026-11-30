@@ -38,7 +38,15 @@ sealed interface UndoEvent {
     val entryId: String
 
     /** A new entry was logged (or a proposal confirmed, [SideEffects.aiStatusBefore] set). */
-    data class Logged(override val entryId: String, val sideEffects: SideEffects = SideEffects()) : UndoEvent
+    data class Logged(
+        override val entryId: String,
+        val sideEffects: SideEffects = SideEffects(),
+        /**
+         * 007 A-16: a quick-calories log (its kcal) — Today's snackbar also offers „שמור לאוכל שלי“. In memory only;
+         * the saved food never changes the entry (A-34).
+         */
+        val quickKcal: Double? = null,
+    ) : UndoEvent
 
     data class Deleted(override val entryId: String) : UndoEvent
 

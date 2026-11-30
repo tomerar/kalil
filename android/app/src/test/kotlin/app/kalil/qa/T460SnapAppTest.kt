@@ -133,7 +133,7 @@ class T460SnapAppTest {
         app()
         compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
-        compose.waitUntilAtLeastOneExists(hasText("Paste from Claude"), 10_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Paste from Claude"), 10_000)
         compose.waitForIdle()
         compose.onAllNodesWithText("Snap in Claude").onLast().performTouchInput { click() } // the one tap
         afterHint()

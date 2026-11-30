@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,23 +26,22 @@ class T407QuickKcalLagTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun `T407 quick calories typed fast keep their order when the view model lags a frame behind`() {
+    fun `T407 calories typed fast in the search keep their order when the view model lags a frame behind`() {
         var shown by mutableStateOf("")
         var latest = ""
         compose.setContent {
             KalilTheme {
                 AddFoodScreen(
-                    AddFoodUiState(quickKcal = shown),
+                    AddFoodUiState(query = shown),
                     onBack = {},
-                    onQuery = {},
+                    onQuery = { latest = it }, // 007 FR-M08: calories are typed in the search
                     onSlot = {},
                     onLog = {},
-                    more = AddFoodMore(onQuickKcal = { latest = it }),
                     onMethod = { _, _ -> },
                 )
             }
         }
-        val field = compose.onNode(hasSetTextAction() and hasText("Quick calories"))
+        val field = compose.onNode(hasSetTextAction())
         "250".forEach { c ->
             field.performTextInput(c.toString())
             compose.waitForIdle() // a frame with the old text: the view model has not caught up yet

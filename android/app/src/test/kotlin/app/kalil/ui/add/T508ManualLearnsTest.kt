@@ -59,25 +59,25 @@ class T508ManualLearnsTest {
     }
 
     @Test
-    fun `F36_M1 manual entry with save as favorite - one row, counted once (A-14)`() = runTest {
+    fun `F36_M1 manual entry saved to My foods - one row, counted once (A-14)`() = runTest {
         val v = vm()
         v.onItem(
             0,
             ItemForm(name = "Granola bowl", grams = "250", kcal = "420", protein = "12", carbs = "60", fat = "14"),
         )
-        v.onFavorite(true)
+        v.onSaveToMyFoods(true)
         v.save()
         v.awaitDone()
         val rows = t.db.libraryFoodDao().all().filter { it.deletedAt == null }
         assertThat(rows).hasSize(1)
-        assertThat(rows.single().favorite).isTrue()
+        assertThat(rows.single().favorite).isFalse() // 007 FR-M13: saving is not pinning
         assertThat(rows.single().useCount).isEqualTo(1)
     }
 
     @Test
     fun `F36_B2 quick calories never create a library food (A-14)`() = runTest {
         val add = testAddFood(SavedStateHandle(), library, undo, food, t, bank = emptyList())
-        add.onQuickKcal("250")
+        add.onQuery("250") // 007 FR-M07: the number query
         add.logQuickKcal("Quick calories")
         withContext(Dispatchers.Default) { withTimeout(10_000) { add.logged.first { it } } }
         assertThat(t.db.foodEntryDao().all()).hasSize(1)

@@ -221,7 +221,7 @@ class F25MyFoodsQaTest {
         pick("מועדפים")
         compose.onNodeWithText("הכוכב", substring = true).assertExists()
         pick("ארוחות")
-        compose.onNodeWithText("שמור כארוחה", substring = true).assertExists()
+        compose.onNodeWithText("שמור לאוכל שלי", substring = true).assertExists()
         pick("מתכונים")
         compose.onNodeWithText("חדש ← מתכון", substring = true).assertExists()
         pick("בארכיון")

@@ -236,6 +236,8 @@ fun TodayRoute(
     val moved = stringResource(R.string.snack_moved)
     val copied = stringResource(R.string.snack_copied)
     val replaced = stringResource(R.string.snack_claude_updated)
+    val saveToMyFoods = stringResource(R.string.quick_save_action)
+    var quickSave by rememberSaveable { mutableStateOf<Double?>(null) }
     val resources = androidx.compose.ui.platform.LocalResources.current
     var waterSheet by rememberSaveable { mutableStateOf(false) }
     var focusEntry by remember { mutableStateOf<String?>(null) }
@@ -292,6 +294,21 @@ fun TodayRoute(
                     .let { n -> resources.getQuantityString(R.plurals.snack_deleted_many, n, n) }
             }
             // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).
+            val quick = (event as? UndoEvent.Logged)?.quickKcal
+            if (quick != null) {
+                // 007 T525 (A-16): a quick-calories log also offers „שמור לאוכל שלי“.
+                var choice = QuickChoice.NONE
+                viewModel.offerUndo(event) {
+                    choice = snackbar.showQuickUndo(text, undoLabel, saveToMyFoods, talkBackOn(context))
+                    choice == QuickChoice.UNDO
+                }
+                when (choice) {
+                    QuickChoice.UNDO -> viewModel.undo(event)
+                    QuickChoice.SAVE -> quickSave = quick
+                    QuickChoice.NONE -> Unit
+                }
+                return@collectLatestWhileResumed
+            }
             val undo = viewModel.offerUndo(event) { snackbar.showUndo(text, undoLabel, talkBackOn(context)) }
             if (undo) viewModel.undo(event)
         }
@@ -313,6 +330,25 @@ fun TodayRoute(
             }
         }
     }
+    // 007 T525: the name dialog of a quick entry saved from its snackbar, then „נשמר לאוכל שלי · בטל“.
+    quickSave?.let { kcal ->
+        QuickSaveDialog(onSave = { name ->
+            quickSave = null
+            viewModel.saveQuick(name, kcal)
+        }, onDismiss = { quickSave = null })
+    }
+    val savedText = stringResource(R.string.quick_saved)
+    // R12: the offer is state — a rotation while it shows starts this again with the same offer
+    val savedOffer by viewModel.savedToMyFoods.collectAsStateWithLifecycle()
+    LaunchedEffect(savedOffer) {
+        val delta = savedOffer ?: return@LaunchedEffect
+        val undo = snackbar.showUndo(savedText, undoLabel, talkBackOn(context))
+        viewModel.savedShown()
+        if (undo) viewModel.undoSave(delta)
+    }
+    // 007 A-9: the selection's save asks before it updates or numbers a taken name.
+    val saveClash by viewModel.saveClash.collectAsStateWithLifecycle()
+    saveClash?.let { app.kalil.ui.library.SaveClashDialog(it.prompt, viewModel::onSaveClash) }
     // 006 T506 (A-11): the usual-now chips are computed when Today resumes, never while it is visible.
     val usualChips by viewModel.usualChips.collectAsStateWithLifecycle()
     val hebrewNow = app.kalil.i18n.AppLanguage.fromTag(
@@ -462,6 +498,7 @@ fun TodayRoute(
         SnackSheet(
             remainingKcal = state.energy.remainingKcal,
             snacks = snacks,
+            kcal = viewModel.plannedKcal,
             onLog = {
                 viewModel.logSnack(it)
                 snackSheet = false
@@ -894,7 +931,16 @@ fun TodayScreen(
                     item { DayFooter(state.dayComplete, onDayComplete) }
                 }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)) { data ->
+                // 007 A-16: the quick-calories snackbar has two actions; every other one is the usual one-action bar.
+                if (data.visuals is QuickSnackVisuals) {
+                    QuickSnackbar(
+                        data,
+                    )
+                } else {
+                    androidx.compose.material3.Snackbar(data)
+                }
+            }
             if (selecting) {
                 SelectionTopBar(
                     selection.size,
@@ -925,11 +971,15 @@ fun TodayScreen(
                 )
             } else if (!ahead) {
                 // FT3-05: no FAB on a day ahead — its card's "Back to today" is the way to add (it never hides it).
+                // 007 FR-M17 (A-22): „הדבק“'s highlight is recomputed each time the sheet opens (window focused).
+                val pasteHint = app.kalil.ui.components.LocalPasteHint.current
+                val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+                LaunchedEffect(fabExpanded, focused) { if (fabExpanded && focused) pasteHint.refresh() }
                 app.kalil.ui.components.KalilFabMenu(
                     expanded = fabExpanded,
                     onExpandedChange = { fabExpanded = it },
                     onPrimary = { capture(CaptureMethod.CLAUDE, null) }, // long-press: straight to Claude (D-52)
-                    items = captureActions(capture),
+                    items = captureActions(capture, pasteHint.highlighted),
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
                         .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
                 )
@@ -939,14 +989,24 @@ fun TodayScreen(
 }
 
 @Composable
-private fun captureActions(onCapture: (CaptureMethod, MealSlot?) -> Unit): List<CaptureAction> = listOf(
-    // T353 order: Snap in Claude · Paste from Claude · recents · barcode · manual · craving,
+private fun captureActions(
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    pasteHighlighted: Boolean = false,
+): List<CaptureAction> = listOf(
+    // T353 order: Snap in Claude | Paste (007 T526: one split row) · recents · barcode · manual · craving,
     // then water, weight, workout.
-    CaptureAction(Icons.Rounded.PhotoCamera, stringResource(R.string.capture_claude)) {
+    CaptureAction(
+        Icons.Rounded.PhotoCamera,
+        stringResource(R.string.capture_claude),
+        trailing = CaptureAction(
+            Icons.Rounded.ContentPaste,
+            stringResource(R.string.capture_paste_claude),
+            accent = pasteHighlighted,
+        ) {
+            onCapture(CaptureMethod.PASTE, null)
+        },
+    ) {
         onCapture(CaptureMethod.CLAUDE, null)
-    },
-    CaptureAction(Icons.Rounded.ContentPaste, stringResource(R.string.capture_paste_claude)) {
-        onCapture(CaptureMethod.PASTE, null)
     },
     CaptureAction(Icons.Rounded.Star, stringResource(R.string.capture_favorite)) {
         onCapture(CaptureMethod.FAVORITE, null)
@@ -1811,6 +1871,7 @@ private fun mealChips(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (again) {
+                val repeatCd = stringResource(R.string.repeat_add_cd)
                 androidx.compose.material3.AssistChip(
                     onClick = { rows.actions.onSameAsYesterday(section.slot) },
                     label = {
@@ -1818,7 +1879,10 @@ private fun mealChips(
                         Text(stringResource(chip))
                     },
                     leadingIcon = { Icon(Icons.Rounded.Replay, null) },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    // 007 FR-M28: TalkBack says what it does — „רשום כמו אתמול“
+                    modifier = Modifier.heightIn(min = 48.dp).let { m ->
+                        if (rows.sameAsToday) m else m.semantics { contentDescription = repeatCd }
+                    },
                 )
             }
             // 006 T506 (FR-B13): after "כמו אתמול", up to 3 usual foods — a tap logs the usual amount (Undo).

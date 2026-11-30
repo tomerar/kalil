@@ -21,6 +21,7 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
+import app.kalil.data.starredFrom
 import app.kalil.food.LibraryRepository
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -68,12 +69,12 @@ class LoggingFlowTest {
                 ),
             )!!
             food.softDelete(e.entry.id)
-            library.saveAsFavorite(e, "Shakshuka + bread").id
+            library.starredFrom(e, "Shakshuka + bread").id
         }
         start()
         // Open the capture menu (long-press) — then: tap 1 "Favorite", tap 2 the meal.
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
-        compose.onNodeWithText("Recent or search").performTouchInput { click() }
+        compose.onNodeWithText("Add food").performTouchInput { click() }
         compose.waitUntilAtLeastOneExists(hasText("Shakshuka + bread"), timeoutMillis = 10_000)
         // Shown under Favorites and Recent; T407: the Favorites row's "+" logs its usual amount (a tap on the name
         // opens the amount step instead).

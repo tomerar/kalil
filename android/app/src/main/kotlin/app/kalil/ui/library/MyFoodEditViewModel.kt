@@ -18,6 +18,7 @@ import app.kalil.food.LibraryComponent
 import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodDraft
 import app.kalil.food.MyFoods
+import app.kalil.food.SaveShape
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.AddFoodViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -96,12 +97,16 @@ data class MyFoodEditUiState(
     val totalPer100: Nutrients? = null,
     val query: String = "",
     val suggestions: List<LibraryFoodEntity> = emptyList(),
+    /** 007 A-17: the part whose name field shows the suggestions (-1 = the list is for an appended part). */
+    val suggestFor: Int = -1,
     val slot: MealSlot? = null,
     val rejects: Int = 0,
     val saving: Boolean = false,
     val done: Boolean = false,
     /** T413: the new food was logged too (→ Today with its Undo). */
     val logged: Boolean = false,
+    /** 007 FR-M11/M12 (review R5): a new food whose name is taken waits for „שמור כחדש / ביטול“ (nothing written). */
+    val clash: ClashPrompt? = null,
     /** 006 T507/T509 (A-24): where this food's values come from — the bank's source, or "הערכים שלך" after his edit. */
     val source: FoodValuesSource? = null,
 )
@@ -147,10 +152,24 @@ class MyFoodEditViewModel
                 ),
                 editing = id != null && !copy,
                 slot = handle.get<String>("slot")?.let { s -> MealSlot.entries.firstOrNull { it.name == s } },
+                // R5: the open clash question survives process death (nothing was written)
+                clash = handle.get<String>(CLASH)?.let {
+                    runCatching { json.decodeFromString<ClashPrompt>(it) }.getOrNull()
+                },
             ),
         )
         val state: StateFlow<MyFoodEditUiState> = _state.asStateFlow()
         private var started = false
+
+        init {
+            // 007 A-11: "save and log" goes to an explicit meal (the clock's when none was given).
+            viewModelScope.launch {
+                if (_state.value.slot == null) {
+                    val s = runCatching { library.preselect(null) }.getOrNull()
+                    if (s != null) _state.update { if (it.slot == null) it.copy(slot = s) else it }
+                }
+            }
+        }
 
         /**
          * Loads the food to edit or copy, once. [copyName] names a copy ("Rice (copy)", from resources). A form
@@ -240,8 +259,31 @@ class MyFoodEditViewModel
                 }
             }.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
+        /**
+         * 007 A-17 (P11): a part's name field is the ingredient picker — typing searches like Add food (the same
+         * [onQuery]); a pick fills that part by value ([pickInto]), never a link or a promotion (006 A-6).
+         */
+        fun onPartName(i: Int, part: PartForm) {
+            onPart(i, part)
+            _state.update { it.copy(suggestFor = i) }
+            onQuery(part.name)
+        }
+
+        /** A-17: [f] fills part [i] by value at its usual weight. */
+        fun pickInto(i: Int, f: LibraryFoodEntity) {
+            val part = partOf(f) ?: return
+            _state.update { it.copy(query = "", suggestions = emptyList(), suggestFor = -1) }
+            edit { copy(parts = parts.toMutableList().also { if (i in it.indices) it[i] = part else it += part }) }
+        }
+
         /** Adds a My food as an ingredient at its usual weight (100 g when it has none). */
         fun pick(f: LibraryFoodEntity) {
+            val part = partOf(f) ?: return
+            _state.update { it.copy(query = "", suggestions = emptyList()) }
+            edit { copy(parts = parts + part) }
+        }
+
+        private fun partOf(f: LibraryFoodEntity): PartForm? {
             val def = MyFoods.definition(f)
             val per100 = def.per100g()
             val item = (MyFoods.usual(f).let { MyFoods.item(def, it) }?.takeIf { it.grams != null })
@@ -257,14 +299,30 @@ class MyFoodEditViewModel
                     fmt(it.fatG),
                     per100?.let { v -> listOf(v.kcal, v.proteinG, v.carbsG, v.fatG) },
                 )
-            } ?: return
-            _state.update { it.copy(query = "", suggestions = emptyList()) }
-            edit { copy(parts = parts + part) }
+            }
+            return part
         }
 
-        fun save() = viewModelScope.launch {
+        fun save() = save(asNew = false)
+
+        /**
+         * FR-M12 (review R5): the clash answer. The form is a whole definition, so a new food is never written over
+         * another — „שמור כחדש“ saves it under the first free " (n)"; to change the existing food he edits that one.
+         */
+        fun onClash(answer: ClashAnswer) {
+            _state.value.clash ?: return
+            setClash(null)
+            if (answer == ClashAnswer.NEW) save(asNew = true)
+        }
+
+        private fun setClash(p: ClashPrompt?) {
+            handle[CLASH] = p?.let { json.encodeToString(it) }
+            _state.update { it.copy(clash = p) }
+        }
+
+        private fun save(asNew: Boolean) = viewModelScope.launch {
             val s = _state.value
-            if (s.saving || s.done) return@launch // a double tap saves once (SM-F-05)
+            if (s.saving || s.done || s.clash != null) return@launch // a double tap saves once (SM-F-05)
             val problem = problems(s.form)
             if (problem.first != null) {
                 _state.update {
@@ -277,22 +335,29 @@ class MyFoodEditViewModel
                 }
                 return@launch
             }
+            // FR-M11/M12 (A-9): My foods „חדש“ meets a taken name like every other save — it asks first
+            val clash = if (id == null || copy) library.clash(s.form.name, SaveShape.ITEM) else null
+            if (clash != null && !asNew) {
+                setClash(ClashPrompt(clash.row.name, canUpdate = false, rowId = clash.row.id))
+                return@launch
+            }
             _state.update { it.copy(saving = true) }
             try {
-                withContext(NonCancellable) { persist(s) }
+                withContext(NonCancellable) { persist(s, asNew) }
             } finally {
                 _state.update { it.copy(saving = false) }
             }
         }
 
-        private suspend fun persist(s: MyFoodEditUiState) {
+        private suspend fun persist(s: MyFoodEditUiState, asNew: Boolean) {
             val f = s.form
             val target = id.takeUnless { copy }
             val saved = when (f.kind) {
-                MyFoodKind.FOOD -> library.saveFood(MyFoodDraft(definition(f)!!, target, f.barcode, f.favorite))
+                MyFoodKind.FOOD ->
+                    library.saveFood(MyFoodDraft(definition(f)!!, target, f.barcode, f.favorite), asNew)
                 MyFoodKind.RECIPE ->
-                    library.saveRecipe(target, f.name, components(f), f.cookedGrams.num()!!, f.favorite)
-                MyFoodKind.MEAL -> library.saveMeal(f.name, components(f), target, f.favorite)
+                    library.saveRecipe(target, f.name, components(f), f.cookedGrams.num()!!, f.favorite, asNew)
+                MyFoodKind.MEAL -> library.saveMeal(f.name, components(f), target, f.favorite, asNew)
             }
             if (saved == null) {
                 _state.update { it.copy(problem = FormProblem.GONE, rejects = it.rejects + 1) }
@@ -463,6 +528,7 @@ class MyFoodEditViewModel
 
         private companion object {
             const val FORM = "my_food_form"
+            const val CLASH = "my_food_clash"
             const val ENTRY_ID = "new_entry_id"
             const val HUNDRED = 100.0
             const val SUGGESTIONS = 5

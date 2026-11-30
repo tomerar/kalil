@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,10 @@ fun BarcodeRoute(
     onBack: () -> Unit,
     onCreateFromLabel: (String) -> Unit = {},
     viewModel: BarcodeViewModel = hiltViewModel(),
+    /** 007 FR-M25 / A-2: manual entry with this barcode carried (saved with the food). */
+    onManual: (String) -> Unit = {},
+    /** 007 FR-M25 / A-2: Snap the label in Claude (the barcode is not kept). */
+    onSnapLabel: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
@@ -85,6 +90,8 @@ fun BarcodeRoute(
         onLog = viewModel::log,
         onFinished = onDone,
         onCreateFromLabel = onCreateFromLabel,
+        onManual = onManual,
+        onSnapLabel = onSnapLabel,
     )
 }
 
@@ -100,6 +107,8 @@ fun BarcodeScreen(
     onLog: () -> Unit,
     onFinished: () -> Unit = {},
     onCreateFromLabel: (String) -> Unit = {},
+    onManual: (String) -> Unit = {},
+    onSnapLabel: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -124,23 +133,69 @@ fun BarcodeScreen(
                 )
                 BarcodePhase.NO_BARCODE -> Message(R.string.barcode_none, onScan)
                 BarcodePhase.OFFLINE -> {
+                    // A-3: offline keeps the 1.5.0 form below; „נסה שוב“ and the three ways are above it.
                     Text(stringResource(R.string.barcode_offline))
-                    OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+                    OutlinedButton(
+                        onClick = onRetry,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("barcode-retry"),
+                    ) {
+                        Text(stringResource(R.string.action_retry))
+                    }
+                    MissActions(state, onCreateFromLabel, onManual, onSnapLabel)
                     ProductForm(state, onEdit, onLog, unknown = true, onFinished = onFinished)
                 }
-                BarcodePhase.FOUND -> ProductForm(state, onEdit, onLog, unknown = false, onFinished = onFinished)
+                BarcodePhase.FOUND -> {
+                    // FR-M24: where the values come from — his product, or Open Food Facts
+                    Text(
+                        stringResource(
+                            if (state.fromOff) R.string.barcode_source_off else R.string.barcode_source_mine,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("barcode-source"),
+                    )
+                    ProductForm(state, onEdit, onLog, unknown = false, onFinished = onFinished)
+                }
                 BarcodePhase.NOT_FOUND -> {
-                    // T413 (G30): a miss → "Create from the label": the My food form with the barcode only.
+                    // T413 (G30) + 007 FR-M25: a miss offers three ways — the label form, manual entry, Claude.
                     Text(stringResource(R.string.barcode_unknown, ltr(state.barcode.orEmpty())))
-                    Button(
-                        onClick = { state.barcode?.let(onCreateFromLabel) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    ) { Text(stringResource(R.string.barcode_create_from_label)) }
+                    MissActions(state, onCreateFromLabel, onManual, onSnapLabel)
                     OutlinedButton(onClick = onScan, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.barcode_scan_again))
                     }
                 }
             }
+        }
+    }
+}
+
+/** 007 FR-M25 (A-2): „צור מהתווית“, „הזנה ידנית“ (the barcode is carried) and „צלם את התווית ב-Claude“ (it is not). */
+@Composable
+private fun MissActions(
+    state: BarcodeUiState,
+    onCreateFromLabel: (String) -> Unit,
+    onManual: (String) -> Unit,
+    onSnapLabel: () -> Unit,
+) {
+    val code = state.barcode ?: return
+    Button(
+        onClick = { onCreateFromLabel(code) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("barcode-label"),
+    ) { Text(stringResource(R.string.barcode_create_from_label)) }
+    OutlinedButton(
+        onClick = { onManual(code) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("barcode-manual"),
+    ) { Text(stringResource(R.string.capture_manual)) }
+    OutlinedButton(
+        onClick = onSnapLabel,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("barcode-claude"),
+    ) {
+        Column {
+            Text(stringResource(R.string.barcode_snap_label))
+            Text(
+                stringResource(R.string.barcode_snap_label_note),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -202,7 +257,12 @@ private fun ProductForm(
     Field(state.grams, R.string.manual_grams, R.string.unit_g) { v -> onEdit { copy(grams = v) } }
     // T407 (L5): the meal it goes to — by the time unless he picks one (a meal card's "+" pre-picks it).
     Text(stringResource(R.string.edit_meal), style = MaterialTheme.typography.titleMedium)
-    SlotChips(state.slot, { s -> onEdit { copy(slot = s) } })
+    // FR-M23: chosen before (Add food, a meal "+") = „לארוחת X ▾“; opened from the "+" sheet = the full picker.
+    if (state.slotGiven) {
+        app.kalil.ui.components.MealPickerCompact(state.slot, { s -> onEdit { copy(slot = s) } })
+    } else {
+        app.kalil.ui.components.MealPicker(state.slot, { s -> onEdit { copy(slot = s) } })
+    }
     if (state.invalid) {
         Text(
             stringResource(

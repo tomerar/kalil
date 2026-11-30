@@ -164,13 +164,13 @@ class F09DailyComfortsTest : FlowTest() {
     }
 
     @Test
-    fun `F09_U2 afternoon - Craving something in the Snack section opens the snack flow`() {
+    fun `F09_U2 afternoon - I want a snack in the Snack section opens the snack flow`() {
         var opened = 0
         compose.setContent {
             KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(cravingChip = true), {}, onCraving = { opened++ }) }
         }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Craving something?"))
-        compose.onNodeWithText("Craving something?").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("I want a snack"))
+        compose.onNodeWithText("I want a snack").performClick()
         assertThat(opened).isEqualTo(1)
     }
 
@@ -183,7 +183,7 @@ class F09DailyComfortsTest : FlowTest() {
             }
         }
         compose.onNodeWithText("התחל צום עכשיו").performScrollTo().assertExists()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("מתחשק לך לנשנש?"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("בא לי לנשנש"))
     }
 
     @Test

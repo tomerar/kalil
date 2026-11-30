@@ -55,8 +55,8 @@ Behavior: after any log, return to Today scrolled to the new/updated entry with 
 
 ## 3. Capture & review flow (most important flow)
 
-**Current flow (003 FR-E09 + D-52, 1.3.0)**: one tap on the CaptureFab opens the labelled
-sheet "מה לרשום?": **צלם ב-Claude · הדבק מ-Claude · מהאחרונים / חיפוש · ברקוד · הזנה ידנית
+**Current flow (003 FR-E09 + D-52, 1.3.0; rows as of 1.6.0, 007)**: one tap on the CaptureFab opens the labelled
+sheet "מה לרשום?": **צלם ב-Claude | הדבק** (one split row) **· הוספת מזון · ברקוד · הזנה ידנית
 · בא לי לנשנש**, then water, weight, workout. Long-press goes straight to "צלם ב-Claude".
 "צלם ב-Claude" opens the Claude app (skill `kalil-meal`); the owner snaps or describes the
 meal there, then shares Claude's reply to Kalil. "הדבק מ-Claude" reads the clipboard

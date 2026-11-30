@@ -71,7 +71,7 @@ class FoodUndoTest {
     @Test
     fun `SM-F-06 Undo of a library re-log puts the use count back - also after another log touched the row`() =
         runTest {
-            val fav = library.saveAsFavorite(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice bowl")
+            val fav = library.starredFrom(food.get(food.log(FoodSource.MANUAL, listOf(rice)))!!, "Rice bowl")
             val first = (library.log(fav.id) as LogOutcome.Logged).undo
             library.log(fav.id) // changed since: only the count goes back
             assertThat(t.db.libraryFoodDao().get(fav.id)!!.useCount).isEqualTo(3)

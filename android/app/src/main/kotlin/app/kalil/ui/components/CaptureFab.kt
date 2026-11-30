@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -34,7 +35,15 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 
 @Immutable
-data class CaptureAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+data class CaptureAction(
+    val icon: ImageVector,
+    val label: String,
+    /** 007 A-27: a second part on the same row (Snap | Paste); the sheet draws the two as one split row. */
+    val trailing: CaptureAction? = null,
+    /** 007 FR-M17: the part is highlighted (Paste after a Claude round trip). */
+    val accent: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 /**
  * The main button (003 FR-E09, U-D-02): one tap opens a sheet with every way to log, each labelled; long-press
@@ -67,6 +76,11 @@ fun CaptureFab(
                         .semantics { heading() },
                 )
                 actions.forEach { action ->
+                    val trailing = action.trailing
+                    if (trailing != null) {
+                        SplitActionRow(action, trailing) { onExpandedChange(false) }
+                        return@forEach
+                    }
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -121,5 +135,34 @@ fun CaptureFab(
         Box(contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(32.dp))
         }
+    }
+}
+
+/** 007 T526 (FR-M16): the sheet's split row — the main action at start, its trailing part at end, each ≥ 48 dp. */
+@Composable
+private fun SplitActionRow(main: CaptureAction, trailing: CaptureAction, close: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .heightIn(min = 56.dp)
+                .clickable(role = Role.Button) {
+                    close()
+                    main.onClick()
+                }
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .testTag(SNAP_TAG),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(main.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(main.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
+        }
+        PasteTrailing(onPaste = {
+            close()
+            trailing.onClick()
+        }, highlighted = trailing.accent)
     }
 }

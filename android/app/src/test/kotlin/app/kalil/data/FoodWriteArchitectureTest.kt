@@ -49,6 +49,42 @@ class FoodWriteArchitectureTest {
         assertWithMessage("a read is fine").that(chainedWrite.containsMatchIn("db.foodEntryDao().all()")).isFalse()
     }
 
+    /** 007 A-9 (D7-03): the one `library_food` writer is LibraryWrites; restore (BackupSerializer) replaces it. */
+    private val libraryWriters = setOf(
+        "food/LibraryRepository.kt",
+        "backup/BackupSerializer.kt",
+        "data/KalilDatabase.kt",
+        "data/dao/Daos.kt",
+        "di/DatabaseModule.kt",
+    )
+    private val libraryWrite = Regex("""libraryFoodDao\(\)\s*\.\s*(upsert|upsertAll|clear|delete)\b""")
+    private val libraryDaoType = Regex("""\bLibraryFoodDao\b""")
+    private val daoWrite = Regex("""\bdao\s*\.\s*(upsert|upsertAll|clear|delete)\b""")
+
+    @Test
+    fun `A-9 library_food rows are written only by LibraryWrites - and restore`() {
+        val outside = sources.filterKeys { it !in libraryWriters }.filterValues {
+            val text = it.readText()
+            libraryWrite.containsMatchIn(text) || libraryDaoType.containsMatchIn(text)
+        }.keys
+        assertWithMessage("write library_food through LibraryWrites (A-9)").that(outside).isEmpty()
+        // inside LibraryRepository.kt: every DAO write is in `class LibraryWrites`, none in `class LibraryRepository`
+        val text = sources.getValue("food/LibraryRepository.kt").readText()
+        val writes = text.substring(text.indexOf("class LibraryWrites("), text.indexOf("class LibraryRepository"))
+        val repository = text.substring(text.indexOf("class LibraryRepository"))
+        assertWithMessage("LibraryWrites holds the writes").that(daoWrite.containsMatchIn(writes)).isTrue()
+        assertWithMessage("LibraryRepository goes through LibraryWrites (A-9)")
+            .that(daoWrite.findAll(repository).map { it.value }.toList()).isEmpty()
+    }
+
+    @Test
+    fun `A-9 the rule catches a second library writer`() {
+        assertWithMessage("chained").that(libraryWrite.containsMatchIn("db.libraryFoodDao().upsert(f)")).isTrue()
+        assertWithMessage("injected").that(libraryDaoType.containsMatchIn("private val dao: LibraryFoodDao,")).isTrue()
+        assertWithMessage("a read is fine").that(libraryWrite.containsMatchIn("db.libraryFoodDao().get(id)")).isFalse()
+        assertWithMessage("a repository write").that(daoWrite.containsMatchIn("dao.upsert(row)")).isTrue()
+    }
+
     private val rawStamp =
         Regex("""updatedAt\s*=\s*(clock\.|now\b|nowMillis|System\.|Instant\.|restoredAt\(|maxOf\(|s\.epochMillis)""")
 

@@ -103,6 +103,14 @@ fun TodayViewModel.entryActions() = TodayEntryActions(
     onSameAsYesterday = { sameAsYesterday(it) },
 )
 
+/** 007 A-9: a selection save that met a taken name, and what it would save. */
+data class SelectionClash(
+    val prompt: app.kalil.ui.library.ClashPrompt,
+    val save: app.kalil.food.OwnerSave,
+    /** 007 T525: the save of a quick-calories entry (its own Undo snackbar), not of the selection. */
+    val quick: Boolean = false,
+)
+
 /** Plain (no Undo) messages on Today's snackbar. */
 enum class TodayNotice { SELECTION_CLEARED, SAVED_AS_MEAL, USUAL_DISMISSED }
 
@@ -246,6 +254,86 @@ suspend fun SnackbarHostState.showUndo(text: String, undoLabel: String, talkBack
             SnackbarResult.ActionPerformed
     }
     return if (talkBack) show() else withTimeoutOrNull(UNDO_SNACKBAR_MILLIS) { show() } ?: false
+}
+
+/** 007 A-16: what he did with the quick-calories snackbar. */
+enum class QuickChoice { UNDO, SAVE, NONE }
+
+/** The quick-calories snackbar's look: its two actions (A-16). */
+class QuickSnackVisuals(
+    override val message: String,
+    val undoLabel: String,
+    val saveLabel: String,
+    override val duration: SnackbarDuration,
+) : androidx.compose.material3.SnackbarVisuals {
+    override val actionLabel: String = undoLabel
+    override val withDismissAction: Boolean = false
+
+    /** Set by the Save button just before it dismisses the snackbar. */
+    @Volatile var saved = false
+}
+
+/**
+ * 007 T525 (FR-M15, A-16): "Logged" with two actions — „בטל“ and „שמור לאוכל שלי“ — under [showUndo]'s rules (6 s;
+ * with TalkBack it stays until dismissed).
+ */
+suspend fun SnackbarHostState.showQuickUndo(text: String, undo: String, save: String, talkBack: Boolean): QuickChoice {
+    val visuals = QuickSnackVisuals(text, undo, save, SnackbarDuration.Indefinite)
+    val show: suspend () -> QuickChoice = {
+        when {
+            showSnackbar(visuals) == SnackbarResult.ActionPerformed -> QuickChoice.UNDO
+            visuals.saved -> QuickChoice.SAVE
+            else -> QuickChoice.NONE
+        }
+    }
+    return if (talkBack) show() else withTimeoutOrNull(UNDO_SNACKBAR_MILLIS) { show() } ?: QuickChoice.NONE
+}
+
+/** The quick snackbar (A-16): two TextButtons, each ≥ 48 dp; Save dismisses it and says so. */
+@Composable
+fun QuickSnackbar(data: androidx.compose.material3.SnackbarData) {
+    val v = data.visuals as QuickSnackVisuals
+    androidx.compose.material3.Snackbar(
+        action = {
+            Row {
+                TextButton(
+                    onClick = {
+                        v.saved = true
+                        data.dismiss()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(v.saveLabel) }
+                TextButton(onClick = { data.performAction() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(v.undoLabel)
+                }
+            }
+        },
+        modifier = Modifier.padding(12.dp),
+    ) { Text(v.message) }
+}
+
+/** 007 T525: one field — the name a quick-calories entry is saved under in My foods. */
+@Composable
+fun QuickSaveDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.quick_save_title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(MAX_MEAL_NAME) },
+                label = { Text(stringResource(R.string.select_save_meal_name)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** G20: how long an Undo stays offered without TalkBack. */

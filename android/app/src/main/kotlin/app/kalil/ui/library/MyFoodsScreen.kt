@@ -76,7 +76,6 @@ import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.food.MyFoodFilter
 import app.kalil.food.MyFoods
-import app.kalil.ui.add.SlotChips
 import app.kalil.ui.components.EmptyState
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
@@ -124,8 +123,11 @@ fun MyFoodsRoute(
     val offer by viewModel.undoOffer.collectAsStateWithLifecycle()
     LaunchedEffect(state.logged) { if (state.logged) onLogged() }
     val snackbar = remember { SnackbarHostState() }
-    val archived = stringResource(R.string.my_foods_archived_snack, (offer as? MyFoodsUndo.Archived)?.name.orEmpty())
-    val restored = stringResource(R.string.my_foods_restored_snack, (offer as? MyFoodsUndo.Restored)?.name.orEmpty())
+    // R6: a food's name (a restored " (n)" too) is one bidi-isolated run in the sentence
+    val archivedName = app.kalil.ui.components.isolate((offer as? MyFoodsUndo.Archived)?.name.orEmpty())
+    val restoredName = app.kalil.ui.components.isolate((offer as? MyFoodsUndo.Restored)?.name.orEmpty())
+    val archived = stringResource(R.string.my_foods_archived_snack, archivedName)
+    val restored = stringResource(R.string.my_foods_restored_snack, restoredName)
     val undoLabel = stringResource(R.string.action_undo)
     LaunchedEffect(offer) {
         val o = offer ?: return@LaunchedEffect
@@ -133,6 +135,9 @@ fun MyFoodsRoute(
         val r = snackbar.showSnackbar(text, undoLabel, withDismissAction = true, duration = SnackbarDuration.Long)
         if (r == SnackbarResult.ActionPerformed) viewModel.undoLast() else viewModel.undoShown()
     }
+    // 007 A-33: restoring a food whose name is taken asks first („שחזר בכל זאת“ / „ביטול“).
+    val restoreClash by viewModel.restoreClash.collectAsStateWithLifecycle()
+    restoreClash?.let { SaveClashDialog(it) { a -> viewModel.onRestoreClash(a) } }
     MyFoodsScreen(state, onBack, snackbar) { e ->
         when (e) {
             is MyFoodsEvent.Filter -> viewModel.onFilter(e.filter)
@@ -483,7 +488,8 @@ fun AmountStepContent(step: AmountStep, slot: MealSlot?, onEvent: (MyFoodsEvent)
             )
             TimesChips(step) { onEvent(MyFoodsEvent.Draft(it)) }
         }
-        SlotChips(slot, { onEvent(MyFoodsEvent.Slot(it)) })
+        // FR-M23: the amount step is a later step — the meal shows as „לארוחת X ▾“.
+        app.kalil.ui.components.MealPickerCompact(slot, { onEvent(MyFoodsEvent.Slot(it)) })
         val kcal = step.preview?.kcal?.roundToInt() ?: 0
         Button(
             onClick = { onEvent(MyFoodsEvent.Log) },

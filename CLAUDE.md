@@ -7,7 +7,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-65 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-69 (don't re-litigate)
 - `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
@@ -20,6 +20,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/003-easy-mode/` — **Easy Mode principles P1–P7 bind all UI work**: spec, audit, copy-fixes, tasks T301–T357
 - `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T450–T455 (1.3 leftovers, EGM), T430–T449 (stability), T401–T420
 - `specs/006-food-bank/` — food bank + smart reuse (1.5.0, D-66/D-67): research, gaps, spec, tasks T500–T511 (Amendments A-1…A-28 bind), qa-flows F34–F36; data in `data/food-bank/`
+- `specs/007-one-add/` — **P11 one job, one tool** (1.6.0, D-68/D-69): gaps O-1…O-12, research, spec FR-M01…M28, tasks T520–T532 (Amendments bind), qa-flows F37–F40
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
@@ -151,6 +152,10 @@ Android project lives in `android/`.
   bank (MoH national DB + USDA; `data/food-bank/`, owner-approved), `:core` FoodSearch/UsualNow, promotion on first log,
   usual-now in Add food and Today chips, repeat yesterday, „אל תציע“. No schema/backup change. Fresh review (13 findings)
   + EGM drift (D6-01…D6-20) fixed. Beta 1.5.0-beta.109; next run number 110.
+- 2026-11-30: 007 one job, one tool → v1.6.0 (Phase 28 T520–T532, D-68/D-69, P11, Amendments A-1…A-34): manual entry
+  autocomplete, quick calories from the search, Claude split row, one MealPicker, two lists, one save writer with a name
+  clash dialog (O-3 fix), barcode three ways, shared ItemEditor. No schema/backup change. Fresh review (R1–R13) + EGM
+  drift (D7-01…D7-37) fixed; QA 508/508. Beta 1.6.0-beta.110; next run number 111.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

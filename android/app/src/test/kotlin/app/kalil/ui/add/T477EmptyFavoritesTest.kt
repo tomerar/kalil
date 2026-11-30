@@ -43,7 +43,7 @@ class T477EmptyFavoritesTest {
     fun `F32_B1 no favorites - one short line, no heading`() {
         show()
         compose.onNodeWithText("A meal you mark as a favorite shows up here").performScrollTo().assertExists()
-        compose.onNode(hasText("Favorites") and isHeading()).assertDoesNotExist()
+        compose.onNode(hasText("Yours") and isHeading()).assertDoesNotExist()
     }
 
     @Test
@@ -51,13 +51,13 @@ class T477EmptyFavoritesTest {
     fun `F32_B1 Hebrew - one line, no heading`() {
         show()
         compose.onNodeWithText("ארוחה שתסמן כמועדפת תופיע כאן").performScrollTo().assertExists()
-        compose.onNode(hasText("מועדפים") and isHeading()).assertDoesNotExist()
+        compose.onNode(hasText("שלך") and isHeading()).assertDoesNotExist()
     }
 
     @Test
-    fun `F32_M1 favorites present - the heading and the list as before`() {
-        show(AddFoodUiState(favorites = listOf(oat)))
-        compose.onNode(hasText("Favorites") and isHeading()).performScrollTo().assertExists()
+    fun `F32_M1 favorites present - the heading and the list (007 FR-M20 one list, Yours)`() {
+        show(AddFoodUiState(favorites = listOf(oat), mine = listOf(oat)))
+        compose.onNode(hasText("Yours") and isHeading()).performScrollTo().assertExists()
         compose.onNodeWithText("Oatmeal", substring = true).performScrollTo().assertExists()
         compose.onNodeWithText("A meal you mark as a favorite shows up here").assertDoesNotExist()
     }
@@ -65,9 +65,12 @@ class T477EmptyFavoritesTest {
     @Test
     fun `F32_G2 every capture action is still there (C-08)`() {
         show()
-        listOf("Snap in Claude", "Paste from Claude", "Barcode", "Manual", "My foods").forEach {
+        listOf("Snap in Claude", "Barcode", "Manual entry", "My foods").forEach {
             compose.onNode(hasText(it)).performScrollTo().assertHasClickAction()
         }
+        // 007 T526: Paste is the split row's trailing part — read as "Paste from Claude"
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Paste from Claude")).performScrollTo()
+            .assertHasClickAction()
     }
 
     @Test

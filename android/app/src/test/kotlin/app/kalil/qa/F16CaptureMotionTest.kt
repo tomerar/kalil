@@ -52,10 +52,10 @@ class F16CaptureMotionTest {
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         listOf(
             "Snap in Claude",
-            "Paste from Claude",
-            "Recent or search",
+            "Paste", // 007 T526: the split row's trailing part (TalkBack: "Paste from Claude")
+            "Add food",
             "Barcode",
-            "manually",
+            "Manual entry",
             "snack",
             "Drinks", // FT-01: "+" › Drinks opens the drinks sheet
             "Weight",

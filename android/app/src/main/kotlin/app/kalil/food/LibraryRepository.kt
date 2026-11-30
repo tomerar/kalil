@@ -5,6 +5,7 @@ import app.kalil.core.food.FoodDefinition
 import app.kalil.core.food.Nutrients
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.bank.BankFood
+import app.kalil.core.food.library.NameKey
 import app.kalil.core.model.FoodOrigin
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
@@ -13,7 +14,6 @@ import app.kalil.data.dao.LibraryFoodDao
 import app.kalil.data.entity.FoodItemEntity
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.data.repo.DayClock
-import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.LogOutcome
 import app.kalil.data.repo.LogRequest
@@ -66,6 +66,35 @@ data class LibraryComponent(
  * since, only its use count goes back (never a lost update, SM-F-16).
  */
 data class LibraryDelta(val foodId: String, val before: LibraryFoodEntity?, val written: LibraryFoodEntity)
+
+/** 007 T520 (A-1): what "save to My foods" makes — one food, or a meal of several parts. */
+enum class SaveShape { ITEM, MEAL }
+
+/** 007 T520 (D-69): "שמור כחדש" (a free " (n)" name when taken) or "עדכן אותו" (an [LibraryWrites.updatable] row). */
+sealed interface SaveMode {
+    data object New : SaveMode
+
+    data class Update(val id: String) : SaveMode
+}
+
+/**
+ * 007 A-9: one "save to My foods" — the one writer's input. One part = a food per serving as logged (or, with
+ * [barcode], per 100 g from its grams, A-2); several = a meal that logs back as its parts.
+ */
+data class OwnerSave(
+    val name: String,
+    val parts: List<LibraryComponent>,
+    val mode: SaveMode = SaveMode.New,
+    /** FR-M13: saving never stars, except a meal saved from selection (1.5.0 behaviour kept). */
+    val star: Boolean = false,
+    /** A-2: the barcode a not-found scan carried — the food is saved per 100 g with it (its grams are required). */
+    val barcode: String? = null,
+) {
+    val shape: SaveShape get() = if (parts.size > 1) SaveShape.MEAL else SaveShape.ITEM
+}
+
+/** 007 A-10: a live, non-archived row with the same [NameKey]; A-1 says whether update is offered. */
+data class SaveClash(val row: LibraryFoodEntity, val canUpdate: Boolean)
 
 /**
  * The library side of a food write (B4): run inside FoodRepository's write transaction, so find-or-create and
@@ -126,9 +155,15 @@ class LibraryWrites(
 
     /**
      * `useCount + 1` of a live library food (a tombstone is never revived); null when it is gone. A log with an
-     * amount also remembers it ([qty] servings or [grams], G23) for the next amount step and quick-log.
+     * amount also remembers it ([qty] servings or [grams], G23) for the next amount step and quick-log. [unarchive]
+     * (007 review R2) brings an archived row back — he uses it again; the delta's Undo archives it again.
      */
-    suspend fun markUsed(foodId: String, qty: Double? = null, grams: Double? = null): LibraryDelta? {
+    suspend fun markUsed(
+        foodId: String,
+        qty: Double? = null,
+        grams: Double? = null,
+        unarchive: Boolean = false,
+    ): LibraryDelta? {
         val f = dao.get(foodId)?.takeIf { it.deletedAt == null } ?: return null
         val at = stamps.stamp(f.updatedAt)
         val remembered = qty != null || grams != null
@@ -138,6 +173,7 @@ class LibraryWrites(
             updatedAt = at,
             lastQty = if (remembered) qty else f.lastQty,
             lastGrams = if (remembered) grams else f.lastGrams,
+            archivedAt = if (unarchive) null else f.archivedAt,
         )
         dao.upsert(row)
         return LibraryDelta(row.id, f, row)
@@ -214,32 +250,101 @@ class LibraryWrites(
         return LibraryDelta(row.id, existing, row)
     }
 
-    /** Find-or-create the named favorite meal; the same name updates it. */
-    suspend fun favorite(name: String, parts: List<LibraryComponent>, json: Json): LibraryFoodEntity {
-        val existing = dao.all().firstOrNull { it.deletedAt == null && it.name.equals(name.trim(), ignoreCase = true) }
+    /**
+     * 007 A-10: the live, non-archived row whose name is the same [NameKey] as [name] (rows of every kind clash; A-1
+     * decides what is offered). Null = no clash. `learn()`'s name match differs on purpose (case only, foods only).
+     */
+    suspend fun clash(name: String, shape: SaveShape): SaveClash? {
+        val key = NameKey.of(name).takeIf { it.isNotEmpty() } ?: return null
+        val row = dao.all().firstOrNull { it.deletedAt == null && it.archivedAt == null && NameKey.of(it.name) == key }
+        return row?.let { SaveClash(it, updatable(it, shape)) }
+    }
+
+    /**
+     * 007 A-1 / D-69: "עדכן אותו" only over the owner's own row of the same shape — an item over a per-serving food
+     * with no barcode, no portions and no bank link; a meal over a meal (not a recipe). Every other row (LEARNED,
+     * bank-linked, product, per 100 g, with portions, a recipe) is never overwritten by a save.
+     */
+    fun updatable(row: LibraryFoodEntity, shape: SaveShape): Boolean = row.origin == FoodOrigin.OWNER &&
+        row.deletedAt == null &&
+        when (shape) {
+            SaveShape.ITEM ->
+                !row.isMeal &&
+                    row.totalGrams == null &&
+                    row.barcode == null &&
+                    MyFoods.portions(row.servingsJson).isEmpty() &&
+                    MyFoods.bankLink(row) == null &&
+                    (row.basis == null || row.basis == FoodBasis.PER_SERVING.stored)
+            SaveShape.MEAL -> row.isMeal && row.totalGrams == null
+        }
+
+    /**
+     * 007 T520 (FR-M11, A-1, A-9, D-69): the one "save to My foods" writer (manual entry, selection, the quick-calories
+     * snackbar). [SaveMode.New] never overwrites — a taken name gets the first free " (n)"; [SaveMode.Update] writes
+     * only over an [updatable] row (else null, nothing written) and keeps its id, name, star, use count, aliases and
+     * link. [used] = it is saved with a log (use count + 1). Null = nothing saved (blank name, no parts, a negative or
+     * out-of-range value, a barcode without grams). The delta is its Undo.
+     */
+    suspend fun saveOwner(save: OwnerSave, used: Boolean): LibraryDelta? {
+        val def = ownerDefinition(save) ?: return null
+        val target = when (val m = save.mode) {
+            SaveMode.New -> null
+            is SaveMode.Update -> dao.get(m.id)?.takeIf { updatable(it, save.shape) } ?: return null
+        }
+        val name = target?.name ?: freeName(save.name)
         val now = clock.nowMillis()
-        val row = (existing ?: blank(name, now)).copy(
-            updatedAt = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE),
-            servingGrams = parts.mapNotNull { it.grams }.takeIf { it.size == parts.size }?.sum(),
-            kcalPerServing = parts.sumOf { it.kcal },
-            proteinG = parts.sumOf { it.proteinG },
-            carbsG = parts.sumOf { it.carbsG },
-            fatG = parts.sumOf { it.fatG },
-            isMeal = parts.size > 1,
-            componentsJson = if (parts.size > 1) json.encodeToString(parts) else null,
-            favorite = true,
-            lastUsedAt = now,
-            useCount = (existing?.useCount ?: 0) + 1,
-            // T412: a saved manual item or meal is a My food (שלי), per one serving as logged.
-            origin = FoodOrigin.OWNER,
-            basis = FoodBasis.PER_SERVING.stored,
-            totalGrams = null,
-            archivedAt = null,
-            lastQty = null,
-            lastGrams = null,
-        )
+        val meal = save.shape == SaveShape.MEAL
+        val row = ownerFood(target?.id, def.copy(name = name), favorite = true.takeIf { save.star }) {
+            copy(
+                isMeal = meal,
+                componentsJson = if (meal) json.encodeToString(save.parts) else null,
+                barcode = save.barcode ?: barcode,
+                useCount = if (used) useCount + 1 else useCount,
+                lastUsedAt = if (used) now else lastUsedAt,
+                archivedAt = null,
+            )
+        } ?: return null
+        return LibraryDelta(row.id, target, row)
+    }
+
+    /** 007 A-32: [name], or its first free " (n)" among the live, non-archived rows ([NameKey]). */
+    suspend fun freeName(name: String): String {
+        val taken = dao.all().filter { it.deletedAt == null && it.archivedAt == null }.map { NameKey.of(it.name) }
+            .toSet()
+        return NameKey.freeName(name) { it in taken }
+    }
+
+    /**
+     * 007 A-33 (review R5): restores archived food [id]. When a live food now has its name, it comes back under the
+     * first free " (n)" (never two live rows with one name, no merge). Null = gone. The delta is its Undo (archived,
+     * with its own name, again).
+     */
+    suspend fun restore(id: String): LibraryDelta? {
+        val f = dao.get(id)?.takeIf { it.deletedAt == null } ?: return null
+        val row = f.copy(archivedAt = null, name = freeName(f.name), updatedAt = stamps.stamp(f.updatedAt))
         dao.upsert(row)
-        return row
+        return LibraryDelta(row.id, f, row)
+    }
+
+    private fun ownerDefinition(save: OwnerSave): FoodDefinition? {
+        val parts = save.parts
+        if (save.name.isBlank() || parts.isEmpty() || parts.any(LibraryComponent::negative)) return null
+        val sum = parts.fold(Nutrients.ZERO) { acc, i -> acc + Nutrients.of(i.toItem()) }
+        val grams = parts.mapNotNull { it.grams }.takeIf { it.size == parts.size }?.sum()
+        val barcode = save.barcode?.trim()?.takeIf { it.isNotEmpty() }
+        val def = if (barcode != null) {
+            // A-2: per 100 g from the item's grams (values × 100 / grams); no grams = refused, nothing written.
+            val g = grams?.takeIf { it > 0 && save.shape == SaveShape.ITEM } ?: return null
+            FoodDefinition(
+                save.name.trim(),
+                FoodBasis.PER_100G,
+                LibraryRepository.PER_100,
+                sum * (LibraryRepository.PER_100 / g),
+            )
+        } else {
+            FoodDefinition(save.name.trim(), FoodBasis.PER_SERVING, grams, sum)
+        }
+        return def.takeIf { save.shape == SaveShape.MEAL || it.check().ok }
     }
 
     /** Find-or-create a packaged product by barcode, values per 100 g (FR-007). */
@@ -296,11 +401,6 @@ class LibraryWrites(
         return row
     }
 
-    /** The live meal (not a recipe) with this name, for "the same name updates it". */
-    suspend fun mealNamed(name: String): LibraryFoodEntity? = dao.all().firstOrNull {
-        it.deletedAt == null && it.isMeal && it.totalGrams == null && it.name.equals(name.trim(), ignoreCase = true)
-    }
-
     suspend fun rename(id: String, name: String): Boolean {
         val f = dao.get(id)?.takeIf { it.deletedAt == null } ?: return false
         dao.upsert(f.copy(name = name.trim(), updatedAt = stamps.stamp(f.updatedAt)))
@@ -313,6 +413,10 @@ class LibraryWrites(
         val at = stamps.stamp(f.updatedAt)
         dao.upsert(f.copy(archivedAt = if (archived) clock.nowMillis() else null, updatedAt = at))
         return true
+    }
+
+    private companion object {
+        val json = Json { ignoreUnknownKeys = true }
     }
 
     private fun blank(name: String, now: Long) = LibraryFoodEntity(
@@ -381,15 +485,23 @@ class LibraryRepository
             return food.log(LogRequest(FoodSource.LIBRARY, items, slot, entryId = entryId, usedFoodId = f.id))
         }
 
-        /** Saves a logged entry as a favorite meal (or updates the same-named one). */
-        suspend fun saveAsFavorite(entry: EntryWithItems, name: String): LibraryFoodEntity {
-            val parts = entry.items.map {
-                LibraryComponent(it.name, it.grams, it.kcal, it.proteinG, it.carbsG, it.fatG)
-            }
-            return food.transaction { writes.favorite(name, parts, json) }
-        }
+        /** 007 A-10: the clash a save of [name] as [shape] would meet (null = none). Read only. */
+        suspend fun clash(name: String, shape: SaveShape): SaveClash? = writes.clash(name, shape)
+
+        /**
+         * 007 T520 (FR-M11, A-9): "save to My foods" on its own (selection, the quick-calories snackbar) — the one
+         * writer in its own transaction. Null = nothing saved. The delta is its Undo ([revertSave]).
+         */
+        suspend fun saveOwner(save: OwnerSave, used: Boolean = false): LibraryDelta? =
+            food.transaction { writes.saveOwner(save, used) }
+
+        /** Undo of [saveOwner]: a new row is tombstoned, an updated one gets its values back (G20 revert rules). */
+        suspend fun revertSave(delta: LibraryDelta) = food.transaction { writes.revert(delta) }
 
         suspend fun byBarcode(barcode: String): LibraryFoodEntity? = dao.byBarcode(barcode)
+
+        /** 007 T521 (A-11): the meal a picker opens with ([FoodRepository.preselect]). */
+        suspend fun preselect(given: MealSlot?, day: String? = null): MealSlot = food.preselect(given, day)
 
         /** Saves/updates a packaged product per 100 g, keyed by barcode (FR-007). */
         suspend fun saveProduct(barcode: String, name: String, per100: LibraryComponent): LibraryFoodEntity =
@@ -409,6 +521,8 @@ class LibraryRepository
             day: String? = null,
             /** T407: the count and unit he chose ("1 serving" from the package's serving chip); null = by weight. */
             counted: Pair<Double, String>? = null,
+            /** 007 review R2: an archived product he scans and logs is his again (1.5.0), in this transaction. */
+            unarchive: Boolean = false,
         ): LogOutcome? {
             val f = dao.get(foodId)?.takeIf { it.deletedAt == null } ?: return null
             val base = f.servingGrams?.takeIf { it > 0 } ?: return null
@@ -434,6 +548,7 @@ class LibraryRepository
                 entryId = entryId,
                 usedFoodId = f.id,
                 usedGrams = grams, // G23: the next scan of this product starts at this amount
+                unarchiveUsed = unarchive,
             )
             return food.log(request)
         }
@@ -451,7 +566,7 @@ class LibraryRepository
          * the label). Null = nothing saved: invalid values ([FoodDefinition.check]), a blank name, a barcode without
          * a weight (the scan shows it per 100 g), or [MyFoodDraft.id] is gone.
          */
-        suspend fun saveFood(draft: MyFoodDraft): LibraryFoodEntity? {
+        suspend fun saveFood(draft: MyFoodDraft, asNew: Boolean = false): LibraryFoodEntity? {
             val def = draft.definition.let {
                 if (it.basis == FoodBasis.PER_100G) it.copy(servingGrams = PER_100) else it
             }
@@ -459,7 +574,9 @@ class LibraryRepository
             val weightless = barcode != null && def.referenceGrams == null
             if (!def.valid() || def.isRecipe || weightless) return null
             return food.transaction {
-                writes.ownerFood(draft.id, def, draft.favorite) {
+                // 007 R5 (FR-M12): „שמור כחדש“ after the clash question — the first free " (n)"
+                val named = if (asNew) def.copy(name = writes.freeName(def.name)) else def
+                writes.ownerFood(draft.id, named, draft.favorite) {
                     copy(isMeal = false, componentsJson = null, barcode = barcode ?: this.barcode)
                 }
             }
@@ -475,34 +592,37 @@ class LibraryRepository
             ingredients: List<LibraryComponent>,
             totalCookedGrams: Double,
             favorite: Boolean? = null,
+            asNew: Boolean = false,
         ): LibraryFoodEntity? {
             val def = FoodDefinition.recipe(name.trim(), ingredients.map { it.toItem() }, totalCookedGrams)
                 ?.takeIf { it.valid() && ingredients.none(LibraryComponent::negative) } ?: return null
             return food.transaction {
-                writes.ownerFood(id, def, favorite) {
+                val named = if (asNew) def.copy(name = writes.freeName(def.name)) else def
+                writes.ownerFood(id, named, favorite) {
                     copy(isMeal = true, componentsJson = json.encodeToString(ingredients), barcode = null)
                 }
             }
         }
 
         /**
-         * A named meal of several items (US-L3 "Save as meal" in selection mode, T405; the My foods form): logs back
-         * as its parts. The same name updates that meal (as favorites always did); [id] edits a given meal. Starred,
-         * so it is one tap away in the add sheet. Null = a blank name, no items, or a negative value.
+         * A named meal of several items (the My foods form): logs back as its parts. [id] edits a given meal; null =
+         * a new one (007 A-9: a taken name never updates silently — selection asks first, [saveOwner]). Null = a blank
+         * name, no items, or a negative value.
          */
         suspend fun saveMeal(
             name: String,
             items: List<LibraryComponent>,
             id: String? = null,
             favorite: Boolean = true,
+            asNew: Boolean = false,
         ): LibraryFoodEntity? {
             if (name.isBlank() || items.isEmpty() || items.any(LibraryComponent::negative)) return null
             val sum = items.fold(Nutrients.ZERO) { acc, i -> acc + Nutrients.of(i.toItem()) }
             val grams = items.mapNotNull { it.grams }.takeIf { it.size == items.size }?.sum()
             val def = FoodDefinition(name.trim(), FoodBasis.PER_SERVING, grams, sum)
             return food.transaction {
-                val target = id ?: writes.mealNamed(name)?.id
-                writes.ownerFood(target, def, favorite) {
+                val named = if (asNew) def.copy(name = writes.freeName(def.name)) else def
+                writes.ownerFood(id, named, favorite) {
                     copy(isMeal = true, componentsJson = json.encodeToString(items), barcode = null)
                 }
             }
@@ -515,6 +635,9 @@ class LibraryRepository
         /** Archive / restore (G23). False when the food is gone. */
         suspend fun setArchived(id: String, archived: Boolean): Boolean =
             food.transaction { writes.setArchived(id, archived) }
+
+        /** 007 A-33: restore through the clash rule ([LibraryWrites.restore]); its delta is the Undo ([revertSave]). */
+        suspend fun restore(id: String): LibraryDelta? = food.transaction { writes.restore(id) }
 
         /**
          * T412 amount step: logs [amount] of a My food (grams, servings, a named portion, a recipe share; a meal ×
@@ -608,7 +731,7 @@ class LibraryRepository
                 entryId = entryId,
                 usedQty = qty,
                 usedGrams = lastGrams,
-                promote = Promotion(bank, hebrew),
+                promote = listOf(Promotion(bank, hebrew, qty, lastGrams)),
             )
             return food.log(request)
         }

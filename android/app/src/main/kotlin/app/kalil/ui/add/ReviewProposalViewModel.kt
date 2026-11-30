@@ -37,7 +37,16 @@ data class ReviewItem(
     val ml: Double? = null,
     /** 006 A-14 / FR-B08: Claude's English name — learn() keeps it as an alias of the food. */
     val nameEn: String? = null,
+    /** 007 A-18: swapped for a bank food (promoted on Confirm); [matchedLibraryId] = swapped for his row. */
+    val bankId: String? = null,
+    /**
+     * 007 A-18 (review R3): the whole item as Claude gave it before a swap (values, amount, English name, confidence
+     * flag, match) — the editor's Undo puts it back as it was; null = not swapped.
+     */
+    val orig: ReviewItem? = null,
 ) {
+    val swapped: Boolean get() = orig != null
+
     /** Shape + text badge (US-D4 #3); a mismatch flagged as low stays low. */
     val confidence: app.kalil.core.food.Confidence
         get() = if (lowConfidence) {
@@ -197,6 +206,33 @@ internal fun ReviewUiState.withEdit(index: Int, edited: NutritionItem) = copy(
     },
 )
 
+/**
+ * 007 T529 (FR-M27, A-18): item [index] becomes his food ([libraryId]) or a bank food ([bankId]) with [item]'s values
+ * (for the current amount); Claude's values are kept for the editor's Undo. Nothing is written before Confirm.
+ */
+internal fun ReviewUiState.withSwap(index: Int, item: NutritionItem, libraryId: String?, bankId: String?) = copy(
+    items = items.mapIndexed { i, r ->
+        if (i != index) {
+            r
+        } else {
+            r.copy(
+                item = item.copy(confidence = r.item.confidence),
+                lowConfidence = false,
+                matchedLibraryId = libraryId,
+                bankId = bankId,
+                orig = r.orig ?: r,
+                amount = null,
+                nameEn = null,
+            )
+        }
+    },
+)
+
+/** A-18 (review R3): the editor's Undo — the item exactly as it was before the swap. */
+internal fun ReviewUiState.withUnswap(index: Int) = copy(
+    items = items.mapIndexed { i, r -> r.orig?.takeIf { i == index } ?: r },
+)
+
 internal fun ReviewUiState.withAdded(item: NutritionItem) =
     copy(items = items + ReviewItem(item, lowConfidence = false, matchedLibraryId = null))
 
@@ -214,13 +250,15 @@ internal fun ReviewUiState.toNewItems(oilName: String): List<NewItem> = items.ma
         i.fatG,
         ItemOrigin.AI,
         i.confidence,
-        r.matchedLibraryId,
+        r.matchedLibraryId ?: r.bankId?.let { app.kalil.food.BankFoods.promotedId(it) },
         // T420b: Claude's count ("4 piece") is saved with the grams, and a drink keeps its code and volume.
         qty = r.amount?.qty,
         unit = r.amount?.unit,
         drink = r.drink?.takeIf { r.ml != null },
         ml = r.ml?.takeIf { r.drink != null },
         nameEn = r.nameEn, // A-14: learn() keeps it as an alias
+        // 007 A-18: a swapped item is his food (or a promoted bank food): never learned, one use counted
+        picked = r.swapped,
     )
 } + listOfNotNull(
     PortionMath.hiddenFat(hiddenFat, oilName)?.let {
