@@ -31,6 +31,9 @@ data class SideEffects(
     val unlinkedFoodIds: List<String> = emptyList(),
     /** CR-19: the drinks-diary rows a mixed meal's plain water became — Undo of the log removes them too. */
     val waterIds: List<String> = emptyList(),
+    /** 008 FR-E08: this log cleared a skip or a FASTED state on its day; Undo puts [dayBefore] back. */
+    val dayCleared: Boolean = false,
+    val dayBefore: app.kalil.data.entity.DayStatusEntity? = null,
 )
 
 /** Something just happened to an entry that Today offers to undo (snackbar, FR-008). */

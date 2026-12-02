@@ -1184,3 +1184,18 @@ assertion named); green = the same test passing after the change.
   ×2 v1/v2/v3 restore + v2→v3 defaults, `F45_B3` ×2 newer format 4 / schema 5 refused, `F45_M1` merge on
   `logicalDay` both ways, `F45_R1` Replace + Merge round trips and a byte-identical re-export). `BackupRoundTripTest`
   expects format "3". data + backup suites green.
+
+### T541c Writers and readers
+- `DayStatusWrites` (in `BodyRepositories.kt`): the one `day_status` writer shared by `DayStatusRepository`
+  (`setState/skip/unskip/reopen/restore`, 1.6's `setComplete` mapped to COMPLETE / no state) and `FoodRepository`.
+  `markedComplete` ⇔ COMPLETE/FASTED on every write; a v3 row (`markedComplete`, no state) is COMPLETE before a change;
+  Undo of a day's first write resets the row (G8-29), never a tombstone. `FoodRepository.insert` calls
+  `clearFor(day, slot)` in the log transaction (skip + FASTED, A-4) and the Undo (`SideEffects.dayBefore`) restores it.
+- `observeDayTotals` unions every live `day_status` row with a state, a skip or the 1.6 mark, and returns `state`,
+  `skippedSlots` and the pending-photo count (`DayTotals.state/skipped/pendingPhotos`). `DataRepoExporter` day file:
+  `state`, `skippedMeals`, `photosAwaitingDetails` via `DayState.of`; `contracts/data-repo-layout.md` documents them
+  and `source = ESTIMATE` (A-12).
+- Red: `F45DayStatusDataTest` did not compile (no `setState/skip/unskip/reopen/restore`, no `DayTotals.state`).
+  Green: 7/7 — `F45_G1` ×2 (sync, stamps, reset-not-tombstone, a 1.6 row), `F41_E5` (skip cleared, Undo brings it
+  back), A-4 FASTED cleared + restored, `F45_I1` (a rolled-back log leaves the row byte-equal), `F45_M2` (the query),
+  `F45_E3` (export). day + data + backup + sync suites green.

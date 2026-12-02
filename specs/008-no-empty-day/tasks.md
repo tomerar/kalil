@@ -32,7 +32,7 @@ T554 → T555.
   - `LoggedDay.isLogged(...)` (FR-E60: any live entry with `loggedAt ≤ now`, a state, or a skip; water alone no).
   - Tests: every state; a v3 row; a planned entry ahead; a pending-only day is logged; water-only is not; a
     skipped-only day is logged; OTHER never open; a window not started is not open.
-- [~] **T541 [S1] Schema 4 + backup format 3 (skill `kalil-migration`; FR-E40, FR-E44, FR-E45, plan §1–§2).**
+- [x] **T541 [S1] Schema 4 + backup format 3 (skill `kalil-migration`; FR-E40, FR-E44, FR-E45, plan §1–§2).**
   - Entity columns, `VERSION = 4`, `MIGRATION_3_4` over `V4_COLUMNS`, `ALL_MIGRATIONS`, exported `4.json`.
   - `MigrationTest`: v3 with real-shaped rows (PENDING/FAILED photo entries, tombstones, `day_status` true / false /
     deleted, CLOSE_DAY-less reminder rows) → v4: every row and value equal, new columns at defaults; identity hash
@@ -215,7 +215,7 @@ apply where cheap; record any skipped one in `ops/questions.md`.
     `4.json`, the two enum constants, `MigrationTest` 3 → 4, `data-model.md` (Schema v4).
   - [x] **T541b** backup format 3: `FormatConverters.CURRENT = 3` + `v2ToV3`, `EnumTolerance` (A-10), `backup-v3.json`,
     all-fixture restores, Merge/Replace round trips, byte-stable export, `contracts/backup-format.md`.
-  - [ ] **T541c** writers and readers: `DayStatusRepository` (`setState/skip/unskip/reopen`, `markedComplete` in sync),
+  - [x] **T541c** writers and readers: `DayStatusRepository` (`setState/skip/unskip/reopen`, `markedComplete` in sync),
     the skip/FASTED clear in `FoodRepository` (A-4), `observeDayTotals`/History query returning state, skips and the
     pending count, `DataRepoExporter` (FR-E45), `contracts/data-repo-layout.md`.
   The order line becomes T540 → T541a → T541b → T541c → T542 → ….

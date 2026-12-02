@@ -101,6 +101,12 @@ data class DayFile(
     val microWorkouts: MicroDto? = null,
     /** The adaptive target's completeness rule (DayTarget.isComplete): marked complete, or enough logged. */
     val complete: Boolean,
+    /** 008 FR-E45: how he closed the day — `complete` · `partial` · `fasted`, or null (not closed). */
+    val state: String? = null,
+    /** 008 FR-E45: the meals he marked „לא אכלתי“ (slot names) — don't ask about them. */
+    val skippedMeals: List<String> = emptyList(),
+    /** 008 FR-E45: snapped photos still waiting for details (0 kcal until finished). */
+    val photosAwaitingDetails: Int = 0,
 )
 
 /** Day file `fasting` — see FastingDay for the window and status vocabulary. */
@@ -472,6 +478,27 @@ class DataRepoExporter
             val reviewed = ctx.messages.map { it.dedupeKey }.toSet()
             val checkIns = ctx.checkIns.groupBy { it.entryId }
             val marked = db.dayStatusDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }
+            val reading = app.kalil.core.day.DayState.of(
+                marked?.let {
+                    app.kalil.core.day.DayRowState(
+                        it.state,
+                        app.kalil.core.day.SkippedSlots.decode(it.skippedSlots),
+                        it.markedComplete,
+                    )
+                },
+                entries.map {
+                    app.kalil.core.day.DayEntry(
+                        it.entry.id,
+                        it.entry.mealSlot,
+                        it.entry.aiStatus,
+                        it.entry.photoPath != null,
+                        it.entry.loggedAt,
+                    )
+                },
+                windows = emptyList(),
+                nowMin = null,
+                snackDays = 0,
+            )
             val minute = LogicalDay.minuteOfDay(ctx.now.epochMillis, ctx.now.tzOffsetMin)
             val drinks = drinksOn(day)
             return DayFile(
@@ -512,6 +539,9 @@ class DataRepoExporter
                 workout = workoutOn(day),
                 microWorkouts = microOn(day),
                 complete = DayTarget.isComplete(eaten, counted.size, marked?.markedComplete == true, target),
+                state = reading.state?.name?.lowercase(java.util.Locale.ROOT),
+                skippedMeals = reading.skipped.sortedBy { it.ordinal }.map { it.name },
+                photosAwaitingDetails = reading.pendingPhotos.size,
             )
         }
 

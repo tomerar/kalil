@@ -17,6 +17,10 @@ data class DayTotals(
     val meals: Int,
     val entries: Int,
     val markedComplete: Boolean,
+    /** 008 FR-E41: the stored state, the skipped slots and the photos waiting for details (schema 4). */
+    val state: app.kalil.core.day.DayStateKind? = null,
+    val skipped: Set<app.kalil.core.model.MealSlot> = emptySet(),
+    val pendingPhotos: Int = 0,
 )
 
 /** The calendar dot: none, hollow (some logging), filled (a complete day, DR-09). */

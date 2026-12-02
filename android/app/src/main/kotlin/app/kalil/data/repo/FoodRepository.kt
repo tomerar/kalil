@@ -267,6 +267,9 @@ class FoodRepository
         private val fast = FoodFastStep(db, clock, writeClock)
         private val drinks = FoodDrinkStep(db, clock, writeClock)
 
+        /** 008 FR-E08, A-4: an entry in a skipped slot (or on a FASTED day) clears it in the same transaction. */
+        private val days = DayStatusWrites(db.dayStatusDao(), clock, writeClock)
+
         /**
          * T406/T418/T505: yesterday's counted [slot] meal not yet copied today — the one rule behind Today's chip, the
          * reminder's "כמו אתמול" and Add food's repeat row ([app.kalil.notify.yesterdayMealIds]).
@@ -283,7 +286,18 @@ class FoodRepository
             entries.observeDayTotals(since).map { rows ->
                 rows.mapNotNull { r ->
                     runCatching { java.time.LocalDate.parse(r.logicalDay) }.getOrNull()?.let {
-                        app.kalil.core.history.DayTotals(it, r.kcal.toInt(), r.meals, r.entries, r.markedComplete)
+                        app.kalil.core.history.DayTotals(
+                            it,
+                            r.kcal.toInt(),
+                            r.meals,
+                            r.entries,
+                            r.markedComplete,
+                            state = r.state?.let { s ->
+                                app.kalil.core.day.DayStateKind.entries.firstOrNull { k -> k.name == s }
+                            },
+                            skipped = app.kalil.core.day.SkippedSlots.decode(r.skippedSlots),
+                            pendingPhotos = r.pending,
+                        )
                     }
                 }
             }
@@ -351,6 +365,7 @@ class FoodRepository
                 importedAt = (request.fingerprint ?: request.claudeRef)?.let { at },
             )
             entries.upsert(entry)
+            val dayBefore = days.clearFor(entry.logicalDay, entry.mealSlot)
             // CR-19: plain water in a mixed meal is a drinks-diary row only, never a 0 kcal food item.
             val (foods, water) = request.items.splitWater()
             // A-8: the save first, so one saved food is the row its logged item points at.
@@ -370,6 +385,8 @@ class FoodRepository
                 drinksBefore = linked.linkedBefore + plain.linkedBefore,
                 unlinkedFoodIds = linked.unlinkedFoodIds,
                 waterIds = plain.created,
+                dayCleared = dayBefore != null,
+                dayBefore = dayBefore,
             )
             return LogOutcome.Logged(UndoEvent.Logged(entry.id, fx))
         }
@@ -1047,6 +1064,8 @@ class FoodRepository
                 fx.waterIds.filter { drinks.get(it)?.foodEntryId != entry.id }
                     .forEach { drinks.setAlone(it, deleted = true) }
                 setDeleted(entry.id, deleted = true)
+                // FR-E08 (F41_E5): the skip (or FASTED) this log cleared comes back with its Undo.
+                if (fx.dayCleared) days.restore(entry.logicalDay, fx.dayBefore)
             } else {
                 if (entry.aiStatus != AiStatus.CONFIRMED) return false
                 unconfirm(entry, before, fx)
