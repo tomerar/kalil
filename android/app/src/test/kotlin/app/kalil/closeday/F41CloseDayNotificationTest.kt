@@ -178,6 +178,28 @@ class F41CloseDayNotificationTest : FlowTest() {
     }
 
     @Test
+    fun `F41_G4 D8-02 A-2 Same as yesterday from the notification - a 21-30 lunch is copied at 13-15, before a 20-00 cut-off`() =
+        runTest {
+            food.log(
+                LogRequest(
+                    FoodSource.MANUAL,
+                    listOf(NewItem("Meal", 300.0, 520.0, 20.0, 50.0, 10.0, ItemOrigin.MANUAL)),
+                    MealSlot.LUNCH,
+                    eatenAt = at(6, 21, 30),
+                ),
+            )
+            eat(MealSlot.BREAKFAST)
+            eat(MealSlot.DINNER)
+            goTo(21)
+            val p = planner()
+            p.known(MealSlot.LUNCH, "firing-1")
+            val copy = live().single { it.entry.mealSlot == MealSlot.LUNCH }
+            assertThat(copy.entry.copiedFromId).isNotNull()
+            assertThat(copy.entry.loggedAt).isEqualTo(at(7, 13, 15))
+            assertThat(copy.entry.loggedAt).isLessThan(at(7, 20)) // a 20:00 cut-off fast is not broken
+        }
+
+    @Test
     fun `F41_B1 nothing open and no photos at 21-00 - nothing posted`() = runTest {
         listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER).forEach { eat(it) }
         goTo(21)

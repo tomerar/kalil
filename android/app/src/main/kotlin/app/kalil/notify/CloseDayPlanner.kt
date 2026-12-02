@@ -169,7 +169,11 @@ class CloseDayPlanner
             val option = source.read(day).open.firstOrNull { it.slot == slot }?.known ?: return cancel()
             val ids = when (option) {
                 is KnownOption.Yesterday ->
-                    food.copyOnce(firing, option.entryIds, CopyPlan.Target(LocalDate.parse(day), slot))?.newIds
+                    food.copyOnce(
+                        firing,
+                        option.entryIds,
+                        CopyPlan.Target(LocalDate.parse(day), slot, at = source.eatenAt(day, slot)),
+                    )?.newIds
                 is KnownOption.Usual -> {
                     val id = idFor(firing)
                     val out = library.quickLog(option.foodId, slot, entryId = id, eatenAt = source.eatenAt(day, slot))

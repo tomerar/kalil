@@ -337,6 +337,39 @@ class F41CloseDaySheetTest {
     }
 
     @Test
+    fun `F41_G3 D8-02 A-2 Same as yesterday from the sheet lands at the window's middle, not yesterday's clock time`() {
+        // Yesterday's breakfast was logged late, at 21:30; today's copy (answered at 13:00) sits at 08:45.
+        val late = java.time.LocalDateTime.of(2026, 11, 6, 21, 30).atZone(rig.t.dayClock.zone()).toInstant()
+        runBlocking {
+            rig.food.log(
+                app.kalil.data.repo.LogRequest(
+                    FoodSource.MANUAL,
+                    listOf(
+                        app.kalil.data.repo.NewItem(
+                            "Eggs",
+                            100.0,
+                            300.0,
+                            20.0,
+                            5.0,
+                            20.0,
+                            app.kalil.core.model.ItemOrigin.MANUAL,
+                        ),
+                    ),
+                    MealSlot.BREAKFAST,
+                    eatenAt = late.toEpochMilli(),
+                ),
+            )
+        }
+        show()
+        openSheet()
+        tap(text("Same as yesterday · 300"))
+        until { live().any { it.entry.mealSlot == MealSlot.BREAKFAST && it.entry.logicalDay == today } }
+        val copy = live().single { it.entry.mealSlot == MealSlot.BREAKFAST && it.entry.logicalDay == today }
+        assertThat(copy.entry.copiedFromId).isNotNull()
+        assertThat(minute(copy.entry.loggedAt)).isEqualTo(8 * 60 + 45)
+    }
+
+    @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `F41_U1 F43_U1 he 200 percent - the missing line, TalkBack rows and kcal, the name`() {
         show()

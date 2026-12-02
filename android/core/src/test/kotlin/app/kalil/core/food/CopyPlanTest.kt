@@ -39,6 +39,19 @@ class CopyPlanTest {
     }
 
     @Test
+    fun `T555 D8-02 A-2 an explicit moment on the target day wins over the source's clock time`() {
+        val lateLunch = CopyPlan.Source(at(8, 21, 30), 120, MealSlot.LUNCH) // yesterday's lunch logged at 21:30
+        val mid = at(9, 13, 15)
+        val evening = at(9, 21) // answered at 21:00 today
+        val target = CopyPlan.Target(LocalDate.of(2026, 11, 9), MealSlot.LUNCH, at = mid)
+        val p = CopyPlan.place(lateLunch, target, evening, zone)!!
+        assertThat(p.epochMillis).isEqualTo(mid)
+        assertThat(p.offsetMinutes).isEqualTo(120)
+        assertThat(p.logicalDay).isEqualTo(LocalDate.of(2026, 11, 9))
+        assertThat(p.planned).isFalse()
+    }
+
+    @Test
     fun `T401 G19 L4 future days up to a week are planned, later ones are refused`() {
         val tomorrow = CopyPlan.place(breakfast, CopyPlan.Target(LocalDate.of(2026, 11, 10)), now, zone)!!
         assertThat(tomorrow.epochMillis).isEqualTo(at(10, 8, 15))

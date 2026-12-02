@@ -125,7 +125,10 @@ class CloseDayViewModel
             val option = d.open.firstOrNull { it.slot == slot }?.known ?: return@write null
             val event = when (option) {
                 is KnownOption.Yesterday ->
-                    food.copy(option.entryIds, CopyPlan.Target(LocalDate.parse(d.day), slot))
+                    food.copy(
+                        option.entryIds,
+                        CopyPlan.Target(LocalDate.parse(d.day), slot, at = source.eatenAt(d.day, slot)),
+                    )
                 is KnownOption.Usual ->
                     library.quickLog(option.foodId, slot, day = earlier(d), eatenAt = source.eatenAt(d.day, slot))
                         ?.let { (it as? LogOutcome.Logged)?.undo }
