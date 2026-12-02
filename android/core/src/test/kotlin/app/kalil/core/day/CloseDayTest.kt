@@ -107,6 +107,12 @@ class CloseDayTest {
         assertThat(photoOnly.actions.first()).isEqualTo(CloseDayAction.OPEN_SHEET)
     }
 
+    @Test
+    fun `F41_B6 R5 only photos waiting - no Didn't eat more (nothing to skip), the sheet and Later stay`() {
+        val photoOnly = CloseDay.notification(emptyList(), 2, hasState = false, known = null)!!
+        assertThat(photoOnly.actions).containsExactly(CloseDayAction.OPEN_SHEET, CloseDayAction.LATER).inOrder()
+    }
+
     private val bank = app.kalil.core.food.bank.BankFood(
         id = "b1",
         nameHe = "לחם",

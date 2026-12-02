@@ -112,7 +112,8 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
       the answer replaces the notification with „נרשם · בטל“ for 10 min (the `answerMeal` pattern,
       `ReminderScheduler.kt:298-313`), Undo by row ids;
     - otherwise → „לסגור את היום“ (opens the sheet) · „לא אכלתי יותר“ (skips every open meal; photos stay pending;
-      answer with Undo) · „אחר כך“ (30 min, same logical day, `NotificationGate.snooze`).
+      answer with Undo; shown only when a meal is open — with only photos waiting there is nothing to skip, T555 R5) ·
+      „אחר כך“ (30 min, same logical day, `NotificationGate.snooze`).
   - It is cancelled when the day gets a `state` or nothing is open and pending any more (any writer triggers
     `AlarmCoordinator.recompute()`).
 - **FR-E11 — Merge with the evening reminders (P11, D-74).**

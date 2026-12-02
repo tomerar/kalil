@@ -75,7 +75,12 @@ object CloseDay {
                 CloseDayAction.SKIP_ONE,
             )
         } else {
-            listOf(CloseDayAction.OPEN_SHEET, CloseDayAction.SKIP_ALL, CloseDayAction.LATER)
+            // T555 R5: „לא אכלתי יותר“ skips open meals — with only photos waiting there is nothing to skip.
+            listOfNotNull(
+                CloseDayAction.OPEN_SHEET,
+                CloseDayAction.SKIP_ALL.takeIf { open.isNotEmpty() },
+                CloseDayAction.LATER,
+            )
         }
         return CloseDayNote(open, photos, actions)
     }
