@@ -142,7 +142,7 @@ T554 → T555.
   - SC-E8 function table → tests: a test-name list in `ops/qa/report-v1.7.0.md`.
   - A first-time audit (D-48) of the sheet, the notification, the chip and the snap flow: 0 S1/S2.
   - The full local gate (fresh, `--rerun-tasks`), `kalil-checkpoint`, `kalil-qa`.
-- [ ] **T555 [S1] Release (architect).**
+- [x] **T555 [S1] Release (architect).**
   - A fresh-context review, then fixes; the EGM drift report (`/egm:egm-drift-report`).
   - `FROZEN_V4_SHA256` set (D-58); risk review R41–R48.
   - Version 1.7.0, CHANGELOG, README, `ops/local-release.md` with the next run number (111), CLAUDE.md state.

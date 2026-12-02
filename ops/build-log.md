@@ -1505,3 +1505,21 @@ Test-first, one focused commit per finding (`[skip ci]`); no schema, backup-form
   3. `qa_coverage.py --check`: 609/609, 0 missing.
   The full `:app:verifyRoborazziDebug` was not run (architect's open screenshot-timing item); verified alone:
   `ComponentsScreenshotTest`, `ShellScreenshotTest`, `CloseDayScreenshotTest`.
+
+### T555 Release — v1.7.0 (2026-12-02)
+- Screenshot gate: 7 images (`captureFabExpanded`, `amountStep`, `editEntry`, `feed`, `claudeMealUpdate`,
+  `reviewProposal`, `F24_U1`) failed only inside the full run and only on 008 (the 1.6.0 base was green in the same
+  run). Narrowed to close-day UI tests ending with a sheet window open (first: `F41CloseDaySheetTest › F41_U1`). Fix:
+  `dismissOpenSheet()` teardown in the close-day UI tests, and `captureMatrix` removes windows left by earlier tests
+  before each capture (`removeLeftoverWindows`). No golden changed.
+- `FROZEN_V4_SHA256` d234f33d…91ea4e set (`MigrationTest › v4_schemaIsFrozen…`); `3.json` and FROZEN_V3 untouched.
+- Gate (daemons stopped, `--max-workers=2`, Xmx4g): (1) `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+  --rerun-tasks` green — core 685, app 1532 (1 skipped, 0 failed), lint 0 errors; (2) buildSrc 18/18; (3)
+  `ktlintCheck detekt :app:verifyRoborazziDebug :app:assembleDebug` green after the window fix (1532, 0 failed); one
+  intermediate run hit `T420bClaudeImportTest › F05_I2` ("Dispatchers.Main is used concurrently with setting it") and the
+  known `T414 F26_U1` load flake — both green in the final run; (4) `qa_coverage --check` 609/609.
+- Release (D-50, local): `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=111` → `app.kalil.beta` 1.7.0-beta.111, versionCode
+  10700111, cert SHA-256 3f247ba3…11684 (fixed key), smoke OK (19.0 MB), `assets/food-bank.json` present, sha256
+  3dd8d1f475ea8609eaff8fc50d70c66ac3f560f53875a539ad82106c319eb37a. Next run number 112.
+- Owner on the phone: F41 U2, F42 U2, F44 U2, F45 U2, M-ROUND (`ops/manual-tests.md` › QA pass 1.7.0). Install over
+  1.6.0 — schema 3 → 4 and backups move to format 3 by themselves.

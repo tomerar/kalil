@@ -157,6 +157,11 @@ Android project lives in `android/`.
   autocomplete, quick calories from the search, Claude split row, one MealPicker, two lists, one save writer with a name
   clash dialog (O-3 fix), barcode three ways, shared ItemEditor. No schema/backup change. Fresh review (R1–R13) + EGM
   drift (D7-01…D7-37) fixed; QA 508/508. Beta 1.6.0-beta.110; next run number 111.
+- 2026-12-02: 008 no day stays empty → v1.7.0 (Phase 29 T540–T555, D-70…D-77, P12, Amendments A-1…A-14, owner answers
+  NC-1…NC-4): close the day (21:00, one tap per meal, rough sizes from his own 28 days), „צלם לאחר כך“ + launcher shortcut,
+  Claude round for waiting photos, yesterday card, „השבוע: X מתוך Y“ replaces the streak. Schema 4 (`MIGRATION_3_4`,
+  additive; `FROZEN_V4_SHA256` set) + backup format 3. Fresh review (R1–R10) + EGM drift (D8-01…D8-12) fixed; QA 609/609;
+  screenshot matrix removes leftover windows (full-run-only failures). Beta 1.7.0-beta.111; next run number 112.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
