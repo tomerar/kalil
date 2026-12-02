@@ -174,6 +174,10 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     )
     suspend fun waitingPhotoTimesSince(since: Long): List<Long>
 
+    /** 008 R9: any live entry before [day] (a long lapse is not a fresh install). */
+    @Query("SELECT EXISTS(SELECT 1 FROM food_entry WHERE deletedAt IS NULL AND logicalDay < :day)")
+    suspend fun anyLiveBefore(day: String): Boolean
+
     /** When every entry since [since] was eaten, deleted ones included (a fast broken by food ends at one of them). */
     @Query("SELECT loggedAt FROM food_entry WHERE loggedAt >= :since")
     suspend fun loggedTimesSince(since: Long): List<Long>

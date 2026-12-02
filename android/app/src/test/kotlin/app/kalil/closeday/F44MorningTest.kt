@@ -255,6 +255,16 @@ class F44MorningTest {
     }
 
     @Test
+    fun `F44_G6 R9 back after a lapse of 40 days - line B still shows`() {
+        at(7, 8, 30)
+        history("2026-09-28") // 40 days ago: nothing in the last 30 days, but not a fresh install
+        rig.log("Coffee", 50.0, MealSlot.BREAKFAST) // today: he's back
+        show()
+        until { vm().state.value.lapse == Lapse.BACK }
+        node(text("Good to have you back", substring = true))
+    }
+
+    @Test
     fun `F44_U1 a fresh install with no history - no line`() {
         at(7, 8, 30)
         show()

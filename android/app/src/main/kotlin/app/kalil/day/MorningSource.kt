@@ -6,7 +6,6 @@ import app.kalil.core.day.LapseLine
 import app.kalil.core.day.LoggedDay
 import app.kalil.core.layout.LifeMode
 import app.kalil.core.lifemode.LifeModeRules
-import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.TodayRules
 import app.kalil.data.KalilDatabase
@@ -56,8 +55,9 @@ class MorningSource
             val date = LocalDate.parse(today)
             val days = (0L..LOOKBACK).map { date.minusDays(it).toString() }
             val logged = loggedDays(days)
-            // U1: nothing logged before today (a fresh install) → no card, no line.
-            if (days.drop(1).none { it in logged }) return Morning()
+            // U1: nothing logged before today (a fresh install) → no card, no line. R9: a lapse longer than the
+            // look-back is not a fresh install — any earlier entry counts.
+            if (days.drop(1).none { it in logged } && !db.foodEntryDao().anyLiveBefore(days.last())) return Morning()
             val marks = local.morningMarks()
             val data = closeDay.read(date.minusDays(1).toString())
             val card = TodayRules.yesterdayCard(data.reading, nowMin, marks.cardHidden == today)
@@ -109,7 +109,7 @@ class MorningSource
 
         private companion object {
             const val LOOKBACK = 30L
-            const val MORNING_FROM = LogicalDay.DEFAULT_DAY_START_HOUR * 60
+            const val MORNING_FROM = app.kalil.core.day.DayState.DAY_START_MIN // R10: the one day-start constant
             const val MORNING_UNTIL = 12 * 60
             val PAUSED = setOf(LifeMode.SICK, LifeMode.BREAK)
         }

@@ -61,6 +61,16 @@ object DayState {
     const val SNACK_DAYS = 3
 
     /**
+     * T555 R10/D8-10: the logical day starts at 04:00 for the day rules (no setting changes it today) — the one
+     * constant CloseDaySource, MorningSource and [of] use.
+     */
+    const val DAY_START_MIN = app.kalil.core.logicalday.LogicalDay.DEFAULT_DAY_START_HOUR * 60
+    private const val DAY = 24 * 60
+
+    /** A minute of the clock as a minute of the logical day: 00:30 → 24:30, so after-midnight windows sort last. */
+    fun rel(minute: Int): Int = Math.floorMod(minute - DAY_START_MIN, DAY) + DAY_START_MIN
+
+    /**
      * FR-E02, D-75 (T555 D8-03, architect): the one "a photo waiting for details" rule — PENDING or FAILED with a photo.
      * A ≤ 1.2 PROPOSED photo has proposed numbers and its own REVIEW badge, so it is **not** waiting (1.6 behaviour).
      * Every reader, writer and query uses this ([PHOTO_WAITING_SQL] in Room queries).
@@ -88,8 +98,9 @@ object DayState {
         val stored = row?.state ?: DayStateKind.COMPLETE.takeIf { row?.markedComplete == true }
         val state = if (stored == DayStateKind.FASTED && entries.isNotEmpty()) null else stored
         val answered = withEntry + skipped
-        val open = windows.sortedBy { it.startMin }
-            .filter { w -> isOpen(w, nowMin, answered, snackDays) }
+        val now = nowMin?.let(::rel)
+        val open = windows.sortedBy { rel(it.startMin) }
+            .filter { w -> isOpen(w, now, answered, snackDays) }
             .map { it.slot }
             .distinct()
         val pending = entries.filter { waitingPhoto(it.aiStatus, it.hasPhoto) }
@@ -104,10 +115,13 @@ object DayState {
         return DayReading(kind, state, open, skipped, pending)
     }
 
-    /** FR-E01: a started window, not OTHER, no entry, not skipped; snack only when he usually snacks (NC-3). */
+    /**
+     * FR-E01: a started window, not OTHER, no entry, not skipped; snack only when he usually snacks (NC-3). Both
+     * minutes are counted from the day start (R10: a 00:30 window has not started at 10:00).
+     */
     private fun isOpen(w: WindowSpec, nowMin: Int?, answered: Set<MealSlot>, snackDays: Int): Boolean =
         w.slot != MealSlot.OTHER &&
-            (nowMin == null || w.startMin <= nowMin) &&
+            (nowMin == null || rel(w.startMin) <= nowMin) &&
             w.slot !in answered &&
             (w.slot != MealSlot.SNACK || snackDays >= SNACK_DAYS)
 }

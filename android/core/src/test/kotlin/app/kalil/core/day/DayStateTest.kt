@@ -107,6 +107,24 @@ class DayStateTest {
     }
 
     @Test
+    fun `F41_E4 R10 a window after midnight is not open in the morning, and sorts last`() {
+        val late = listOf(
+            WindowSpec(MealSlot.SNACK, 30, 90), // 00:30–01:30, the end of the logical day
+            WindowSpec(MealSlot.BREAKFAST, 8 * 60, 9 * 60 + 30),
+        )
+        val morning = DayState.of(null, emptyList(), late, 10 * 60, snackDays = 7)
+        assertThat(morning.open).containsExactly(MealSlot.BREAKFAST)
+        // 00:45 of the same logical day (a raw minute or one already counted from the day start): both meals, in order.
+        listOf(45, 45 + 24 * 60).forEach { now ->
+            assertThat(DayState.of(null, emptyList(), late, now, snackDays = 7).open)
+                .containsExactly(MealSlot.BREAKFAST, MealSlot.SNACK).inOrder()
+        }
+        assertThat(DayState.DAY_START_MIN).isEqualTo(4 * 60)
+        assertThat(DayState.rel(30)).isEqualTo(30 + 24 * 60)
+        assertThat(DayState.rel(10 * 60)).isEqualTo(10 * 60)
+    }
+
+    @Test
     fun `A-14 a pending entry whose file is missing stays pending, flagged`() {
         val day = of(entries = listOf(entry(MealSlot.LUNCH, AiStatus.PENDING, photo = true, photoMissing = true)))
         assertThat(day.pendingPhotos.single().photoMissing).isTrue()

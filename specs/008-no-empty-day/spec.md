@@ -51,7 +51,9 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
 ### E1 Close the day (N-1, N-3, N-14)
 - **FR-E01 — Open meals.** `CloseDay.open(day)` (pure `:core`) lists, for a logical day, every slot that has a meal
   window (`meal_window`, in window order) where:
-  - the window has started (for today: `startMin ≤ now`; for an earlier day: always);
+  - the window has started (for today: `startMin ≤ now`, both counted from the 04:00 day start, so a 00:30 window
+    starts at the end of the day; for an earlier day: always). The day start is one constant,
+    `DayState.DAY_START_MIN` (04:00; no setting changes it today — T555 ruling on R10/D8-10);
   - there is no live entry in that slot (a pending photo **is** an entry: it is listed under photos, not as open);
   - the slot is not in the day's `skippedSlots`.
   - **SNACK** is listed only when he usually snacks: a SNACK entry on ≥ 3 of the 7 days before

@@ -133,8 +133,8 @@ class CloseDaySource
             return minOf(at(day, minute), now)
         }
 
-        /** Minutes since the logical day's start, so windows after midnight compare right. */
-        private fun rel(m: Int) = Math.floorMod(m - DAY_START_MIN, DAY) + DAY_START_MIN
+        /** Minutes since the logical day's start, so windows after midnight compare right (one rule, R10). */
+        private fun rel(m: Int) = DayState.rel(m)
 
         private fun at(day: String, minute: Int): Long {
             val date = LocalDate.parse(day).plusDays((minute / DAY).toLong())
@@ -216,6 +216,5 @@ class CloseDaySource
             const val USUAL_LOOK = 3
             const val DAY = 24 * 60
             const val HOUR = 60
-            const val DAY_START_MIN = LogicalDay.DEFAULT_DAY_START_HOUR * 60
         }
     }
