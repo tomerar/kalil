@@ -87,6 +87,23 @@ class ClaudeRoundTest {
     }
 
     @Test
+    fun `F42_M4 R7 three unfenced photo blocks (fences stripped) - three photos, like the 1-6 parser tolerates`() {
+        val bare = listOf(
+            block("photo-aaaaaa", "Rice", 300),
+            block("photo-bbbbbb", "Soup", 200, "dinner"),
+            block("photo-cccccc", "Apple", 90, "snack"),
+        ).map { it.removePrefix("```kalil\n").removeSuffix("\n```") }
+        val r = ClaudeMealParser.parseAll(bare.joinToString("\n\nטקסט סה\"כ\n\n")) { ClaudeRound.isRound(it) }
+        assertThat(r.photos.map { it.ref }).containsExactly("photo-aaaaaa", "photo-bbbbbb", "photo-cccccc").inOrder()
+        assertThat(r.rest).isEqualTo(ClaudeMealParse.NoBlock)
+        // Mixed: one fenced, two bare — all three; a bare non-photo block is still the 1.6 "rest".
+        val mixed = listOf(block("photo-aaaaaa", "Rice", 300), bare[1], bare[2], bare[0].replace("photo-aaaaaa", "k7q2xz"))
+        val m = ClaudeMealParser.parseAll(mixed.joinToString("\n")) { ClaudeRound.isRound(it) }
+        assertThat(m.photos.map { it.ref }).containsExactly("photo-aaaaaa", "photo-bbbbbb", "photo-cccccc").inOrder()
+        assertThat((m.rest as ClaudeMealParse.Meal).ref).isEqualTo("k7q2xz")
+    }
+
+    @Test
     fun `a broken photo block is left out, the others still import`() {
         val text = block("photo-aaaaaa", "Rice", 300) + "\n```kalil\n{\"kalil\":\"meal\",\"ref\":\"photo-bbbbbb\",\n```"
         val r = ClaudeMealParser.parseAll(text) { ClaudeRound.isRound(it) }

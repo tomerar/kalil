@@ -143,23 +143,25 @@ object ClaudeMealParser {
      */
     fun parseAll(text: String, isPhoto: (String) -> Boolean): ClaudeRoundImport {
         if (INSTRUCTIONS_HEADER.containsMatchIn(text)) return ClaudeRoundImport(emptyList(), ClaudeMealParse.NoBlock)
-        val fenced = FENCE.findAll(text).map { it.groupValues[1] }.toList()
-        if (fenced.isEmpty()) {
-            val one = parse(text)
-            val photo = (one as? ClaudeMealParse.Meal)?.takeIf { m -> m.ref?.let(isPhoto) == true }
-            return if (photo !=
-                null
-            ) {
-                ClaudeRoundImport(listOf(photo), ClaudeMealParse.NoBlock)
-            } else {
-                ClaudeRoundImport(emptyList(), one)
-            }
-        }
-        val parsed = fenced.map(::block)
+        val parsed = candidates(text).map(::block)
+        if (parsed.isEmpty()) return ClaudeRoundImport(emptyList(), parse(text))
         val (photos, rest) = parsed.partition { (it as? ClaudeMealParse.Meal)?.ref?.let(isPhoto) == true }
         val byRef = LinkedHashMap<String, ClaudeMealParse.Meal>()
         photos.filterIsInstance<ClaudeMealParse.Meal>().forEach { m -> byRef[m.ref!!] = m }
         return ClaudeRoundImport(byRef.values.toList(), rest.lastOrNull() ?: ClaudeMealParse.NoBlock)
+    }
+
+    /**
+     * T555 R7: every block of a share in text order — the fenced ones and, like [parse] tolerates a missing fence, each
+     * `"kalil":"meal"` object outside a fence (a round answer copied with its fences stripped).
+     */
+    private fun candidates(text: String): List<String> {
+        val fences = FENCE.findAll(text).toList()
+        val bare = KALIL_MEAL.findAll(text)
+            .filter { a -> fences.none { a.range.first in it.range } }
+            .mapNotNull { a -> objectAround(text, a.range.first)?.let { text.lastIndexOf('{', a.range.first) to it } }
+            .distinctBy { it.first }
+        return (fences.map { it.range.first to it.groupValues[1] } + bare).sortedBy { it.first }.map { it.second }
     }
 
     private fun block(candidate: String): ClaudeMealParse {
