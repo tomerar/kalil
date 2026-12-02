@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -85,8 +84,13 @@ fun ReviewProposalRoute(
         onManual = onManual,
         onConfirm = { viewModel.confirm(oil) },
         onFinished = onDone,
+        onDelete = viewModel::delete,
         header = { state.notice?.let { ReviewNoticeLine(it) } },
     )
+    // 008: a deleted photo entry closes the screen (its Undo is on Today's snackbar).
+    androidx.compose.runtime.LaunchedEffect(state.done, state.phase) {
+        if (state.done && state.phase == ReviewPhase.NEEDS_DETAILS) onDone()
+    }
 }
 
 /** SM-F-14: Confirm wrote nothing because the meal changed (the latest is shown) or was deleted meanwhile. */
@@ -127,6 +131,10 @@ fun ReviewProposalScreen(
     header: @Composable () -> Unit = {},
     /** T420b: what Confirm does when it isn't a plain confirm ("Update · 540 kcal", "Keep my meal"). */
     confirmText: String? = null,
+    /** 008 FR-E22: delete a photo waiting for details. */
+    onDelete: () -> Unit = {},
+    /** 008 FR-E36: the rough-size chips of a photo waiting for details (filled from T548). */
+    sizes: @Composable () -> Unit = {},
 ) {
     Scaffold(
         modifier = Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // from the FAB
@@ -163,58 +171,42 @@ fun ReviewProposalScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val context = LocalContext.current
-            state.photoPath?.let {
+            // A-14: a photo whose file is gone (a restore without the photos) shows a placeholder, never fails.
+            val photoFile = state.photoPath?.let { File(context.filesDir, it) }
+            val photoMissing = photoFile != null && !remember(photoFile) { photoFile.exists() }
+            if (photoFile != null && !photoMissing) {
                 Image(
-                    rememberAsyncImagePainter(File(context.filesDir, it)),
+                    rememberAsyncImagePainter(photoFile),
                     contentDescription = stringResource(R.string.review_photo_cd),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(200.dp).padding(horizontal = 16.dp).clip(CardShape),
                 )
-            }
-            if (state.phase == ReviewPhase.WAITING) {
-                // Analyzing indicator with plain status text (US-D4 #3).
-                app.kalil.ui.components.KalilLoadingIndicator(
-                    stringResource(
-                        if (state.photoPath !=
-                            null
-                        ) {
-                            R.string.review_analyzing
-                        } else {
-                            R.string.review_analyzing_text
-                        },
-                    ),
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
+            } else if (photoMissing) {
+                app.kalil.ui.closeday.PhotoMissing(Modifier.padding(horizontal = 16.dp))
             }
             state.description?.takeIf { state.photoPath == null }?.let {
                 Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp))
             }
             header()
             when (state.phase) {
-                ReviewPhase.WAITING -> Column(
-                    Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(stringResource(R.string.review_waiting), style = MaterialTheme.typography.titleMedium)
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text(
-                        stringResource(R.string.review_waiting_hint),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 ReviewPhase.LOADING -> Unit // local read, instant — never a "waiting" flash (C-11)
-                ReviewPhase.FAILED -> Column(
+                // 008 FR-E22: PENDING and FAILED are one job — a photo waiting for details. No spinner.
+                ReviewPhase.NEEDS_DETAILS -> Column(
                     Modifier.padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(stringResource(R.string.review_failed), style = MaterialTheme.typography.bodyLarge)
-                    // C-10: an old (≤ 1.2) photo can still be recognised — in Claude.
-                    state.photoPath?.let { path ->
+                    Text(stringResource(R.string.review_needs_details), style = MaterialTheme.typography.bodyLarge)
+                    if (photoFile != null && !photoMissing) {
                         OutlinedButton(
-                            onClick = { app.kalil.claude.ClaudeApp.sharePhoto(context, File(context.filesDir, path)) },
+                            onClick = { app.kalil.claude.ClaudeApp.sharePhoto(context, photoFile) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                         ) { Text(stringResource(R.string.review_send_to_claude)) }
                     }
+                    sizes()
+                    TextButton(
+                        onClick = onDelete,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.action_delete)) }
                 }
                 ReviewPhase.PROPOSED -> {
                     // 007 F40 I1: the open editor survives a rotation (its fields are saveable too)

@@ -59,7 +59,8 @@ import kotlinx.coroutines.launch
  * [MANUAL]: a photo from ≤ 1.2 that now waits for manual entry; [REVIEW]: an old proposal waiting for Confirm;
  * [PLANNED]: copied to a later time (G19: counted in its own day, not eaten yet).
  */
-enum class EntryBadge { NONE, AI, CLAUDE, PENDING, REVIEW, MANUAL, PLANNED }
+/** 008 FR-E22: PENDING = „ממתין לפרטים“ — a photo waiting for details (PENDING and FAILED alike). */
+enum class EntryBadge { NONE, AI, CLAUDE, PENDING, REVIEW, PLANNED }
 
 /**
  * T404 (P8): the row's visible ⋮ menu — Edit · Move · Copy · Duplicate · Delete. Each is also a TalkBack action.
@@ -326,7 +327,6 @@ private fun Badge(badge: EntryBadge) {
         EntryBadge.CLAUDE -> stringResource(R.string.badge_claude) to KalilTheme.data.claude.copy(alpha = 0.18f)
         EntryBadge.PENDING -> stringResource(R.string.badge_pending) to MaterialTheme.colorScheme.tertiaryContainer
         EntryBadge.REVIEW -> stringResource(R.string.badge_review) to MaterialTheme.colorScheme.tertiaryContainer
-        EntryBadge.MANUAL -> stringResource(R.string.badge_manual) to MaterialTheme.colorScheme.tertiaryContainer
         EntryBadge.PLANNED -> stringResource(R.string.badge_planned) to MaterialTheme.colorScheme.surfaceContainerHigh
         EntryBadge.NONE -> return
     }

@@ -73,4 +73,24 @@ class ReviewProposalViewModelTest {
         assertThat(saved.items.map { it.name }).containsExactly("Rice", "Salad", "Oil (estimate)")
         assertThat(t.db.libraryFoodDao().all().first { it.name == "Rice" }.useCount).isEqualTo(1)
     }
+
+    @Test
+    fun `F42_U1 008 PENDING and FAILED both open the needs-details review, delete soft-deletes with Undo`() = runTest {
+        val pending = food.log(FoodSource.PHOTO, emptyList(), photoPath = "photos/p.jpg", aiStatus = AiStatus.PENDING)
+        val failed = food.log(FoodSource.PHOTO, emptyList(), photoPath = "photos/f.jpg", aiStatus = AiStatus.FAILED)
+        val undo = UndoEvents()
+        for (id in listOf(pending, failed)) {
+            val vm = ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to id)), food, undo)
+            withContext(Dispatchers.Default) {
+                withTimeout(10_000) { vm.state.first { it.phase == ReviewPhase.NEEDS_DETAILS } }
+            }
+        }
+        val vm = ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to pending)), food, undo)
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.phase == ReviewPhase.NEEDS_DETAILS } } }
+        vm.delete()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.done } } }
+        assertThat(food.get(pending)!!.entry.deletedAt).isNotNull()
+        assertThat(food.get(pending)!!.entry.photoPath).isEqualTo("photos/p.jpg") // the file reference stays (D-40)
+        assertThat(undo.flow.replayCache.single()).isInstanceOf(app.kalil.food.UndoEvent.DeletedMany::class.java)
+    }
 }

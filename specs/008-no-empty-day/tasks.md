@@ -52,7 +52,7 @@ T554 → T555.
     follow; `WeeklyTarget.intake` fills the new fields and includes FASTED days with no entries (0 kcal).
   - Tests: pending excluded; PARTIAL excluded; FASTED counted at 0; COMPLETE; unknown day skipped; Sick/Break still
     excluded; `NotEnoughData` counts change accordingly; History dot per state.
-- [ ] **T543 [S1] Pending photos survive (FR-E22, FR-E23, FR-E25).**
+- [x] **T543 [S1] Pending photos survive (FR-E22, FR-E23, FR-E25).**
   - Regressions first (red on 1.6.0): a PENDING entry is still PENDING after `RecognitionRetired.run()`; after a
     restore; its photo file survives `removeOldPhotos` with keep-days 1.
   - Retire the PENDING sweep (startup and restore); keep the WorkManager cancel and the key removal; update

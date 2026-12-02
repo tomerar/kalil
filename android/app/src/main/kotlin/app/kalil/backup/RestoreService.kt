@@ -2,7 +2,6 @@ package app.kalil.backup
 
 import androidx.room.withTransaction
 import app.kalil.core.backup.RestoreList
-import app.kalil.core.food.AiStatusTransitions
 import app.kalil.core.habits.FastFood
 import app.kalil.core.habits.FastLog
 import app.kalil.core.habits.FastRow
@@ -371,8 +370,7 @@ class RestoreService
             }
             beforeReplace?.invoke()
             val r = backup.serializer().restore(parsed, job.mode)
-            // SM-F-15 (L11): a <= 1.2 backup's PENDING meals become "enter manually" in the same transaction.
-            sweepAiStatus()
+            // 008 D-75: a restored PENDING entry stays PENDING — a photo waiting for details (the sweep is retired).
             legacyCutoff?.let { settleRestoredFasts(parsed, it) }
             RestoreMarker.write(db, job.id)
             updatePending(current)
@@ -461,19 +459,6 @@ class RestoreService
             // SM-D-10: secrets never travel (research D8) — Today asks only for a key that is really missing.
             val repo = settings.current().dataRepo
             settings.setKeysPrompt(repo != null && secrets?.get(SecretKey.GITHUB_TOKEN) == null)
-        }
-
-        /** AiStatusTransitions.sweep over the restored entries, in one transaction (restore may write entries, B4). */
-        private suspend fun sweepAiStatus() {
-            db.withTransaction {
-                db.foodEntryDao().pending().forEach { e ->
-                    val swept = AiStatusTransitions.sweep(e.aiStatus)
-                    if (swept != e.aiStatus) {
-                        val at = writeClock?.stamp(e.updatedAt) ?: maxOf(clock.millis(), e.updatedAt + 1)
-                        db.foodEntryDao().upsert(e.copy(aiStatus = swept, updatedAt = at))
-                    }
-                }
-            }
         }
 
         /** F02 R1: the restored language applies at once. */

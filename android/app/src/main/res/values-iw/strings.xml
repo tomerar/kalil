@@ -51,7 +51,7 @@
     <string name="action_add">הוסף</string>
     <string name="badge_ai">זיהוי אוטומטי</string>
     <string name="badge_claude">Claude</string>
-    <string name="badge_pending">ממתין לניתוח</string>
+    <string name="badge_pending">ממתין לפרטים</string>
     <string name="macros_short">חלבון %1$s · פחמימות %2$s · שומן %3$s</string>
     <string name="action_edit">ערוך</string>
     <string name="action_delete">מחק</string>
@@ -235,9 +235,6 @@
     <string name="review_confirm">אשר · %1$s קק״ל</string>
     <string name="review_manual">הזנה ידנית</string>
     <string name="review_photo_cd">תמונת הארוחה</string>
-    <string name="review_waiting">מנתח…</string>
-    <string name="review_waiting_hint">נשמר כתמונה. שלח אותה ל-Claude כדי לזהות את האוכל, או הזן ידנית.</string>
-    <string name="review_failed">את הארוחה הזו צריך להזין ידנית — התמונה נשארת עם הרישום.</string>
     <string name="review_hidden_fat">בושל בשמן או חמאה, או שיש רוטב?</string>
     <string name="fat_none">בלי</string>
     <string name="fat_tsp">כפית</string>
@@ -1158,10 +1155,8 @@
     <string name="next_none">אתה בכיוון — צלם ב-Claude כל מה שאתה אוכל ושתף לקליל.</string>
     <string name="confidence_medium">בדוק את הכמות</string>
     <string name="confidence_low">לא בטוח — כדאי לערוך</string>
-    <string name="review_analyzing">מסתכל על התמונה…</string>
     <string name="cd_open_progress">פתח התקדמות</string>
     <string name="cd_open_water">פתח שתייה</string>
-    <string name="review_analyzing_text">קורא את התיאור שלך…</string>
     <string name="channel_fasting_live">צום פעיל</string>
     <string name="live_fasting_title">בצום</string>
     <string name="live_kitchen_title">המטבח סגור</string>
@@ -1456,7 +1451,6 @@
     </plurals>
     <string name="share_target_label">קליל</string>
     <string name="badge_review">מחכה לאישור שלך</string>
-    <string name="badge_manual">להזנה ידנית</string>
     <string name="claude_installed">✓ Claude מותקן בטלפון.</string>
     <string name="claude_not_installed">Claude עוד לא מותקן בטלפון.</string>
     <string name="claude_install">התקן את Claude</string>
@@ -1579,4 +1573,7 @@
     <string name="review_unswap">החזר את הערכים של Claude</string>
     <string name="edit_unswap">בטל את ההחלפה</string>
     <string name="action_log">רשום</string>
+    <!-- 008 no day stays empty (v1.7.0) -->
+    <string name="review_needs_details">לארוחה הזו חסרים פרטים: שלח את התמונה ל-Claude, בחר גודל בערך, או הזן ידנית.</string>
+    <string name="photo_missing">התמונה לא נמצאה</string>
 </resources>

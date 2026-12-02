@@ -64,8 +64,11 @@ data class ItemAmount(val qty: Double, val unit: String?)
 /** SM-F-14: why Confirm wrote nothing — the meal changed (the latest is shown) or was deleted meanwhile. */
 enum class ReviewNotice { CHANGED, GONE }
 
-/** C-11: LOADING = the entry isn't read yet (no "waiting for analysis" flash on old entries). */
-enum class ReviewPhase { LOADING, WAITING, PROPOSED, FAILED }
+/**
+ * C-11: LOADING = the entry isn't read yet (no "waiting for analysis" flash on old entries). 008 FR-E22 (D-75):
+ * NEEDS_DETAILS = a photo waiting for details — PENDING (snap now) and FAILED (≤ 1.2) alike; never a spinner.
+ */
+enum class ReviewPhase { LOADING, NEEDS_DETAILS, PROPOSED }
 
 data class ReviewUiState(
     val phase: ReviewPhase = ReviewPhase.LOADING,
@@ -114,7 +117,7 @@ class ReviewProposalViewModel
                     }
                     show(e)
                     // Edits start once the proposal is there; later DB updates must not wipe them.
-                    if (_state.value.phase != ReviewPhase.WAITING) initialized = true
+                    initialized = true
                 }
             }
         }
@@ -123,9 +126,8 @@ class ReviewProposalViewModel
             shownVersion = e.version()
             val phase = when (e.entry.aiStatus) {
                 AiStatus.PROPOSED -> ReviewPhase.PROPOSED
-                AiStatus.FAILED -> ReviewPhase.FAILED
                 AiStatus.CONFIRMED, AiStatus.NONE -> ReviewPhase.PROPOSED
-                AiStatus.PENDING -> ReviewPhase.WAITING
+                AiStatus.PENDING, AiStatus.FAILED -> ReviewPhase.NEEDS_DETAILS
             }
             _state.update {
                 it.copy(
@@ -158,6 +160,13 @@ class ReviewProposalViewModel
         fun hiddenFat(amount: HiddenFat) = _state.update { it.copy(hiddenFat = amount) }
 
         fun slot(slot: MealSlot) = _state.update { it.copy(slot = slot) }
+
+        /** 008 FR-E22: delete a photo waiting for details (soft delete with Undo; the file stays, D-40). */
+        fun delete() = viewModelScope.launch {
+            if (_state.value.done) return@launch
+            food.softDeleteMany(listOf(entryId))?.let { undo.emit(it) }
+            _state.update { it.copy(done = true) }
+        }
 
         fun confirm(oilName: String) = viewModelScope.launch {
             val s = _state.value

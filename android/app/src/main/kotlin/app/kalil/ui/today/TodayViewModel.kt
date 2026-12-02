@@ -1006,10 +1006,10 @@ class TodayViewModel
                         "%02d:%02d".format(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
                     },
                     badge = when {
-                        // Re-audit C-03 (D-52): nothing is analysed any more — say what each old state needs now.
-                        e.entry.aiStatus == AiStatus.PENDING -> EntryBadge.PENDING
+                        // 008 FR-E22 (D-75): PENDING and FAILED are one job — a photo waiting for details.
+                        e.entry.aiStatus == AiStatus.PENDING || e.entry.aiStatus == AiStatus.FAILED ->
+                            EntryBadge.PENDING
                         e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.REVIEW
-                        e.entry.aiStatus == AiStatus.FAILED -> EntryBadge.MANUAL
                         e.entry.loggedAt > clock.nowMillis() -> EntryBadge.PLANNED // G19: copied ahead, not eaten yet
                         e.entry.source == FoodSource.CLAUDE -> EntryBadge.CLAUDE // T420b C-13, DR-B01
                         e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI

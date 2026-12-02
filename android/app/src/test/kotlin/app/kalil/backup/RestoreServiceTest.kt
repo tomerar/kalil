@@ -256,14 +256,19 @@ class RestoreServiceTest {
     }
 
     @Test
-    fun `SM-F-15 a 1_2 backup restored after the startup sweep leaves no meal waiting`() = runTest {
+    fun `F42_R2 008 D-75 a PENDING photo entry restored from a backup is still PENDING`() = runTest {
         BackupSeed.seed(oldPhone.db)
         val e = oldPhone.db.foodEntryDao().get("e1")!!
         oldPhone.db.foodEntryDao().upsert(e.copy(aiStatus = app.kalil.core.model.AiStatus.PENDING))
         val s = BackupSerializer(oldPhone.db, oldPhone.clock, "1.2.0", "old")
         val (_, restore) = newPhone()
         restore.restore(s.parse(s.export()), RestoreMode.REPLACE)
-        assertThat(newPhone.db.foodEntryDao().get("e1")!!.aiStatus).isEqualTo(app.kalil.core.model.AiStatus.FAILED)
+        // Regression (red on 1.6.0, whose restore sweep made it FAILED).
+        assertThat(newPhone.db.foodEntryDao().get("e1")!!.aiStatus).isEqualTo(app.kalil.core.model.AiStatus.PENDING)
+        // Merge too.
+        newPhone.db.foodEntryDao().upsert(newPhone.db.foodEntryDao().get("e1")!!.copy(updatedAt = 0))
+        restore.restore(s.parse(s.export()), RestoreMode.MERGE)
+        assertThat(newPhone.db.foodEntryDao().get("e1")!!.aiStatus).isEqualTo(app.kalil.core.model.AiStatus.PENDING)
     }
 
     @Test

@@ -55,7 +55,7 @@
     <string name="action_add">Add</string>
     <string name="badge_ai">AI</string>
     <string name="badge_claude">Claude</string>
-    <string name="badge_pending">Waiting for analysis</string>
+    <string name="badge_pending">Needs details</string>
     <string name="macros_short">Protein %1$s · Carbs %2$s · Fat %3$s</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
@@ -241,9 +241,6 @@
     <string name="review_confirm">Confirm · %1$s kcal</string>
     <string name="review_manual">Enter manually</string>
     <string name="review_photo_cd">Meal photo</string>
-    <string name="review_waiting">Analyzing…</string>
-    <string name="review_waiting_hint">Saved as a photo. Send it to Claude to recognise the food, or enter it manually.</string>
-    <string name="review_failed">Enter this meal manually — the photo stays with the entry.</string>
     <string name="review_hidden_fat">Cooked with oil or butter, or has sauce?</string>
     <string name="fat_none">None</string>
     <string name="fat_tsp">1 tsp</string>
@@ -929,7 +926,7 @@
     <string name="history_legend_logged">Some logging</string>
     <string name="history_day_cd_complete">%1$s, complete day</string>
     <string name="history_day_cd_logged">%1$s, some logging</string>
-    <string name="history_day_cd_fasted">%1$s, fast — didn't eat</string>
+    <string name="history_day_cd_fasted">%1$s, fast — didn\'t eat</string>
     <string name="history_day_cd_none">%1$s, nothing logged</string>
     <string name="history_day_cd_today">%1$s, today</string>
     <string name="history_open_day">Open this day</string>
@@ -1146,10 +1143,8 @@
     <string name="next_none">You’re on track — snap anything you eat in Claude and share it to Kalil.</string>
     <string name="confidence_medium">Check portion</string>
     <string name="confidence_low">Not sure — please edit</string>
-    <string name="review_analyzing">Looking at your photo…</string>
     <string name="cd_open_progress">Open progress</string>
     <string name="cd_open_water">Open drinks</string>
-    <string name="review_analyzing_text">Reading your description…</string>
     <string name="channel_fasting_live">Fast in progress</string>
     <string name="live_fasting_title">Fasting</string>
     <string name="live_kitchen_title">Kitchen closed</string>
@@ -1432,7 +1427,6 @@
     </plurals>
     <string name="share_target_label">Kalil</string>
     <string name="badge_review">Waiting for your OK</string>
-    <string name="badge_manual">Enter manually</string>
     <string name="claude_installed">✓ Claude is on this phone.</string>
     <string name="claude_not_installed">Claude isn’t on this phone yet.</string>
     <string name="claude_install">Install Claude</string>
@@ -1553,4 +1547,7 @@
     <string name="review_unswap">Put Claude’s values back</string>
     <string name="edit_unswap">Undo the swap</string>
     <string name="action_log">Log</string>
+    <!-- 008 no day stays empty (v1.7.0) -->
+    <string name="review_needs_details">This meal needs details: send the photo to Claude, pick a rough size, or enter it manually.</string>
+    <string name="photo_missing">Photo not found</string>
 </resources>

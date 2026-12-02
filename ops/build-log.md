@@ -1211,3 +1211,20 @@ assertion named); green = the same test passing after the change.
   `DayHistoryTest › F45_M2` did not compile (no `state`/`pendingPhotos`/`DayMark.FASTED`); `F45_B1`'s first assert
   shows the 1.6 reading (complete). Green: core 100 %; `WeeklyTargetTest › F45_G2 SC-E4 …` (completeDays 10,
   observed 1882 = FASTED 0 + 16 × 2000 over 17) green with target/day/sync/diary suites.
+
+### T543 Pending photos survive
+- Retired the PENDING sweep: `RecognitionRetired.run` only cancels ≤ 1.2 work and removes the Google key (the
+  unused `FoodRepository` param dropped); `RestoreService.sweepAiStatus` removed; `AiStatusTransitions.sweep` removed
+  with its doc rewritten (D-75, G8-15 snapshot Undo). `BackupService.removeOldPhotos` skips photos of live
+  PENDING/FAILED/PROPOSED entries (`FoodEntryDao.waitingPhotos`, FR-E23).
+- Review: `ReviewPhase.NEEDS_DETAILS` for PENDING and FAILED (photo, „שלח ל-Claude“, a `sizes` slot filled in T548,
+  „הזנה ידנית“, delete with Undo) — the WAITING spinner and its strings are gone; A-14 placeholder
+  (`ui/closeday/PhotoMissing`, „התמונה לא נמצאה“) when the file is missing. One badge `EntryBadge.PENDING` =
+  „ממתין לפרטים“ / "Needs details" for PENDING and FAILED (`MANUAL` and `badge_manual` removed).
+- Red (regressions, run before the change): `RecognitionRetiredTest › F42_R1 …` (was FAILED), `RestoreServiceTest ›
+  F42_R2 …` (was FAILED), `BackupServiceTest › F42_E2 …` (the pending photo was deleted). Green: those three,
+  `F42PendingReviewTest` (`F42_G3`, A-14, `F42_U1` en/he), `ReviewProposalViewModelTest › F42_U1 008 …`, updated
+  `F16_B1`, `LoggingFlowTest F05_R1` (badge text), core 100 % — 704 tests in the run, 0 failed.
+- Note: the T542 app run had hidden a resource-compile failure (an unescaped apostrophe in the new FASTED TalkBack
+  string); fixed here and the T542 tests re-run green (`WeeklyTargetTest › F45_G2` needed the seed's Sick period
+  cleared). The runner now fails loudly.

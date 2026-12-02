@@ -151,6 +151,7 @@ class WeeklyTargetTest {
             t.db.foodEntryDao().clear()
             t.db.weightEntryDao().clear()
             t.db.dayStatusDao().clear()
+            t.db.lifeModeDao().clear() // the seed's Sick period would hide days
             val days = app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock)
             val today = LocalDate.of(2026, 11, 7)
             val now = t.clock.millis()

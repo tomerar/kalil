@@ -86,7 +86,7 @@ class F16CaptureMotionTest {
         compose.setContent {
             CompositionLocalProvider(LocalKalilHaptics provides haptics) {
                 KalilTheme {
-                    ReviewProposalScreen(ReviewUiState(phase = ReviewPhase.FAILED), {}, { _, _ -> }, {}, {}, {}, {}, {})
+                    ReviewProposalScreen(ReviewUiState(phase = ReviewPhase.NEEDS_DETAILS), {}, { _, _ -> }, {}, {}, {}, {}, {})
                 }
             }
         }

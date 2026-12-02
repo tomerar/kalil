@@ -10,19 +10,10 @@ class AiStatusTransitionsTest {
         AiStatus.entries.filter { it != from && AiStatusTransitions.canMove(from, it) }
 
     @Test
-    fun `SM-F-15 a PENDING entry from an old backup is swept to FAILED`() {
-        assertThat(AiStatusTransitions.sweep(AiStatus.PENDING)).isEqualTo(AiStatus.FAILED)
-        assertThat(AiStatusTransitions.canMove(AiStatus.PENDING, AiStatus.FAILED)).isTrue()
-    }
-
-    @Test
-    fun `SM-F-15 the sweep is idempotent and leaves every other status alone`() {
-        AiStatus.entries.forEach { s ->
-            assertThat(AiStatusTransitions.sweep(AiStatusTransitions.sweep(s))).isEqualTo(AiStatusTransitions.sweep(s))
-        }
-        listOf(AiStatus.NONE, AiStatus.PROPOSED, AiStatus.CONFIRMED, AiStatus.FAILED).forEach {
-            assertThat(AiStatusTransitions.sweep(it)).isEqualTo(it)
-        }
+    fun `F42 008 D-75 a PENDING photo is finished by its details - PENDING to CONFIRMED, never back`() {
+        assertThat(AiStatusTransitions.canMove(AiStatus.PENDING, AiStatus.CONFIRMED)).isTrue()
+        assertThat(AiStatusTransitions.canMove(AiStatus.FAILED, AiStatus.CONFIRMED)).isTrue()
+        assertThat(AiStatusTransitions.isFinal(AiStatus.PENDING)).isFalse()
     }
 
     @Test

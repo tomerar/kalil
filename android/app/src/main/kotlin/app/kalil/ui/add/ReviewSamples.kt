@@ -21,5 +21,5 @@ object ReviewSamples {
             ),
         ),
     )
-    val waiting = ReviewUiState(phase = ReviewPhase.WAITING, description = "2 eggs and a slice of bread")
+    val needsDetails = ReviewUiState(phase = ReviewPhase.NEEDS_DETAILS, slot = MealSlot.LUNCH)
 }

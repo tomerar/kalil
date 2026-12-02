@@ -127,6 +127,13 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query("SELECT * FROM food_entry WHERE aiStatus = 'PENDING' AND deletedAt IS NULL ORDER BY loggedAt")
     suspend fun pending(): List<FoodEntryEntity>
 
+    /** 008 FR-E23: photo paths of live entries still waiting for details — retention never deletes them. */
+    @Query(
+        "SELECT photoPath FROM food_entry WHERE deletedAt IS NULL AND photoPath IS NOT NULL " +
+            "AND aiStatus IN ('PENDING', 'FAILED', 'PROPOSED')",
+    )
+    suspend fun waitingPhotos(): List<String>
+
     /** CR-15: the live entries of [days] (a reminder reads today and yesterday, never every row). */
     @Query("SELECT * FROM food_entry WHERE logicalDay IN (:days) AND deletedAt IS NULL ORDER BY loggedAt")
     suspend fun liveOnDays(days: List<String>): List<FoodEntryEntity>

@@ -306,11 +306,17 @@ class BackupService
         /** Bytes of meal photos on this phone (Settings storage meter, R07). */
         fun photoBytes(): Long = photoFiles().sumOf { it.file.length() }
 
-        /** SM-D-03: a phone photo is deleted only when its copy exists in the folder; any doubt keeps it. */
+        /**
+         * SM-D-03: a phone photo is deleted only when its copy exists in the folder; any doubt keeps it. 008 FR-E23:
+         * never the photo of a live entry still waiting for details (PENDING/FAILED/PROPOSED) — it is the meal's only
+         * record until he finishes it.
+         */
         private suspend fun removeOldPhotos(uri: String, keepDays: Int?, now: Long) {
             if (keepDays == null) return
+            val waiting = db.foodEntryDao().waitingPhotos().map { it.removePrefix("$PHOTOS_DIR/") }.toSet()
             val expired = photoFiles().filter {
-                app.kalil.core.backup.PhotoRetention.expired(it.file.lastModified(), now, keepDays)
+                it.relativePath !in waiting &&
+                    app.kalil.core.backup.PhotoRetention.expired(it.file.lastModified(), now, keepDays)
             }
             if (expired.isEmpty()) return
             withContext(Dispatchers.IO) {
