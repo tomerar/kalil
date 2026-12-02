@@ -1254,3 +1254,14 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   („לסגור את אתמול“ / „לסגור את <date>“). — status: assumed
 - [T548] A row's actions keep the sheet open with its own Undo snackbar; close / partial / fasted dismiss the sheet and
   hand the Undo to Today (`UndoEvent.DayChanged`). — status: assumed
+- [T549] The notification's answer („נרשם · בטל“ / „סומן · בטל“, 10 min) has its own id, so the re-check that takes
+  the question away (any day write) never takes the Undo with it. Undo carries ids or day + slots in the intent
+  (nothing in memory, B7). — status: assumed
+- [T549] The weekly summary's A-6 spacing mark (today's close-day minute and today's post) is read inside
+  `AlarmCoordinator.decide` — one place for every caller — instead of being passed by the notice. — status: assumed
+- [T549] „בערך: רגילה“ logs the REGULAR size chip of that meal (the same number the sheet shows) as an ESTIMATE at the
+  window's middle; „כמו אתמול“ uses the 1.6 copy writer (`copyOnce`), „כמו בדרך כלל“ `quickLog` with an id from the
+  firing — so a double tap logs once. — status: assumed
+- [T549] Settings › Reminders: „סגירת היום“ has no red "inside quiet hours" warning or "move it" button — it never
+  falls silent there (G8-18); the row says the time it really comes instead. The battery hint's "missed reminders"
+  check does not include CLOSE_DAY (its alarm is not a `ReminderScheduler` channel). — status: assumed

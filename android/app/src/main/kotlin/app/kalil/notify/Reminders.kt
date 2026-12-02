@@ -1,5 +1,6 @@
 package app.kalil.notify
 
+import app.kalil.core.day.CloseDay
 import app.kalil.core.model.ReminderType
 import app.kalil.core.reminders.MealWindow
 import app.kalil.core.reminders.QuietHours
@@ -84,6 +85,10 @@ class ReminderRepository
 
         suspend fun quietHours(): QuietHours = all().first().quiet
 
+        /** 008 A-6: the minute close-day really rings (30 min before quiet hours when set inside them); null = off. */
+        suspend fun closeDayMinute(): Int? = all().firstOrNull { it.type == ReminderType.CLOSE_DAY && it.enabled }
+            ?.let { s -> (s.schedule as? ReminderSchedule.Daily)?.let { CloseDay.fireMinute(it.atMin, s.quiet) } }
+
         suspend fun mealWindows(): List<MealWindow> =
             db.mealWindowDao().all().filter {
                 it.deletedAt == null
@@ -127,7 +132,7 @@ class ReminderRepository
 
         companion object {
             /** Types with a reminder today; workouts/walks arrive with US6. */
-            val TYPES = listOf(ReminderType.WATER, ReminderType.MEAL, ReminderType.WEIGH_IN)
+            val TYPES = listOf(ReminderType.WATER, ReminderType.MEAL, ReminderType.WEIGH_IN, ReminderType.CLOSE_DAY)
             val DEFAULT_QUIET = QuietHours(22 * 60 + 30, 7 * 60)
             const val SNOOZE_MIN = 30
             private const val WATER_EVERY = 90

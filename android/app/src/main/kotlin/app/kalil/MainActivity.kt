@@ -55,6 +55,9 @@ class MainActivity : AppCompatActivity() {
     /** 008 FR-E20: bumped by the launcher shortcut „צלם ארוחה“ → Today opens the camera, meal by the clock. */
     private val snapNow = androidx.compose.runtime.mutableIntStateOf(0)
 
+    /** 008 FR-E04: bumped by the evening check (tap or „לסגור את היום“) with its logical day. */
+    private val closeDay = androidx.compose.runtime.mutableStateOf(0 to (null as String?))
+
     /** Bumped by a notification that opens a Settings section (FR-E06). */
     private val settingsSection = androidx.compose.runtime.mutableStateOf(
         0 to (null as app.kalil.ui.navigation.SettingsSection?),
@@ -82,6 +85,10 @@ class MainActivity : AppCompatActivity() {
                 snap.value = (snap.value.first + 1) to slot
             }
             app.kalil.ui.closeday.SnapShortcut.ACTION -> snapNow.intValue += 1
+            app.kalil.notify.CloseDayPlanner.ACTION_OPEN -> {
+                val day = intent.getStringExtra(app.kalil.notify.CloseDayPlanner.EXTRA_DAY)
+                closeDay.value = (closeDay.value.first + 1) to day
+            }
             app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED -> {
                 intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
                     lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
@@ -154,6 +161,7 @@ class MainActivity : AppCompatActivity() {
                                 openProgressRequest = openProgress.intValue,
                                 snapRequest = snap.value,
                                 snapNowRequest = snapNow.intValue,
+                                closeDayRequest = closeDay.value,
                                 claudeMealRequest = claudeMeal.intValue,
                                 weightRequest = weight.intValue,
                                 settingsRequest = settingsSection.value,

@@ -1328,3 +1328,28 @@ assertion named); green = the same test passing after the change.
 - Full `:core:test :app:testDebugUnitTest`: 2147 run, 1 failed — `PersonaFixturesTest` (the persona fixtures were still
   format 2 / schema 3 since T541); regenerated with `-Pkalil.writeFixtures=true` (as T433b did), then green. The format
   goldens (`backup-v1/v2/v3.json`) are untouched.
+
+### T549 — The close-day notification and settings (FR-E10, FR-E11, A-6, A-9)
+- `notify/CloseDayPlanner` — the one planner of `AlarmChannel.CLOSE_DAY` (bound `@IntoSet`, attached to the
+  coordinator): `Daily(CloseDay.fireMinute(setting, quiet))` through `AlarmPlan.nextFire`; re-checked when it fires
+  (`CloseDay.notification` over `CloseDaySource.read(today)`), posted through the gate (`NotificationKind.CLOSE_DAY`:
+  Sick/Break rest, Travel posts), the post recorded as a ledger nudge. Any day write (the coordinator now also listens
+  to `day_status`) re-checks it: a closed or answered day cancels the question.
+- Actions (`ReminderActionReceiver`): one open meal → [known] · „בערך: רגילה“ · „לא אכלתי“; else „לסגור את היום“ (opens
+  Today's sheet for that day: `MainActivity` → `KalilApp` → `TodayRoute.closeDayRequest`) · „לא אכלתי יותר“ · „אחר כך“
+  (the gate's snooze, 30 min, same logical day). Writes once per firing (ids from the firing), the answer „נרשם · בטל“ /
+  „סומן · בטל“ on its own id for 10 min; Undo by ids or day + slots in the intent.
+- A-6: `ReminderRepository.closeDayMinute()`; `ReminderScheduler` arms MEAL only for windows `CloseDay.absorbs` keeps;
+  `AlarmCoordinator.decide(WEEKLY_SUMMARY)` passes the `CloseDayMark` (today's minute, today's post).
+- A-9: `ReminderRepository.TYPES` appends CLOSE_DAY last; Settings › Reminders shows „סגירת היום“ with its own label, what
+  it does, its time, and — set inside quiet hours — the time it really comes (no red warning, G8-18).
+- `AlarmCoordinatorTest › F28_E4` turns close-day off: with it on, that 23:30-window dinner is listed by close-day (A-6),
+  which is the new rule, not a regression.
+- Red: `F41CloseDayNotificationTest` / `F41CloseDaySettingsTest` did not compile (`CloseDayPlanner`, the strings).
+  Green: `F41_G1` (question, three actions, the tap → the sheet's day, a close takes it away), `F41_G2` ×2 (known ·
+  „בערך: רגילה“ · „לא אכלתי“; skip + Undo answer 10 min; once per firing + Undo by ids), `F41_B1`, `F41_B2`, `F41_B3`,
+  `F41_M1` (SC-E5: dinner reminder not armed while close-day is on, armed again when off), `F41_M2` (19:00 → quiet
+  hours: exactly one food notification), `F41_M3`, `F41_E1` (23:00 → 22:00), `F41_E2` (weekly summary 21:05 → 21:30;
+  20:45 → 21:01), `F41_I2` (reboot re-arms 21:00), `F41_R2` (Later → 21:30); settings `F41_G1`, `F41_E1`.
+- Tap budgets measured: a single open meal answered from the notification = 1 tap; the sheet from the notification =
+  1 tap.

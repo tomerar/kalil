@@ -1636,6 +1636,12 @@
     <string name="snack_close_logged_size">נרשם: %1$s · %2$s</string>
     <string name="snack_close_skipped">סומן: לא אכלתי %1$s</string>
     <string name="snack_close_unskipped">הוחזר: %1$s</string>
+    <string name="close_day_notification_title">לסגור את היום?</string>
+    <string name="close_day_action_regular">בערך: רגילה</string>
+    <string name="close_day_action_skip_rest">לא אכלתי יותר</string>
+    <string name="reminder_type_close_day">סגירת היום</string>
+    <string name="reminder_close_day_explain">בדיקה אחת בערב: רק אם ארוחה עוד פתוחה או שתמונה ממתינה. היא לא רושמת כלום לבד.</string>
+    <string name="reminder_close_day_in_quiet">בתוך שעות השקט, אז היא תגיע ב-%1$s</string>
     <string name="snack_day_closed">היום סגור ✓</string>
     <string name="snack_day_partial">נסגר כחלקי</string>
     <string name="snack_day_fasted">סומן: לא אכלתי היום</string>

@@ -158,8 +158,8 @@ class ReminderScheduler
 
         private suspend fun schedule(s: ReminderSetting, intensity: NotificationIntensity): ReminderSchedule? =
             when (s.type) {
-                // Meal reminders follow the owner's meal windows.
-                ReminderType.MEAL -> ReminderSchedule.Meals(reminders.mealWindows())
+                // Meal reminders follow the owner's meal windows — minus those the evening check lists (A-6).
+                ReminderType.MEAL -> ReminderSchedule.Meals(armedMealWindows())
                 // DR-02: Calm / Normal space the water reminders out.
                 ReminderType.WATER -> (s.schedule as? ReminderSchedule.Interval)?.let {
                     it.copy(everyMin = NotificationIntensityRules.waterIntervalMin(it.everyMin, intensity))
@@ -167,6 +167,23 @@ class ReminderScheduler
                 // T496: an untouched weigh-in follows the wake-up time.
                 else -> s.effectiveSchedule
             }
+
+        /**
+         * 008 A-6: while close-day is on, a meal whose reminder would fire in the hour before it (and whose window has
+         * started by then) is not armed — close-day lists that meal instead, so one evening never gets two.
+         */
+        private suspend fun armedMealWindows(): List<app.kalil.core.reminders.MealWindow> {
+            val closeAt = reminders.closeDayMinute()
+            val dayStart = clock.dayStartHour()
+            return reminders.mealWindows().filterNot {
+                app.kalil.core.day.CloseDay.absorbs(
+                    Math.floorMod(it.endMin + ReminderRules.MEAL_GRACE_MIN, DAY),
+                    it.startMin,
+                    closeAt,
+                    dayStart,
+                )
+            }
+        }
 
         /** Which meal a reminder due at [at] was for (the slot isn't stored: it follows from the windows). */
         private fun slotAt(schedule: ReminderSchedule, at: Long, zone: ZoneId): MealSlot? {

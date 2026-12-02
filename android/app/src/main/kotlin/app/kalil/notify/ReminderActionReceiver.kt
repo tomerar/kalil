@@ -83,6 +83,8 @@ class ReminderActionReceiver : BroadcastReceiver() {
 
     @Inject lateinit var fasting: app.kalil.habits.FastingOngoing
 
+    @Inject lateinit var closeDay: CloseDayPlanner
+
     override fun onReceive(context: Context, intent: Intent) {
         val nm = NotificationManagerCompat.from(context)
         when (intent.action) {
@@ -101,6 +103,8 @@ class ReminderActionReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_SNOOZE -> intent.type()?.let { type ->
                 async { scheduler.snooze(type, intent.slot()) }
             }
+            // 008 FR-E10: the evening check's answers, each written once per firing with its own Undo.
+            in CloseDayPlanner.ACTIONS, CloseDayPlanner.ACTION_UNDO -> async { closeDay(intent) }
             ReminderScheduler.ACTION_WEIGHT -> async {
                 val text = RemoteInput.getResultsFromIntent(
                     intent,
@@ -115,6 +119,19 @@ class ReminderActionReceiver : BroadcastReceiver() {
                 if (reply is app.kalil.core.reminders.WeighInReply.Result.Saved) weights.logToday(reply.kg)
                 scheduler.answerWeighIn(reply)
             }
+        }
+    }
+
+    private suspend fun closeDay(intent: Intent) {
+        val firing = intent.getStringExtra(ReminderScheduler.EXTRA_ACTION_ID).orEmpty()
+        val slot = intent.slot()
+        when (intent.action) {
+            CloseDayPlanner.ACTION_KNOWN -> slot?.let { closeDay.known(it, firing) }
+            CloseDayPlanner.ACTION_REGULAR -> slot?.let { closeDay.regular(it, firing) }
+            CloseDayPlanner.ACTION_SKIP -> slot?.let { closeDay.skip(it) }
+            CloseDayPlanner.ACTION_SKIP_ALL -> closeDay.skip(null)
+            CloseDayPlanner.ACTION_LATER -> closeDay.later()
+            CloseDayPlanner.ACTION_UNDO -> closeDay.undo(intent)
         }
     }
 

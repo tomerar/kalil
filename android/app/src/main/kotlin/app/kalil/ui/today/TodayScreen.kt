@@ -121,6 +121,8 @@ fun TodayRoute(
     weightRequest: Int = 0,
     /** 008 FR-E20: bumped by the launcher shortcut „צלם ארוחה“ — the camera, the meal by the clock. */
     snapNowRequest: Int = 0,
+    /** 008 FR-E04: the evening check was tapped (counter, logical day) → the close-day sheet for that day. */
+    closeDayRequest: Pair<Int, String?> = 0 to null,
     onOpenStory: (String) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
@@ -235,6 +237,13 @@ fun TodayRoute(
     // 008 FR-E21: „צלם לאחר כך“ — the camera; the photo is kept and logged by the view model (once per entry id).
     val snapNow = app.kalil.ui.closeday.rememberSnapNow(viewModel::snapNow)
     val snapFailed = stringResource(R.string.snap_failed)
+    var handledCloseDay by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(closeDayRequest.first) {
+        if (closeDayRequest.first > handledCloseDay) {
+            handledCloseDay = closeDayRequest.first
+            closeDayRequest.second?.let { closeDaySheet = it }
+        }
+    }
     var handledSnapNow by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(snapNowRequest) {
         if (snapNowRequest > handledSnapNow) {
@@ -1950,7 +1959,6 @@ private fun Meal(
     }
 }
 
-/** The chips under a meal: "כמו אתמול" (T406, while yesterday's meal isn't copied yet) and "Craving something?". */
 /** 008 FR-E08: a skipped meal's quiet line above its chips. */
 private fun mealFooter(
     section: MealSectionUi,
@@ -1965,6 +1973,7 @@ private fun mealFooter(
     chips
 }
 
+/** The chips under a meal: "כמו אתמול" (T406, while yesterday's meal isn't copied yet) and "Craving something?". */
 private fun mealChips(
     section: MealSectionUi,
     onCraving: (() -> Unit)?,

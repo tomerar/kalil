@@ -101,7 +101,7 @@ T554 → T555.
   - Estimates via `FoodRepository.logEstimate` / `estimatePending` (FR-E32, E33): never learned, `source = ESTIMATE`.
   - The skipped line on Today's meal card (FR-E08).
   - Tests: each action + Undo; budgets; an earlier day from History; rotation and process death keep the sheet.
-- [ ] **T549 [S1] The close-day notification and settings (FR-E10, FR-E11).**
+- [x] **T549 [S1] The close-day notification and settings (FR-E10, FR-E11).**
   - `CloseDayPlanner` (an `AlarmPlanner`); actions through `ReminderActionReceiver` (one open meal: known · „בערך:
     רגילה“ · „לא אכלתי“ with the Undo answer; else „לסגור את היום“ · „לא אכלתי יותר“ · „אחר כך“); cancelled by any
     day write; `ReminderScheduler` skips absorbed MEAL fires.

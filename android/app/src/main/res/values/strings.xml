@@ -1608,6 +1608,12 @@
     <string name="snack_close_logged_size">Logged: %1$s · %2$s</string>
     <string name="snack_close_skipped">Marked: didn\'t eat %1$s</string>
     <string name="snack_close_unskipped">Back: %1$s</string>
+    <string name="close_day_notification_title">Close the day?</string>
+    <string name="close_day_action_regular">About: regular</string>
+    <string name="close_day_action_skip_rest">Didn\'t eat more</string>
+    <string name="reminder_type_close_day">Closing the day</string>
+    <string name="reminder_close_day_explain">One evening check: only if a meal is still open or a photo waits. It writes nothing on its own.</string>
+    <string name="reminder_close_day_in_quiet">Inside quiet hours, so it comes at %1$s</string>
     <string name="snack_day_closed">Day closed ✓</string>
     <string name="snack_day_partial">Closed as partial</string>
     <string name="snack_day_fasted">Marked: didn\'t eat today</string>
