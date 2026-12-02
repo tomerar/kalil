@@ -1,7 +1,8 @@
 # Feature spec: no day stays empty (008) → v1.7.0
 
-**Status**: Draft for review (owner approved the six items and the photo storage on 2026-12-02; Goldfish review
-pending — its Amendments will bind and win where they differ) · **Created**: 2026-12-02 · **Release**: v1.7.0 ·
+**Status**: Approved with Amendments (owner approved the six items and the photo storage on 2026-12-02; Goldfish
+review 2026-12-02 PASS with amendments, `docs/reviews/2026-12-02_008-goldfish.md` — **tasks.md › Amendments A-1…A-14
+bind and win over this spec wherever they differ**) · **Created**: 2026-12-02 · **Release**: v1.7.0 ·
 **Schema 3 → 4 (additive) · backup formatVersion 2 → 3**
 
 **Inputs**:
