@@ -49,6 +49,7 @@ val MATRIX: List<ScreenshotVariant> = buildList {
  */
 fun captureMatrix(name: String, variants: List<ScreenshotVariant> = MATRIX, content: @Composable () -> Unit) {
     for (v in variants) {
+        removeLeftoverWindows()
         RuntimeEnvironment.setQualifiers(
             "+" + listOf(if (v.hebrew) "iw" else "en", if (v.dark) "night" else "notnight").joinToString("-"),
         )
@@ -60,4 +61,24 @@ fun captureMatrix(name: String, variants: List<ScreenshotVariant> = MATRIX, cont
         }
     }
     RuntimeEnvironment.setFontScale(1f)
+}
+
+/**
+ * T555: a window another test in the same JVM left behind (a sheet still open when its activity ended) stays in
+ * Robolectric's window list; the next capture then draws an unfocused window without its sheet (7 images failed only
+ * in the full run). Remove such windows before each capture.
+ */
+internal fun removeLeftoverWindows() {
+    val global = Class.forName("android.view.WindowManagerGlobal")
+    val wmg = global.getMethod("getInstance").invoke(null)
+
+    @Suppress("UNCHECKED_CAST")
+    val names = global.getMethod("getViewRootNames").invoke(wmg) as Array<String>
+    val getRoot = global.getMethod("getRootView", String::class.java)
+    val remove = global.getMethod("removeView", android.view.View::class.java, Boolean::class.javaPrimitiveType)
+    for (name in names) {
+        val root = getRoot.invoke(wmg, name) as? android.view.View ?: continue
+        runCatching { remove.invoke(wmg, root, true) }
+    }
+    org.robolectric.shadows.ShadowLooper.idleMainLooper()
 }
