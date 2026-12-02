@@ -48,7 +48,15 @@ class F42SnapNowTest {
     private val rig by lazy { TodayRig(tmp.newFolder()) }
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
 
-    @After fun close() = rig.close()
+    @After fun close() {
+        // A sheet left open is a second window that keeps focus after the activity ends; Roborazzi's next capture in
+        // the same JVM then draws an unfocused window without its sheet. Dismiss it before the rule closes the activity.
+        runCatching {
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.waitForIdle()
+        }
+        rig.close()
+    }
 
     /** A small JPEG where the system camera would have written it. */
     private fun cameraFile(): File = File(PhotoStore.captureDir(ctx).apply { mkdirs() }, "snap-${DayClock.newId()}.jpg")
