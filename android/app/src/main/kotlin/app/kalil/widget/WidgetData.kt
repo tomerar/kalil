@@ -83,8 +83,10 @@ class WidgetData
             val minute = app.kalil.core.logicalday.LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin)
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
                 .map { app.kalil.core.habits.WindowSpec(it.mealSlot, it.startMin, it.endMin) }
-            // 008 A-4: a skipped meal is ticked like a logged one.
-            val logged = entries.filter { it.counts }.map { it.entry.mealSlot }.toSet() +
+            // 008 A-4: a skipped meal is ticked like a logged one; T555 R2: so is a photo snapped for later.
+            val logged = entries.filter {
+                it.counts || app.kalil.core.day.DayState.waitingPhoto(it.entry.aiStatus, it.entry.photoPath != null)
+            }.map { it.entry.mealSlot }.toSet() +
                 db.dayStatusDao().byDay(day).skippedWithout(entries.map { it.entry.mealSlot }.toSet())
             val life = app.kalil.lifemode.LifeModeRepository(db, clock).effects()
             return WidgetSnapshot(

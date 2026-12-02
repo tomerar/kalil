@@ -113,6 +113,39 @@ class F42SnapNowTest {
     }
 
     @Test
+    fun `F42_G4 R2 a snapped lunch counts as logged - the hero and the widget stop asking about it`() {
+        snapOnce(lunchCd)
+        compose.eventually { rig.vm.state.value.pendingPhotos == 1 }
+        val hero = rig.vm.state.value.nextAction
+        assertThat(hero).isNotEqualTo(app.kalil.core.today.NextAction.SnapMeal(MealSlot.LUNCH))
+        assertThat(hero).isNotEqualTo(app.kalil.core.today.NextAction.LogMissed(MealSlot.LUNCH))
+        val widget = runBlocking {
+            val now = rig.t.clock.millis()
+            app.kalil.data.repo.ProfileRepository(rig.t.db.profileDao(), rig.t.dayClock).save(
+                app.kalil.data.entity.ProfileEntity(
+                    createdAt = now,
+                    updatedAt = now,
+                    sex = app.kalil.core.target.Sex.MALE,
+                    birthYear = 1988,
+                    heightCm = 178.0,
+                    activityLevel = app.kalil.core.target.ActivityLevel.LIGHT,
+                    goalWeightKg = 80.0,
+                    paceKgPerWeek = 0.5,
+                    proteinTargetG = 140,
+                ),
+            )
+            app.kalil.widget.WidgetData(
+                rig.t.db,
+                rig.food,
+                app.kalil.data.repo.WaterRepository(rig.t.db.waterEntryDao(), rig.t.dayClock),
+                rig.t.dayClock,
+            ).snapshot()
+        }
+        assertThat(widget.loggedSlots).contains(MealSlot.LUNCH)
+        assertThat(widget.nextAction).isNotEqualTo(app.kalil.core.today.NextAction.SnapMeal(MealSlot.LUNCH))
+    }
+
+    @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `F42_U1 Hebrew at 200 percent - the chip, its TalkBack words, still 1 tap`() {
         compose.mainClock.autoAdvance = true

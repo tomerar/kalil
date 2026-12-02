@@ -856,9 +856,11 @@ class TodayViewModel
                 MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui(d.portions))
                     .takeIf { other.isNotEmpty() },
             )
-            // Pending/proposed/failed photos don't make a meal "logged" yet (review P4 #11).
             // 008 A-4: a meal he said he didn't eat is answered too (no hero, no reminder, no snap chip).
-            val loggedSlots = counted.meals().map { it.entry.mealSlot }.toSet() + skipped
+            // T555 R2 (FR-E01, FR-E25): a photo he snapped for later is an entry — that meal is logged, as the card,
+            // the meal reminder and the close-day list read it. Its kcal still waits (FR-E24).
+            val loggedSlots = counted.meals().map { it.entry.mealSlot }.toSet() + skipped +
+                d.entries.filter { it.waitingPhoto() }.map { it.entry.mealSlot }
             val passed = windows.filter { it.startMin <= d.minute }
             return TodayUiState(
                 loading = false,
