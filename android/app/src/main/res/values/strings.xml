@@ -26,28 +26,14 @@
     <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
     <string name="ring_water">Water</string>
     <string name="metric_of_goal">of %1$s</string>
-    <plurals name="streak_days">
-        <item quantity="one">%1$d-day streak</item>
-        <item quantity="other">%1$d-day streak</item>
-    </plurals>
     <!-- Accessibility sentence parts (translators may reorder) -->
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
-    <string name="streak_freeze_cd">Streak freeze available</string>
-    <!-- 005 T478 (A-7): the visible unit on the streak chips, and the freeze rule on tap (TodayHeader.kt). -->
-    <plurals name="streak_days_short">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
-    </plurals>
+    <!-- 005 T478 (A-7): the visible unit on the fasting streak chip (008: the logging streak is retired). -->
     <plurals name="fast_streak_short">
         <item quantity="one">%1$d fast</item>
         <item quantity="other">%1$d fasts</item>
     </plurals>
-    <string name="streak_info_open">Explain the streak</string>
-    <string name="streak_info_title">Your streak</string>
-    <string name="streak_info_body">A streak counts the days in a row you logged something. One day a week without logging doesn’t break it. Two days in a row without logging start it over.</string>
-    <string name="streak_info_freeze">The snowflake means your free day is still unused: one missed day in any 7 days doesn’t break the streak.</string>
-    <string name="streak_info_close">Got it</string>
     <string name="rings_hint">Tap the rings for an explanation</string>
     <string name="meal_not_logged">Not logged — snap it in Claude or add it</string>
     <string name="meal_later">Later today</string>
@@ -1642,4 +1628,30 @@
     <string name="lapse_back">Good to have you back. No need to fill in everything — just log your next meal.</string>
     <string name="lapse_calm">One day doesn\'t change the trend — today is a normal day.</string>
     <string name="lapse_dismiss_cd">Hide this line for today</string>
+    <!-- 008 T552: consistency instead of the logging streak (FR-E61, FR-E62, NC-1 (a)) -->
+    <string name="consistency_this_week">This week: %1$d of %2$d</string>
+    <string name="consistency_last_week">Last week: %1$d/%2$d</string>
+    <plurals name="consistency_this_week_cd">
+        <item quantity="one">This week: logged on %1$d of %2$d day</item>
+        <item quantity="other">This week: logged on %1$d of %2$d days</item>
+    </plurals>
+    <plurals name="consistency_last_week_cd">
+        <item quantity="one">Last week: logged on %1$d of %2$d day</item>
+        <item quantity="other">Last week: logged on %1$d of %2$d days</item>
+    </plurals>
+    <string name="consistency_open">Explain days with logging</string>
+    <string name="consistency_title">Days with logging</string>
+    <string name="consistency_what_counts">A day counts when you logged anything in it: a meal, a photo waiting for details, or a closed day. Water alone doesn\'t count. Sick and break days are left out.</string>
+    <string name="consistency_also_counts">\"Didn\'t eat\" and rough sizes count too.</string>
+    <string name="consistency_bar_week">Week of %1$s</string>
+    <plurals name="consistency_bar_cd">
+        <item quantity="one">%1$d of %2$d day logged</item>
+        <item quantity="other">%1$d of %2$d days logged</item>
+    </plurals>
+    <plurals name="consistency_paused">
+        <item quantity="one">%1$d paused day</item>
+        <item quantity="other">%1$d paused days</item>
+    </plurals>
+    <string name="consistency_paused_short">%1$d ⏸</string>
+    <string name="consistency_in_progress">in progress</string>
 </resources>

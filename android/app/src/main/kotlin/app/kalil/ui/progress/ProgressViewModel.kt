@@ -16,6 +16,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -69,7 +70,15 @@ class ProgressViewModel
         private val weeklyRows: app.kalil.data.dao.WeeklySummaryDao,
         private val clock: app.kalil.data.repo.DayClock,
         habits: app.kalil.habits.HabitsRepository,
+        /** 008 T552: none in a view model built by hand (tests) = no „ימים עם רישום“ card. */
+        consistencySource: app.kalil.day.ConsistencySource? = null,
     ) : ViewModel() {
+        /** 008 FR-E62: the 8 weekly bars, the same reading as Today's chip. */
+        val consistency: StateFlow<List<app.kalil.core.day.WeekBar>> = (
+            consistencySource?.observe(kotlinx.coroutines.flow.flow { emit(clock.today()) })
+                ?.map { it.bars } ?: kotlinx.coroutines.flow.flowOf(emptyList())
+        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
+
         /** T463: "Past fasts" opens the same history as Today's fasting hero (DR-05; D-55/D-57 unchanged). */
         val fastHistory: StateFlow<List<app.kalil.ui.today.FastHistoryRow>> =
             combine(habits.observePlan(), habits.observeFastLog()) { plan, logs ->

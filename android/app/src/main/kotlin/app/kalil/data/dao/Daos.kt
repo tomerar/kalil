@@ -50,6 +50,9 @@ data class SizeRow(
     val kcal: Double,
 )
 
+/** 008 FR-E60: one live entry's logical day and time. */
+data class DayTime(val logicalDay: String, val loggedAt: Long)
+
 /**
  * T416: one logical day's totals for History — counted kcal and meals (manual or confirmed, the adaptive target's
  * inputs), every live entry, and whether he marked the day complete.
@@ -64,6 +67,8 @@ data class DayTotalsRow(
     val state: String? = null,
     val skippedSlots: String = "",
     val pending: Int = 0,
+    /** 008 FR-E60: the earliest live entry's time (null on a day with no entry). */
+    val firstAt: Long? = null,
 )
 
 // Every DAO exposes `all()` (including tombstones, for backup) and `clear()` (Replace restore,
@@ -197,28 +202,25 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query(
         "SELECT logicalDay, SUM(kcal) AS kcal, SUM(meals) AS meals, SUM(entries) AS entries, " +
             "MAX(marked) AS markedComplete, MAX(state) AS state, COALESCE(MAX(skipped), '') AS skippedSlots, " +
-            "SUM(pending) AS pending FROM (" +
+            "SUM(pending) AS pending, MIN(firstAt) AS firstAt FROM (" +
             "SELECT e.logicalDay AS logicalDay, " +
             "COALESCE(SUM(CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN i.kcal END), 0) AS kcal, " +
             "COUNT(DISTINCT CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN e.id END) AS meals, " +
             "COUNT(DISTINCT e.id) AS entries, 0 AS marked, NULL AS state, NULL AS skipped, " +
             "COUNT(DISTINCT CASE WHEN e.aiStatus IN ('PENDING', 'FAILED', 'PROPOSED') " +
-            "AND e.photoPath IS NOT NULL THEN e.id END) AS pending " +
+            "AND e.photoPath IS NOT NULL THEN e.id END) AS pending, MIN(e.loggedAt) AS firstAt " +
             "FROM food_entry e LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
             "WHERE e.deletedAt IS NULL AND e.logicalDay >= :since GROUP BY e.logicalDay " +
-            "UNION ALL SELECT logicalDay, 0, 0, 0, markedComplete, state, skippedSlots, 0 FROM day_status " +
+            "UNION ALL SELECT logicalDay, 0, 0, 0, markedComplete, state, skippedSlots, 0, NULL FROM day_status " +
             "WHERE deletedAt IS NULL AND logicalDay >= :since " +
             "AND (markedComplete = 1 OR state IS NOT NULL OR skippedSlots != '')" +
             ") GROUP BY logicalDay ORDER BY logicalDay DESC",
     )
     fun observeDayTotals(since: String): Flow<List<DayTotalsRow>>
 
-    /** DR-32: logical days with at least one counted entry (confirmed or manual), for the logging streak. */
-    @Query(
-        "SELECT DISTINCT logicalDay FROM food_entry WHERE deletedAt IS NULL AND logicalDay >= :since " +
-            "AND aiStatus IN ('NONE', 'CONFIRMED')",
-    )
-    fun observeLoggedDays(since: String): Flow<List<String>>
+    /** 008 FR-E60: when each live entry since [since] (any aiStatus) was eaten — `LoggedDay` reads them. */
+    @Query("SELECT logicalDay, loggedAt FROM food_entry WHERE deletedAt IS NULL AND logicalDay >= :since")
+    fun observeEntryTimes(since: String): Flow<List<DayTime>>
 
     @Query("SELECT * FROM food_entry")
     suspend fun all(): List<FoodEntryEntity>

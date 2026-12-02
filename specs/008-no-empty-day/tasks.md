@@ -123,7 +123,7 @@ T554 → T555.
   - The hero card for `NextAction.Yesterday` → the sheet for yesterday; „לא עכשיו“ (DeviceLocalStore key per day).
   - The lapse line inside it or as a dismissible one-liner; `SuggestLifeMode` gets line B's wording.
   - Tests: until 12:00 only; dismissed stays dismissed after a restart; a finished yesterday removes it; budget 2.
-- [ ] **T552 [S2] Consistency replaces the logging streak (FR-E60…E63).**
+- [x] **T552 [S2] Consistency replaces the logging streak (FR-E60…E63).**
   - The header chip and its sheet (8 bars) replace `StreakChip` for logging (the fasting chip stays).
   - Progress › Insights first card „ימים עם רישום“ (dataviz rules: one neutral colour, numbers on bars, no red).
   - Remove `LoggingStreak`, its tests and strings; `observeLoggedDays` per FR-E60; History LOGGED uses `LoggedDay`.

@@ -21,7 +21,18 @@ object TodaySamples {
         weightKg = 92.4,
         nextAction = NextAction.SnapMeal(MealSlot.LUNCH),
         greeting = app.kalil.core.today.DayPart.AFTERNOON,
-        streak = app.kalil.core.today.Streak(12, freezeAvailable = true),
+        consistency = app.kalil.day.ConsistencyUi(
+            app.kalil.core.day.WeekCount(3, 3, lastWeek = false),
+            List(8) { i ->
+                app.kalil.core.day.WeekBar(
+                    java.time.LocalDate.of(2026, 9, 20).plusWeeks(i.toLong()),
+                    listOf(5, 7, 6, 4, 7, 6, 5, 3)[i],
+                    if (i == 3) 2 else 0,
+                    if (i == 7) 3 else 7,
+                    inProgress = i == 7,
+                )
+            },
+        ),
         meals = listOf(
             MealSectionUi(
                 MealSlot.BREAKFAST,

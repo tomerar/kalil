@@ -1285,3 +1285,12 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   look-back replaces "the profile creation day". — status: assumed
 - [T551] The one-line lapse card sits in the hero's slot, right above the hero (not a separate list item), so the
   Today item count and the scroll anchors stay as they were. — status: assumed
+- [T552] The first data day is the earlier of the profile's creation day and the first logged day in the last 8
+  weeks; days before it are not counted (G8-20). — status: assumed
+- [T552] A planned entry ahead becomes "logged" when its time comes; the chip and History re-read on the next data
+  change or day roll-over, not on the minute. — status: assumed
+- [T552] The Progress card shows once any of the 8 weeks has a logged day; paused days are written under the week
+  („2 ⏸“) and said in TalkBack. — status: assumed
+- [T552] F31's streak cases (005) are kept by id and now test the consistency chip (noted in 005 qa-flows). — status:
+  assumed
+

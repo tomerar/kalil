@@ -13,12 +13,10 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.Energy
 import app.kalil.core.today.Greeting
-import app.kalil.core.today.LoggingStreak
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.NextSources
 import app.kalil.core.today.NoteRef
 import app.kalil.core.today.SlotState
-import app.kalil.core.today.Streak
 import app.kalil.core.today.TodayRules
 import app.kalil.data.dao.MealWindowDao
 import app.kalil.data.entity.MealWindowEntity
@@ -164,8 +162,8 @@ data class TodayUiState(
     val syncTokenRejected: Boolean = false,
     /** DR-32: the time-of-day greeting (today only; an earlier day shows just its date). */
     val greeting: app.kalil.core.today.DayPart? = null,
-    /** DR-32: the logging streak for the header's StreakChip. */
-    val streak: app.kalil.core.today.Streak = app.kalil.core.today.Streak(0, freezeAvailable = false),
+    /** 008 FR-E61/E62: the header's consistency chip and its sheet's 8 weekly bars (replaces the logging streak). */
+    val consistency: app.kalil.day.ConsistencyUi = app.kalil.day.ConsistencyUi(),
     /** DR-28: the latest unread Claude message (the Claude-note spotlight, ux-flows §2.6). */
     val claudeNote: ClaudeNoteUi? = null,
     /** FR-L11: the one-time row-gesture hint to show (0 swipe, 1 long-press); null = none. */
@@ -213,6 +211,8 @@ class TodayViewModel
         private val photos: app.kalil.food.PhotoStore? = null,
         /** 008 T551: none in a view model built by hand (tests) = no yesterday card, no lapse line. */
         private val morningSource: app.kalil.day.MorningSource? = null,
+        /** 008 T552: none in a view model built by hand (tests) = no consistency chip. */
+        private val consistencySource: app.kalil.day.ConsistencySource? = null,
     ) : ViewModel() {
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
@@ -626,18 +626,14 @@ class TodayViewModel
                 }
             }.distinctUntilChanged()
 
-        /** DR-32: the logging streak, recomputed when the day rolls over or a day's first entry lands. */
-        private val streak: Flow<Streak> = now.map { it.first }.distinctUntilChanged().flatMapLatest { day ->
-            val today = java.time.LocalDate.parse(day)
-            food.observeLoggedDays(today.minusDays(STREAK_LOOKBACK_DAYS).toString()).map { days ->
-                val logged = days.mapNotNull { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }.toSet()
-                LoggingStreak.of(logged, today)
-            }
-        }.distinctUntilChanged()
+        /** 008 FR-E61: consistency, recomputed when the day rolls over or any day's logging changes. */
+        private val consistency: Flow<app.kalil.day.ConsistencyUi> = consistencySource
+            ?.observe(now.map { it.first })
+            ?: kotlinx.coroutines.flow.flowOf(app.kalil.day.ConsistencyUi())
 
         private data class Quad(
             val note: Pair<NoteRef, ClaudeNoteUi>?,
-            val streak: Streak,
+            val consistency: app.kalil.day.ConsistencyUi,
             val drinks: Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>,
             val morning: app.kalil.day.Morning,
         )
@@ -647,7 +643,7 @@ class TodayViewModel
             val planAndLog: Pair<app.kalil.core.habits.FastingPlan, List<app.kalil.data.entity.FastLogEntity>>,
             val life: app.kalil.habits.LifeToday,
             val note: Pair<NoteRef, ClaudeNoteUi>?,
-            val streak: Streak,
+            val consistency: app.kalil.day.ConsistencyUi,
             val drinks: Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>,
             val morning: app.kalil.day.Morning,
         )
@@ -672,8 +668,8 @@ class TodayViewModel
                 settings.settings,
                 combine(habits.observePlan(), habits.observeFastLog()) { p, logs -> p to logs },
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
-                combine(latestNote, streak, drinks, morning) { note, streak, d, m -> Quad(note, streak, d, m) },
-            ) { s, plan, life, q -> Extras(s, plan, life, q.note, q.streak, q.drinks, q.morning) },
+                combine(latestNote, consistency, drinks, morning) { note, c, d, m -> Quad(note, c, d, m) },
+            ) { s, plan, life, q -> Extras(s, plan, life, q.note, q.consistency, q.drinks, q.morning) },
         ) { d, (profile, history), (weight, allWeights), windows, x ->
             val (s, planAndLog, life) = x
             val (plan, fastLog) = planAndLog
@@ -697,7 +693,7 @@ class TodayViewModel
                 // last 7 days end today — not on the day shown.
                 weightWeek = weightWeek(allWeights, clock.today()),
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
-                streak = x.streak,
+                consistency = x.consistency,
                 claudeNote = x.note?.second,
                 backupBroken = s.backupFolderUri == null ||
                     s.lastBackupError != null ||
@@ -1127,9 +1123,6 @@ class TodayViewModel
             private const val STOP_TIMEOUT = 5_000L
             private const val WEEK_DAYS = 7L
             private const val USUAL_MS = app.kalil.core.food.DrinkCups.USUAL_DAYS * 24 * 60 * 60_000
-
-            /** A year back is plenty for a streak (and keeps the query small). */
-            private const val STREAK_LOOKBACK_DAYS = 366L
         }
     }
 

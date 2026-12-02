@@ -108,8 +108,13 @@ class TodayRig(dir: File) {
             local,
             app.kalil.food.PhotoStore(ctx, t.dayClock),
             morningSource().takeIf { withMorning },
+            app.kalil.day.ConsistencySource(t.db, t.dayClock, app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock))
+                .takeIf { withConsistency },
         )
     }
+
+    /** 008 T552: build the view model with the consistency chip (off by default, as before). */
+    var withConsistency = false
 
     /** 008 T551: build the view model with the yesterday card and the lapse line (off by default, as before). */
     var withMorning = false

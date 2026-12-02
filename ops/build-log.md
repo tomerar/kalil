@@ -1397,3 +1397,29 @@ assertion named); green = the same test passing after the change.
   `F44MorningTest` ×10 — `F44_G3 F44_R1`, `F44_B1`, `F44_B2`, `F44_B3`, `F44_G4`, `F44_G5`, `F44_E3` ×2, `F44_I1`,
   `F44_U1`.
 - Tap budget measured: a meal of yesterday from the card = 2 taps („להשלים“ + the size), F44 G3.
+
+### T552 — Consistency replaces the logging streak (FR-E60…E63)
+- `:core`: `LoggingStreak`/`Streak` and their tests removed (FR-E63); `DayHistory.mark/rows` take `now` and read
+  LOGGED through `LoggedDay.isLogged` (a planned entry ahead is not logged until its time; `DayTotals.firstAt`).
+- Data: `observeLoggedDays` (counted-only) retired → `FoodEntryDao.observeEntryTimes(since)` (any aiStatus); the
+  History totals query carries `MIN(loggedAt) AS firstAt` (a query change only — no schema or backup change).
+- `day/ConsistencySource`: logged days through `LoggedDay` (entries eaten by now, states, skips; water never),
+  Sick/Break days paused, first data day = the profile's creation or the first logged day (G8-20) →
+  `Consistency.week` + `Consistency.bars(…, 8)`. One reading for Today and Progress.
+- Today header: `ConsistencyChip` „השבוע: 3 מתוך 3“ / „שבוע שעבר: 6/7“ (same place and conditions as the streak chip:
+  today only, none in Sick/Break, none with nothing to count); tap → `ConsistencySheet` (what counts, „גם „לא אכלתי“
+  ו„בערך“ נחשבים“, the 8 bars). `StreakChip` is now the fasting chip only (no freeze, no tap).
+- Progress › Insights first card „ימים עם רישום“: `ConsistencyBars` — one neutral colour (primary), the number on
+  each bar, no thresholds, no red, this week lighter with an outline, paused days under the date; TalkBack reads the 8
+  weeks as one list (dataviz skill read).
+- Strings: `streak_days*`, `streak_freeze_cd`, `streak_info_*` removed (en/he); consistency strings added.
+- Red: `DayHistoryTest › F44_M1` did not compile (`firstAt`, `now`); `F44ConsistencyTest`, the rewritten
+  `T478StreakRingsWordsTest` cases and `ComponentsScreenshotTest › F44_G2` did not compile (`ConsistencySource`,
+  `ConsistencyChip`, `consistency`). Green: core `DayHistoryTest` (+1), `TodayPolishTest` (streak cases removed);
+  app `F44ConsistencyTest` ×5 (`F44_M1`, `F44_M2`, `F44_E1`, `F44_U1`, `F44_G1`), `T478StreakRingsWordsTest`
+  (`F31_G2 F31_E1 F44_G1`, Hebrew, `F31_U1 F44_U1`, `F31_I1`, `F31_M1` fasting chip, `F31_M1 F44_E1`, `F31_R1 F44_M1`
+  process death), `TodayPolishUiTest › DR32_headerShowsGreetingAndConsistency`.
+- Full `:core:test :app:testDebugUnitTest`: 2196 run, 2 failed — `T416HistoryTest` (its expected `DayTotals` had no
+  `firstAt`; fixed to read it) and the known load-flaky `T414 F26_U1` (green alone, 21/21 with T416).
+- Tap budget: the chip's sheet = 1 tap.
+

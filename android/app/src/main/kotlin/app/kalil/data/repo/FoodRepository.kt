@@ -332,13 +332,11 @@ class FoodRepository
                             },
                             skipped = app.kalil.core.day.SkippedSlots.decode(r.skippedSlots),
                             pendingPhotos = r.pending,
+                            firstAt = r.firstAt,
                         )
                     }
                 }
             }
-
-        /** DR-32: days with a counted entry since [since] (yyyy-MM-dd), for the logging streak. */
-        fun observeLoggedDays(since: String): Flow<List<String>> = entries.observeLoggedDays(since)
 
         /**
          * Logs a new entry now. Slot = the given one, or the current meal window (MealTiming);

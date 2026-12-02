@@ -93,6 +93,7 @@ fun ProgressRoute(
         onOpenStory = onOpenStory,
         onWeighIns = { weighIns = true },
         fastHistory = viewModel.fastHistory.collectAsStateWithLifecycle().value,
+        consistency = viewModel.consistency.collectAsStateWithLifecycle().value,
     )
     if (weighIns) WeighInsSheet(onDismiss = { weighIns = false })
     if (weighing) {
@@ -122,6 +123,8 @@ fun ProgressScreen(
     initialTab: ProgressTab = ProgressTab.WEIGHT,
     /** T463: the fast history behind "Past fasts" (newest first). */
     fastHistory: List<app.kalil.ui.today.FastHistoryRow> = emptyList(),
+    /** 008 FR-E62: the 8 weekly bars of „ימים עם רישום“ (Insights' first card); empty = no card. */
+    consistency: List<app.kalil.core.day.WeekBar> = emptyList(),
 ) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialTab) }
     var pastFasts by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -140,7 +143,7 @@ fun ProgressScreen(
                 ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns) { pastFasts = true }
                 ProgressTab.TARGET -> targetTab(state)
                 ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout)
-                ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory)
+                ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory, consistency)
             }
         }
     }
@@ -227,7 +230,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.insightsTab(
     weekly: WeeklyReviewUi?,
     latestStory: String?,
     onOpenStory: (String) -> Unit,
+    consistency: List<app.kalil.core.day.WeekBar> = emptyList(),
 ) {
+    // 008 FR-E62: „ימים עם רישום“ comes first.
+    val logged = consistency.any { it.logged > 0 }
+    if (logged) item { ConsistencyCard(consistency) }
     latestStory?.let { id ->
         item {
             androidx.compose.material3.FilledTonalButton(
@@ -238,7 +245,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.insightsTab(
     }
     weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
     patterns?.let { item { PatternsCard(it) } }
-    if (patterns == null && weekly == null && latestStory == null) {
+    if (listOf(patterns, weekly, latestStory).all { it == null } && !logged) {
         item { EmptyState(stringResource(R.string.progress_insights_empty), "") }
     }
 }
@@ -628,6 +635,25 @@ private fun reasonText(row: TargetRow): String {
             v["required"]?.toIntOrNull() ?: 0,
         )
         else -> row.code
+    }
+}
+
+/** 008 FR-E62: the first Insights card — days with logging, 8 weeks (dataviz: one neutral colour, no red). */
+@Composable
+private fun ConsistencyCard(bars: List<app.kalil.core.day.WeekBar>) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.consistency_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            app.kalil.ui.components.ConsistencyBars(bars)
+        }
     }
 }
 

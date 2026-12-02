@@ -7,7 +7,6 @@ import app.kalil.core.model.MessageState
 import app.kalil.core.model.MessageType
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
 import java.util.Locale
 
 /** T453 Today polish: DR-32 greeting + logging streak, DR-B02 NextAction sources, DR-28 Claude note, DR-30 numbers. */
@@ -17,9 +16,6 @@ class TodayPolishTest {
     private val dinner = WindowSpec(MealSlot.DINNER, 1140, 1230) // 19:00–20:30
     private val windows = listOf(breakfast, lunch, dinner)
     private val all = setOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER)
-    private val today = LocalDate.of(2026, 11, 9)
-
-    private fun ago(vararg days: Long) = days.map { today.minusDays(it) }.toSet()
 
     @Test
     fun `DR32_greetingByHour`() {
@@ -35,34 +31,6 @@ class TodayPolishTest {
         // Out-of-range hours wrap (never crash on a bad clock).
         assertThat(Greeting.forHour(24 + 8)).isEqualTo(DayPart.MORNING)
         assertThat(Greeting.forHour(-1)).isEqualTo(DayPart.NIGHT)
-    }
-
-    @Test
-    fun `DR32_loggingStreakCountsDaysTodayIsGrace`() {
-        // Today not logged yet: the streak still stands (the day isn't over).
-        assertThat(LoggingStreak.of(ago(1, 2, 3, 4, 5), today).days).isEqualTo(5)
-        assertThat(LoggingStreak.of(ago(0, 1, 2, 3, 4, 5), today).days).isEqualTo(6)
-        assertThat(LoggingStreak.of(emptySet(), today)).isEqualTo(Streak(0, freezeAvailable = false))
-    }
-
-    @Test
-    fun `DR32_loggingStreakForgivesOneMissAWeek`() {
-        // Logged today, -1, -2, missed -3, logged -4, -5: the missed day is bridged, not counted.
-        val s = LoggingStreak.of(ago(0, 1, 2, 4, 5), today)
-        assertThat(s.days).isEqualTo(5)
-        assertThat(s.freezeAvailable).isFalse() // used this week
-        // Two misses in a row end it.
-        assertThat(LoggingStreak.of(ago(0, 3, 4), today).days).isEqualTo(1)
-        // No miss in the last 7 days → the freeze is ready.
-        assertThat(LoggingStreak.of(ago(0, 1, 2, 3, 4, 5, 6, 7, 8, 9), today).freezeAvailable).isTrue()
-    }
-
-    @Test
-    fun `DR32_loggingStreakSecondMissInAWeekEndsIt`() {
-        // Misses at -2 and -5 (same week) → the second one ends the streak.
-        assertThat(LoggingStreak.of(ago(0, 1, 3, 4, 6), today).days).isEqualTo(4)
-        // Misses 8 days apart: each week has its own freeze.
-        assertThat(LoggingStreak.of(ago(0, 1, 3, 4, 5, 6, 7, 8, 9, 11, 12), today).days).isEqualTo(11)
     }
 
     @Test

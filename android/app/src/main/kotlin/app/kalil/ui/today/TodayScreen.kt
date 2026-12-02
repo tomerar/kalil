@@ -63,7 +63,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -1212,19 +1211,14 @@ private fun HeaderRow(
                         color = MaterialTheme.colorScheme.tertiary,
                     )
                 }
-                // Supportive: no "0" chip on a fresh start, and none in Sick/Break (streaks are paused).
+                // 008 FR-E61: consistency, not a streak — today only, none in Sick/Break, none with nothing to count.
                 val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
-                // T478 (A-7, P1): the unit in words; a tap explains the freeze rule (TodayHeader.kt). BUG-032: the open
-                // state lives outside the chip's condition, so it survives a process death while Today reloads.
-                var streakInfo by rememberSaveable { mutableStateOf(false) }
-                if (state.streak.days > 0 && state.dayOffset == 0 && !paused) {
-                    app.kalil.ui.components.StreakChip(
-                        state.streak.days,
-                        state.streak.freezeAvailable,
-                        unitText = state.streak.days.let { pluralStringResource(R.plurals.streak_days_short, it, it) },
-                        onClick = { streakInfo = true },
-                    )
-                    if (streakInfo) StreakInfo(state.streak.freezeAvailable) { streakInfo = false }
+                // BUG-032: the open state lives outside the chip's condition, so it survives a process death.
+                var consistencySheet by rememberSaveable { mutableStateOf(false) }
+                val week = state.consistency.week
+                if (week != null && state.dayOffset == 0 && !paused) {
+                    ConsistencyChip(week, { consistencySheet = true })
+                    if (consistencySheet) ConsistencySheet(state.consistency.bars) { consistencySheet = false }
                 }
             }
             if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
@@ -1558,26 +1552,6 @@ private fun itemsBeforeMeals(
 /** FR-L11: the gesture hint shows once the first-Today tips are done and there is a row to try it on. */
 private fun showGestureHint(state: TodayUiState): Boolean =
     state.gestureHint != null && state.coachMark == null && state.meals.any { it.entries.isNotEmpty() }
-
-/** T478 (A-7): the streak rule in words — the same rule as `LoggingStreak` (`:core` TodayHeader.kt). */
-@Composable
-private fun StreakInfo(freezeAvailable: Boolean, onDismiss: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.streak_info_close))
-            }
-        },
-        title = { Text(stringResource(R.string.streak_info_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.streak_info_body))
-                if (freezeAvailable) Text(stringResource(R.string.streak_info_freeze))
-            }
-        },
-    )
-}
 
 @Composable
 private fun RingsLegend(state: TodayUiState, onDismiss: () -> Unit) {

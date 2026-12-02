@@ -102,4 +102,16 @@ class DayHistoryTest {
         val pending = totals("2026-11-01", 1900, 3, entries = 4).copy(pendingPhotos = 1)
         assertThat(DayHistory.mark(pending, 2000)).isEqualTo(DayMark.LOGGED)
     }
+
+    @Test
+    fun `F44_M1 FR-E60 History's LOGGED is LoggedDay - a planned entry ahead is not logged until its time`() {
+        val ahead = totals("2026-11-07", 0, 0, entries = 1).copy(firstAt = 2_000L)
+        assertThat(DayHistory.mark(ahead, 2000, now = 1_000L)).isEqualTo(DayMark.NONE)
+        assertThat(DayHistory.mark(ahead, 2000, now = 2_000L)).isEqualTo(DayMark.LOGGED)
+        // No time known (an older caller): an entry still counts.
+        assertThat(DayHistory.mark(totals("2026-11-07", 0, 0, entries = 1), 2000, now = 1_000L))
+            .isEqualTo(DayMark.LOGGED)
+        val rows = DayHistory.rows(listOf(ahead), LocalDate.parse("2026-11-07"), now = 1_000L) { 2000 }
+        assertThat(rows).isEmpty()
+    }
 }

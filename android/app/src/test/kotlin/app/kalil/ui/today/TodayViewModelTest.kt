@@ -169,9 +169,8 @@ class TodayViewModelTest {
         assertThat(state.nextAction).isEqualTo(NextAction.SnapMeal(MealSlot.LUNCH))
         assertThat(state.backupBroken).isTrue() // no folder chosen in this test
         assertThat(state.waterEntries.single().ml).isEqualTo(500)
-        // DR-32: 13:00 → afternoon; one logged day → a 1-day streak. DR-28: the unread note, markdown stripped.
+        // DR-32: 13:00 → afternoon (008: the streak is retired — F44 covers consistency). DR-28: the unread note.
         assertThat(state.greeting).isEqualTo(app.kalil.core.today.DayPart.AFTERNOON)
-        assertThat(state.streak.days).isEqualTo(1)
         assertThat(state.claudeNote)
             .isEqualTo(ClaudeNoteUi("m1", "Protein is on track", "Nice — 24 g by breakfast."))
 
