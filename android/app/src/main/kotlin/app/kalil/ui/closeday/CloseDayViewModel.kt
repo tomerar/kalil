@@ -173,18 +173,19 @@ class CloseDayViewModel
             food.softDeleteMany(listOf(item.entryId))?.let { SheetUndo(it, SheetAction.DELETED, item.slot) }
         }
 
-        /** FR-E09: „סגור את היום“ (nothing open) or „סגור כחלקי“ (something open or pending). */
-        fun close() = closeAs(
-            current()?.let {
-                if (it.open.isEmpty() &&
-                    it.pending.isEmpty()
-                ) {
-                    DayStateKind.COMPLETE
-                } else {
-                    DayStateKind.PARTIAL
-                }
-            },
-        )
+        /**
+         * FR-E09: „סגור את היום“ (nothing open) or „סגור כחלקי“ (something open or pending). T555 R3 (P12, A-5): a day
+         * with no entries is never closed COMPLETE (a 0-kcal "complete" day would feed the target) — the tap asks the
+         * A-5 „לא אכלתי“ question instead, the only way to save a 0.
+         */
+        fun close() {
+            val d = current() ?: return
+            when {
+                d.open.isNotEmpty() || d.pending.isNotEmpty() -> closeAs(DayStateKind.PARTIAL)
+                d.hasEntries -> closeAs(DayStateKind.COMPLETE)
+                else -> askFasted()
+            }
+        }
 
         /** A-5: „לא אכלתי היום בכלל“ asks once, inline. */
         fun askFasted() = setConfirm(true)

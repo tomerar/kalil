@@ -337,6 +337,20 @@ class F41CloseDaySheetTest {
     }
 
     @Test
+    fun `F41_B5 R3 a day with no entries - Close never writes COMPLETE, it asks the A-5 fasted question`() {
+        runBlocking { days.skip(today, setOf(MealSlot.BREAKFAST, MealSlot.LUNCH)) } // every started meal skipped
+        show()
+        openSheet()
+        node(text("All logged"))
+        tap(text("Close this day"))
+        node(text("The day will count as 0 calories in the target"))
+        assertThat(state()?.state).isNull() // nothing written: no 0-kcal COMPLETE day for the target
+        tap(text("Cancel"))
+        until { !exists(text("The day will count as 0 calories in the target")) }
+        assertThat(state()?.state).isNull()
+    }
+
+    @Test
     fun `F41_G3 D8-02 A-2 Same as yesterday from the sheet lands at the window's middle, not yesterday's clock time`() {
         // Yesterday's breakfast was logged late, at 21:30; today's copy (answered at 13:00) sits at 08:45.
         val late = java.time.LocalDateTime.of(2026, 11, 6, 21, 30).atZone(rig.t.dayClock.zone()).toInstant()
