@@ -78,9 +78,12 @@ class UsualNowSource
         suspend fun mine(slot: MealSlot, limit: Int = UsualNow.SHOWN): List<LibraryFoodEntity> =
             picks(slot, limit).filterIsInstance<UsualFood.Mine>().map { it.food }
 
-        /** Up to [limit] rows for [slot] (null = the window of now), best first. */
-        suspend fun picks(slot: MealSlot?, limit: Int = UsualNow.SHOWN): List<UsualFood> {
-            val now = clock.nowMillis()
+        /**
+         * Up to [limit] rows for [slot] (null = the window of now), best first. [at] = the moment asked about (008
+         * FR-E07: the window's middle on the day being closed); null = now.
+         */
+        suspend fun picks(slot: MealSlot?, limit: Int = UsualNow.SHOWN, at: Long? = null): List<UsualFood> {
+            val now = at ?: clock.nowMillis()
             val stamp = clock.stamp(now)
             val target = slot ?: food.slotAt(now)
             val rows = food.usualRows(now - UsualNow.LOOKBACK_DAYS * DAY_MS)

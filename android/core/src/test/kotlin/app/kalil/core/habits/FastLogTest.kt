@@ -400,6 +400,6 @@ class FastLogTest {
         val tea = FastFood(ms("2026-11-09T21:30"), kcal = 20)
         assertThat(step(broken, zdt("2026-11-09T21:33"), listOf(tea), cutOff).single().state)
             .isEqualTo(FastLogState.Active)
-        assertThat(FastLog.breaks(photo, fastBreakKcal = 5000)).isTrue()
+        assertThat(FastLog.breaks(photo.kcal, fastBreakKcal = 5000, unknownKcal = photo.unknownKcal)).isTrue()
     }
 }

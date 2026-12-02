@@ -420,8 +420,14 @@ class BackupServiceTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val dir = File(ctx.filesDir, "photos/2026/11").apply { mkdirs() }
         val old = t.clock.millis() - 3 * 24 * 3_600_000L
-        val waiting = File(dir, "pend.jpg").apply { writeBytes(byteArrayOf(1)) ; setLastModified(old) }
-        val other = File(dir, "done.jpg").apply { writeBytes(byteArrayOf(2)); setLastModified(old) }
+        val waiting = File(dir, "pend.jpg").apply {
+            writeBytes(byteArrayOf(1))
+            setLastModified(old)
+        }
+        val other = File(dir, "done.jpg").apply {
+            writeBytes(byteArrayOf(2))
+            setLastModified(old)
+        }
         val e1 = t.db.foodEntryDao().get("e1")!!
         t.db.foodEntryDao().upsert(
             e1.copy(id = "p1", photoPath = "photos/2026/11/pend.jpg", aiStatus = app.kalil.core.model.AiStatus.PENDING),
@@ -436,7 +442,9 @@ class BackupServiceTest {
         assertThat(waiting.exists()).isTrue()
         assertThat(other.exists()).isFalse() // an ordinary old photo, copied to the folder, goes as before
         // Finished → the next run may remove it (its copy is in the folder).
-        t.db.foodEntryDao().upsert(t.db.foodEntryDao().get("p1")!!.copy(aiStatus = app.kalil.core.model.AiStatus.CONFIRMED))
+        t.db.foodEntryDao().upsert(
+            t.db.foodEntryDao().get("p1")!!.copy(aiStatus = app.kalil.core.model.AiStatus.CONFIRMED),
+        )
         t.advance(60_000)
         assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
         assertThat(waiting.exists()).isFalse()

@@ -86,6 +86,11 @@ fun ReviewProposalRoute(
         onFinished = onDone,
         onDelete = viewModel::delete,
         header = { state.notice?.let { ReviewNoticeLine(it) } },
+        sizes = {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                app.kalil.ui.closeday.SizeChips(state.slot, state.sizes, viewModel::size)
+            }
+        },
     )
     // 008: a deleted photo entry closes the screen (its Undo is on Today's snackbar).
     androidx.compose.runtime.LaunchedEffect(state.done, state.phase) {

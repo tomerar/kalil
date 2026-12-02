@@ -5,8 +5,10 @@ package app.kalil.core.model
 
 enum class MealSlot { BREAKFAST, LUNCH, DINNER, SNACK, OTHER }
 
-/** CLAUDE (T420b, FR-L13): imported from the `kalil-meal` skill by Kalil ≥ 1.4; 1.3 imports stay TEXT (B13). */
-/** ESTIMATE (008 FR-E32, schema 4): a rough size („בערך“) — his best number, never learned or suggested. */
+/**
+ * CLAUDE (T420b, FR-L13): imported from the `kalil-meal` skill by Kalil ≥ 1.4; 1.3 imports stay TEXT (B13).
+ * ESTIMATE (008 FR-E32, schema 4): a rough size („בערך“) — his best number, never learned or suggested.
+ */
 enum class FoodSource { PHOTO, TEXT, LIBRARY, BARCODE, MANUAL, CLAUDE, ESTIMATE }
 
 enum class AiStatus { NONE, PENDING, PROPOSED, CONFIRMED, FAILED }

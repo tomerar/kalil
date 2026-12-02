@@ -32,6 +32,7 @@ import app.kalil.core.reminders.SmartReminders
 import app.kalil.core.reminders.WaterPaceState
 import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
+import app.kalil.day.skippedWithout
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -320,7 +321,9 @@ class ReminderScheduler
             // CR2-01: a meal's plain water never makes its meal a drink; CR2-02: the same one-item rule as Today.
             val drinkFoods = db.waterEntryDao().liveOnDay(s.logicalDay)
                 .mapNotNull { app.kalil.data.repo.FoodDrinkStep.ownFoodId(it) }.toSet()
-            val counted = db.foodEntryDao().liveOnDays(listOf(s.logicalDay)).filter {
+            val all = db.foodEntryDao().liveOnDays(listOf(s.logicalDay))
+            val live = all.map { it.mealSlot }.toSet()
+            val counted = all.filter {
                 it.loggedAt <= s.epochMillis &&
                     (
                         it.id !in drinkFoods ||
@@ -330,7 +333,9 @@ class ReminderScheduler
             return DayFacts(
                 waterMl = water,
                 waterGoalMl = profile?.waterGoalMl ?: 0,
-                loggedSlots = counted.map { it.mealSlot }.toSet(),
+                // 008 A-4: a meal he said he didn't eat gets no "did you eat?" either.
+                loggedSlots = counted.map { it.mealSlot }.toSet() +
+                    db.dayStatusDao().byDay(s.logicalDay).skippedWithout(live),
                 weighedToday = db.weightEntryDao().forDay(s.logicalDay)?.takeIf { it.deletedAt == null } != null,
             )
         }

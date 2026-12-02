@@ -99,11 +99,12 @@ object FastLog {
     private const val MINUTES_PER_HOUR = 60
     private const val LOOKAHEAD_DAYS = 2L
 
-    /** D4-01 (G15): a food breaks a fast only when it has MORE than [fastBreakKcal] (0 = any kcal > 0 breaks it). */
-    fun breaks(kcal: Int, fastBreakKcal: Int): Boolean = kcal > fastBreakKcal
-
-    /** The same rule for an entry: a photo waiting for details always breaks (008 A-1). */
-    fun breaks(food: FastFood, fastBreakKcal: Int): Boolean = food.unknownKcal || breaks(food.kcal, fastBreakKcal)
+    /**
+     * D4-01 (G15): a food breaks a fast only when it has MORE than [fastBreakKcal] (0 = any kcal > 0 breaks it); a
+     * photo waiting for details ([unknownKcal]) always breaks (008 A-1).
+     */
+    fun breaks(kcal: Int, fastBreakKcal: Int, unknownKcal: Boolean = false): Boolean =
+        unknownKcal || kcal > fastBreakKcal
 
     /** Deterministic id: two writers recomputing the same night write the same row (SM-T-01). */
     fun idFor(kind: FastKind, startAt: Long): String =
@@ -244,7 +245,7 @@ object FastLog {
      */
     private fun settle(row: FastRow, input: FastLogInput, nowMs: Long): FastRow {
         val breaking = input.foods
-            .filter { breaks(it, input.fastBreakKcal) && it.loggedAt <= nowMs }
+            .filter { breaks(it.kcal, input.fastBreakKcal, it.unknownKcal) && it.loggedAt <= nowMs }
             .map { it.loggedAt }
             .filter { it >= row.startAt && it < row.plannedEndAt }
             .minOrNull()

@@ -1,5 +1,6 @@
 package app.kalil.core.day
 
+import app.kalil.core.food.search.UsualPick
 import app.kalil.core.habits.DefaultSchedule
 import app.kalil.core.layout.LifeMode
 import app.kalil.core.model.AiStatus
@@ -15,7 +16,6 @@ import app.kalil.core.notify.NotificationKind
 import app.kalil.core.reminders.QuietHours
 import app.kalil.core.reminders.ReminderRules
 import app.kalil.core.reminders.ReminderSchedule
-import app.kalil.core.food.search.UsualPick
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -33,7 +33,13 @@ class CloseDayTest {
     private fun at(d: LocalDate, hh: Int, mm: Int = 0) =
         LocalDateTime.of(d, java.time.LocalTime.of(hh, mm)).atZone(zone).toInstant().toEpochMilli()
 
-    private fun mealFires() = windows.map { w -> ReminderRules.next(ReminderSchedule.Meals(listOf(app.kalil.core.reminders.MealWindow(w.slot, w.startMin, w.endMin))), w.startMin, quiet)!! }
+    private fun mealFires() = windows.map { w ->
+        ReminderRules.next(
+            ReminderSchedule.Meals(listOf(app.kalil.core.reminders.MealWindow(w.slot, w.startMin, w.endMin))),
+            w.startMin,
+            quiet,
+        )!!
+    }
 
     @Test
     fun `F41_M1 defaults - close-day rings at 21_00 and absorbs only the dinner reminder`() {
@@ -122,10 +128,14 @@ class CloseDayTest {
         val usual = listOf(UsualPick.Food("omelette", 3.0))
         assertThat(CloseDay.knownMeal(listOf(y(300), y(220)), usual)).isEqualTo(KnownMeal.Yesterday(520))
         // An estimate-only yesterday or a pending photo offers no "like yesterday".
-        assertThat(CloseDay.knownMeal(listOf(y(640, FoodSource.ESTIMATE)), usual)).isEqualTo(KnownMeal.Usual("omelette"))
+        assertThat(
+            CloseDay.knownMeal(listOf(y(640, FoodSource.ESTIMATE)), usual),
+        ).isEqualTo(KnownMeal.Usual("omelette"))
         assertThat(CloseDay.knownMeal(listOf(y(0, FoodSource.PHOTO, AiStatus.PENDING)), emptyList())).isNull()
         // Estimates are left out of the sum; the rest counts.
-        assertThat(CloseDay.knownMeal(listOf(y(300), y(640, FoodSource.ESTIMATE)), usual)).isEqualTo(KnownMeal.Yesterday(300))
+        assertThat(
+            CloseDay.knownMeal(listOf(y(300), y(640, FoodSource.ESTIMATE)), usual),
+        ).isEqualTo(KnownMeal.Yesterday(300))
         val bankFirst = listOf(UsualPick.Bank(bank), UsualPick.Food("salad", 1.0))
         assertThat(CloseDay.knownMeal(emptyList(), bankFirst)).isEqualTo(KnownMeal.Usual("salad"))
         assertThat(CloseDay.knownMeal(emptyList(), listOf(UsualPick.Bank(bank))))
@@ -144,6 +154,7 @@ class CloseDayTest {
     @Test
     fun `CLOSE_DAY kind - dropped in Sick and Break and in quiet hours, posted in Travel`() {
         val nine = at(day, 21)
+
         fun decide(mode: LifeMode, now: Long = nine) =
             NotificationGate.decide(NotificationKind.CLOSE_DAY, now, zone, GateSettings(quiet, lifeMode = mode))
         assertThat(decide(LifeMode.SICK)).isEqualTo(GateDecision.Drop)
@@ -158,6 +169,7 @@ class CloseDayTest {
     fun `A-6 Sunday spacing - the weekly notice at 20_55 and at 21_00 waits for close-day`() {
         val sunday = LocalDate.of(2026, 12, 6)
         val settings = GateSettings(quiet)
+
         fun weekly(now: Long, posted: Long?) = NotificationGate.decide(
             NotificationKind.WEEKLY_SUMMARY,
             now,

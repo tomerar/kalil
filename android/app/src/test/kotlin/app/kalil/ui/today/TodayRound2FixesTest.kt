@@ -88,14 +88,14 @@ class TodayRound2FixesTest {
         // The ring (a drawing) speaks its numbers: on a day ahead they are what is left as planned.
         compose.onNode(hasContentDescription("as planned", substring = true)).assertExists()
         assertThat(res().getString(R.string.today_planned_caption)).isEqualTo("left as planned")
-        compose.onNodeWithText(res().getString(R.string.day_complete)).assertDoesNotExist()
+        compose.onNodeWithText(res().getString(R.string.close_day_open_footer)).assertDoesNotExist()
         compose.onNodeWithContentDescription("Next day").performClick()
         until { rig.vm.state.value.day == "2026-11-09" }
         compose.onNodeWithText("Planned").assertIsDisplayed() // two days ahead: just "Planned"
         rig.vm.toToday()
         until { rig.vm.state.value.dayOffset == 0 }
         compose.onNodeWithText("Planned").assertDoesNotExist()
-        compose.scrollTo(res().getString(R.string.day_complete)) // today keeps its switch
+        compose.scrollTo(res().getString(R.string.close_day_open_footer)) // today keeps its door (008 FR-E09)
     }
 
     @Test

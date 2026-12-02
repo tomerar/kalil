@@ -1294,3 +1294,37 @@ assertion named); green = the same test passing after the change.
   `F42_U1` he at 200 % 1 tap, `F42_B1` cancel/unreadable, `F42_I1` process death logs once, `F42_G2` shortcut + clock
   meal 13:00 lunch / 15:30 OTHER / 19:30 dinner, no chip on an earlier day, `F42_M2` save for later).
 - Tap budget measured: snap now = 1 tap (en 100 %, he 200 %).
+
+### T548 — The close-day sheet (FR-E03…E09, FR-E12, FR-E26, FR-E33, FR-E35, FR-E36, A-2, A-4, A-5, A-12)
+- `day/CloseDaySource` reads a logical day for the sheet (and T549's notification): `DayState.of` + NC-3 snack days,
+  the open meals with `RoughSize` sizes (Sick/Break days paused, the day's target) and the known meal (`CloseDay.knownMeal`:
+  yesterday's live counted non-estimate entries not yet copied, else his own top usual pick at the window's middle),
+  the pending photos (A-14: a missing file is flagged), `eatenAt(day, slot)` (A-2: today → the window's middle, ≤ now).
+- Writers: `FoodRepository.logEstimate` / `estimatePending` (ESTIMATE, one item, P/C/F 0, never learned;
+  `SideEffects.sourceBefore` so Undo restores PHOTO/PENDING), `DayStatusWrites.fasted` (A-5); `UndoEvent.DayChanged`
+  (+ `DayChange`) for close / partial / fasted / reopen / skip / unskip — Undo restores the row before, through
+  `FoodRepository.undo`.
+- `ui/closeday/CloseDayViewModel` (day + fasted confirm in `SavedStateHandle`, one write at a time) and
+  `CloseDaySheet` / `CloseDayRoute`: title today / yesterday / date, the missing line or „הכל רשום“, a FlowRow per open
+  meal (known · קלה/רגילה/כבדה with kcal · „לא אכלתי“ · „+“ → Add food for that meal and day), „תמונות ממתינות“ with
+  thumbnail / „התמונה לא נמצאה“, sizes and ⋮ (open, move, delete), the T550 slot, the footer (close / partial + note /
+  „לא אכלתי היום בכלל“ → inline confirm / reopen). Row actions: the sheet's own Undo snackbar; closing dismisses the
+  sheet and Today shows „היום סגור ✓ · בטל“.
+- Today: the `DayFooter` switch became the door „לסגור את היום“ (closed → state text + „פתח מחדש“, Undo); „+ N תמונות
+  ממתינות“ opens the sheet; the skipped meal shows „לא אכלת · בטל“. A-4: `slotState`, `nextAction`'s answered slots,
+  the log ring, `ReminderScheduler.facts().loggedSlots` and the widget's checklist read logged-or-skipped
+  (`skippedWithout`); the widget also listens to `day_status`.
+- A-12: `usualSince`, `MealQuickLog.yesterdayMealIds` and Today's „כמו אתמול“ skip ESTIMATE; FR-E35: an edit that keeps
+  the item ids keeps ESTIMATE, a replaced/added item makes it MANUAL; `EntryBadge.ESTIMATE` „בערך“. The review screen's
+  needs-details phase shows the sizes (`ReviewProposalViewModel.size` → `estimatePending`).
+- Red: `F43EstimateWritesTest` did not compile (`EstimateRequest`, `logEstimate`, `estimatePending`, `fasted`), then
+  `F43_M1` failed (Undo left source ESTIMATE); `F41CloseDaySheetTest` did not compile (`CloseDayViewModel`,
+  `TodayWithCloseDay`). `TodayViewModelTest` / `TodayRound2FixesTest` moved from the switch to the door first (SC-E8 #1).
+  Green: `F43EstimateWritesTest` (6 incl. `F43_B2`), `F41CloseDaySheetTest` (`F41_G1` 2 taps per row + close +
+  Undo, `F41_B4` A-5 two taps, `F41_R1` ×2 reopen and Undo, FR-E08/A-4 skip with Undo + Today/reminder/widget,
+  `F43_M1` pending size + Undo, FR-E12 earlier day, `F41_I1 F43_I1` rotation/process death, `F43_M2` FR-E35, `F43_B3`,
+  `F41_U1 F43_U1` he 200 %).
+- Tap budgets measured: a row from Today = 2 taps (footer + size), each further row 1; FASTED = 3 (footer + A-5's two).
+- Full `:core:test :app:testDebugUnitTest`: 2147 run, 1 failed — `PersonaFixturesTest` (the persona fixtures were still
+  format 2 / schema 3 since T541); regenerated with `-Pkalil.writeFixtures=true` (as T433b did), then green. The format
+  goldens (`backup-v1/v2/v3.json`) are untouched.

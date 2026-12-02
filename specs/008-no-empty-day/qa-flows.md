@@ -19,6 +19,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **B1** [A] Nothing open and no photos at 21:00 → no notification (condition re-checked at fire).
 - **B2** [A] The day already has a state (closed at 20:40) → no notification at 21:00.
 - **B3** [A] Sick mode → no close-day notification; Travel → one is posted.
+- **B4** [A] (A-5) A day with no entries → „לא אכלתי היום בכלל“ opens the inline confirm „היום ייספר כ-0 קלוריות בחישוב
+  היעד“ (nothing written yet); „כן, לא אכלתי“ → FASTED with every window meal skipped (two taps); Undo → the row as it was.
 - **M1** [A] Close-day on (default) → the dinner reminder (21:15) is not armed; breakfast/lunch/snack reminders are;
   close-day off → the dinner reminder is armed again (SC-E5).
 - **M2** [A] Fake-clock evening 19:00 → quiet hours with defaults: exactly one food notification (close-day); with

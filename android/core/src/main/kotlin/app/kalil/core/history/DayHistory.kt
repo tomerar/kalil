@@ -41,7 +41,14 @@ object DayHistory {
         val state = t.state.takeUnless { it == app.kalil.core.day.DayStateKind.FASTED && t.entries > 0 }
         return when {
             state == app.kalil.core.day.DayStateKind.FASTED && t.pendingPhotos == 0 -> DayMark.FASTED
-            DayTarget.isComplete(t.kcal, t.meals, t.markedComplete && state == t.state, targetKcal, state, t.pendingPhotos) ->
+            DayTarget.isComplete(
+                t.kcal,
+                t.meals,
+                t.markedComplete && state == t.state,
+                targetKcal,
+                state,
+                t.pendingPhotos,
+            ) ->
                 DayMark.COMPLETE
             t.entries > 0 || state != null || t.markedComplete || t.skipped.isNotEmpty() -> DayMark.LOGGED
             else -> DayMark.NONE

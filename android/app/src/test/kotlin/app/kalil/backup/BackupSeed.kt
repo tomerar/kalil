@@ -1,5 +1,6 @@
 package app.kalil.backup
 
+import app.kalil.core.day.DayStateKind
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.CheckInReason
 import app.kalil.core.model.CoachNoteSource
@@ -25,7 +26,6 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.CheckInEntity
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.entity.CoachNoteEntity
-import app.kalil.core.day.DayStateKind
 import app.kalil.data.entity.DayStatusEntity
 import app.kalil.data.entity.FastLogEntity
 import app.kalil.data.entity.FastingConfigEntity
@@ -200,8 +200,20 @@ object BackupSeed {
             FoodEntryEntity("e3", T, T + 2, null, T + 3, 420, "2026-11-08", MealSlot.LUNCH, FoodSource.ESTIMATE),
         )
         db.foodItemDao().upsert(
-            FoodItemEntity("i3", T, T + 2, null, "e3", "ארוחת צהריים · רגילה (בערך)", null, 640.0, 0.0, 0.0, 0.0,
-                ItemOrigin.MANUAL),
+            FoodItemEntity(
+                "i3",
+                T,
+                T + 2,
+                null,
+                "e3",
+                "ארוחת צהריים · רגילה (בערך)",
+                null,
+                640.0,
+                0.0,
+                0.0,
+                0.0,
+                ItemOrigin.MANUAL,
+            ),
         )
         db.foodEntryDao().upsert(
             FoodEntryEntity(

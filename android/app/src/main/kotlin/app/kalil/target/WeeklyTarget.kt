@@ -6,12 +6,12 @@ import app.kalil.core.target.AdaptiveTdee
 import app.kalil.core.target.DayIntake
 import app.kalil.core.trend.WeightPoint
 import app.kalil.data.KalilDatabase
-import app.kalil.day.dayEntry
-import app.kalil.day.rowState
 import app.kalil.data.entity.TargetHistoryEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.WriteClock
+import app.kalil.day.dayEntry
+import app.kalil.day.rowState
 import app.kalil.domain.ConfirmedWeights
 import app.kalil.domain.CurrentTarget
 import kotlinx.coroutines.flow.first

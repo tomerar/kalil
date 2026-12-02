@@ -44,7 +44,15 @@ class F45DayStatusDataTest {
 
     private suspend fun row() = t.db.dayStatusDao().all().single { it.logicalDay == today }
 
-    private fun item(kcal: Double = 200.0) = NewItem("סלט", 150.0, kcal, 5.0, 10.0, 8.0, app.kalil.core.model.ItemOrigin.MANUAL)
+    private fun item(kcal: Double = 200.0) = NewItem(
+        "סלט",
+        150.0,
+        kcal,
+        5.0,
+        10.0,
+        8.0,
+        app.kalil.core.model.ItemOrigin.MANUAL,
+    )
 
     @Test
     fun `F45_G1 setState, skip, unskip and reopen keep markedComplete in sync and are stamped by the write clock`() =

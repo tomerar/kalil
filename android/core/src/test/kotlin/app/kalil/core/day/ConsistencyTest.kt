@@ -7,7 +7,9 @@ import java.time.LocalDate
 /** T546 (FR-E61, FR-E62, NC-1 (a), G8-20, G8-21): logged days this week, Sunday weeks. */
 class ConsistencyTest {
     private val sun = LocalDate.of(2026, 11, 29)
+
     private fun d(offset: Long) = sun.plusDays(offset)
+
     private val longAgo = LocalDate.of(2026, 1, 1)
 
     @Test
@@ -31,7 +33,9 @@ class ConsistencyTest {
 
     @Test
     fun `G8-20 the denominator starts at the first day with data, a fresh install has no chip`() {
-        assertThat(Consistency.week(setOf(d(2)), emptySet(), d(3), firstDataDay = d(2))).isEqualTo(WeekCount(1, 1, false))
+        assertThat(
+            Consistency.week(setOf(d(2)), emptySet(), d(3), firstDataDay = d(2)),
+        ).isEqualTo(WeekCount(1, 1, false))
         assertThat(Consistency.week(emptySet(), emptySet(), d(3), firstDataDay = null)).isNull()
         // The first data day today and nothing logged yet before it: no chip (0 of 0, no last week).
         assertThat(Consistency.week(emptySet(), emptySet(), d(3), firstDataDay = d(3))).isNull()

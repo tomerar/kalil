@@ -28,6 +28,8 @@ suspend fun yesterdayMealIds(db: KalilDatabase, clock: DayClock, slot: MealSlot)
         it.logicalDay == yesterday &&
             it.mealSlot == slot &&
             it.id !in copied &&
+            // 008 FR-E34 (A-12): an estimate-only meal offers no „כמו אתמול“.
+            it.source != app.kalil.core.model.FoodSource.ESTIMATE &&
             (it.aiStatus == AiStatus.NONE || it.aiStatus == AiStatus.CONFIRMED)
     }.sortedBy { it.loggedAt }.map { it.id }
 }

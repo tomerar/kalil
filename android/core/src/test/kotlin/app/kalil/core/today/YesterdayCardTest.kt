@@ -48,7 +48,14 @@ class YesterdayCardTest {
             yesterday = card,
         )
         assertThat(fast).isInstanceOf(NextAction.FastClosesSoon::class.java)
-        val quiet = TodayRules.nextAction(listOf(breakfast), emptySet(), 510, false, suggestLifeMode = true, yesterday = card)
+        val quiet = TodayRules.nextAction(
+            listOf(breakfast),
+            emptySet(),
+            510,
+            false,
+            suggestLifeMode = true,
+            yesterday = card,
+        )
         assertThat(quiet).isEqualTo(NextAction.SuggestLifeMode)
     }
 

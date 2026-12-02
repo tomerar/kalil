@@ -5,9 +5,9 @@ import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.model.AiStatus
@@ -17,8 +17,8 @@ import app.kalil.data.repo.DayClock
 import app.kalil.food.PhotoStore
 import app.kalil.ui.closeday.LocalSnapNow
 import app.kalil.ui.closeday.SnapNow
-import app.kalil.ui.closeday.SnapShot
 import app.kalil.ui.closeday.SnapShortcut
+import app.kalil.ui.closeday.SnapShot
 import app.kalil.ui.eventually
 import app.kalil.ui.today.TodayNotice
 import app.kalil.ui.today.TodayRig
@@ -63,7 +63,12 @@ class F42SnapNowTest {
 
     private fun show() = compose.setContent {
         CompositionLocalProvider(
-            LocalSnapNow provides { onShot -> SnapNow { slot -> launched += slot; onShot(next(slot)) } },
+            LocalSnapNow provides { onShot ->
+                SnapNow { slot ->
+                    launched += slot
+                    onShot(next(slot))
+                }
+            },
         ) { rig.Today() }
     }
 
@@ -128,7 +133,12 @@ class F42SnapNowTest {
         compose.waitForIdle()
         assertThat(rig.live()).isEmpty()
         val notices = mutableListOf<TodayNotice>()
-        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { rig.vm.notices.collect { notices += it } }
+        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            rig.vm.notices.collect {
+                notices +=
+                    it
+            }
+        }
         val broken = File(PhotoStore.captureDir(ctx).apply { mkdirs() }, "snap-broken.jpg").apply { writeText("x") }
         next = { SnapShot.Taken("broken-1", it, broken) }
         with(rig) { chip(lunchCd).tap() }
@@ -187,7 +197,9 @@ class F42SnapNowTest {
     @Test
     fun `F42_M2 handoff preview - Save for later keeps the photo as a pending entry, the same writer`() {
         val dir = tmp.newFolder()
-        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+        val scope = kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+        )
         com.google.crypto.tink.aead.AeadConfig.register()
         val aead = com.google.crypto.tink.KeysetHandle
             .generateNew(com.google.crypto.tink.aead.PredefinedAeadParameters.AES256_GCM)

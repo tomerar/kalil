@@ -1,13 +1,13 @@
 package app.kalil.data.repo
 
+import app.kalil.core.day.DayStateKind
+import app.kalil.core.day.SkippedSlots
+import app.kalil.core.model.MealSlot
 import app.kalil.core.model.MeasureSource
 import app.kalil.core.target.TargetCalculator
 import app.kalil.data.dao.DayStatusDao
 import app.kalil.data.dao.WaterEntryDao
 import app.kalil.data.dao.WeightEntryDao
-import app.kalil.core.day.DayStateKind
-import app.kalil.core.day.SkippedSlots
-import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.DayStatusEntity
 import app.kalil.data.entity.WaterEntryEntity
 import app.kalil.data.entity.WeightEntryEntity
@@ -178,7 +178,10 @@ class DayStatusWrites(private val dao: DayStatusDao, private val clock: DayClock
         val existing = dao.byDay(day)
         val before = existing?.takeIf { it.deletedAt == null }
         val now = clock.nowMillis()
-        val base = (before ?: existing?.let { reset(it) } ?: DayStatusEntity(DayClock.newId(), now, now, null, day, false))
+        val base = (
+            before ?: existing?.let { reset(it) }
+                ?: DayStatusEntity(DayClock.newId(), now, now, null, day, false)
+        )
             .let { it.copy(state = effective(it)) }
         val after = change(base).let { it.copy(markedComplete = it.state in COMPLETE_STATES) }
         dao.upsert(after.copy(updatedAt = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE), deletedAt = null))
@@ -195,6 +198,14 @@ class DayStatusWrites(private val dao: DayStatusDao, private val clock: DayClock
 
     /** FR-E09 „פתח מחדש“: no state; the skipped slots stay. */
     suspend fun reopen(day: String) = setState(day, null)
+
+    /** FR-E09, A-5 „לא אכלתי היום בכלל“: every window slot skipped and FASTED, one write. */
+    suspend fun fasted(day: String, slots: Set<MealSlot>) = change(day) {
+        it.copy(
+            state = DayStateKind.FASTED,
+            skippedSlots = SkippedSlots.encode(SkippedSlots.decode(it.skippedSlots) + slots),
+        )
+    }
 
     /**
      * FR-E08, A-4: an entry landed in [slot] on [day] — its skip goes, and a FASTED day has food now (no state).
@@ -264,6 +275,8 @@ class DayStatusRepository
         suspend fun unskip(day: String, slots: Set<MealSlot>): DayStatusEntity? = writes.unskip(day, slots)
 
         suspend fun reopen(day: String): DayStatusEntity? = writes.reopen(day)
+
+        suspend fun fasted(day: String, slots: Set<MealSlot>): DayStatusEntity? = writes.fasted(day, slots)
 
         suspend fun restore(day: String, before: DayStatusEntity?) = writes.restore(day, before)
     }

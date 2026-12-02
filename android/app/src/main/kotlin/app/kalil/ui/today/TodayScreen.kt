@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -144,6 +143,8 @@ fun TodayRoute(
     var editEntry by rememberSaveable { mutableStateOf<String?>(null) }
     var editSession by rememberSaveable { mutableStateOf("") }
     var calendarSheet by rememberSaveable { mutableStateOf(false) }
+    // 008 FR-E04: the close-day sheet for this logical day (kept across rotation and process death); null = closed.
+    var closeDaySheet by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(editRequest) {
         editRequest?.let {
             editSession = app.kalil.data.repo.DayClock.newId()
@@ -307,6 +308,8 @@ fun TodayRoute(
                 } ?: moved
                 is UndoEvent.Copied -> copied
                 is UndoEvent.Replaced -> replaced // T420b: a Claude correction updated the meal (G10)
+                // 008 FR-E06, FR-E09: the day's state or a skip changed — what changed, with Undo.
+                is UndoEvent.DayChanged -> dayChangedText(resources, event)
                 is UndoEvent.DeletedMany -> viewModel.deletedItemCount(
                     event.entryIds,
                 ).coerceAtLeast(event.entryIds.size)
@@ -494,7 +497,8 @@ fun TodayRoute(
         onAddDrink = { drink, ml, name -> viewModel.addDrink(drink, ml, name) },
         onAddDrinkOnDay = { drink, ml, name, day -> viewModel.addDrink(drink, ml, name, day) },
         onOpenWater = { waterSheet = true },
-        onDayComplete = viewModel::setDayComplete,
+        onCloseDay = { closeDaySheet = state.day },
+        onReopenDay = viewModel::reopenDay,
         snackbar = snackbar,
         entryActions = remember(viewModel, snapNow) { viewModel.entryActions(snapNow::launch) },
         usual = UsualChipsActions(usualChips, viewModel::logUsualChip) { viewModel.dismissUsualChip(it) },
@@ -507,6 +511,24 @@ fun TodayRoute(
         app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
     }
     checkIn?.let { CheckInSheet(onAnswer = viewModel::answerCheckIn) }
+    closeDaySheet?.let { day ->
+        app.kalil.ui.closeday.CloseDayRoute(
+            day,
+            onDismiss = { closeDaySheet = null },
+            onDetails = { slot, d ->
+                closeDaySheet = null
+                if (d == state.day && state.dayOffset == 0) {
+                    onCapture(CaptureMethod.FAVORITE, slot)
+                } else {
+                    onCaptureOnDay(CaptureMethod.FAVORITE, slot, d)
+                }
+            },
+            onOpenPhoto = { id ->
+                closeDaySheet = null
+                state.meals.flatMap { it.entries }.firstOrNull { it.id == id }?.let(onOpenEntry)
+            },
+        )
+    }
     if (calendarSheet) {
         // T416 (L9): the calendar to any past day; a tap shows that day here (SelectedDay).
         app.kalil.ui.diary.HistoryCalendarRoute(
@@ -608,7 +630,9 @@ fun TodayScreen(
     /** FT3-03: on an earlier day the tile's "+250" / "+ last" log onto that day (drink, ml, name, day). */
     onAddDrinkOnDay: (String, Int, String, String) -> Unit = { drink, ml, name, _ -> onAddDrink(drink, ml, name) },
     onOpenWater: () -> Unit = {},
-    onDayComplete: (Boolean) -> Unit = {},
+    /** 008 FR-E04: the footer row „לסגור את היום“ and „+ N תמונות ממתינות“ open the close-day sheet. */
+    onCloseDay: () -> Unit = {},
+    onReopenDay: () -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     /** Frozen at resume by [TodayRoute] (US-D3 #3); computed now when absent (previews, tests). */
     layout: app.kalil.core.layout.TodayLayout? = null,
@@ -846,6 +870,7 @@ fun TodayScreen(
                         state,
                         onOpenProgress,
                         FastActions(onStartFast, onEndFast, onEditFastStart, onEditFastEnd, fastEditRefused),
+                        onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
                     )
                 }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
@@ -948,7 +973,7 @@ fun TodayScreen(
                 if (ahead) {
                     item { Spacer(Modifier.padding(bottom = 96.dp)) } // room above the FAB, as the footer leaves
                 } else {
-                    item { DayFooter(state.dayComplete, onDayComplete) }
+                    item { DayFooter(state, onCloseDay, onReopenDay) }
                 }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)) { data ->
@@ -1263,7 +1288,7 @@ private fun HeaderRow(
 }
 
 @Composable
-private fun Hero(state: TodayUiState) {
+private fun Hero(state: TodayUiState, onPending: (() -> Unit)? = null) {
     val e = state.energy
     val over = e.overKcal > 0
     // DR-30: the hero numbers roll on the value spring; TalkBack reads the exact numbers (cd below).
@@ -1292,7 +1317,7 @@ private fun Hero(state: TodayUiState) {
             size = 220.dp,
             hero = true,
         )
-        PendingPhotosLine(state.pendingPhotos)
+        PendingPhotosLine(state.pendingPhotos, onPending)
         val proteinText = stringResource(
             R.string.today_protein,
             ltr("${formatNumber(state.proteinG)} / ${formatNumber(state.proteinTargetG)}"),
@@ -1332,14 +1357,26 @@ private fun Hero(state: TodayUiState) {
  * under it.
  */
 @Composable
-private fun PendingPhotosLine(count: Int) {
+private fun PendingPhotosLine(count: Int, onOpen: (() -> Unit)?) {
     if (count <= 0) return
-    Text(
-        androidx.compose.ui.platform.LocalResources.current.getQuantityString(R.plurals.pending_photos_line, count, count),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp),
+    val text = androidx.compose.ui.platform.LocalResources.current.getQuantityString(
+        R.plurals.pending_photos_line,
+        count,
+        count,
     )
+    // 008 FR-E24: a tap opens the close-day sheet, where each photo gets its details.
+    if (onOpen != null) {
+        androidx.compose.material3.TextButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
+    } else {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
 }
 
 /** DR-33: the kcal ring on the end side of the fasting split hero (no protein bar: there is no room). */
@@ -1518,10 +1555,11 @@ private fun HeroSlot(
     state: TodayUiState,
     onOpenProgress: () -> Unit,
     fast: FastActions = FastActions(),
+    onPending: (() -> Unit)? = null,
 ) {
     // One hero height for every variant: the anchors below never move between states (US-D3 #2, F15 G2).
     Box(Modifier.fillMaxWidth().heightIn(min = HERO_MIN_HEIGHT), contentAlignment = Alignment.Center) {
-        HeroContent(hero, state, onOpenProgress, fast)
+        HeroContent(hero, state, onOpenProgress, fast, onPending)
     }
 }
 
@@ -1531,6 +1569,7 @@ private fun HeroContent(
     state: TodayUiState,
     onOpenProgress: () -> Unit,
     fast: FastActions,
+    onPending: (() -> Unit)?,
 ) {
     // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
     var timeline by remember { mutableStateOf(false) }
@@ -1552,7 +1591,7 @@ private fun HeroContent(
                 ),
         ) {
             Column {
-                Hero(state)
+                Hero(state, onPending)
                 // Eating window / cut-off open: the fasting card stays under the ring (review: was lost).
                 // (Only these states: a fast starting while Today is visible must not push the anchors — F15 M1.)
                 if (state.fasting is app.kalil.core.habits.FastState.Eating ||
@@ -1584,7 +1623,7 @@ private fun HeroContent(
                     Modifier.padding(horizontal = 16.dp),
                     fast.takeIf { state.dayOffset == 0 },
                 )
-            else -> Hero(state)
+            else -> Hero(state, onPending)
         }
         app.kalil.core.layout.Hero.CALM -> app.kalil.ui.components.SpotlightTile(
             icon = Icons.Rounded.SelfImprovement,
@@ -1837,15 +1876,19 @@ private fun Meal(
         onSnap = { onCapture(if (pastDay) CaptureMethod.MANUAL else CaptureMethod.CLAUDE, section.slot) },
         // Re-audit E-10: on an earlier day the button adds a meal to that day — it says so.
         snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
-        footer = mealChips(
+        footer = mealFooter(
             section,
-            onCraving,
             rows,
-            usual.ui?.chips.orEmpty(),
-            usual,
-            snap = rows.actions.onSnapNow.takeIf {
-                !pastDay && !aheadDay && (section.state == SlotState.NOW || section.state == SlotState.MISSED)
-            },
+            mealChips(
+                section,
+                onCraving,
+                rows,
+                usual.ui?.chips.orEmpty(),
+                usual,
+                snap = rows.actions.onSnapNow.takeIf {
+                    !pastDay && !aheadDay && (section.state == SlotState.NOW || section.state == SlotState.MISSED)
+                },
+            ),
         ),
         // T406: "+" adds to this meal (the add sheet with the meal chosen) — ≤ 2 taps with the row's "+" (P10).
         headerEnd = if (rows.selecting || aheadDay) {
@@ -1908,6 +1951,20 @@ private fun Meal(
 }
 
 /** The chips under a meal: "כמו אתמול" (T406, while yesterday's meal isn't copied yet) and "Craving something?". */
+/** 008 FR-E08: a skipped meal's quiet line above its chips. */
+private fun mealFooter(
+    section: MealSectionUi,
+    rows: MealRows,
+    chips: (@Composable () -> Unit)?,
+): (@Composable () -> Unit)? = if (section.skipped && !rows.selecting) {
+    {
+        SkippedLine(section.slot, rows.actions.onUnskip)
+        chips?.invoke()
+    }
+} else {
+    chips
+}
+
 private fun mealChips(
     section: MealSectionUi,
     onCraving: (() -> Unit)?,
@@ -1919,7 +1976,8 @@ private fun mealChips(
 ): (@Composable () -> Unit)? {
     val again = section.yesterdayIds.isNotEmpty() && !rows.selecting
     val snapNow = snap.takeIf { !rows.selecting }
-    if (!again && onCraving == null && usualChips.isEmpty() && snapNow == null) return null
+    val extra = onCraving != null || usualChips.isNotEmpty()
+    if (!again && !extra && snapNow == null) return null
     return {
         androidx.compose.foundation.layout.FlowRow(
             Modifier.padding(horizontal = 16.dp),
@@ -1951,6 +2009,35 @@ private fun mealChips(
                 )
             }
         }
+    }
+}
+
+private fun dayChangedText(res: android.content.res.Resources, e: UndoEvent.DayChanged): String {
+    val meals = e.slots.joinToString(", ") { res.getString(slotName(it)) }
+    return when (e.change) {
+        app.kalil.food.DayChange.CLOSED -> res.getString(R.string.snack_day_closed)
+        app.kalil.food.DayChange.PARTIAL -> res.getString(R.string.snack_day_partial)
+        app.kalil.food.DayChange.FASTED -> res.getString(R.string.snack_day_fasted)
+        app.kalil.food.DayChange.REOPENED -> res.getString(R.string.snack_day_reopened)
+        app.kalil.food.DayChange.SKIPPED -> res.getString(R.string.snack_close_skipped, meals)
+        app.kalil.food.DayChange.UNSKIPPED -> res.getString(R.string.snack_close_unskipped, meals)
+    }
+}
+
+/** 008 FR-E08: a meal he said he didn't eat — a quiet „לא אכלת · בטל“ (the skip goes, with Undo). */
+@Composable
+private fun SkippedLine(slot: MealSlot, onUnskip: (MealSlot) -> Unit) {
+    val cd = stringResource(R.string.close_day_unskip_cd, stringResource(slotName(slot)))
+    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.close_day_skipped_line),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        androidx.compose.material3.TextButton(
+            onClick = { onUnskip(slot) },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cd },
+        ) { Text(stringResource(R.string.action_undo)) }
     }
 }
 
@@ -2183,31 +2270,36 @@ internal fun movedDay(day: String, locale: java.util.Locale): String = runCatchi
 
 /** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
 @Composable
-private fun DayFooter(complete: Boolean, onChange: (Boolean) -> Unit) {
+private fun DayFooter(state: TodayUiState, onCloseDay: () -> Unit, onReopen: () -> Unit) {
+    // 008 FR-E04, FR-E09: the switch became a door — open → „לסגור את היום“ (the sheet); closed → its state + reopen.
     androidx.compose.foundation.layout.Column(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.heightIn(min = 48.dp)
-                .toggleable(
-                    value = complete,
-                    role = androidx.compose.ui.semantics.Role.Switch,
-                    onValueChange = onChange,
-                ),
-        ) {
-            Text(
-                stringResource(R.string.day_complete),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            androidx.compose.material3.Switch(checked = complete, onCheckedChange = null)
+        val closed = state.dayState
+        if (closed == null) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = onCloseDay,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Text(
+                    when (state.dayOffset) {
+                        0 -> stringResource(R.string.close_day_open_footer)
+                        else -> app.kalil.ui.closeday.closeDayTitle(state.day, false, state.dayOffset == 1)
+                    },
+                )
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(app.kalil.ui.closeday.closedText(closed)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.TextButton(onClick = onReopen, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.close_day_reopen))
+                }
+            }
         }
-        Text(
-            stringResource(R.string.day_complete_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

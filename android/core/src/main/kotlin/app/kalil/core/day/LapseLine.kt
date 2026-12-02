@@ -22,6 +22,7 @@ data class LapseDay(
  * row ending yesterday; [lastCalm] = the day line C was last shown (device-only). The caller checks the morning.
  */
 object LapseLine {
+    private const val PERCENT = 100
     private const val BIG_PERCENT = 125
     private const val CALM_EVERY_DAYS = 7L
     private const val BACK_AFTER = 2
@@ -38,7 +39,7 @@ object LapseLine {
 
     private fun calm(y: LapseDay) = y.mode == LifeMode.NORMAL &&
         y.targetKcal > 0 &&
-        y.kcal * 100 >= y.targetKcal * BIG_PERCENT &&
+        y.kcal * PERCENT >= y.targetKcal * BIG_PERCENT &&
         y.state != DayStateKind.PARTIAL &&
         y.pendingPhotos == 0
 

@@ -33,7 +33,13 @@ class F42PendingReviewTest {
             KalilTheme {
                 ReviewProposalScreen(
                     ReviewUiState(phase = ReviewPhase.NEEDS_DETAILS),
-                    {}, { _, _ -> }, {}, {}, {}, {}, {},
+                    {},
+                    { _, _ -> },
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
                     onDelete = { deleted++ },
                 )
             }
@@ -52,7 +58,13 @@ class F42PendingReviewTest {
             KalilTheme {
                 ReviewProposalScreen(
                     ReviewUiState(phase = ReviewPhase.NEEDS_DETAILS, photoPath = "photos/2026/11/gone.jpg"),
-                    {}, { _, _ -> }, {}, {}, {}, {}, {},
+                    {},
+                    { _, _ -> },
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
                 )
             }
         }

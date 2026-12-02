@@ -81,10 +81,12 @@ private data class Pending(val entryId: String, val slot: MealSlot, val path: St
     }
 
     companion object {
+        private const val PARTS = 3
+
         fun decode(s: String): Pending? {
-            val parts = s.split('|', limit = 3)
+            val parts = s.split('|', limit = PARTS)
             val slot = MealSlot.entries.firstOrNull { it.name == parts.getOrNull(1) } ?: return null
-            return if (parts.size == 3) Pending(parts[0], slot, parts[2]) else null
+            return if (parts.size == PARTS) Pending(parts[0], slot, parts[2]) else null
         }
     }
 }

@@ -86,7 +86,9 @@ class ReviewProposalViewModelTest {
             }
         }
         val vm = ReviewProposalViewModel(SavedStateHandle(mapOf("entryId" to pending)), food, undo)
-        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.phase == ReviewPhase.NEEDS_DETAILS } } }
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { vm.state.first { it.phase == ReviewPhase.NEEDS_DETAILS } }
+        }
         vm.delete()
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.done } } }
         assertThat(food.get(pending)!!.entry.deletedAt).isNotNull()

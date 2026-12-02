@@ -77,14 +77,9 @@ object DayState {
         val skipped = row?.skipped.orEmpty() - withEntry
         val stored = row?.state ?: DayStateKind.COMPLETE.takeIf { row?.markedComplete == true }
         val state = if (stored == DayStateKind.FASTED && entries.isNotEmpty()) null else stored
+        val answered = withEntry + skipped
         val open = windows.sortedBy { it.startMin }
-            .filter { w ->
-                w.slot != MealSlot.OTHER &&
-                    (nowMin == null || w.startMin <= nowMin) &&
-                    w.slot !in withEntry &&
-                    w.slot !in skipped &&
-                    (w.slot != MealSlot.SNACK || snackDays >= SNACK_DAYS)
-            }
+            .filter { w -> isOpen(w, nowMin, answered, snackDays) }
             .map { it.slot }
             .distinct()
         val pending = entries.filter { it.hasPhoto && it.aiStatus in PHOTO_WAITING }
@@ -98,6 +93,13 @@ object DayState {
         }
         return DayReading(kind, state, open, skipped, pending)
     }
+
+    /** FR-E01: a started window, not OTHER, no entry, not skipped; snack only when he usually snacks (NC-3). */
+    private fun isOpen(w: WindowSpec, nowMin: Int?, answered: Set<MealSlot>, snackDays: Int): Boolean =
+        w.slot != MealSlot.OTHER &&
+            (nowMin == null || w.startMin <= nowMin) &&
+            w.slot !in answered &&
+            (w.slot != MealSlot.SNACK || snackDays >= SNACK_DAYS)
 }
 
 /** FR-E60 (D-73): the one "logged day" rule — the chip, the bars, the weekly summary and History all use it. */

@@ -41,6 +41,15 @@ data class EntryWithItemsRow(
 /** A counted entry's time and kcal (live items only), for the fast recompute (T439, G15). */
 data class EntryKcal(val loggedAt: Long, val kcal: Double)
 
+/** 008 FR-E30: one entry for the rough-size history. */
+data class SizeRow(
+    val logicalDay: String,
+    val mealSlot: app.kalil.core.model.MealSlot,
+    val source: app.kalil.core.model.FoodSource,
+    val aiStatus: app.kalil.core.model.AiStatus,
+    val kcal: Double,
+)
+
 /**
  * T416: one logical day's totals for History — counted kcal and meals (manual or confirmed, the adaptive target's
  * inputs), every live entry, and whether he marked the day complete.
@@ -120,6 +129,25 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     )
     suspend fun kcalSince(since: Long): List<EntryKcal>
 
+    /**
+     * 008 FR-E30: per live entry in [from, to) (logical days), its slot, source, status and live-item kcal — the
+     * rough-size history.
+     */
+    @Query(
+        "SELECT e.logicalDay AS logicalDay, e.mealSlot AS mealSlot, e.source AS source, e.aiStatus AS aiStatus, " +
+            "COALESCE(SUM(i.kcal), 0) AS kcal FROM food_entry e " +
+            "LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
+            "WHERE e.deletedAt IS NULL AND e.logicalDay >= :from AND e.logicalDay < :to GROUP BY e.id",
+    )
+    suspend fun sizeRows(from: String, to: String): List<SizeRow>
+
+    /** 008 NC-3 (a): days in [from, to) with a live SNACK entry. */
+    @Query(
+        "SELECT COUNT(DISTINCT logicalDay) FROM food_entry WHERE deletedAt IS NULL AND mealSlot = 'SNACK' " +
+            "AND logicalDay >= :from AND logicalDay < :to",
+    )
+    suspend fun snackDays(from: String, to: String): Int
+
     /** 008 A-1: when each live photo still waiting for details was eaten — food for a fast, kcal unknown. */
     @Query(
         "SELECT loggedAt FROM food_entry WHERE deletedAt IS NULL AND photoPath IS NOT NULL " +
@@ -156,7 +184,8 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     /**
      * T416 (L9): every day's totals since [since] in ONE query (no per-day reads): live entries with their live items
      * grouped by day, plus every live `day_status` row with a state, a skip or the 1.6 mark (008: their state,
-     * skips and the count of photos waiting for details come along). Observed: any food or day-status write refreshes History.
+     * skips and the count of photos waiting for details come along). Observed: any food or day-status write refreshes
+     * History.
      */
     @Query(
         "SELECT logicalDay, SUM(kcal) AS kcal, SUM(meals) AS meals, SUM(entries) AS entries, " +
@@ -231,7 +260,8 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
             "e.copiedFromId AS copiedFromId, s.loggedAt AS sourceLoggedAt, s.tzOffsetMin AS sourceTzOffsetMin " +
             "FROM food_item i JOIN food_entry e ON e.id = i.entryId LEFT JOIN food_entry s ON s.id = e.copiedFromId " +
             "WHERE i.deletedAt IS NULL AND e.deletedAt IS NULL AND e.aiStatus IN ('NONE', 'CONFIRMED') " +
-            "AND e.loggedAt >= :since",
+            // 008 FR-E34, A-12: an estimate is never learned and never suggested.
+            "AND e.source != 'ESTIMATE' AND e.loggedAt >= :since",
     )
     suspend fun usualSince(since: Long): List<UsualRow>
 

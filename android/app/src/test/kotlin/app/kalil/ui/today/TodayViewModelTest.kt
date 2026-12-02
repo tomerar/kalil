@@ -194,11 +194,14 @@ class TodayViewModelTest {
         waitWater(500)
         vm.addWater(0) // out of range → ignored, never a crash
 
-        // T074: mark the day complete → stored for the weekly update and shown on Today.
+        // T074 → 008 FR-E09: a closed day (stored for the weekly update) shows on Today; „פתח מחדש“ reopens it.
         assertThat(state.dayComplete).isFalse()
-        vm.setDayComplete(true)
+        app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock)
+            .setState("2026-11-07", app.kalil.core.day.DayStateKind.COMPLETE)
         withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.dayComplete } } }
         assertThat(t.db.dayStatusDao().all().single { it.logicalDay == "2026-11-07" }.markedComplete).isTrue()
+        vm.reopenDay()
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { !it.dayComplete } } }
 
         // 003 T318 F04_G4: swipe-delete a meal on Today → Undo brings it back.
         vm.deleteEntry("e1")

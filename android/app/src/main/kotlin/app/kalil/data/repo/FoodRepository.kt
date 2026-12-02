@@ -155,6 +155,19 @@ data class SnapRequest(
 )
 
 /**
+ * 008 FR-E32: „בערך“ — a rough size for a meal. [name] is „ארוחת צהריים · רגילה (בערך)“ in the app language at write
+ * time; [day] null = today ([eatenAt]: the window's middle, A-2), else an earlier day (noon back-fill).
+ */
+data class EstimateRequest(
+    val slot: MealSlot,
+    val kcal: Double,
+    val name: String,
+    val day: String? = null,
+    val eatenAt: Long? = null,
+    val entryId: String = DayClock.newId(),
+)
+
+/**
  * 006 A-2, A-16: which bank food to promote, the app's language at that moment (the row's name), and (007 A-6) the
  * amount the row remembers — one promotion per picked bank item.
  */
@@ -353,6 +366,50 @@ class FoodRepository
                 entryId = request.entryId,
             ),
         )
+
+        /**
+         * 008 FR-E32, FR-E34 (D-76): one item, P/C/F 0, `source = ESTIMATE`, never learned and never linked to a
+         * library row. Counted in totals and in the target maths.
+         */
+        suspend fun logEstimate(request: EstimateRequest): LogOutcome = log(
+            LogRequest(
+                source = FoodSource.ESTIMATE,
+                items = listOf(estimateItem(request.name, request.kcal)),
+                slot = request.slot,
+                day = request.day,
+                eatenAt = request.eatenAt,
+                entryId = request.entryId,
+            ),
+        )
+
+        /**
+         * 008 FR-E33: a size on a pending photo turns *that* entry into the estimate (CONFIRMED, ESTIMATE, the photo
+         * and its own time kept). Undo = PENDING again with no items. Null = not a live photo waiting for details.
+         */
+        suspend fun estimatePending(entryId: String, kcal: Double, name: String): UndoEvent.Logged? = write {
+            val current = get(entryId)?.takeIf {
+                it.entry.deletedAt == null &&
+                    it.entry.photoPath != null &&
+                    (it.entry.aiStatus == AiStatus.PENDING || it.entry.aiStatus == AiStatus.FAILED)
+            } ?: return@write null
+            val before = current.entry
+            saveRows(
+                before.copy(aiStatus = AiStatus.CONFIRMED, source = FoodSource.ESTIMATE),
+                listOf(estimateItem(name, kcal).toEntity(before.id, clock.nowMillis())),
+            )
+            UndoEvent.Logged(
+                before.id,
+                SideEffects(
+                    aiStatusBefore = before.aiStatus,
+                    slotBefore = before.mealSlot,
+                    itemIdsBefore = current.items.map { it.id },
+                    sourceBefore = before.source,
+                ),
+            )
+        }
+
+        private fun estimateItem(name: String, kcal: Double) =
+            NewItem(name, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL, learn = false)
 
         private suspend fun existingOutcome(request: LogRequest): LogOutcome? {
             if (entries.get(request.entryId) != null) return LogOutcome.AlreadySaved(request.entryId)
@@ -734,7 +791,18 @@ class FoodRepository
                 current == null -> EditOutcome.Gone
                 current.entry.updatedAt != expectedUpdatedAt -> EditOutcome.Changed(current)
                 else -> {
-                    saveRows(withOffSchedule(current.entry, edited(current.entry, edit)), edit.items)
+                    val entry = edited(current.entry, edit).let { e ->
+                        e.copy(
+                            source = estimateAfterEdit(
+                                e.source,
+                                current.items.map {
+                                    it.id
+                                },
+                                edit.items.map { it.id },
+                            ),
+                        )
+                    }
+                    saveRows(withOffSchedule(current.entry, entry), edit.items)
                     EditOutcome.Saved(UndoEvent.Edited(current))
                 }
             }
@@ -752,6 +820,13 @@ class FoodRepository
             saveRows(withOffSchedule(revived, edited(revived, edit)), edit.items)
             UndoEvent.Logged(entryId)
         }
+
+        /**
+         * 008 FR-E35: an estimate whose number he changed stays an estimate; one whose item he replaced or added to
+         * (another item id set) is a normal manual meal.
+         */
+        private fun estimateAfterEdit(source: FoodSource, before: List<String>, after: List<String>): FoodSource =
+            if (source == FoodSource.ESTIMATE && before.toSet() != after.toSet()) FoodSource.MANUAL else source
 
         private suspend fun edited(entry: FoodEntryEntity, edit: EntryEdit): FoodEntryEntity {
             val status = if (entry.aiStatus == AiStatus.NONE) AiStatus.NONE else AiStatus.CONFIRMED
@@ -964,6 +1039,10 @@ class FoodRepository
             is UndoEvent.WaterLogged -> deleteDrink(event.entryId) != null
             is UndoEvent.WaterDeleted -> restoreDrink(event.entryId)
             is UndoEvent.DrinkEdited -> write { drinks.undoEdit(event, ::setDeleted, ::putBack) }
+            is UndoEvent.DayChanged -> write {
+                days.restore(event.day, event.before)
+                true
+            }
         }
 
         // ---- T414b drinks (G13, B4): the water row and its linked food, always together ----------------------------
@@ -1106,7 +1185,14 @@ class FoodRepository
             val all = items.allForEntry(entry.id)
             val proposal = all.filter { it.id in fx.itemIdsBefore }
             val revived = proposal.map { it.copy(deletedAt = null) }
-            saveRows(entry.copy(aiStatus = before, mealSlot = fx.slotBefore ?: entry.mealSlot), revived)
+            saveRows(
+                entry.copy(
+                    aiStatus = before,
+                    mealSlot = fx.slotBefore ?: entry.mealSlot,
+                    source = fx.sourceBefore ?: entry.source,
+                ),
+                revived,
+            )
         }
 
         /**

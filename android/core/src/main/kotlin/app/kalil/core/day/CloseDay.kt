@@ -33,6 +33,7 @@ object CloseDay {
     const val DEFAULT_MIN = 21 * 60
     const val LEAD_MIN = 30
     const val ABSORB_MIN = 60
+    private const val HOUR = 60
     const val LATER_MIN = 30
     private const val DAY = 24 * 60
     private val COUNTED = setOf(AiStatus.NONE, AiStatus.CONFIRMED)
@@ -51,7 +52,8 @@ object CloseDay {
      */
     fun absorbs(mealFireMin: Int, windowStartMin: Int, closeDayMinute: Int?, dayStartHour: Int = 4): Boolean {
         if (closeDayMinute == null) return false
-        val start = dayStartHour * 60
+        val start = dayStartHour * HOUR
+
         fun rel(m: Int) = Math.floorMod(m - start, DAY)
         return rel(mealFireMin) >= rel(closeDayMinute) - ABSORB_MIN && rel(windowStartMin) <= rel(closeDayMinute)
     }

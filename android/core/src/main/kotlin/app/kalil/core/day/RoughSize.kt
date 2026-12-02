@@ -11,7 +11,13 @@ import kotlin.math.roundToInt
 enum class Size { LIGHT, REGULAR, BIG }
 
 /** One entry's counted kcal in a slot on a day; [counted] = NONE/CONFIRMED (a pending photo is not). */
-data class SizeSample(val day: LocalDate, val slot: MealSlot, val kcal: Int, val source: FoodSource, val counted: Boolean)
+data class SizeSample(
+    val day: LocalDate,
+    val slot: MealSlot,
+    val kcal: Int,
+    val source: FoodSource,
+    val counted: Boolean,
+)
 
 data class SizeChip(val size: Size, val kcal: Int)
 
@@ -34,11 +40,17 @@ object RoughSize {
     private const val P50 = 0.5
     private const val P75 = 0.75
 
+    private const val SHARE_BREAKFAST = 0.25
+    private const val SHARE_LUNCH = 0.35
+    private const val SHARE_DINNER = 0.30
+    private const val SHARE_SMALL = 0.10
+    private const val TEN = 10
+
     fun share(slot: MealSlot): Double = when (slot) {
-        MealSlot.BREAKFAST -> 0.25
-        MealSlot.LUNCH -> 0.35
-        MealSlot.DINNER -> 0.30
-        MealSlot.SNACK, MealSlot.OTHER -> 0.10
+        MealSlot.BREAKFAST -> SHARE_BREAKFAST
+        MealSlot.LUNCH -> SHARE_LUNCH
+        MealSlot.DINNER -> SHARE_DINNER
+        MealSlot.SNACK, MealSlot.OTHER -> SHARE_SMALL
     }
 
     fun sizes(
@@ -51,8 +63,12 @@ object RoughSize {
         val from = day.minusDays(WINDOW_DAYS)
         val perDay = history
             .filter {
-                it.slot == slot && it.counted && it.source != FoodSource.ESTIMATE &&
-                    it.day >= from && it.day < day && it.day !in paused
+                it.slot == slot &&
+                    it.counted &&
+                    it.source != FoodSource.ESTIMATE &&
+                    it.day >= from &&
+                    it.day < day &&
+                    it.day !in paused
             }
             .groupBy { it.day }
             .map { (_, s) -> s.sumOf { it.kcal }.toDouble() }
@@ -81,9 +97,13 @@ object RoughSize {
         return sorted[i] + (sorted[j] - sorted[i]) * (pos - i)
     }
 
-    private fun round10(v: Double) = (v / 10).roundToInt() * 10
-    private fun floor10(v: Double) = floor(v / 10 + EPS).toInt() * 10
-    private fun ceil10(v: Double) = ceil(v / 10 - EPS).toInt() * 10
+    private fun round10(v: Double) = (v / TEN).roundToInt() * TEN
+
+    private fun floor10(v: Double) = floor(v / TEN + EPS).toInt() * TEN
+
+    private fun ceil10(v: Double) = ceil(v / TEN - EPS).toInt() * TEN
+
     private fun clamp(v: Int) = v.coerceIn(MIN_KCAL, MAX_KCAL)
+
     private const val EPS = 1e-9
 }

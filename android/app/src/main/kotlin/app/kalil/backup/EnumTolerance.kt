@@ -93,7 +93,8 @@ object EnumTolerance {
         if (descriptor.kind != StructureKind.CLASS || element !is JsonObject) return false
         return (0 until descriptor.elementsCount).any { i ->
             val child = descriptor.getElementDescriptor(i)
-            child.kind == SerialKind.ENUM && simpleName(child) in DROP_ROW &&
+            child.kind == SerialKind.ENUM &&
+                simpleName(child) in DROP_ROW &&
                 element[descriptor.getElementName(i)]?.let { unknown(it, child) } == true
         }
     }

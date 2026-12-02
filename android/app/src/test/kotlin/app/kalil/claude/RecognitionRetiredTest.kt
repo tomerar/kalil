@@ -36,7 +36,7 @@ class RecognitionRetiredTest {
     @After fun close() = t.close()
 
     @Test
-    fun `F42_R1 008 D-75 a waiting photo stays PENDING (a photo for later) with its photo, the Google key goes`() = runTest {
+    fun `F42_R1 008 D-75 a waiting photo stays PENDING with its photo, the Google key goes`() = runTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(
             ctx,
             Configuration.Builder().setExecutor(SynchronousExecutor()).build(),

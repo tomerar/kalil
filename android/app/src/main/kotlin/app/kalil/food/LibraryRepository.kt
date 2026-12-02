@@ -650,6 +650,7 @@ class LibraryRepository
             slot: MealSlot? = null,
             entryId: String = DayClock.newId(),
             day: String? = null,
+            eatenAt: Long? = null,
         ): LogOutcome? {
             val f = get(foodId) ?: return null
             val items = if (f.isMeal && f.totalGrams == null) {
@@ -681,6 +682,7 @@ class LibraryRepository
                 newItems,
                 slot,
                 day = day,
+                eatenAt = eatenAt,
                 entryId = entryId,
                 usedFoodId = f.id,
                 usedQty = qty,
@@ -765,9 +767,11 @@ class LibraryRepository
             slot: MealSlot? = null,
             entryId: String = DayClock.newId(),
             day: String? = null,
+            /** 008 A-2: when he ate it (the close-day sheet: the window's middle); null = now. */
+            eatenAt: Long? = null,
         ): LogOutcome? {
             val f = get(foodId) ?: return null
-            return logMyFood(f.id, usual(f), slot, entryId, day)
+            return logMyFood(f.id, usual(f), slot, entryId, day, eatenAt)
         }
 
         /** A saved meal × servings (or a share): every part scaled; grams scale by the meal's total weight. */

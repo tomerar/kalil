@@ -39,7 +39,12 @@ class F45BackupFormat3Test {
     private fun fixture(n: Int) = File("src/test/resources/fixtures/backup-v$n.json").readText()
 
     /** [text] with its data rewritten by [edit] and the checksum recomputed (a file a later Kalil wrote). */
-    private fun rewrite(text: String, format: Int? = null, schema: Int? = null, edit: (JsonObject) -> JsonObject): String {
+    private fun rewrite(
+        text: String,
+        format: Int? = null,
+        schema: Int? = null,
+        edit: (JsonObject) -> JsonObject,
+    ): String {
         val root = Json.parseToJsonElement(text).jsonObject
         val data = edit(root.getValue("data").jsonObject)
         var out = root + ("data" to data) + ("checksum" to JsonPrimitive(BackupSerializer.checksum(data)))

@@ -1245,3 +1245,12 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T540] A-4 says a FASTED row on a day with a live *counted* entry reads as no state; `DayState` uses *any* live
   entry (a pending photo is food too, A-1), so a FASTED day never shows with a photo on it. — status: assumed
 - [T540] G8-15: PROPOSED (≤ 1.2) entries with a photo are read as pending photos like PENDING/FAILED. — status: assumed
+- [T548] „כמו אתמול“ in the sheet copies yesterday's entries with the 1.6 copy placement (yesterday's clock time on
+  that day, ≤ now), not the window's middle: it is the same writer as Today's chip (P11). — status: assumed
+- [T548] `CloseDaySource` takes the target from the latest weight row and the default 04:00 day start for window
+  ordering (as the notification and the widget). — status: assumed
+- [T548] English labels: the footer and the sheet title read "Close the day", the sheet's complete button "Close this
+  day" (Hebrew keeps „לסגור את היום“ / „סגור את היום“). On an earlier day the footer reads like the sheet's title
+  („לסגור את אתמול“ / „לסגור את <date>“). — status: assumed
+- [T548] A row's actions keep the sheet open with its own Undo snackbar; close / partial / fasted dismiss the sheet and
+  hand the Undo to Today (`UndoEvent.DayChanged`). — status: assumed

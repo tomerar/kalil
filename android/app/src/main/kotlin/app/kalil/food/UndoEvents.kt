@@ -23,6 +23,8 @@ data class SideEffects(
     /** Review Confirm: the proposal's slot and its item rows (tombstoned by Confirm, revived by Undo). */
     val slotBefore: app.kalil.core.model.MealSlot? = null,
     val itemIdsBefore: List<String> = emptyList(),
+    /** 008 FR-E33: a size on a pending photo — the entry's source before (PHOTO); Undo puts it back. */
+    val sourceBefore: app.kalil.core.model.FoodSource? = null,
     /**
      * T420b (G13 "לקשר?"): his hand-logged drinks as they were before the import linked them to its items — Undo puts
      * them back, and brings back the drinks-diary food each one had ([unlinkedFoodIds]), before deleting the meal.
@@ -35,6 +37,9 @@ data class SideEffects(
     val dayCleared: Boolean = false,
     val dayBefore: app.kalil.data.entity.DayStatusEntity? = null,
 )
+
+/** 008: what a [UndoEvent.DayChanged] did — the snackbar says it. */
+enum class DayChange { CLOSED, PARTIAL, FASTED, REOPENED, SKIPPED, UNSKIPPED }
 
 /** Something just happened to an entry that Today offers to undo (snackbar, FR-008). */
 sealed interface UndoEvent {
@@ -83,6 +88,19 @@ sealed interface UndoEvent {
         val sideEffects: SideEffects = SideEffects(),
     ) : UndoEvent {
         override val entryId: String get() = before.entry.id
+    }
+
+    /**
+     * 008 FR-E06, FR-E08, FR-E09: a day's state or skipped meals changed ([change]; [slots] for a skip); Undo writes
+     * [before] back (null = the day had no row).
+     */
+    data class DayChanged(
+        val day: String,
+        val before: app.kalil.data.entity.DayStatusEntity?,
+        val change: DayChange,
+        val slots: Set<app.kalil.core.model.MealSlot> = emptySet(),
+    ) : UndoEvent {
+        override val entryId: String get() = "day:$day"
     }
 
     /** T402: copies or a duplicate (new ids); one Undo deletes them all. */

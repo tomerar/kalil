@@ -8,6 +8,7 @@ import java.time.LocalDate
 /** T546 (FR-E70, A-13): at most one kind line in the morning. */
 class LapseLineTest {
     private val today = LocalDate.of(2026, 12, 2)
+
     private fun y(
         logged: Boolean = true,
         kcal: Int = 1800,

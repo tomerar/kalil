@@ -94,7 +94,7 @@ T554 → T555.
     (`shortcuts.xml`, MealPreselect); the handoff preview's „שמור לאחר כך“.
   - Today shows a pending row (thumbnail, „תמונה · 13:10“, „—“, badge) and „+ N תמונות ממתינות“ under the total.
   - Tests: budget 1 tap (he/en, 100/200 %); process death with the camera open logs once; Undo; totals unchanged.
-- [ ] **T548 [S1] The close-day sheet (FR-E03…E09, FR-E12, FR-E26, FR-E33, FR-E36).**
+- [x] **T548 [S1] The close-day sheet (FR-E03…E09, FR-E12, FR-E26, FR-E33, FR-E36).**
   - `CloseDaySheet` + `CloseDayViewModel(day)`; rows, chips, „+“ to Add food (meal + day), pending section with sizes
     and ⋮, footer (close / partial / fasted / reopen). Every write with Undo (P9).
   - The Today footer row replaces the `DayFooter` switch (its job is tested in the new place first, SC-E8 #1).

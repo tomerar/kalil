@@ -80,6 +80,8 @@ data class ReviewUiState(
     val done: Boolean = false,
     val saving: Boolean = false,
     val notice: ReviewNotice? = null,
+    /** 008 FR-E36: a photo waiting for details offers his rough sizes for its meal. */
+    val sizes: List<app.kalil.core.day.SizeChip> = emptyList(),
 ) {
     val totalKcal: Int get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).toInt()
 }
@@ -95,6 +97,8 @@ class ReviewProposalViewModel
         handle: SavedStateHandle,
         private val food: FoodRepository,
         private val undo: UndoEvents,
+        /** 008 FR-E36: the rough sizes (null in hand-built tests = none). */
+        private val closeDay: app.kalil.day.CloseDaySource? = null,
     ) : ViewModel() {
         private val entryId: String = checkNotNull(handle["entryId"])
         private val _state = MutableStateFlow(ReviewUiState())
@@ -146,6 +150,20 @@ class ReviewProposalViewModel
                     saving = false,
                 )
             }
+            if (phase == ReviewPhase.NEEDS_DETAILS) {
+                val source = closeDay ?: return
+                viewModelScope.launch {
+                    val sizes = source.read(e.entry.logicalDay).pending.firstOrNull { it.entryId == entryId }?.sizes
+                    _state.update { it.copy(sizes = sizes.orEmpty()) }
+                }
+            }
+        }
+
+        /** 008 FR-E33: a size turns this photo into the estimate (the photo and its time kept); Undo on Today. */
+        fun size(chip: app.kalil.core.day.SizeChip, name: String) = viewModelScope.launch {
+            if (_state.value.done) return@launch
+            food.estimatePending(entryId, chip.kcal.toDouble(), name)?.let { undo.emit(it) }
+            _state.update { it.copy(done = true) }
         }
 
         fun changeGrams(index: Int, grams: Double) = _state.update { it.withGrams(index, grams) }

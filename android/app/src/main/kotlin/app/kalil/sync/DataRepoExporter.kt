@@ -1,7 +1,5 @@
 package app.kalil.sync
 
-import app.kalil.day.dayEntry
-import app.kalil.day.rowState
 import app.kalil.backup.BackupService
 import app.kalil.core.fasting.FastingDay
 import app.kalil.core.habits.FastingPlan
@@ -25,6 +23,8 @@ import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.Stamp
 import app.kalil.data.settings.SettingsStore
+import app.kalil.day.dayEntry
+import app.kalil.day.rowState
 import app.kalil.domain.ConfirmedWeights
 import app.kalil.domain.CurrentTarget
 import app.kalil.food.PhotoStore
@@ -494,22 +494,7 @@ class DataRepoExporter
                 targetKcal = target,
                 eatenKcal = eaten,
                 proteinG = counted.sumOf { it.proteinG }.roundToInt(),
-                meals = entries.map { e ->
-                    DayMeal(
-                        entryId = e.entry.id,
-                        updatedAt = e.entry.updatedAt,
-                        time = hhmm(LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin)),
-                        slot = e.entry.mealSlot.name,
-                        kcal = e.kcal.roundToInt(),
-                        source = e.entry.source.name,
-                        photo = e.entry.photoPath?.let { photoPath(e) },
-                        items = e.items.map { dayItem(it, e, drinks) },
-                        offSchedule = e.entry.offSchedule,
-                        checkIn = checkIns[e.entry.id]?.maxByOrNull { it.loggedAt }?.reason?.name,
-                        claudeReviewed = "correction:${e.entry.id}" in reviewed,
-                        aiStatus = e.entry.aiStatus.name,
-                    )
-                },
+                meals = entries.map { e -> dayMeal(e, drinks, checkIns, reviewed) },
                 fluidsMl = drinks.sumOf { it.ml },
                 waterMl = drinks.filter { it.drink == PLAIN_WATER }.sumOf { it.ml },
                 waterGoalMl = ctx.profile.waterGoalMl,
@@ -540,6 +525,26 @@ class DataRepoExporter
                 photosAwaitingDetails = reading.pendingPhotos.size,
             )
         }
+
+        private fun dayMeal(
+            e: EntryWithItems,
+            drinks: List<app.kalil.data.entity.WaterEntryEntity>,
+            checkIns: Map<String?, List<app.kalil.data.entity.CheckInEntity>>,
+            reviewed: Set<String>,
+        ) = DayMeal(
+            entryId = e.entry.id,
+            updatedAt = e.entry.updatedAt,
+            time = hhmm(LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin)),
+            slot = e.entry.mealSlot.name,
+            kcal = e.kcal.roundToInt(),
+            source = e.entry.source.name,
+            photo = e.entry.photoPath?.let { photoPath(e) },
+            items = e.items.map { dayItem(it, e, drinks) },
+            offSchedule = e.entry.offSchedule,
+            checkIn = checkIns[e.entry.id]?.maxByOrNull { it.loggedAt }?.reason?.name,
+            claudeReviewed = "correction:${e.entry.id}" in reviewed,
+            aiStatus = e.entry.aiStatus.name,
+        )
 
         private suspend fun summary(waterGoal: Int, today: String, weights: List<WeightEntryEntity>): String {
             val end = LocalDate.parse(today)

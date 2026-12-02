@@ -170,7 +170,9 @@ class AdaptiveTdeeTest {
     fun `F45_G2 FASTED is complete at its kcal (0), COMPLETE is complete, a v3 marked row reads as COMPLETE`() {
         val fasted = DayIntake(day(0), 0, 0, true, state = app.kalil.core.day.DayStateKind.FASTED)
         assertThat(AdaptiveTdee.isComplete(fasted, 1850)).isTrue()
-        assertThat(AdaptiveTdee.isComplete(DayIntake(day(0), 300, 1, true, app.kalil.core.day.DayStateKind.COMPLETE), 1850))
+        assertThat(
+            AdaptiveTdee.isComplete(DayIntake(day(0), 300, 1, true, app.kalil.core.day.DayStateKind.COMPLETE), 1850),
+        )
             .isTrue()
         assertThat(AdaptiveTdee.isComplete(DayIntake(day(0), 300, 1, true), 1850)).isTrue() // v3 row, no state
         assertThat(AdaptiveTdee.isComplete(DayIntake(day(0), 300, 1, false), 1850)).isFalse() // heuristic

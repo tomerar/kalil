@@ -74,6 +74,8 @@ class TodayEntryActions(
     val onSameAsYesterday: (MealSlot) -> Unit = {},
     /** 008 FR-E20 (A-8): „צלם לאחר כך“ on today's NOW/MISSED meal — the camera, details later; null = none. */
     val onSnapNow: ((MealSlot) -> Unit)? = null,
+    /** 008 FR-E08: the meal card's „לא אכלת · בטל“. */
+    val onUnskip: (MealSlot) -> Unit = {},
 )
 
 /**
@@ -104,6 +106,7 @@ fun TodayViewModel.entryActions(onSnapNow: ((MealSlot) -> Unit)? = null) = Today
     onSaveSelected = { saveSelectedAsMeal(it) },
     onSameAsYesterday = { sameAsYesterday(it) },
     onSnapNow = onSnapNow,
+    onUnskip = { unskip(it) },
 )
 
 /** 007 A-9: a selection save that met a taken name, and what it would save. */

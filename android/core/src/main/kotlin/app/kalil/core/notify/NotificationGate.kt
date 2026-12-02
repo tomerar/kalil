@@ -104,7 +104,13 @@ object NotificationGate {
         val snooze = state.snooze
         val snoozeDayOver = snooze != null && LogicalDay.of(now, zone, settings.dayStartHour) != snooze.logicalDay
         val claudeHold = if (kind == NotificationKind.CLAUDE) claudeHold(now, settings, state.recentPosts) else null
-        val spacing = if (kind == NotificationKind.WEEKLY_SUMMARY) spacingHold(now, zone, settings, state.closeDay) else null
+        val spacing = if (kind ==
+            NotificationKind.WEEKLY_SUMMARY
+        ) {
+            spacingHold(now, zone, settings, state.closeDay)
+        } else {
+            null
+        }
         return when {
             kind in settings.disabled -> GateDecision.Drop
             snoozeDayOver -> GateDecision.Drop

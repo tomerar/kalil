@@ -25,6 +25,8 @@ object SnapShortcut {
         .build()
 
     /** At app start (and after a language change): published or updated in place; a launcher without them = no-op. */
-    fun publish(context: Context): Boolean = runCatching { ShortcutManagerCompat.pushDynamicShortcut(context, info(context)) }
+    fun publish(
+        context: Context,
+    ): Boolean = runCatching { ShortcutManagerCompat.pushDynamicShortcut(context, info(context)) }
         .isSuccess
 }
