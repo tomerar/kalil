@@ -198,6 +198,31 @@ class F42ClaudeRoundTest {
     }
 
     @Test
+    fun `F42_B5 R4 a photo snapped over 24 h ago, completed by a round - a correction updates it, a re-share is a duplicate`() {
+        snap("p1", MealSlot.DINNER, day = "2026-11-06")
+        val (r1) = refs("p1")
+        t.advance(30L * 60 * 60_000) // completed the next evening: the snap is now > 24 h old
+        val text = block(r1, "Pasta", 700)
+        val vm = importVm(text)
+        vm.ready()
+        vm.confirm("oil")
+        until { vm.state.value.review.done }
+        t.advance(5L * 60_000)
+        // A correction with the same ref: update-by-ref (Replace / keep), not a new meal.
+        val fix = importVm(block(r1, "Pasta with cheese", 820))
+        fix.ready()
+        assertThat(fix.state.value.round).isNull()
+        assertThat(fix.state.value.update?.entryId).isEqualTo("p1")
+        // The very same round answer shared again: G9 sees it was imported (not a second dinner).
+        val again = importVm(text)
+        again.ready()
+        assertThat(again.state.value.round).isNull()
+        assertThat(runBlocking { food.observeDay("2026-11-06").first() }).hasSize(1)
+        assertThat(runBlocking { food.importedEntry(food.observeDay("2026-11-06").first().single().entry.claudeFingerprint!!) })
+            .isEqualTo("p1")
+    }
+
+    @Test
     fun `F42_R4 Undo of a completed photo - pending again, no import marks`() {
         snap("p1", MealSlot.LUNCH)
         val (r1) = refs("p1")

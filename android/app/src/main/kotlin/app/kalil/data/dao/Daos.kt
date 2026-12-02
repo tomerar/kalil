@@ -115,15 +115,21 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query("SELECT * FROM food_entry WHERE id = :id")
     suspend fun get(id: String): FoodEntryEntity?
 
-    /** G9: a live entry imported from this Claude block within the window (non-unique index on the column). */
+    /**
+     * G9: a live entry imported from this Claude block within the window (non-unique index on the column). T555 R4:
+     * the window runs from the import (`importedAt`), so a photo snapped days ago and completed by a round counts.
+     */
     @Query(
         "SELECT * FROM food_entry WHERE claudeFingerprint = :fingerprint AND deletedAt IS NULL " +
-            "AND createdAt > :since ORDER BY createdAt DESC LIMIT 1",
+            "AND COALESCE(importedAt, createdAt) > :since ORDER BY COALESCE(importedAt, createdAt) DESC LIMIT 1",
     )
     suspend fun liveByFingerprint(fingerprint: String, since: Long): FoodEntryEntity?
 
-    /** T420b (G10): entries imported with Claude's [ref] since [since], live or not, newest first. */
-    @Query("SELECT * FROM food_entry WHERE claudeRef = :ref AND createdAt > :since ORDER BY createdAt DESC")
+    /** T420b (G10): entries imported with Claude's [ref] since [since] (from the import, T555 R4), newest first. */
+    @Query(
+        "SELECT * FROM food_entry WHERE claudeRef = :ref AND COALESCE(importedAt, createdAt) > :since " +
+            "ORDER BY COALESCE(importedAt, createdAt) DESC",
+    )
     suspend fun byClaudeRef(ref: String, since: Long): List<FoodEntryEntity>
 
     /** 008 FR-E28 (A-3): live pending photos (PENDING/FAILED with a photo) that a round gave a ref — no time window. */
