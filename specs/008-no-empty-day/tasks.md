@@ -16,7 +16,7 @@ block at the end of this file, which is **binding** and wins over the spec.
 - **No function is lost** (SC-E8): before removing any UI (the footer switch, the streak chip), its job has a test in
   its new place.
 - One task, one commit, with the task id in the message; subjects end with `[skip ci]`. Gates run locally (D-50).
-- Open `[NEEDS CLARIFICATION]` items (NC-1…NC-3): build the recommended default, record it in `ops/questions.md`.
+- NC-1…NC-4 were answered by the owner on 2026-12-02 (all recommended options; spec.md › Clarifications).
 
 **Order:** T540 → T541 → T542 → T543 → T544 → T545 → T546 → T547 → T548 → T549 → T550 → T551 → T552 → T553 →
 T554 → T555.

@@ -55,7 +55,7 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
   - there is no live entry in that slot (a pending photo **is** an entry: it is listed under photos, not as open);
   - the slot is not in the day's `skippedSlots`.
   - **SNACK** is listed only when he usually snacks: a SNACK entry on ≥ 3 of the 7 days before
-    `[NEEDS CLARIFICATION: snack in the list? (a) only when he usually snacks — recommended; (b) always; (c) never]`.
+    (NC-3 answered: (a) only when he usually snacks).
   - OTHER is never listed (it has no window).
 - **FR-E02 — Pending photos.** The same call lists the day's live entries with `aiStatus` PENDING or FAILED and a
   `photoPath` (one job: "a photo that needs details", D-75), oldest first.
@@ -134,8 +134,7 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
   - **with the handoff experiment on (D-64):** the preview after Kalil's own camera gets a second button
     „שמור לאחר כך“ (the same writer) next to „שלח ל-Claude“.
   - Unchanged: the FAB (tap = the "+" sheet, 8 rows; long-press = Claude, D-52), the split row, Add food.
-  `[NEEDS CLARIFICATION: where „צלם עכשיו“ lives — (a) the current meal's chip + a launcher shortcut (recommended); (b)
-  also a 9th row in the "+" sheet; (c) the FAB long-press (replaces Claude there, changes D-52)]`
+  (NC-2 answered: (a) the meal chip + a launcher shortcut)
 - **FR-E21 — Capture.** The system camera via `TakePicture` into `cache/capture/` (no CAMERA permission; the
   `HandoffPhotoSource` pattern: the raw path is saved state, a cancel leaves nothing), then `PhotoStore.keep` (≤ 300 KB,
   `files/photos/yyyy/MM/`). One writer `FoodRepository.snap(SnapRequest(entryId, photoPath, slot, day))` writes a
@@ -270,7 +269,7 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
   - numerator = logged days among them;
   - on the week's first day before anything is logged (denominator 0): „שבוע שעבר: 6/7“;
   - tap → a sheet: what counts as a logged day, the 8-week bars (FR-E62), and „גם „לא אכלתי“ ו„בערך“ נחשבים“.
-  `[NEEDS CLARIFICATION: chip wording — (a) „השבוע: 3 מתוך 3“ — days so far, recommended; (b) „3/7 ימים השבוע“]`
+  (NC-1 answered: „השבוע: 3 מתוך 3“)
 - **FR-E62 — Progress › Insights, first card „ימים עם רישום“:** 8 bars (this week and the 7 before), each 0–7
   logged days with its number; this week drawn as in progress; paused days marked; one neutral data colour, no
   thresholds, no red (dataviz rules); TalkBack lists the eight numbers.
@@ -395,7 +394,14 @@ flow id; `[D]` steps go to `ops/manual-tests.md` › QA pass 1.7.0.
 - **2026-12-02 — architect (within the brief):** the data option (D-72), the streak decision (D-73), the evening merge
   (D-74), the camera placement (D-71, pending NC-2), PENDING semantics (D-75), the Claude round (D-77).
 
-Open, for the owner (multiple choice, with the recommended default the builder uses until answered):
+Answered by the owner 2026-12-02 (multiple choice; all recommended options):
+- **NC-1** → (a) „השבוע: 3 מתוך 3“ (days so far).
+- **NC-2** → (a) the meal chip („צלם לאחר כך“, A-8) + a dynamic launcher shortcut (A-7).
+- **NC-3** → (a) snack in the close-day list only when he usually snacks (≥ 3 of the last 7 days).
+- **NC-4** → keep line C (A-13 wording, at most once per 7 days).
+- Build approved: "כן, עד הסוף" — build, gate, review, merge and APK in one run, local builds (`[skip ci]`).
+
+Original questions (kept for the record):
 - **NC-1** FR-E61 chip wording — (a) „השבוע: 3 מתוך 3“ (recommended) · (b) „3/7 ימים השבוע“.
 - **NC-2** FR-E20 snap-now place — (a) meal chip + launcher shortcut (recommended) · (b) also a "+" sheet row · (c)
   FAB long-press.
