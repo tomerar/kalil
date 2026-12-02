@@ -49,7 +49,10 @@ class F44MorningTest {
     private val days by lazy { DayStatusRepository(rig.t.db.dayStatusDao(), rig.t.dayClock) }
     private val yesterday = "2026-11-06"
 
-    @After fun close() = rig.close()
+    @After fun close() {
+        compose.dismissOpenSheet()
+        rig.close()
+    }
 
     private fun until(check: () -> Boolean) = compose.eventually { runCatching(check).getOrDefault(false) }
 

@@ -58,12 +58,7 @@ class F41CloseDaySheetTest {
     private val today = "2026-11-07"
 
     @After fun close() {
-        // A sheet left open is a second window that keeps focus after the activity ends; Roborazzi's next capture in
-        // the same JVM then draws an unfocused window without its sheet. Dismiss it before the rule closes the activity.
-        runCatching {
-            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            compose.waitForIdle()
-        }
+        compose.dismissOpenSheet()
         rig.close()
     }
 

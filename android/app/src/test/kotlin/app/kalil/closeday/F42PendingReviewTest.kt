@@ -26,6 +26,8 @@ import org.robolectric.annotation.Config
 class F42PendingReviewTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @org.junit.After fun dismiss() = compose.dismissOpenSheet()
+
     @Test
     fun `F42_G3 the needs-details review - manual entry and delete, Confirm off, never a spinner`() {
         var deleted = 0
