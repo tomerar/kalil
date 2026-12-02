@@ -301,7 +301,7 @@ class TodayRound2FixesTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `FT2-07 What's new lists only the four 1_6_0 items, and its list scrolls`() {
+    fun `FT2-07 What's new lists only the four 1_7_0 items, and its list scrolls`() {
         assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(4)
         compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}) } }
         compose.onNode(androidx.compose.ui.test.hasScrollAction()).assertExists()
@@ -314,7 +314,7 @@ class TodayRound2FixesTest {
     @Test
     fun `FT2-07 English has the same four items`() {
         assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(4)
-        assertThat(res().getStringArray(R.array.whats_new_items).first()).startsWith("Manual entry searches")
+        assertThat(res().getStringArray(R.array.whats_new_items).first()).startsWith("Close the day")
     }
 
     @Test

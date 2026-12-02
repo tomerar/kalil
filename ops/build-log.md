@@ -1423,3 +1423,17 @@ assertion named); green = the same test passing after the change.
   `firstAt`; fixed to read it) and the known load-flaky `T414 F26_U1` (green alone, 21/21 with T416).
 - Tap budget: the chip's sheet = 1 tap.
 
+### T553 — Copy, names and docs (FR-E71, FR-E72, FR-E80, P12)
+- Strings: every 008 string in en and he (a parity check: no name missing either way); en names aligned with FR-E80
+  („Days logged“, „Waiting photos“). What's new 1.7.0 — four items (close the day, snap for later, mornings, days
+  logged), en + he; `whats_new_version` 1.7.0 (the app version stays 1.6.0 until T555).
+- `CopyLintTest`: `F44_U1` (FR-E72, A-13: no loss words „נשבר / איבדת / מתחיל מחדש“, no compensation advice, no
+  „יום גדול“ / "big day", he + en) and `F45_U1` (FR-E80: the retired badges „ממתין לניתוח“ / „להזנה ידנית“ and the
+  streak copy are gone; the 008 names are there in both languages).
+- `docs/design-system.md` §M: P12, the 008 P10 rows (8), the 008 components and names paragraphs; §10 `meals` row: the
+  close-day actions. `ops/claude-review-prompt.md` v1.3: day states (`state`, `skippedMeals`,
+  `photosAwaitingDetails`), `source = ESTIMATE`, and the FR-E72 tone after a missed or big day.
+- Red: `CopyLintTest › F45_U1` on the T552 strings (`en: Waiting photos` missing); `TodayRound2FixesTest › FT2-07`
+  (first item "Manual entry searches"). Green: `CopyLintTest` ×8, `TodayRound2FixesTest` (FT2-07 ×2 with the 1.7.0
+  items).
+

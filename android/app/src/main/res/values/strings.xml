@@ -1041,12 +1041,12 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.6.0</string>
+    <string name="whats_new_version" translatable="false">1.7.0</string>
     <string-array name="whats_new_items">
-        <item>Manual entry searches: type a name and pick your food or a basic one — its values fill in. Not found in Add food? One tap opens manual entry with that name.</item>
-        <item>Quick calories: type a number, like 350, in Add food\'s search and log it in one tap. You can save it to My foods from the message that follows.</item>
-        <item>One way to save: “Also save to My foods” never overwrites a food you already have — it asks first. The star only pins a food to the top.</item>
-        <item>One row for Claude: “Snap in Claude | Paste” — Paste lights up when you come back from Claude. And you choose the meal once, in one row.</item>
+        <item>Close the day: one evening check at 21:00. Answer each open meal in one tap — light, regular or big, “I didn\'t eat”, or as usual. A meal you don\'t know never counts as zero.</item>
+        <item>Snap for later: keep a photo of the meal now and add the details tonight — or send all the photos to Claude in one round.</item>
+        <item>Mornings: when yesterday has open meals, Today offers to fill them in until noon — or not now.</item>
+        <item>Days logged instead of a streak: “This week: 3 of 3”. Every day you log counts, and nothing resets to zero.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
@@ -1571,7 +1571,7 @@
     <string name="estimate_name">%1$s · %2$s (estimate)</string>
     <string name="close_day_didnt_eat">Didn\'t eat</string>
     <string name="close_day_details_cd">Details for %1$s</string>
-    <string name="close_day_pending_title">Photos waiting</string>
+    <string name="close_day_pending_title">Waiting photos</string>
     <string name="close_day_photo_line">%1$s · %2$s</string>
     <string name="close_day_photo_more_cd">More for the photo from %1$s</string>
     <string name="close_day_open_photo">Open for details</string>
@@ -1639,8 +1639,8 @@
         <item quantity="one">Last week: logged on %1$d of %2$d day</item>
         <item quantity="other">Last week: logged on %1$d of %2$d days</item>
     </plurals>
-    <string name="consistency_open">Explain days with logging</string>
-    <string name="consistency_title">Days with logging</string>
+    <string name="consistency_open">Explain days logged</string>
+    <string name="consistency_title">Days logged</string>
     <string name="consistency_what_counts">A day counts when you logged anything in it: a meal, a photo waiting for details, or a closed day. Water alone doesn\'t count. Sick and break days are left out.</string>
     <string name="consistency_also_counts">\"Didn\'t eat\" and rough sizes count too.</string>
     <string name="consistency_bar_week">Week of %1$s</string>

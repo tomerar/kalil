@@ -1293,4 +1293,8 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   („2 ⏸“) and said in TalkBack. — status: assumed
 - [T552] F31's streak cases (005) are kept by id and now test the consistency chip (noted in 005 qa-flows). — status:
   assumed
+- [T553] „pauses streaks“ in the life-mode copy stays: the fasting and workout streaks still pause; only the logging
+  streak is retired. — status: assumed
+- [T553] What's new 1.7.0 says „ימים עם רישום“ without „במקום רצף“ in Hebrew (no „רצף“ next to a change word); the
+  English item says "instead of a streak". — status: assumed
 

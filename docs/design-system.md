@@ -191,6 +191,14 @@ plain language first, numbers second; rough-week story is kind and forward-looki
 | A recipe from Add food | 2; with the filter 3 (007) |
 | A manual item from a known food (+ › הזנה ידנית › suggestion › רשום), values filled | 4 (007) |
 | Barcode not found → manual entry | 1 after the scan (007) |
+| Keep a photo of the meal now (meal chip „צלם לאחר כך“) | 1 + the camera (008) |
+| One missing meal as usual / „בערך“ / „לא אכלתי“ from the close-day notification (one meal open) | 1 (008) |
+| The rest of the day „לא אכלתי יותר“ from the notification | 1 (008) |
+| A missing meal from the close-day sheet (known meal / a size / didn't eat) | 2 (008) |
+| A pending photo „בערך“ | 2 (008) |
+| Send every pending photo to Claude („שלח הכל ל-Claude“) | 2; one at a time +1 per photo (008) |
+| Close the day when everything is answered | 1 more in the sheet (008) |
+| Yesterday's missing meal in the morning (card › size) | 2 (008) |
 
 **006 components (food bank, `specs/006-food-bank/`):** Add food lists **עכשיו בדרך כלל** (usual now; row 1 = „כמו
 אתמול“), then search results grouped **שלך** → **בסיסי** (≤ 8 bank rows, then „עוד בסיסיים (n)“). Every suggestion row
@@ -210,6 +218,27 @@ recents, ≤ 10, nothing twice); while typing, filter chips „הכל · שלך 
 **007 names (FR-M28):** „האוכל שלי“ (My foods) · „מזון“ (food) · „הזנה ידנית“ (Manual entry) · „הוספת מזון“ (Add
 food) · „בא לי לנשנש“ (I want a snack) · „כמו אתמול“ (TalkBack „רשום כמו אתמול“) · logging is „רשום“; „שמור“ only for
 My foods. `CopyLintTest` bans the old variants.
+
+- **P12 Approximate beats empty (D-70, 008).** Every gap in a day has a one-tap honest answer: *as usual*, *about
+  this much* („קלה · רגילה · כבדה“, the kcal always shown), *I didn't eat*, or *a photo for later*. An unknown is never
+  counted as zero: an open meal, a pending photo or a partial day never feeds the target maths. Consistency (days with
+  something logged) is the measure shown; nothing resets to 0. Never red, never streak-loss words, never compensation
+  advice (FR-E72, `CopyLintTest`).
+
+**008 components (`specs/008-no-empty-day/`):** one **close-day sheet** for any logical day (Today's footer row
+„לסגור את היום“, the 21:00 notification, the yesterday card, History) — a row per open meal (known meal · three size
+chips with kcal · „לא אכלתי“ · „+“), the pending photos with „שלח הכל ל-Claude“, a footer „סגור את היום“ / „סגור כחלקי“
+/ „לא אכלתי היום בכלל“ (FASTED is a second, explicit step). The meal chip **„צלם לאחר כך“** (a camera-plus icon, never
+the Claude camera) keeps a photo as „ממתין לפרטים“; the launcher's dynamic shortcut „צלם ארוחה“ does the same. The
+Today hero **„אתמול חסרים: ערב“** („להשלים“, ⋮ „לא עכשיו“) shows until 12:00 with one kind line (FR-E71); the header's
+**consistency chip** „השבוע: 3 מתוך 3“ (neutral, no flame) opens the sheet „ימים עם רישום“ with 8 weekly bars — the
+same bars are Progress › Insights' first card (one neutral colour, the number on each bar, no thresholds, no red).
+
+**008 names (FR-E80):** „לסגור את היום“ · „היום סגור“ · „סגור כחלקי“ · „לא אכלתי“ · „כמו בדרך כלל“ · „בערך“ with „קלה
+/ רגילה / כבדה“ · „צלם“ (never „צלם ב-Claude“, which stays Claude's) · „ממתין לפרטים“ · „תמונות ממתינות“ · „שלח הכל
+ל-Claude“ · „ימים עם רישום“. en: "Close the day" · "Day closed" · "Close as partial" · "I didn't eat" · "As usual" ·
+"About" with "Light / Regular / Big" · "Snap" · "Needs details" · "Waiting photos" · "Send all to Claude" · "Days
+logged". `CopyLintTest` bans the retired badges („ממתין לניתוח“, „להזנה ידנית“) and the streak copy.
 
 ### N. Brand mark (D-65)
 The aperture mark (six rounded cream/mint blades, coral centre, brand-green background) is the only brand symbol:
@@ -383,7 +412,7 @@ renaming one would reset the owner's settings for it — so new needs get a new 
 | Channel (id) | Name (EN) | Importance | Actions | Style |
 |---|---|---|---|---|
 | `water` | Water | Default | +250 · +500 | Standard; progress text "1,250/2,500" |
-| `meals` | Meals | Default | 📷 Snap · Later | Standard |
+| `meals` | Meals | Default | 📷 Snap · Later; 008 close-day (21:00, one per evening): the known meal or „רגילה“ (one meal open), „לא אכלתי יותר“, „אחר כך“ — or the sheet on tap; an answer shows Undo for 10 min | Standard |
 | `weigh` | Weigh-in | Low | Log weight (inline reply number) | Standard |
 | `fasting` | Fasting | High at window open/close | — (tap opens Kalil) | Standard |
 | `fasting_live` | Fast in progress | Low (ongoing) | End fast · +water | Chronometer (live countdown) / Live Update |

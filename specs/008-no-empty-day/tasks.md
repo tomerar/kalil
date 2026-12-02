@@ -128,7 +128,7 @@ T554 → T555.
   - Progress › Insights first card „ימים עם רישום“ (dataviz rules: one neutral colour, numbers on bars, no red).
   - Remove `LoggingStreak`, its tests and strings; `observeLoggedDays` per FR-E60; History LOGGED uses `LoggedDay`.
   - Tests: chip text per NC-1 (a) incl. the week's first day; paused days; TalkBack strings; screenshots he/en.
-- [ ] **T553 [S2] Copy, names and docs (FR-E71, FR-E72, FR-E80, P12).**
+- [x] **T553 [S2] Copy, names and docs (FR-E71, FR-E72, FR-E80, P12).**
   - All strings he/en; `CopyLintTest` bans (FR-E72) and the retired variants („ממתין לניתוח“, „להזנה ידנית“, streak
     copy); What's new 1.7.0 (≤ 4 items).
   - `docs/design-system.md` §M: P12, the P10 rows from the spec's budget table, the §10 `meals` row (close-day
