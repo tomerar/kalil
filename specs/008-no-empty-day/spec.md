@@ -75,7 +75,8 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
   „לסגור את היום“ for an earlier day. One sheet, one ViewModel, parameter = the logical day.
 - **FR-E05 — Row actions** (one FlowRow per open meal, in this order):
   1. the known meal (FR-E07), when there is one;
-  2. three size chips „קלה · 320“ · „רגילה · 450“ · „כבדה · 640“ (E3; the kcal is always shown, P1);
+  2. three size chips „קלה · 320“ · „רגילה · 450“ · „כבדה · 640“ (E3; the kcal is always shown, P1) — two at the
+     50 / 2,500 clamp (FR-E30, G8-17);
   3. „לא אכלתי“;
   4. a trailing „+“ (TalkBack „פרטים לארוחת צהריים“) that opens Add food for that meal and day (the full tools).
 - **FR-E06 — Each action writes at once** and shows the 6 s Undo snackbar (P9: „נרשם: ארוחת צהריים · רגילה · בטל“,
@@ -132,9 +133,11 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
 ### E2 Snap now, detail later (N-5…N-8)
 - **FR-E20 — Where (D-71, P11 job map).** "Keep a record of this meal now without describing it" is its own job
   (Claude's „צלם ב-Claude“ gives an estimate now; this gives a photo now). It lives where the meal is:
-  - **visible way:** a leading chip **„📷 צלם“** in the chip row of today's meal in state NOW or MISSED (before
-    „כמו אתמול“ and the usual chips, `TodayScreen.kt:1858-1900`); the emoji is an icon, not in the string (007 A-27);
-  - **fast way:** a static launcher shortcut „צלם ארוחה“ (long-press Kalil's icon), meal by the clock (MealPreselect,
+  - **visible way:** a leading chip **„צלם לאחר כך“** / "Snap for later" with the AddAPhoto icon (A-8: not the
+    PhotoCamera of „צלם ב-Claude“) in the chip row of today's meal in state NOW or MISSED (before „כמו אתמול“ and the
+    usual chips, `TodayScreen.kt` `mealChips`); the icon is not in the string (007 A-27);
+  - **fast way:** a **dynamic** launcher shortcut „צלם ארוחה“ (long-press Kalil's icon), published at app start by
+    `ui/closeday/SnapShortcut.kt` for the running package (A-7; no `shortcuts.xml`), meal by the clock (MealPreselect,
     007 A-11);
   - **with the handoff experiment on (D-64):** the preview after Kalil's own camera gets a second button
     „שמור לאחר כך“ (the same writer) next to „שלח ל-Claude“.
@@ -198,7 +201,9 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
   - **n < 5** → from the day's target: regular = share × target with shares BREAKFAST 0.25 · LUNCH 0.35 · DINNER 0.30
     · SNACK 0.10 · OTHER 0.10; light = 0.7 × regular; big = 1.4 × regular;
   - each rounded to the nearest 10, clamped to 50…2500 (`NutritionValidator.MAX_KCAL_PER_ITEM`), and kept strictly
-    increasing with ≥ 10 % steps (light ≤ 0.9 × regular, big ≥ 1.1 × regular, adjusted from regular outward).
+    increasing with ≥ 10 % steps (light ≤ 0.9 × regular, big ≥ 1.1 × regular, adjusted from regular outward). At
+    the 50 / 2,500 clamp a chip that would equal regular is dropped (G8-17), so a row can show two size chips
+    (T555 D8-11).
 - **FR-E31 — Labels:** „קלה · 320“ · „רגילה · 450“ · „כבדה · 640“ / "Light · 320" · "Regular · 450" · "Big · 640".
   TalkBack: „ארוחה רגילה, 450 קלוריות, רשום“.
 - **FR-E32 — The entry:** `source = ESTIMATE` (new `FoodSource` constant, appended last), `aiStatus = NONE`, one item
@@ -252,7 +257,7 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
 - **FR-E50 — The morning card** is the Today hero (`NextAction`, `TodayRules.nextAction`) — one place for "what to do
   now", no new card: `NextAction.Yesterday(open, photos)` comes **after** a fast event and **before** any meal action,
   only on today (`dayOffset = 0`) from the day start until 12:00 local, when yesterday has open meals or pending photos
-  and no `state`. Text: „אתמול חסרים: ערב“ (+ „· 2 תמונות“); action „להשלים“ → the sheet for yesterday. ⋮ „לא עכשיו“
+  and no `state`. Not in a life mode (Travel, Sick, Break: `mealNudges` is off — T555 D8-09). Text: „אתמול חסרים: ערב“ (+ „· 2 תמונות“); action „להשלים“ → the sheet for yesterday. ⋮ „לא עכשיו“
   hides it for that day (device-only key, `DeviceLocalStore`).
 - **FR-E51 — Counts:** anything finished for yesterday counts for yesterday (consistency, target, History) — the
   entry's logical day is yesterday's (`LogRequest.day`).

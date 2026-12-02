@@ -14,7 +14,7 @@ automated (test names carry the id; `ops/qa/coverage.md` lists each). The [D] ca
 M-ROUND are in `ops/manual-tests.md` › QA pass 1.7.0 — for the owner.
 
 ## Regressions (red on 1.6.0 → green)
-- PARTIAL days fed the adaptive target (`AdaptiveTdeeTest › F45_G2`).
+- PARTIAL days fed the adaptive target (`AdaptiveTdeeTest › F45_B1`).
 - The startup / restore sweep turned PENDING photos into FAILED (`RecognitionRetiredTest › F42_R1`,
   `RestoreServiceTest › F42_R2`).
 - Backup retention deleted photos of pending entries (`BackupServiceTest › F42_E2`).
@@ -46,7 +46,7 @@ One S2 fixed: a photo of yesterday in the close-day sheet did nothing when tappe
 lines at he 200 % (F31 G2 allows it).
 
 ## Data safety (R01–R07, R41–R48)
-Schema 4 by `MIGRATION_3_4` (two nullable `day_status` columns, additive); `3.json` and `FROZEN_V3_SHA256` untouched.
+Schema 4 by `MIGRATION_3_4` (two additive `day_status` columns: `state` nullable, `skippedSlots` NOT NULL DEFAULT ''); `3.json` and `FROZEN_V3_SHA256` untouched.
 `backup-v1.json` / `backup-v2.json` byte-identical since 1.6.0; `backup-v3.json` new; v1, v2, v3 restore and a v3 round
 trip is byte-stable (`F45BackupFormat3Test › F45_G3`, `F45_R1`). App ids, signing and keystore untouched.
 

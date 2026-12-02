@@ -18,7 +18,7 @@ block at the end of this file, which is **binding** and wins over the spec.
 - One task, one commit, with the task id in the message; subjects end with `[skip ci]`. Gates run locally (D-50).
 - NC-1…NC-4 were answered by the owner on 2026-12-02 (all recommended options; spec.md › Clarifications).
 
-**Order:** T540 → T541 → T542 → T543 → T544 → T545 → T546 → T547 → T548 → T549 → T550 → T551 → T552 → T553 →
+**Order:** T540 → T541a → T541b → T541c → T542 → T543 → T544 → T545 → T546 → T547 → T548 → T549 → T550 → T551 → T552 → T553 →
 T554 → T555.
 
 ## Phase 29 — v1.7.0
@@ -90,8 +90,9 @@ T554 → T555.
   - `FoodRepository.snap(SnapRequest)` (no items, PENDING, PHOTO, idempotent by entry id) — test-first in the repo
     tests; Undo = soft delete.
   - `SnapNow` camera launcher (saved state, cancel = nothing, decode failure = kind line).
-  - Today: the leading „צלם“ chip on today's NOW/MISSED meal (NC-2 (a)); the launcher shortcut „צלם ארוחה“
-    (`shortcuts.xml`, MealPreselect); the handoff preview's „שמור לאחר כך“.
+  - Today: the leading „צלם לאחר כך“ chip (AddAPhoto, A-8) on today's NOW/MISSED meal (NC-2 (a)); the dynamic
+    launcher shortcut „צלם ארוחה“ (`ui/closeday/SnapShortcut.kt`, A-7, MealPreselect); the handoff preview's „שמור
+    לאחר כך“. Camera launcher in `ui/closeday/SnapNow.kt`.
   - Today shows a pending row (thumbnail, „תמונה · 13:10“, „—“, badge) and „+ N תמונות ממתינות“ under the total.
   - Tests: budget 1 tap (he/en, 100/200 %); process death with the camera open logs once; Undo; totals unchanged.
 - [x] **T548 [S1] The close-day sheet (FR-E03…E09, FR-E12, FR-E26, FR-E33, FR-E36).**

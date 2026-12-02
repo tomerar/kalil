@@ -1244,14 +1244,18 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 ## 2026-12-02 — v1.7.0 (008) builder assumptions
 - [T540] A-4 says a FASTED row on a day with a live *counted* entry reads as no state; `DayState` uses *any* live
   entry (a pending photo is food too, A-1), so a FASTED day never shows with a photo on it. — status: assumed
-- [T540] G8-15: PROPOSED (≤ 1.2) entries with a photo are read as pending photos like PENDING/FAILED. — status: assumed
+- [T540] G8-15: PROPOSED (≤ 1.2) entries with a photo are read as pending photos like PENDING/FAILED. — status:
+  answered (architect, T555 D8-03): PROPOSED is **not** waiting (1.6 behaviour); one predicate `DayState.waitingPhoto`.
 - [T548] „כמו אתמול“ in the sheet copies yesterday's entries with the 1.6 copy placement (yesterday's clock time on
-  that day, ≤ now), not the window's middle: it is the same writer as Today's chip (P11). — status: assumed
+  that day, ≤ now), not the window's middle: it is the same writer as Today's chip (P11). — status: answered
+  (architect, T555 D8-02): A-2 binds — the copy lands at the window's middle (`CopyPlan.Target.at`).
 - [T548] `CloseDaySource` takes the target from the latest weight row and the default 04:00 day start for window
-  ordering (as the notification and the widget). — status: assumed
+  ordering (as the notification and the widget). — status: answered (architect, T555 R10/D8-10): keep 04:00 as one
+  constant, `DayState.DAY_START_MIN`.
 - [T548] English labels: the footer and the sheet title read "Close the day", the sheet's complete button "Close this
   day" (Hebrew keeps „לסגור את היום“ / „סגור את היום“). On an earlier day the footer reads like the sheet's title
-  („לסגור את אתמול“ / „לסגור את <date>“). — status: assumed
+  („לסגור את אתמול“ / „לסגור את <date>“). — status: answered (architect, T555 D8-08): the button reads "Close the
+  day" and the row's skip "I didn't eat" (FR-E80).
 - [T548] A row's actions keep the sheet open with its own Undo snackbar; close / partial / fasted dismiss the sheet and
   hand the Undo to Today (`UndoEvent.DayChanged`). — status: assumed
 - [T549] The notification's answer („נרשם · בטל“ / „סומן · בטל“, 10 min) has its own id, so the re-check that takes
@@ -1282,7 +1286,8 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T551] „לא עכשיו“ on the yesterday card also puts away its line for that morning; the one-line card's ✕ hides only
   the line. Both are device-only marks for that logical day. — status: assumed
 - [T551] No card and no line when nothing was logged in the 30 days before today (a fresh install, or a long gap): the
-  look-back replaces "the profile creation day". — status: assumed
+  look-back replaces "the profile creation day". — status: answered (architect, T555 R9): a long gap is not a fresh
+  install — any earlier entry counts, so line B shows after a lapse > 30 days.
 - [T551] The one-line lapse card sits in the hero's slot, right above the hero (not a separate list item), so the
   Today item count and the scroll anchors stay as they were. — status: assumed
 - [T552] The first data day is the earlier of the profile's creation day and the first logged day in the last 8
@@ -1305,6 +1310,7 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T554 audit, S3] At he 200 % the consistency chip wraps to two lines („השבוע: 3 / מתוך 3“) under the date — allowed
   by F31 G2 (the chip may wrap at 200 %); kept. — status: assumed
 - [T554] `ops/qa/report-v1.7.0.md` was not written in this run: the builder's file tool refused a new report file; the
-  report's content is in the hand-back (and in build-log T554). — status: open
+  report's content is in the hand-back (and in build-log T554). — status: closed (the architect wrote it in
+  `a4118a9`; T555 corrected its test id and column wording).
 - [T554] Screenshot timing flakes inside the full unit-test run (6–7 of 72, varying; all green alone and the
   screenshot suite green alone) — needs a look before release (T555). — status: open
