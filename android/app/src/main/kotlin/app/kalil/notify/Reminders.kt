@@ -67,19 +67,25 @@ class ReminderRepository
         /** Saves read then write: one at a time so taps can't duplicate rows or undo each other (review L7). */
         private val lock = kotlinx.coroutines.sync.Mutex()
 
+        /**
+         * T555 R1/D8-01: quiet hours are one shared value — the water row's (else any stored row's, else the default) —
+         * on every setting, also a type with no row yet (CLOSE_DAY after a 1.6 upgrade or restore).
+         */
         suspend fun all(): List<ReminderSetting> {
             val rows = dao.all().filter { it.deletedAt == null }.associateBy { it.type }
+            val shared = (rows[ReminderType.WATER] ?: rows.values.firstOrNull())
+                ?.let { QuietHours(it.quietStartMin, it.quietEndMin) } ?: DEFAULT_QUIET
             return TYPES.map { type ->
                 rows[type]?.let { r ->
                     ReminderSetting(
                         type,
                         r.enabled,
                         decode(type, r.scheduleJson),
-                        QuietHours(r.quietStartMin, r.quietEndMin),
+                        shared,
                         pace = type == ReminderType.WATER && decodePace(r.scheduleJson),
                     )
                 }
-                    ?: default(type)
+                    ?: default(type).copy(quiet = shared)
             }
         }
 

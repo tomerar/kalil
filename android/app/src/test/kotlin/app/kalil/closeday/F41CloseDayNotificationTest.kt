@@ -19,6 +19,7 @@ import app.kalil.core.notify.GateDecision
 import app.kalil.core.notify.NotificationKind
 import app.kalil.core.reminders.ReminderSchedule
 import app.kalil.data.entity.MealWindowEntity
+import app.kalil.data.entity.ReminderConfigEntity
 import app.kalil.data.repo.DayStatusRepository
 import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
@@ -262,6 +263,37 @@ class F41CloseDayNotificationTest : FlowTest() {
         c.recompute()
         assertThat(FakeAlarms.keys()["CLOSE_DAY"]).isEqualTo(at(7, 22))
     }
+
+    @Test
+    fun `F41_E3 R1 a 1-6 upgrade with his own quiet hours 20-30 to 06-30 and no CLOSE_DAY row - rings at 20-00`() =
+        runTest {
+            val now = t.clock.millis()
+            listOf(ReminderType.WATER, ReminderType.MEAL, ReminderType.WEIGH_IN).forEach { type ->
+                t.db.reminderConfigDao().upsert(
+                    ReminderConfigEntity(
+                        "r-${type.name}",
+                        now,
+                        now,
+                        null,
+                        type,
+                        true,
+                        ReminderRepository.encode(ReminderRepository.default(type).schedule),
+                        20 * 60 + 30,
+                        6 * 60 + 30,
+                    ),
+                )
+            }
+            val closeDay = reminders.all().single { it.type == ReminderType.CLOSE_DAY }
+            assertThat(closeDay.quiet).isEqualTo(reminders.quietHours())
+            assertThat(reminders.closeDayMinute()).isEqualTo(20 * 60)
+            val c = coordinator()
+            planners(c)
+            c.recompute()
+            assertThat(FakeAlarms.keys()["CLOSE_DAY"]).isEqualTo(at(7, 20))
+            // At 20:00 the gate posts it (not dropped inside his real quiet hours).
+            goTo(20)
+            assertThat(planner().show()).isTrue()
+        }
 
     @Test
     fun `F41_E2 A-6 close-day posted at 21-00 - the weekly summary due 21-05 waits until 21-30`() = runTest {
