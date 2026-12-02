@@ -5,6 +5,7 @@ import androidx.room.Embedded
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
+import app.kalil.core.day.DayState
 import app.kalil.data.entity.CheckInEntity
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.entity.CoachNoteEntity
@@ -128,7 +129,7 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     /** 008 FR-E28 (A-3): live pending photos (PENDING/FAILED with a photo) that a round gave a ref — no time window. */
     @Query(
         "SELECT * FROM food_entry WHERE claudeRef IS NOT NULL AND deletedAt IS NULL " +
-            "AND aiStatus IN ('PENDING', 'FAILED') AND photoPath IS NOT NULL",
+            "AND aiStatus IN " + DayState.PHOTO_WAITING_SQL + " AND photoPath IS NOT NULL",
     )
     suspend fun pendingWithRef(): List<FoodEntryEntity>
 
@@ -163,7 +164,7 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     /** 008 A-1: when each live photo still waiting for details was eaten — food for a fast, kcal unknown. */
     @Query(
         "SELECT loggedAt FROM food_entry WHERE deletedAt IS NULL AND photoPath IS NOT NULL " +
-            "AND aiStatus IN ('PENDING', 'FAILED') AND loggedAt >= :since",
+            "AND aiStatus IN " + DayState.PHOTO_WAITING_SQL + " AND loggedAt >= :since",
     )
     suspend fun waitingPhotoTimesSince(since: Long): List<Long>
 
@@ -177,7 +178,7 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     /** 008 FR-E23: photo paths of live entries still waiting for details — retention never deletes them. */
     @Query(
         "SELECT photoPath FROM food_entry WHERE deletedAt IS NULL AND photoPath IS NOT NULL " +
-            "AND aiStatus IN ('PENDING', 'FAILED', 'PROPOSED')",
+            "AND aiStatus IN " + DayState.PHOTO_WAITING_SQL,
     )
     suspend fun waitingPhotos(): List<String>
 
@@ -207,7 +208,7 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
             "COALESCE(SUM(CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN i.kcal END), 0) AS kcal, " +
             "COUNT(DISTINCT CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN e.id END) AS meals, " +
             "COUNT(DISTINCT e.id) AS entries, 0 AS marked, NULL AS state, NULL AS skipped, " +
-            "COUNT(DISTINCT CASE WHEN e.aiStatus IN ('PENDING', 'FAILED', 'PROPOSED') " +
+            "COUNT(DISTINCT CASE WHEN e.aiStatus IN " + DayState.PHOTO_WAITING_SQL + " " +
             "AND e.photoPath IS NOT NULL THEN e.id END) AS pending, MIN(e.loggedAt) AS firstAt " +
             "FROM food_entry e LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
             "WHERE e.deletedAt IS NULL AND e.logicalDay >= :since GROUP BY e.logicalDay " +

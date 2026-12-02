@@ -85,7 +85,7 @@ class DayStateTest {
     }
 
     @Test
-    fun `F42 a pending photo is an entry - listed under photos, not as open - PENDING, FAILED and PROPOSED alike`() {
+    fun `F42 T555 D8-03 a pending photo is an entry - listed under photos, not as open - PENDING and FAILED, not PROPOSED`() {
         val day = of(
             entries = listOf(
                 entry(MealSlot.LUNCH, AiStatus.PENDING, photo = true, id = "p1", loggedAt = 2),
@@ -94,7 +94,14 @@ class DayStateTest {
             ),
         )
         assertThat(day.open).isEmpty()
-        assertThat(day.pendingPhotos.map { it.id }).containsExactly("p0", "p1", "p2").inOrder()
+        // D8-03 (architect): a ≤ 1.2 PROPOSED photo has proposed numbers and its own REVIEW badge — not "waiting".
+        assertThat(day.pendingPhotos.map { it.id }).containsExactly("p0", "p1").inOrder()
+        assertThat(DayState.waitingPhoto(AiStatus.PROPOSED, hasPhoto = true)).isFalse()
+        assertThat(DayState.waitingPhoto(AiStatus.FAILED, hasPhoto = true)).isTrue()
+        assertThat(DayState.waitingPhoto(AiStatus.PENDING, hasPhoto = false)).isFalse()
+        // The SQL form the queries use is the same set.
+        assertThat(DayState.PHOTO_WAITING_SQL)
+            .isEqualTo(DayState.PHOTO_WAITING.joinToString(", ", "(", ")") { "'${it.name}'" })
         // A PENDING row with no photo is not "a photo that needs details".
         assertThat(of(entries = listOf(entry(MealSlot.LUNCH, AiStatus.PENDING))).pendingPhotos).isEmpty()
     }

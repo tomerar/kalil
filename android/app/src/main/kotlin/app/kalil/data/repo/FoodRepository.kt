@@ -6,6 +6,7 @@ import app.kalil.core.food.CopyPlan
 import app.kalil.core.habits.MealTiming
 import app.kalil.core.habits.WindowSpec
 import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.day.DayState
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
@@ -397,9 +398,7 @@ class FoodRepository
          */
         suspend fun estimatePending(entryId: String, kcal: Double, name: String): UndoEvent.Logged? = write {
             val current = get(entryId)?.takeIf {
-                it.entry.deletedAt == null &&
-                    it.entry.photoPath != null &&
-                    (it.entry.aiStatus == AiStatus.PENDING || it.entry.aiStatus == AiStatus.FAILED)
+                it.entry.deletedAt == null && DayState.waitingPhoto(it.entry.aiStatus, it.entry.photoPath != null)
             } ?: return@write null
             val before = current.entry
             saveRows(
@@ -477,7 +476,7 @@ class FoodRepository
         }
 
         private fun FoodEntryEntity.isPendingPhoto() =
-            deletedAt == null && photoPath != null && (aiStatus == AiStatus.PENDING || aiStatus == AiStatus.FAILED)
+            deletedAt == null && DayState.waitingPhoto(aiStatus, photoPath != null)
 
         private fun estimateItem(name: String, kcal: Double) =
             NewItem(name, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL, learn = false)
@@ -607,7 +606,7 @@ class FoodRepository
         suspend fun claudeMatch(ref: String): ClaudeMatch {
             // 008 A-3: a pending photo is completed by the round path, never offered "Replace".
             val rows = entries.byClaudeRef(ref, clock.nowMillis() - DUPLICATE_WINDOW)
-                .filterNot { it.aiStatus == AiStatus.PENDING || it.aiStatus == AiStatus.FAILED }
+                .filterNot { it.aiStatus in DayState.PHOTO_WAITING }
             val live = rows.firstOrNull { it.deletedAt == null }?.let { get(it.id) }
             return ClaudeMatch(live, deleted = live == null && rows.isNotEmpty())
         }

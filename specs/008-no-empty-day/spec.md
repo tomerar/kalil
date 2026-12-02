@@ -58,7 +58,9 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
     (NC-3 answered: (a) only when he usually snacks).
   - OTHER is never listed (it has no window).
 - **FR-E02 — Pending photos.** The same call lists the day's live entries with `aiStatus` PENDING or FAILED and a
-  `photoPath` (one job: "a photo that needs details", D-75), oldest first.
+  `photoPath` (one job: "a photo that needs details", D-75), oldest first. A ≤ 1.2 PROPOSED photo is **not** one: it
+  has proposed numbers and its own REVIEW badge (T555 ruling on D8-03). One predicate, `DayState.waitingPhoto` /
+  `PHOTO_WAITING_SQL`, is used by every reader, writer and query.
 - **FR-E03 — The sheet „לסגור את היום“** (today) / „לסגור את אתמול“ (yesterday) / „לסגור את <date>“ (earlier day). A
   bottom sheet with:
   1. a line: „חסר: צהריים, ערב · 2 תמונות ממתינות“ (nothing missing → „הכל רשום“);

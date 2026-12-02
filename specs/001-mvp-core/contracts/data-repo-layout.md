@@ -93,7 +93,7 @@ Day-file fields added in 1.7.0 (008 FR-E45), all additive:
   meaning (the target's rule, FR-E42): a `partial` day or a day with photos awaiting details is never `complete`.
 - `skippedMeals`: the meals he marked „לא אכלתי“ (slot names) — don't ask about them.
 - `photosAwaitingDetails`: photos he snapped to finish later (`meals[]` with `aiStatus` `PENDING`/`FAILED` and a
-  photo); they count 0 kcal until finished, so `eatenKcal` is low on such a day — never a sign he under-ate.
+  photo; a ≤ 1.2 `PROPOSED` photo is not one); they count 0 kcal until finished, so `eatenKcal` is low on such a day — never a sign he under-ate.
 - `meals[].source` may be `ESTIMATE`: his own rough size („בערך: קלה/רגילה/כבדה“ — his usual sizes for that meal),
   not a measured meal. It counts in `eatenKcal`; don't question its items or ask for details.
 

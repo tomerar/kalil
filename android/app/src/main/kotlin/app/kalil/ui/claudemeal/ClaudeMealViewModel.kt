@@ -336,9 +336,8 @@ class ClaudeMealViewModel
             if (st.update != null) return
             val target = day ?: clock.stamp(eatenAt).logicalDay
             val one = food.observeDay(target).first().filter {
-                it.entry.photoPath != null &&
-                    it.entry.mealSlot == st.review.slot &&
-                    (it.entry.aiStatus == AiStatus.PENDING || it.entry.aiStatus == AiStatus.FAILED)
+                it.entry.mealSlot == st.review.slot &&
+                    app.kalil.core.day.DayState.waitingPhoto(it.entry.aiStatus, it.entry.photoPath != null)
             }.singleOrNull() ?: return
             val minute = LogicalDay.minuteOfDay(one.entry.loggedAt, one.entry.tzOffsetMin)
             val time = "%02d:%02d".format(minute / MINUTES, minute % MINUTES)

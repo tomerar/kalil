@@ -159,6 +159,32 @@ class F45DayStatusDataTest {
     }
 
     @Test
+    fun `F45_M3 D8-03 a 1-2 PROPOSED photo is not waiting - History, retention and the fast leave it out`() = runTest {
+        food.log(
+            LogRequest(
+                FoodSource.PHOTO,
+                listOf(item()),
+                slot = MealSlot.LUNCH,
+                photoPath = "photos/2026/11/old.jpg",
+                aiStatus = AiStatus.PROPOSED,
+            ),
+        )
+        food.log(
+            LogRequest(
+                FoodSource.PHOTO,
+                emptyList(),
+                slot = MealSlot.DINNER,
+                photoPath = "photos/2026/11/new.jpg",
+                aiStatus = AiStatus.FAILED,
+            ),
+        )
+        val t7 = food.observeDayTotals("2026-11-01").first().single()
+        assertThat(t7.pendingPhotos).isEqualTo(1)
+        assertThat(t.db.foodEntryDao().waitingPhotos()).containsExactly("photos/2026/11/new.jpg")
+        assertThat(t.db.foodEntryDao().waitingPhotoTimesSince(0)).hasSize(1)
+    }
+
+    @Test
     fun `F45_E3 the day file carries state, skippedMeals, photosAwaitingDetails and an ESTIMATE source`() = runTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val settings = SettingsStore(

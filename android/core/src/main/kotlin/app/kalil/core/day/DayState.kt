@@ -27,7 +27,7 @@ data class DayEntry(
     val photoMissing: Boolean = false,
 )
 
-/** A photo that still needs details (FR-E02, D-75): a PENDING, FAILED or PROPOSED (≤ 1.2) entry with a photo. */
+/** A photo that still needs details (FR-E02, D-75): see [DayState.waitingPhoto]. */
 data class PendingPhoto(val id: String, val slot: MealSlot, val loggedAt: Long, val photoMissing: Boolean)
 
 /** FR-E41: the one reading of a day used by Today, History, the close-day sheet, the target and the export. */
@@ -60,7 +60,17 @@ object DayState {
     /** NC-3 (a): snack is an open meal only when he snacked on at least this many of the 7 days before. */
     const val SNACK_DAYS = 3
 
-    private val PHOTO_WAITING = setOf(AiStatus.PENDING, AiStatus.FAILED, AiStatus.PROPOSED)
+    /**
+     * FR-E02, D-75 (T555 D8-03, architect): the one "a photo waiting for details" rule — PENDING or FAILED with a photo.
+     * A ≤ 1.2 PROPOSED photo has proposed numbers and its own REVIEW badge, so it is **not** waiting (1.6 behaviour).
+     * Every reader, writer and query uses this ([PHOTO_WAITING_SQL] in Room queries).
+     */
+    val PHOTO_WAITING = setOf(AiStatus.PENDING, AiStatus.FAILED)
+
+    /** [PHOTO_WAITING] as an SQL list for `aiStatus IN …` (a test keeps the two equal). */
+    const val PHOTO_WAITING_SQL = "('PENDING', 'FAILED')"
+
+    fun waitingPhoto(aiStatus: AiStatus, hasPhoto: Boolean): Boolean = hasPhoto && aiStatus in PHOTO_WAITING
 
     /**
      * FR-E41: [entries] are the day's live entries; [nowMin] is the minute of today's logical day (null = an earlier
@@ -82,7 +92,7 @@ object DayState {
             .filter { w -> isOpen(w, nowMin, answered, snackDays) }
             .map { it.slot }
             .distinct()
-        val pending = entries.filter { it.hasPhoto && it.aiStatus in PHOTO_WAITING }
+        val pending = entries.filter { waitingPhoto(it.aiStatus, it.hasPhoto) }
             .sortedBy { it.loggedAt }
             .map { PendingPhoto(it.id, it.slot, it.loggedAt, it.photoMissing) }
         val kind = when (state) {

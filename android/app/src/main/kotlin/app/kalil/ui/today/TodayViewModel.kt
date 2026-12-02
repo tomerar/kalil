@@ -890,7 +890,7 @@ class TodayViewModel
         }
 
         private fun EntryWithItems.waitingPhoto() =
-            entry.photoPath != null && (entry.aiStatus == AiStatus.PENDING || entry.aiStatus == AiStatus.FAILED)
+            app.kalil.core.day.DayState.waitingPhoto(entry.aiStatus, entry.photoPath != null)
 
         /** 008 A-4: the day read through the one rule — a meal with a live entry is never "skipped". */
         private fun reading(d: DayData, windows: List<WindowSpec>) =
@@ -1094,7 +1094,7 @@ class TodayViewModel
                     },
                     badge = when {
                         // 008 FR-E22 (D-75): PENDING and FAILED are one job — a photo waiting for details.
-                        e.entry.aiStatus == AiStatus.PENDING || e.entry.aiStatus == AiStatus.FAILED ->
+                        e.entry.aiStatus in app.kalil.core.day.DayState.PHOTO_WAITING ->
                             EntryBadge.PENDING
                         e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.REVIEW
                         e.entry.loggedAt > clock.nowMillis() -> EntryBadge.PLANNED // G19: copied ahead, not eaten yet
