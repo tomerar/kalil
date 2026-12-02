@@ -198,7 +198,7 @@ class F42ClaudeRoundTest {
     }
 
     @Test
-    fun `F42_B5 R4 a photo snapped over 24 h ago, completed by a round - a correction updates it, a re-share is a duplicate`() {
+    fun `F42_B5 R4 a snap over 24 h old completed by a round - a correction updates it, a re-share is a duplicate`() {
         snap("p1", MealSlot.DINNER, day = "2026-11-06")
         val (r1) = refs("p1")
         t.advance(30L * 60 * 60_000) // completed the next evening: the snap is now > 24 h old
@@ -218,8 +218,8 @@ class F42ClaudeRoundTest {
         again.ready()
         assertThat(again.state.value.round).isNull()
         assertThat(runBlocking { food.observeDay("2026-11-06").first() }).hasSize(1)
-        assertThat(runBlocking { food.importedEntry(food.observeDay("2026-11-06").first().single().entry.claudeFingerprint!!) })
-            .isEqualTo("p1")
+        val fingerprint = runBlocking { food.observeDay("2026-11-06").first() }.single().entry.claudeFingerprint!!
+        assertThat(runBlocking { food.importedEntry(fingerprint) }).isEqualTo("p1")
     }
 
     @Test

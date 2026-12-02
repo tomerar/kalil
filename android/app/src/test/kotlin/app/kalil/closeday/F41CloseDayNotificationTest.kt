@@ -178,7 +178,7 @@ class F41CloseDayNotificationTest : FlowTest() {
     }
 
     @Test
-    fun `F41_G4 D8-02 A-2 Same as yesterday from the notification - a 21-30 lunch is copied at 13-15, before a 20-00 cut-off`() =
+    fun `F41_G4 D8-02 A-2 Same as yesterday from the notification - a 21-30 lunch lands at 13-15, before a cut-off`() =
         runTest {
             food.log(
                 LogRequest(
@@ -287,7 +287,7 @@ class F41CloseDayNotificationTest : FlowTest() {
     }
 
     @Test
-    fun `F41_E3 R1 a 1-6 upgrade with his own quiet hours 20-30 to 06-30 and no CLOSE_DAY row - rings at 20-00`() =
+    fun `F41_E6 R1 a 1-6 upgrade with his own quiet hours 20-30 to 06-30 and no CLOSE_DAY row - rings at 20-00`() =
         runTest {
             val now = t.clock.millis()
             listOf(ReminderType.WATER, ReminderType.MEAL, ReminderType.WEIGH_IN).forEach { type ->

@@ -2,11 +2,11 @@ package app.kalil.data.repo
 
 import androidx.room.withTransaction
 import app.kalil.core.claude.ClaudeRound
+import app.kalil.core.day.DayState
 import app.kalil.core.food.CopyPlan
 import app.kalil.core.habits.MealTiming
 import app.kalil.core.habits.WindowSpec
 import app.kalil.core.logicalday.LogicalDay
-import app.kalil.core.day.DayState
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin

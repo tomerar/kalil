@@ -71,7 +71,8 @@ object DayState {
     fun rel(minute: Int): Int = Math.floorMod(minute - DAY_START_MIN, DAY) + DAY_START_MIN
 
     /**
-     * FR-E02, D-75 (T555 D8-03, architect): the one "a photo waiting for details" rule — PENDING or FAILED with a photo.
+     * FR-E02, D-75 (T555 D8-03, architect): the one "a photo waiting for details" rule — PENDING or FAILED with a
+     * photo.
      * A ≤ 1.2 PROPOSED photo has proposed numbers and its own REVIEW badge, so it is **not** waiting (1.6 behaviour).
      * Every reader, writer and query uses this ([PHOTO_WAITING_SQL] in Room queries).
      */

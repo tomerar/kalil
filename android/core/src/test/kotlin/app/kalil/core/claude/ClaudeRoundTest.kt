@@ -97,7 +97,8 @@ class ClaudeRoundTest {
         assertThat(r.photos.map { it.ref }).containsExactly("photo-aaaaaa", "photo-bbbbbb", "photo-cccccc").inOrder()
         assertThat(r.rest).isEqualTo(ClaudeMealParse.NoBlock)
         // Mixed: one fenced, two bare — all three; a bare non-photo block is still the 1.6 "rest".
-        val mixed = listOf(block("photo-aaaaaa", "Rice", 300), bare[1], bare[2], bare[0].replace("photo-aaaaaa", "k7q2xz"))
+        val other = bare[0].replace("photo-aaaaaa", "k7q2xz")
+        val mixed = listOf(block("photo-aaaaaa", "Rice", 300), bare[1], bare[2], other)
         val m = ClaudeMealParser.parseAll(mixed.joinToString("\n")) { ClaudeRound.isRound(it) }
         assertThat(m.photos.map { it.ref }).containsExactly("photo-aaaaaa", "photo-bbbbbb", "photo-cccccc").inOrder()
         assertThat((m.rest as ClaudeMealParse.Meal).ref).isEqualTo("k7q2xz")

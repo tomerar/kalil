@@ -45,6 +45,13 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **U2** [D] A real evening on the phone: answer the notification, close the day, reopen it, check Today and History.
   Note anything that reads as a nag.
 
+- **G3** [A] (T555 D8-02, A-2) „כמו אתמול“ in the sheet at 13:00 for a breakfast logged yesterday at 21:30 → the copy sits at 08:45 (the window's middle).
+- **G4** [A] (T555 D8-02, A-2) „כמו אתמול“ from the notification at 21:00 for a lunch logged yesterday at 21:30 → the copy sits at 13:15, before a 20:00 cut-off.
+- **B5** [A] (T555 R3) A day with no entries (every started meal skipped) → „סגור את היום“ asks the A-5 question; no COMPLETE row is written.
+- **B6** [A] (T555 R5) Only photos waiting, nothing open → the notification has no „לא אכלתי יותר“ (the sheet and „אחר כך“ stay).
+- **E6** [A] (T555 R1) A 1.6 upgrade with quiet hours 20:30–06:30 and no CLOSE_DAY row → close-day rings at 20:00 and posts.
+- **E7** [A] (T555 R10) A window after midnight (00:30–01:30) is not open at 10:00 and sorts last; the day start is one constant (04:00).
+
 ## F42 — Snap now, pending photos, the Claude round (T543, T547, T550)
 - **G1** [A] 13:05, lunch NOW → the chip „צלם“ (1 tap) → the fake camera returns a photo → a lunch entry PENDING with
   the photo, badge „ממתין לפרטים“, kcal „—“, „+ תמונה אחת ממתינה“ under the total; totals and rings unchanged.
@@ -90,6 +97,11 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   one chat with all photos and the text; does it answer one block per ref; does the share back complete all three?
   The answer decides „שליחה מרובה“'s default (D-77).
 
+- **G5** [A] (T555 R2) A snapped lunch counts as logged: the hero and the widget stop asking about lunch.
+- **B5** [A] (T555 R4) A photo snapped > 24 h before a round completed it → a correction with its ref offers Replace; the same answer shared again is a duplicate.
+- **M4** [A] (T555 R7) A round answer with its fences stripped (three bare blocks) → three photos completed.
+- **I3** [A] (T555 R6) A half-sent round from yesterday never drives today's „שלח הכל ל-Claude“.
+
 ## F43 — Rough size (T544, T548)
 - **G1** [A] 20 lunches in 28 days (p25 520, p50 640, p75 780) → chips „קלה · 520 · רגילה · 640 · כבדה · 780“.
 - **G2** [A] 3 dinners logged → the defaults from the target: regular 600 (0.30 × 2,000), light 420, big 840.
@@ -134,6 +146,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **U2** [D] A real morning: open Today before 12:00 after an evening left open; finish it from the card; read the
   chip and Progress. Note how the copy feels.
 
+- **G6** [A] (T555 R9) Back after a 40-day lapse (nothing in the 30-day look-back, older history) → line B shows.
+
 ## F45 — Day states: data, backup, target maths (T540–T543)
 - **G1** [A] `DayStatusRepository`: setState COMPLETE/PARTIAL/FASTED, skip/unskip, reopen → `markedComplete` in sync
   (true ⇔ COMPLETE or FASTED); every write stamped by `WriteClock`.
@@ -159,3 +173,5 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   the FR-E72 bans hold.
 - **U2** [D] Owner's phone: install 1.7.0 over 1.6.0 with real data → nothing lost (counts vs the last backup
   manifest, R05); a day marked complete in 1.6 still shows „היום סגור ✓“.
+- **M3** [A] (T555 D8-03) A ≤ 1.2 PROPOSED photo is not waiting: History's count, retention and the fast leave it out.
+- **U3** [A] (T555 D8-07, D8-08) `CopyLintTest`: the FR-E80 en labels ("I didn't eat", "Close the day") and the FR-E71 partial ending in he/en.

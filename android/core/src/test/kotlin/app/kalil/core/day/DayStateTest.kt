@@ -85,7 +85,7 @@ class DayStateTest {
     }
 
     @Test
-    fun `F42 T555 D8-03 a pending photo is an entry - listed under photos, not as open - PENDING and FAILED, not PROPOSED`() {
+    fun `F42 T555 D8-03 a pending photo is an entry - under photos, not open - PENDING and FAILED, not PROPOSED`() {
         val day = of(
             entries = listOf(
                 entry(MealSlot.LUNCH, AiStatus.PENDING, photo = true, id = "p1", loggedAt = 2),
@@ -107,7 +107,7 @@ class DayStateTest {
     }
 
     @Test
-    fun `F41_E4 R10 a window after midnight is not open in the morning, and sorts last`() {
+    fun `F41_E7 R10 a window after midnight is not open in the morning, and sorts last`() {
         val late = listOf(
             WindowSpec(MealSlot.SNACK, 30, 90), // 00:30–01:30, the end of the logical day
             WindowSpec(MealSlot.BREAKFAST, 8 * 60, 9 * 60 + 30),

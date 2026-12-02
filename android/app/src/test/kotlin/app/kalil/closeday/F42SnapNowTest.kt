@@ -113,7 +113,7 @@ class F42SnapNowTest {
     }
 
     @Test
-    fun `F42_G4 R2 a snapped lunch counts as logged - the hero and the widget stop asking about it`() {
+    fun `F42_G5 R2 a snapped lunch counts as logged - the hero and the widget stop asking about it`() {
         snapOnce(lunchCd)
         compose.eventually { rig.vm.state.value.pendingPhotos == 1 }
         val hero = rig.vm.state.value.nextAction

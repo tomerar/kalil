@@ -137,8 +137,9 @@ class CopyLintTest {
 
     /** T555 D8-07/D8-08: the exact FR-E80 en labels, and the FR-E71 partial answer with its reason, both languages. */
     @Test
-    fun `F45_U2 FR-E80 en labels and the FR-E71 partial ending`() {
+    fun `F45_U3 FR-E80 en labels and the FR-E71 partial ending`() {
         val name = Regex("""name="([^"]+)"""")
+
         fun byName(dir: String) = values(dir).mapNotNull { (attrs, text) ->
             name.find(attrs)?.groupValues?.get(1)?.let { it to text.replace("\\'", "'") }
         }.toMap()
