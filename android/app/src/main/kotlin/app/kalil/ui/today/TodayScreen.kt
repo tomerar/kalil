@@ -508,6 +508,7 @@ fun TodayRoute(
         onOpenWater = { waterSheet = true },
         onCloseDay = { closeDaySheet = state.day },
         onReopenDay = viewModel::reopenDay,
+        morning = MorningActions({ closeDaySheet = it }, viewModel::hideMorning),
         snackbar = snackbar,
         entryActions = remember(viewModel, snapNow) { viewModel.entryActions(snapNow::launch) },
         usual = UsualChipsActions(usualChips, viewModel::logUsualChip) { viewModel.dismissUsualChip(it) },
@@ -643,6 +644,8 @@ fun TodayScreen(
     /** 008 FR-E04: the footer row „לסגור את היום“ and „+ N תמונות ממתינות“ open the close-day sheet. */
     onCloseDay: () -> Unit = {},
     onReopenDay: () -> Unit = {},
+    /** 008 FR-E50: the yesterday card's „להשלים“ (the sheet for that day) and „לא עכשיו“. */
+    morning: MorningActions = MorningActions(),
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     /** Frozen at resume by [TodayRoute] (US-D3 #3); computed now when absent (previews, tests). */
     layout: app.kalil.core.layout.TodayLayout? = null,
@@ -904,7 +907,12 @@ fun TodayScreen(
                     }
                 } else {
                     item(key = "next") {
-                        NextAction(state.nextAction, capture, NextActions(onOpenLifeMode, addWater, onOpenClaude))
+                        NextAction(
+                            state.nextAction,
+                            capture,
+                            NextActions(onOpenLifeMode, addWater, onOpenClaude, state.day, morning),
+                            state.lapse,
+                        )
                     }
                 }
                 item(key = "anchors") {
@@ -1432,18 +1440,60 @@ internal fun leftCaption(state: TodayUiState, over: Boolean): Int = when {
     else -> R.string.today_left_caption
 }
 
+/** 008 FR-E50: the yesterday card's „להשלים“ → the close-day sheet for that day; „לא עכשיו“ (true = the card). */
+class MorningActions(val onYesterday: (String) -> Unit = {}, val onHide: (Boolean) -> Unit = {})
+
 /** The NextActionCard's non-capture buttons (DR-B02). */
-private class NextActions(val onOpenLifeMode: () -> Unit, val onAddWater: (Int) -> Unit, val onOpenClaude: () -> Unit)
+private class NextActions(
+    val onOpenLifeMode: () -> Unit,
+    val onAddWater: (Int) -> Unit,
+    val onOpenClaude: () -> Unit,
+    val day: String = "",
+    val morning: MorningActions = MorningActions(),
+)
 
 @Composable
-private fun NextAction(action: NextAction, onCapture: (CaptureMethod, MealSlot?) -> Unit, more: NextActions) {
+private fun NextAction(
+    action: NextAction,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    more: NextActions,
+    lapse: app.kalil.core.day.Lapse? = null,
+) {
+    val m = Modifier.padding(horizontal = 16.dp)
+    // FR-E70: the kind line sits in the yesterday card; else a one-line card above the hero (not over FR-E52's card).
+    if (lapse != null && action !is NextAction.Yesterday && action != NextAction.SuggestLifeMode) {
+        Column {
+            LapseCard(lapse, { more.morning.onHide(false) }, m.padding(bottom = 8.dp))
+            NextActionHero(action, onCapture, more, lapse)
+        }
+    } else {
+        NextActionHero(action, onCapture, more, lapse)
+    }
+}
+
+@Composable
+private fun NextActionHero(
+    action: NextAction,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    more: NextActions,
+    lapse: app.kalil.core.day.Lapse?,
+) {
     val m = Modifier.padding(horizontal = 16.dp)
     val snap = stringResource(R.string.action_snap)
     when (action) {
+        // FR-E52: two quiet days — the life-mode card speaks with line B's words.
         NextAction.SuggestLifeMode -> NextActionCard(
-            stringResource(R.string.next_life_mode_text),
+            stringResource(R.string.lapse_back),
             stringResource(R.string.next_life_mode_action),
             more.onOpenLifeMode,
+            m,
+            line = stringResource(R.string.next_life_mode_text),
+        )
+        is NextAction.Yesterday -> YesterdayCard(
+            action,
+            lapse,
+            { more.morning.onYesterday(LocalDate.parse(more.day).minusDays(1).toString()) },
+            { more.morning.onHide(true) },
             m,
         )
         is NextAction.FastClosesSoon -> NextActionCard(

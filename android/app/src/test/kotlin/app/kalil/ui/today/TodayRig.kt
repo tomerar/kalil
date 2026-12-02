@@ -107,6 +107,22 @@ class TodayRig(dir: File) {
             app.kalil.data.testUsualNow(t, food, local = local).takeIf { withUsualNow },
             local,
             app.kalil.food.PhotoStore(ctx, t.dayClock),
+            morningSource().takeIf { withMorning },
+        )
+    }
+
+    /** 008 T551: build the view model with the yesterday card and the lapse line (off by default, as before). */
+    var withMorning = false
+
+    fun morningSource(): app.kalil.day.MorningSource {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        return app.kalil.day.MorningSource(
+            t.db,
+            t.dayClock,
+            food,
+            app.kalil.day.CloseDaySource(t.db, food, t.dayClock, app.kalil.food.PhotoStore(ctx, t.dayClock)),
+            app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock),
+            local,
         )
     }
 
@@ -197,7 +213,7 @@ class TodayRig(dir: File) {
             androidx.compose.runtime.mutableStateOf<String?>(null)
         }
         val day by (restarted ?: vm).state.collectAsStateWithLifecycle()
-        Today(snackbar = snackbar, onCloseDay = { sheet = day.day })
+        Today(snackbar = snackbar, onCloseDay = { sheet = day.day }, onYesterday = { sheet = it })
         sheet?.let { d ->
             KalilTheme {
                 app.kalil.ui.closeday.CloseDayRoute(
@@ -236,6 +252,7 @@ class TodayRig(dir: File) {
         onOpenEntry: (EntryUi) -> Unit = {},
         onOpenCalendar: () -> Unit = {},
         onCloseDay: () -> Unit = {},
+        onYesterday: (String) -> Unit = {},
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
@@ -261,6 +278,7 @@ class TodayRig(dir: File) {
                 },
                 onOpenCalendar = onOpenCalendar,
                 onCloseDay = onCloseDay,
+                morning = MorningActions(onYesterday) { vm.hideMorning(it) },
                 onReopenDay = { vm.reopenDay() },
                 onCoachNext = { vm.coachNext() },
                 onRingsHintSeen = { vm.ringsHintSeen() },

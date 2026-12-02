@@ -1656,4 +1656,19 @@
     <string name="snack_day_fasted">סומן: לא אכלתי היום</string>
     <string name="snack_day_reopened">היום נפתח מחדש</string>
     <string name="badge_estimate">בערך</string>
+    <!-- 008 T551: the yesterday card and the kind lines (FR-E50, FR-E71, A-13) -->
+    <string name="next_yesterday_open">אתמול חסרים: %1$s</string>
+    <string name="next_yesterday_waiting">אתמול: %1$s</string>
+    <plurals name="next_yesterday_photos">
+        <item quantity="one">תמונה אחת</item>
+        <item quantity="two">שתי תמונות</item>
+        <item quantity="other">%1$d תמונות</item>
+    </plurals>
+    <string name="next_yesterday_action">להשלים</string>
+    <string name="next_yesterday_more_cd">עוד לכרטיס של אתמול</string>
+    <string name="morning_not_now">לא עכשיו</string>
+    <string name="lapse_missed">אתמול לא נרשם — זה בסדר. יום אחד הוא רק נתון. אפשר להשלים בקצרה, או פשוט להמשיך מהארוחה הבאה.</string>
+    <string name="lapse_back">טוב שחזרת. לא צריך להשלים הכל — מספיק לרשום את הארוחה הבאה.</string>
+    <string name="lapse_calm">יום אחד לא משנה את המגמה — היום ממשיכים כרגיל.</string>
+    <string name="lapse_dismiss_cd">הסתר את השורה להיום</string>
 </resources>

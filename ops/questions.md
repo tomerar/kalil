@@ -1277,3 +1277,11 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   review afterwards doesn't move it. — status: assumed
 - [T550] With „שליחה מרובה“ on, the share carries the whole round text (instructions + lines) as `EXTRA_TEXT`; one
   at a time, each photo carries only its own line (the whole text is on the clipboard). — status: assumed
+- [T551] Line A is said once per missed run: on the first missed morning. From the second morning the life-mode
+  card (FR-E52, with line B's words) speaks instead; in Travel (no life-mode card) nothing is said. — status: assumed
+- [T551] „לא עכשיו“ on the yesterday card also puts away its line for that morning; the one-line card's ✕ hides only
+  the line. Both are device-only marks for that logical day. — status: assumed
+- [T551] No card and no line when nothing was logged in the 30 days before today (a fresh install, or a long gap): the
+  look-back replaces "the profile creation day". — status: assumed
+- [T551] The one-line lapse card sits in the hero's slot, right above the hero (not a separate list item), so the
+  Today item count and the scroll anchors stay as they were. — status: assumed

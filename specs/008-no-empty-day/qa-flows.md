@@ -113,6 +113,10 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **G2** [A] Progress › Insights first card: 8 bars with their numbers (this week in progress); TalkBack lists them.
 - **G3** [A] 08:30, yesterday's dinner open → the hero „אתמול חסרים: ערב“ (above meal actions, below a fast event);
   „להשלים“ → the sheet for yesterday; „רגילה“ → logged on yesterday; the card goes away; budget 2.
+- **G4** [A] (A-12) Line A: yesterday not logged and not paused → „אתמול לא נרשם — זה בסדר…“ in the yesterday card;
+  shown once — the next morning with yesterday still empty belongs to the life-mode card (FR-E52), not line A again.
+- **G5** [A] (A-12) Line B: back after ≥ 2 missed days → „טוב שחזרת…“ on the first day something is logged; the day
+  after says nothing.
 - **B1** [A] 12:01 → no yesterday card; 11:59 → shown.
 - **B2** [A] Yesterday closed as PARTIAL → no yesterday card.
 - **B3** [A] Two days with nothing → `SuggestLifeMode` shows with line B's wording; no yesterday card on top of it.

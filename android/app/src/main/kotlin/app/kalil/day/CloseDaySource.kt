@@ -176,7 +176,8 @@ class CloseDaySource
             return { slot -> RoughSize.sizes(slot, date, samples, target, paused) }
         }
 
-        private suspend fun target(day: String): Int {
+        /** The kcal target of [day] (0 without a profile). */
+        suspend fun target(day: String): Int {
             val profile = db.profileDao().get() ?: return 0
             val weight = db.weightEntryDao().all().filter { it.deletedAt == null }.maxByOrNull { it.logicalDay }?.kg
             return CurrentTarget.kcal(profile, weight, day, db.targetHistoryDao().all())

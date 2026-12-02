@@ -148,6 +148,8 @@ data class TodayUiState(
     /** T461 (DR-31): the day's last weigh-in for the 7 days ending on the shown day, oldest first; null = none. */
     val weightWeek: List<Double?> = emptyList(),
     val nextAction: NextAction = NextAction.None,
+    /** 008 FR-E70: the morning's kind line (today only, until 12:00); in the yesterday card or a one-line card. */
+    val lapse: app.kalil.core.day.Lapse? = null,
     /** 0 = today, 1 = yesterday … (T318 day switcher); −1 = tomorrow … up to a week ahead (CR-07). */
     val dayOffset: Int = 0,
     /** 002 FR-D09: Sick/Break → calm hero, Travel → gentler spotlight. */
@@ -209,6 +211,8 @@ class TodayViewModel
         private val deviceLocal: app.kalil.data.local.DeviceLocalStore? = null,
         /** 008 FR-E21: none in a view model built by hand (tests) = a snap is not kept. */
         private val photos: app.kalil.food.PhotoStore? = null,
+        /** 008 T551: none in a view model built by hand (tests) = no yesterday card, no lapse line. */
+        private val morningSource: app.kalil.day.MorningSource? = null,
     ) : ViewModel() {
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
@@ -631,6 +635,13 @@ class TodayViewModel
             }
         }.distinctUntilChanged()
 
+        private data class Quad(
+            val note: Pair<NoteRef, ClaudeNoteUi>?,
+            val streak: Streak,
+            val drinks: Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>,
+            val morning: app.kalil.day.Morning,
+        )
+
         private data class Extras(
             val settings: app.kalil.data.settings.AppSettings,
             val planAndLog: Pair<app.kalil.core.habits.FastingPlan, List<app.kalil.data.entity.FastLogEntity>>,
@@ -638,7 +649,19 @@ class TodayViewModel
             val note: Pair<NoteRef, ClaudeNoteUi>?,
             val streak: Streak,
             val drinks: Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>,
+            val morning: app.kalil.day.Morning,
         )
+
+        /** 008 T551: the yesterday card and the lapse line (re-read every minute until 12:00). */
+        private val morning: Flow<app.kalil.day.Morning> =
+            morningSource?.observe(now)?.distinctUntilChanged()
+                ?: kotlinx.coroutines.flow.flowOf(app.kalil.day.Morning())
+
+        /** FR-E50 „לא עכשיו“ on the yesterday card ([card]) or on the one-line lapse card. */
+        fun hideMorning(card: Boolean) {
+            val day = state.value.day.ifEmpty { return }
+            viewModelScope.launch { morningSource?.hide(day, card) }
+        }
 
         val state: StateFlow<TodayUiState> = combine(
             dayData,
@@ -649,8 +672,8 @@ class TodayViewModel
                 settings.settings,
                 combine(habits.observePlan(), habits.observeFastLog()) { p, logs -> p to logs },
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
-                combine(latestNote, streak, drinks) { note, streak, d -> Triple(note, streak, d) },
-            ) { s, plan, life, (note, streak, d) -> Extras(s, plan, life, note, streak, d) },
+                combine(latestNote, streak, drinks, morning) { note, streak, d, m -> Quad(note, streak, d, m) },
+            ) { s, plan, life, q -> Extras(s, plan, life, q.note, q.streak, q.drinks, q.morning) },
         ) { d, (profile, history), (weight, allWeights), windows, x ->
             val (s, planAndLog, life) = x
             val (plan, fastLog) = planAndLog
@@ -664,7 +687,7 @@ class TodayViewModel
             }
             val fast = app.kalil.core.habits.FastControls.state(plan, d.minute, manual)
             val sources = NextSources(d.waterMl, profile?.waterGoalMl ?: 0, fast, x.note?.first)
-            val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges, sources)
+            val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges, sources, x.morning.card)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
                 cups = x.drinks.first,
@@ -690,6 +713,7 @@ class TodayViewModel
                 cravingChip = app.kalil.core.today.TodayRules.cravingChip(d.minute),
                 // A past day asks nothing; Today shows "add a forgotten meal" instead.
                 nextAction = if (d.offset != 0) NextAction.None else base.nextAction,
+                lapse = x.morning.lapse.takeIf { d.offset == 0 },
                 keysPrompt = s.keysPrompt,
                 claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
                 coachMark = s.coachMark,
@@ -800,6 +824,7 @@ class TodayViewModel
             suggestLifeMode: Boolean = false,
             mealNudges: Boolean = true,
             sources: NextSources = NextSources(),
+            yesterday: NextAction.Yesterday? = null,
         ): TodayUiState {
             val target = profile?.let { CurrentTarget.kcal(it, weightKg, d.day, history) } ?: 0
             val counted = d.entries.filter { it.counts }
@@ -843,10 +868,7 @@ class TodayViewModel
                 loading = false,
                 day = d.day,
                 energy = TodayRules.energy(target, eaten),
-                pendingPhotos = d.entries.count {
-                    it.entry.photoPath != null &&
-                        (it.entry.aiStatus == AiStatus.PENDING || it.entry.aiStatus == AiStatus.FAILED)
-                },
+                pendingPhotos = d.entries.count { it.waitingPhoto() },
                 proteinG = counted.sumOf { it.proteinG }.toInt(),
                 proteinTargetG = profile?.proteinTargetG ?: 0,
                 logRing = if (passed.isEmpty()) 0f else passed.count { it.slot in loggedSlots }.toFloat() / passed.size,
@@ -863,12 +885,16 @@ class TodayViewModel
                     suggestLifeMode,
                     mealNudges,
                     sources,
+                    yesterday,
                 ),
                 meals = sections + otherSection,
                 dayState = reading(d, windows).state,
                 floorKcal = profile?.calorieFloorKcal ?: 0,
             )
         }
+
+        private fun EntryWithItems.waitingPhoto() =
+            entry.photoPath != null && (entry.aiStatus == AiStatus.PENDING || entry.aiStatus == AiStatus.FAILED)
 
         /** 008 A-4: the day read through the one rule — a meal with a live entry is never "skipped". */
         private fun reading(d: DayData, windows: List<WindowSpec>) =

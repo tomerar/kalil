@@ -336,7 +336,8 @@ class F42ClaudeRoundTest {
         vm.confirm("oil")
         until { vm.state.value.round?.index == 2 }
         // The process dies: a new view model from the saved state only (the answer and the step are in it).
-        val again = ClaudeMealViewModel(handle, ClaudeMealInbox(), food, settings(), t.dayClock, UndoEvents(), testSnapLoop())
+        val again =
+            ClaudeMealViewModel(handle, ClaudeMealInbox(), food, settings(), t.dayClock, UndoEvents(), testSnapLoop())
         again.ready()
         assertThat(again.state.value.round!!.index).isEqualTo(2)
         assertThat(again.state.value.review.items.single().item.name).isEqualTo("Rice")

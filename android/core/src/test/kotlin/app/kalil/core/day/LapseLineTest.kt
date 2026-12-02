@@ -32,7 +32,14 @@ class LapseLineTest {
     fun `line B - back after 2 or more missed days, on the first day something is logged`() {
         assertThat(of(y(logged = false), missed = 2, todayLogged = true)).isEqualTo(Lapse.BACK)
         assertThat(of(y(logged = false), missed = 1, todayLogged = true)).isEqualTo(Lapse.MISSED)
-        assertThat(of(y(logged = false), missed = 3, todayLogged = false)).isEqualTo(Lapse.MISSED)
+        assertThat(of(y(logged = false), missed = 3, todayLogged = false)).isNull()
+    }
+
+    @Test
+    fun `F44_G5 A-12 line A shows once - on the first missed morning only, later mornings are the life-mode card's`() {
+        assertThat(of(y(logged = false), missed = 1)).isEqualTo(Lapse.MISSED)
+        assertThat(of(y(logged = false), missed = 2)).isNull()
+        assertThat(of(y(logged = false, mode = LifeMode.TRAVEL), missed = 2)).isNull()
     }
 
     @Test

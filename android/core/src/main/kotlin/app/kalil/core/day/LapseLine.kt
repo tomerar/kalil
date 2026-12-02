@@ -31,7 +31,8 @@ object LapseLine {
         val paused = yesterday.mode == LifeMode.SICK || yesterday.mode == LifeMode.BREAK
         return when {
             todayLogged && missedDays >= BACK_AFTER -> Lapse.BACK
-            !yesterday.logged -> Lapse.MISSED.takeIf { !paused }
+            // A-12: line A once — the first missed morning; from the second the life-mode card speaks (FR-E52).
+            !yesterday.logged -> Lapse.MISSED.takeIf { !paused && missedDays <= 1 }
             calm(yesterday) && calmAllowed(lastCalm, today) -> Lapse.CALM
             else -> null
         }

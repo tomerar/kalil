@@ -1377,3 +1377,23 @@ assertion named); green = the same test passing after the change.
   A-14, round_sent 2), `F42_M1`, `F42_B2` ×2, `F42_B3`, `F42_B4` (A-3), `F42_M3`, `F42_E1` (multi-share), `F42_I2`,
   `F42_R4`. Full `:core:test :app:testDebugUnitTest`: 2179 run, 0 failed.
 - Tap budgets measured: the round = 1 tap per photo (one tap with „שליחה מרובה“); each photo's import = 1 tap (Confirm).
+
+### T551 — Yesterday card and lapse line on Today (FR-E50…E52, FR-E70, FR-E71, A-12, A-13)
+- `:core`: `LapseLine` line A once (A-12) — `MISSED` only on the first missed morning (`missedDays ≤ 1`); from the
+  second the life-mode card speaks (FR-E52).
+- `day/MorningSource`: the yesterday card (`TodayRules.yesterdayCard` over `CloseDaySource.read(yesterday)`) and the
+  lapse line (`LapseLine.of`) — logged days through `LoggedDay.isLogged` (FR-E60; 30-day look-back), the missed run
+  skips Sick/Break days, yesterday's counted kcal and target, its state, pending photos and mode. Nothing before today
+  logged (a fresh install) → no card, no line (F44 U1). Re-read when the morning starts / ends (12:00) and on every
+  food / day / mode / mark change.
+- `DeviceLocalStore` (suggestions file, device-only): `morningMarks()`, `hideMorning(day, card)`, `calmShown(day)`.
+- Today: `TodayUiState.lapse`; `NextAction.Yesterday` → `YesterdayCard` „אתמול חסרים: ערב · 2 תמונות“, „להשלים“ → the
+  close-day sheet for yesterday, ⋮ „לא עכשיו“; the line inside it, else a one-line card with ✕ above the hero; never
+  over `SuggestLifeMode`, which now says line B with the life-mode question under it. `NextActionCard` gained an
+  optional `line` and `trailing`.
+- Red: `LapseLineTest › F44_G5 A-12 line A shows once` and the changed line-B case failed (`MISSED` on the 2nd
+  morning); `F44MorningTest` did not compile (`withMorning`, `MorningActions`, `lapse`), then `F44_G3` failed at the
+  Undo step (the sheet's Undo is its snackbar, not Today's events — test fixed). Green: core `LapseLineTest` ×5; app
+  `F44MorningTest` ×10 — `F44_G3 F44_R1`, `F44_B1`, `F44_B2`, `F44_B3`, `F44_G4`, `F44_G5`, `F44_E3` ×2, `F44_I1`,
+  `F44_U1`.
+- Tap budget measured: a meal of yesterday from the card = 2 taps („להשלים“ + the size), F44 G3.

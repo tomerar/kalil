@@ -119,7 +119,7 @@ T554 → T555.
     text in one share, and answer one block per ref?
   - Tests: refs never `ex-`; a block for an already finished photo → normal review (no silent overwrite); three blocks
     → three reviews; a correction (same ref twice) → the last; a deleted pending entry → that block imports as new.
-- [ ] **T551 [S2] Yesterday card and lapse line on Today (FR-E50…E52, FR-E70, FR-E71).**
+- [x] **T551 [S2] Yesterday card and lapse line on Today (FR-E50…E52, FR-E70, FR-E71).**
   - The hero card for `NextAction.Yesterday` → the sheet for yesterday; „לא עכשיו“ (DeviceLocalStore key per day).
   - The lapse line inside it or as a dismissible one-liner; `SuggestLifeMode` gets line B's wording.
   - Tests: until 12:00 only; dismissed stays dismissed after a restart; a finished yesterday removes it; budget 2.

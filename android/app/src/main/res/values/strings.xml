@@ -1628,4 +1628,18 @@
     <string name="snack_day_fasted">Marked: didn\'t eat today</string>
     <string name="snack_day_reopened">Day reopened</string>
     <string name="badge_estimate">Estimate</string>
+    <!-- 008 T551: the yesterday card and the kind lines (FR-E50, FR-E71, A-13) -->
+    <string name="next_yesterday_open">Yesterday\'s missing: %1$s</string>
+    <string name="next_yesterday_waiting">Yesterday: %1$s</string>
+    <plurals name="next_yesterday_photos">
+        <item quantity="one">1 photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="next_yesterday_action">Fill in</string>
+    <string name="next_yesterday_more_cd">More for yesterday\'s card</string>
+    <string name="morning_not_now">Not now</string>
+    <string name="lapse_missed">Nothing logged yesterday — that\'s okay. One day is just data. Fill it in roughly, or just carry on from your next meal.</string>
+    <string name="lapse_back">Good to have you back. No need to fill in everything — just log your next meal.</string>
+    <string name="lapse_calm">One day doesn\'t change the trend — today is a normal day.</string>
+    <string name="lapse_dismiss_cd">Hide this line for today</string>
 </resources>
