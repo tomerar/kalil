@@ -262,4 +262,17 @@ class F44MorningTest {
         until { !vm().state.value.loading }
         assertThat(vm().state.value.lapse).isNull()
     }
+
+    @Test
+    fun `F42_E3 a photo snapped yesterday counts in yesterday's card, not today's`() {
+        at(7, 8, 30)
+        dinnerOpen()
+        runBlocking {
+            rig.food.snap(app.kalil.data.repo.SnapRequest("p-y", "photos/p-y.jpg", MealSlot.DINNER, day = yesterday))
+        }
+        show()
+        until { action() == NextAction.Yesterday(emptyList(), 1) }
+        node(text("Yesterday: 1 photo waiting"))
+        assertThat(vm().state.value.pendingPhotos).isEqualTo(0) // today's line says nothing
+    }
 }

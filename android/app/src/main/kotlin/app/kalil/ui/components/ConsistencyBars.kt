@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -26,7 +27,6 @@ import app.kalil.core.day.WeekBar
 import app.kalil.ui.theme.KalilTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * 008 FR-E62 „ימים עם רישום“: 8 weekly bars, oldest first — one neutral data colour, the number on each bar, no
@@ -37,7 +37,7 @@ import java.util.Locale
 @Composable
 fun ConsistencyBars(bars: List<WeekBar>, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.primary
-    val fmt = DateTimeFormatter.ofPattern("d/M", Locale.getDefault())
+    val fmt = DateTimeFormatter.ofPattern("d/M", LocalConfiguration.current.locales[0])
     val spoken = bars.map { b ->
         val week = stringResource(R.string.consistency_bar_week, b.weekStart.format(fmt))
         val days = pluralStringResource(R.plurals.consistency_bar_cd, b.days, b.logged, b.days)

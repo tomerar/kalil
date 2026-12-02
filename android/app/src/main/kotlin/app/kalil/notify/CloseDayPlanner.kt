@@ -153,8 +153,11 @@ class CloseDayPlanner
                 R.string.close_day_same_yesterday,
                 app.kalil.widget.num(k.kcal),
             )
-            is KnownOption.Usual ->
-                context.getString(R.string.close_day_usual, "⁨${k.name}⁩", app.kalil.widget.num(k.kcal))
+            is KnownOption.Usual -> context.getString(
+                R.string.close_day_usual,
+                app.kalil.ui.components.isolate(k.name),
+                app.kalil.widget.num(k.kcal),
+            )
             null -> ""
         }
 

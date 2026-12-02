@@ -358,31 +358,32 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
 ## Function table
 SC-E8: every 1.6.0 function 008 touches, where it lives in 1.7.0, and its proof. Test names are `class › test` with the
 flow id; `[D]` steps go to `ops/manual-tests.md` › QA pass 1.7.0.
+*Test class names corrected to the real classes at T554 (2026-12-02); the rows and the cases are unchanged.*
 
 | # | 1.6.0 function | 1.7.0 place | Proved by |
 |---|---|---|---|
 | 1 | Today footer switch „רשמתי את כל מה שאכלתי היום“ | footer row „לסגור את היום“ → the sheet; closed → „היום סגור ✓ · פתח מחדש“ | `F41CloseDaySheetTest › F41_G1`, `F41_R1` |
-| 2 | `markedComplete` counted by the target | `state` COMPLETE/FASTED (kept in sync) | `AdaptiveTdeeTest › F45_G2…`; `DayStatusRepositoryTest › F45_G1` |
-| 3 | Dinner meal reminder 21:15 | absorbed by close-day while it is on; back when off | `F41CloseDayAlarmTest › F41_M1`, `F41_M2` |
-| 4 | Breakfast / lunch / snack reminders | unchanged | `F41CloseDayAlarmTest › F41_M1` |
+| 2 | `markedComplete` counted by the target | `state` COMPLETE/FASTED (kept in sync) | `AdaptiveTdeeTest › F45_G2…`; `F45DayStatusDataTest › F45_G1` |
+| 3 | Dinner meal reminder 21:15 | absorbed by close-day while it is on; back when off | `F41CloseDayNotificationTest › F41_M1`, `F41_M2` |
+| 4 | Breakfast / lunch / snack reminders | unchanged | `F41CloseDayNotificationTest › F41_M1` |
 | 5 | Meal reminder actions (כמו אתמול · log X · Claude · Later) | unchanged | `T418MealReminderActionsTest` |
-| 6 | Weekly summary notice Sunday 21:00 | ≥ 30 min after close-day | `F41CloseDayAlarmTest › F41_E2` |
-| 7 | Claude daily SUMMARY 22:00 | unchanged; export adds day state | `DataRepoExporterTest › F45_E3` |
+| 6 | Weekly summary notice Sunday 21:00 | ≥ 30 min after close-day | `F41CloseDayNotificationTest › F41_E2` |
+| 7 | Claude daily SUMMARY 22:00 | unchanged; export adds day state | `F45DayStatusDataTest › F45_E3` |
 | 8 | Review screen FAILED: photo + „שלח ל-Claude“ | the "needs details" review for PENDING and FAILED | `F42PendingReviewTest › F42_G3` |
 | 9 | Badges „ממתין לניתוח“ / „להזנה ידנית“ | one badge „ממתין לפרטים“ | `F42PendingReviewTest › F42_U1`; `CopyLintTest › F45_U1` |
-| 10 | Startup and restore sweep PENDING → FAILED | retired | `F42SnapNowTest › F42_R1`, `F42_R2` |
+| 10 | Startup and restore sweep PENDING → FAILED | retired | `RecognitionRetiredTest › F42_R1`; `RestoreServiceTest › F42_R2` |
 | 11 | Photo retention | skips pending photos | `BackupServiceTest › F42_E2` |
-| 12 | Claude import: last block wins | per ref; photo refs complete their entries | `ClaudeMealParserTest › F42_M1…`; `F42ClaudeRoundTest › F42_G4`, `F42_B2` |
+| 12 | Claude import: last block wins | per ref; photo refs complete their entries | `ClaudeRoundTest › F42_M1…`; `F42ClaudeRoundTest › F42_G4`, `F42_B2` |
 | 13 | Snap in Claude / Paste / FAB long-press | unchanged | `F39ClaudeSplitRowTest › F39_G1`; `ComponentBehaviorTest` |
 | 14 | Handoff preview (experiment) | + „שמור לאחר כך“ | `F42SnapNowTest › F42_M2` |
 | 15 | Logging streak chip + info sheet | consistency chip + sheet | `F44ConsistencyTest › F44_G1`, `F44_U1` |
 | 16 | Fasting streak chip | unchanged | `FastingHeroTest` |
 | 17 | Weekly summary „days logged“ | the one rule (FR-E60) | `WeeklySummaryStatsTest › F44_M1` |
 | 18 | History dots | FR-E42/E43 | `DayHistoryTest › F45_M2` |
-| 19 | NextAction (fast · meal · water · Claude · life mode) | + Yesterday before meals until 12:00 | `TodayRulesTest › F44_G3…` |
-| 20 | Usual-now, „כמו אתמול“ | unchanged; estimates excluded | `UsualNowSourceTest › F43_B2`; `T505RepeatYesterdayTest › F43_B3` |
+| 19 | NextAction (fast · meal · water · Claude · life mode) | + Yesterday before meals until 12:00 | `YesterdayCardTest › F44_G3…`; `F44MorningTest › F44_G3` |
+| 20 | Usual-now, „כמו אתמול“ | unchanged; estimates excluded | `F43EstimateWritesTest › F43_B2`; `F41CloseDaySheetTest › F43_B3` |
 | 21 | Quick calories | unchanged (sizes are not in Add food) | `F37AddFoodBudgetTest › F37_G2` |
-| 22 | Backup v1/v2 restore | unchanged + v3 | `BackupFixturesTest › F45_G3`, `F45_R1` |
+| 22 | Backup v1/v2 restore | unchanged + v3 | `F45BackupFormat3Test › F45_G3`, `F45_R1` |
 | 23 | A real evening and morning | — | `[D] F41 U2`, `[D] F44 U2` |
 
 ## Clarifications

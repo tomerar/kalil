@@ -115,6 +115,8 @@ fun TodayRoute(
     onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit = { _, slot, day -> onAddToDay(day, slot) },
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
+    /** 008: a photo waiting for details, by entry id, on any day (the close-day sheet's „פתח לפרטים“). */
+    onOpenReview: (String) -> Unit = {},
     onOpenProgress: () -> Unit = {},
     /** Bumped by the widgets' Weight button: open the weight dialog. */
     weightRequest: Int = 0,
@@ -532,9 +534,10 @@ fun TodayRoute(
                     onCaptureOnDay(CaptureMethod.FAVORITE, slot, d)
                 }
             },
+            // T554 (first-time audit): a photo of yesterday (the morning card) isn't in today's meals — open it by id.
             onOpenPhoto = { id ->
                 closeDaySheet = null
-                state.meals.flatMap { it.entries }.firstOrNull { it.id == id }?.let(onOpenEntry)
+                onOpenReview(id)
             },
             round = { d -> app.kalil.ui.closeday.ClaudeRoundRow(d.pending) }, // 008 FR-E27
         )

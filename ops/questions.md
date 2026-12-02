@@ -1298,3 +1298,13 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T553] What's new 1.7.0 says „ימים עם רישום“ without „במקום רצף“ in Hebrew (no „רצף“ next to a change word); the
   English item says "instead of a streak". — status: assumed
 
+- [T554 audit, S3] The close-day footer says „סגור כחלקי“ when meals are still open; the line under it explains it
+  („ימים חלקיים לא נכנסים לחישוב היעד“). Kept; a plainer label is for the architect. — status: assumed
+- [T554 audit, S3] The yesterday card's ⋮ („לא עכשיו“) sits between the words and „להשלים“ at he 100 %. Usable (48 dp,
+  TalkBack label); kept. — status: assumed
+- [T554 audit, S3] At he 200 % the consistency chip wraps to two lines („השבוע: 3 / מתוך 3“) under the date — allowed
+  by F31 G2 (the chip may wrap at 200 %); kept. — status: assumed
+- [T554] `ops/qa/report-v1.7.0.md` was not written in this run: the builder's file tool refused a new report file; the
+  report's content is in the hand-back (and in build-log T554). — status: open
+- [T554] Screenshot timing flakes inside the full unit-test run (6–7 of 72, varying; all green alone and the
+  screenshot suite green alone) — needs a look before release (T555). — status: open

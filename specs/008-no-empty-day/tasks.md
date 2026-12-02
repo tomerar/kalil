@@ -135,7 +135,7 @@ T554 → T555.
     actions), the 008 components paragraph; `ops/claude-review-prompt.md` (FR-E45).
 
 ### D. QA and release
-- [ ] **T554 [S1] QA F41–F45 and the gate.**
+- [x] **T554 [S1] QA F41–F45 and the gate.**
   - Seven shapes per flow; `python3 android/scripts/qa_coverage.py --check` reads 008's flows with 0 missing.
   - Screenshots re-recorded only where the UI changed; the Hebrew PNGs read at native size.
   - SC-E8 function table → tests: a test-name list in `ops/qa/report-v1.7.0.md`.

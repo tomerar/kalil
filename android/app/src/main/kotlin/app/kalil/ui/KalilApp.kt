@@ -457,6 +457,7 @@ fun KalilApp(
                                         },
                                         // A logged meal opens the edit sheet inside Today (T403).
                                         onOpenEntry = { e -> navController.navigate(ReviewDest(e.id)) },
+                                        onOpenReview = { id -> navController.navigate(ReviewDest(id)) },
                                         editRequest = editRequest,
                                         onEditRequestHandled = { todayEntry.savedStateHandle[EDIT_REQUEST] = null },
                                     )

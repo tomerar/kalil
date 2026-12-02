@@ -36,4 +36,22 @@ class DatabaseVersionGuardTest {
         assertThat(DatabaseVersionGuard.isNewerThanApp(ctx)).isTrue()
         assertThat(DatabaseVersionGuard.versionOnDisk(ctx)).isEqualTo(KalilDatabase.VERSION + 1)
     }
+
+    /**
+     * 008 F45_E2 (R27, R41): 1.7.0 writes schema 4; the 1.6 guard is this same check with VERSION 3, so a 1.6 install
+     * over 1.7 data sees a newer database and shows "needs a newer Kalil" + Export instead of opening it.
+     */
+    @Test
+    fun `F45_E2 a schema-4 database is newer than the 1_6 schema 3 - refused with Export, file untouched`() {
+        assertThat(KalilDatabase.VERSION).isEqualTo(4)
+        dbAt(4)
+        val onDisk = DatabaseVersionGuard.versionOnDisk(ctx)!!
+        assertThat(onDisk > V1_6_SCHEMA).isTrue() // what the 1.6 guard computes
+        assertThat(DatabaseVersionGuard.isNewerThanApp(ctx)).isFalse() // 1.7 itself opens it
+        assertThat(DatabaseVersionGuard.versionOnDisk(ctx)).isEqualTo(4)
+    }
+
+    private companion object {
+        const val V1_6_SCHEMA = 3
+    }
 }

@@ -1437,3 +1437,37 @@ assertion named); green = the same test passing after the change.
   (first item "Manual entry searches"). Green: `CopyLintTest` ×8, `TodayRound2FixesTest` (FT2-07 ×2 with the 1.7.0
   items).
 
+
+### T554 — QA F41–F45 and the gate (SC-E2, SC-E3, SC-E7, SC-E8)
+- Coverage: `qa_coverage.py --check` 596/596, 0 missing (F41–F45, seven shapes each; the [D] cases F41 U2, F42 U2,
+  F44 U2, F45 U2 are in `ops/manual-tests.md` › QA pass 1.7.0 / M-ROUND). Added: `F44MorningTest › F42_E3` (a photo
+  snapped yesterday → the yesterday card, not today's count), `DatabaseVersionGuardTest › F45_E2` (database version 4 =
+  the newest exported schema), `CloseDayScreenshotTest` (`close_day_sheet`, `morning_cards`, full matrix).
+- SC-E8: the spec's function table named nine tests by planned class names; each was mapped to the class that holds
+  the case id and the table was corrected (rows unchanged): `F45DayStatusDataTest`, `F41CloseDayNotificationTest`,
+  `RecognitionRetiredTest`, `RestoreServiceTest`, `ClaudeRoundTest`, `YesterdayCardTest`, `F43EstimateWritesTest`,
+  `F41CloseDaySheetTest`, `F45BackupFormat3Test`. Every class in the table exists (24).
+- First-time audit (D-48, SC-E7) of the sheet, the notification, the meal chip and the consistency chip (he/en,
+  100/200 %, the Hebrew PNGs read): one S2 found and fixed — a photo of **yesterday** in the close-day sheet did
+  nothing when tapped (Today's route dropped `onOpenPhoto`); now `TodayRoute(onOpenReview)` → `ReviewDest(id)` from
+  `KalilApp`, the sheet closes first. 0 S1/S2 open; three S3 kept in `ops/questions.md`.
+- Lint found two errors the earlier task runs had not run: `NonObservableLocale` in `ConsistencyBars` (now
+  `LocalConfiguration.current.locales[0]`) and `BidiSpoofing` in `CloseDayPlanner` (literal isolates → `isolate()`).
+- Tap budgets (SC-E2): snap now 1; a meal from the notification 1; „לא אכלתי יותר“ 1; a sheet row 2 (each further
+  row 1); a pending photo „בערך“ 2; the round 1 per photo (1 with multi-share); close 1 more (FASTED 3); yesterday's
+  dinner 2; the consistency sheet 1.
+- Data safety: schema 4 by `MIGRATION_3_4` (additive), `3.json` and `FROZEN_V3_SHA256` untouched and green;
+  `backup-v1.json` / `backup-v2.json` byte-identical since 1.6.0, `backup-v3.json` new; persona fixtures (generated
+  QA seeds, T103) moved to format 3 / schema 4 at T548 (header only). `FROZEN_V4_SHA256` is T555's.
+- Gate (daemons stopped, `--max-workers=2`, Xmx4g):
+  1. `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`: core 681/681, app 1519 (1
+     skipped, 0 failed); lint 0 errors / 75 warnings after the two fixes; ktlint + detekt clean (re-run after the
+     wrap of the `isolate()` line; the three affected test classes re-run green, 27/27).
+  2. `-p buildSrc test`: 18/18.
+  3. `:app:verifyRoborazziDebug :app:assembleDebug`: goldens re-recorded only for screens changed on purpose
+     (components_cards / rings / consistency, today_lunch ×themes, today_over, today_claude_note, today_rings_hint,
+     today_selection, today_usual_chips, settings_reminders ×2; new close_day_sheet, morning_cards). The screenshot
+     suite verifies 72/72 green on its own (twice) and `assembleDebug` is green. Inside the whole unit-test run 6–7
+     screenshots fail by timing (`captureFabExpanded`, `amountStep`, `editEntry`, `feed`, `claudeMealUpdate`,
+     `reviewProposal`, `F24_U1` — sheet not yet open, focus not yet set, scroll offset); the set varies between runs
+     and each is green alone → recorded as load flakes (open item for the architect).
