@@ -189,6 +189,7 @@ private fun RowBody(
             },
     ) {
         val showMenu = menu != null && !selecting
+        val waiting = d.badge == EntryBadge.PENDING
         Row(
             Modifier.padding(start = 16.dp, end = if (showMenu) 4.dp else 16.dp, top = 8.dp, bottom = 8.dp)
                 .heightIn(min = 56.dp),
@@ -212,17 +213,20 @@ private fun RowBody(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                MacroLine(d.proteinG, d.carbsG, d.fatG)
+                // 008 FR-E24: a photo waiting for details has no numbers yet.
+                if (!waiting) MacroLine(d.proteinG, d.carbsG, d.fatG)
                 if (d.badge != EntryBadge.NONE) Badge(d.badge)
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(formatNumber(d.kcal), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.unit_kcal),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
-                )
+                Text(if (waiting) "—" else formatNumber(d.kcal), style = MaterialTheme.typography.titleMedium)
+                if (!waiting) {
+                    Text(
+                        stringResource(R.string.unit_kcal),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
+                    )
+                }
             }
             if (showMenu) RowMenu(d.name, onClick, onDelete, menu!!)
         }

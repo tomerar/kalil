@@ -383,4 +383,23 @@ class FastLogTest {
         assertThat(marked).containsExactly(byHand.copy(plannedEndAt = ms("2026-11-09T06:00")))
         assertThat(marked.single().state).isEqualTo(FastLogState.EndedByHand(ms("2026-11-09T06:00")))
     }
+
+    @Test
+    fun `F42_E4 A-1 a snapped photo (unknown kcal) breaks the fast at its time, finishing or deleting it recomputes`() {
+        // The eating window closes at 20:00; a photo snapped at 21:30 with no details yet.
+        val cutOff = plan
+        val started = step(emptyList(), zdt("2026-11-09T20:05"), p = cutOff)
+        val photo = FastFood(ms("2026-11-09T21:30"), kcal = 0, unknownKcal = true)
+        val broken = step(started, zdt("2026-11-09T21:31"), listOf(photo), cutOff)
+        assertThat(broken.single().status).isEqualTo(FastStatus.BROKEN_EARLY)
+        assertThat(broken.single().actualEndAt).isEqualTo(ms("2026-11-09T21:30"))
+        // Undo (the entry is gone): it runs again.
+        val again = step(broken, zdt("2026-11-09T21:32"), emptyList(), cutOff)
+        assertThat(again.single().state).isEqualTo(FastLogState.Active)
+        // Finished as 20 kcal (under the threshold): the real kcal decide.
+        val tea = FastFood(ms("2026-11-09T21:30"), kcal = 20)
+        assertThat(step(broken, zdt("2026-11-09T21:33"), listOf(tea), cutOff).single().state)
+            .isEqualTo(FastLogState.Active)
+        assertThat(FastLog.breaks(photo, fastBreakKcal = 5000)).isTrue()
+    }
 }

@@ -105,6 +105,8 @@ data class TodayUiState(
     val loading: Boolean = true,
     val day: String = "",
     val energy: Energy = TodayRules.energy(0, 0),
+    /** 008 FR-E24: photos waiting for details on the shown day — „+ 2 תמונות ממתינות“ under the total. */
+    val pendingPhotos: Int = 0,
     val proteinG: Int = 0,
     val proteinTargetG: Int = 0,
     val logRing: Float = 0f,
@@ -198,6 +200,8 @@ class TodayViewModel
         /** 006 T506: none in a view model built by hand (tests) = no usual-now chips. */
         private val usualNow: app.kalil.food.UsualNowSource? = null,
         private val deviceLocal: app.kalil.data.local.DeviceLocalStore? = null,
+        /** 008 FR-E21: none in a view model built by hand (tests) = a snap is not kept. */
+        private val photos: app.kalil.food.PhotoStore? = null,
     ) : ViewModel() {
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
@@ -446,6 +450,35 @@ class TodayViewModel
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
         private data class Selection(val ids: Set<String> = emptySet(), val all: Boolean = false)
+
+        /** 008 FR-E20 (MealPreselect, 007 A-11): the launcher shortcut's meal — the window now, else „אחר“. */
+        suspend fun clockSlot(): MealSlot = food.preselect(null, null)
+
+        /**
+         * 008 FR-E21: „צלם לאחר כך“ — the photo kept (≤ 300 KB, `files/photos/`), then the one snap writer; logged once
+         * per entry id (a process death while the camera was open). Undo = soft delete (the file stays, D-40).
+         */
+        fun snapNow(shot: app.kalil.ui.closeday.SnapShot) {
+            when (shot) {
+                app.kalil.ui.closeday.SnapShot.Cancelled -> return
+                app.kalil.ui.closeday.SnapShot.Failed -> {
+                    _notices.tryEmit(TodayNotice.SNAP_FAILED)
+                    return
+                }
+                is app.kalil.ui.closeday.SnapShot.Taken -> Unit
+            }
+            viewModelScope.launch {
+                if (food.get(shot.entryId) != null) return@launch
+                val path = photos?.let { store -> runCatching { store.keep(shot.raw) }.getOrNull() }
+                if (path == null) {
+                    shot.raw.delete()
+                    _notices.tryEmit(TodayNotice.SNAP_FAILED)
+                    return@launch
+                }
+                val out = food.snap(app.kalil.data.repo.SnapRequest(shot.entryId, path, shot.slot))
+                if (out is app.kalil.data.repo.LogOutcome.Logged) undoEvents.emit(out.undo.copy(snapSlot = shot.slot))
+            }
+        }
 
         private val _notices = kotlinx.coroutines.flow.MutableSharedFlow<TodayNotice>(extraBufferCapacity = 2)
 
@@ -798,6 +831,10 @@ class TodayViewModel
                 loading = false,
                 day = d.day,
                 energy = TodayRules.energy(target, eaten),
+                pendingPhotos = d.entries.count {
+                    it.entry.photoPath != null &&
+                        (it.entry.aiStatus == AiStatus.PENDING || it.entry.aiStatus == AiStatus.FAILED)
+                },
                 proteinG = counted.sumOf { it.proteinG }.toInt(),
                 proteinTargetG = profile?.proteinTargetG ?: 0,
                 logRing = if (passed.isEmpty()) 0f else passed.count { it.slot in loggedSlots }.toFloat() / passed.size,

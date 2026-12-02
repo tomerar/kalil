@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -119,6 +120,8 @@ fun TodayRoute(
     onOpenProgress: () -> Unit = {},
     /** Bumped by the widgets' Weight button: open the weight dialog. */
     weightRequest: Int = 0,
+    /** 008 FR-E20: bumped by the launcher shortcut „צלם ארוחה“ — the camera, the meal by the clock. */
+    snapNowRequest: Int = 0,
     onOpenStory: (String) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
@@ -228,6 +231,16 @@ fun TodayRoute(
         }
     }
     val logged = stringResource(R.string.snack_logged)
+    // 008 FR-E21: „צלם לאחר כך“ — the camera; the photo is kept and logged by the view model (once per entry id).
+    val snapNow = app.kalil.ui.closeday.rememberSnapNow(viewModel::snapNow)
+    val snapFailed = stringResource(R.string.snap_failed)
+    var handledSnapNow by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(snapNowRequest) {
+        if (snapNowRequest > handledSnapNow) {
+            handledSnapNow = snapNowRequest
+            snapNow.launch(viewModel.clockSlot())
+        }
+    }
     val deleted = stringResource(R.string.snack_deleted)
     val undoLabel = stringResource(R.string.action_undo)
     val waterRemoved = stringResource(R.string.snack_drink_removed)
@@ -262,7 +275,13 @@ fun TodayRoute(
                 highlightEntry = event.entryId
             }
             val text = when (event) {
-                is UndoEvent.Logged -> logged
+                is UndoEvent.Logged -> event.snapSlot?.let { slot ->
+                    if (slot == MealSlot.OTHER) {
+                        resources.getString(R.string.snap_saved_other)
+                    } else {
+                        resources.getString(R.string.snap_saved, resources.getString(slotName(slot)))
+                    }
+                } ?: logged
                 // CR-13 / FT-03 (G11): "Item deleted", or "Meal deleted · 3 items".
                 is UndoEvent.Deleted -> viewModel.deletedItemCount(listOf(event.entryId)).let { n ->
                     if (n > 1) resources.getQuantityString(R.plurals.snack_deleted_meal, n, n) else deleted
@@ -327,6 +346,7 @@ fun TodayRoute(
                     if (snackbar.showUndo(usualDismissed, undoLabel, talkBackOn(context))) viewModel.undoUsualDismiss()
                 TodayNotice.SELECTION_CLEARED -> snackbar.showSnackbar(selectionCleared)
                 TodayNotice.SAVED_AS_MEAL -> snackbar.showSnackbar(savedAsMeal)
+                TodayNotice.SNAP_FAILED -> snackbar.showSnackbar(snapFailed)
             }
         }
     }
@@ -476,7 +496,7 @@ fun TodayRoute(
         onOpenWater = { waterSheet = true },
         onDayComplete = viewModel::setDayComplete,
         snackbar = snackbar,
-        entryActions = remember(viewModel) { viewModel.entryActions() },
+        entryActions = remember(viewModel, snapNow) { viewModel.entryActions(snapNow::launch) },
         usual = UsualChipsActions(usualChips, viewModel::logUsualChip) { viewModel.dismissUsualChip(it) },
         selection = selection,
         allSelected = allSelected,
@@ -1272,6 +1292,7 @@ private fun Hero(state: TodayUiState) {
             size = 220.dp,
             hero = true,
         )
+        PendingPhotosLine(state.pendingPhotos)
         val proteinText = stringResource(
             R.string.today_protein,
             ltr("${formatNumber(state.proteinG)} / ${formatNumber(state.proteinTargetG)}"),
@@ -1304,6 +1325,21 @@ private fun Hero(state: TodayUiState) {
             )
         }
     }
+}
+
+/**
+ * 008 FR-E24 (P1): while photos wait for details the total is never mistaken for complete — „+ 2 תמונות ממתינות“
+ * under it.
+ */
+@Composable
+private fun PendingPhotosLine(count: Int) {
+    if (count <= 0) return
+    Text(
+        androidx.compose.ui.platform.LocalResources.current.getQuantityString(R.plurals.pending_photos_line, count, count),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 /** DR-33: the kcal ring on the end side of the fasting split hero (no protein bar: there is no room). */
@@ -1801,7 +1837,16 @@ private fun Meal(
         onSnap = { onCapture(if (pastDay) CaptureMethod.MANUAL else CaptureMethod.CLAUDE, section.slot) },
         // Re-audit E-10: on an earlier day the button adds a meal to that day — it says so.
         snapLabel = if (pastDay) stringResource(R.string.past_day_add_short) else null,
-        footer = mealChips(section, onCraving, rows, usual.ui?.chips.orEmpty(), usual),
+        footer = mealChips(
+            section,
+            onCraving,
+            rows,
+            usual.ui?.chips.orEmpty(),
+            usual,
+            snap = rows.actions.onSnapNow.takeIf {
+                !pastDay && !aheadDay && (section.state == SlotState.NOW || section.state == SlotState.MISSED)
+            },
+        ),
         // T406: "+" adds to this meal (the add sheet with the meal chosen) — ≤ 2 taps with the row's "+" (P10).
         headerEnd = if (rows.selecting || aheadDay) {
             null
@@ -1829,7 +1874,14 @@ private fun Meal(
     ) {
         section.entries.forEach { e ->
             EntryRow(
-                name = e.name,
+                // 008 FR-E24: a photo without details reads „תמונה · 13:10“.
+                name = e.name.ifBlank {
+                    if (e.badge == app.kalil.ui.components.EntryBadge.PENDING) {
+                        stringResource(R.string.pending_photo_name, e.time)
+                    } else {
+                        e.name
+                    }
+                },
                 kcal = e.kcal,
                 proteinG = e.proteinG,
                 carbsG = e.carbsG,
@@ -1862,14 +1914,18 @@ private fun mealChips(
     rows: MealRows,
     usualChips: List<UsualChip> = emptyList(),
     usual: UsualChipsActions = UsualChipsActions(),
+    /** 008 FR-E20: the leading „צלם לאחר כך“ chip (today's NOW/MISSED meal); null = none. */
+    snap: ((MealSlot) -> Unit)? = null,
 ): (@Composable () -> Unit)? {
     val again = section.yesterdayIds.isNotEmpty() && !rows.selecting
-    if (!again && onCraving == null && usualChips.isEmpty()) return null
+    val snapNow = snap.takeIf { !rows.selecting }
+    if (!again && onCraving == null && usualChips.isEmpty() && snapNow == null) return null
     return {
         androidx.compose.foundation.layout.FlowRow(
             Modifier.padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            snapNow?.let { SnapLaterChip(section.slot, it) }
             if (again) {
                 val repeatCd = stringResource(R.string.repeat_add_cd)
                 androidx.compose.material3.AssistChip(
@@ -1896,6 +1952,21 @@ private fun mealChips(
             }
         }
     }
+}
+
+/**
+ * 008 FR-E20, A-8: „צלם לאחר כך“ — a photo now, details later. Its own icon (AddAPhoto), never the camera of
+ * „צלם ב-Claude“; TalkBack says what happens: „צלם את ארוחת צהריים עכשיו, פרטים אחר כך“.
+ */
+@Composable
+private fun SnapLaterChip(slot: MealSlot, onSnap: (MealSlot) -> Unit) {
+    val cd = stringResource(R.string.snap_later_cd, stringResource(slotName(slot)))
+    androidx.compose.material3.AssistChip(
+        onClick = { onSnap(slot) },
+        label = { Text(stringResource(R.string.snap_later)) },
+        leadingIcon = { Icon(Icons.Rounded.AddAPhoto, null) },
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cd },
+    )
 }
 
 /** 006 T506: what Today shows and does with the usual-now chips. */

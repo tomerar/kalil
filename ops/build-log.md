@@ -1270,3 +1270,27 @@ assertion named); green = the same test passing after the change.
   bars, line A/B/`F44_E3`/A-13, `F44_G3`, fast/SuggestLifeMode order, `F44_B1 F44_B2`, `F44_M1` (core) — core 673/673;
   app `WeeklySummaryTest › F44_M1` (a skip-only Thursday → `daysLogged` 2, `avgKcal` unchanged), coach/today/widget
   149/149.
+
+### T547 — Snap now (FR-E20, FR-E21, FR-E24, A-1, A-7, A-8)
+- `FoodRepository.snap(SnapRequest(entryId, photoPath, slot, day))` → one `PHOTO` / `PENDING` entry, no items, idempotent
+  by id (it goes through `log`), Undo = soft delete (the file stays, D-40).
+- A-1: `FastFood.unknownKcal` + `FastLog.breaks(food, threshold)` (one rule); `FoodEntryDao.waitingPhotoTimesSince`
+  feeds `FoodFastStep` — a live PENDING/FAILED photo breaks a fast at its time; finishing or deleting it recomputes.
+- `ui/closeday/SnapNow.kt`: `rememberSnapNow` (`TakePicture` into `cache/capture/`, entry id + meal + raw path as saved
+  state, cancel = nothing, `LocalSnapNow` for tests); `TodayViewModel.snapNow` keeps the photo (`PhotoStore.keep`) then
+  snaps; an unreadable file → the raw file removed, `TodayNotice.SNAP_FAILED` („לא הצלחנו לשמור את התמונה…“).
+- Today: the leading chip „צלם לאחר כך“ / "Snap for later" (AddAPhoto, A-8; TalkBack „צלם את ארוחת צהריים עכשיו, פרטים
+  אחר כך“) on today's NOW/MISSED meals; the snackbar „נשמרה תמונה ל<meal> · בטל“ (`UndoEvent.Logged.snapSlot`); a
+  pending row reads „תמונה · 13:10“ with „—“ and no macros; „+ תמונה אחת ממתינה“ under the ring
+  (`TodayUiState.pendingPhotos`).
+- A-7: `SnapShortcut` publishes the dynamic shortcut „צלם ארוחה“ at app start (`ShortcutManagerCompat.pushDynamicShortcut`,
+  intent to the running package's `MainActivity`, action `app.kalil.SNAP_NOW`; no `shortcuts.xml`, no permission);
+  MainActivity → KalilApp → Today opens the camera with the meal of the clock (`FoodRepository.preselect`: between
+  windows → OTHER).
+- Handoff preview (experiment on): „שמור לאחר כך“ → `ClaudeFoodViewModel.saveForLater` (the same writer).
+- Red: `F42SnapNowDataTest` did not compile (`SnapRequest`, `snap`); then `F42_E4 A-1 …` failed (expected BROKEN_EARLY —
+  the 1.6 fast ignored a pending photo); core `FastLogTest › F42_E4 …` did not compile (`unknownKcal`). Green:
+  `F42SnapNowDataTest` (`F42_G1`, `F42_I1`, `F42_R3`, `F42_E4`), `FastLogTest › F42_E4`, `F42SnapNowTest` (`F42_G1` 1 tap,
+  `F42_U1` he at 200 % 1 tap, `F42_B1` cancel/unreadable, `F42_I1` process death logs once, `F42_G2` shortcut + clock
+  meal 13:00 lunch / 15:30 OTHER / 19:30 dinner, no chip on an earlier day, `F42_M2` save for later).
+- Tap budget measured: snap now = 1 tap (en 100 %, he 200 %).

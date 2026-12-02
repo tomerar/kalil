@@ -1576,4 +1576,17 @@
     <!-- 008 no day stays empty (v1.7.0) -->
     <string name="review_needs_details">לארוחה הזו חסרים פרטים: שלח את התמונה ל-Claude, בחר גודל בערך, או הזן ידנית.</string>
     <string name="photo_missing">התמונה לא נמצאה</string>
+    <string name="snap_later">צלם לאחר כך</string>
+    <string name="snap_later_cd">צלם את %1$s עכשיו, פרטים אחר כך</string>
+    <string name="snap_saved">נשמרה תמונה ל%1$s</string>
+    <string name="snap_saved_other">נשמרה תמונה</string>
+    <string name="snap_failed">לא הצלחנו לשמור את התמונה. אפשר לנסות שוב, או לרשום בלי תמונה.</string>
+    <string name="snap_shortcut">צלם ארוחה</string>
+    <string name="pending_photo_name">תמונה · %1$s</string>
+    <plurals name="pending_photos_line">
+        <item quantity="one">+ תמונה אחת ממתינה</item>
+        <item quantity="two">+ שתי תמונות ממתינות</item>
+        <item quantity="other">+ %1$d תמונות ממתינות</item>
+    </plurals>
+    <string name="handoff_save_later">שמור לאחר כך</string>
 </resources>

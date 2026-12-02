@@ -69,6 +69,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **E2** [A] Retention keep-days 1 → a 3-day-old pending photo's file is kept; once finished, the next retention run
   may remove it (its copy exists in the folder).
 - **E3** [A] A pending photo on a past day (yesterday 20:10) → counted in yesterday's sheet and card, not today's.
+- **E4** [A] (A-1) Snap at 21:30 after the eating window closed at 20:00 → the fast ends at 21:30 (a photo waiting for
+  details is food, kcal unknown); Undo → it runs again; finished as ≤ the threshold → it runs again.
 - **I1** [A] Process death while the camera is open → on return the photo is kept and logged once (the entry id from
   saved state).
 - **I2** [A] Process death in the middle of the review queue (after 1 of 3) → the confirmed one stays CONFIRMED; the

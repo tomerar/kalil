@@ -72,6 +72,8 @@ class TodayEntryActions(
     val onSaveSelected: (String) -> Unit = {},
     /** T406: the meal card's "כמו אתמול" chip. */
     val onSameAsYesterday: (MealSlot) -> Unit = {},
+    /** 008 FR-E20 (A-8): „צלם לאחר כך“ on today's NOW/MISSED meal — the camera, details later; null = none. */
+    val onSnapNow: ((MealSlot) -> Unit)? = null,
 )
 
 /**
@@ -89,7 +91,7 @@ fun targetDays(shown: LocalDate, today: LocalDate): List<LocalDate> {
 const val EARLIER_TARGET_DAYS = 3L
 
 /** The view model's handlers for Today's rows (the route and the on-screen tests wire the same ones). */
-fun TodayViewModel.entryActions() = TodayEntryActions(
+fun TodayViewModel.entryActions(onSnapNow: ((MealSlot) -> Unit)? = null) = TodayEntryActions(
     onMoveCopy = { ids, copy, days, slot -> moveCopy(ids, copy, days, slot) },
     onDuplicate = { duplicate(it) },
     onHintSeen = { gestureHintSeen() },
@@ -101,6 +103,7 @@ fun TodayViewModel.entryActions() = TodayEntryActions(
     onDeleteSelected = { deleteSelected() },
     onSaveSelected = { saveSelectedAsMeal(it) },
     onSameAsYesterday = { sameAsYesterday(it) },
+    onSnapNow = onSnapNow,
 )
 
 /** 007 A-9: a selection save that met a taken name, and what it would save. */
@@ -112,7 +115,7 @@ data class SelectionClash(
 )
 
 /** Plain (no Undo) messages on Today's snackbar. */
-enum class TodayNotice { SELECTION_CLEARED, SAVED_AS_MEAL, USUAL_DISMISSED }
+enum class TodayNotice { SELECTION_CLEARED, SAVED_AS_MEAL, USUAL_DISMISSED, SNAP_FAILED }
 
 /** 006 T506 (FR-B13): one "usual now" chip under the meal in state NOW — name, the kcal "+" logs. */
 data class UsualChip(val key: String, val name: String, val kcal: Int, val food: app.kalil.food.UsualFood)

@@ -106,6 +106,7 @@ class TodayRig(dir: File) {
             app.kalil.habits.MealMoves(t.db, t.dayClock, settings, habits).takeIf { withMealMoves },
             app.kalil.data.testUsualNow(t, food, local = local).takeIf { withUsualNow },
             local,
+            app.kalil.food.PhotoStore(ctx, t.dayClock),
         )
     }
 
@@ -202,7 +203,10 @@ class TodayRig(dir: File) {
                 snackbar = snackbar,
                 selection = selection,
                 allSelected = allSelected,
-                entryActions = remember(vm) { vm.entryActions() },
+                // 008 FR-E20: „צלם לאחר כך“ as TodayRoute wires it (tests provide LocalSnapNow).
+                entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
+                    remember(vm, snap) { vm.entryActions(snap::launch) }
+                },
                 onOpenCalendar = onOpenCalendar,
                 onCoachNext = { vm.coachNext() },
                 onRingsHintSeen = { vm.ringsHintSeen() },

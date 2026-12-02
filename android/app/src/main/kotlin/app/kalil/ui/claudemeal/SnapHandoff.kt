@@ -132,6 +132,8 @@ fun HandoffPreviewDialog(
     onSend: () -> Unit,
     onNotNow: () -> Unit,
     onCopy: () -> Unit,
+    /** 008 FR-E20: „שמור לאחר כך“ — kept as a photo waiting for details; null = not offered. */
+    onSaveLater: (() -> Unit)? = null,
     /** R1-12 (P9): Back closes without deleting — the photo goes with the 24 h sweep; only "לא עכשיו" deletes. */
     onBack: () -> Unit,
 ) {
@@ -139,7 +141,7 @@ fun HandoffPreviewDialog(
         runCatching { android.graphics.BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull()
     }
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        HandoffPreview(image, notInstalled, onSend, onNotNow, onCopy)
+        HandoffPreview(image, notInstalled, onSend, onNotNow, onCopy, onSaveLater)
     }
 }
 
@@ -151,6 +153,7 @@ fun HandoffPreview(
     onSend: () -> Unit,
     onNotNow: () -> Unit,
     onCopy: () -> Unit,
+    onSaveLater: (() -> Unit)? = null,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -195,6 +198,11 @@ fun HandoffPreview(
             }
             Button(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text(stringResource(R.string.handoff_send))
+            }
+            onSaveLater?.let {
+                OutlinedButton(onClick = it, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.handoff_save_later))
+                }
             }
             OutlinedButton(onClick = onNotNow, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.handoff_not_now))
@@ -397,6 +405,12 @@ fun SnapHandoffHost(
                 onNotNow = {
                     claudeFood.photos.discard(file) // FR-P03: an unsent photo goes at once
                     state.preview = null
+                },
+                // 008 FR-E20: kept for later — the same writer as Today's „צלם לאחר כך“; nothing goes to Claude.
+                onSaveLater = {
+                    state.dropUndo()
+                    state.preview = null
+                    claudeFood.saveForLater(file)
                 },
                 // R1-12 (P9): Back only closes — the photo stays until the 24 h sweep, nothing is deleted on Back.
                 // R2-06 (P9): "Photo closed · Undo" for 6 s brings the preview back; after that it waits for the sweep.

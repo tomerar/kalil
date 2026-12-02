@@ -144,6 +144,17 @@ data class LogRequest(
 )
 
 /**
+ * 008 FR-E21: a photo kept now, details later. [entryId] is created once by the screen and kept in saved state (a
+ * process death while the camera is open logs once); [day] null = now (today), else an earlier logical day.
+ */
+data class SnapRequest(
+    val entryId: String,
+    val photoPath: String,
+    val slot: MealSlot,
+    val day: String? = null,
+)
+
+/**
  * 006 A-2, A-16: which bank food to promote, the app's language at that moment (the row's name), and (007 A-6) the
  * amount the row remembers — one promotion per picked bank item.
  */
@@ -326,6 +337,22 @@ class FoodRepository
         } catch (_: SaveRefusedException) {
             LogOutcome.SaveRefused(request.entryId)
         }
+
+        /**
+         * 008 FR-E21 (D-71): the one snap writer — a `PHOTO` entry, `PENDING`, no items, the photo; idempotent by
+         * entry id. Undo = soft delete (the file stays, D-40). It counts 0 kcal (FR-E24) but is food for a fast (A-1).
+         */
+        suspend fun snap(request: SnapRequest): LogOutcome = log(
+            LogRequest(
+                source = FoodSource.PHOTO,
+                items = emptyList(),
+                slot = request.slot,
+                photoPath = request.photoPath,
+                aiStatus = AiStatus.PENDING,
+                day = request.day,
+                entryId = request.entryId,
+            ),
+        )
 
         private suspend fun existingOutcome(request: LogRequest): LogOutcome? {
             if (entries.get(request.entryId) != null) return LogOutcome.AlreadySaved(request.entryId)

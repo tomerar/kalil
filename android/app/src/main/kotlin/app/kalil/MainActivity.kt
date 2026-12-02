@@ -52,6 +52,9 @@ class MainActivity : AppCompatActivity() {
     /** Bumped by "📷 Snap" on a meal reminder. */
     private val snap = androidx.compose.runtime.mutableStateOf(0 to (null as app.kalil.core.model.MealSlot?))
 
+    /** 008 FR-E20: bumped by the launcher shortcut „צלם ארוחה“ → Today opens the camera, meal by the clock. */
+    private val snapNow = androidx.compose.runtime.mutableIntStateOf(0)
+
     /** Bumped by a notification that opens a Settings section (FR-E06). */
     private val settingsSection = androidx.compose.runtime.mutableStateOf(
         0 to (null as app.kalil.ui.navigation.SettingsSection?),
@@ -78,6 +81,7 @@ class MainActivity : AppCompatActivity() {
                     ?.let { s -> app.kalil.core.model.MealSlot.entries.firstOrNull { it.name == s } }
                 snap.value = (snap.value.first + 1) to slot
             }
+            app.kalil.ui.closeday.SnapShortcut.ACTION -> snapNow.intValue += 1
             app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED -> {
                 intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
                     lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
@@ -149,6 +153,7 @@ class MainActivity : AppCompatActivity() {
                                 openFeedRequest = openFeed.intValue,
                                 openProgressRequest = openProgress.intValue,
                                 snapRequest = snap.value,
+                                snapNowRequest = snapNow.intValue,
                                 claudeMealRequest = claudeMeal.intValue,
                                 weightRequest = weight.intValue,
                                 settingsRequest = settingsSection.value,

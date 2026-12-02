@@ -80,6 +80,7 @@ class KalilApplication :
         // 005 T471 (A-14): Snap and C-10 photos older than 24 h leave cache/capture — off the main thread.
         appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { handoffPhotos.sweep() } }
         claudeNotifier.createChannels()
+        app.kalil.ui.closeday.SnapShortcut.publish(this) // 008 A-7: „צלם ארוחה“ on the launcher icon
         reminderScheduler.createChannels()
         widgetData.start(this, appScope)
         app.kalil.target.WeeklyTargetWorker.schedule(this)

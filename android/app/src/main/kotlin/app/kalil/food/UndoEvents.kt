@@ -49,6 +49,8 @@ sealed interface UndoEvent {
          * the saved food never changes the entry (A-34).
          */
         val quickKcal: Double? = null,
+        /** 008 FR-E21: a snapped photo for this meal — „נשמרה תמונה לארוחת צהריים · בטל“. In memory only. */
+        val snapSlot: app.kalil.core.model.MealSlot? = null,
     ) : UndoEvent
 
     data class Deleted(override val entryId: String) : UndoEvent

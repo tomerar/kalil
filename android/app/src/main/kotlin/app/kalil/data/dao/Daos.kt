@@ -120,6 +120,13 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     )
     suspend fun kcalSince(since: Long): List<EntryKcal>
 
+    /** 008 A-1: when each live photo still waiting for details was eaten — food for a fast, kcal unknown. */
+    @Query(
+        "SELECT loggedAt FROM food_entry WHERE deletedAt IS NULL AND photoPath IS NOT NULL " +
+            "AND aiStatus IN ('PENDING', 'FAILED') AND loggedAt >= :since",
+    )
+    suspend fun waitingPhotoTimesSince(since: Long): List<Long>
+
     /** When every entry since [since] was eaten, deleted ones included (a fast broken by food ends at one of them). */
     @Query("SELECT loggedAt FROM food_entry WHERE loggedAt >= :since")
     suspend fun loggedTimesSince(since: Long): List<Long>

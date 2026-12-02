@@ -86,7 +86,7 @@ T554 → T555.
   - Tests: every branch; a week across DST; a backfilled yesterday flips the chip.
 
 ### C. Features
-- [ ] **T547 [S1] Snap now (FR-E20, FR-E21, FR-E24).**
+- [x] **T547 [S1] Snap now (FR-E20, FR-E21, FR-E24).**
   - `FoodRepository.snap(SnapRequest)` (no items, PENDING, PHOTO, idempotent by entry id) — test-first in the repo
     tests; Undo = soft delete.
   - `SnapNow` camera launcher (saved state, cancel = nothing, decode failure = kind line).

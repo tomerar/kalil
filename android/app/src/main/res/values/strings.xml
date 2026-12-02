@@ -1550,4 +1550,16 @@
     <!-- 008 no day stays empty (v1.7.0) -->
     <string name="review_needs_details">This meal needs details: send the photo to Claude, pick a rough size, or enter it manually.</string>
     <string name="photo_missing">Photo not found</string>
+    <string name="snap_later">Snap for later</string>
+    <string name="snap_later_cd">Snap %1$s now, details later</string>
+    <string name="snap_saved">Photo saved for %1$s</string>
+    <string name="snap_saved_other">Photo saved</string>
+    <string name="snap_failed">Couldn\'t save the photo. You can try again, or log it without one.</string>
+    <string name="snap_shortcut">Snap a meal</string>
+    <string name="pending_photo_name">Photo · %1$s</string>
+    <plurals name="pending_photos_line">
+        <item quantity="one">+ 1 photo waiting</item>
+        <item quantity="other">+ %1$d photos waiting</item>
+    </plurals>
+    <string name="handoff_save_later">Save for later</string>
 </resources>

@@ -71,7 +71,9 @@ internal class FoodFastStep(
         }
         if (live.isEmpty() && plan.mode != FastingMode.INTERMITTENT) return action == null
         val since = minOf(live.minOfOrNull { it.startAt } ?: nowMs, nowMs - KEEP)
-        val foods = db.foodEntryDao().kcalSince(since).map { FastFood(it.loggedAt, it.kcal.roundToInt()) }
+        val foods = db.foodEntryDao().kcalSince(since).map { FastFood(it.loggedAt, it.kcal.roundToInt()) } +
+            // 008 A-1: a snapped photo is food — its kcal unknown until he finishes it.
+            db.foodEntryDao().waitingPhotoTimesSince(since).map { FastFood(it, 0, unknownKcal = true) }
         val now = ZonedDateTime.ofInstant(Instant.ofEpochMilli(nowMs), clock.zone())
         // 1.3 stored "End fast" like a meal (BROKEN_EARLY at that moment). A 1.3 food-broken fast ends where some
         // entry — live or deleted — was eaten; one that ends where none was is a hand end and is passed as one, so it
