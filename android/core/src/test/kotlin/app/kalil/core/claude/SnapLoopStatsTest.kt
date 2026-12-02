@@ -233,4 +233,15 @@ class SnapLoopStatsTest {
         assertThat(SnapLoopStats.minutesSeconds(95 * sec)).isEqualTo(1 to 35)
         assertThat(SnapLoopStats.minutesSeconds(59_999)).isEqualTo(0 to 59)
     }
+
+    @Test
+    fun `T550 A-12 round_sent keeps its photo count through encode and decode, and hands the loop over`() {
+        val round = LoopEvent(LoopEventType.ROUND_SENT, 5_000L, count = 3)
+        val text = SnapLoopStats.encode(listOf(LoopEvent(SNAP_TAP, 1_000L), round))
+        assertThat(text).isEqualTo("S@1000,R@5000#3")
+        assertThat(SnapLoopStats.decode(text)).containsExactly(LoopEvent(SNAP_TAP, 1_000L), round).inOrder()
+        // After the round left Kalil, a new Snap starts a new loop (rule 1, R1-02).
+        val events = SnapLoopStats.decode(text) + LoopEvent(SNAP_TAP, 6_000L) + LoopEvent(SAVED, 9_000L)
+        assertThat(SnapLoopStats.loops(events).single().start).isEqualTo(6_000L)
+    }
 }

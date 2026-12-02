@@ -67,6 +67,9 @@ data class ClaudeMealItem(
     val lowConfidence: Boolean get() = flags.isNotEmpty()
 }
 
+/** 008 FR-E28: the photo blocks of a round (one per ref, last wins) and what the rest of the share holds (1.6 rule). */
+data class ClaudeRoundImport(val photos: List<ClaudeMealParse.Meal>, val rest: ClaudeMealParse)
+
 /**
  * 003 T350: a Claude answer (one message, a whole shared chat, or a copy) → the meal in its `kalil` block.
  * The last block wins (Claude's correction); surrounding text, smart quotes, trailing commas, numbers sent as
@@ -129,6 +132,37 @@ object ClaudeMealParser {
         val candidate = fenced.lastOrNull() ?: KALIL_MEAL.findAll(text).toList().asReversed()
             .firstNotNullOfOrNull { objectAround(text, it.range.first) }
             ?: return ClaudeMealParse.NoBlock
+        return block(candidate)
+    }
+
+    /**
+     * 008 FR-E28 (A-3): a share that may hold several blocks. Meals whose ref [isPhoto] (a live pending photo's
+     * `claudeRef`) are grouped by ref — the last block per ref wins (a correction), in the order the refs first
+     * appear; a photo block that can't be read is left out. Every other block follows the 1.6 rule: the last of them
+     * is [ClaudeRoundImport.rest], exactly what [parse] gives for that text.
+     */
+    fun parseAll(text: String, isPhoto: (String) -> Boolean): ClaudeRoundImport {
+        if (INSTRUCTIONS_HEADER.containsMatchIn(text)) return ClaudeRoundImport(emptyList(), ClaudeMealParse.NoBlock)
+        val fenced = FENCE.findAll(text).map { it.groupValues[1] }.toList()
+        if (fenced.isEmpty()) {
+            val one = parse(text)
+            val photo = (one as? ClaudeMealParse.Meal)?.takeIf { m -> m.ref?.let(isPhoto) == true }
+            return if (photo !=
+                null
+            ) {
+                ClaudeRoundImport(listOf(photo), ClaudeMealParse.NoBlock)
+            } else {
+                ClaudeRoundImport(emptyList(), one)
+            }
+        }
+        val parsed = fenced.map(::block)
+        val (photos, rest) = parsed.partition { (it as? ClaudeMealParse.Meal)?.ref?.let(isPhoto) == true }
+        val byRef = LinkedHashMap<String, ClaudeMealParse.Meal>()
+        photos.filterIsInstance<ClaudeMealParse.Meal>().forEach { m -> byRef[m.ref!!] = m }
+        return ClaudeRoundImport(byRef.values.toList(), rest.lastOrNull() ?: ClaudeMealParse.NoBlock)
+    }
+
+    private fun block(candidate: String): ClaudeMealParse {
         val obj = decode(candidate) ?: return ClaudeMealParse.Invalid(ClaudeMealParse.Problem.NOT_JSON)
         return when {
             !obj.string("kalil").equals("meal", ignoreCase = true) -> ClaudeMealParse.NoBlock

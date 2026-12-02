@@ -49,6 +49,17 @@ class SnapLoop(private val local: DeviceLocalStore, private val now: () -> Long)
         }
     }
 
+    /** 008 FR-E27 (A-12): a Claude round of [photos] left Kalil. */
+    suspend fun roundSent(photos: Int) {
+        val at = now()
+        safe(Unit) {
+            local.updateLoopEvents {
+                val event = LoopEvent(LoopEventType.ROUND_SENT, at, photos)
+                SnapLoopStats.encode(SnapLoopStats.append(SnapLoopStats.decode(it), event))
+            }
+        }
+    }
+
     /** A fresh `kalil` block arrived (Share, banner or paste — every import route funnels through the review). */
     suspend fun answerImported() {
         val at = now()

@@ -1,6 +1,7 @@
 package app.kalil.data.repo
 
 import androidx.room.withTransaction
+import app.kalil.core.claude.ClaudeRound
 import app.kalil.core.food.CopyPlan
 import app.kalil.core.habits.MealTiming
 import app.kalil.core.habits.WindowSpec
@@ -231,6 +232,16 @@ sealed interface EditOutcome {
 /** T420b (G10): the entries a Claude `ref` matches within 24 h — the live one, or "it was deleted". */
 data class ClaudeMatch(val live: EntryWithItems?, val deleted: Boolean)
 
+/** 008 FR-E28: Claude's reviewed items for the pending photo [entryId] (its round [ref], or the one-pending box). */
+data class PendingCompletion(
+    val entryId: String,
+    val slot: MealSlot,
+    val items: List<NewItem>,
+    val fingerprint: String,
+    val ref: String? = null,
+    val note: String? = null,
+)
+
 /**
  * T420b (G10) Replace: a Claude correction written over the imported meal [entryId], only while it is still
  * [expectedUpdatedAt] (what the review showed). [slot]/[minuteOfDay] null = keep the meal's own; explicit values win
@@ -408,6 +419,68 @@ class FoodRepository
             )
         }
 
+        /**
+         * 008 FR-E27: the round's refs — each live pending photo in [entryIds] keeps the round ref it has, else gets
+         * [newRef]. One write; returns entry id → ref for the photos that are still pending.
+         */
+        suspend fun roundRefs(entryIds: List<String>, newRef: () -> String): Map<String, String> = write {
+            entryIds.distinct().mapNotNull { id -> entries.get(id)?.takeIf { it.isPendingPhoto() } }.associate { e ->
+                val ref = e.claudeRef?.takeIf { ClaudeRound.isRound(it) } ?: newRef()
+                if (ref !=
+                    e.claudeRef
+                ) {
+                    entries.upsert(e.copy(claudeRef = ref, updatedAt = writeClock.stamp(e.updatedAt)))
+                }
+                e.id to ref
+            }
+        }
+
+        /** 008 FR-E28 (A-3): live pending photos by their round ref — matched first, with no 24 h window. */
+        suspend fun pendingByRef(): Map<String, EntryWithItems> = entries.pendingWithRef()
+            .mapNotNull { e -> e.claudeRef?.let { ref -> get(e.id)?.let { ref to it } } }.toMap()
+
+        /**
+         * 008 FR-E28: Confirm on a round photo (or the one-pending checkbox) — Claude's items onto *that* entry:
+         * CONFIRMED, CLAUDE, the photo kept, `importedAt` = the write and the block's fingerprint (a later correction
+         * with the same ref then follows update-by-ref, A-3). Learns like a new Claude meal; Undo puts the photo back.
+         */
+        suspend fun completePending(c: PendingCompletion): ConfirmOutcome = write {
+            val current = get(c.entryId)?.takeIf { it.entry.deletedAt == null && it.entry.isPendingPhoto() }
+                ?: return@write ConfirmOutcome.Gone
+            val before = current.entry
+            val rows = c.items.map { it.toEntity(before.id, clock.nowMillis()) }
+            saveRows(
+                before.copy(
+                    aiStatus = AiStatus.CONFIRMED,
+                    source = FoodSource.CLAUDE,
+                    mealSlot = c.slot,
+                    claudeRef = c.ref ?: before.claudeRef,
+                    claudeFingerprint = c.fingerprint,
+                    note = c.note ?: before.note,
+                ),
+                rows,
+            )
+            val stamped = entries.get(before.id)!!
+            entries.upsert(stamped.copy(importedAt = stamped.updatedAt))
+            val deltas = learnAll(rows.zip(c.items).filter { (_, i) -> i.learn && !i.picked })
+            ConfirmOutcome.Confirmed(
+                UndoEvent.Logged(
+                    before.id,
+                    SideEffects(
+                        fingerprint = c.fingerprint,
+                        libraryDeltas = deltas,
+                        aiStatusBefore = before.aiStatus,
+                        slotBefore = before.mealSlot,
+                        itemIdsBefore = current.items.map { it.id },
+                        sourceBefore = before.source,
+                    ),
+                ),
+            )
+        }
+
+        private fun FoodEntryEntity.isPendingPhoto() =
+            deletedAt == null && photoPath != null && (aiStatus == AiStatus.PENDING || aiStatus == AiStatus.FAILED)
+
         private fun estimateItem(name: String, kcal: Double) =
             NewItem(name, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL, learn = false)
 
@@ -534,7 +607,9 @@ class FoodRepository
 
         /** G10: the meal imported with [ref] within the last 24 h (live), or whether one was deleted. */
         suspend fun claudeMatch(ref: String): ClaudeMatch {
+            // 008 A-3: a pending photo is completed by the round path, never offered "Replace".
             val rows = entries.byClaudeRef(ref, clock.nowMillis() - DUPLICATE_WINDOW)
+                .filterNot { it.aiStatus == AiStatus.PENDING || it.aiStatus == AiStatus.FAILED }
             val live = rows.firstOrNull { it.deletedAt == null }?.let { get(it.id) }
             return ClaudeMatch(live, deleted = live == null && rows.isNotEmpty())
         }
@@ -1190,6 +1265,9 @@ class FoodRepository
                     aiStatus = before,
                     mealSlot = fx.slotBefore ?: entry.mealSlot,
                     source = fx.sourceBefore ?: entry.source,
+                    // 008 FR-E28: a completed round photo is pending again — not an import any more.
+                    claudeFingerprint = if (fx.fingerprint != null) null else entry.claudeFingerprint,
+                    importedAt = if (fx.fingerprint != null) null else entry.importedAt,
                 ),
                 revived,
             )

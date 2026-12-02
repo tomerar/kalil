@@ -101,6 +101,9 @@ Valid JSON only: double quotes, no comments, no trailing commas.
    once with your best estimate and state the assumption in the notes line.
 6. **Text only** works the same way ("צלחת חומוס עם פיתה וביצה").
 7. **Several photos of one meal** → one answer, one block with all items.
+8. **A message that lists refs** (Kalil's round: lines like `1 · ארוחת צהריים · 13:10 · ref photo-k7q2xz`)
+   → each photo is its own meal: answer **one block per photo, with that photo's `ref` exactly as given**
+   (never a new one), in the same order. A correction of one of them → a new complete block with its `ref`.
 
 ## Corrections
 

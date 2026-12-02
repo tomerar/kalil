@@ -66,6 +66,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   ל-Claude“ unchanged.
 - **M3** [A] A non-ref import into lunch while lunch has exactly one pending photo → the review's „זו התמונה מ-13:05 —
   השלם אותה“ is checked; Confirm completes that entry; unchecked → a second meal is added.
+- **B4** [A] (A-3) A photo snapped yesterday 20:10 with a round ref, answered the next evening → completed (no 24 h
+  window); update-by-ref never offers "Replace" for a pending entry.
 - **E1** [A] „שליחה מרובה“ on, 3 photos → one `ACTION_SEND_MULTIPLE` intent with 3 streams, ClipData of 3 URIs, the
   read grant and `EXTRA_TEXT`; Claude not installed → the 1.4.1 route (store / share sheet), the refs are written.
 - **E2** [A] Retention keep-days 1 → a 3-day-old pending photo's file is kept; once finished, the next retention run
@@ -80,6 +82,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **R1** [A] **Regression (red on 1.6.0):** a PENDING entry is still PENDING after `RecognitionRetired.run()`.
 - **R2** [A] **Regression (red on 1.6.0):** after a Merge restore of a backup with a PENDING entry, it is still PENDING.
 - **R3** [A] Undo after a snap → the entry is deleted (tombstone), the file kept (D-40).
+- **R4** [A] Undo of a completed round photo → the entry is PENDING again with its photo, no items, no fingerprint, no
+  `importedAt`.
 - **U1** [A] First-time: the badge reads „ממתין לפרטים“ (he) / "Needs details" (en) for PENDING and FAILED alike;
   TalkBack on the chip says „צלם את ארוחת הצהריים עכשיו, פרטים אחר כך“.
 - **U2** [D] **M-ROUND** (owner, OnePlus 10T): three real photos, „שלח הכל ל-Claude“ in both modes; does Claude open

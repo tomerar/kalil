@@ -1265,3 +1265,15 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T549] Settings › Reminders: „סגירת היום“ has no red "inside quiet hours" warning or "move it" button — it never
   falls silent there (G8-18); the row says the time it really comes instead. The battery hint's "missed reminders"
   check does not include CLOSE_DAY (its alarm is not a `ReminderScheduler` channel). — status: assumed
+- [T550] A photo keeps the round ref it already has when he sends it again (a second round, or after a failed
+  send): an answer Claude gives to the first round still completes it. Only PENDING/FAILED photos with a file get a
+  ref (A-14). — status: assumed
+- [T550] „round_sent“ is stored as one loop event with a count (`R@<time>#<n>`); 1.6 readers drop the unknown event.
+  It closes the Snap part of an open loop like a handoff send. — status: assumed
+- [T550] The queue: photo blocks first (in the order Claude answered), then the rest's 1.6 meal if the share has one.
+  After a process death the queue holds only the photos still pending; „תמונה N מתוך M“ keeps counting from the saved
+  step. — status: assumed
+- [T550] The one-pending checkbox is computed when the answer loads (its meal and day); changing the meal in the
+  review afterwards doesn't move it. — status: assumed
+- [T550] With „שליחה מרובה“ on, the share carries the whole round text (instructions + lines) as `EXTRA_TEXT`; one
+  at a time, each photo carries only its own line (the whole text is on the clipboard). — status: assumed

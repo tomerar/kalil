@@ -1642,6 +1642,15 @@
     <string name="reminder_type_close_day">סגירת היום</string>
     <string name="reminder_close_day_explain">בדיקה אחת בערב: רק אם ארוחה עוד פתוחה או שתמונה ממתינה. היא לא רושמת כלום לבד.</string>
     <string name="reminder_close_day_in_quiet">בתוך שעות השקט, אז היא תגיע ב-%1$s</string>
+    <string name="close_day_round_send">שלח הכל ל-Claude (%1$d)</string>
+    <string name="close_day_round_next">שלח תמונה %1$d מתוך %2$d</string>
+    <string name="close_day_round_missing">תמונות שהקובץ שלהן חסר לא נשלחות</string>
+    <string name="close_day_round_ask">ענה בבלוק kalil נפרד לכל תמונה, עם ה-ref שלה</string>
+    <string name="close_day_round_failed">לא הצלחנו לפתוח את Claude. הטקסט הועתק; שלח את התמונות מתוך Claude.</string>
+    <string name="claude_round_progress">תמונה %1$d מתוך %2$d</string>
+    <string name="claude_complete_pending">זו התמונה מ-%1$s — השלם אותה</string>
+    <string name="round_multi_share">שליחה מרובה (ניסיוני)</string>
+    <string name="round_multi_share_note">„שלח הכל ל-Claude“ שולח את כל התמונות בבת אחת. כבוי: תמונה אחת בכל פעם.</string>
     <string name="snack_day_closed">היום סגור ✓</string>
     <string name="snack_day_partial">נסגר כחלקי</string>
     <string name="snack_day_fasted">סומן: לא אכלתי היום</string>

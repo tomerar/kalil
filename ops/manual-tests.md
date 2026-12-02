@@ -556,3 +556,17 @@ Owner, OnePlus 10T, Hebrew. Everything else of 007 is automated (`ops/qa/coverag
      [„הדבק ↩“ is highlighted (within 30 minutes); tapping it opens the review as before]
   5. Anything confusing on the way? Write it down (which screen, what you expected).
   Write the answers to Claude; anything "no" or confusing becomes a bug with a regression test.
+
+## M-ROUND — several photos to Claude in one round (008 T550, FR-E27, D-77; owner, OnePlus 10T, Hebrew, ≈ 15 min)
+Decides whether „שליחה מרובה“ (Settings › מתקדם, OFF) can be turned on by default. Before: two or three meals
+snapped with „צלם לאחר כך“ during the day (they show as „ממתין לפרטים“).
+1. Today › „לסגור את היום“ › „שלח הכל ל-Claude (3)“ with „שליחה מרובה“ **off**. [the text is on the clipboard;
+   Claude opens with photo 1 and its line; back in Kalil the button reads „שלח תמונה 2 מתוך 3“; repeat until done]
+2. In Claude, paste the clipboard text into the chat. [Claude answers one `kalil` block per photo, each with its
+   `photo-…` ref] — yes / no (what did it do instead?)
+3. Share the answer to Kalil. [„תמונה 1 מתוך 3“ with that photo on top; Confirm › the next one; after the last, the
+   three entries show their kcal and lose „ממתין לפרטים“; no new meals appear]
+4. Settings › מתקדם › „שליחה מרובה“ **on**; snap two more and repeat step 1. [Claude opens once with **both** photos
+   and the text] — **Does Claude accept several photos with the text in one share?** yes / no
+5. **Does Claude answer one block per ref?** yes / no (paste its answer to Claude-the-builder if not)
+Write the answers to Claude; „yes, yes“ → the architect may turn „שליחה מרובה“ on by default in a later version.

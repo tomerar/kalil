@@ -536,6 +536,7 @@ fun TodayRoute(
                 closeDaySheet = null
                 state.meals.flatMap { it.entries }.firstOrNull { it.id == id }?.let(onOpenEntry)
             },
+            round = { d -> app.kalil.ui.closeday.ClaudeRoundRow(d.pending) }, // 008 FR-E27
         )
     }
     if (calendarSheet) {

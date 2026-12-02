@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -87,6 +88,7 @@ fun ClaudeMealRoute(
             onChoose = viewModel::choose,
             onLinkDrinks = viewModel::linkDrinks,
             onOpenExisting = state.existingEntryId?.let { id -> { onOpenMeal(id) } },
+            onCompletePending = viewModel::completePending,
         ),
     )
 }
@@ -117,6 +119,8 @@ data class ClaudeMealActions(
     val onLinkDrinks: (Boolean) -> Unit = {},
     /** D4-03 (G9): "Open it" on the already-added screen; null = the earlier meal isn't known (no button). */
     val onOpenExisting: (() -> Unit)? = null,
+    /** 008 FR-E28: „זו התמונה מ-13:10 — השלם אותה“ on / off. */
+    val onCompletePending: (Boolean) -> Unit = {},
 )
 
 /** 003 T351 "ארוחה מ-Claude": the review (same screen as a photo review), or what went wrong and what to do. */
@@ -143,7 +147,9 @@ fun ClaudeMealScreen(state: ClaudeMealUiState, actions: ClaudeMealActions) {
             sourceOf = actions.sourceOf,
             title = R.string.claude_meal_title,
             header = {
+                state.round?.let { Line(stringResource(R.string.claude_round_progress, it.index, it.total)) }
                 Header(state, actions.onEatenNow)
+                state.completes?.let { CompleteOffer(it, actions.onCompletePending) }
                 state.update?.let { UpdateChoice(it, state.review.totalKcal, actions.onChoose) }
                 DrinkLink(state, actions.onLinkDrinks)
             },
@@ -230,6 +236,24 @@ private fun DrinkLink(state: ClaudeMealUiState, onLink: (Boolean) -> Unit) {
         state.linkDrinks,
         onLink,
     )
+}
+
+/** 008 FR-E28: the one pending photo of this meal and day — completed by this import unless he unticks it. */
+@Composable
+private fun CompleteOffer(offer: PendingOffer, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(value = offer.checked, role = Role.Checkbox, onValueChange = onChange)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Checkbox(checked = offer.checked, onCheckedChange = null)
+        Text(
+            stringResource(R.string.claude_complete_pending, app.kalil.ui.components.ltr(offer.time)),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
 }
 
 @Composable

@@ -108,7 +108,7 @@ T554 → T555.
   - Settings › Reminders: „סגירת היום“ on/off + time (a `reminder_config` row `CLOSE_DAY`, default `Daily(21:00)`).
   - Tests: the fake-clock suite (SC-E5); actions write and undo by ids; the notification disappears when the sheet
     closes the day; reboot re-arms.
-- [ ] **T550 [S2] The Claude round (FR-E27, FR-E28).**
+- [x] **T550 [S2] The Claude round (FR-E27, FR-E28).**
   - `ClaudeRound.text/ref` (`:core`, test-first); refs written to `claudeRef` of the pending entries; clipboard first;
     sequential send by default; `ClaudeHandoff.buildMultiple` behind „שליחה מרובה“ (Settings › מתקדם, OFF).
   - `ClaudeMealParser.parseAll` (test-first): blocks grouped by ref, last per ref wins; non-ref blocks keep the 1.6 rule.

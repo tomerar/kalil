@@ -1614,6 +1614,15 @@
     <string name="reminder_type_close_day">Closing the day</string>
     <string name="reminder_close_day_explain">One evening check: only if a meal is still open or a photo waits. It writes nothing on its own.</string>
     <string name="reminder_close_day_in_quiet">Inside quiet hours, so it comes at %1$s</string>
+    <string name="close_day_round_send">Send all to Claude (%1$d)</string>
+    <string name="close_day_round_next">Send photo %1$d of %2$d</string>
+    <string name="close_day_round_missing">Photos whose file is gone stay out</string>
+    <string name="close_day_round_ask">Answer with a separate kalil block for each photo, with its ref</string>
+    <string name="close_day_round_failed">Couldn\'t open Claude. The text is copied; send the photos from Claude.</string>
+    <string name="claude_round_progress">Photo %1$d of %2$d</string>
+    <string name="claude_complete_pending">This is the photo from %1$s — complete it</string>
+    <string name="round_multi_share">Send several photos at once (experiment)</string>
+    <string name="round_multi_share_note">„Send all to Claude“ shares every photo in one go. Off: one photo at a time.</string>
     <string name="snack_day_closed">Day closed ✓</string>
     <string name="snack_day_partial">Closed as partial</string>
     <string name="snack_day_fasted">Marked: didn\'t eat today</string>

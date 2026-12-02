@@ -120,6 +120,13 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query("SELECT * FROM food_entry WHERE claudeRef = :ref AND createdAt > :since ORDER BY createdAt DESC")
     suspend fun byClaudeRef(ref: String, since: Long): List<FoodEntryEntity>
 
+    /** 008 FR-E28 (A-3): live pending photos (PENDING/FAILED with a photo) that a round gave a ref — no time window. */
+    @Query(
+        "SELECT * FROM food_entry WHERE claudeRef IS NOT NULL AND deletedAt IS NULL " +
+            "AND aiStatus IN ('PENDING', 'FAILED') AND photoPath IS NOT NULL",
+    )
+    suspend fun pendingWithRef(): List<FoodEntryEntity>
+
     /** Counted entries (manual or confirmed) since [since], with the kcal of their live items. */
     @Query(
         "SELECT e.loggedAt AS loggedAt, COALESCE(SUM(i.kcal), 0) AS kcal FROM food_entry e " +

@@ -22,9 +22,13 @@ enum class LoopEventType(val code: Char) {
 
     /** The craving sheet, opened by his tap (never the automatic check-in reopen). */
     CRAVING_OPEN('K'),
+
+    /** 008 FR-E27 (A-12): „שלח הכל ל-Claude“ — a round of [LoopEvent.count] photos left Kalil. */
+    ROUND_SENT('R'),
 }
 
-data class LoopEvent(val type: LoopEventType, val at: Long)
+/** [count]: how many photos a [LoopEventType.ROUND_SENT] held (1 for every other event). */
+data class LoopEvent(val type: LoopEventType, val at: Long, val count: Int = 1)
 
 /** How the photo got into Claude: Kalil sent it (handoff) or the 1.4.1 copy-and-open route (clipboard). */
 enum class LoopRoute { HANDOFF, CLIPBOARD }
@@ -97,12 +101,14 @@ object SnapLoopStats {
     fun cravings(events: List<LoopEvent>, now: Long): Int =
         events.count { it.type == LoopEventType.CRAVING_OPEN && now - it.at in 0..CRAVING_DAYS * DAY_MS }
 
-    fun encode(events: List<LoopEvent>): String = events.joinToString(",") { "${it.type.code}@${it.at}" }
+    fun encode(events: List<LoopEvent>): String = events.joinToString(",") { e ->
+        "${e.type.code}@${e.at}" + if (e.count != 1) "#${e.count}" else ""
+    }
 
     fun decode(text: String?): List<LoopEvent> = text.orEmpty().split(',').mapNotNull { part ->
         val type = LoopEventType.entries.firstOrNull { "${it.code}@" == part.take(2) }
-        val at = part.drop(2).toLongOrNull()
-        if (type != null && at != null) LoopEvent(type, at) else null
+        val (at, count) = part.drop(2).split('#').let { it[0].toLongOrNull() to (it.getOrNull(1)?.toIntOrNull() ?: 1) }
+        if (type != null && at != null) LoopEvent(type, at, count) else null
     }
 
     fun minutesSeconds(ms: Long): Pair<Int, Int> = (ms / MINUTE_MS).toInt() to ((ms % MINUTE_MS) / SECOND_MS).toInt()
@@ -136,7 +142,12 @@ object SnapLoopStats {
     }
 
     private val HANDED_OVER =
-        setOf(LoopEventType.ANSWER_IMPORTED, LoopEventType.HANDOFF_SENT, LoopEventType.COPY_INSTRUCTIONS)
+        setOf(
+            LoopEventType.ANSWER_IMPORTED,
+            LoopEventType.HANDOFF_SENT,
+            LoopEventType.COPY_INSTRUCTIONS,
+            LoopEventType.ROUND_SENT,
+        )
 
     private fun clock(ms: Long): String = minutesSeconds(ms).let { (m, s) -> "%d:%02d".format(m, s) }
 

@@ -1353,3 +1353,27 @@ assertion named); green = the same test passing after the change.
   20:45 → 21:01), `F41_I2` (reboot re-arms 21:00), `F41_R2` (Later → 21:30); settings `F41_G1`, `F41_E1`.
 - Tap budgets measured: a single open meal answered from the notification = 1 tap; the sheet from the notification =
   1 tap.
+
+### T550 — The Claude round (FR-E27, FR-E28, A-3, A-12, A-14, D-77)
+- `:core` (test-first): `ClaudeRound.ref/isRound/line/text`; `ClaudeMealParser.parseAll(text, isPhoto)` →
+  `ClaudeRoundImport(photos, rest)` (photo blocks grouped by ref, last wins, in first-seen order; the rest = the 1.6
+  rule, equal to `parse` when nothing is a photo); `LoopEventType.ROUND_SENT` with a count (`R@t#n`).
+- Writers: `FoodRepository.roundRefs` (one write; a photo keeps its round ref), `pendingByRef` (live PENDING/FAILED
+  with a photo, no window), `completePending` (CONFIRMED, CLAUDE, photo kept, `importedAt` = the write, fingerprint;
+  Undo → pending again without import marks); `claudeMatch` ignores PENDING/FAILED (A-3).
+- Sheet: `ClaudeRoundRow` + `ClaudeRoundViewModel` (plan in the saved state): „שלח הכל ל-Claude (N)“ (photos with a
+  file only; „תמונות שהקובץ שלהן חסר לא נשלחות“), the text on the clipboard (instructions first when the Project isn't
+  set up), then one photo at a time „שלח תמונה 2 מתוך 3“ or, with „שליחה מרובה“ (Settings › מתקדם, OFF),
+  `ClaudeHandoff.buildMultiple`.
+- Import: `ClaudeMealViewModel` runs the queue „תמונה 1 מתוך N“ (the photo on top), Confirm → `completePending` → the
+  next; the rest's meal last; the one-pending checkbox „זו התמונה מ-13:10 — השלם אותה“ for a non-ref import.
+- `skills/kalil-meal/SKILL.md` rule 8 (refs → one block per photo); the instructions golden re-reviewed (header
+  `v1bec6279`, the rule is the only change); `contracts/claude-meal-share.md` › 008 amendment; `ops/manual-tests.md` ›
+  M-ROUND.
+- Red: `ClaudeRoundTest` and the new `SnapLoopStatsTest` case did not compile (`ClaudeRound`, `parseAll`,
+  `ROUND_SENT`, `count`); `F42ClaudeRoundTest` did not compile; then `F42_G4` failed (photo 2 showed photo 1's items: the
+  saved form was written after it was cleared) and `F42_I2` (resumed at the wrong block). Green: core `ClaudeRoundTest`
+  ×7, `SnapLoopStatsTest › T550`; app `F42ClaudeRoundTest` ×11 — `F42_G4` ×2 (queue; row: clipboard, one at a time,
+  A-14, round_sent 2), `F42_M1`, `F42_B2` ×2, `F42_B3`, `F42_B4` (A-3), `F42_M3`, `F42_E1` (multi-share), `F42_I2`,
+  `F42_R4`. Full `:core:test :app:testDebugUnitTest`: 2179 run, 0 failed.
+- Tap budgets measured: the round = 1 tap per photo (one tap with „שליחה מרובה“); each photo's import = 1 tap (Confirm).
