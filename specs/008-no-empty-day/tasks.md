@@ -76,7 +76,7 @@ T554 → T555.
     (TTL 120).
   - Tests with a fake clock: defaults → one notification 21:00, dinner absorbed; close-day off → the dinner
     reminder is back; quiet hours from 20:30 → close-day at 20:00; Sunday spacing; nothing open → no post.
-- [ ] **T546 [S2] `Consistency`, `NextAction.Yesterday`, `LapseLine` (FR-E50, FR-E52, FR-E60…E62, FR-E70).**
+- [x] **T546 [S2] `Consistency`, `NextAction.Yesterday`, `LapseLine` (FR-E50, FR-E52, FR-E60…E62, FR-E70).**
   Test-first.
   - `Consistency.week(logged, paused, today)` per FR-E61 (NC-1 (a)); `bars(…, 8)`; Sunday weeks.
   - `TodayRules.nextAction`: `Yesterday(open, photos)` after a fast event, before meals, until 12:00, only with no

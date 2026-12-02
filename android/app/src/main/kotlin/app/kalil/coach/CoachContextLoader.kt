@@ -4,6 +4,7 @@ import app.kalil.core.coach.CoachDay
 import app.kalil.core.coach.CoachGoal
 import app.kalil.core.coach.CoachInput
 import app.kalil.core.coach.CoachToday
+import app.kalil.core.day.LoggedDay
 import app.kalil.core.habits.FastState
 import app.kalil.core.habits.FastingStateMachine
 import app.kalil.core.logicalday.LogicalDay
@@ -14,6 +15,7 @@ import app.kalil.core.trend.WeightTrend
 import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
+import app.kalil.day.rowState
 import app.kalil.domain.ConfirmedWeights
 import app.kalil.domain.CurrentTarget
 import app.kalil.habits.HabitsRepository
@@ -93,15 +95,21 @@ class CoachContextLoader
             )
         }
 
-        /** One day's counted food, water, workout and steps (also used by the weekly summary). */
+        /**
+         * One day's counted food, water, workout and steps (also used by the weekly summary); logged by the one rule
+         * (008 FR-E60, G8-19).
+         */
         suspend fun day(d: String): CoachDay {
-            val counted = food.observeDay(d).first().filter { it.counts }
+            val live = food.observeDay(d).first()
+            val counted = live.filter { it.counts }
+            val row = db.dayStatusDao().byDay(d)?.takeIf { it.deletedAt == null }?.rowState()
             return CoachDay(
                 day = d,
                 kcal = counted.sumOf { it.kcal }.roundToInt(),
                 proteinG = counted.sumOf { it.proteinG }.roundToInt(),
                 waterMl = water(d),
-                logged = counted.isNotEmpty(),
+                logged = LoggedDay.isLogged(live.map { it.entry.loggedAt }, clock.nowMillis(), row),
+                counted = counted.isNotEmpty(),
                 workout = db.workoutLogDao().all().any { it.deletedAt == null && it.logicalDay == d },
                 steps = db.stepDayDao().all().firstOrNull { it.deletedAt == null && it.logicalDay == d }?.steps,
             )

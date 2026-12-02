@@ -131,4 +131,16 @@ class WeeklySummaryTest {
         assertThat(newest.weekStart).isEqualTo("2026-11-08")
         assertThat(t.db.weeklySummaryDao().all().map { it.weekStart }).containsExactly("2026-11-01", "2026-11-08")
     }
+
+    @Test
+    fun `F44_M1 a day with only a skip counts as logged, the averages keep counted food (FR-E60, G8-19)`() = runTest {
+        seed()
+        // Thursday 11-05: only „לא אכלתי“ for lunch — logged, nothing counted.
+        app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock)
+            .skip("2026-11-05", setOf(app.kalil.core.model.MealSlot.LUNCH))
+        t.advance(32 * hour) // Sun 11-08 21:00
+        val stats = WeeklySummary.parse(summary().runIfDue()!!)!!
+        assertThat(stats.daysLogged).isEqualTo(2)
+        assertThat(stats.avgKcal).isEqualTo(930) // the Saturday lunch alone: the skip-only day is not averaged in
+    }
 }

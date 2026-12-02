@@ -1252,3 +1252,21 @@ assertion named); green = the same test passing after the change.
   drops it). Green: `F41_M1` (defaults: 21:00, dinner absorbed only), `F41_M2`, A-6 ×2 (18:00, 21:30 window; the
   20:55/21:00 Sunday spacing), `F41_E1` (quiet 20:30 → 20:00), `F41_E2`, `F41_G1`, `F41_G2`, `F41_B1`, A-2 — core 659/659;
   app notify/alarm/reminder tests 107/107.
+
+### T546 — `Consistency`, `NextAction.Yesterday`, `LapseLine` (FR-E50, FR-E52, FR-E60…E62, FR-E70)
+- `core/day/Consistency.kt`: `week(logged, paused, today, firstDataDay)` → `WeekCount(logged, of, lastWeek)` (Sunday
+  weeks; days before today + today once logged; paused and pre-data days out, G8-20; nothing to count → last week's
+  figure, G8-21; no data → null), `bars(…, 8)` → `WeekBar`s (this week in progress, paused counted apart).
+- `core/day/LapseLine.kt`: `LapseLine.of(LapseDay, missedDays, todayLogged, lastCalm, today)` → `Lapse.MISSED / BACK /
+  CALM` (C: ≥ 125 %, not PARTIAL, no pending, Normal days only, at most once per 7 days — A-13).
+- `TodayRules.yesterdayCard(reading, nowMin, dismissed)` (day start → 12:00, no state, open or photos) and
+  `nextAction(…, yesterday)`: after a fast event, before meal actions; `SuggestLifeMode` wins (FR-E52). The widget
+  never shows it.
+- `CoachDay.counted` (default = `logged`); `WeeklySummaryStats` counts `daysLogged` by `logged` and averages over
+  `counted` (G8-19); `CoachContextLoader.day` uses `LoggedDay.isLogged` with the day's row. The coach context prints
+  "logged, no counted food yet" for such a day.
+- Red: `ConsistencyTest`, `LapseLineTest`, `YesterdayCardTest` did not compile (types unresolved); `WeeklySummaryStatsTest
+  › F44_M1` (`counted` param unresolved). Green: `F44_G1`, `F44_E1`, G8-20, `F44_M2`, `F44_E2` (DST week), `F44_G2`
+  bars, line A/B/`F44_E3`/A-13, `F44_G3`, fast/SuggestLifeMode order, `F44_B1 F44_B2`, `F44_M1` (core) — core 673/673;
+  app `WeeklySummaryTest › F44_M1` (a skip-only Thursday → `daysLogged` 2, `avgKcal` unchanged), coach/today/widget
+  149/149.

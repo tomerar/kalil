@@ -28,7 +28,10 @@ data class CoachToday(
     val steps: Int?,
 )
 
-/** One logical day (counted food only). */
+/**
+ * One logical day: [kcal] and [proteinG] from counted food only; [logged] by the one rule (008 FR-E60, `LoggedDay`);
+ * [counted] = it has counted food — the averages use it (G8-19).
+ */
 data class CoachDay(
     val day: String,
     val kcal: Int,
@@ -37,6 +40,7 @@ data class CoachDay(
     val logged: Boolean,
     val workout: Boolean,
     val steps: Int? = null,
+    val counted: Boolean = logged,
 )
 
 data class CoachInput(
@@ -123,12 +127,18 @@ object CoachContextBuilder {
             append("\n## Last 14 days\n")
             days.forEach { d ->
                 append("- ${d.day}: ")
-                append(if (d.logged) "${d.kcal} kcal, ${d.proteinG} g protein" else "not logged")
+                append(
+                    when {
+                        d.counted -> "${d.kcal} kcal, ${d.proteinG} g protein"
+                        d.logged -> "logged, no counted food yet"
+                        else -> "not logged"
+                    },
+                )
                 append(", water ${d.waterMl} ml")
                 if (d.workout) append(", workout")
                 append('\n')
             }
-            val logged = days.filter { it.logged }
+            val logged = days.filter { it.counted }
             if (logged.isNotEmpty()) {
                 append(
                     "- average on logged days: ${logged.map {
