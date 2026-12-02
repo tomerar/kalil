@@ -907,6 +907,7 @@
     <string name="history_legend_logged">יש רישום</string>
     <string name="history_day_cd_complete">%1$s, יום מלא</string>
     <string name="history_day_cd_logged">%1$s, יש רישום</string>
+    <string name="history_day_cd_fasted">%1$s, צום — לא אכלת</string>
     <string name="history_day_cd_none">%1$s, אין רישום</string>
     <string name="history_day_cd_today">%1$s, היום</string>
     <string name="history_open_day">פתח את היום</string>

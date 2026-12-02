@@ -1,5 +1,7 @@
 package app.kalil.sync
 
+import app.kalil.day.dayEntry
+import app.kalil.day.rowState
 import app.kalil.backup.BackupService
 import app.kalil.core.fasting.FastingDay
 import app.kalil.core.habits.FastingPlan
@@ -479,22 +481,8 @@ class DataRepoExporter
             val checkIns = ctx.checkIns.groupBy { it.entryId }
             val marked = db.dayStatusDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }
             val reading = app.kalil.core.day.DayState.of(
-                marked?.let {
-                    app.kalil.core.day.DayRowState(
-                        it.state,
-                        app.kalil.core.day.SkippedSlots.decode(it.skippedSlots),
-                        it.markedComplete,
-                    )
-                },
-                entries.map {
-                    app.kalil.core.day.DayEntry(
-                        it.entry.id,
-                        it.entry.mealSlot,
-                        it.entry.aiStatus,
-                        it.entry.photoPath != null,
-                        it.entry.loggedAt,
-                    )
-                },
+                marked?.rowState(),
+                entries.map { it.dayEntry() },
                 windows = emptyList(),
                 nowMin = null,
                 snackDays = 0,
@@ -538,7 +526,15 @@ class DataRepoExporter
                 steps = db.stepDayDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }?.steps,
                 workout = workoutOn(day),
                 microWorkouts = microOn(day),
-                complete = DayTarget.isComplete(eaten, counted.size, marked?.markedComplete == true, target),
+                // FR-E42: the target's own rule, with the day's effective state and its pending photos.
+                complete = DayTarget.isComplete(
+                    eaten,
+                    counted.size,
+                    reading.state == app.kalil.core.day.DayStateKind.COMPLETE,
+                    target,
+                    reading.state,
+                    reading.pendingPhotos.size,
+                ),
                 state = reading.state?.name?.lowercase(java.util.Locale.ROOT),
                 skippedMeals = reading.skipped.sortedBy { it.ordinal }.map { it.name },
                 photosAwaitingDetails = reading.pendingPhotos.size,

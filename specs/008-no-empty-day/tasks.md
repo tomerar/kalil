@@ -46,7 +46,7 @@ T554 → T555.
   - `observeDayTotals` / History query return `state`, `skippedSlots` and the pending-photo count.
   - `DataRepoExporter` day fields (FR-E45).
   - Same commit: `data-model.md` (Schema v4), `contracts/backup-format.md` (v3), `contracts/data-repo-layout.md`.
-- [ ] **T542 [S1] Target maths (FR-E42, FR-E43).** Test-first.
+- [x] **T542 [S1] Target maths (FR-E42, FR-E43).** Test-first.
   - Regression first (red on 1.6.0): a PARTIAL day with 2 meals and ≥ 60 % is complete in 1.6.0.
   - `DayIntake(state, pendingPhotos)`; `AdaptiveTdee.isComplete` in the FR-E42 order; `DayTarget`, `DayHistory.mark`
     follow; `WeeklyTarget.intake` fills the new fields and includes FASTED days with no entries (0 kcal).

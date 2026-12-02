@@ -4,6 +4,7 @@ import app.kalil.core.trend.WeightPoint
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /** T069: weekly adaptive expenditure (plan.md §2, FR-043…FR-045) with 21-day fixtures. */
 class AdaptiveTdeeTest {
@@ -146,5 +147,50 @@ class AdaptiveTdeeTest {
         val r = AdaptiveTdee.weekly(input(weights = weights(days = 20..20))) as AdaptiveResult.NotEnoughData
         assertThat(r.completeDays).isEqualTo(14)
         assertThat(r.weighIns).isEqualTo(1)
+    }
+
+    // --- 008 T542 (FR-E42, SC-E4) ---
+
+    @Test
+    fun `F45_B1 regression - a PARTIAL day with 2 meals and 60 percent is not complete (complete in 1_6_0)`() {
+        val partial = DayIntake(day(0), 1500, 2, false, state = app.kalil.core.day.DayStateKind.PARTIAL)
+        assertThat(AdaptiveTdee.isComplete(partial.copy(state = null), 1850)).isTrue() // the 1.6 reading
+        assertThat(AdaptiveTdee.isComplete(partial, 1850)).isFalse()
+    }
+
+    @Test
+    fun `F45_B2 a day with a pending photo is not complete even when marked COMPLETE by an old row`() {
+        val pending = DayIntake(day(0), 1800, 3, true, pendingPhotos = 1)
+        assertThat(AdaptiveTdee.isComplete(pending, 1850)).isFalse()
+        val closed = pending.copy(state = app.kalil.core.day.DayStateKind.COMPLETE)
+        assertThat(AdaptiveTdee.isComplete(closed, 1850)).isFalse()
+    }
+
+    @Test
+    fun `F45_G2 FASTED is complete at its kcal (0), COMPLETE is complete, a v3 marked row reads as COMPLETE`() {
+        val fasted = DayIntake(day(0), 0, 0, true, state = app.kalil.core.day.DayStateKind.FASTED)
+        assertThat(AdaptiveTdee.isComplete(fasted, 1850)).isTrue()
+        assertThat(AdaptiveTdee.isComplete(DayIntake(day(0), 300, 1, true, app.kalil.core.day.DayStateKind.COMPLETE), 1850))
+            .isTrue()
+        assertThat(AdaptiveTdee.isComplete(DayIntake(day(0), 300, 1, true), 1850)).isTrue() // v3 row, no state
+        assertThat(AdaptiveTdee.isComplete(DayIntake(day(0), 300, 1, false), 1850)).isFalse() // heuristic
+    }
+
+    @Test
+    fun `SC-E4 the weekly update - PARTIAL and pending days excluded, FASTED counted at 0, unknown days skipped`() {
+        // 10 complete days at 2000 in the last 14 + 4 PARTIAL days at 2600 + 2 pending days at 2600: only the 10 count.
+        val base = intake(days = 0..13)
+        val partial = (14..17).map {
+            DayIntake(day(it), 2600, 3, false, state = app.kalil.core.day.DayStateKind.PARTIAL)
+        }
+        val pending = (18..19).map { DayIntake(day(it), 2600, 3, false, pendingPhotos = 1) }
+        val r = AdaptiveTdee.weekly(input(intake = base + partial + pending)) // day 20 unknown: nothing logged
+        assertThat(r).isEqualTo(
+            AdaptiveResult.NotEnoughData(completeDays = 7, required = 10, historyDays = 21, weighIns = 21),
+        )
+        // With a FASTED day at 0 among 10+ complete days, the average falls by its 0.
+        val withFasted = intake(days = 0..19) + DayIntake(day(20), 0, 0, true, app.kalil.core.day.DayStateKind.FASTED)
+        val updated = AdaptiveTdee.weekly(input(intake = withFasted)) as AdaptiveResult.Updated
+        assertThat(updated.observedKcal).isEqualTo((2000.0 * 20 / 21).roundToInt())
     }
 }

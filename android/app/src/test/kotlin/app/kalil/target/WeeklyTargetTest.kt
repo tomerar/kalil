@@ -140,4 +140,45 @@ class WeeklyTargetTest {
         val profile = t.db.profileDao().get()!!
         assertThat(CurrentTarget.kcal(profile, 92.0, "2026-11-07", t.db.targetHistoryDao().all())).isEqualTo(2540)
     }
+
+    @Test
+    fun `F45_G2 SC-E4 the weekly intake - FASTED at 0 kcal, PARTIAL and pending-photo days out, unknown days skipped`() =
+        runTest {
+            BackupSeed.seed(t.db)
+            t.db.targetHistoryDao().clear()
+            t.db.foodItemDao().clear()
+            t.db.checkInDao().clear()
+            t.db.foodEntryDao().clear()
+            t.db.weightEntryDao().clear()
+            t.db.dayStatusDao().clear()
+            val days = app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock)
+            val today = LocalDate.of(2026, 11, 7)
+            val now = t.clock.millis()
+            for (i in 1..21) {
+                val day = today.minusDays(i.toLong())
+                t.db.weightEntryDao().upsert(
+                    WeightEntryEntity("w$i", now, now, null, day.toString(), 92.0, app.kalil.core.model.MeasureSource.MANUAL),
+                )
+                if (i == 1) {
+                    days.setState(day.toString(), app.kalil.core.day.DayStateKind.FASTED) // no entries: 0 kcal
+                    continue
+                }
+                meal(day, 1, 1000.0)
+                meal(day, 2, 1000.0)
+                if (i in 2..4) days.setState(day.toString(), app.kalil.core.day.DayStateKind.PARTIAL)
+                if (i == 5) {
+                    t.db.foodEntryDao().upsert(
+                        FoodEntryEntity(
+                            "p5", now, now, null, now, 420, day.toString(), MealSlot.DINNER, FoodSource.PHOTO,
+                            "photos/2026/11/p5.jpg", AiStatus.PENDING, false, null,
+                        ),
+                    )
+                }
+            }
+            val r = weekly.runIfDue()!!.result as AdaptiveResult.Updated
+            // Recent 14 = days 1..14: the FASTED day 1 and days 6..14 → 10 (PARTIAL 2..4 and pending 5 left out).
+            assertThat(r.completeDays).isEqualTo(10)
+            // Window: FASTED 0 + days 6..21 at 2000 → 32000 / 17.
+            assertThat(r.observedKcal).isEqualTo(1882)
+        }
 }

@@ -63,7 +63,8 @@ fun DayDot(mark: DayMark, modifier: Modifier = Modifier) {
     val base = modifier.size(DOT)
     when (mark) {
         DayMark.COMPLETE -> Box(base.background(color, CircleShape))
-        DayMark.LOGGED -> Box(base.border(DOT_STROKE, color, CircleShape))
+        // FR-E43: a FASTED day is hollow too — the difference is said in words („צום“), not by colour.
+        DayMark.LOGGED, DayMark.FASTED -> Box(base.border(DOT_STROKE, color, CircleShape))
         DayMark.NONE -> Spacer(base)
     }
 }
@@ -77,6 +78,7 @@ fun dayDescription(day: LocalDate, mark: DayMark, today: LocalDate?): String {
         when (mark) {
             DayMark.COMPLETE -> R.string.history_day_cd_complete
             DayMark.LOGGED -> R.string.history_day_cd_logged
+            DayMark.FASTED -> R.string.history_day_cd_fasted
             DayMark.NONE -> R.string.history_day_cd_none
         },
         date,

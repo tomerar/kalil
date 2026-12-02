@@ -929,6 +929,7 @@
     <string name="history_legend_logged">Some logging</string>
     <string name="history_day_cd_complete">%1$s, complete day</string>
     <string name="history_day_cd_logged">%1$s, some logging</string>
+    <string name="history_day_cd_fasted">%1$s, fast — didn't eat</string>
     <string name="history_day_cd_none">%1$s, nothing logged</string>
     <string name="history_day_cd_today">%1$s, today</string>
     <string name="history_open_day">Open this day</string>

@@ -81,4 +81,20 @@ class DayHistoryTest {
         assertThat(MonthGrid.hasNext(YearMonth.of(2026, 11), LocalDate.of(2026, 11, 28))).isTrue()
         assertThat(MonthGrid.hasNext(YearMonth.of(2026, 12), LocalDate.of(2026, 11, 28))).isFalse()
     }
+
+    @Test
+    fun `F45_M2 008 dots - COMPLETE filled, PARTIAL hollow, FASTED its own hollow mark, skip-only and pending logged`() {
+        val partial = totals("2026-11-01", 1700, 3).copy(state = app.kalil.core.day.DayStateKind.PARTIAL)
+        assertThat(DayHistory.mark(partial, 2000)).isEqualTo(DayMark.LOGGED)
+        val fasted = totals("2026-11-01", 0, 0, entries = 0, marked = true)
+            .copy(state = app.kalil.core.day.DayStateKind.FASTED)
+        assertThat(DayHistory.mark(fasted, 2000)).isEqualTo(DayMark.FASTED)
+        val closed = totals("2026-11-01", 300, 1, marked = true).copy(state = app.kalil.core.day.DayStateKind.COMPLETE)
+        assertThat(DayHistory.mark(closed, 2000)).isEqualTo(DayMark.COMPLETE)
+        val skipOnly = totals("2026-11-01", 0, 0, entries = 0).copy(skipped = setOf(app.kalil.core.model.MealSlot.DINNER))
+        assertThat(DayHistory.mark(skipOnly, 2000)).isEqualTo(DayMark.LOGGED)
+        // A pending photo keeps a heavy day from being complete.
+        val pending = totals("2026-11-01", 1900, 3, entries = 4).copy(pendingPhotos = 1)
+        assertThat(DayHistory.mark(pending, 2000)).isEqualTo(DayMark.LOGGED)
+    }
 }

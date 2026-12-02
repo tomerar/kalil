@@ -1199,3 +1199,15 @@ assertion named); green = the same test passing after the change.
   Green: 7/7 — `F45_G1` ×2 (sync, stamps, reset-not-tombstone, a 1.6 row), `F41_E5` (skip cleared, Undo brings it
   back), A-4 FASTED cleared + restored, `F45_I1` (a rolled-back log leaves the row byte-equal), `F45_M2` (the query),
   `F45_E3` (export). day + data + backup + sync suites green.
+
+### T542 Target maths
+- `DayIntake(state, pendingPhotos)`; `AdaptiveTdee.isComplete` in the FR-E42 order (pending → no; PARTIAL → no;
+  FASTED → yes at its kcal; COMPLETE or a ≤ 1.6 mark → yes; else the 1.6 heuristic); `DayTarget.isComplete` takes the
+  state and pending count; `DayHistory.mark` → `DayMark.FASTED` (hollow dot, TalkBack „צום — לא אכלת“), PARTIAL and
+  skip-only days LOGGED (FR-E60), a FASTED row with food reads as no state (A-4). `WeeklyTarget.intake` reads each day
+  through `DayState` (`app/day/DayReadings.kt` maps rows and entries) and keeps FASTED/COMPLETE days with no entries at
+  0 kcal; the day file's `complete` uses the same rule.
+- Red: `AdaptiveTdeeTest › F45_B1 regression - a PARTIAL day …`, `F45_B2`, `F45_G2`, `SC-E4 …` and
+  `DayHistoryTest › F45_M2` did not compile (no `state`/`pendingPhotos`/`DayMark.FASTED`); `F45_B1`'s first assert
+  shows the 1.6 reading (complete). Green: core 100 %; `WeeklyTargetTest › F45_G2 SC-E4 …` (completeDays 10,
+  observed 1882 = FASTED 0 + 16 × 2000 over 17) green with target/day/sync/diary suites.
