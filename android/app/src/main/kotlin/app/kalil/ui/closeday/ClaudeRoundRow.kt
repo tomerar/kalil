@@ -49,10 +49,17 @@ import javax.inject.Inject
 @Serializable
 data class RoundPhoto(val entryId: String, val photoPath: String, val ref: String, val line: String)
 
-/** A round on its way: the text on the clipboard, the photos, and how many have been sent ([sent] = all → done). */
+/**
+ * A round on its way: the text on the clipboard, the photos, and how many have been sent ([sent] = all → done).
+ * T555 R6: [day] is the logical day it was started for — another day's sheet never continues it.
+ */
 @Serializable
-data class RoundPlan(val text: String, val photos: List<RoundPhoto>, val sent: Int = 0) {
+data class RoundPlan(val text: String, val photos: List<RoundPhoto>, val sent: Int = 0, val day: String = "") {
     val done: Boolean get() = sent >= photos.size
+
+    /** Still the round to continue on [day]'s sheet: same day, and an unsent photo still waits ([pending] ids). */
+    fun continues(day: String, pending: Set<String>): Boolean =
+        !done && this.day == day && photos.drop(sent).any { it.entryId in pending }
 }
 
 /** How the round reaches Claude; tests play the phone. */
@@ -92,6 +99,7 @@ class ClaudeRoundViewModel
          * [instructions] first when the Project isn't set up. Null = no photo is pending any more.
          */
         suspend fun start(
+            day: String,
             photos: List<Pair<PendingItem, Pair<String, String>>>,
             instructions: String?,
             ask: String,
@@ -106,6 +114,7 @@ class ClaudeRoundViewModel
                 kept.mapIndexed { i, (p, _) ->
                     RoundPhoto(p.entryId, p.photoPath!!, round[i].ref, ClaudeRound.line(i + 1, round[i]))
                 },
+                day = day,
             )
             save(plan)
             loop.roundSent(plan.photos.size)
@@ -132,9 +141,16 @@ class ClaudeRoundViewModel
         }
     }
 
-/** The row above the pending photos: „שלח הכל ל-Claude (N)“, then „שלח תמונה 2 מתוך 3“ until every photo went. */
+/**
+ * The row above the pending photos of [day]: „שלח הכל ל-Claude (N)“, then „שלח תמונה 2 מתוך 3“ until every photo
+ * went. T555 R6: a plan for another day, or one whose unsent photos were all finished meanwhile, is not continued.
+ */
 @Composable
-fun ClaudeRoundRow(pending: List<PendingItem>, viewModel: ClaudeRoundViewModel = hiltViewModel(key = "claude-round")) {
+fun ClaudeRoundRow(
+    day: String,
+    pending: List<PendingItem>,
+    viewModel: ClaudeRoundViewModel = hiltViewModel(key = "claude-round"),
+) {
     val context = LocalContext.current
     val send = LocalRoundSend.current
     val scope = rememberCoroutineScope()
@@ -146,19 +162,21 @@ fun ClaudeRoundRow(pending: List<PendingItem>, viewModel: ClaudeRoundViewModel =
         p to (stringResource(slotName(p.slot)) to "%02d:%02d".format(p.minute / HOUR % DAY_HOURS, p.minute % HOUR))
     }
     val ask = stringResource(R.string.close_day_round_ask)
-    val current = plan?.takeUnless { it.done }
+    val waiting = pending.map { it.entryId }.toSet()
+    val current = plan?.takeIf { it.continues(day, waiting) }
     if (sendable.isEmpty() && current == null) return
     Column(Modifier.padding(horizontal = 16.dp)) {
         FilledTonalButton(
             onClick = {
                 scope.launch {
                     val p = current ?: viewModel.start(
+                        day,
                         named,
                         ClaudeInstructions.text(context).takeUnless { setUp },
                         ask,
                     ) ?: return@launch
                     if (current == null) copy(context, p.text)
-                    viewModel.sent(sendNext(context, p, multi, send))
+                    viewModel.sent(sendNext(context, p, multi, send, waiting))
                 }
             },
             modifier = Modifier.heightIn(min = 48.dp),
@@ -187,17 +205,22 @@ private fun sendNext(
     plan: RoundPlan,
     multi: Boolean,
     send: (Context, Intent) -> ClaudeHandoff.Outcome,
+    waiting: Set<String>,
 ): Int {
-    val left = plan.photos.drop(plan.sent)
+    // T555 R6: photos finished meanwhile (a size chip, a review) are passed over, never sent.
+    val unsent = plan.photos.drop(plan.sent)
+    val skipped = unsent.takeWhile { it.entryId !in waiting }.size
+    val left = unsent.drop(skipped).filter { it.entryId in waiting }
+    if (left.isEmpty()) return skipped
     val shared = left.map { shareable(context, it.photoPath) }
     if (shared.any { it == null }) return 0
     val uris = shared.filterNotNull()
     val (intent, count) = if (multi && plan.sent == 0) {
-        ClaudeHandoff.buildMultiple(uris, plan.text) to uris.size
+        ClaudeHandoff.buildMultiple(uris, plan.text) to unsent.size - skipped
     } else {
         ClaudeHandoff.build(uris.first(), left.first().line) to 1
     }
-    return if (send(context, intent) == ClaudeHandoff.Outcome.NONE) 0 else count
+    return if (send(context, intent) == ClaudeHandoff.Outcome.NONE) 0 else skipped + count
 }
 
 /** A copy in the shared capture folder (the only path the FileProvider exposes; swept after 24 h). */

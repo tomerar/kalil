@@ -291,7 +291,7 @@ class F42ClaudeRoundTest {
                         sent += i
                         ClaudeHandoff.Outcome.CLAUDE
                     },
-                ) { ClaudeRoundRow(pending, vm) }
+                ) { ClaudeRoundRow("2026-11-07", pending, vm) }
             }
         }
         compose.onNode(hasText("Photos whose file is gone stay out")).assertExists()
@@ -311,6 +311,39 @@ class F42ClaudeRoundTest {
         assertThat(sent[1].getStringExtra(Intent.EXTRA_TEXT)).startsWith("2 · Lunch")
         val events = runBlocking { loop.events() }.filter { it.type == LoopEventType.ROUND_SENT }
         assertThat(events.single().count).isEqualTo(2)
+    }
+
+    @Test
+    fun `F42_I3 R6 a half-sent round from yesterday never drives today's button`() {
+        snap("y1", MealSlot.DINNER, day = "2026-11-06")
+        snap("y2", MealSlot.SNACK, day = "2026-11-06")
+        snap("t1", MealSlot.LUNCH)
+        val yesterday = listOf(
+            PendingItem("y1", MealSlot.DINNER, 20 * 60, "photos/y1.jpg", false, emptyList()),
+            PendingItem("y2", MealSlot.SNACK, 21 * 60, "photos/y2.jpg", false, emptyList()),
+        )
+        val vm = ClaudeRoundViewModel(SavedStateHandle(), food, settings(), testSnapLoop())
+        runBlocking {
+            vm.start("2026-11-06", yesterday.map { it to ("Dinner" to "20:00") }, null, "ask")
+        }
+        vm.sent(1) // 1 of 2 sent on the morning card
+        val today = listOf(PendingItem("t1", MealSlot.LUNCH, 13 * 60, "photos/t1.jpg", false, emptyList()))
+        val sent = mutableListOf<Intent>()
+        content = true
+        compose.setContent {
+            KalilTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalRoundSend provides { _, i ->
+                        sent += i
+                        ClaudeHandoff.Outcome.CLAUDE
+                    },
+                ) { ClaudeRoundRow("2026-11-07", today, vm) }
+            }
+        }
+        compose.onNode(hasText("Send all to Claude (1)")).performSemanticsAction(SemanticsActions.OnClick)
+        until { sent.size == 1 }
+        assertThat(sent.single().getStringExtra(Intent.EXTRA_TEXT)).startsWith("1 · Lunch")
+        assertThat(vm.plan.value!!.photos.map { it.entryId }).containsExactly("t1")
     }
 
     @Test
@@ -334,7 +367,7 @@ class F42ClaudeRoundTest {
                         sent += i
                         ClaudeHandoff.Outcome.CLAUDE
                     },
-                ) { ClaudeRoundRow(pending, vm) }
+                ) { ClaudeRoundRow("2026-11-07", pending, vm) }
             }
         }
         compose.onNode(hasText("Send all to Claude (2)")).performSemanticsAction(SemanticsActions.OnClick)

@@ -539,7 +539,7 @@ fun TodayRoute(
                 closeDaySheet = null
                 onOpenReview(id)
             },
-            round = { d -> app.kalil.ui.closeday.ClaudeRoundRow(d.pending) }, // 008 FR-E27
+            round = { d -> app.kalil.ui.closeday.ClaudeRoundRow(d.day, d.pending) }, // 008 FR-E27
         )
     }
     if (calendarSheet) {
