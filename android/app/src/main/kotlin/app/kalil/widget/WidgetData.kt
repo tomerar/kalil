@@ -5,6 +5,7 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.WaterRepository
+import app.kalil.day.skippedWithout
 import app.kalil.domain.CurrentTarget
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -82,7 +83,11 @@ class WidgetData
             val minute = app.kalil.core.logicalday.LogicalDay.minuteOfDay(stamp.epochMillis, stamp.tzOffsetMin)
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }
                 .map { app.kalil.core.habits.WindowSpec(it.mealSlot, it.startMin, it.endMin) }
-            val logged = entries.filter { it.counts }.map { it.entry.mealSlot }.toSet()
+            // 008 A-4: a skipped meal is ticked like a logged one; T555 R2: so is a photo snapped for later.
+            val logged = entries.filter {
+                it.counts || app.kalil.core.day.DayState.waitingPhoto(it.entry.aiStatus, it.entry.photoPath != null)
+            }.map { it.entry.mealSlot }.toSet() +
+                db.dayStatusDao().byDay(day).skippedWithout(entries.map { it.entry.mealSlot }.toSet())
             val life = app.kalil.lifemode.LifeModeRepository(db, clock).effects()
             return WidgetSnapshot(
                 kcalLeft = (target - eaten).coerceAtLeast(0),
@@ -128,6 +133,7 @@ class WidgetData
                 "target_history",
                 "meal_window",
                 "life_mode",
+                "day_status", // 008 A-4: a skip ticks the checklist
             )
             const val DEBOUNCE_MILLIS = 1_000L
         }

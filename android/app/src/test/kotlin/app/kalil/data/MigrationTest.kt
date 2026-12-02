@@ -270,6 +270,111 @@ class MigrationTest {
     }
 
     @Test
+    fun `F45_E1 v3 to v4 - every real-shaped row and value survives, the new day_status columns at their defaults`() =
+        runTest {
+            helper.createDatabase(dbName, 3).use { db ->
+                // As 1.6 writes them: a manual meal, a PENDING and a FAILED photo entry (≤ 1.2), a tombstone.
+                db.execSQL(
+                    "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
+                        "mealSlot, source, photoPath, aiStatus, offSchedule, note, claudeRef, claudeFingerprint, " +
+                        "copiedFromId, importedAt) VALUES " +
+                        "('e1', 1, 2, NULL, 1000, 120, '2026-11-30', 'LUNCH', 'MANUAL', NULL, 'NONE', 0, 'הערה', " +
+                        "NULL, NULL, NULL, NULL), " +
+                        "('e2', 3, 4, NULL, 2000, 120, '2026-11-30', 'DINNER', 'PHOTO', 'photos/2026/11/e2.jpg', " +
+                        "'PENDING', 0, NULL, NULL, NULL, NULL, NULL), " +
+                        "('e3', 5, 6, NULL, 3000, 120, '2026-11-29', 'BREAKFAST', 'PHOTO', 'photos/2026/11/e3.jpg', " +
+                        "'FAILED', 0, NULL, 'ex-abc123', 'fp1', NULL, 7), " +
+                        "('e4', 8, 9, 10, 4000, 120, '2026-11-29', 'SNACK', 'CLAUDE', NULL, 'CONFIRMED', 1, NULL, " +
+                        "NULL, NULL, 'e1', NULL)",
+                )
+                db.execSQL(
+                    "INSERT INTO food_item (id, createdAt, updatedAt, deletedAt, entryId, name, grams, kcal, " +
+                        "proteinG, carbsG, fatG, origin, aiConfidence, libraryFoodId, qty, unit, ml) VALUES " +
+                        "('i1', 1, 2, NULL, 'e1', 'סלט', 200.0, 150.0, 3.0, 10.0, 9.0, 'MANUAL', NULL, NULL, " +
+                        "1.0, 'PLATE', NULL)",
+                )
+                db.execSQL(
+                    "INSERT INTO day_status (id, createdAt, updatedAt, deletedAt, logicalDay, markedComplete) VALUES " +
+                        "('d1', 1, 2, NULL, '2026-11-28', 1), ('d2', 3, 4, NULL, '2026-11-29', 0), " +
+                        "('d3', 5, 6, 7, '2026-11-27', 1)",
+                )
+                db.execSQL(
+                    "INSERT INTO reminder_config (id, createdAt, updatedAt, deletedAt, type, enabled, scheduleJson, " +
+                        "quietStartMin, quietEndMin) VALUES " +
+                        "('r1', 1, 2, NULL, 'WATER', 1, '{\"everyMin\":90}', 1350, 420), " +
+                        "('r2', 1, 2, NULL, 'MEAL', 0, '{}', 1350, 420)",
+                )
+            }
+            helper.runMigrationsAndValidate(dbName, 4, true, MIGRATION_3_4).use { db ->
+                db.query("SELECT id, markedComplete, deletedAt, state, skippedSlots FROM day_status ORDER BY id").use {
+                    assertThat(it.count).isEqualTo(3)
+                    val rows = buildList {
+                        while (it.moveToNext()) {
+                            add(
+                                listOf(
+                                    it.getString(0),
+                                    it.getInt(1),
+                                    if (it.isNull(2)) null else it.getLong(2),
+                                    if (it.isNull(3)) null else it.getString(3),
+                                    it.getString(4),
+                                ),
+                            )
+                        }
+                    }
+                    assertThat(rows).containsExactly(
+                        listOf("d1", 1, null, null, ""),
+                        listOf("d2", 0, null, null, ""),
+                        listOf("d3", 1, 7L, null, ""),
+                    ).inOrder()
+                }
+            }
+
+            val room = Room.databaseBuilder(
+                ApplicationProvider.getApplicationContext(),
+                KalilDatabase::class.java,
+                dbName,
+            ).apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }.allowMainThreadQueries().build()
+            try {
+                val e2 = room.foodEntryDao().get("e2")!!
+                assertThat(e2.aiStatus).isEqualTo(app.kalil.core.model.AiStatus.PENDING)
+                assertThat(e2.photoPath).isEqualTo("photos/2026/11/e2.jpg")
+                val e3 = room.foodEntryDao().get("e3")!!
+                assertThat(e3.aiStatus).isEqualTo(app.kalil.core.model.AiStatus.FAILED)
+                assertThat(listOf(e3.claudeRef, e3.claudeFingerprint, e3.importedAt))
+                    .containsExactly("ex-abc123", "fp1", 7L).inOrder()
+                val e4 = room.foodEntryDao().get("e4")!!
+                assertThat(listOf(e4.deletedAt, e4.copiedFromId)).containsExactly(10L, "e1").inOrder()
+                assertThat(room.foodEntryDao().get("e1")!!.note).isEqualTo("הערה")
+                val item = room.foodItemDao().forEntry("e1").single()
+                assertThat(listOf(item.kcal, item.qty, item.unit)).containsExactly(150.0, 1.0, "PLATE").inOrder()
+                val days = room.dayStatusDao().all().sortedBy { it.id }
+                assertThat(days.map { it.markedComplete }).containsExactly(true, false, true).inOrder()
+                assertThat(days.map { it.state }).containsExactly(null, null, null)
+                assertThat(days.map { it.skippedSlots }).containsExactly("", "", "")
+                assertThat(days.single { it.id == "d3" }.deletedAt).isEqualTo(7L)
+                val reminders = room.reminderConfigDao().all().sortedBy { it.id }
+                assertThat(reminders.map { it.type.name }).containsExactly("WATER", "MEAL").inOrder()
+                assertThat(reminders.map { it.enabled }).containsExactly(true, false).inOrder()
+                // A v3 row marked complete reads as COMPLETE (FR-E40) through the one reading.
+                val d1 = days.first()
+                val reading = app.kalil.core.day.DayState.of(
+                    app.kalil.core.day.DayRowState(
+                        d1.state,
+                        app.kalil.core.day.SkippedSlots.decode(d1.skippedSlots),
+                        d1.markedComplete,
+                    ),
+                    emptyList(),
+                    emptyList(),
+                    null,
+                    0,
+                )
+                assertThat(reading.state).isEqualTo(app.kalil.core.day.DayStateKind.COMPLETE)
+            } finally {
+                room.close()
+            }
+        }
+
+    @Test
     fun v3_schemaIsFrozen_releasedSchemaJsonNeverChanges() {
         // G5 / D-58: once a schema-3 build left the branch, 3.json is frozen — any change = a 3 → 4 migration.
         // FROZEN_V3_SHA256 is set when the first schema-3 build is released (T419); until then only the identity
@@ -282,8 +387,20 @@ class MigrationTest {
             .containsExactly("food_entry", "food_item", "library_food", "water_entry", "fast_log", "weekly_summary")
     }
 
+    @Test
+    fun v4_schemaIsFrozen_releasedSchemaJsonNeverChanges() {
+        // D-58 / T555: v1.7.0 releases schema 4; any later change is a 4 → 5 migration, never an edit of 4.json.
+        val json = File("schemas/${KalilDatabase::class.java.name}/4.json").readText()
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(json.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        assertThat(hash).isEqualTo(FROZEN_V4_SHA256)
+    }
+
     private companion object {
         /** Set at T419, v1.4.0 (D-58): schema 3 left the branch; any change is a 3→4 migration, never an edit. */
         const val FROZEN_V3_SHA256 = "7c0a7baeafac9ba370cc975a32cc6ece38a1a9cc5dc2573b46c3869cabdfda05"
+
+        /** Set at T555, v1.7.0 (D-58, D-72): schema 4 left the branch; any change is a 4→5 migration, never an edit. */
+        const val FROZEN_V4_SHA256 = "d234f33d05ae933d7902fc490b6f58ec72e17b926603573f2b080acb8791ea4e"
     }
 }

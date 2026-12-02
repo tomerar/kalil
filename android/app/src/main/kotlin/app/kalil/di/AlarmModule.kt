@@ -7,6 +7,7 @@ import app.kalil.habits.FastingAlarms
 import app.kalil.movement.MovementAlarms
 import app.kalil.notify.AlarmPlanner
 import app.kalil.notify.ClaudeNotifier
+import app.kalil.notify.CloseDayPlanner
 import app.kalil.notify.ReminderScheduler
 import app.kalil.widget.WidgetEdgeAlarm
 import dagger.Binds
@@ -34,6 +35,9 @@ abstract class AlarmModule {
 
     @Binds @IntoSet
     abstract fun craving(planner: CravingTimer): AlarmPlanner
+
+    @Binds @IntoSet
+    abstract fun closeDay(planner: CloseDayPlanner): AlarmPlanner
 
     @Binds @IntoSet
     abstract fun widgets(planner: WidgetEdgeAlarm): AlarmPlanner

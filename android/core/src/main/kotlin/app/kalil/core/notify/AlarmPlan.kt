@@ -40,6 +40,9 @@ enum class AlarmChannel(val kind: NotificationKind?, val ttlMin: Int?) {
     /** MessageDeliveryPolicy's next wake (ClaudeNotifier). */
     CLAUDE(NotificationKind.CLAUDE, 60),
 
+    /** 008 FR-E10: the evening check (planned only by `CloseDayPlanner`, A-9). */
+    CLOSE_DAY(NotificationKind.CLOSE_DAY, 120),
+
     /** B8: the next planned entry's `loggedAt > now` → recompute fasts and reminder conditions. */
     PLANNED_ENTRY(null, null),
 

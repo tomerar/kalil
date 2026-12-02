@@ -5,6 +5,7 @@ import androidx.room.Embedded
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
+import app.kalil.core.day.DayState
 import app.kalil.data.entity.CheckInEntity
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.entity.CoachNoteEntity
@@ -41,6 +42,18 @@ data class EntryWithItemsRow(
 /** A counted entry's time and kcal (live items only), for the fast recompute (T439, G15). */
 data class EntryKcal(val loggedAt: Long, val kcal: Double)
 
+/** 008 FR-E30: one entry for the rough-size history. */
+data class SizeRow(
+    val logicalDay: String,
+    val mealSlot: app.kalil.core.model.MealSlot,
+    val source: app.kalil.core.model.FoodSource,
+    val aiStatus: app.kalil.core.model.AiStatus,
+    val kcal: Double,
+)
+
+/** 008 FR-E60: one live entry's logical day and time. */
+data class DayTime(val logicalDay: String, val loggedAt: Long)
+
 /**
  * T416: one logical day's totals for History — counted kcal and meals (manual or confirmed, the adaptive target's
  * inputs), every live entry, and whether he marked the day complete.
@@ -51,6 +64,12 @@ data class DayTotalsRow(
     val meals: Int,
     val entries: Int,
     val markedComplete: Boolean,
+    /** 008 (schema 4): the day's stored state name, its skipped slots and its photos waiting for details. */
+    val state: String? = null,
+    val skippedSlots: String = "",
+    val pending: Int = 0,
+    /** 008 FR-E60: the earliest live entry's time (null on a day with no entry). */
+    val firstAt: Long? = null,
 )
 
 // Every DAO exposes `all()` (including tombstones, for backup) and `clear()` (Replace restore,
@@ -96,16 +115,29 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     @Query("SELECT * FROM food_entry WHERE id = :id")
     suspend fun get(id: String): FoodEntryEntity?
 
-    /** G9: a live entry imported from this Claude block within the window (non-unique index on the column). */
+    /**
+     * G9: a live entry imported from this Claude block within the window (non-unique index on the column). T555 R4:
+     * the window runs from the import (`importedAt`), so a photo snapped days ago and completed by a round counts.
+     */
     @Query(
         "SELECT * FROM food_entry WHERE claudeFingerprint = :fingerprint AND deletedAt IS NULL " +
-            "AND createdAt > :since ORDER BY createdAt DESC LIMIT 1",
+            "AND COALESCE(importedAt, createdAt) > :since ORDER BY COALESCE(importedAt, createdAt) DESC LIMIT 1",
     )
     suspend fun liveByFingerprint(fingerprint: String, since: Long): FoodEntryEntity?
 
-    /** T420b (G10): entries imported with Claude's [ref] since [since], live or not, newest first. */
-    @Query("SELECT * FROM food_entry WHERE claudeRef = :ref AND createdAt > :since ORDER BY createdAt DESC")
+    /** T420b (G10): entries imported with Claude's [ref] since [since] (from the import, T555 R4), newest first. */
+    @Query(
+        "SELECT * FROM food_entry WHERE claudeRef = :ref AND COALESCE(importedAt, createdAt) > :since " +
+            "ORDER BY COALESCE(importedAt, createdAt) DESC",
+    )
     suspend fun byClaudeRef(ref: String, since: Long): List<FoodEntryEntity>
+
+    /** 008 FR-E28 (A-3): live pending photos (PENDING/FAILED with a photo) that a round gave a ref — no time window. */
+    @Query(
+        "SELECT * FROM food_entry WHERE claudeRef IS NOT NULL AND deletedAt IS NULL " +
+            "AND aiStatus IN " + DayState.PHOTO_WAITING_SQL + " AND photoPath IS NOT NULL",
+    )
+    suspend fun pendingWithRef(): List<FoodEntryEntity>
 
     /** Counted entries (manual or confirmed) since [since], with the kcal of their live items. */
     @Query(
@@ -116,12 +148,49 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
     )
     suspend fun kcalSince(since: Long): List<EntryKcal>
 
+    /**
+     * 008 FR-E30: per live entry in [from, to) (logical days), its slot, source, status and live-item kcal — the
+     * rough-size history.
+     */
+    @Query(
+        "SELECT e.logicalDay AS logicalDay, e.mealSlot AS mealSlot, e.source AS source, e.aiStatus AS aiStatus, " +
+            "COALESCE(SUM(i.kcal), 0) AS kcal FROM food_entry e " +
+            "LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
+            "WHERE e.deletedAt IS NULL AND e.logicalDay >= :from AND e.logicalDay < :to GROUP BY e.id",
+    )
+    suspend fun sizeRows(from: String, to: String): List<SizeRow>
+
+    /** 008 NC-3 (a): days in [from, to) with a live SNACK entry. */
+    @Query(
+        "SELECT COUNT(DISTINCT logicalDay) FROM food_entry WHERE deletedAt IS NULL AND mealSlot = 'SNACK' " +
+            "AND logicalDay >= :from AND logicalDay < :to",
+    )
+    suspend fun snackDays(from: String, to: String): Int
+
+    /** 008 A-1: when each live photo still waiting for details was eaten — food for a fast, kcal unknown. */
+    @Query(
+        "SELECT loggedAt FROM food_entry WHERE deletedAt IS NULL AND photoPath IS NOT NULL " +
+            "AND aiStatus IN " + DayState.PHOTO_WAITING_SQL + " AND loggedAt >= :since",
+    )
+    suspend fun waitingPhotoTimesSince(since: Long): List<Long>
+
+    /** 008 R9: any live entry before [day] (a long lapse is not a fresh install). */
+    @Query("SELECT EXISTS(SELECT 1 FROM food_entry WHERE deletedAt IS NULL AND logicalDay < :day)")
+    suspend fun anyLiveBefore(day: String): Boolean
+
     /** When every entry since [since] was eaten, deleted ones included (a fast broken by food ends at one of them). */
     @Query("SELECT loggedAt FROM food_entry WHERE loggedAt >= :since")
     suspend fun loggedTimesSince(since: Long): List<Long>
 
     @Query("SELECT * FROM food_entry WHERE aiStatus = 'PENDING' AND deletedAt IS NULL ORDER BY loggedAt")
     suspend fun pending(): List<FoodEntryEntity>
+
+    /** 008 FR-E23: photo paths of live entries still waiting for details — retention never deletes them. */
+    @Query(
+        "SELECT photoPath FROM food_entry WHERE deletedAt IS NULL AND photoPath IS NOT NULL " +
+            "AND aiStatus IN " + DayState.PHOTO_WAITING_SQL,
+    )
+    suspend fun waitingPhotos(): List<String>
 
     /** CR-15: the live entries of [days] (a reminder reads today and yesterday, never every row). */
     @Query("SELECT * FROM food_entry WHERE logicalDay IN (:days) AND deletedAt IS NULL ORDER BY loggedAt")
@@ -137,29 +206,32 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
 
     /**
      * T416 (L9): every day's totals since [since] in ONE query (no per-day reads): live entries with their live items
-     * grouped by day, plus days only marked complete. Observed: any food or day-status write refreshes History.
+     * grouped by day, plus every live `day_status` row with a state, a skip or the 1.6 mark (008: their state,
+     * skips and the count of photos waiting for details come along). Observed: any food or day-status write refreshes
+     * History.
      */
     @Query(
         "SELECT logicalDay, SUM(kcal) AS kcal, SUM(meals) AS meals, SUM(entries) AS entries, " +
-            "MAX(marked) AS markedComplete FROM (" +
+            "MAX(marked) AS markedComplete, MAX(state) AS state, COALESCE(MAX(skipped), '') AS skippedSlots, " +
+            "SUM(pending) AS pending, MIN(firstAt) AS firstAt FROM (" +
             "SELECT e.logicalDay AS logicalDay, " +
             "COALESCE(SUM(CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN i.kcal END), 0) AS kcal, " +
             "COUNT(DISTINCT CASE WHEN e.aiStatus IN ('NONE', 'CONFIRMED') THEN e.id END) AS meals, " +
-            "COUNT(DISTINCT e.id) AS entries, 0 AS marked " +
+            "COUNT(DISTINCT e.id) AS entries, 0 AS marked, NULL AS state, NULL AS skipped, " +
+            "COUNT(DISTINCT CASE WHEN e.aiStatus IN " + DayState.PHOTO_WAITING_SQL + " " +
+            "AND e.photoPath IS NOT NULL THEN e.id END) AS pending, MIN(e.loggedAt) AS firstAt " +
             "FROM food_entry e LEFT JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
             "WHERE e.deletedAt IS NULL AND e.logicalDay >= :since GROUP BY e.logicalDay " +
-            "UNION ALL SELECT logicalDay, 0, 0, 0, 1 FROM day_status " +
-            "WHERE deletedAt IS NULL AND markedComplete = 1 AND logicalDay >= :since" +
+            "UNION ALL SELECT logicalDay, 0, 0, 0, markedComplete, state, skippedSlots, 0, NULL FROM day_status " +
+            "WHERE deletedAt IS NULL AND logicalDay >= :since " +
+            "AND (markedComplete = 1 OR state IS NOT NULL OR skippedSlots != '')" +
             ") GROUP BY logicalDay ORDER BY logicalDay DESC",
     )
     fun observeDayTotals(since: String): Flow<List<DayTotalsRow>>
 
-    /** DR-32: logical days with at least one counted entry (confirmed or manual), for the logging streak. */
-    @Query(
-        "SELECT DISTINCT logicalDay FROM food_entry WHERE deletedAt IS NULL AND logicalDay >= :since " +
-            "AND aiStatus IN ('NONE', 'CONFIRMED')",
-    )
-    fun observeLoggedDays(since: String): Flow<List<String>>
+    /** 008 FR-E60: when each live entry since [since] (any aiStatus) was eaten — `LoggedDay` reads them. */
+    @Query("SELECT logicalDay, loggedAt FROM food_entry WHERE deletedAt IS NULL AND logicalDay >= :since")
+    fun observeEntryTimes(since: String): Flow<List<DayTime>>
 
     @Query("SELECT * FROM food_entry")
     suspend fun all(): List<FoodEntryEntity>
@@ -208,7 +280,8 @@ interface FoodItemDao : BaseDao<FoodItemEntity> {
             "e.copiedFromId AS copiedFromId, s.loggedAt AS sourceLoggedAt, s.tzOffsetMin AS sourceTzOffsetMin " +
             "FROM food_item i JOIN food_entry e ON e.id = i.entryId LEFT JOIN food_entry s ON s.id = e.copiedFromId " +
             "WHERE i.deletedAt IS NULL AND e.deletedAt IS NULL AND e.aiStatus IN ('NONE', 'CONFIRMED') " +
-            "AND e.loggedAt >= :since",
+            // 008 FR-E34, A-12: an estimate is never learned and never suggested.
+            "AND e.source != 'ESTIMATE' AND e.loggedAt >= :since",
     )
     suspend fun usualSince(since: Long): List<UsualRow>
 
@@ -438,6 +511,18 @@ interface CheckInDao : BaseDao<CheckInEntity> {
 interface DayStatusDao : BaseDao<DayStatusEntity> {
     @Query("SELECT * FROM day_status WHERE logicalDay = :day AND deletedAt IS NULL")
     fun observeDay(day: String): Flow<DayStatusEntity?>
+
+    /** The day's row, live or a tombstone (`logicalDay` is unique including tombstones, G8-29). */
+    @Query("SELECT * FROM day_status WHERE logicalDay = :day")
+    suspend fun byDay(day: String): DayStatusEntity?
+
+    /** 008: live rows of [days] (the close-day sheet, the yesterday card, the consistency chip). */
+    @Query("SELECT * FROM day_status WHERE logicalDay IN (:days) AND deletedAt IS NULL")
+    suspend fun liveOnDays(days: List<String>): List<DayStatusEntity>
+
+    /** 008 FR-E60: live rows since [since] (the logged-day rule reads states and skips). */
+    @Query("SELECT * FROM day_status WHERE logicalDay >= :since AND deletedAt IS NULL")
+    fun observeSince(since: String): Flow<List<DayStatusEntity>>
 
     @Query("SELECT * FROM day_status")
     suspend fun all(): List<DayStatusEntity>

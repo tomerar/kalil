@@ -106,6 +106,28 @@ class TodayRig(dir: File) {
             app.kalil.habits.MealMoves(t.db, t.dayClock, settings, habits).takeIf { withMealMoves },
             app.kalil.data.testUsualNow(t, food, local = local).takeIf { withUsualNow },
             local,
+            app.kalil.food.PhotoStore(ctx, t.dayClock),
+            morningSource().takeIf { withMorning },
+            app.kalil.day.ConsistencySource(t.db, t.dayClock, app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock))
+                .takeIf { withConsistency },
+        )
+    }
+
+    /** 008 T552: build the view model with the consistency chip (off by default, as before). */
+    var withConsistency = false
+
+    /** 008 T551: build the view model with the yesterday card and the lapse line (off by default, as before). */
+    var withMorning = false
+
+    fun morningSource(): app.kalil.day.MorningSource {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        return app.kalil.day.MorningSource(
+            t.db,
+            t.dayClock,
+            food,
+            app.kalil.day.CloseDaySource(t.db, food, t.dayClock, app.kalil.food.PhotoStore(ctx, t.dayClock)),
+            app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock),
+            local,
         )
     }
 
@@ -159,6 +181,57 @@ class TodayRig(dir: File) {
         }
     }
 
+    /** 008 T548: the close-day sheet's view model on the same data ([handle] = its saved state). */
+    val closeHandle = androidx.lifecycle.SavedStateHandle()
+    val closeVm: app.kalil.ui.closeday.CloseDayViewModel by lazy {
+        newCloseVm()
+    }
+
+    fun newCloseVm(): app.kalil.ui.closeday.CloseDayViewModel {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        return app.kalil.ui.closeday.CloseDayViewModel(
+            closeHandle,
+            app.kalil.day.CloseDaySource(
+                t.db,
+                food,
+                t.dayClock,
+                app.kalil.food.PhotoStore(ctx, t.dayClock),
+                app.kalil.data.testUsualNow(t, food, local = local),
+                library,
+            ),
+            food,
+            app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock),
+            library,
+            undo,
+        ).also { made += it }
+    }
+
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    /** Captured „+“ / ⋮ open from the sheet: (slot, day) and the photo entry ids. */
+    val details = mutableListOf<Pair<MealSlot, String>>()
+
+    /** 008 T548: Today with its footer and pending line wired to the close-day sheet, as [TodayRoute] does. */
+    @Composable
+    fun TodayWithCloseDay(snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
+        var sheet by androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf<String?>(null)
+        }
+        val day by (restarted ?: vm).state.collectAsStateWithLifecycle()
+        Today(snackbar = snackbar, onCloseDay = { sheet = day.day }, onYesterday = { sheet = it })
+        sheet?.let { d ->
+            KalilTheme {
+                app.kalil.ui.closeday.CloseDayRoute(
+                    d,
+                    onDismiss = { sheet = null },
+                    onDetails = { slot, on -> details += slot to on },
+                    onOpenPhoto = {},
+                    viewModel = closeVm,
+                )
+            }
+        }
+    }
+
     /** Logs a one-item meal into [slot] (now, or on [day]); returns its id. */
     fun log(name: String, kcal: Double, slot: MealSlot, day: String? = null, grams: Double? = 100.0): String =
         runBlocking {
@@ -183,6 +256,8 @@ class TodayRig(dir: File) {
         onCapture: (app.kalil.ui.add.CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
         onOpenEntry: (EntryUi) -> Unit = {},
         onOpenCalendar: () -> Unit = {},
+        onCloseDay: () -> Unit = {},
+        onYesterday: (String) -> Unit = {},
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
@@ -202,8 +277,14 @@ class TodayRig(dir: File) {
                 snackbar = snackbar,
                 selection = selection,
                 allSelected = allSelected,
-                entryActions = remember(vm) { vm.entryActions() },
+                // 008 FR-E20: „צלם לאחר כך“ as TodayRoute wires it (tests provide LocalSnapNow).
+                entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
+                    remember(vm, snap) { vm.entryActions(snap::launch) }
+                },
                 onOpenCalendar = onOpenCalendar,
+                onCloseDay = onCloseDay,
+                morning = MorningActions(onYesterday) { vm.hideMorning(it) },
+                onReopenDay = { vm.reopenDay() },
                 onCoachNext = { vm.coachNext() },
                 onRingsHintSeen = { vm.ringsHintSeen() },
             )
@@ -236,6 +317,7 @@ class TodayRig(dir: File) {
         if (vmMade) vm.viewModelScope.cancel()
         restarted?.viewModelScope?.cancel()
         if (historyMade) history.viewModelScope.cancel()
+        made.forEach { it.viewModelScope.cancel() }
         // Room's invalidation work may still be on its executor: let it settle before the database closes.
         Thread.sleep(CLOSE_SETTLE_MS)
         scope.cancel()

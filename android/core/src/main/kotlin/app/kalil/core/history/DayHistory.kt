@@ -17,30 +17,62 @@ data class DayTotals(
     val meals: Int,
     val entries: Int,
     val markedComplete: Boolean,
+    /** 008 FR-E41: the stored state, the skipped slots and the photos waiting for details (schema 4). */
+    val state: app.kalil.core.day.DayStateKind? = null,
+    val skipped: Set<app.kalil.core.model.MealSlot> = emptySet(),
+    val pendingPhotos: Int = 0,
+    /** 008 FR-E60: the day's earliest live entry time (null = unknown: an entry then counts as logged). */
+    val firstAt: Long? = null,
 )
 
-/** The calendar dot: none, hollow (some logging), filled (a complete day, DR-09). */
-enum class DayMark { NONE, LOGGED, COMPLETE }
+/**
+ * The calendar dot: none, hollow (some logging), filled (a complete day, DR-09); 008 FR-E43: FASTED — a hollow dot
+ * whose TalkBack says „צום“.
+ */
+enum class DayMark { NONE, LOGGED, COMPLETE, FASTED }
 
 /** One History row: the date, kcal vs that day's target, and its mark. */
 data class DayRow(val day: LocalDate, val kcal: Int, val targetKcal: Int, val mark: DayMark)
 
 /** T416 (US-L8, L9): what History shows for each day. */
 object DayHistory {
-    fun mark(t: DayTotals?, targetKcal: Int): DayMark = when {
-        t == null -> DayMark.NONE
-        DayTarget.isComplete(t.kcal, t.meals, t.markedComplete, targetKcal) -> DayMark.COMPLETE
-        t.entries > 0 -> DayMark.LOGGED
-        else -> DayMark.NONE
+    /** FR-E42/E43 (complete = the target's rule) and FR-E60 (logged = an entry, a state or a skip). */
+    fun mark(t: DayTotals?, targetKcal: Int, now: Long = Long.MAX_VALUE): DayMark {
+        if (t == null) return DayMark.NONE
+        // A-4: a FASTED row on a day with food reads as no state.
+        val state = t.state.takeUnless { it == app.kalil.core.day.DayStateKind.FASTED && t.entries > 0 }
+        return when {
+            state == app.kalil.core.day.DayStateKind.FASTED && t.pendingPhotos == 0 -> DayMark.FASTED
+            DayTarget.isComplete(
+                t.kcal,
+                t.meals,
+                t.markedComplete && state == t.state,
+                targetKcal,
+                state,
+                t.pendingPhotos,
+            ) ->
+                DayMark.COMPLETE
+            app.kalil.core.day.LoggedDay.isLogged(
+                if (t.entries > 0) listOf(t.firstAt ?: Long.MIN_VALUE) else emptyList(),
+                now,
+                app.kalil.core.day.DayRowState(state, t.skipped, t.markedComplete),
+            ) -> DayMark.LOGGED
+            else -> DayMark.NONE
+        }
     }
 
     /** Days with something to show, newest first, up to [today] (a future day from a clock change is left out). */
-    fun rows(totals: List<DayTotals>, today: LocalDate, targetOn: (LocalDate) -> Int): List<DayRow> =
+    fun rows(
+        totals: List<DayTotals>,
+        today: LocalDate,
+        now: Long = Long.MAX_VALUE,
+        targetOn: (LocalDate) -> Int,
+    ): List<DayRow> =
         totals.filter { it.day <= today }
             .sortedByDescending { it.day }
             .mapNotNull { t ->
                 val target = targetOn(t.day)
-                val mark = mark(t, target)
+                val mark = mark(t, target, now)
                 if (mark == DayMark.NONE) null else DayRow(t.day, t.kcal, target, mark)
             }
 }

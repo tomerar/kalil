@@ -178,7 +178,12 @@ data class DayStatusEntity(
     override val updatedAt: Long,
     override val deletedAt: Long? = null,
     val logicalDay: String,
+    /** Kept in sync by [app.kalil.data.repo.DayStatusRepository]: true ⇔ [state] is COMPLETE or FASTED (FR-E40). */
     val markedComplete: Boolean,
+    /** v4 (008 FR-E40, D-72): how the day was closed; null = no state (a ≤ 1.6 row, or reopened). */
+    val state: app.kalil.core.day.DayStateKind? = null,
+    /** v4: the skipped `MealSlot` names, sorted, comma-separated (`SkippedSlots` codec); "" = none. */
+    @ColumnInfo(defaultValue = "") val skippedSlots: String = "",
 ) : Versioned
 
 @Serializable

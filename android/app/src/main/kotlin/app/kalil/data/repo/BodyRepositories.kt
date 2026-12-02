@@ -1,5 +1,8 @@
 package app.kalil.data.repo
 
+import app.kalil.core.day.DayStateKind
+import app.kalil.core.day.SkippedSlots
+import app.kalil.core.model.MealSlot
 import app.kalil.core.model.MeasureSource
 import app.kalil.core.target.TargetCalculator
 import app.kalil.data.dao.DayStatusDao
@@ -161,6 +164,89 @@ class WeightRepository
         }
     }
 
+/**
+ * 008 FR-E40 (D-72): the one writer of `day_status` rows, shared by [DayStatusRepository] and [FoodRepository] (the
+ * skip/FASTED clear inside the food transaction, FR-E08, A-4). Every write keeps `markedComplete` in sync (true ⇔
+ * state COMPLETE or FASTED) and is stamped by the [WriteClock]. A v3 row (`markedComplete`, no state) is read as
+ * COMPLETE before it is changed. Each write returns the row as it was, for Undo ([restore]).
+ */
+class DayStatusWrites(private val dao: DayStatusDao, private val clock: DayClock, private val stamps: WriteClock) {
+    suspend fun get(day: String): DayStatusEntity? = dao.byDay(day)?.takeIf { it.deletedAt == null }
+
+    /** [change] applied to the day's row (created when missing); returns the row before (null = there was none). */
+    suspend fun change(day: String, change: (DayStatusEntity) -> DayStatusEntity): DayStatusEntity? {
+        val existing = dao.byDay(day)
+        val before = existing?.takeIf { it.deletedAt == null }
+        val now = clock.nowMillis()
+        val base = (
+            before ?: existing?.let { reset(it) }
+                ?: DayStatusEntity(DayClock.newId(), now, now, null, day, false)
+        )
+            .let { it.copy(state = effective(it)) }
+        val after = change(base).let { it.copy(markedComplete = it.state in COMPLETE_STATES) }
+        dao.upsert(after.copy(updatedAt = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE), deletedAt = null))
+        return before
+    }
+
+    suspend fun setState(day: String, state: DayStateKind?) = change(day) { it.copy(state = state) }
+
+    suspend fun skip(day: String, slots: Set<MealSlot>) =
+        change(day) { it.copy(skippedSlots = SkippedSlots.encode(SkippedSlots.decode(it.skippedSlots) + slots)) }
+
+    suspend fun unskip(day: String, slots: Set<MealSlot>) =
+        change(day) { it.copy(skippedSlots = SkippedSlots.encode(SkippedSlots.decode(it.skippedSlots) - slots)) }
+
+    /** FR-E09 „פתח מחדש“: no state; the skipped slots stay. */
+    suspend fun reopen(day: String) = setState(day, null)
+
+    /** FR-E09, A-5 „לא אכלתי היום בכלל“: every window slot skipped and FASTED, one write. */
+    suspend fun fasted(day: String, slots: Set<MealSlot>) = change(day) {
+        it.copy(
+            state = DayStateKind.FASTED,
+            skippedSlots = SkippedSlots.encode(SkippedSlots.decode(it.skippedSlots) + slots),
+        )
+    }
+
+    /**
+     * FR-E08, A-4: an entry landed in [slot] on [day] — its skip goes, and a FASTED day has food now (no state).
+     * Returns the row before, or null when nothing had to change.
+     */
+    suspend fun clearFor(day: String, slot: MealSlot): DayStatusEntity? {
+        val row = get(day) ?: return null
+        val skipped = SkippedSlots.decode(row.skippedSlots)
+        if (slot !in skipped && effective(row) != DayStateKind.FASTED) return null
+        return change(day) {
+            it.copy(
+                skippedSlots = SkippedSlots.encode(skipped - slot),
+                state = it.state.takeUnless { s -> s == DayStateKind.FASTED },
+            )
+        }
+    }
+
+    /**
+     * Undo: the day's state and skips as [before] had them; null = the day had no row — it is reset, not
+     * tombstoned, so every later write and merge sees one live row (G8-29).
+     */
+    suspend fun restore(day: String, before: DayStatusEntity?) {
+        change(day) {
+            it.copy(
+                state = before?.let(::effective),
+                skippedSlots = before?.skippedSlots.orEmpty(),
+            )
+        }
+    }
+
+    private fun reset(row: DayStatusEntity) = row.copy(state = null, skippedSlots = "", markedComplete = false)
+
+    companion object {
+        private val COMPLETE_STATES = setOf(DayStateKind.COMPLETE, DayStateKind.FASTED)
+
+        /** A v3 row marked complete with no state is COMPLETE (FR-E40). */
+        fun effective(row: DayStatusEntity): DayStateKind? =
+            row.state ?: DayStateKind.COMPLETE.takeIf { row.markedComplete }
+    }
+}
+
 @Singleton
 class DayStatusRepository
     @Inject
@@ -170,15 +256,27 @@ class DayStatusRepository
         /** B1: the one stamper (Hilt injects the app's singleton; tests may leave the unanchored default). */
         private val stamps: WriteClock = WriteClock.unanchored(clock),
     ) {
+        private val writes = DayStatusWrites(dao, clock, stamps)
+
         fun observe(day: String): Flow<DayStatusEntity?> = dao.observeDay(day)
 
+        suspend fun get(day: String): DayStatusEntity? = writes.get(day)
+
+        /** 1.6 callers: complete ⇔ COMPLETE; off ⇔ no state (the skips stay). */
         suspend fun setComplete(day: String, complete: Boolean) {
-            val now = clock.nowMillis()
-            val existing = dao.all().firstOrNull { it.logicalDay == day }
-            val at = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE)
-            dao.upsert(
-                existing?.copy(markedComplete = complete, updatedAt = at, deletedAt = null)
-                    ?: DayStatusEntity(DayClock.newId(), now, at, null, day, complete),
-            )
+            writes.setState(day, DayStateKind.COMPLETE.takeIf { complete })
         }
+
+        /** Each write returns the row before, for its Undo ([restore]). */
+        suspend fun setState(day: String, state: DayStateKind?): DayStatusEntity? = writes.setState(day, state)
+
+        suspend fun skip(day: String, slots: Set<MealSlot>): DayStatusEntity? = writes.skip(day, slots)
+
+        suspend fun unskip(day: String, slots: Set<MealSlot>): DayStatusEntity? = writes.unskip(day, slots)
+
+        suspend fun reopen(day: String): DayStatusEntity? = writes.reopen(day)
+
+        suspend fun fasted(day: String, slots: Set<MealSlot>): DayStatusEntity? = writes.fasted(day, slots)
+
+        suspend fun restore(day: String, before: DayStatusEntity?) = writes.restore(day, before)
     }

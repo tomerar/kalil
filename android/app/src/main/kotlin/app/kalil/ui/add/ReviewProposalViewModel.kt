@@ -64,8 +64,11 @@ data class ItemAmount(val qty: Double, val unit: String?)
 /** SM-F-14: why Confirm wrote nothing — the meal changed (the latest is shown) or was deleted meanwhile. */
 enum class ReviewNotice { CHANGED, GONE }
 
-/** C-11: LOADING = the entry isn't read yet (no "waiting for analysis" flash on old entries). */
-enum class ReviewPhase { LOADING, WAITING, PROPOSED, FAILED }
+/**
+ * C-11: LOADING = the entry isn't read yet (no "waiting for analysis" flash on old entries). 008 FR-E22 (D-75):
+ * NEEDS_DETAILS = a photo waiting for details — PENDING (snap now) and FAILED (≤ 1.2) alike; never a spinner.
+ */
+enum class ReviewPhase { LOADING, NEEDS_DETAILS, PROPOSED }
 
 data class ReviewUiState(
     val phase: ReviewPhase = ReviewPhase.LOADING,
@@ -77,6 +80,8 @@ data class ReviewUiState(
     val done: Boolean = false,
     val saving: Boolean = false,
     val notice: ReviewNotice? = null,
+    /** 008 FR-E36: a photo waiting for details offers his rough sizes for its meal. */
+    val sizes: List<app.kalil.core.day.SizeChip> = emptyList(),
 ) {
     val totalKcal: Int get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).toInt()
 }
@@ -92,6 +97,8 @@ class ReviewProposalViewModel
         handle: SavedStateHandle,
         private val food: FoodRepository,
         private val undo: UndoEvents,
+        /** 008 FR-E36: the rough sizes (null in hand-built tests = none). */
+        private val closeDay: app.kalil.day.CloseDaySource? = null,
     ) : ViewModel() {
         private val entryId: String = checkNotNull(handle["entryId"])
         private val _state = MutableStateFlow(ReviewUiState())
@@ -114,7 +121,7 @@ class ReviewProposalViewModel
                     }
                     show(e)
                     // Edits start once the proposal is there; later DB updates must not wipe them.
-                    if (_state.value.phase != ReviewPhase.WAITING) initialized = true
+                    initialized = true
                 }
             }
         }
@@ -123,9 +130,8 @@ class ReviewProposalViewModel
             shownVersion = e.version()
             val phase = when (e.entry.aiStatus) {
                 AiStatus.PROPOSED -> ReviewPhase.PROPOSED
-                AiStatus.FAILED -> ReviewPhase.FAILED
                 AiStatus.CONFIRMED, AiStatus.NONE -> ReviewPhase.PROPOSED
-                AiStatus.PENDING -> ReviewPhase.WAITING
+                AiStatus.PENDING, AiStatus.FAILED -> ReviewPhase.NEEDS_DETAILS
             }
             _state.update {
                 it.copy(
@@ -144,6 +150,20 @@ class ReviewProposalViewModel
                     saving = false,
                 )
             }
+            if (phase == ReviewPhase.NEEDS_DETAILS) {
+                val source = closeDay ?: return
+                viewModelScope.launch {
+                    val sizes = source.read(e.entry.logicalDay).pending.firstOrNull { it.entryId == entryId }?.sizes
+                    _state.update { it.copy(sizes = sizes.orEmpty()) }
+                }
+            }
+        }
+
+        /** 008 FR-E33: a size turns this photo into the estimate (the photo and its time kept); Undo on Today. */
+        fun size(chip: app.kalil.core.day.SizeChip, name: String) = viewModelScope.launch {
+            if (_state.value.done) return@launch
+            food.estimatePending(entryId, chip.kcal.toDouble(), name)?.let { undo.emit(it) }
+            _state.update { it.copy(done = true) }
         }
 
         fun changeGrams(index: Int, grams: Double) = _state.update { it.withGrams(index, grams) }
@@ -158,6 +178,13 @@ class ReviewProposalViewModel
         fun hiddenFat(amount: HiddenFat) = _state.update { it.copy(hiddenFat = amount) }
 
         fun slot(slot: MealSlot) = _state.update { it.copy(slot = slot) }
+
+        /** 008 FR-E22: delete a photo waiting for details (soft delete with Undo; the file stays, D-40). */
+        fun delete() = viewModelScope.launch {
+            if (_state.value.done) return@launch
+            food.softDeleteMany(listOf(entryId))?.let { undo.emit(it) }
+            _state.update { it.copy(done = true) }
+        }
 
         fun confirm(oilName: String) = viewModelScope.launch {
             val s = _state.value

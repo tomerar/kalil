@@ -62,8 +62,25 @@ internal val V3_COLUMNS: List<Pair<String, String>> = listOf(
     "weekly_summary" to "`noticePostedAt` INTEGER",
 )
 
+/**
+ * 3 → 4 (008 T541a, D-72, R41): only ADD COLUMN on `day_status` — a nullable `state` and `skippedSlots` NOT NULL
+ * DEFAULT '' (matching `@ColumnInfo(defaultValue = "")`); no index, no data rewrite. A v3 row with
+ * `markedComplete = 1` reads as COMPLETE by rule (`DayState.of`). Schema 3 stays frozen (`FROZEN_V3_SHA256`).
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        V4_COLUMNS.forEach { (table, column) -> db.execSQL("ALTER TABLE `$table` ADD COLUMN $column") }
+    }
+}
+
+/** The v4 columns (008 FR-E40), as `table to "column definition"` — the same list data-model.md documents. */
+internal val V4_COLUMNS: List<Pair<String, String>> = listOf(
+    "day_status" to "`state` TEXT",
+    "day_status" to "`skippedSlots` TEXT NOT NULL DEFAULT ''",
+)
+
 /** All schema migrations, in order. Add MIGRATION_N_N+1 here with a MigrationTest (kalil-migration). */
-val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3)
+val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
 object KalilDatabaseFactory {
     /** Builds the on-disk database. Destructive fallback is intentionally NOT configured. */

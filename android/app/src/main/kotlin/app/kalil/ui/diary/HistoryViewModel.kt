@@ -45,7 +45,7 @@ data class HistoryUiState(
 class HistoryViewModel
     @Inject
     constructor(
-        clock: DayClock,
+        private val clock: DayClock,
         food: FoodRepository,
         profiles: ProfileRepository,
         weights: WeightRepository,
@@ -60,7 +60,7 @@ class HistoryViewModel
                 weights.observeLatest(),
                 targetHistory.observeAll(),
             ) { totals, profile, weight, history ->
-                val rows = DayHistory.rows(totals, today) { day ->
+                val rows = DayHistory.rows(totals, today, clock.nowMillis()) { day ->
                     profile?.let { CurrentTarget.kcal(it, weight?.kg, day.toString(), history) } ?: 0
                 }
                 HistoryUiState(false, today, oldest, rows, rows.associate { it.day to it.mark })

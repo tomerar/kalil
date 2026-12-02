@@ -1240,3 +1240,77 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [R5] My foods „חדש“ with a taken name offers only „שמור כחדש“ / „ביטול“, never „עדכן אותו“: the form is a whole
   definition (basis, portions, star), so an "update" would replace the other food's shape and star; to change it he
   edits that food. — status: assumed (recorded in spec.md › Clarifications)
+
+## 2026-12-02 — v1.7.0 (008) builder assumptions
+- [T540] A-4 says a FASTED row on a day with a live *counted* entry reads as no state; `DayState` uses *any* live
+  entry (a pending photo is food too, A-1), so a FASTED day never shows with a photo on it. — status: assumed
+- [T540] G8-15: PROPOSED (≤ 1.2) entries with a photo are read as pending photos like PENDING/FAILED. — status:
+  answered (architect, T555 D8-03): PROPOSED is **not** waiting (1.6 behaviour); one predicate `DayState.waitingPhoto`.
+- [T548] „כמו אתמול“ in the sheet copies yesterday's entries with the 1.6 copy placement (yesterday's clock time on
+  that day, ≤ now), not the window's middle: it is the same writer as Today's chip (P11). — status: answered
+  (architect, T555 D8-02): A-2 binds — the copy lands at the window's middle (`CopyPlan.Target.at`).
+- [T548] `CloseDaySource` takes the target from the latest weight row and the default 04:00 day start for window
+  ordering (as the notification and the widget). — status: answered (architect, T555 R10/D8-10): keep 04:00 as one
+  constant, `DayState.DAY_START_MIN`.
+- [T548] English labels: the footer and the sheet title read "Close the day", the sheet's complete button "Close this
+  day" (Hebrew keeps „לסגור את היום“ / „סגור את היום“). On an earlier day the footer reads like the sheet's title
+  („לסגור את אתמול“ / „לסגור את <date>“). — status: answered (architect, T555 D8-08): the button reads "Close the
+  day" and the row's skip "I didn't eat" (FR-E80).
+- [T548] A row's actions keep the sheet open with its own Undo snackbar; close / partial / fasted dismiss the sheet and
+  hand the Undo to Today (`UndoEvent.DayChanged`). — status: assumed
+- [T549] The notification's answer („נרשם · בטל“ / „סומן · בטל“, 10 min) has its own id, so the re-check that takes
+  the question away (any day write) never takes the Undo with it. Undo carries ids or day + slots in the intent
+  (nothing in memory, B7). — status: assumed
+- [T549] The weekly summary's A-6 spacing mark (today's close-day minute and today's post) is read inside
+  `AlarmCoordinator.decide` — one place for every caller — instead of being passed by the notice. — status: assumed
+- [T549] „בערך: רגילה“ logs the REGULAR size chip of that meal (the same number the sheet shows) as an ESTIMATE at the
+  window's middle; „כמו אתמול“ uses the 1.6 copy writer (`copyOnce`), „כמו בדרך כלל“ `quickLog` with an id from the
+  firing — so a double tap logs once. — status: assumed
+- [T549] Settings › Reminders: „סגירת היום“ has no red "inside quiet hours" warning or "move it" button — it never
+  falls silent there (G8-18); the row says the time it really comes instead. The battery hint's "missed reminders"
+  check does not include CLOSE_DAY (its alarm is not a `ReminderScheduler` channel). — status: assumed
+- [T550] A photo keeps the round ref it already has when he sends it again (a second round, or after a failed
+  send): an answer Claude gives to the first round still completes it. Only PENDING/FAILED photos with a file get a
+  ref (A-14). — status: assumed
+- [T550] „round_sent“ is stored as one loop event with a count (`R@<time>#<n>`); 1.6 readers drop the unknown event.
+  It closes the Snap part of an open loop like a handoff send. — status: assumed
+- [T550] The queue: photo blocks first (in the order Claude answered), then the rest's 1.6 meal if the share has one.
+  After a process death the queue holds only the photos still pending; „תמונה N מתוך M“ keeps counting from the saved
+  step. — status: assumed
+- [T550] The one-pending checkbox is computed when the answer loads (its meal and day); changing the meal in the
+  review afterwards doesn't move it. — status: assumed
+- [T550] With „שליחה מרובה“ on, the share carries the whole round text (instructions + lines) as `EXTRA_TEXT`; one
+  at a time, each photo carries only its own line (the whole text is on the clipboard). — status: assumed
+- [T551] Line A is said once per missed run: on the first missed morning. From the second morning the life-mode
+  card (FR-E52, with line B's words) speaks instead; in Travel (no life-mode card) nothing is said. — status: assumed
+- [T551] „לא עכשיו“ on the yesterday card also puts away its line for that morning; the one-line card's ✕ hides only
+  the line. Both are device-only marks for that logical day. — status: assumed
+- [T551] No card and no line when nothing was logged in the 30 days before today (a fresh install, or a long gap): the
+  look-back replaces "the profile creation day". — status: answered (architect, T555 R9): a long gap is not a fresh
+  install — any earlier entry counts, so line B shows after a lapse > 30 days.
+- [T551] The one-line lapse card sits in the hero's slot, right above the hero (not a separate list item), so the
+  Today item count and the scroll anchors stay as they were. — status: assumed
+- [T552] The first data day is the earlier of the profile's creation day and the first logged day in the last 8
+  weeks; days before it are not counted (G8-20). — status: assumed
+- [T552] A planned entry ahead becomes "logged" when its time comes; the chip and History re-read on the next data
+  change or day roll-over, not on the minute. — status: assumed
+- [T552] The Progress card shows once any of the 8 weeks has a logged day; paused days are written under the week
+  („2 ⏸“) and said in TalkBack. — status: assumed
+- [T552] F31's streak cases (005) are kept by id and now test the consistency chip (noted in 005 qa-flows). — status:
+  assumed
+- [T553] „pauses streaks“ in the life-mode copy stays: the fasting and workout streaks still pause; only the logging
+  streak is retired. — status: assumed
+- [T553] What's new 1.7.0 says „ימים עם רישום“ without „במקום רצף“ in Hebrew (no „רצף“ next to a change word); the
+  English item says "instead of a streak". — status: assumed
+
+- [T554 audit, S3] The close-day footer says „סגור כחלקי“ when meals are still open; the line under it explains it
+  („ימים חלקיים לא נכנסים לחישוב היעד“). Kept; a plainer label is for the architect. — status: assumed
+- [T554 audit, S3] The yesterday card's ⋮ („לא עכשיו“) sits between the words and „להשלים“ at he 100 %. Usable (48 dp,
+  TalkBack label); kept. — status: assumed
+- [T554 audit, S3] At he 200 % the consistency chip wraps to two lines („השבוע: 3 / מתוך 3“) under the date — allowed
+  by F31 G2 (the chip may wrap at 200 %); kept. — status: assumed
+- [T554] `ops/qa/report-v1.7.0.md` was not written in this run: the builder's file tool refused a new report file; the
+  report's content is in the hand-back (and in build-log T554). — status: closed (the architect wrote it in
+  `a4118a9`; T555 corrected its test id and column wording).
+- [T554] Screenshot timing flakes inside the full unit-test run (6–7 of 72, varying; all green alone and the
+  screenshot suite green alone) — needs a look before release (T555). — status: open

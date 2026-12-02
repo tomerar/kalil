@@ -18,17 +18,38 @@ import androidx.compose.ui.unit.dp
 import app.kalil.ui.theme.HeroShape
 import app.kalil.ui.theme.KalilTheme
 
-/** Exactly one suggestion with exactly one button — the single most important action now (§8). */
+/**
+ * Exactly one suggestion with exactly one button — the single most important action now (§8). 008: an optional kind
+ * [line] under the words (FR-E70) and a [trailing] ⋮ (the yesterday card's „לא עכשיו“, FR-E50).
+ */
 @Composable
-fun NextActionCard(text: String, actionLabel: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
+fun NextActionCard(
+    text: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     Surface(shape = HeroShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = modifier.fillMaxWidth()) {
         val body: @Composable (Modifier) -> Unit = { m ->
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = m,
-            )
+            Row(m, verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    line?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+                trailing?.invoke()
+            }
         }
         // FT-11: at large text (≥ 150 %) the button goes under the words, full width — the text keeps the whole
         // width, so a word like "Claude" never breaks in the middle.

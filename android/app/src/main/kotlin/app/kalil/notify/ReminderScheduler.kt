@@ -32,6 +32,7 @@ import app.kalil.core.reminders.SmartReminders
 import app.kalil.core.reminders.WaterPaceState
 import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
+import app.kalil.day.skippedWithout
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -157,8 +158,8 @@ class ReminderScheduler
 
         private suspend fun schedule(s: ReminderSetting, intensity: NotificationIntensity): ReminderSchedule? =
             when (s.type) {
-                // Meal reminders follow the owner's meal windows.
-                ReminderType.MEAL -> ReminderSchedule.Meals(reminders.mealWindows())
+                // Meal reminders follow the owner's meal windows — minus those the evening check lists (A-6).
+                ReminderType.MEAL -> ReminderSchedule.Meals(armedMealWindows())
                 // DR-02: Calm / Normal space the water reminders out.
                 ReminderType.WATER -> (s.schedule as? ReminderSchedule.Interval)?.let {
                     it.copy(everyMin = NotificationIntensityRules.waterIntervalMin(it.everyMin, intensity))
@@ -166,6 +167,23 @@ class ReminderScheduler
                 // T496: an untouched weigh-in follows the wake-up time.
                 else -> s.effectiveSchedule
             }
+
+        /**
+         * 008 A-6: while close-day is on, a meal whose reminder would fire in the hour before it (and whose window has
+         * started by then) is not armed — close-day lists that meal instead, so one evening never gets two.
+         */
+        private suspend fun armedMealWindows(): List<app.kalil.core.reminders.MealWindow> {
+            val closeAt = reminders.closeDayMinute()
+            val dayStart = clock.dayStartHour()
+            return reminders.mealWindows().filterNot {
+                app.kalil.core.day.CloseDay.absorbs(
+                    Math.floorMod(it.endMin + ReminderRules.MEAL_GRACE_MIN, DAY),
+                    it.startMin,
+                    closeAt,
+                    dayStart,
+                )
+            }
+        }
 
         /** Which meal a reminder due at [at] was for (the slot isn't stored: it follows from the windows). */
         private fun slotAt(schedule: ReminderSchedule, at: Long, zone: ZoneId): MealSlot? {
@@ -320,7 +338,9 @@ class ReminderScheduler
             // CR2-01: a meal's plain water never makes its meal a drink; CR2-02: the same one-item rule as Today.
             val drinkFoods = db.waterEntryDao().liveOnDay(s.logicalDay)
                 .mapNotNull { app.kalil.data.repo.FoodDrinkStep.ownFoodId(it) }.toSet()
-            val counted = db.foodEntryDao().liveOnDays(listOf(s.logicalDay)).filter {
+            val all = db.foodEntryDao().liveOnDays(listOf(s.logicalDay))
+            val live = all.map { it.mealSlot }.toSet()
+            val counted = all.filter {
                 it.loggedAt <= s.epochMillis &&
                     (
                         it.id !in drinkFoods ||
@@ -330,7 +350,9 @@ class ReminderScheduler
             return DayFacts(
                 waterMl = water,
                 waterGoalMl = profile?.waterGoalMl ?: 0,
-                loggedSlots = counted.map { it.mealSlot }.toSet(),
+                // 008 A-4: a meal he said he didn't eat gets no "did you eat?" either.
+                loggedSlots = counted.map { it.mealSlot }.toSet() +
+                    db.dayStatusDao().byDay(s.logicalDay).skippedWithout(live),
                 weighedToday = db.weightEntryDao().forDay(s.logicalDay)?.takeIf { it.deletedAt == null } != null,
             )
         }
@@ -641,7 +663,7 @@ class ReminderScheduler
                 }
 
             fun channelIdOf(type: ReminderType): String = when (type) {
-                ReminderType.MEAL -> CHANNEL_MEALS
+                ReminderType.MEAL, ReminderType.CLOSE_DAY -> CHANNEL_MEALS
                 ReminderType.WEIGH_IN -> CHANNEL_WEIGH
                 else -> CHANNEL_WATER
             }
@@ -665,6 +687,7 @@ class ReminderScheduler
                 ReminderType.WEIGH_IN -> NotificationKind.WEIGH_IN
                 ReminderType.WORKOUT, ReminderType.WALK -> NotificationKind.MOVEMENT
                 ReminderType.WATER -> NotificationKind.WATER
+                ReminderType.CLOSE_DAY -> NotificationKind.CLOSE_DAY
             }
 
             fun slotName(slot: MealSlot) = when (slot) {

@@ -1,6 +1,8 @@
 package app.kalil.data.repo
 
 import androidx.room.withTransaction
+import app.kalil.core.claude.ClaudeRound
+import app.kalil.core.day.DayState
 import app.kalil.core.food.CopyPlan
 import app.kalil.core.habits.MealTiming
 import app.kalil.core.habits.WindowSpec
@@ -144,6 +146,30 @@ data class LogRequest(
 )
 
 /**
+ * 008 FR-E21: a photo kept now, details later. [entryId] is created once by the screen and kept in saved state (a
+ * process death while the camera is open logs once); [day] null = now (today), else an earlier logical day.
+ */
+data class SnapRequest(
+    val entryId: String,
+    val photoPath: String,
+    val slot: MealSlot,
+    val day: String? = null,
+)
+
+/**
+ * 008 FR-E32: „בערך“ — a rough size for a meal. [name] is „ארוחת צהריים · רגילה (בערך)“ in the app language at write
+ * time; [day] null = today ([eatenAt]: the window's middle, A-2), else an earlier day (noon back-fill).
+ */
+data class EstimateRequest(
+    val slot: MealSlot,
+    val kcal: Double,
+    val name: String,
+    val day: String? = null,
+    val eatenAt: Long? = null,
+    val entryId: String = DayClock.newId(),
+)
+
+/**
  * 006 A-2, A-16: which bank food to promote, the app's language at that moment (the row's name), and (007 A-6) the
  * amount the row remembers — one promotion per picked bank item.
  */
@@ -207,6 +233,16 @@ sealed interface EditOutcome {
 /** T420b (G10): the entries a Claude `ref` matches within 24 h — the live one, or "it was deleted". */
 data class ClaudeMatch(val live: EntryWithItems?, val deleted: Boolean)
 
+/** 008 FR-E28: Claude's reviewed items for the pending photo [entryId] (its round [ref], or the one-pending box). */
+data class PendingCompletion(
+    val entryId: String,
+    val slot: MealSlot,
+    val items: List<NewItem>,
+    val fingerprint: String,
+    val ref: String? = null,
+    val note: String? = null,
+)
+
 /**
  * T420b (G10) Replace: a Claude correction written over the imported meal [entryId], only while it is still
  * [expectedUpdatedAt] (what the review showed). [slot]/[minuteOfDay] null = keep the meal's own; explicit values win
@@ -267,6 +303,9 @@ class FoodRepository
         private val fast = FoodFastStep(db, clock, writeClock)
         private val drinks = FoodDrinkStep(db, clock, writeClock)
 
+        /** 008 FR-E08, A-4: an entry in a skipped slot (or on a FASTED day) clears it in the same transaction. */
+        private val days = DayStatusWrites(db.dayStatusDao(), clock, writeClock)
+
         /**
          * T406/T418/T505: yesterday's counted [slot] meal not yet copied today — the one rule behind Today's chip, the
          * reminder's "כמו אתמול" and Add food's repeat row ([app.kalil.notify.yesterdayMealIds]).
@@ -283,13 +322,22 @@ class FoodRepository
             entries.observeDayTotals(since).map { rows ->
                 rows.mapNotNull { r ->
                     runCatching { java.time.LocalDate.parse(r.logicalDay) }.getOrNull()?.let {
-                        app.kalil.core.history.DayTotals(it, r.kcal.toInt(), r.meals, r.entries, r.markedComplete)
+                        app.kalil.core.history.DayTotals(
+                            it,
+                            r.kcal.toInt(),
+                            r.meals,
+                            r.entries,
+                            r.markedComplete,
+                            state = r.state?.let { s ->
+                                app.kalil.core.day.DayStateKind.entries.firstOrNull { k -> k.name == s }
+                            },
+                            skipped = app.kalil.core.day.SkippedSlots.decode(r.skippedSlots),
+                            pendingPhotos = r.pending,
+                            firstAt = r.firstAt,
+                        )
                     }
                 }
             }
-
-        /** DR-32: days with a counted entry since [since] (yyyy-MM-dd), for the logging streak. */
-        fun observeLoggedDays(since: String): Flow<List<String>> = entries.observeLoggedDays(since)
 
         /**
          * Logs a new entry now. Slot = the given one, or the current meal window (MealTiming);
@@ -312,6 +360,126 @@ class FoodRepository
         } catch (_: SaveRefusedException) {
             LogOutcome.SaveRefused(request.entryId)
         }
+
+        /**
+         * 008 FR-E21 (D-71): the one snap writer — a `PHOTO` entry, `PENDING`, no items, the photo; idempotent by
+         * entry id. Undo = soft delete (the file stays, D-40). It counts 0 kcal (FR-E24) but is food for a fast (A-1).
+         */
+        suspend fun snap(request: SnapRequest): LogOutcome = log(
+            LogRequest(
+                source = FoodSource.PHOTO,
+                items = emptyList(),
+                slot = request.slot,
+                photoPath = request.photoPath,
+                aiStatus = AiStatus.PENDING,
+                day = request.day,
+                entryId = request.entryId,
+            ),
+        )
+
+        /**
+         * 008 FR-E32, FR-E34 (D-76): one item, P/C/F 0, `source = ESTIMATE`, never learned and never linked to a
+         * library row. Counted in totals and in the target maths.
+         */
+        suspend fun logEstimate(request: EstimateRequest): LogOutcome = log(
+            LogRequest(
+                source = FoodSource.ESTIMATE,
+                items = listOf(estimateItem(request.name, request.kcal)),
+                slot = request.slot,
+                day = request.day,
+                eatenAt = request.eatenAt,
+                entryId = request.entryId,
+            ),
+        )
+
+        /**
+         * 008 FR-E33: a size on a pending photo turns *that* entry into the estimate (CONFIRMED, ESTIMATE, the photo
+         * and its own time kept). Undo = PENDING again with no items. Null = not a live photo waiting for details.
+         */
+        suspend fun estimatePending(entryId: String, kcal: Double, name: String): UndoEvent.Logged? = write {
+            val current = get(entryId)?.takeIf {
+                it.entry.deletedAt == null && DayState.waitingPhoto(it.entry.aiStatus, it.entry.photoPath != null)
+            } ?: return@write null
+            val before = current.entry
+            saveRows(
+                before.copy(aiStatus = AiStatus.CONFIRMED, source = FoodSource.ESTIMATE),
+                listOf(estimateItem(name, kcal).toEntity(before.id, clock.nowMillis())),
+            )
+            UndoEvent.Logged(
+                before.id,
+                SideEffects(
+                    aiStatusBefore = before.aiStatus,
+                    slotBefore = before.mealSlot,
+                    itemIdsBefore = current.items.map { it.id },
+                    sourceBefore = before.source,
+                ),
+            )
+        }
+
+        /**
+         * 008 FR-E27: the round's refs — each live pending photo in [entryIds] keeps the round ref it has, else gets
+         * [newRef]. One write; returns entry id → ref for the photos that are still pending.
+         */
+        suspend fun roundRefs(entryIds: List<String>, newRef: () -> String): Map<String, String> = write {
+            entryIds.distinct().mapNotNull { id -> entries.get(id)?.takeIf { it.isPendingPhoto() } }.associate { e ->
+                val ref = e.claudeRef?.takeIf { ClaudeRound.isRound(it) } ?: newRef()
+                if (ref !=
+                    e.claudeRef
+                ) {
+                    entries.upsert(e.copy(claudeRef = ref, updatedAt = writeClock.stamp(e.updatedAt)))
+                }
+                e.id to ref
+            }
+        }
+
+        /** 008 FR-E28 (A-3): live pending photos by their round ref — matched first, with no 24 h window. */
+        suspend fun pendingByRef(): Map<String, EntryWithItems> = entries.pendingWithRef()
+            .mapNotNull { e -> e.claudeRef?.let { ref -> get(e.id)?.let { ref to it } } }.toMap()
+
+        /**
+         * 008 FR-E28: Confirm on a round photo (or the one-pending checkbox) — Claude's items onto *that* entry:
+         * CONFIRMED, CLAUDE, the photo kept, `importedAt` = the write and the block's fingerprint (a later correction
+         * with the same ref then follows update-by-ref, A-3). Learns like a new Claude meal; Undo puts the photo back.
+         */
+        suspend fun completePending(c: PendingCompletion): ConfirmOutcome = write {
+            val current = get(c.entryId)?.takeIf { it.entry.deletedAt == null && it.entry.isPendingPhoto() }
+                ?: return@write ConfirmOutcome.Gone
+            val before = current.entry
+            val rows = c.items.map { it.toEntity(before.id, clock.nowMillis()) }
+            saveRows(
+                before.copy(
+                    aiStatus = AiStatus.CONFIRMED,
+                    source = FoodSource.CLAUDE,
+                    mealSlot = c.slot,
+                    claudeRef = c.ref ?: before.claudeRef,
+                    claudeFingerprint = c.fingerprint,
+                    note = c.note ?: before.note,
+                ),
+                rows,
+            )
+            val stamped = entries.get(before.id)!!
+            entries.upsert(stamped.copy(importedAt = stamped.updatedAt))
+            val deltas = learnAll(rows.zip(c.items).filter { (_, i) -> i.learn && !i.picked })
+            ConfirmOutcome.Confirmed(
+                UndoEvent.Logged(
+                    before.id,
+                    SideEffects(
+                        fingerprint = c.fingerprint,
+                        libraryDeltas = deltas,
+                        aiStatusBefore = before.aiStatus,
+                        slotBefore = before.mealSlot,
+                        itemIdsBefore = current.items.map { it.id },
+                        sourceBefore = before.source,
+                    ),
+                ),
+            )
+        }
+
+        private fun FoodEntryEntity.isPendingPhoto() =
+            deletedAt == null && DayState.waitingPhoto(aiStatus, photoPath != null)
+
+        private fun estimateItem(name: String, kcal: Double) =
+            NewItem(name, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL, learn = false)
 
         private suspend fun existingOutcome(request: LogRequest): LogOutcome? {
             if (entries.get(request.entryId) != null) return LogOutcome.AlreadySaved(request.entryId)
@@ -351,6 +519,7 @@ class FoodRepository
                 importedAt = (request.fingerprint ?: request.claudeRef)?.let { at },
             )
             entries.upsert(entry)
+            val dayBefore = days.clearFor(entry.logicalDay, entry.mealSlot)
             // CR-19: plain water in a mixed meal is a drinks-diary row only, never a 0 kcal food item.
             val (foods, water) = request.items.splitWater()
             // A-8: the save first, so one saved food is the row its logged item points at.
@@ -370,6 +539,8 @@ class FoodRepository
                 drinksBefore = linked.linkedBefore + plain.linkedBefore,
                 unlinkedFoodIds = linked.unlinkedFoodIds,
                 waterIds = plain.created,
+                dayCleared = dayBefore != null,
+                dayBefore = dayBefore,
             )
             return LogOutcome.Logged(UndoEvent.Logged(entry.id, fx))
         }
@@ -433,7 +604,9 @@ class FoodRepository
 
         /** G10: the meal imported with [ref] within the last 24 h (live), or whether one was deleted. */
         suspend fun claudeMatch(ref: String): ClaudeMatch {
+            // 008 A-3: a pending photo is completed by the round path, never offered "Replace".
             val rows = entries.byClaudeRef(ref, clock.nowMillis() - DUPLICATE_WINDOW)
+                .filterNot { it.aiStatus in DayState.PHOTO_WAITING }
             val live = rows.firstOrNull { it.deletedAt == null }?.let { get(it.id) }
             return ClaudeMatch(live, deleted = live == null && rows.isNotEmpty())
         }
@@ -690,7 +863,18 @@ class FoodRepository
                 current == null -> EditOutcome.Gone
                 current.entry.updatedAt != expectedUpdatedAt -> EditOutcome.Changed(current)
                 else -> {
-                    saveRows(withOffSchedule(current.entry, edited(current.entry, edit)), edit.items)
+                    val entry = edited(current.entry, edit).let { e ->
+                        e.copy(
+                            source = estimateAfterEdit(
+                                e.source,
+                                current.items.map {
+                                    it.id
+                                },
+                                edit.items.map { it.id },
+                            ),
+                        )
+                    }
+                    saveRows(withOffSchedule(current.entry, entry), edit.items)
                     EditOutcome.Saved(UndoEvent.Edited(current))
                 }
             }
@@ -708,6 +892,13 @@ class FoodRepository
             saveRows(withOffSchedule(revived, edited(revived, edit)), edit.items)
             UndoEvent.Logged(entryId)
         }
+
+        /**
+         * 008 FR-E35: an estimate whose number he changed stays an estimate; one whose item he replaced or added to
+         * (another item id set) is a normal manual meal.
+         */
+        private fun estimateAfterEdit(source: FoodSource, before: List<String>, after: List<String>): FoodSource =
+            if (source == FoodSource.ESTIMATE && before.toSet() != after.toSet()) FoodSource.MANUAL else source
 
         private suspend fun edited(entry: FoodEntryEntity, edit: EntryEdit): FoodEntryEntity {
             val status = if (entry.aiStatus == AiStatus.NONE) AiStatus.NONE else AiStatus.CONFIRMED
@@ -920,6 +1111,10 @@ class FoodRepository
             is UndoEvent.WaterLogged -> deleteDrink(event.entryId) != null
             is UndoEvent.WaterDeleted -> restoreDrink(event.entryId)
             is UndoEvent.DrinkEdited -> write { drinks.undoEdit(event, ::setDeleted, ::putBack) }
+            is UndoEvent.DayChanged -> write {
+                days.restore(event.day, event.before)
+                true
+            }
         }
 
         // ---- T414b drinks (G13, B4): the water row and its linked food, always together ----------------------------
@@ -1047,6 +1242,8 @@ class FoodRepository
                 fx.waterIds.filter { drinks.get(it)?.foodEntryId != entry.id }
                     .forEach { drinks.setAlone(it, deleted = true) }
                 setDeleted(entry.id, deleted = true)
+                // FR-E08 (F41_E5): the skip (or FASTED) this log cleared comes back with its Undo.
+                if (fx.dayCleared) days.restore(entry.logicalDay, fx.dayBefore)
             } else {
                 if (entry.aiStatus != AiStatus.CONFIRMED) return false
                 unconfirm(entry, before, fx)
@@ -1060,7 +1257,17 @@ class FoodRepository
             val all = items.allForEntry(entry.id)
             val proposal = all.filter { it.id in fx.itemIdsBefore }
             val revived = proposal.map { it.copy(deletedAt = null) }
-            saveRows(entry.copy(aiStatus = before, mealSlot = fx.slotBefore ?: entry.mealSlot), revived)
+            saveRows(
+                entry.copy(
+                    aiStatus = before,
+                    mealSlot = fx.slotBefore ?: entry.mealSlot,
+                    source = fx.sourceBefore ?: entry.source,
+                    // 008 FR-E28: a completed round photo is pending again — not an import any more.
+                    claudeFingerprint = if (fx.fingerprint != null) null else entry.claudeFingerprint,
+                    importedAt = if (fx.fingerprint != null) null else entry.importedAt,
+                ),
+                revived,
+            )
         }
 
         /**

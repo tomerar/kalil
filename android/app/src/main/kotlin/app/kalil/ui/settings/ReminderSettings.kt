@@ -179,7 +179,7 @@ fun ReminderSettingsContent(
             if (!s.enabled) return@forEach
             // T418 (G14, one setting): water by his pace instead of the fixed times.
             val pace = s.type == app.kalil.core.model.ReminderType.WATER && s.pace
-            if (s.type == app.kalil.core.model.ReminderType.WATER) {
+            if (s.type == ReminderType.WATER) {
                 ToggleRow(stringResource(R.string.reminder_pace), s.pace) { onUpdate(s.copy(pace = it)) }
             }
             if (pace) {
@@ -194,7 +194,9 @@ fun ReminderSettingsContent(
             // Never cancel silently (review M6): say why this reminder can't show.
             // T496: an untouched weigh-in follows his wake-up, so only a time he chose can be stuck in quiet hours.
             val rings = s.effectiveSchedule
-            if (!pace && rings != null && ReminderRules.inQuiet(rings, s.quiet)) {
+            if (s.type == ReminderType.CLOSE_DAY) {
+                CloseDayNote(s)
+            } else if (!pace && rings != null && ReminderRules.inQuiet(rings, s.quiet)) {
                 QuietFix(s, onUpdate)
             }
         }
@@ -262,6 +264,24 @@ private fun ScheduleControls(
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** 008 FR-E10 (G8-18): what the evening check is, and when it really comes if set inside quiet hours. */
+@Composable
+private fun CloseDayNote(s: ReminderSetting) {
+    Text(
+        stringResource(R.string.reminder_close_day_explain),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val at = (s.schedule as? ReminderSchedule.Daily)?.atMin ?: return
+    val rings = app.kalil.core.day.CloseDay.fireMinute(at, s.quiet)
+    if (rings != at) {
+        Text(
+            stringResource(R.string.reminder_close_day_in_quiet, ltr(hhmm(rings))),
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -393,6 +413,7 @@ internal fun TimeDialog(minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Uni
 private fun label(type: ReminderType) = when (type) {
     ReminderType.WATER -> R.string.reminder_type_water
     ReminderType.MEAL -> R.string.reminder_type_meal
+    ReminderType.CLOSE_DAY -> R.string.reminder_type_close_day
     ReminderType.WEIGH_IN -> R.string.reminder_type_weigh
     ReminderType.WORKOUT, ReminderType.WALK -> R.string.reminder_type_water
 }

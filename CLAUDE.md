@@ -21,6 +21,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/004-logging-power/` — **P8–P10 (two ways to everything, undo don't ask, tap budgets)**: research, gaps, spec, tasks T450–T455 (1.3 leftovers, EGM), T430–T449 (stability), T401–T420
 - `specs/006-food-bank/` — food bank + smart reuse (1.5.0, D-66/D-67): research, gaps, spec, tasks T500–T511 (Amendments A-1…A-28 bind), qa-flows F34–F36; data in `data/food-bank/`
 - `specs/007-one-add/` — **P11 one job, one tool** (1.6.0, D-68/D-69): gaps O-1…O-12, research, spec FR-M01…M28, tasks T520–T532 (Amendments bind), qa-flows F37–F40
+- `specs/008-no-empty-day/` — **P12 approximate beats empty** (1.7.0, D-70…D-77): research, gaps N-1…N-15, spec FR-E01…E80, plan (schema 4, backup format 3), tasks T540–T555, qa-flows F41–F45
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
@@ -156,6 +157,11 @@ Android project lives in `android/`.
   autocomplete, quick calories from the search, Claude split row, one MealPicker, two lists, one save writer with a name
   clash dialog (O-3 fix), barcode three ways, shared ItemEditor. No schema/backup change. Fresh review (R1–R13) + EGM
   drift (D7-01…D7-37) fixed; QA 508/508. Beta 1.6.0-beta.110; next run number 111.
+- 2026-12-02: 008 no day stays empty → v1.7.0 (Phase 29 T540–T555, D-70…D-77, P12, Amendments A-1…A-14, owner answers
+  NC-1…NC-4): close the day (21:00, one tap per meal, rough sizes from his own 28 days), „צלם לאחר כך“ + launcher shortcut,
+  Claude round for waiting photos, yesterday card, „השבוע: X מתוך Y“ replaces the streak. Schema 4 (`MIGRATION_3_4`,
+  additive; `FROZEN_V4_SHA256` set) + backup format 3. Fresh review (R1–R10) + EGM drift (D8-01…D8-12) fixed; QA 609/609;
+  screenshot matrix removes leftover windows (full-run-only failures). Beta 1.7.0-beta.111; next run number 112.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

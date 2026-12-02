@@ -46,6 +46,9 @@ The answer back stays Share + pick קליל (unchanged from 1.4.1, covered by F2
 ## F31 — Copy and header words (T475, T478)
 *Case IDs added at T475 (Part B); turned from a table into this list at T481 (2026-11-12) so `qa_coverage.py` reads
 them like F30/F33. Same cases, same order; all automated.*
+*008 T552 (2026-12-02, FR-E61, FR-E63): the logging streak chip is retired; the streak cases (G2, E1, U1, I1, M1,
+R1) now run against the consistency chip that replaced it („השבוע: 3 מתוך 3“, its sheet instead of the freeze rule).
+The fasting streak chip (M1) is unchanged. Case ids kept.*
 - **G1** [A] `CopyLintTest` on `values-iw` with the extended forbidden list → green; `claude_setup_skills` has no developer id
 - **G2** [A] Today header, he/en, 100/200 % → chip shows "12 ימים" / "12 days"; nothing clipped; the chip wraps under the date at 200 % (and at 100 % when the date
   is long, D5-11)

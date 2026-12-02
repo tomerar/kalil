@@ -20,30 +20,14 @@
     <string name="triple_rings_cd">טבעות יומיות. רישום %1$d%%, מים %2$d%%, תנועה %3$d%%</string>
     <string name="ring_water">מים</string>
     <string name="metric_of_goal">מתוך %1$s</string>
-    <plurals name="streak_days">
-        <item quantity="one">רצף של יום אחד</item>
-        <item quantity="two">רצף של יומיים</item>
-        <item quantity="other">רצף של %1$d ימים</item>
-    </plurals>
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
-    <string name="streak_freeze_cd">הקפאת רצף זמינה</string>
-    <!-- 005 T478 (A-7): the visible unit on the streak chips, and the freeze rule on tap (TodayHeader.kt). -->
-    <plurals name="streak_days_short">
-        <item quantity="one">יום אחד</item>
-        <item quantity="two">יומיים</item>
-        <item quantity="other">%1$d ימים</item>
-    </plurals>
+    <!-- 005 T478 (A-7): the visible unit on the fasting streak chip (008: the logging streak is retired). -->
     <plurals name="fast_streak_short">
         <item quantity="one">צום אחד</item>
         <item quantity="two">שני צומות</item>
         <item quantity="other">%1$d צומות</item>
     </plurals>
-    <string name="streak_info_open">הסבר על הרצף</string>
-    <string name="streak_info_title">הרצף שלך</string>
-    <string name="streak_info_body">הרצף סופר ימים ברצף שרשמת בהם משהו. יום אחד בשבוע שלא רשמת לא שובר את הרצף. יומיים ברצף בלי רישום — והרצף מתחיל מחדש.</string>
-    <string name="streak_info_freeze">פתית השלג אומר שהיום החופשי עוד לא נוצל: יום אחד בלי רישום בתוך 7 ימים לא שובר את הרצף.</string>
-    <string name="streak_info_close">הבנתי</string>
     <string name="rings_hint">הקש על הטבעות להסבר</string>
     <string name="meal_not_logged">לא נרשם — צלם ב-Claude או הוסף</string>
     <string name="meal_later">בהמשך היום</string>
@@ -51,7 +35,7 @@
     <string name="action_add">הוסף</string>
     <string name="badge_ai">זיהוי אוטומטי</string>
     <string name="badge_claude">Claude</string>
-    <string name="badge_pending">ממתין לניתוח</string>
+    <string name="badge_pending">ממתין לפרטים</string>
     <string name="macros_short">חלבון %1$s · פחמימות %2$s · שומן %3$s</string>
     <string name="action_edit">ערוך</string>
     <string name="action_delete">מחק</string>
@@ -235,9 +219,6 @@
     <string name="review_confirm">אשר · %1$s קק״ל</string>
     <string name="review_manual">הזנה ידנית</string>
     <string name="review_photo_cd">תמונת הארוחה</string>
-    <string name="review_waiting">מנתח…</string>
-    <string name="review_waiting_hint">נשמר כתמונה. שלח אותה ל-Claude כדי לזהות את האוכל, או הזן ידנית.</string>
-    <string name="review_failed">את הארוחה הזו צריך להזין ידנית — התמונה נשארת עם הרישום.</string>
     <string name="review_hidden_fat">בושל בשמן או חמאה, או שיש רוטב?</string>
     <string name="fat_none">בלי</string>
     <string name="fat_tsp">כפית</string>
@@ -907,6 +888,7 @@
     <string name="history_legend_logged">יש רישום</string>
     <string name="history_day_cd_complete">%1$s, יום מלא</string>
     <string name="history_day_cd_logged">%1$s, יש רישום</string>
+    <string name="history_day_cd_fasted">%1$s, צום — לא אכלת</string>
     <string name="history_day_cd_none">%1$s, אין רישום</string>
     <string name="history_day_cd_today">%1$s, היום</string>
     <string name="history_open_day">פתח את היום</string>
@@ -1070,10 +1052,10 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>הזנה ידנית מחפשת: הקלד שם ובחר מזון שלך או בסיסי — הערכים מתמלאים. לא מצאת ב„הוספת מזון“? הקשה אחת פותחת הזנה ידנית עם השם.</item>
-        <item>קלוריות מהירות: הקלד מספר, למשל 350, בחיפוש של „הוספת מזון“ ורשום בהקשה אחת. אפשר לשמור אותו לאוכל שלך מההודעה שאחרי.</item>
-        <item>דרך אחת לשמור: „גם לשמור לאוכל שלי“ לא דורס אף פעם מזון שכבר יש לך — הוא שואל קודם. הכוכב רק מצמיד מזון למעלה.</item>
-        <item>שורה אחת ל-Claude: „צלם ב-Claude | הדבק“ — „הדבק“ נדלק כשחוזרים מ-Claude. והארוחה נבחרת פעם אחת, בשורה אחת.</item>
+        <item>לסגור את היום: בדיקה אחת בערב, ב-21:00. לכל ארוחה פתוחה עונים בהקשה — קלה, רגילה או כבדה, „לא אכלתי“ או כמו בדרך כלל. ארוחה שלא ידועה אף פעם לא נספרת כאפס.</item>
+        <item>צלם לאחר כך: מצלמים את הארוחה עכשיו ומשלימים פרטים בערב — או שולחים את כל התמונות ל-Claude בסבב אחד.</item>
+        <item>בוקר: כשלאתמול נשארו ארוחות פתוחות, „היום“ מציע להשלים אותן עד הצהריים — או לא עכשיו.</item>
+        <item>ימים עם רישום: „השבוע: 3 מתוך 3“. כל יום שרשמת בו נחשב, ושום דבר לא מתאפס.</item>
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
@@ -1157,10 +1139,8 @@
     <string name="next_none">אתה בכיוון — צלם ב-Claude כל מה שאתה אוכל ושתף לקליל.</string>
     <string name="confidence_medium">בדוק את הכמות</string>
     <string name="confidence_low">לא בטוח — כדאי לערוך</string>
-    <string name="review_analyzing">מסתכל על התמונה…</string>
     <string name="cd_open_progress">פתח התקדמות</string>
     <string name="cd_open_water">פתח שתייה</string>
-    <string name="review_analyzing_text">קורא את התיאור שלך…</string>
     <string name="channel_fasting_live">צום פעיל</string>
     <string name="live_fasting_title">בצום</string>
     <string name="live_kitchen_title">המטבח סגור</string>
@@ -1455,7 +1435,6 @@
     </plurals>
     <string name="share_target_label">קליל</string>
     <string name="badge_review">מחכה לאישור שלך</string>
-    <string name="badge_manual">להזנה ידנית</string>
     <string name="claude_installed">✓ Claude מותקן בטלפון.</string>
     <string name="claude_not_installed">Claude עוד לא מותקן בטלפון.</string>
     <string name="claude_install">התקן את Claude</string>
@@ -1578,4 +1557,132 @@
     <string name="review_unswap">החזר את הערכים של Claude</string>
     <string name="edit_unswap">בטל את ההחלפה</string>
     <string name="action_log">רשום</string>
+    <!-- 008 no day stays empty (v1.7.0) -->
+    <string name="review_needs_details">לארוחה הזו חסרים פרטים: שלח את התמונה ל-Claude, בחר גודל בערך, או הזן ידנית.</string>
+    <string name="photo_missing">התמונה לא נמצאה</string>
+    <string name="snap_later">צלם לאחר כך</string>
+    <string name="snap_later_cd">צלם את %1$s עכשיו, פרטים אחר כך</string>
+    <string name="snap_saved">נשמרה תמונה ל%1$s</string>
+    <string name="snap_saved_other">נשמרה תמונה</string>
+    <string name="snap_failed">לא הצלחנו לשמור את התמונה. אפשר לנסות שוב, או לרשום בלי תמונה.</string>
+    <string name="snap_shortcut">צלם ארוחה</string>
+    <string name="pending_photo_name">תמונה · %1$s</string>
+    <plurals name="pending_photos_line">
+        <item quantity="one">+ תמונה אחת ממתינה</item>
+        <item quantity="two">+ שתי תמונות ממתינות</item>
+        <item quantity="other">+ %1$d תמונות ממתינות</item>
+    </plurals>
+    <string name="handoff_save_later">שמור לאחר כך</string>
+    <string name="close_day_title_today">לסגור את היום</string>
+    <string name="close_day_title_yesterday">לסגור את אתמול</string>
+    <string name="close_day_title_date">לסגור את %1$s</string>
+    <string name="close_day_missing">חסר: %1$s</string>
+    <plurals name="close_day_photos">
+        <item quantity="one">תמונה אחת ממתינה</item>
+        <item quantity="two">שתי תמונות ממתינות</item>
+        <item quantity="other">%1$d תמונות ממתינות</item>
+    </plurals>
+    <string name="close_day_all_logged">הכל רשום</string>
+    <string name="close_day_row_cd">%1$s, לא נרשם</string>
+    <string name="close_day_same_yesterday">כמו אתמול · %1$s</string>
+    <string name="close_day_usual">כמו בדרך כלל: %1$s · %2$s</string>
+    <string name="size_light">קלה</string>
+    <string name="size_regular">רגילה</string>
+    <string name="size_big">כבדה</string>
+    <string name="size_light_word">קלה</string>
+    <string name="size_regular_word">רגילה</string>
+    <string name="size_big_word">כבדה</string>
+    <string name="size_chip">%1$s · %2$s</string>
+    <string name="size_chip_cd">ארוחה %1$s, %2$s קלוריות, רשום</string>
+    <string name="estimate_name">%1$s · %2$s (בערך)</string>
+    <string name="close_day_didnt_eat">לא אכלתי</string>
+    <string name="close_day_details_cd">פרטים ל%1$s</string>
+    <string name="close_day_pending_title">תמונות ממתינות</string>
+    <string name="close_day_photo_line">%1$s · %2$s</string>
+    <string name="close_day_photo_more_cd">עוד לתמונה מ-%1$s</string>
+    <string name="close_day_open_photo">פתח לפרטים</string>
+    <string name="close_day_move_to">העבר ל%1$s</string>
+    <string name="close_day_close">סגור את היום</string>
+    <string name="close_day_partial">סגור כחלקי</string>
+    <string name="close_day_partial_note">ימים חלקיים לא נכנסים לחישוב היעד</string>
+    <string name="close_day_fasted">לא אכלתי היום בכלל</string>
+    <string name="close_day_fasted_day">לא אכלתי ביום הזה בכלל</string>
+    <string name="close_day_fasted_confirm">היום ייספר כ-0 קלוריות בחישוב היעד</string>
+    <string name="close_day_fasted_yes">כן, לא אכלתי</string>
+    <string name="close_day_open_footer">לסגור את היום</string>
+    <string name="close_day_closed">היום סגור ✓</string>
+    <string name="close_day_closed_partial">נסגר כחלקי — לא נכנס לחישוב היעד</string>
+    <string name="close_day_closed_fasted">נסגר · לא אכלתי</string>
+    <string name="close_day_reopen">פתח מחדש</string>
+    <string name="close_day_skipped_line">לא אכלת</string>
+    <string name="close_day_unskip_cd">בטל „לא אכלתי“ ב%1$s</string>
+    <string name="snack_close_logged">נרשם: %1$s</string>
+    <string name="snack_close_logged_size">נרשם: %1$s · %2$s</string>
+    <string name="snack_close_skipped">סומן: לא אכלתי %1$s</string>
+    <string name="snack_close_unskipped">הוחזר: %1$s</string>
+    <string name="close_day_notification_title">לסגור את היום?</string>
+    <string name="close_day_action_regular">בערך: רגילה</string>
+    <string name="close_day_action_skip_rest">לא אכלתי יותר</string>
+    <string name="reminder_type_close_day">סגירת היום</string>
+    <string name="reminder_close_day_explain">בדיקה אחת בערב: רק אם ארוחה עוד פתוחה או שתמונה ממתינה. היא לא רושמת כלום לבד.</string>
+    <string name="reminder_close_day_in_quiet">בתוך שעות השקט, אז היא תגיע ב-%1$s</string>
+    <string name="close_day_round_send">שלח הכל ל-Claude (%1$d)</string>
+    <string name="close_day_round_next">שלח תמונה %1$d מתוך %2$d</string>
+    <string name="close_day_round_missing">תמונות שהקובץ שלהן חסר לא נשלחות</string>
+    <string name="close_day_round_ask">ענה בבלוק kalil נפרד לכל תמונה, עם ה-ref שלה</string>
+    <string name="close_day_round_failed">לא הצלחנו לפתוח את Claude. הטקסט הועתק; שלח את התמונות מתוך Claude.</string>
+    <string name="claude_round_progress">תמונה %1$d מתוך %2$d</string>
+    <string name="claude_complete_pending">זו התמונה מ-%1$s — השלם אותה</string>
+    <string name="round_multi_share">שליחה מרובה (ניסיוני)</string>
+    <string name="round_multi_share_note">„שלח הכל ל-Claude“ שולח את כל התמונות בבת אחת. כבוי: תמונה אחת בכל פעם.</string>
+    <string name="snack_day_closed">היום סגור ✓</string>
+    <string name="snack_day_partial">נסגר כחלקי — לא נכנס לחישוב היעד</string>
+    <string name="snack_day_fasted">סומן: לא אכלתי היום</string>
+    <string name="snack_day_reopened">היום נפתח מחדש</string>
+    <string name="badge_estimate">בערך</string>
+    <!-- 008 T551: the yesterday card and the kind lines (FR-E50, FR-E71, A-13) -->
+    <string name="next_yesterday_open">אתמול חסרים: %1$s</string>
+    <string name="next_yesterday_waiting">אתמול: %1$s</string>
+    <plurals name="next_yesterday_photos">
+        <item quantity="one">תמונה אחת</item>
+        <item quantity="two">שתי תמונות</item>
+        <item quantity="other">%1$d תמונות</item>
+    </plurals>
+    <string name="next_yesterday_action">להשלים</string>
+    <string name="next_yesterday_more_cd">עוד לכרטיס של אתמול</string>
+    <string name="morning_not_now">לא עכשיו</string>
+    <string name="lapse_missed">אתמול לא נרשם — זה בסדר. יום אחד הוא רק נתון. אפשר להשלים בקצרה, או פשוט להמשיך מהארוחה הבאה.</string>
+    <string name="lapse_back">טוב שחזרת. לא צריך להשלים הכל — מספיק לרשום את הארוחה הבאה.</string>
+    <string name="lapse_calm">יום אחד לא משנה את המגמה — היום ממשיכים כרגיל.</string>
+    <string name="lapse_dismiss_cd">הסתר את השורה להיום</string>
+    <!-- 008 T552: consistency instead of the logging streak (FR-E61, FR-E62, NC-1 (a)) -->
+    <string name="consistency_this_week">השבוע: %1$d מתוך %2$d</string>
+    <string name="consistency_last_week">שבוע שעבר: %1$d/%2$d</string>
+    <plurals name="consistency_this_week_cd">
+        <item quantity="one">השבוע: רשמת ב-%1$d מתוך יום %2$d</item>
+        <item quantity="two">השבוע: רשמת ב-%1$d מתוך %2$d ימים</item>
+        <item quantity="other">השבוע: רשמת ב-%1$d מתוך %2$d ימים</item>
+    </plurals>
+    <plurals name="consistency_last_week_cd">
+        <item quantity="one">שבוע שעבר: רשמת ב-%1$d מתוך יום %2$d</item>
+        <item quantity="two">שבוע שעבר: רשמת ב-%1$d מתוך %2$d ימים</item>
+        <item quantity="other">שבוע שעבר: רשמת ב-%1$d מתוך %2$d ימים</item>
+    </plurals>
+    <string name="consistency_open">הסבר על ימים עם רישום</string>
+    <string name="consistency_title">ימים עם רישום</string>
+    <string name="consistency_what_counts">יום נחשב כשרשמת בו משהו: ארוחה, תמונה שמחכה לפרטים, או יום שנסגר. מים לבד לא נחשבים. ימי מחלה והפסקה לא נספרים.</string>
+    <string name="consistency_also_counts">גם „לא אכלתי“ ו„בערך“ נחשבים.</string>
+    <string name="consistency_bar_week">שבוע מ-%1$s</string>
+    <plurals name="consistency_bar_cd">
+        <item quantity="one">%1$d מתוך יום %2$d עם רישום</item>
+        <item quantity="two">%1$d מתוך %2$d ימים עם רישום</item>
+        <item quantity="other">%1$d מתוך %2$d ימים עם רישום</item>
+    </plurals>
+    <plurals name="consistency_paused">
+        <item quantity="one">יום %1$d מושהה</item>
+        <item quantity="two">%1$d ימים מושהים</item>
+        <item quantity="other">%1$d ימים מושהים</item>
+    </plurals>
+    <string name="consistency_paused_short">%1$d ⏸</string>
+    <string name="consistency_in_progress">בתהליך</string>
 </resources>

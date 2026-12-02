@@ -332,6 +332,31 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         return first
     }
 
+    /**
+     * 008 FR-E50/E70 (A-13): the morning marks — the day the yesterday card / the lapse line were put away („לא עכשיו“)
+     * and the day line C was last shown. Device-only, like the dismissals (a reinstall may show a line once more).
+     */
+    suspend fun morningMarks(): MorningMarks {
+        ready()
+        val p = synchronized(suggestLock) { load(SUGGEST_FILE) }
+        return MorningMarks(p.getProperty(CARD_HIDDEN), p.getProperty(LAPSE_HIDDEN), p.getProperty(LAST_CALM))
+    }
+
+    /** „לא עכשיו“ on [day]'s morning: the card (and its line) or just the one-line lapse card. */
+    suspend fun hideMorning(day: String, card: Boolean) = suggestSet {
+        if (card) it[CARD_HIDDEN] = day
+        it[LAPSE_HIDDEN] = day
+    }
+
+    /** A-13: line C was shown on [day] (at most once per 7 days). */
+    suspend fun calmShown(day: String) = suggestSet { it[LAST_CALM] = day }
+
+    private suspend fun suggestSet(change: (Properties) -> Unit) {
+        ready()
+        synchronized(suggestLock) { edit(SUGGEST_FILE, change) }
+        version.value++
+    }
+
     private suspend fun loopGet(key: String): String? {
         ready() // the install's one-time init still runs first (and off Main, R1-04)
         loopReady()
@@ -406,6 +431,9 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val SUGGEST_FILE = "suggestions.properties"
         const val DISMISSED = "dismissedFoods"
         const val ADD_FOOD_HINT = "addFoodKcalHintSeen"
+        const val CARD_HIDDEN = "yesterdayCardHidden"
+        const val LAPSE_HIDDEN = "lapseLineHidden"
+        const val LAST_CALM = "lastCalmLine"
         const val INSTALL_ID = "installId"
         const val DEVICE_ID = "deviceId"
         const val REAL_UPGRADE = "realUpgrade"
@@ -429,3 +457,6 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         val LOOP_KEYS = listOf(LOOP_EVENTS, HANDOFF, HANDOFF_WORKED, HANDOFF_ASK)
     }
 }
+
+/** 008: the morning's device-only marks (logical days, `yyyy-MM-dd`; null = never). */
+data class MorningMarks(val cardHidden: String? = null, val lapseHidden: String? = null, val lastCalm: String? = null)

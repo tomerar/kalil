@@ -87,4 +87,21 @@ class WeeklySummaryStatsTest {
         val s = kotlinx.serialization.json.Json.decodeFromString(WeeklyStats.serializer(), v070)
         assertThat(s.avgKcal).isEqualTo(1900)
     }
+
+    @Test
+    fun `F44_M1 days logged by the one rule, averages over counted food only (G8-19)`() {
+        val week = listOf(
+            day(1, 1800),
+            // Only a pending photo or only „לא אכלתי“: logged, nothing counted.
+            CoachDay("2026-11-02", 0, 0, 2500, logged = true, workout = false, counted = false),
+            CoachDay("2026-11-03", 0, 0, 2500, logged = true, workout = false, counted = false),
+            day(4, 2200),
+            day(5, null),
+        )
+        val s = WeeklySummaryStats.compute(week, 2500, 2000, 0, 3, null, null, floorKcal = 1200)
+        assertThat(s.daysLogged).isEqualTo(4)
+        assertThat(s.avgKcal).isEqualTo(2000)
+        assertThat(s.daysOnTarget).isEqualTo(1)
+        assertThat(s.avgProteinG).isEqualTo(100)
+    }
 }

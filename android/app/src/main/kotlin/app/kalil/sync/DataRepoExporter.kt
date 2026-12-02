@@ -23,6 +23,8 @@ import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.Stamp
 import app.kalil.data.settings.SettingsStore
+import app.kalil.day.dayEntry
+import app.kalil.day.rowState
 import app.kalil.domain.ConfirmedWeights
 import app.kalil.domain.CurrentTarget
 import app.kalil.food.PhotoStore
@@ -101,6 +103,12 @@ data class DayFile(
     val microWorkouts: MicroDto? = null,
     /** The adaptive target's completeness rule (DayTarget.isComplete): marked complete, or enough logged. */
     val complete: Boolean,
+    /** 008 FR-E45: how he closed the day — `complete` · `partial` · `fasted`, or null (not closed). */
+    val state: String? = null,
+    /** 008 FR-E45: the meals he marked „לא אכלתי“ (slot names) — don't ask about them. */
+    val skippedMeals: List<String> = emptyList(),
+    /** 008 FR-E45: snapped photos still waiting for details (0 kcal until finished). */
+    val photosAwaitingDetails: Int = 0,
 )
 
 /** Day file `fasting` — see FastingDay for the window and status vocabulary. */
@@ -149,6 +157,8 @@ data class ProfileFile(
     /** Quiet hours "HH:mm" (no Claude notification then) and when the daily SUMMARY is due (A2). */
     val quietHours: QuietDto? = null,
     val dailySummaryAt: String? = null,
+    /** 008 FR-E45 (T555 D8-04): when the close-day check really rings "HH:mm" (after quiet hours); absent = off. */
+    val closeDayAt: String? = null,
     /** 002 FR-D09: the life mode now (Claude adapts its tone); absent = Normal. */
     val lifeMode: LifeModeDto? = null,
     /** DR-01: the fasting / cut-off plan. */
@@ -303,7 +313,8 @@ class DataRepoExporter
 
         private suspend fun profileFile(profile: ProfileEntity, target: Int, plan: FastingPlan): ProfileFile {
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }.sortedBy { it.startMin }
-            val quiet = app.kalil.notify.ReminderRepository(db, clock).quietHours()
+            val reminders = app.kalil.notify.ReminderRepository(db, clock)
+            val quiet = reminders.quietHours()
             return ProfileFile(
                 language = if (profile.language == Language.HE) "he" else "en",
                 sex = profile.sex.name,
@@ -325,6 +336,7 @@ class DataRepoExporter
                 mealWindows = windows.map { WindowDto(it.mealSlot.name, hhmm(it.startMin), hhmm(it.endMin)) },
                 quietHours = QuietDto(hhmm(quiet.startMin), hhmm(quiet.endMin)),
                 dailySummaryAt = hhmm(app.kalil.core.messages.DailySummaryTime.minuteOfDay(quiet)),
+                closeDayAt = reminders.closeDayMinute()?.let(::hhmm),
                 lifeMode = app.kalil.lifemode.LifeModeRepository(db, clock).open()?.let {
                     LifeModeDto(it.mode.name, it.startDay, it.plannedEndDay, it.note)
                 },
@@ -472,6 +484,13 @@ class DataRepoExporter
             val reviewed = ctx.messages.map { it.dedupeKey }.toSet()
             val checkIns = ctx.checkIns.groupBy { it.entryId }
             val marked = db.dayStatusDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }
+            val reading = app.kalil.core.day.DayState.of(
+                marked?.rowState(),
+                entries.map { it.dayEntry() },
+                windows = emptyList(),
+                nowMin = null,
+                snackDays = 0,
+            )
             val minute = LogicalDay.minuteOfDay(ctx.now.epochMillis, ctx.now.tzOffsetMin)
             val drinks = drinksOn(day)
             return DayFile(
@@ -479,22 +498,7 @@ class DataRepoExporter
                 targetKcal = target,
                 eatenKcal = eaten,
                 proteinG = counted.sumOf { it.proteinG }.roundToInt(),
-                meals = entries.map { e ->
-                    DayMeal(
-                        entryId = e.entry.id,
-                        updatedAt = e.entry.updatedAt,
-                        time = hhmm(LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin)),
-                        slot = e.entry.mealSlot.name,
-                        kcal = e.kcal.roundToInt(),
-                        source = e.entry.source.name,
-                        photo = e.entry.photoPath?.let { photoPath(e) },
-                        items = e.items.map { dayItem(it, e, drinks) },
-                        offSchedule = e.entry.offSchedule,
-                        checkIn = checkIns[e.entry.id]?.maxByOrNull { it.loggedAt }?.reason?.name,
-                        claudeReviewed = "correction:${e.entry.id}" in reviewed,
-                        aiStatus = e.entry.aiStatus.name,
-                    )
-                },
+                meals = entries.map { e -> dayMeal(e, drinks, checkIns, reviewed) },
                 fluidsMl = drinks.sumOf { it.ml },
                 waterMl = drinks.filter { it.drink == PLAIN_WATER }.sumOf { it.ml },
                 waterGoalMl = ctx.profile.waterGoalMl,
@@ -511,9 +515,40 @@ class DataRepoExporter
                 steps = db.stepDayDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }?.steps,
                 workout = workoutOn(day),
                 microWorkouts = microOn(day),
-                complete = DayTarget.isComplete(eaten, counted.size, marked?.markedComplete == true, target),
+                // FR-E42: the target's own rule, with the day's effective state and its pending photos.
+                complete = DayTarget.isComplete(
+                    eaten,
+                    counted.size,
+                    reading.state == app.kalil.core.day.DayStateKind.COMPLETE,
+                    target,
+                    reading.state,
+                    reading.pendingPhotos.size,
+                ),
+                state = reading.state?.name?.lowercase(java.util.Locale.ROOT),
+                skippedMeals = reading.skipped.sortedBy { it.ordinal }.map { it.name },
+                photosAwaitingDetails = reading.pendingPhotos.size,
             )
         }
+
+        private fun dayMeal(
+            e: EntryWithItems,
+            drinks: List<app.kalil.data.entity.WaterEntryEntity>,
+            checkIns: Map<String?, List<app.kalil.data.entity.CheckInEntity>>,
+            reviewed: Set<String>,
+        ) = DayMeal(
+            entryId = e.entry.id,
+            updatedAt = e.entry.updatedAt,
+            time = hhmm(LogicalDay.minuteOfDay(e.entry.loggedAt, e.entry.tzOffsetMin)),
+            slot = e.entry.mealSlot.name,
+            kcal = e.kcal.roundToInt(),
+            source = e.entry.source.name,
+            photo = e.entry.photoPath?.let { photoPath(e) },
+            items = e.items.map { dayItem(it, e, drinks) },
+            offSchedule = e.entry.offSchedule,
+            checkIn = checkIns[e.entry.id]?.maxByOrNull { it.loggedAt }?.reason?.name,
+            claudeReviewed = "correction:${e.entry.id}" in reviewed,
+            aiStatus = e.entry.aiStatus.name,
+        )
 
         private suspend fun summary(waterGoal: Int, today: String, weights: List<WeightEntryEntity>): String {
             val end = LocalDate.parse(today)

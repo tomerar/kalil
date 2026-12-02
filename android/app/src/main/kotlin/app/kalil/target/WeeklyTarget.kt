@@ -10,6 +10,8 @@ import app.kalil.data.entity.TargetHistoryEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.WriteClock
+import app.kalil.day.dayEntry
+import app.kalil.day.rowState
 import app.kalil.domain.ConfirmedWeights
 import app.kalil.domain.CurrentTarget
 import kotlinx.coroutines.flow.first
@@ -155,15 +157,33 @@ class WeeklyTarget
             )
         }
 
-        /** The 21 days before [today]: counted kcal, counted meals, "marked complete" (T074). */
+        /**
+         * The 21 days before [today]: counted kcal, counted meals, "marked complete" (T074); 008 FR-E42: the day's
+         * effective state and its pending photos (`DayState`). A day with nothing logged and no state stays out
+         * (unknown ≠ 0); a FASTED or COMPLETE day with no entries is in at 0 kcal.
+         */
         private suspend fun intake(today: LocalDate): List<DayIntake> {
-            val marked = db.dayStatusDao().all().filter {
-                it.deletedAt == null && it.markedComplete
-            }.map { it.logicalDay }.toSet()
+            val rows = db.dayStatusDao().all().filter { it.deletedAt == null }.associateBy { it.logicalDay }
             val days = (1..AdaptiveTdee.WINDOW_DAYS).map { today.minusDays(it.toLong()) }.mapNotNull { day ->
-                val counted = food.observeDay(day.toString()).first().filter { it.counts }
-                if (counted.isEmpty() && day.toString() !in marked) return@mapNotNull null // nothing logged → no data
-                DayIntake(day, counted.sumOf { it.kcal }.roundToInt(), counted.size, day.toString() in marked)
+                val all = food.observeDay(day.toString()).first()
+                val counted = all.filter { it.counts }
+                val row = rows[day.toString()]
+                val reading = app.kalil.core.day.DayState.of(
+                    row?.rowState(),
+                    all.map { it.dayEntry() },
+                    emptyList(),
+                    null,
+                    0,
+                )
+                if (counted.isEmpty() && reading.state == null) return@mapNotNull null // nothing logged → no data
+                DayIntake(
+                    day,
+                    counted.sumOf { it.kcal }.roundToInt(),
+                    counted.size,
+                    markedComplete = reading.state == app.kalil.core.day.DayStateKind.COMPLETE,
+                    state = reading.state,
+                    pendingPhotos = reading.pendingPhotos.size,
+                )
             }
             // Sick, Travel and Break days never move the target (FR-D09, D-36).
             return app.kalil.core.lifemode.LifeModeRules.countedForTdee(

@@ -139,3 +139,23 @@ Nothing is persisted until the owner taps Confirm (Constitution II).
   hand-logged water, nothing new is written.
 - Not in 1.4: a water-only block has no ref/fingerprint row, so its correction or a re-share is not recognised; the
   duplicate screen offers [ייבא שוב] / [סגור] (no "פתח אותה").
+
+## 008 amendment — the Claude round (FR-E27, FR-E28, A-3, D-77; still `v` 1)
+- **Refs Kalil issues.** „שלח הכל ל-Claude“ gives each pending photo (PENDING/FAILED, its file present, A-14) a ref
+  `photo-` + 6 random `[a-z0-9]` in its `claudeRef` (a photo keeps the round ref it already has). The text he hands
+  Claude (clipboard first, D-60) is the bundled instructions when his Project isn't set up, one line per photo
+  `1 · ארוחת צהריים · 13:10 · ref photo-k7q2xz`, then „ענה בבלוק kalil נפרד לכל תמונה, עם ה-ref שלה“. The photos
+  go one at a time (`ACTION_SEND`, that photo's line as text), or all in one `ACTION_SEND_MULTIPLE` with
+  „שליחה מרובה“ on (Settings › מתקדם, OFF by default until M-ROUND).
+- **Several blocks in one share.** Blocks are grouped by `ref`; the **last block per ref wins**. Blocks whose ref is
+  the `claudeRef` of a live PENDING/FAILED entry with a photo are matched **first, with no 24 h window**: a review
+  queue „תמונה 1 מתוך N“ with that photo on top; Confirm writes Claude's items onto **that** entry (`aiStatus =
+  CONFIRMED`, `source = CLAUDE`, photo kept, `importedAt` = the write, the block's fingerprint), so a later correction
+  with the same ref follows **Update by ref** above. Nothing is written before Confirm; Undo puts the pending photo
+  back (no import marks).
+- **Update by ref ignores pending entries:** `claudeMatch` never offers "Replace" for a PENDING/FAILED entry.
+- **Every other block** follows the 1.6 rule (the last one is the meal), after the photo queue.
+- **One pending photo, no ref.** A non-ref import whose meal and day hold exactly one pending photo offers a checked
+  box „זו התמונה מ-13:10 — השלם אותה“: on → it completes that entry instead of adding a second meal.
+- `skills/kalil-meal/SKILL.md` rule 8: a message that lists refs → one block per photo with that ref, in order (the
+  instructions header version changes with it).

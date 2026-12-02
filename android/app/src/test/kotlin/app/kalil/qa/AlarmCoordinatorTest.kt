@@ -247,6 +247,8 @@ class AlarmCoordinatorTest : FlowTest() {
         // Already fixed in :core by T431 (floorMod); this guards the app path.
         t.db.mealWindowDao().upsert(MealWindowEntity("d", 0, 0, null, "Dinner", MealSlot.DINNER, 19 * 60, 23 * 60 + 30))
         reminders.saveQuietHours(QuietHours(1 * 60, 7 * 60))
+        // 008 A-6: with close-day on, close-day lists this dinner instead; the guard is about the reminder's own time.
+        reminders.save(reminders.all().single { it.type == ReminderType.CLOSE_DAY }.copy(enabled = false))
         scheduler().rescheduleAll()
         assertThat(FakeAlarms.keys()["MEAL"]).isEqualTo(at(8, 0, 15))
     }

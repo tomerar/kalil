@@ -1,7 +1,9 @@
 package app.kalil.core.today
 
+import app.kalil.core.day.DayReading
 import app.kalil.core.habits.FastState
 import app.kalil.core.habits.WindowSpec
+import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.MealSlot
 import app.kalil.core.model.MessageState
 import app.kalil.core.model.MessageType
@@ -52,6 +54,9 @@ sealed interface NextAction {
 
     data class LogMissed(val slot: MealSlot) : NextAction
 
+    /** 008 FR-E50: yesterday still has open meals or photos waiting — „אתמול חסר: ערב“ (+ „· 2 תמונות“). */
+    data class Yesterday(val open: List<MealSlot>, val photos: Int) : NextAction
+
     /** 2 quiet days: "Sick, travelling or taking a break?" (002 US-D8 #1). */
     data object SuggestLifeMode : NextAction
 
@@ -63,6 +68,8 @@ object TodayRules {
     private const val CRAVING_FROM = 14 * 60
     private const val CRAVING_UNTIL = 4 * 60
     private const val FAST_HEADS_UP_MIN = 30
+    private const val MINUTES = 60
+    private const val YESTERDAY_UNTIL = 12 * 60
 
     /** Two 250 ml cups: a little behind is fine, the card only asks when it matters. */
     private const val PACE_SLACK_ML = 500
@@ -94,9 +101,12 @@ object TodayRules {
         /** false in a life mode (FR-D09): no meal asks, the card stays calm. */
         mealNudges: Boolean = true,
         sources: NextSources = NextSources(),
+        /** FR-E50: [yesterdayCard]'s answer — after a fast event, before any meal action; SuggestLifeMode wins. */
+        yesterday: NextAction.Yesterday? = null,
     ): NextAction {
         if (!mealNudges) return NextAction.None
         val meal = mealAction(windows, loggedSlots, nowMin, anyEntryToday, suggestLifeMode)
+            .let { if (it == NextAction.SuggestLifeMode) it else yesterday ?: it }
         val start = windows.minOfOrNull { it.startMin }
         val end = windows.maxOfOrNull { it.endMin }
         val thirsty = start != null &&
@@ -108,6 +118,20 @@ object TodayRules {
             ?: sources.note?.takeIf { it.type == MessageType.NUDGE }?.let { NextAction.ClaudeNudge(it.id, it.title) }
             ?: NextAction.None
     }
+
+    /**
+     * FR-E50: the yesterday card — from the day start until 12:00, when yesterday ([reading], read with every window
+     * started) has open meals or pending photos, no state, and he didn't say „לא עכשיו“ today.
+     */
+    fun yesterdayCard(
+        reading: DayReading?,
+        nowMin: Int,
+        dismissed: Boolean,
+        dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
+    ): NextAction.Yesterday? = reading
+        ?.takeIf { !dismissed && it.state == null && nowMin in dayStartHour * MINUTES until YESTERDAY_UNTIL }
+        ?.takeIf { it.open.isNotEmpty() || it.pendingPhotos.isNotEmpty() }
+        ?.let { NextAction.Yesterday(it.open, it.pendingPhotos.size) }
 
     private fun mealAction(
         windows: List<WindowSpec>,

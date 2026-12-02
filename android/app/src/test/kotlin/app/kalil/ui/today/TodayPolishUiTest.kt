@@ -36,10 +36,11 @@ class TodayPolishUiTest {
     }
 
     @Test
-    fun `DR32_headerShowsGreetingAndStreak`() {
+    fun `DR32_headerShowsGreetingAndConsistency`() {
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}) } }
         compose.onNodeWithText("Good afternoon").assertIsDisplayed()
-        compose.onNodeWithContentDescription("12-day streak. Streak freeze available").assertIsDisplayed()
+        // 008 FR-E61: consistency replaced the logging streak in the header.
+        compose.onNodeWithContentDescription("This week: logged on 3 of 3 days").assertIsDisplayed()
     }
 
     @Test

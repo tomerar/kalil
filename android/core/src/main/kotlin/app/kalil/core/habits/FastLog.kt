@@ -56,8 +56,11 @@ sealed interface FastLogState {
     }
 }
 
-/** A live food entry: when it is logged and its kcal (linked drinks included). */
-data class FastFood(val loggedAt: Long, val kcal: Int)
+/**
+ * A live food entry: when it is logged and its kcal (linked drinks included). [unknownKcal] = a photo still waiting for
+ * details (008 A-1): it is food, above any threshold, until its real kcal are known.
+ */
+data class FastFood(val loggedAt: Long, val kcal: Int, val unknownKcal: Boolean = false)
 
 /** Saved state for [FastLog.recompute]: live fast rows, live food entries around them, the plan and the threshold. */
 data class FastLogInput(
@@ -96,8 +99,12 @@ object FastLog {
     private const val MINUTES_PER_HOUR = 60
     private const val LOOKAHEAD_DAYS = 2L
 
-    /** D4-01 (G15): a food breaks a fast only when it has MORE than [fastBreakKcal] (0 = any kcal > 0 breaks it). */
-    fun breaks(kcal: Int, fastBreakKcal: Int): Boolean = kcal > fastBreakKcal
+    /**
+     * D4-01 (G15): a food breaks a fast only when it has MORE than [fastBreakKcal] (0 = any kcal > 0 breaks it); a
+     * photo waiting for details ([unknownKcal]) always breaks (008 A-1).
+     */
+    fun breaks(kcal: Int, fastBreakKcal: Int, unknownKcal: Boolean = false): Boolean =
+        unknownKcal || kcal > fastBreakKcal
 
     /** Deterministic id: two writers recomputing the same night write the same row (SM-T-01). */
     fun idFor(kind: FastKind, startAt: Long): String =
@@ -238,7 +245,7 @@ object FastLog {
      */
     private fun settle(row: FastRow, input: FastLogInput, nowMs: Long): FastRow {
         val breaking = input.foods
-            .filter { breaks(it.kcal, input.fastBreakKcal) && it.loggedAt <= nowMs }
+            .filter { breaks(it.kcal, input.fastBreakKcal, it.unknownKcal) && it.loggedAt <= nowMs }
             .map { it.loggedAt }
             .filter { it >= row.startAt && it < row.plannedEndAt }
             .minOrNull()

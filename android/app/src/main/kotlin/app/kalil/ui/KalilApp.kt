@@ -73,6 +73,10 @@ fun KalilApp(
     openProgressRequest: Int = 0,
     /** "📷 Snap" from a meal reminder (counter) → the Claude app, where food is recognised (D-52). */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
+    /** 008 FR-E20: the launcher shortcut „צלם ארוחה“ (counter) → Today, the camera, the meal by the clock. */
+    snapNowRequest: Int = 0,
+    /** 008 FR-E04: the evening check (counter, logical day) → Today with the close-day sheet. */
+    closeDayRequest: Pair<Int, String?> = 0 to null,
     /** Share → Kalil with a Claude answer (counter; the text waits in ClaudeMealInbox) → "Meal from Claude". */
     claudeMealRequest: Int = 0,
     weightRequest: Int = 0,
@@ -101,6 +105,14 @@ fun KalilApp(
     androidx.compose.runtime.LaunchedEffect(openFeedRequest, inOnboarding) {
         if (openFeedRequest > 0 && !inOnboarding) {
             navController.navigate(ClaudeRoute) { launchSingleTop = true }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(snapNowRequest, closeDayRequest.first, inOnboarding) {
+        if ((snapNowRequest > 0 || closeDayRequest.first > 0) && !inOnboarding) {
+            navController.navigate(TodayRoute) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
         }
     }
     androidx.compose.runtime.LaunchedEffect(weightRequest, inOnboarding) {
@@ -395,6 +407,8 @@ fun KalilApp(
                                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                                     TodayRoute(
                                         weightRequest = weightRequest,
+                                        snapNowRequest = snapNowRequest.takeIf { !inOnboarding } ?: 0,
+                                        closeDayRequest = closeDayRequest.takeIf { !inOnboarding } ?: (0 to null),
                                         onOpenCoach = { coachClaude() }, // T355: the coach is Claude, in the Claude app
                                         onCravingOpen = {
                                             // T473 (A-10 rule 7, P-03): on his tap only
@@ -443,6 +457,7 @@ fun KalilApp(
                                         },
                                         // A logged meal opens the edit sheet inside Today (T403).
                                         onOpenEntry = { e -> navController.navigate(ReviewDest(e.id)) },
+                                        onOpenReview = { id -> navController.navigate(ReviewDest(id)) },
                                         editRequest = editRequest,
                                         onEditRequestHandled = { todayEntry.savedStateHandle[EDIT_REQUEST] = null },
                                     )

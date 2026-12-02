@@ -32,7 +32,6 @@ import app.kalil.ui.components.MetricTile
 import app.kalil.ui.components.NextActionCard
 import app.kalil.ui.components.ProgressRow
 import app.kalil.ui.components.ProposalCard
-import app.kalil.ui.components.StreakChip
 import app.kalil.ui.components.TripleRings
 import app.kalil.ui.theme.KalilTheme
 import org.junit.Test
@@ -53,12 +52,8 @@ class ComponentsScreenshotTest {
         Gallery {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TripleRings(0.66f, 0.5f, 0.2f)
-                StreakChip(
-                    12,
-                    freezeAvailable = true,
-                    androidx.compose.ui.res.pluralStringResource(app.kalil.R.plurals.streak_days_short, 12, 12),
-                    onClick = {},
-                )
+                // 008 FR-E61: the consistency chip replaced the logging streak chip here.
+                app.kalil.ui.today.ConsistencyChip(app.kalil.core.day.WeekCount(3, 3, lastWeek = false), {})
             }
             KalilRing(0.58f, "820", "kcal", "1,130 / 1,950", "820 kcal left")
             KalilRing(1.08f, "+150", "kcal", "2,100 / 1,950", "150 over", size = 140.dp)
@@ -74,6 +69,18 @@ class ComponentsScreenshotTest {
                 )
                 MetricTile(Icons.Rounded.MonitorWeight, "Weight", "92.4 kg", KalilTheme.data.weightTrend, onClick = {})
             }
+        }
+    }
+
+    /** 008 T552 (FR-E61, FR-E62): the chip both ways and the 8-week bars — one neutral colour, numbers, no red. */
+    @Test
+    fun `F44_G2 consistency chip and bars`() = captureMatrix("components_consistency") {
+        Gallery {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                app.kalil.ui.today.ConsistencyChip(app.kalil.core.day.WeekCount(3, 3, lastWeek = false), {})
+                app.kalil.ui.today.ConsistencyChip(app.kalil.core.day.WeekCount(6, 7, lastWeek = true), {})
+            }
+            app.kalil.ui.components.ConsistencyBars(app.kalil.ui.today.TodaySamples.lunchtime.consistency.bars)
         }
     }
 

@@ -77,7 +77,7 @@ translated at display (`movement/MovementRepository.kt`).
 `logicalDay (unique), steps`
 
 ### reminder_config
-`type(WATER|MEAL|WEIGH_IN|WORKOUT|WALK), enabled, scheduleJson, quietStartMin,
+`type(WATER|MEAL|WEIGH_IN|WORKOUT|WALK|CLOSE_DAY), enabled, scheduleJson, quietStartMin,
 quietEndMin` — movement settings live here, with no table of their own (DD-02): the WORKOUT row
 (`enabled` = workout reminders; `scheduleJson` `{nudge, micro, microPerDay, microStartMin, microEndMin}`)
 and the WALK row (`enabled` = walk reminder; `scheduleJson` `{atMin}`), see `MovementRepository`. The WATER row's
@@ -88,7 +88,7 @@ pace instead of the fixed interval (no schema change).
 `loggedAt, reason(HUNGRY|BORED|STRESSED|TIRED|SOCIAL|CRAVING|OTHER), entryId?`
 
 ### day_status
-`logicalDay (unique), markedComplete(bool)`
+`logicalDay (unique), markedComplete(bool)` + v4 `state`, `skippedSlots` (see **Schema v4**)
 
 ### fasting_config (single row)
 `mode(OFF|CUTOFF|INTERMITTENT), cutoffMin?, windowStartMin?, windowEndMin?, preset?`
@@ -164,11 +164,28 @@ plus one index. Every `DEFAULT` has a matching `@ColumnInfo(defaultValue = …)`
 - Push cursor: no column. Every repository write stamps `updatedAt = max(now, hwm + 1, row.updatedAt + 1)`
   (the DB write clock, B1), so "updatedAt > lastPushed" survives clock jumps.
 
+## Schema v4 (008, v1.7.0 — D-72, FR-E40)
+Additive only: `ALTER TABLE … ADD COLUMN` for each row below (`V4_COLUMNS` in `KalilDatabaseFactory.kt`); no
+index, no data rewrite. Every `DEFAULT` has a matching `@ColumnInfo(defaultValue = …)`.
+
+| Table | Column | Meaning |
+|---|---|---|
+| `day_status` | `state` TEXT? | How the day was closed: `COMPLETE` · `PARTIAL` · `FASTED`; null = no state (a ≤ 1.6 row, or reopened). A row with `markedComplete = 1` and `state = null` reads as `COMPLETE` (`DayState.of`). An unknown name from a later Kalil restores as null (A-10). |
+| `day_status` | `skippedSlots` TEXT NOT NULL DEFAULT `''` | The meals he marked „לא אכלתי“: `MealSlot` names, sorted, comma-separated (`SkippedSlots` codec; unknown names dropped on read). A skip under a live entry is not effective (A-4). |
+
+- `markedComplete` stays and is kept in sync by the one writer (`DayStatusRepository`): `true` ⇔ `state ∈
+  {COMPLETE, FASTED}`.
+- Append-only enum constants (no column change): `food_entry.source` gains `ESTIMATE` (a rough size, never learned
+  or suggested, FR-E32); `reminder_config.type` gains `CLOSE_DAY` (`scheduleJson` `{atMin}`, default 21:00, FR-E10).
+
 ## Migrations
 - **1 → 2** (002 T231/T234, `MIGRATION_1_2`): CREATE `life_mode` and `weekly_story` (+ indexes).
   No v1 table or row is touched; `MigrationTest.v1_to_v2_everyRowSurvives…` proves it.
 - **2 → 3** (004 T410, `MIGRATION_2_3`): the v3 columns above + the fingerprint index. No row is rewritten;
   existing rows get the defaults (null, `LEARNED`, `water`, `PLANNED`).
+- **3 → 4** (008 T541a, `MIGRATION_3_4`): the v4 `day_status` columns above. No row is rewritten; existing rows get
+  `state = null`, `skippedSlots = ''`. `MigrationTest › F45_E1` proves it on real-shaped v3 rows; schema 3 stays
+  frozen (`FROZEN_V3_SHA256`).
 - **Freeze rule (D-58):** there is no "one migration per release" rule. Once any build with schema N leaves
   the branch (alpha, beta or a chat APK), schema N is frozen; a column found missing later is an N → N+1
   migration, never an edit to N (a changed released schema = Room identity mismatch = data unreachable).

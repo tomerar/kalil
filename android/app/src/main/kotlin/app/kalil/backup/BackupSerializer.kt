@@ -372,8 +372,12 @@ class BackupSerializer(
  * (skill kalil-migration). Old fixtures must keep restoring.
  */
 object FormatConverters {
-    /** v2 (1.4.0, D-56): 1.3's guard refuses it, so an older app never drops the new fields. */
-    const val CURRENT = 2
+    /**
+     * v2 (1.4.0, D-56): 1.3's guard refuses it, so an older app never drops the new fields.
+     * v3 (1.7.0, 008 FR-E44): `dayStatuses[]` carry `state` and `skippedSlots`; `foodEntries[].source` may be
+     * `ESTIMATE`, `reminderConfigs[].type` may be `CLOSE_DAY` — 1.6's guard refuses it for the same reason.
+     */
+    const val CURRENT = 3
 
     /** The schema-3 columns a v1 record lacks, with their defaults (data-model.md, G5). */
     private val V2_DEFAULTS: Map<String, Map<String, JsonElement>> = mapOf(
@@ -389,9 +393,19 @@ object FormatConverters {
     private fun nulls(vararg keys: String): Map<String, JsonElement> = keys.associateWith { JsonNull }
 
     /** 1 → 2 only fills defaults: a value the record already has always wins. */
-    private fun v1ToV2(data: JsonObject): JsonObject = JsonObject(
+    private fun v1ToV2(data: JsonObject): JsonObject = fill(data, V2_DEFAULTS)
+
+    /** The schema-4 columns a v2 record lacks, with their defaults (data-model.md › Schema v4). */
+    private val V3_DEFAULTS: Map<String, Map<String, JsonElement>> = mapOf(
+        "dayStatuses" to nulls("state") + ("skippedSlots" to JsonPrimitive("")),
+    )
+
+    /** 2 → 3 only fills defaults (`state: null`, `skippedSlots: ""`): a value the record already has wins. */
+    private fun v2ToV3(data: JsonObject): JsonObject = fill(data, V3_DEFAULTS)
+
+    private fun fill(data: JsonObject, table: Map<String, Map<String, JsonElement>>): JsonObject = JsonObject(
         data.mapValues { (key, value) ->
-            val defaults = V2_DEFAULTS[key]
+            val defaults = table[key]
             if (defaults == null || value !is JsonArray) {
                 value
             } else {
@@ -400,7 +414,7 @@ object FormatConverters {
         },
     )
 
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2)
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3)
 
     fun upgrade(data: JsonObject, from: Int): JsonObject {
         var current = data

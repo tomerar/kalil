@@ -240,7 +240,8 @@ class ClaudeMealViewModelTest {
             again.confirmAndWait()
             assertThat(t.db.foodEntryDao().all().map { it.claudeFingerprint }.distinct())
                 .containsExactly(fingerprint(apples))
-            t.advance(24 * 3_600_000L + 1)
+            // T555 R4: the window runs from the import stamp (a few ms after the clock when writes share a ms).
+            t.advance(24 * 3_600_000L + 1_000)
             assertThat(vm(apples, s).state.value.problem).isNull()
         }
 

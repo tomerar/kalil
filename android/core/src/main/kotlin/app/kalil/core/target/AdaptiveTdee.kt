@@ -7,8 +7,18 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** One past logical day: counted kcal and number of meals logged. */
-data class DayIntake(val day: LocalDate, val kcal: Int, val meals: Int, val markedComplete: Boolean)
+/**
+ * One past logical day: counted kcal and number of meals logged; 008 FR-E42: the day's stored [state] and its photos
+ * still waiting for details ([pendingPhotos], unknown intake).
+ */
+data class DayIntake(
+    val day: LocalDate,
+    val kcal: Int,
+    val meals: Int,
+    val markedComplete: Boolean,
+    val state: app.kalil.core.day.DayStateKind? = null,
+    val pendingPhotos: Int = 0,
+)
 
 data class AdaptiveInput(
     /** The day of the update (Sunday); the window is the 21 days before it. */
@@ -93,8 +103,18 @@ object AdaptiveTdee {
         return target to reason
     }
 
-    fun isComplete(d: DayIntake, targetKcal: Int): Boolean =
-        d.markedComplete || (d.meals >= MIN_MEALS && d.kcal >= COMPLETE_FRACTION * targetKcal)
+    /**
+     * 008 FR-E42, in this order: a pending photo → not complete (unknown intake); PARTIAL → not complete; FASTED →
+     * complete at its counted kcal (usually 0); COMPLETE (or a ≤ 1.6 row marked complete) → complete; else the 1.6
+     * heuristic (≥ 2 meals and ≥ 60 % of the target).
+     */
+    fun isComplete(d: DayIntake, targetKcal: Int): Boolean = when {
+        d.pendingPhotos > 0 -> false
+        d.state == app.kalil.core.day.DayStateKind.PARTIAL -> false
+        d.state == app.kalil.core.day.DayStateKind.FASTED -> true
+        d.state == app.kalil.core.day.DayStateKind.COMPLETE || d.markedComplete -> true
+        else -> d.meals >= MIN_MEALS && d.kcal >= COMPLETE_FRACTION * targetKcal
+    }
 
     fun weekly(i: AdaptiveInput): AdaptiveResult {
         val start = i.today.minusDays(WINDOW_DAYS.toLong())

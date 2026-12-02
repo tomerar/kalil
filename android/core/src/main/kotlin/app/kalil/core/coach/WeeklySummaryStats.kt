@@ -32,10 +32,11 @@ object WeeklySummaryStats {
         trendEndKg: Double?,
         floorKcal: Int = 0,
     ): WeeklyStats {
-        val logged = days.filter { it.logged }
+        // 008 G8-19: days logged by the one rule (FR-E60); the averages over days with counted food only.
+        val logged = days.filter { it.counted }
         val steps = days.mapNotNull { it.steps }
         return WeeklyStats(
-            daysLogged = logged.size,
+            daysLogged = days.count { it.logged },
             avgKcal = logged.takeIf { it.isNotEmpty() }?.map { it.kcal }?.average()?.roundToInt(),
             // On target = between the floor and the target; a tiny partial log isn't "on target" (review L6).
             daysOnTarget = logged.count { it.kcal in floorKcal..targetKcal },

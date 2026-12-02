@@ -122,7 +122,17 @@ data class ClaudeMealUiState(
     val waterOnly: Boolean = false,
     /** D4-03 (G9): the meal this one was already added as — "Open it" edits it; null = not known. */
     val existingEntryId: String? = null,
+    /** 008 FR-E28: a round's queue „תמונה 1 מתוך 3“ — this block completes that pending photo; null = no round. */
+    val round: RoundStep? = null,
+    /** 008 FR-E28: a non-ref import whose meal and day hold exactly one pending photo — „השלם אותה“ (checked). */
+    val completes: PendingOffer? = null,
 )
+
+/** One step of a round's review queue: block [index] of [total] (from 1) for the pending photo [entryId]. */
+data class RoundStep(val index: Int, val total: Int, val entryId: String?)
+
+/** „זו התמונה מ-13:10 — השלם אותה“: [checked] = Confirm completes [entryId] instead of adding a second meal. */
+data class PendingOffer(val entryId: String, val time: String, val checked: Boolean = true)
 
 /** One reviewed item as the owner left it (SM-F-10: kept in the saved state across a trip to the Claude app). */
 @kotlinx.serialization.Serializable
@@ -257,8 +267,23 @@ class ClaudeMealViewModel
             }
         }
 
+        /** 008 FR-E28: the round's steps — each photo block (entry id) — then the 1.6 meal of the rest, if any. */
+        private var steps: List<Pair<ClaudeMealParse.Meal, EntryWithItems?>> = emptyList()
+        private var position = 0
+
         private suspend fun load(text: String) {
-            val problem = when (val r = ClaudeMealParser.parse(text)) {
+            val pending = food.pendingByRef()
+            val all = ClaudeMealParser.parseAll(text) { it in pending }
+            if (all.photos.isNotEmpty()) {
+                steps =
+                    all.photos.map { it to pending[it.ref] } +
+                    listOfNotNull((all.rest as? ClaudeMealParse.Meal)?.let { it to null })
+                // A finished photo is no longer pending: after a process death the queue holds only the rest.
+                if (handle.get<Int>(TOTAL) == null) handle[TOTAL] = steps.size
+                loadStep(0)
+                return
+            }
+            val problem = when (val r = all.rest) {
                 is ClaudeMealParse.Meal -> loadMeal(r)
                 ClaudeMealParse.NoBlock -> when {
                     text.isBlank() -> ClaudeMealProblem.NOTHING
@@ -274,6 +299,58 @@ class ClaudeMealViewModel
             _state.update { it.copy(loading = false, problem = problem) }
         }
 
+        /** 008 FR-E28: step [index] of the round's queue; a step past the photos is the rest's meal (the 1.6 path). */
+        private suspend fun loadStep(index: Int) {
+            val (block, entry) = steps.getOrNull(index) ?: return finish()
+            position = index
+            val done = handle.get<Int>(STEP) ?: 0
+            val round = RoundStep(done + 1, handle.get<Int>(TOTAL) ?: steps.size, entry?.entry?.id)
+            if (entry == null) {
+                val problem = loadMeal(block)
+                _state.update { it.copy(loading = false, problem = problem, round = round) }
+                return
+            }
+            meal = block
+            show(block, null)
+            eatenAt = entry.entry.loggedAt
+            _state.update {
+                it.copy(
+                    loading = false,
+                    problem = null,
+                    round = round,
+                    completes = null,
+                    eatenAtMinute = null,
+                    eatenYesterday = false,
+                    review = it.review.copy(
+                        photoPath = entry.entry.photoPath,
+                        slot = block.slot ?: entry.entry.mealSlot,
+                    ),
+                )
+            }
+            restoreForm()
+        }
+
+        /** 008 FR-E28: exactly one pending photo in this meal and day → offer to complete it (checked). */
+        private suspend fun offer() {
+            val st = _state.value
+            if (st.update != null) return
+            val target = day ?: clock.stamp(eatenAt).logicalDay
+            val one = food.observeDay(target).first().filter {
+                it.entry.mealSlot == st.review.slot &&
+                    app.kalil.core.day.DayState.waitingPhoto(it.entry.aiStatus, it.entry.photoPath != null)
+            }.singleOrNull() ?: return
+            val minute = LogicalDay.minuteOfDay(one.entry.loggedAt, one.entry.tzOffsetMin)
+            val time = "%02d:%02d".format(minute / MINUTES, minute % MINUTES)
+            val checked = handle.get<Boolean>(OFFER) ?: true
+            _state.update { it.copy(completes = PendingOffer(one.entry.id, time, checked)) }
+        }
+
+        /** „השלם אותה“ on or off. */
+        fun completePending(on: Boolean) {
+            handle[OFFER] = on
+            _state.update { s -> s.copy(completes = s.completes?.copy(checked = on)) }
+        }
+
         /** T420b: a correction of a meal he imported (G10), the same meal again (G9), or a new one. */
         private suspend fun loadMeal(r: ClaudeMealParse.Meal): ClaudeMealProblem? {
             meal = r
@@ -283,6 +360,7 @@ class ClaudeMealViewModel
             drinks(r)
             _state.update { it.copy(earlierDeleted = match?.deleted == true) }
             val live = match?.live
+            if (live == null) offer()
             return when {
                 // G10: the same ref, nothing changed (the fingerprint ignores the ref, G9).
                 live != null && live.entry.claudeFingerprint == r.fingerprint -> ClaudeMealProblem.UNCHANGED
@@ -494,7 +572,9 @@ class ClaudeMealViewModel
             if (items.isEmpty()) return@launch
             edit { it.copy(saving = true) }
             val update = st.update
+            val pending = st.round?.entryId ?: st.completes?.takeIf { it.checked }?.entryId
             when {
+                pending != null -> complete(m, pending, items)
                 update?.choice == ClaudeUpdate.Action.KEEP_MINE -> finish() // his version stays, nothing written
                 update?.choice == ClaudeUpdate.Action.REPLACE -> replace(m, update, items)
                 st.waterOnly -> logWater(items)
@@ -503,6 +583,25 @@ class ClaudeMealViewModel
         }
 
         private fun finish() = edit { it.copy(saving = false, done = true) }
+
+        /** 008 FR-E28: Claude's items onto the pending photo [entryId]; in a round, then the next photo's block. */
+        private suspend fun complete(m: ClaudeMealParse.Meal, entryId: String, items: List<NewItem>) {
+            val request = app.kalil.data.repo.PendingCompletion(
+                entryId,
+                _state.value.review.slot,
+                items.map { it.copy(linkWaterId = null) },
+                m.fingerprint,
+                ref = m.ref,
+                note = m.notes.ifBlank { null },
+            )
+            (food.completePending(request) as? app.kalil.data.repo.ConfirmOutcome.Confirmed)?.let { undo.emit(it.undo) }
+            val round = _state.value.round ?: return finish()
+            if (position + 1 >= steps.size) return finish()
+            _state.update { it.copy(review = it.review.copy(saving = false)) }
+            handle[STEP] = round.index
+            handle.remove<String>(FORM) // the next photo starts from its own block
+            loadStep(position + 1)
+        }
 
         /** G10 Replace: one transaction, one `Replaced` Undo; a meal changed or deleted meanwhile is said. */
         private suspend fun replace(m: ClaudeMealParse.Meal, u: ClaudeUpdateUi, items: List<NewItem>) {
@@ -601,6 +700,9 @@ class ClaudeMealViewModel
             const val FORM = "claude_form"
             const val ENTRY_ID = "new_entry_id"
             const val DAY = "claude_day"
+            const val STEP = "claude_round_step"
+            const val TOTAL = "claude_round_total"
+            const val OFFER = "claude_complete_pending"
             val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
             const val MAX_SAVED_CHARS = 100_000
             const val MINUTES = 60

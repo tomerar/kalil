@@ -209,5 +209,7 @@ private fun nextActionText(context: Context, s: WidgetSnapshot): String? = when 
     is app.kalil.core.today.NextAction.DrinkWater ->
         context.getString(R.string.next_water, num(a.ml) + "/" + num(a.goalMl))
     is app.kalil.core.today.NextAction.ClaudeNudge -> a.title
+    // 008 FR-E50: the yesterday card is Today's morning hero only; the widget's snapshot never carries it.
+    is app.kalil.core.today.NextAction.Yesterday -> null
     app.kalil.core.today.NextAction.None -> null
 }

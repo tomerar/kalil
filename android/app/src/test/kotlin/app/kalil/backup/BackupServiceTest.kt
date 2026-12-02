@@ -413,4 +413,41 @@ class BackupServiceTest {
         assertThat(fresh.exists()).isTrue()
         assertThat(File(root, "photos/2025/01/old.jpg").exists()).isTrue() // the copy in the folder stays
     }
+
+    @Test
+    fun `F42_E2 retention keep-days 1 keeps a 3-day-old pending photo, and drops it once it is finished`() = runTest {
+        BackupSeed.seed(t.db)
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dir = File(ctx.filesDir, "photos/2026/11").apply { mkdirs() }
+        val old = t.clock.millis() - 3 * 24 * 3_600_000L
+        val waiting = File(dir, "pend.jpg").apply {
+            writeBytes(byteArrayOf(1))
+            setLastModified(old)
+        }
+        val other = File(dir, "done.jpg").apply {
+            writeBytes(byteArrayOf(2))
+            setLastModified(old)
+        }
+        val e1 = t.db.foodEntryDao().get("e1")!!
+        t.db.foodEntryDao().upsert(
+            e1.copy(id = "p1", photoPath = "photos/2026/11/pend.jpg", aiStatus = app.kalil.core.model.AiStatus.PENDING),
+        )
+        val root = tmp.newFolder("Kalil")
+        val (svc, settings) = service { FileBackupFolder(root) }
+        settings.setBackupFolder("content://fake")
+        settings.setIncludePhotos(true)
+        settings.setPhotoKeepDays(1)
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        // Regression (red on 1.6.0): the pending photo is the only record of that meal — never removed (FR-E23).
+        assertThat(waiting.exists()).isTrue()
+        assertThat(other.exists()).isFalse() // an ordinary old photo, copied to the folder, goes as before
+        // Finished → the next run may remove it (its copy is in the folder).
+        t.db.foodEntryDao().upsert(
+            t.db.foodEntryDao().get("p1")!!.copy(aiStatus = app.kalil.core.model.AiStatus.CONFIRMED),
+        )
+        t.advance(60_000)
+        assertThat(svc.backUpToFolder()).isInstanceOf(BackupOutcome.Written::class.java)
+        assertThat(waiting.exists()).isFalse()
+        dir.deleteRecursively()
+    }
 }

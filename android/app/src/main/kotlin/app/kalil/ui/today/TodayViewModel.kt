@@ -13,12 +13,10 @@ import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.Energy
 import app.kalil.core.today.Greeting
-import app.kalil.core.today.LoggingStreak
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.NextSources
 import app.kalil.core.today.NoteRef
 import app.kalil.core.today.SlotState
-import app.kalil.core.today.Streak
 import app.kalil.core.today.TodayRules
 import app.kalil.data.dao.MealWindowDao
 import app.kalil.data.entity.MealWindowEntity
@@ -30,6 +28,8 @@ import app.kalil.data.repo.ProfileRepository
 import app.kalil.data.repo.WaterRepository
 import app.kalil.data.repo.WeightRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.day.dayEntry
+import app.kalil.day.rowState
 import app.kalil.domain.CurrentTarget
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
@@ -86,6 +86,8 @@ data class MealSectionUi(
     val entries: List<EntryUi>,
     /** T406: yesterday's entries of this meal not yet copied here ("כמו אתמול" shows while not empty). */
     val yesterdayIds: List<String> = emptyList(),
+    /** 008 FR-E08: „לא אכלתי“ for this meal (effectively: no live entry in it) — the card's quiet line. */
+    val skipped: Boolean = false,
 )
 
 /**
@@ -105,6 +107,8 @@ data class TodayUiState(
     val loading: Boolean = true,
     val day: String = "",
     val energy: Energy = TodayRules.energy(0, 0),
+    /** 008 FR-E24: photos waiting for details on the shown day — „+ 2 תמונות ממתינות“ under the total. */
+    val pendingPhotos: Int = 0,
     val proteinG: Int = 0,
     val proteinTargetG: Int = 0,
     val logRing: Float = 0f,
@@ -120,8 +124,8 @@ data class TodayUiState(
     val lastDrink: app.kalil.core.food.DrinkLogRef? = null,
     /** DR-31: the 7 days ending on the shown day, oldest first (ml). */
     val fluidWeek: List<Int> = emptyList(),
-    /** Owner marked the day complete (T074). */
-    val dayComplete: Boolean = false,
+    /** 008 FR-E40: the shown day's state (null = open); the footer row says it. */
+    val dayState: app.kalil.core.day.DayStateKind? = null,
     /** Fasting / cut-off state for the live card (T079); Off when no plan. */
     val fasting: app.kalil.core.habits.FastState = app.kalil.core.habits.FastState.Off,
     /** DR-33: the running fast's times for the split hero (today only); null = none. */
@@ -142,6 +146,8 @@ data class TodayUiState(
     /** T461 (DR-31): the day's last weigh-in for the 7 days ending on the shown day, oldest first; null = none. */
     val weightWeek: List<Double?> = emptyList(),
     val nextAction: NextAction = NextAction.None,
+    /** 008 FR-E70: the morning's kind line (today only, until 12:00); in the yesterday card or a one-line card. */
+    val lapse: app.kalil.core.day.Lapse? = null,
     /** 0 = today, 1 = yesterday … (T318 day switcher); −1 = tomorrow … up to a week ahead (CR-07). */
     val dayOffset: Int = 0,
     /** 002 FR-D09: Sick/Break → calm hero, Travel → gentler spotlight. */
@@ -156,15 +162,18 @@ data class TodayUiState(
     val syncTokenRejected: Boolean = false,
     /** DR-32: the time-of-day greeting (today only; an earlier day shows just its date). */
     val greeting: app.kalil.core.today.DayPart? = null,
-    /** DR-32: the logging streak for the header's StreakChip. */
-    val streak: app.kalil.core.today.Streak = app.kalil.core.today.Streak(0, freezeAvailable = false),
+    /** 008 FR-E61/E62: the header's consistency chip and its sheet's 8 weekly bars (replaces the logging streak). */
+    val consistency: app.kalil.day.ConsistencyUi = app.kalil.day.ConsistencyUi(),
     /** DR-28: the latest unread Claude message (the Claude-note spotlight, ux-flows §2.6). */
     val claudeNote: ClaudeNoteUi? = null,
     /** FR-L11: the one-time row-gesture hint to show (0 swipe, 1 long-press); null = none. */
     val gestureHint: Int? = null,
     /** 005 T478 (A-6): show the one-time "tap the rings" hint (after the first-Today tour, until seen). */
     val ringsHint: Boolean = false,
-)
+) {
+    /** The day is closed (T074; 008 FR-E09: any state — complete, partial or fasted). */
+    val dayComplete: Boolean get() = dayState != null
+}
 
 /** DR-28: a collapsed Claude message on Today. */
 data class ClaudeNoteUi(val id: String, val title: String, val body: String)
@@ -173,7 +182,7 @@ data class ClaudeNoteUi(val id: String, val title: String, val body: String)
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 // Today shows everything and is the hub for its quick actions: one source per data kind, one fun per action.
-@Suppress("LongParameterList", "TooManyFunctions")
+@Suppress("LongParameterList", "TooManyFunctions", "LargeClass")
 class TodayViewModel
     @Inject
     constructor(
@@ -198,6 +207,12 @@ class TodayViewModel
         /** 006 T506: none in a view model built by hand (tests) = no usual-now chips. */
         private val usualNow: app.kalil.food.UsualNowSource? = null,
         private val deviceLocal: app.kalil.data.local.DeviceLocalStore? = null,
+        /** 008 FR-E21: none in a view model built by hand (tests) = a snap is not kept. */
+        private val photos: app.kalil.food.PhotoStore? = null,
+        /** 008 T551: none in a view model built by hand (tests) = no yesterday card, no lapse line. */
+        private val morningSource: app.kalil.day.MorningSource? = null,
+        /** 008 T552: none in a view model built by hand (tests) = no consistency chip. */
+        private val consistencySource: app.kalil.day.ConsistencySource? = null,
     ) : ViewModel() {
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
@@ -290,7 +305,9 @@ class TodayViewModel
                 is UndoEvent.Copied, is UndoEvent.DeletedMany, is UndoEvent.Replaced,
                 -> food.undo(event).also { checkIns.refresh() }
                 // G13: a drink's Undo reverses its linked food too (one FoodRepository function, B4).
-                is UndoEvent.WaterLogged, is UndoEvent.WaterDeleted, is UndoEvent.DrinkEdited -> food.undo(event)
+                is UndoEvent.WaterLogged, is UndoEvent.WaterDeleted, is UndoEvent.DrinkEdited,
+                is UndoEvent.DayChanged,
+                -> food.undo(event)
             }
         }
 
@@ -447,6 +464,35 @@ class TodayViewModel
 
         private data class Selection(val ids: Set<String> = emptySet(), val all: Boolean = false)
 
+        /** 008 FR-E20 (MealPreselect, 007 A-11): the launcher shortcut's meal — the window now, else „אחר“. */
+        suspend fun clockSlot(): MealSlot = food.preselect(null, null)
+
+        /**
+         * 008 FR-E21: „צלם לאחר כך“ — the photo kept (≤ 300 KB, `files/photos/`), then the one snap writer; logged once
+         * per entry id (a process death while the camera was open). Undo = soft delete (the file stays, D-40).
+         */
+        fun snapNow(shot: app.kalil.ui.closeday.SnapShot) {
+            when (shot) {
+                app.kalil.ui.closeday.SnapShot.Cancelled -> return
+                app.kalil.ui.closeday.SnapShot.Failed -> {
+                    _notices.tryEmit(TodayNotice.SNAP_FAILED)
+                    return
+                }
+                is app.kalil.ui.closeday.SnapShot.Taken -> Unit
+            }
+            viewModelScope.launch {
+                if (food.get(shot.entryId) != null) return@launch
+                val path = photos?.let { store -> runCatching { store.keep(shot.raw) }.getOrNull() }
+                if (path == null) {
+                    shot.raw.delete()
+                    _notices.tryEmit(TodayNotice.SNAP_FAILED)
+                    return@launch
+                }
+                val out = food.snap(app.kalil.data.repo.SnapRequest(shot.entryId, path, shot.slot))
+                if (out is app.kalil.data.repo.LogOutcome.Logged) undoEvents.emit(out.undo.copy(snapSlot = shot.slot))
+            }
+        }
+
         private val _notices = kotlinx.coroutines.flow.MutableSharedFlow<TodayNotice>(extraBufferCapacity = 2)
 
         /** Plain messages for Today's snackbar (no Undo): a cleared selection, a saved meal. */
@@ -553,9 +599,9 @@ class TodayViewModel
                 food.observeDay(yesterday),
                 water.observeDayTotals(date.minusDays(WEEK_DAYS - 1).toString(), day), // DR-31 sparkline
             ) { entries, w, status, before, totals ->
-                val complete = status?.takeIf { it.deletedAt == null }?.markedComplete == true
+                val row = status?.takeIf { it.deletedAt == null }?.rowState()
                 val byDay = totals.associate { java.time.LocalDate.parse(it.day) to it.ml }
-                DayData(day, minute, entries, w, complete, off, before, app.kalil.core.food.DrinkCups.week(byDay, date))
+                DayData(day, minute, entries, w, row, off, before, app.kalil.core.food.DrinkCups.week(byDay, date))
             }
         }.combine(library.observePortionNames()) { d, portions -> d.copy(portions = portions) }
 
@@ -580,23 +626,38 @@ class TodayViewModel
                 }
             }.distinctUntilChanged()
 
-        /** DR-32: the logging streak, recomputed when the day rolls over or a day's first entry lands. */
-        private val streak: Flow<Streak> = now.map { it.first }.distinctUntilChanged().flatMapLatest { day ->
-            val today = java.time.LocalDate.parse(day)
-            food.observeLoggedDays(today.minusDays(STREAK_LOOKBACK_DAYS).toString()).map { days ->
-                val logged = days.mapNotNull { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }.toSet()
-                LoggingStreak.of(logged, today)
-            }
-        }.distinctUntilChanged()
+        /** 008 FR-E61: consistency, recomputed when the day rolls over or any day's logging changes. */
+        private val consistency: Flow<app.kalil.day.ConsistencyUi> = consistencySource
+            ?.observe(now.map { it.first })
+            ?: kotlinx.coroutines.flow.flowOf(app.kalil.day.ConsistencyUi())
+
+        private data class Quad(
+            val note: Pair<NoteRef, ClaudeNoteUi>?,
+            val consistency: app.kalil.day.ConsistencyUi,
+            val drinks: Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>,
+            val morning: app.kalil.day.Morning,
+        )
 
         private data class Extras(
             val settings: app.kalil.data.settings.AppSettings,
             val planAndLog: Pair<app.kalil.core.habits.FastingPlan, List<app.kalil.data.entity.FastLogEntity>>,
             val life: app.kalil.habits.LifeToday,
             val note: Pair<NoteRef, ClaudeNoteUi>?,
-            val streak: Streak,
+            val consistency: app.kalil.day.ConsistencyUi,
             val drinks: Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>,
+            val morning: app.kalil.day.Morning,
         )
+
+        /** 008 T551: the yesterday card and the lapse line (re-read every minute until 12:00). */
+        private val morning: Flow<app.kalil.day.Morning> =
+            morningSource?.observe(now)?.distinctUntilChanged()
+                ?: kotlinx.coroutines.flow.flowOf(app.kalil.day.Morning())
+
+        /** FR-E50 „לא עכשיו“ on the yesterday card ([card]) or on the one-line lapse card. */
+        fun hideMorning(card: Boolean) {
+            val day = state.value.day.ifEmpty { return }
+            viewModelScope.launch { morningSource?.hide(day, card) }
+        }
 
         val state: StateFlow<TodayUiState> = combine(
             dayData,
@@ -607,8 +668,8 @@ class TodayViewModel
                 settings.settings,
                 combine(habits.observePlan(), habits.observeFastLog()) { p, logs -> p to logs },
                 habits.observeLife(now.map { it.first }.distinctUntilChanged()),
-                combine(latestNote, streak, drinks) { note, streak, d -> Triple(note, streak, d) },
-            ) { s, plan, life, (note, streak, d) -> Extras(s, plan, life, note, streak, d) },
+                combine(latestNote, consistency, drinks, morning) { note, c, d, m -> Quad(note, c, d, m) },
+            ) { s, plan, life, q -> Extras(s, plan, life, q.note, q.consistency, q.drinks, q.morning) },
         ) { d, (profile, history), (weight, allWeights), windows, x ->
             val (s, planAndLog, life) = x
             val (plan, fastLog) = planAndLog
@@ -622,7 +683,7 @@ class TodayViewModel
             }
             val fast = app.kalil.core.habits.FastControls.state(plan, d.minute, manual)
             val sources = NextSources(d.waterMl, profile?.waterGoalMl ?: 0, fast, x.note?.first)
-            val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges, sources)
+            val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges, sources, x.morning.card)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
             base.copy(
                 cups = x.drinks.first,
@@ -632,7 +693,7 @@ class TodayViewModel
                 // last 7 days end today — not on the day shown.
                 weightWeek = weightWeek(allWeights, clock.today()),
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
-                streak = x.streak,
+                consistency = x.consistency,
                 claudeNote = x.note?.second,
                 backupBroken = s.backupFolderUri == null ||
                     s.lastBackupError != null ||
@@ -648,6 +709,7 @@ class TodayViewModel
                 cravingChip = app.kalil.core.today.TodayRules.cravingChip(d.minute),
                 // A past day asks nothing; Today shows "add a forgotten meal" instead.
                 nextAction = if (d.offset != 0) NextAction.None else base.nextAction,
+                lapse = x.morning.lapse.takeIf { d.offset == 0 },
                 keysPrompt = s.keysPrompt,
                 claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
                 coachMark = s.coachMark,
@@ -735,7 +797,8 @@ class TodayViewModel
             val minute: Int,
             val entries: List<EntryWithItems>,
             val water: List<app.kalil.data.entity.WaterEntryEntity>,
-            val complete: Boolean,
+            /** 008: the day's stored row (state, skipped meals); null = none. */
+            val status: app.kalil.core.day.DayRowState?,
             /** Days back from today (0 = today). */
             val offset: Int = 0,
             /** T406: the day before's live entries (the "כמו אתמול" chip). */
@@ -757,6 +820,7 @@ class TodayViewModel
             suggestLifeMode: Boolean = false,
             mealNudges: Boolean = true,
             sources: NextSources = NextSources(),
+            yesterday: NextAction.Yesterday? = null,
         ): TodayUiState {
             val target = profile?.let { CurrentTarget.kcal(it, weightKg, d.day, history) } ?: 0
             val counted = d.entries.filter { it.counts }
@@ -772,32 +836,37 @@ class TodayViewModel
                 it.entry.id !in drinkFoods || !app.kalil.data.repo.FoodDrinkStep.drinkOnly(it.items)
             }
             val again = sameAsYesterday(d)
+            val skipped = reading(d, windows).skipped
             val sections = windows.sortedBy { it.startMin }.map { w ->
                 val entries = bySlot[w.slot].orEmpty()
                 MealSectionUi(
                     w.slot,
                     w.startMin,
                     w.endMin,
-                    TodayRules.slotState(w, d.minute, entries.meals().isNotEmpty()),
+                    TodayRules.slotState(w, d.minute, entries.meals().isNotEmpty() || w.slot in skipped),
                     entries.kcal(),
                     entries.ui(d.portions),
                     yesterdayIds = again[w.slot].orEmpty(),
+                    skipped = w.slot in skipped,
                 )
             }
             val windowSlots = windows.map { it.slot }.toSet()
             val other = d.entries.filter { it.entry.mealSlot !in windowSlots }
-            val otherSection = if (other.isEmpty()) {
-                emptyList()
-            } else {
-                listOf(MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui(d.portions)))
-            }
-            // Pending/proposed/failed photos don't make a meal "logged" yet (review P4 #11).
-            val loggedSlots = counted.meals().map { it.entry.mealSlot }.toSet()
+            val otherSection = listOfNotNull(
+                MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui(d.portions))
+                    .takeIf { other.isNotEmpty() },
+            )
+            // 008 A-4: a meal he said he didn't eat is answered too (no hero, no reminder, no snap chip).
+            // T555 R2 (FR-E01, FR-E25): a photo he snapped for later is an entry — that meal is logged, as the card,
+            // the meal reminder and the close-day list read it. Its kcal still waits (FR-E24).
+            val loggedSlots = counted.meals().map { it.entry.mealSlot }.toSet() + skipped +
+                d.entries.filter { it.waitingPhoto() }.map { it.entry.mealSlot }
             val passed = windows.filter { it.startMin <= d.minute }
             return TodayUiState(
                 loading = false,
                 day = d.day,
                 energy = TodayRules.energy(target, eaten),
+                pendingPhotos = d.entries.count { it.waitingPhoto() },
                 proteinG = counted.sumOf { it.proteinG }.toInt(),
                 proteinTargetG = profile?.proteinTargetG ?: 0,
                 logRing = if (passed.isEmpty()) 0f else passed.count { it.slot in loggedSlots }.toFloat() / passed.size,
@@ -814,12 +883,20 @@ class TodayViewModel
                     suggestLifeMode,
                     mealNudges,
                     sources,
+                    yesterday,
                 ),
                 meals = sections + otherSection,
-                dayComplete = d.complete,
+                dayState = reading(d, windows).state,
                 floorKcal = profile?.calorieFloorKcal ?: 0,
             )
         }
+
+        private fun EntryWithItems.waitingPhoto() =
+            app.kalil.core.day.DayState.waitingPhoto(entry.aiStatus, entry.photoPath != null)
+
+        /** 008 A-4: the day read through the one rule — a meal with a live entry is never "skipped". */
+        private fun reading(d: DayData, windows: List<WindowSpec>) =
+            app.kalil.core.day.DayState.of(d.status, d.entries.map { it.dayEntry() }, windows, null, 0)
 
         /**
          * T406 (G19): per meal, yesterday's counted entries that have no live copy on the shown day yet — the chip
@@ -827,7 +904,8 @@ class TodayViewModel
          */
         private fun sameAsYesterday(d: DayData): Map<MealSlot, List<String>> {
             val copied = d.entries.mapNotNull { it.entry.copiedFromId }.toSet()
-            return d.yesterday.filter { it.counts && it.entry.id !in copied }
+            // 008 FR-E34 (A-12): estimates are never repeated.
+            return d.yesterday.filter { it.counts && it.entry.id !in copied && it.entry.source != FoodSource.ESTIMATE }
                 .sortedBy { it.entry.loggedAt }
                 .groupBy({ it.entry.mealSlot }, { it.entry.id })
         }
@@ -914,9 +992,20 @@ class TodayViewModel
             refreshUsualChips()
         }
 
-        /** T074: "this day's log is complete" — the weekly target update counts it (plan.md §2). */
-        fun setDayComplete(complete: Boolean) = viewModelScope.launch {
-            state.value.day.takeIf { it.isNotEmpty() }?.let { dayStatus.setComplete(it, complete) }
+        /** 008 FR-E09: Today's footer „פתח מחדש“ — no state, the skipped meals kept; Undo. */
+        fun reopenDay() = viewModelScope.launch {
+            val day = state.value.day.takeIf { it.isNotEmpty() } ?: return@launch
+            val before = dayStatus.reopen(day)
+            undoEvents.emit(app.kalil.food.UndoEvent.DayChanged(day, before, app.kalil.food.DayChange.REOPENED))
+        }
+
+        /** 008 FR-E08: the meal card's „לא אכלת · בטל“ — the skip goes; Undo puts it back. */
+        fun unskip(slot: MealSlot) = viewModelScope.launch {
+            val day = state.value.day.takeIf { it.isNotEmpty() } ?: return@launch
+            val before = dayStatus.unskip(day, setOf(slot))
+            undoEvents.emit(
+                app.kalil.food.UndoEvent.DayChanged(day, before, app.kalil.food.DayChange.UNSKIPPED, setOf(slot)),
+            )
         }
 
         /** +250 from the tile, the next-action card and the capture sheet (T062): a glass of water, undoable. */
@@ -1006,11 +1095,12 @@ class TodayViewModel
                         "%02d:%02d".format(it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
                     },
                     badge = when {
-                        // Re-audit C-03 (D-52): nothing is analysed any more — say what each old state needs now.
-                        e.entry.aiStatus == AiStatus.PENDING -> EntryBadge.PENDING
+                        // 008 FR-E22 (D-75): PENDING and FAILED are one job — a photo waiting for details.
+                        e.entry.aiStatus in app.kalil.core.day.DayState.PHOTO_WAITING ->
+                            EntryBadge.PENDING
                         e.entry.aiStatus == AiStatus.PROPOSED -> EntryBadge.REVIEW
-                        e.entry.aiStatus == AiStatus.FAILED -> EntryBadge.MANUAL
                         e.entry.loggedAt > clock.nowMillis() -> EntryBadge.PLANNED // G19: copied ahead, not eaten yet
+                        e.entry.source == FoodSource.ESTIMATE -> EntryBadge.ESTIMATE // 008 FR-E35
                         e.entry.source == FoodSource.CLAUDE -> EntryBadge.CLAUDE // T420b C-13, DR-B01
                         e.items.any { it.origin == ItemOrigin.AI } -> EntryBadge.AI
                         else -> EntryBadge.NONE
@@ -1035,9 +1125,6 @@ class TodayViewModel
             private const val STOP_TIMEOUT = 5_000L
             private const val WEEK_DAYS = 7L
             private const val USUAL_MS = app.kalil.core.food.DrinkCups.USUAL_DAYS * 24 * 60 * 60_000
-
-            /** A year back is plenty for a streak (and keeps the query small). */
-            private const val STREAK_LOOKBACK_DAYS = 366L
         }
     }
 

@@ -91,4 +91,65 @@ class CopyLintTest {
             assertWithMessage("en: $name").that(en).contains(name)
         }
     }
+
+    /**
+     * 008 FR-E72, A-13 (R46, R47): no streak-loss words, no compensation advice, no "big day" — in either language.
+     * „ברצף“ alone stays (the fasting and workout counts say "in a row"); only a loss word with it is banned.
+     */
+    @Test
+    fun `F44_U1 FR-E72 A-13 no loss words, no compensation advice, no big day`() {
+        val he = listOf("נשבר", "איבדת", "מתחיל מחדש", "מתחילים מחדש", "תאכל פחות", "לאכול פחות היום", "יום גדול")
+        val en =
+            listOf("streak lost", "lost your streak", "start over", "broke", "make up for", "big day", "eat less today")
+        val badHe = values("values-iw").filter { (_, text) -> he.any { it in text } }
+        val badEn = values("values").filter { (_, text) -> en.any { it in text.lowercase() } }
+        assertWithMessage("Hebrew strings with loss words or compensation advice").that(badHe).isEmpty()
+        assertWithMessage("English strings with loss words or compensation advice").that(badEn).isEmpty()
+    }
+
+    /** 008 FR-E80 (P7): the retired names are gone and the one names of 008 are there, in both languages. */
+    @Test
+    fun `F45_U1 FR-E80 retired badges and streak copy gone - the 008 names there`() {
+        val he = values("values-iw").map { it.second }
+        val en = values("values").map { it.second }
+        val retiredHe = listOf("ממתין לניתוח", "להזנה ידנית", "ימים ברצף", "הקפאת רצף")
+        val retiredEn = listOf("Waiting for analysis", "-day streak", "Streak freeze", "Your streak")
+        assertWithMessage("retired Hebrew names").that(he.filter { t -> retiredHe.any { it in t } }).isEmpty()
+        assertWithMessage("retired English names").that(en.filter { t -> retiredEn.any { it in t } }).isEmpty()
+        listOf(
+            "לסגור את היום",
+            "היום סגור",
+            "סגור כחלקי",
+            "לא אכלתי",
+            "ממתין לפרטים",
+            "תמונות ממתינות",
+            "ימים עם רישום",
+        ).forEach { name -> assertWithMessage("he: $name").that(he.any { name in it }).isTrue() }
+        listOf(
+            "Close the day",
+            "Day closed",
+            "Close as partial",
+            "Needs details",
+            "Waiting photos",
+            "Days logged",
+        ).forEach { name -> assertWithMessage("en: $name").that(en.any { name in it }).isTrue() }
+    }
+
+    /** T555 D8-07/D8-08: the exact FR-E80 en labels, and the FR-E71 partial answer with its reason, both languages. */
+    @Test
+    fun `F45_U3 FR-E80 en labels and the FR-E71 partial ending`() {
+        val name = Regex("""name="([^"]+)"""")
+
+        fun byName(dir: String) = values(dir).mapNotNull { (attrs, text) ->
+            name.find(attrs)?.groupValues?.get(1)?.let { it to text.replace("\\'", "'") }
+        }.toMap()
+        val he = byName("values-iw")
+        val en = byName("values")
+        assertWithMessage("en close_day_didnt_eat").that(en["close_day_didnt_eat"]).isEqualTo("I didn't eat")
+        assertWithMessage("en close_day_close").that(en["close_day_close"]).isEqualTo("Close the day")
+        listOf("snack_day_partial", "close_day_closed_partial").forEach { key ->
+            assertWithMessage("he $key").that(he[key]).isEqualTo("נסגר כחלקי — לא נכנס לחישוב היעד")
+            assertWithMessage("en $key").that(en[key]).isEqualTo("Closed as partial — it won't be used for your target")
+        }
+    }
 }

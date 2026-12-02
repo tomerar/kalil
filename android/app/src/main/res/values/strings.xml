@@ -26,28 +26,14 @@
     <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
     <string name="ring_water">Water</string>
     <string name="metric_of_goal">of %1$s</string>
-    <plurals name="streak_days">
-        <item quantity="one">%1$d-day streak</item>
-        <item quantity="other">%1$d-day streak</item>
-    </plurals>
     <!-- Accessibility sentence parts (translators may reorder) -->
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
-    <string name="streak_freeze_cd">Streak freeze available</string>
-    <!-- 005 T478 (A-7): the visible unit on the streak chips, and the freeze rule on tap (TodayHeader.kt). -->
-    <plurals name="streak_days_short">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
-    </plurals>
+    <!-- 005 T478 (A-7): the visible unit on the fasting streak chip (008: the logging streak is retired). -->
     <plurals name="fast_streak_short">
         <item quantity="one">%1$d fast</item>
         <item quantity="other">%1$d fasts</item>
     </plurals>
-    <string name="streak_info_open">Explain the streak</string>
-    <string name="streak_info_title">Your streak</string>
-    <string name="streak_info_body">A streak counts the days in a row you logged something. One day a week without logging doesn’t break it. Two days in a row without logging start it over.</string>
-    <string name="streak_info_freeze">The snowflake means your free day is still unused: one missed day in any 7 days doesn’t break the streak.</string>
-    <string name="streak_info_close">Got it</string>
     <string name="rings_hint">Tap the rings for an explanation</string>
     <string name="meal_not_logged">Not logged — snap it in Claude or add it</string>
     <string name="meal_later">Later today</string>
@@ -55,7 +41,7 @@
     <string name="action_add">Add</string>
     <string name="badge_ai">AI</string>
     <string name="badge_claude">Claude</string>
-    <string name="badge_pending">Waiting for analysis</string>
+    <string name="badge_pending">Needs details</string>
     <string name="macros_short">Protein %1$s · Carbs %2$s · Fat %3$s</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
@@ -241,9 +227,6 @@
     <string name="review_confirm">Confirm · %1$s kcal</string>
     <string name="review_manual">Enter manually</string>
     <string name="review_photo_cd">Meal photo</string>
-    <string name="review_waiting">Analyzing…</string>
-    <string name="review_waiting_hint">Saved as a photo. Send it to Claude to recognise the food, or enter it manually.</string>
-    <string name="review_failed">Enter this meal manually — the photo stays with the entry.</string>
     <string name="review_hidden_fat">Cooked with oil or butter, or has sauce?</string>
     <string name="fat_none">None</string>
     <string name="fat_tsp">1 tsp</string>
@@ -929,6 +912,7 @@
     <string name="history_legend_logged">Some logging</string>
     <string name="history_day_cd_complete">%1$s, complete day</string>
     <string name="history_day_cd_logged">%1$s, some logging</string>
+    <string name="history_day_cd_fasted">%1$s, fast — didn\'t eat</string>
     <string name="history_day_cd_none">%1$s, nothing logged</string>
     <string name="history_day_cd_today">%1$s, today</string>
     <string name="history_open_day">Open this day</string>
@@ -1057,12 +1041,12 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.6.0</string>
+    <string name="whats_new_version" translatable="false">1.7.0</string>
     <string-array name="whats_new_items">
-        <item>Manual entry searches: type a name and pick your food or a basic one — its values fill in. Not found in Add food? One tap opens manual entry with that name.</item>
-        <item>Quick calories: type a number, like 350, in Add food\'s search and log it in one tap. You can save it to My foods from the message that follows.</item>
-        <item>One way to save: “Also save to My foods” never overwrites a food you already have — it asks first. The star only pins a food to the top.</item>
-        <item>One row for Claude: “Snap in Claude | Paste” — Paste lights up when you come back from Claude. And you choose the meal once, in one row.</item>
+        <item>Close the day: one evening check at 21:00. Answer each open meal in one tap — light, regular or big, “I didn\'t eat”, or as usual. A meal you don\'t know never counts as zero.</item>
+        <item>Snap for later: keep a photo of the meal now and add the details tonight — or send all the photos to Claude in one round.</item>
+        <item>Mornings: when yesterday has open meals, Today offers to fill them in until noon — or not now.</item>
+        <item>Days logged instead of a streak: “This week: 3 of 3”. Every day you log counts, and nothing resets to zero.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
@@ -1145,10 +1129,8 @@
     <string name="next_none">You’re on track — snap anything you eat in Claude and share it to Kalil.</string>
     <string name="confidence_medium">Check portion</string>
     <string name="confidence_low">Not sure — please edit</string>
-    <string name="review_analyzing">Looking at your photo…</string>
     <string name="cd_open_progress">Open progress</string>
     <string name="cd_open_water">Open drinks</string>
-    <string name="review_analyzing_text">Reading your description…</string>
     <string name="channel_fasting_live">Fast in progress</string>
     <string name="live_fasting_title">Fasting</string>
     <string name="live_kitchen_title">Kitchen closed</string>
@@ -1431,7 +1413,6 @@
     </plurals>
     <string name="share_target_label">Kalil</string>
     <string name="badge_review">Waiting for your OK</string>
-    <string name="badge_manual">Enter manually</string>
     <string name="claude_installed">✓ Claude is on this phone.</string>
     <string name="claude_not_installed">Claude isn’t on this phone yet.</string>
     <string name="claude_install">Install Claude</string>
@@ -1552,4 +1533,125 @@
     <string name="review_unswap">Put Claude’s values back</string>
     <string name="edit_unswap">Undo the swap</string>
     <string name="action_log">Log</string>
+    <!-- 008 no day stays empty (v1.7.0) -->
+    <string name="review_needs_details">This meal needs details: send the photo to Claude, pick a rough size, or enter it manually.</string>
+    <string name="photo_missing">Photo not found</string>
+    <string name="snap_later">Snap for later</string>
+    <string name="snap_later_cd">Snap %1$s now, details later</string>
+    <string name="snap_saved">Photo saved for %1$s</string>
+    <string name="snap_saved_other">Photo saved</string>
+    <string name="snap_failed">Couldn\'t save the photo. You can try again, or log it without one.</string>
+    <string name="snap_shortcut">Snap a meal</string>
+    <string name="pending_photo_name">Photo · %1$s</string>
+    <plurals name="pending_photos_line">
+        <item quantity="one">+ 1 photo waiting</item>
+        <item quantity="other">+ %1$d photos waiting</item>
+    </plurals>
+    <string name="handoff_save_later">Save for later</string>
+    <string name="close_day_title_today">Close the day</string>
+    <string name="close_day_title_yesterday">Close yesterday</string>
+    <string name="close_day_title_date">Close %1$s</string>
+    <string name="close_day_missing">Missing: %1$s</string>
+    <plurals name="close_day_photos">
+        <item quantity="one">%1$d photo waiting</item>
+        <item quantity="other">%1$d photos waiting</item>
+    </plurals>
+    <string name="close_day_all_logged">All logged</string>
+    <string name="close_day_row_cd">%1$s, not logged</string>
+    <string name="close_day_same_yesterday">Same as yesterday · %1$s</string>
+    <string name="close_day_usual">As usual: %1$s · %2$s</string>
+    <string name="size_light">Light</string>
+    <string name="size_regular">Regular</string>
+    <string name="size_big">Big</string>
+    <string name="size_light_word">light</string>
+    <string name="size_regular_word">regular</string>
+    <string name="size_big_word">big</string>
+    <string name="size_chip">%1$s · %2$s</string>
+    <string name="size_chip_cd">%1$s meal, %2$s calories, log</string>
+    <string name="estimate_name">%1$s · %2$s (estimate)</string>
+    <string name="close_day_didnt_eat">I didn\'t eat</string>
+    <string name="close_day_details_cd">Details for %1$s</string>
+    <string name="close_day_pending_title">Waiting photos</string>
+    <string name="close_day_photo_line">%1$s · %2$s</string>
+    <string name="close_day_photo_more_cd">More for the photo from %1$s</string>
+    <string name="close_day_open_photo">Open for details</string>
+    <string name="close_day_move_to">Move to %1$s</string>
+    <string name="close_day_close">Close the day</string>
+    <string name="close_day_partial">Close as partial</string>
+    <string name="close_day_partial_note">Partial days don\'t count toward the target</string>
+    <string name="close_day_fasted">I didn\'t eat at all today</string>
+    <string name="close_day_fasted_day">I didn\'t eat at all that day</string>
+    <string name="close_day_fasted_confirm">The day will count as 0 calories in the target</string>
+    <string name="close_day_fasted_yes">Yes, I didn\'t eat</string>
+    <string name="close_day_open_footer">Close the day</string>
+    <string name="close_day_closed">Day closed ✓</string>
+    <string name="close_day_closed_partial">Closed as partial — it won\'t be used for your target</string>
+    <string name="close_day_closed_fasted">Closed · didn\'t eat</string>
+    <string name="close_day_reopen">Reopen</string>
+    <string name="close_day_skipped_line">You didn\'t eat</string>
+    <string name="close_day_unskip_cd">Undo didn\'t eat for %1$s</string>
+    <string name="snack_close_logged">Logged: %1$s</string>
+    <string name="snack_close_logged_size">Logged: %1$s · %2$s</string>
+    <string name="snack_close_skipped">Marked: didn\'t eat %1$s</string>
+    <string name="snack_close_unskipped">Back: %1$s</string>
+    <string name="close_day_notification_title">Close the day?</string>
+    <string name="close_day_action_regular">About: regular</string>
+    <string name="close_day_action_skip_rest">Didn\'t eat more</string>
+    <string name="reminder_type_close_day">Closing the day</string>
+    <string name="reminder_close_day_explain">One evening check: only if a meal is still open or a photo waits. It writes nothing on its own.</string>
+    <string name="reminder_close_day_in_quiet">Inside quiet hours, so it comes at %1$s</string>
+    <string name="close_day_round_send">Send all to Claude (%1$d)</string>
+    <string name="close_day_round_next">Send photo %1$d of %2$d</string>
+    <string name="close_day_round_missing">Photos whose file is gone stay out</string>
+    <string name="close_day_round_ask">Answer with a separate kalil block for each photo, with its ref</string>
+    <string name="close_day_round_failed">Couldn\'t open Claude. The text is copied; send the photos from Claude.</string>
+    <string name="claude_round_progress">Photo %1$d of %2$d</string>
+    <string name="claude_complete_pending">This is the photo from %1$s — complete it</string>
+    <string name="round_multi_share">Send several photos at once (experiment)</string>
+    <string name="round_multi_share_note">„Send all to Claude“ shares every photo in one go. Off: one photo at a time.</string>
+    <string name="snack_day_closed">Day closed ✓</string>
+    <string name="snack_day_partial">Closed as partial — it won\'t be used for your target</string>
+    <string name="snack_day_fasted">Marked: didn\'t eat today</string>
+    <string name="snack_day_reopened">Day reopened</string>
+    <string name="badge_estimate">Estimate</string>
+    <!-- 008 T551: the yesterday card and the kind lines (FR-E50, FR-E71, A-13) -->
+    <string name="next_yesterday_open">Yesterday\'s missing: %1$s</string>
+    <string name="next_yesterday_waiting">Yesterday: %1$s</string>
+    <plurals name="next_yesterday_photos">
+        <item quantity="one">1 photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="next_yesterday_action">Fill in</string>
+    <string name="next_yesterday_more_cd">More for yesterday\'s card</string>
+    <string name="morning_not_now">Not now</string>
+    <string name="lapse_missed">Nothing logged yesterday — that\'s okay. One day is just data. Fill it in roughly, or just carry on from your next meal.</string>
+    <string name="lapse_back">Good to have you back. No need to fill in everything — just log your next meal.</string>
+    <string name="lapse_calm">One day doesn\'t change the trend — today is a normal day.</string>
+    <string name="lapse_dismiss_cd">Hide this line for today</string>
+    <!-- 008 T552: consistency instead of the logging streak (FR-E61, FR-E62, NC-1 (a)) -->
+    <string name="consistency_this_week">This week: %1$d of %2$d</string>
+    <string name="consistency_last_week">Last week: %1$d/%2$d</string>
+    <plurals name="consistency_this_week_cd">
+        <item quantity="one">This week: logged on %1$d of %2$d day</item>
+        <item quantity="other">This week: logged on %1$d of %2$d days</item>
+    </plurals>
+    <plurals name="consistency_last_week_cd">
+        <item quantity="one">Last week: logged on %1$d of %2$d day</item>
+        <item quantity="other">Last week: logged on %1$d of %2$d days</item>
+    </plurals>
+    <string name="consistency_open">Explain days logged</string>
+    <string name="consistency_title">Days logged</string>
+    <string name="consistency_what_counts">A day counts when you logged anything in it: a meal, a photo waiting for details, or a closed day. Water alone doesn\'t count. Sick and break days are left out.</string>
+    <string name="consistency_also_counts">\"Didn\'t eat\" and rough sizes count too.</string>
+    <string name="consistency_bar_week">Week of %1$s</string>
+    <plurals name="consistency_bar_cd">
+        <item quantity="one">%1$d of %2$d day logged</item>
+        <item quantity="other">%1$d of %2$d days logged</item>
+    </plurals>
+    <plurals name="consistency_paused">
+        <item quantity="one">%1$d paused day</item>
+        <item quantity="other">%1$d paused days</item>
+    </plurals>
+    <string name="consistency_paused_short">%1$d ⏸</string>
+    <string name="consistency_in_progress">in progress</string>
 </resources>

@@ -26,7 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** 003 T354 (D-52): what ≤ 1.2 left behind for in-app recognition is cleaned up — without losing a meal. */
+/** 003 T354 (D-52): what ≤ 1.2 left behind for in-app recognition is cleaned up — without losing a meal (008 D-75). */
 @RunWith(AndroidJUnit4::class)
 class RecognitionRetiredTest {
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -36,7 +36,7 @@ class RecognitionRetiredTest {
     @After fun close() = t.close()
 
     @Test
-    fun `F05_R1 a waiting photo becomes enter-manually with its photo, the Google key goes`() = runTest {
+    fun `F42_R1 008 D-75 a waiting photo stays PENDING with its photo, the Google key goes`() = runTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(
             ctx,
             Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
@@ -52,16 +52,17 @@ class RecognitionRetiredTest {
         val waiting = food.log(FoodSource.PHOTO, emptyList(), photoPath = "photos/a.jpg", aiStatus = AiStatus.PENDING)
         val done = food.log(FoodSource.MANUAL, emptyList(), aiStatus = AiStatus.CONFIRMED)
 
-        val retired = RecognitionRetired(ctx, food, secrets)
+        val retired = RecognitionRetired(ctx, secrets)
         retired.run()
         retired.run() // every start: idempotent
 
         val w = food.get(waiting)!!.entry
-        assertThat(w.aiStatus).isEqualTo(AiStatus.FAILED) // "enter manually"
+        // Regression (red on 1.6.0, which swept it to FAILED): PENDING = a photo waiting for details (D-75).
+        assertThat(w.aiStatus).isEqualTo(AiStatus.PENDING)
         assertThat(w.photoPath).isEqualTo("photos/a.jpg")
         assertThat(w.deletedAt).isNull()
         assertThat(food.get(done)!!.entry.aiStatus).isEqualTo(AiStatus.CONFIRMED)
-        assertThat(food.pending()).isEmpty()
+        assertThat(food.pending().map { it.entry.id }).containsExactly(waiting)
         assertThat(ds.data.first()[stringPreferencesKey("gemini_api_key")]).isNull()
     }
 }

@@ -109,6 +109,8 @@ class DataRepoExporterTest {
         // T251 (A2): Claude knows the owner's quiet hours and when the daily summary is due.
         assertThat(profile["quietHours"]!!.jsonObject["start"]!!.jsonPrimitive.content).isEqualTo("22:30")
         assertThat(profile["dailySummaryAt"]!!.jsonPrimitive.content).isEqualTo("22:00")
+        // T555 D8-04 (FR-E45): when the evening close-day check really rings — no meal nudges after it.
+        assertThat(profile["closeDayAt"]!!.jsonPrimitive.content).isEqualTo("21:00")
         val reply = Json.parseToJsonElement(files.getValue("replies/2026-11-07T14:02-lunch-oil.json")).jsonObject
         assertThat(reply["outcome"]!!.jsonPrimitive.content).isEqualTo("IGNORED")
 

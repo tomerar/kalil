@@ -10,7 +10,7 @@ scheduled task + ad-hoc sessions).
 ```text
 kalil-data/
 ├── README.md                     # Explains layout to any AI/human reader
-├── profile.json                  # Profile, goals, fasting config, meal windows, quietHours {start,end}, dailySummaryAt "HH:mm" (app)
+├── profile.json                  # Profile, goals, fasting config, meal windows, quietHours {start,end}, dailySummaryAt "HH:mm", closeDayAt "HH:mm" (1.7.0; absent = off) (app)
 ├── state/now.json                # "Right now" snapshot: today so far, timers (app, ≤10 min old)
 ├── days/2026/11/2026-11-07.json  # One file per logical day (app)
 ├── photos/2026/11/<entryId>.jpg  # Legacy (D-52): meal photos, uploaded only if "Share photos with Claude" is on
@@ -67,7 +67,8 @@ than 14 days after importing them.
   "steps": 7400,
   "workout": { "planned": true, "done": true, "type": "RUN", "minutes": 35, "km": 5.2 },
   "microWorkouts": { "done": 2, "prompted": 3 },
-  "complete": true
+  "complete": true,
+  "state": "complete", "skippedMeals": ["SNACK"], "photosAwaitingDetails": 0
 }
 ```
 
@@ -85,6 +86,16 @@ Day-file field meanings (DR-01, DR-09, DD-B03):
   the last weigh-in; null before the first one.
 - `complete`: the same rule the adaptive target uses (`:core` `DayTarget.isComplete` = `AdaptiveTdee.isComplete`):
   the owner marked the day complete, or ≥ 2 counted meals and ≥ 60 % of `targetKcal`.
+
+Day-file fields added in 1.7.0 (008 FR-E45), all additive:
+- `state`: how the owner closed the day — `complete` · `partial` (some meals unknown; never counted by the target)
+  · `fasted` (he didn't eat that day; counted at its kcal, usually 0) — or null (not closed). `complete` keeps its
+  meaning (the target's rule, FR-E42): a `partial` day or a day with photos awaiting details is never `complete`.
+- `skippedMeals`: the meals he marked „לא אכלתי“ (slot names) — don't ask about them.
+- `photosAwaitingDetails`: photos he snapped to finish later (`meals[]` with `aiStatus` `PENDING`/`FAILED` and a
+  photo; a ≤ 1.2 `PROPOSED` photo is not one); they count 0 kcal until finished, so `eatenKcal` is low on such a day — never a sign he under-ate.
+- `meals[].source` may be `ESTIMATE`: his own rough size („בערך: קלה/רגילה/כבדה“ — his usual sizes for that meal),
+  not a measured meal. It counts in `eatenKcal`; don't question its items or ask for details.
 
 Day-file fields added in 1.4.0 (004), all additive:
 - `meals[].items[].qty`, `unit` (`piece` `g` `ml` `cup` `tbsp` `slice` `serving`): the amount as logged
@@ -115,8 +126,9 @@ Day-file fields added in 1.4.0 (004), all additive:
 - All times are ISO-8601 with the owner's offset; `day` is the logical day, `time` the local "HH:mm".
 - `fluidsMl` / `waterMl` / `waterGoalMl` mean the same as in the day file; `eatenKcal`, `proteinG` and
   `mealsLogged` count only `NONE`/`CONFIRMED` meals.
-- `photosAwaitingManualEntry` (DR-B04, replaces `pendingPhotos`): today's legacy photo entries in `PENDING` or
-  `FAILED` (D-52: nothing analyses them any more) — the owner still has to type their food in. Usually 0.
+- `photosAwaitingManualEntry` (DR-B04, replaces `pendingPhotos`): today's photo entries in `PENDING` or `FAILED` —
+  since 1.7.0 photos he snapped to finish later (nothing analyses them, D-52). Normal, not rare; don't remind him
+  before the close-day time (`profile.json` `closeDayAt`) — the app's evening check asks him.
 - `timers.fast`: the fast running now (`start`, `plannedEnd`), or null. `timers.cravingWaitEndsAt`: the end of a
   running craving "wait 10 minutes", or null.
 

@@ -96,12 +96,12 @@ class LoggingFlowTest {
         compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), timeoutMillis = 10_000)
         compose.waitUntil(10_000) {
             runCatching {
-                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Waiting for analysis"))
+                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Needs details"))
             }.isSuccess
         }
         // A pending photo does not count toward the day (Constitution II).
         assertThat(runBlocking { food.get(id)!!.counts }).isFalse()
-        compose.onNodeWithText("Waiting for analysis").performClick()
+        compose.onNodeWithText("Needs details").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Enter manually"), timeoutMillis = 10_000)
         compose.onNodeWithText("Enter manually").performClick()
 

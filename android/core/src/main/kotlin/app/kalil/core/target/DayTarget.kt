@@ -36,6 +36,16 @@ object DayTarget {
      * Whether a day counts as complete — exactly the rule the adaptive target uses ([AdaptiveTdee.isComplete]),
      * so the day file Claude reads and the weekly algorithm agree.
      */
-    fun isComplete(kcal: Int, meals: Int, markedComplete: Boolean, targetKcal: Int): Boolean =
-        AdaptiveTdee.isComplete(DayIntake(LocalDate.MIN, kcal, meals, markedComplete), targetKcal)
+    @Suppress("LongParameterList") // FR-E42: the day's numbers, its state and its pending photos
+    fun isComplete(
+        kcal: Int,
+        meals: Int,
+        markedComplete: Boolean,
+        targetKcal: Int,
+        state: app.kalil.core.day.DayStateKind? = null,
+        pendingPhotos: Int = 0,
+    ): Boolean = AdaptiveTdee.isComplete(
+        DayIntake(LocalDate.MIN, kcal, meals, markedComplete, state, pendingPhotos),
+        targetKcal,
+    )
 }

@@ -111,7 +111,7 @@ abstract class KalilDatabase : RoomDatabase() {
     abstract fun weeklyStoryDao(): app.kalil.data.dao.WeeklyStoryDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "kalil.db"
     }
 }

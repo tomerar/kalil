@@ -1,5 +1,6 @@
 package app.kalil.backup
 
+import app.kalil.core.day.DayStateKind
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.CheckInReason
 import app.kalil.core.model.CoachNoteSource
@@ -187,6 +188,57 @@ object BackupSeed {
         )
         db.weeklyStoryDao().upsert(
             app.kalil.data.entity.WeeklyStoryEntity("st1", T, T, null, "2026-10-26", "{\"rough\":false}", null, T),
+        )
+    }
+
+    /**
+     * 008 (format 3, schema 4): what 1.7.0 adds — an estimate entry, a pending photo, a FASTED day, a PARTIAL day with
+     * skips and the CLOSE_DAY reminder row. Kept apart from [seed] so the older fixtures' counts never change.
+     */
+    suspend fun seedV3(db: KalilDatabase) {
+        db.foodEntryDao().upsert(
+            FoodEntryEntity("e3", T, T + 2, null, T + 3, 420, "2026-11-08", MealSlot.LUNCH, FoodSource.ESTIMATE),
+        )
+        db.foodItemDao().upsert(
+            FoodItemEntity(
+                "i3",
+                T,
+                T + 2,
+                null,
+                "e3",
+                "ארוחת צהריים · רגילה (בערך)",
+                null,
+                640.0,
+                0.0,
+                0.0,
+                0.0,
+                ItemOrigin.MANUAL,
+            ),
+        )
+        db.foodEntryDao().upsert(
+            FoodEntryEntity(
+                "e4",
+                T,
+                T + 4,
+                null,
+                T + 5,
+                420,
+                "2026-11-08",
+                MealSlot.DINNER,
+                FoodSource.PHOTO,
+                "photos/2026/11/e4.jpg",
+                AiStatus.PENDING,
+                claudeRef = "photo-k7q2xz",
+            ),
+        )
+        db.dayStatusDao().upsert(
+            DayStatusEntity("d2", T, T + 6, null, "2026-11-08", false, DayStateKind.PARTIAL, "BREAKFAST,SNACK"),
+        )
+        db.dayStatusDao().upsert(
+            DayStatusEntity("d3", T, T + 7, null, "2026-11-09", true, DayStateKind.FASTED, "BREAKFAST,LUNCH,DINNER"),
+        )
+        db.reminderConfigDao().upsert(
+            ReminderConfigEntity("r2", T, T, null, ReminderType.CLOSE_DAY, true, "{\"atMin\":1260}", 1350, 420),
         )
     }
 }

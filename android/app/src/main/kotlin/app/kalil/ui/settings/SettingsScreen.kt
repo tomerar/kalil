@@ -362,6 +362,7 @@ private fun SettingsPlaceScreen(
                 }
                 SettingsPlace.ADVANCED -> {
                     Anchor(S.CLAUDE) { ClaudeSyncSection() }
+                    RoundShareSection() // 008 FR-E27: the experiment, OFF by default
                     DismissedFoodsSection() // 006 T507 (A-10)
                     AboutSection()
                 }

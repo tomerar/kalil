@@ -34,6 +34,10 @@ class ClaudeFoodViewModel
         private val loop: app.kalil.claude.SnapLoop,
         /** 007 T526: whether „הדבק“ is highlighted (null in a view model built by hand = never). */
         private val paste: app.kalil.claude.PasteHighlight? = null,
+        /** 008 FR-E20: „שמור לאחר כך“ on the preview — the one snap writer (null in a view model built by hand). */
+        private val food: app.kalil.data.repo.FoodRepository? = null,
+        private val photoStore: app.kalil.food.PhotoStore? = null,
+        private val undo: app.kalil.food.UndoEvents? = null,
     ) : ViewModel() {
         private val pasteOn = kotlinx.coroutines.flow.MutableStateFlow(false)
 
@@ -55,6 +59,18 @@ class ClaudeFoodViewModel
         val askWorked: StateFlow<Boolean> = loop.askWorked
 
         fun handoffSent() = viewModelScope.launch { loop.handoffSent() }
+
+        /**
+         * 008 FR-E20 (D-71): „שמור לאחר כך“ — the previewed photo is kept as a pending entry for the meal of the clock
+         * (the same writer as the Today chip and the shortcut); Undo on Today. Nothing goes to Claude.
+         */
+        fun saveForLater(file: java.io.File) = viewModelScope.launch {
+            val repo = food ?: return@launch
+            val path = photoStore?.let { runCatching { it.keep(file) }.getOrNull() } ?: return@launch
+            val slot = repo.preselect(null, null)
+            val out = repo.snap(app.kalil.data.repo.SnapRequest(app.kalil.data.repo.DayClock.newId(), path, slot))
+            if (out is app.kalil.data.repo.LogOutcome.Logged) undo?.emit(out.undo.copy(snapSlot = slot))
+        }
 
         suspend fun askAtSnap(): Boolean = loop.askAtSnap()
 

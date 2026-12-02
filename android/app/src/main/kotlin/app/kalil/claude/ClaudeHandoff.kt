@@ -42,6 +42,20 @@ object ClaudeHandoff {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
+    /**
+     * 008 FR-E27 „שליחה מרובה“: every photo of the round in one `ACTION_SEND_MULTIPLE` — the URIs as `EXTRA_STREAM`
+     * and as ClipData (so each read grant reaches the receiver), [text] as `EXTRA_TEXT`.
+     */
+    fun buildMultiple(photos: List<Uri>, text: String?): Intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+        type = MIME
+        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(photos))
+        text?.let { putExtra(Intent.EXTRA_TEXT, it) }
+        clipData = photos.drop(1).fold(ClipData.newRawUri("", photos.first())) { c, u ->
+            c.apply { addItem(ClipData.Item(u)) }
+        }
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
     /** The same share, to Claude only. */
     fun direct(send: Intent): Intent = Intent(send).setPackage(ClaudeApp.PACKAGE)
 
@@ -52,8 +66,11 @@ object ClaudeHandoff {
      * A-9: Claude missing → the Play Store ([storeIfMissing], Snap) or the share sheet (C-10); Claude here → Claude,
      * else (doesn't resolve, or the start fails) the chooser; nothing at all → [Outcome.NONE].
      */
-    fun send(launcher: Launcher, photo: Uri, text: String?, storeIfMissing: Boolean): Outcome {
-        val send = build(photo, text)
+    fun send(launcher: Launcher, photo: Uri, text: String?, storeIfMissing: Boolean): Outcome =
+        send(launcher, build(photo, text), storeIfMissing)
+
+    /** [send] for a ready share (one photo, or the round's [buildMultiple]). */
+    fun send(launcher: Launcher, send: Intent, storeIfMissing: Boolean): Outcome {
         if (!launcher.installed()) {
             return when {
                 storeIfMissing -> if (launcher.openStore()) Outcome.STORE else Outcome.NONE

@@ -5,6 +5,27 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-02 — no day stays empty (008, D-70…D-77)
+### Added
+- **Close the day:** one evening check (21:00 by default, inside your quiet hours it moves earlier; Settings ›
+  Reminders). Each open meal gets one tap — light, regular or big (from your own last 28 days), "I didn't eat", or as
+  usual. Late meal reminders fold into it, so there is one food notification in the evening. A meal you don't know
+  never counts as zero; a day with nothing logged asks before it counts as a fasted day.
+- **Snap for later:** the „צלם לאחר כך“ chip on each meal and a launcher shortcut keep a photo now; the meal counts as
+  logged and the details wait for the evening — a rough size, or all the photos to Claude in one round.
+- **Mornings:** when yesterday has open meals, Today offers to fill them in until noon — or not now.
+- **Days logged instead of a streak:** "This week: 3 of 3" on Today and 8 weekly bars on Progress. Every logged,
+  fasted or closed day counts; nothing resets to zero. A kind line after a gap: one day doesn't change the trend.
+### Changed
+- The adaptive target leaves out days closed as partial and days with photos still waiting; a fasted day counts as 0.
+- Photos waiting for details are no longer turned into "failed" at start-up or restore, and backups keep them.
+- Claude's hourly review doesn't ask about meals after the close-day time.
+### Known limits
+- **Data change:** database schema 4 (two new columns, nothing removed) and backup format 3. Install over 1.6.0 — your
+  data moves over by itself; older backups still restore.
+- The day starts at 04:00 for these rules (not a setting yet).
+- עברית: סגירת יום בערב בהקשה אחת לכל ארוחה (קלה / רגילה / כבדה, „לא אכלתי“, כמו בדרך כלל), „צלם לאחר כך“ ותמונות ל-Claude בסבב אחד, השלמת אתמול בבוקר, ו„השבוע: 3 מתוך 3“ במקום רצף שמתאפס — ארוחה שלא ידועה אף פעם לא נספרת כאפס.
+
 ## [1.6.0] — 2026-11-30 — one job, one tool (007, D-68/D-69)
 ### Changed
 - **Manual entry searches as you type:** the name field suggests your foods and the bank; a pick fills the amount and

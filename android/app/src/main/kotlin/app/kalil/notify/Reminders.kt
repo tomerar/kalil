@@ -1,5 +1,6 @@
 package app.kalil.notify
 
+import app.kalil.core.day.CloseDay
 import app.kalil.core.model.ReminderType
 import app.kalil.core.reminders.MealWindow
 import app.kalil.core.reminders.QuietHours
@@ -66,23 +67,33 @@ class ReminderRepository
         /** Saves read then write: one at a time so taps can't duplicate rows or undo each other (review L7). */
         private val lock = kotlinx.coroutines.sync.Mutex()
 
+        /**
+         * T555 R1/D8-01: quiet hours are one shared value — the water row's (else any stored row's, else the default) —
+         * on every setting, also a type with no row yet (CLOSE_DAY after a 1.6 upgrade or restore).
+         */
         suspend fun all(): List<ReminderSetting> {
             val rows = dao.all().filter { it.deletedAt == null }.associateBy { it.type }
+            val shared = (rows[ReminderType.WATER] ?: rows.values.firstOrNull())
+                ?.let { QuietHours(it.quietStartMin, it.quietEndMin) } ?: DEFAULT_QUIET
             return TYPES.map { type ->
                 rows[type]?.let { r ->
                     ReminderSetting(
                         type,
                         r.enabled,
                         decode(type, r.scheduleJson),
-                        QuietHours(r.quietStartMin, r.quietEndMin),
+                        shared,
                         pace = type == ReminderType.WATER && decodePace(r.scheduleJson),
                     )
                 }
-                    ?: default(type)
+                    ?: default(type).copy(quiet = shared)
             }
         }
 
         suspend fun quietHours(): QuietHours = all().first().quiet
+
+        /** 008 A-6: the minute close-day really rings (30 min before quiet hours when set inside them); null = off. */
+        suspend fun closeDayMinute(): Int? = all().firstOrNull { it.type == ReminderType.CLOSE_DAY && it.enabled }
+            ?.let { s -> (s.schedule as? ReminderSchedule.Daily)?.let { CloseDay.fireMinute(it.atMin, s.quiet) } }
 
         suspend fun mealWindows(): List<MealWindow> =
             db.mealWindowDao().all().filter {
@@ -127,13 +138,14 @@ class ReminderRepository
 
         companion object {
             /** Types with a reminder today; workouts/walks arrive with US6. */
-            val TYPES = listOf(ReminderType.WATER, ReminderType.MEAL, ReminderType.WEIGH_IN)
+            val TYPES = listOf(ReminderType.WATER, ReminderType.MEAL, ReminderType.WEIGH_IN, ReminderType.CLOSE_DAY)
             val DEFAULT_QUIET = QuietHours(22 * 60 + 30, 7 * 60)
             const val SNOOZE_MIN = 30
             private const val WATER_EVERY = 90
             private const val WATER_FROM = 8 * 60
             private const val WATER_UNTIL = 21 * 60
             private const val WEIGH_AT = ReminderRules.WEIGH_IN_DEFAULT_MIN
+            const val CLOSE_DAY_AT = 21 * 60
             private val json = Json { ignoreUnknownKeys = true }
 
             fun default(type: ReminderType) = ReminderSetting(
@@ -142,6 +154,8 @@ class ReminderRepository
                 schedule = when (type) {
                     ReminderType.WATER -> ReminderSchedule.Interval(WATER_EVERY, WATER_FROM, WATER_UNTIL)
                     ReminderType.WEIGH_IN -> ReminderSchedule.Daily(WEIGH_AT)
+                    // A-9 (008 FR-E10): the evening check, 21:00 by default.
+                    ReminderType.CLOSE_DAY -> ReminderSchedule.Daily(CLOSE_DAY_AT)
                     else -> null
                 },
                 quiet = DEFAULT_QUIET,
@@ -180,6 +194,9 @@ class ReminderRepository
                     ReminderType.WEIGH_IN, ReminderType.WORKOUT ->
                         o["atMin"]?.jsonPrimitive?.int?.let { ReminderSchedule.Daily(it) }
                             ?: default(ReminderType.WEIGH_IN).schedule
+                    ReminderType.CLOSE_DAY ->
+                        o["atMin"]?.jsonPrimitive?.int?.let { ReminderSchedule.Daily(it) }
+                            ?: default(ReminderType.CLOSE_DAY).schedule
                     ReminderType.MEAL -> null
                 }
             }.getOrElse { default(type).schedule }

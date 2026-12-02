@@ -12,6 +12,7 @@ import java.time.ZoneId
  * - Another day: the source's local clock time on the target day, re-stamped with the zone's offset for that date
  *   (G18: before the day start = the next calendar morning).
  * - Today, at a time still ahead: now.
+ * - An explicit [Target.at] (008 A-2) is used as is.
  * - Up to [MAX_DAYS_AHEAD] days ahead is allowed; such a meal is **planned** (loggedAt > now). Further is refused.
  */
 object CopyPlan {
@@ -20,8 +21,11 @@ object CopyPlan {
     /** The meal being moved or copied: its moment, stored offset and slot. */
     data class Source(val epochMillis: Long, val offsetMinutes: Int, val slot: MealSlot)
 
-    /** Where to: a logical day, and a meal (null = keep the source's). */
-    data class Target(val day: LocalDate, val slot: MealSlot? = null)
+    /**
+     * Where to: a logical day, and a meal (null = keep the source's). [at] = an explicit moment on [day] (008 A-2: an
+     * evening answer sits at the meal window's middle, never at the source's clock time); null = the rules below.
+     */
+    data class Target(val day: LocalDate, val slot: MealSlot? = null, val at: Long? = null)
 
     /** The new moment, offset, logical day and slot; [planned] = in the future (counted, not yet eaten). */
     data class Placement(
@@ -45,6 +49,7 @@ object CopyPlan {
         val slot = target.slot ?: source.slot
         val sourceDay = LogicalDay.of(source.epochMillis, source.offsetMinutes, dayStartHour)
         val stamp = when {
+            target.at != null -> LogicalDay.Stamp(target.at, LogicalDay.offsetMinutes(target.at, zone), target.day)
             target.day == sourceDay -> LogicalDay.Stamp(source.epochMillis, source.offsetMinutes, sourceDay)
             else -> {
                 val time = LogicalDay.localTime(source.epochMillis, source.offsetMinutes)

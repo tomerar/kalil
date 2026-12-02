@@ -556,3 +556,39 @@ Owner, OnePlus 10T, Hebrew. Everything else of 007 is automated (`ops/qa/coverag
      [„הדבק ↩“ is highlighted (within 30 minutes); tapping it opens the review as before]
   5. Anything confusing on the way? Write it down (which screen, what you expected).
   Write the answers to Claude; anything "no" or confusing becomes a bug with a regression test.
+
+## M-ROUND — several photos to Claude in one round (008 T550, FR-E27, D-77; owner, OnePlus 10T, Hebrew, ≈ 15 min)
+Decides whether „שליחה מרובה“ (Settings › מתקדם, OFF) can be turned on by default. Before: two or three meals
+snapped with „צלם לאחר כך“ during the day (they show as „ממתין לפרטים“).
+1. Today › „לסגור את היום“ › „שלח הכל ל-Claude (3)“ with „שליחה מרובה“ **off**. [the text is on the clipboard;
+   Claude opens with photo 1 and its line; back in Kalil the button reads „שלח תמונה 2 מתוך 3“; repeat until done]
+2. In Claude, paste the clipboard text into the chat. [Claude answers one `kalil` block per photo, each with its
+   `photo-…` ref] — yes / no (what did it do instead?)
+3. Share the answer to Kalil. [„תמונה 1 מתוך 3“ with that photo on top; Confirm › the next one; after the last, the
+   three entries show their kcal and lose „ממתין לפרטים“; no new meals appear]
+4. Settings › מתקדם › „שליחה מרובה“ **on**; snap two more and repeat step 1. [Claude opens once with **both** photos
+   and the text] — **Does Claude accept several photos with the text in one share?** yes / no
+5. **Does Claude answer one block per ref?** yes / no (paste its answer to Claude-the-builder if not)
+Write the answers to Claude; „yes, yes“ → the architect may turn „שליחה מרובה“ on by default in a later version.
+- M-ROUND covers **F42 U2 [D]** (the round with real photos, both modes).
+
+## QA pass 1.7.0 (F41–F45)
+Owner, OnePlus 10T, Hebrew. Everything else of 008 is automated (`ops/qa/coverage.md`, `ops/qa/report-v1.7.0.md`).
+Expected result after each step in brackets.
+- **F45 U2 [D]** — the update, first (R41). Before: Settings › גיבוי › „גבה עכשיו“ and note the counts it shows.
+  1. Install 1.7.0 over 1.6.0 (never uninstall). [Kalil opens on Today, your meals, water and weights are there; the
+     next backup's counts equal or exceed the ones you noted]
+- **F41 U2 [D]** — a real evening (≈ one evening).
+  1. Leave dinner unlogged. At 21:00 the notification „סגירת היום“ comes. [it names the open meal(s); with one open
+     meal it offers the known meal or „רגילה“, „לא אכלתי יותר“, „אחר כך“]
+  2. Answer from the notification. [„נרשם“ with „בטל“ for 10 minutes; Today shows the meal with „בערך“]
+  3. Open Today › „לסגור את היום“ › „סגור את היום“. [the footer reads „היום סגור ✓ · פתח מחדש“]
+  4. „פתח מחדש“ › then History › today. [the day is open again; History's dot is hollow, then filled when closed]
+- **F44 U2 [D]** — the next morning (before 12:00).
+  1. Leave last evening's dinner open, open Today in the morning. [the top card „אתמול חסרים: ערב“ with „להשלים“]
+  2. „להשלים“ › a size. [two taps; the card goes away; the meal shows on yesterday in History]
+  3. Read the header chip and Progress › Insights › „ימים עם רישום“. [„השבוע: N מתוך M“ counts yesterday; 8 bars with
+     numbers, no red]
+  4. How does the copy feel — kind, neutral, pushy? Write it down.
+  Write the answers to Claude; anything "no" or confusing becomes a bug with a regression test.
+

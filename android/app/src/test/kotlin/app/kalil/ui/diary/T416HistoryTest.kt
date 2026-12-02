@@ -115,9 +115,11 @@ class T416HistoryTest {
         assertThat(totals.map { it.day.toString() })
             .containsExactly("2026-11-04", "2026-11-03", "2026-11-02", "2026-11-01").inOrder()
         val byDay = totals.associateBy { it.day.toString() }
-        assertThat(byDay.getValue("2026-11-01")).isEqualTo(
+        // 008 FR-E60: the day's first entry time comes along (History's LOGGED reads it through LoggedDay).
+        assertThat(byDay.getValue("2026-11-01").copy(firstAt = null)).isEqualTo(
             app.kalil.core.history.DayTotals(LocalDate.of(2026, 11, 1), 1800, 2, 2, false),
         )
+        assertThat(byDay.getValue("2026-11-01").firstAt).isNotNull()
         assertThat(byDay.getValue("2026-11-02").kcal).isEqualTo(400) // the deleted cake is gone
         assertThat(byDay.getValue("2026-11-02").entries).isEqualTo(1)
         assertThat(

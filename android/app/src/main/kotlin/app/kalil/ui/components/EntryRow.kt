@@ -56,10 +56,11 @@ import app.kalil.ui.theme.ThumbShape
 import kotlinx.coroutines.launch
 
 /**
- * [MANUAL]: a photo from ≤ 1.2 that now waits for manual entry; [REVIEW]: an old proposal waiting for Confirm;
- * [PLANNED]: copied to a later time (G19: counted in its own day, not eaten yet).
+ * [REVIEW]: an old proposal waiting for Confirm; [PLANNED]: copied to a later time (G19: counted in its own day, not
+ * eaten yet). 008 FR-E22: [PENDING] = „ממתין לפרטים“ — a photo waiting for details (PENDING and FAILED alike);
+ * FR-E35: [ESTIMATE] = „בערך“.
  */
-enum class EntryBadge { NONE, AI, CLAUDE, PENDING, REVIEW, MANUAL, PLANNED }
+enum class EntryBadge { NONE, AI, CLAUDE, PENDING, REVIEW, PLANNED, ESTIMATE }
 
 /**
  * T404 (P8): the row's visible ⋮ menu — Edit · Move · Copy · Duplicate · Delete. Each is also a TalkBack action.
@@ -188,6 +189,7 @@ private fun RowBody(
             },
     ) {
         val showMenu = menu != null && !selecting
+        val waiting = d.badge == EntryBadge.PENDING
         Row(
             Modifier.padding(start = 16.dp, end = if (showMenu) 4.dp else 16.dp, top = 8.dp, bottom = 8.dp)
                 .heightIn(min = 56.dp),
@@ -211,17 +213,20 @@ private fun RowBody(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                MacroLine(d.proteinG, d.carbsG, d.fatG)
+                // 008 FR-E24: a photo waiting for details has no numbers yet.
+                if (!waiting) MacroLine(d.proteinG, d.carbsG, d.fatG)
                 if (d.badge != EntryBadge.NONE) Badge(d.badge)
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(formatNumber(d.kcal), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.unit_kcal),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
-                )
+                Text(if (waiting) "—" else formatNumber(d.kcal), style = MaterialTheme.typography.titleMedium)
+                if (!waiting) {
+                    Text(
+                        stringResource(R.string.unit_kcal),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
+                    )
+                }
             }
             if (showMenu) RowMenu(d.name, onClick, onDelete, menu!!)
         }
@@ -326,8 +331,9 @@ private fun Badge(badge: EntryBadge) {
         EntryBadge.CLAUDE -> stringResource(R.string.badge_claude) to KalilTheme.data.claude.copy(alpha = 0.18f)
         EntryBadge.PENDING -> stringResource(R.string.badge_pending) to MaterialTheme.colorScheme.tertiaryContainer
         EntryBadge.REVIEW -> stringResource(R.string.badge_review) to MaterialTheme.colorScheme.tertiaryContainer
-        EntryBadge.MANUAL -> stringResource(R.string.badge_manual) to MaterialTheme.colorScheme.tertiaryContainer
         EntryBadge.PLANNED -> stringResource(R.string.badge_planned) to MaterialTheme.colorScheme.surfaceContainerHigh
+        // 008 FR-E35: „בערך“ — a rough size, his best number (neutral, never a warning colour).
+        EntryBadge.ESTIMATE -> stringResource(R.string.badge_estimate) to MaterialTheme.colorScheme.surfaceContainerHigh
         EntryBadge.NONE -> return
     }
     Surface(shape = ChipShape, color = color, modifier = Modifier.padding(top = 4.dp)) {

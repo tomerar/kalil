@@ -14,8 +14,10 @@ import app.kalil.core.notify.AlarmChannel
 import app.kalil.core.notify.AlarmPlan
 import app.kalil.core.notify.AlarmState
 import app.kalil.core.notify.ChannelInput
+import app.kalil.core.notify.CloseDayMark
 import app.kalil.core.notify.GateDecision
 import app.kalil.core.notify.GateSettings
+import app.kalil.core.notify.GateState
 import app.kalil.core.notify.HeldNotification
 import app.kalil.core.notify.NotificationGate
 import app.kalil.core.notify.NotificationKind
@@ -360,8 +362,19 @@ class AlarmCoordinator(
     )
 
     /** The gate's answer for [kind] now (G16). */
-    suspend fun decide(kind: NotificationKind): GateDecision =
-        NotificationGate.decide(kind, clock.nowMillis(), clock.zone(), gateSettings())
+    suspend fun decide(kind: NotificationKind): GateDecision {
+        val state = if (kind == NotificationKind.WEEKLY_SUMMARY) GateState(closeDay = closeDayMark()) else GateState()
+        return NotificationGate.decide(kind, clock.nowMillis(), clock.zone(), gateSettings(), state)
+    }
+
+    /** 008 A-6: today's close-day minute and its post today — the weekly summary keeps 30 min from it. */
+    private suspend fun closeDayMark(): CloseDayMark {
+        val today = clock.today()
+        val posted = ledger.read().nudges(AlarmChannel.CLOSE_DAY).filter {
+            app.kalil.core.logicalday.LogicalDay.of(it, clock.zone(), clock.dayStartHour()).toString() == today
+        }.maxOrNull()
+        return CloseDayMark(reminders?.closeDayMinute(), posted)
+    }
 
     private suspend fun gateSettings() = GateSettings(
         quiet = quietHours(),
@@ -436,6 +449,7 @@ class AlarmCoordinator(
         private const val DEBOUNCE_MILLIS = 1_000L
         private val TABLES = arrayOf(
             "food_entry",
+            "day_status",
             "water_entry",
             "weight_entry",
             "meal_window",

@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasText
@@ -18,8 +19,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.day.WeekCount
 import app.kalil.core.habits.FastState
-import app.kalil.core.today.Streak
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -32,8 +33,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 005 T478 (US-P5, FR-P06, A-6, A-7, G-06): the streak chip says its unit and explains the freeze on tap; the rings get
- * a one-time hint after the first-Today tour.
+ * 005 T478 (US-P5, FR-P06, A-6, A-7, G-06): the header chip says its words and explains itself on tap; the rings get
+ * a one-time hint after the first-Today tour. 008 T552 (FR-E61, FR-E63): the chip is consistency, not a streak.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -49,9 +50,8 @@ class T478StreakRingsWordsTest {
         if (rigMade) rig.close()
     }
 
-    private fun today(streak: Streak) = compose.setContent {
-        KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(streak = streak), {}) }
-    }
+    private fun week(logged: Int, of: Int, last: Boolean = false) =
+        TodaySamples.lunchtime.consistency.copy(week = WeekCount(logged, of, last))
 
     private val hint = "Tap the rings for an explanation"
 
@@ -60,45 +60,47 @@ class T478StreakRingsWordsTest {
     }
 
     @Test
-    fun `F31_G2 F31_E1 the chip shows its unit - 12 days, 1 day`() {
-        var streak by mutableStateOf(Streak(12, freezeAvailable = true))
-        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(streak = streak), {}) } }
-        compose.onNodeWithText("12 days", useUnmergedTree = true).assertExists() // drawn; TalkBack reads the sentence
-        streak = Streak(1, freezeAvailable = false)
-        compose.onNodeWithText("1 day", useUnmergedTree = true).assertExists() // drawn; TalkBack reads the sentence
+    fun `F31_G2 F31_E1 F44_G1 008 the consistency chip in words - this week 3 of 3, last week 6-7`() {
+        var c by mutableStateOf(week(3, 3))
+        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(consistency = c), {}) } }
+        compose.onNodeWithText("This week: 3 of 3", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("This week: logged on 3 of 3 days").assertExists()
+        c = week(6, 7, last = true) // the week's first day, nothing logged yet (NC-1 (a))
+        compose.onNodeWithText("Last week: 6/7", useUnmergedTree = true).assertExists()
     }
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `F31_E1 Hebrew plurals - one day, two days, 12 days`() {
-        var streak by mutableStateOf(Streak(1, freezeAvailable = false))
-        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(streak = streak), {}) } }
-        compose.onNodeWithText("יום אחד", useUnmergedTree = true).assertExists() // drawn; TalkBack reads the sentence
-        streak = Streak(2, freezeAvailable = false)
-        compose.onNodeWithText("יומיים", useUnmergedTree = true).assertExists() // drawn; TalkBack reads the sentence
-        streak = Streak(12, freezeAvailable = true)
-        compose.onNodeWithText("12 ימים", useUnmergedTree = true).assertExists() // drawn; TalkBack reads the sentence
+    fun `F31_E1 F44_G1 Hebrew - השבוע 3 מתוך 3, שבוע שעבר 6-7`() {
+        var c by mutableStateOf(week(3, 3))
+        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(consistency = c), {}) } }
+        compose.onNodeWithText("השבוע: 3 מתוך 3", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("השבוע: רשמת ב-3 מתוך 3 ימים").assertExists()
+        c = week(6, 7, last = true)
+        compose.onNodeWithText("שבוע שעבר: 6/7", useUnmergedTree = true).assertExists()
     }
 
     @Test
-    fun `F31_U1 tapping the Today chip explains the freeze rule - a button for TalkBack`() {
-        today(Streak(12, freezeAvailable = true))
-        compose.onNodeWithContentDescription("12-day streak", substring = true)
+    fun `F31_U1 F44_U1 tapping the chip says what counts - a button for TalkBack, no loss words`() {
+        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}) } }
+        compose.onNodeWithContentDescription("This week", substring = true)
             .assertHasClickAction()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .performClick()
-        compose.onNodeWithText("One day a week without logging", substring = true).assertExists()
-        compose.onNodeWithText("snowflake", substring = true).assertExists() // the freeze is still unused
+        compose.onNodeWithText("A day counts when you logged anything", substring = true).assertExists()
+        compose.onNodeWithText("rough sizes count too", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Week of", substring = true).assertExists() // the 8 bars, one list
+        compose.onAllNodesWithText("streak", substring = true, ignoreCase = true).assertCountEquals(0)
     }
 
     @Test
-    fun `F31_I1 the freeze explanation stays open across recreation`() {
+    fun `F31_I1 the consistency sheet stays open across recreation`() {
         val restore = StateRestorationTester(compose)
         restore.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}) } }
-        compose.onNodeWithContentDescription("12-day streak", substring = true).performClick()
-        compose.onNodeWithText("One day a week without logging", substring = true).assertExists()
+        compose.onNodeWithContentDescription("This week", substring = true).performClick()
+        compose.onNodeWithText("A day counts when you logged anything", substring = true).assertExists()
         restore.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("One day a week without logging", substring = true).assertExists()
+        compose.onNodeWithText("A day counts when you logged anything", substring = true).assertExists()
     }
 
     @Test
@@ -151,14 +153,14 @@ class T478StreakRingsWordsTest {
     }
 
     @Test
-    fun `F31_M1 no chip at streak 0, in Sick or Break, or on a day ahead - the rules are unchanged`() {
-        var state by mutableStateOf(TodaySamples.lunchtime.copy(streak = Streak(0, freezeAvailable = true)))
+    fun `F31_M1 F44_E1 no chip with nothing to count, in Sick or Break, or on a day ahead`() {
+        var state by mutableStateOf(TodaySamples.lunchtime.copy(consistency = app.kalil.day.ConsistencyUi()))
         compose.setContent { KalilTheme { TodayScreen(state, {}) } }
 
-        fun noChip() = compose.onNodeWithContentDescription("streak", substring = true).assertDoesNotExist()
+        fun noChip() = compose.onNodeWithContentDescription("This week", substring = true).assertDoesNotExist()
         noChip()
-        state = TodaySamples.lunchtime.copy(streak = Streak(12, freezeAvailable = true))
-        compose.onNodeWithContentDescription("12-day streak", substring = true).assertExists() // the control case
+        state = TodaySamples.lunchtime
+        compose.onNodeWithContentDescription("This week", substring = true).assertExists() // the control case
         state = state.copy(lifeMode = app.kalil.core.layout.LifeMode.SICK)
         noChip()
         state = state.copy(lifeMode = app.kalil.core.layout.LifeMode.BREAK)
@@ -168,24 +170,26 @@ class T478StreakRingsWordsTest {
     }
 
     @Test
-    fun `F31_R1 process death with the freeze explanation open and the hint seen - it comes back, no hint`() {
+    fun `F31_R1 F44_M1 process death with the sheet open and the hint seen - it comes back, no hint`() {
         rigMade = true
-        rig.log("Toast", 200.0, app.kalil.core.model.MealSlot.BREAKFAST) // one logged day = a 1-day streak
+        rig.withConsistency = true
+        rig.log("Toast", 200.0, app.kalil.core.model.MealSlot.BREAKFAST, "2026-11-06") // yesterday logged
+        rig.log("Toast", 200.0, app.kalil.core.model.MealSlot.BREAKFAST) // and today: Sat → 2 of 2? see below
         val restore = StateRestorationTester(compose)
         restore.setContent { rig.Today() }
         shows(hasText(hint))
         compose.onNodeWithContentDescription("Daily rings", substring = true).performClick()
         compose.onNodeWithText("Got it").performClick() // the hint is seen
         compose.eventually { compose.onAllNodesWithText(hint).fetchSemanticsNodes().isEmpty() }
-        shows(androidx.compose.ui.test.hasContentDescription("1-day streak", substring = true))
-        compose.onNodeWithContentDescription("1-day streak", substring = true).performClick()
-        compose.onNodeWithText("One day a week without logging", substring = true).assertExists()
+        // The profile-less rig: the first data day is the first logged day (Fri) → Fri and Sat (today) of 2.
+        shows(androidx.compose.ui.test.hasContentDescription("This week: logged on 2 of 2 days"))
+        compose.onNodeWithContentDescription("This week", substring = true).performClick()
+        compose.onNodeWithText("A day counts when you logged anything", substring = true).assertExists()
         rig.restart() // a new view model on the same data and settings
         restore.emulateSavedInstanceStateRestore() // and the saved UI state
         compose.eventually { rig.restarted?.state?.value?.loading == false }
-        // BUG-032: the explanation comes back too (it closed when the chip was composed only after the data loaded).
-        shows(androidx.compose.ui.test.hasContentDescription("1-day streak", substring = true))
-        compose.onNodeWithText("One day a week without logging", substring = true).assertExists()
+        shows(androidx.compose.ui.test.hasContentDescription("This week", substring = true))
+        compose.onNodeWithText("A day counts when you logged anything", substring = true).assertExists()
         compose.onNodeWithText(hint).assertDoesNotExist()
     }
 }

@@ -60,4 +60,7 @@ fixed key 3F:24:7B…, smoke OK (18.7 MB), holds `assets/food-bank.json` (82 KB)
 `downloads` branch.
 **v1.6.0 (2026-11-30):** one job, one tool (007 Phase 28), beta 1.6.0 run **110**, `app.kalil.beta` 1.6.0-beta.110 (code
 10600110), fixed key 3F:24:7B…, smoke OK (18.8 MB), holds `assets/food-bank.json`; sha256 45d020b2…0630e; published via the
-`downloads` branch. **Next run number: 111.**
+`downloads` branch.
+**v1.7.0 (2026-12-02):** no day stays empty (008 Phase 29), beta 1.7.0 run **111**, `app.kalil.beta` 1.7.0-beta.111 (code
+10700111), fixed key 3F:24:7B…, smoke OK (19.0 MB), holds `assets/food-bank.json`; sha256 3dd8d1f4…eb37a; schema 4 /
+backup format 3; published via the `downloads` branch. **Next run number: 112.**

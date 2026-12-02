@@ -195,7 +195,7 @@ class OldBackupRoundTripTest {
             val s2 = serializer(target)
             val parsed = s2.parse(v2)
             assertThat(parsed.meta.formatVersion).isEqualTo(FormatConverters.CURRENT)
-            assertThat(parsed.meta.schemaVersion).isEqualTo(3)
+            assertThat(parsed.meta.schemaVersion).isEqualTo(app.kalil.data.KalilDatabase.VERSION)
             assertThat(parsed.data.settings!!.cups).isEqualTo(cups)
             s2.restore(parsed, RestoreMode.REPLACE)
             assertThat(dbCounts(target)).isEqualTo(before)
