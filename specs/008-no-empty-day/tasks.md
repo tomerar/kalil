@@ -61,7 +61,7 @@ T554 → T555.
     lands, „הזנה ידנית“, delete) — never the spinner. One badge „ממתין לפרטים“ for both.
 
 ### B. Pure rules
-- [ ] **T544 [S1] `RoughSize` (FR-E30, FR-E31, FR-E34).** Test-first.
+- [x] **T544 [S1] `RoughSize` (FR-E30, FR-E31, FR-E34).** Test-first.
   - Percentiles over the 28 days before the day; n ≥ 5 vs the target split; rounding to 10; clamp 50…2500; strictly
     increasing with ≥ 10 % steps; ESTIMATE entries and Sick/Break days excluded.
   - Tests: n = 4 vs 5; all-equal history (steps enforced); one huge outlier; a target change mid-window (the day's

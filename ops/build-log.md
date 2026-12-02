@@ -1228,3 +1228,12 @@ assertion named); green = the same test passing after the change.
 - Note: the T542 app run had hidden a resource-compile failure (an unescaped apostrophe in the new FASTED TalkBack
   string); fixed here and the T542 tests re-run green (`WeeklyTargetTest › F45_G2` needed the seed's Sick period
   cleared). The runner now fails loudly.
+
+### T544 — `RoughSize` (FR-E30, FR-E34)
+- `core/day/RoughSize.kt`: `RoughSize.sizes(slot, day, history: List<SizeSample>, targetKcal, paused)` → `SizeChip`s;
+  p25/p50/p75 (linear between closest ranks) over the 28 days before, n ≥ 5, else the target split (B .25 L .35 D .30
+  S/O .10; light .7, big 1.4). Rounded to 10, ≥ 10 % steps from regular outward (floor/ceil to 10), clamp 50…2500
+  (`NutritionValidator.MAX_KCAL_PER_ITEM`); the clamp wins and an equal chip is dropped (G8-17). ESTIMATE, uncounted
+  (pending) entries, paused (Sick/Break) days and the day itself are left out.
+- Red: `RoughSizeTest` did not compile (`SizeSample`, `RoughSize` unresolved). Green: `F43_G1`, `F43_G2`, n = 4 vs 5,
+  `F43_B1`, `F43_E1` (outlier + G8-17 both ends), `F43_E2 E3`, per-day sum, each slot's share + OTHER — 8/8.
