@@ -157,6 +157,8 @@ data class ProfileFile(
     /** Quiet hours "HH:mm" (no Claude notification then) and when the daily SUMMARY is due (A2). */
     val quietHours: QuietDto? = null,
     val dailySummaryAt: String? = null,
+    /** 008 FR-E45 (T555 D8-04): when the close-day check really rings "HH:mm" (after quiet hours); absent = off. */
+    val closeDayAt: String? = null,
     /** 002 FR-D09: the life mode now (Claude adapts its tone); absent = Normal. */
     val lifeMode: LifeModeDto? = null,
     /** DR-01: the fasting / cut-off plan. */
@@ -311,7 +313,8 @@ class DataRepoExporter
 
         private suspend fun profileFile(profile: ProfileEntity, target: Int, plan: FastingPlan): ProfileFile {
             val windows = db.mealWindowDao().all().filter { it.deletedAt == null }.sortedBy { it.startMin }
-            val quiet = app.kalil.notify.ReminderRepository(db, clock).quietHours()
+            val reminders = app.kalil.notify.ReminderRepository(db, clock)
+            val quiet = reminders.quietHours()
             return ProfileFile(
                 language = if (profile.language == Language.HE) "he" else "en",
                 sex = profile.sex.name,
@@ -333,6 +336,7 @@ class DataRepoExporter
                 mealWindows = windows.map { WindowDto(it.mealSlot.name, hhmm(it.startMin), hhmm(it.endMin)) },
                 quietHours = QuietDto(hhmm(quiet.startMin), hhmm(quiet.endMin)),
                 dailySummaryAt = hhmm(app.kalil.core.messages.DailySummaryTime.minuteOfDay(quiet)),
+                closeDayAt = reminders.closeDayMinute()?.let(::hhmm),
                 lifeMode = app.kalil.lifemode.LifeModeRepository(db, clock).open()?.let {
                     LifeModeDto(it.mode.name, it.startDay, it.plannedEndDay, it.note)
                 },

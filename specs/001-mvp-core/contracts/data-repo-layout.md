@@ -10,7 +10,7 @@ scheduled task + ad-hoc sessions).
 ```text
 kalil-data/
 ├── README.md                     # Explains layout to any AI/human reader
-├── profile.json                  # Profile, goals, fasting config, meal windows, quietHours {start,end}, dailySummaryAt "HH:mm" (app)
+├── profile.json                  # Profile, goals, fasting config, meal windows, quietHours {start,end}, dailySummaryAt "HH:mm", closeDayAt "HH:mm" (1.7.0; absent = off) (app)
 ├── state/now.json                # "Right now" snapshot: today so far, timers (app, ≤10 min old)
 ├── days/2026/11/2026-11-07.json  # One file per logical day (app)
 ├── photos/2026/11/<entryId>.jpg  # Legacy (D-52): meal photos, uploaded only if "Share photos with Claude" is on
@@ -126,8 +126,9 @@ Day-file fields added in 1.4.0 (004), all additive:
 - All times are ISO-8601 with the owner's offset; `day` is the logical day, `time` the local "HH:mm".
 - `fluidsMl` / `waterMl` / `waterGoalMl` mean the same as in the day file; `eatenKcal`, `proteinG` and
   `mealsLogged` count only `NONE`/`CONFIRMED` meals.
-- `photosAwaitingManualEntry` (DR-B04, replaces `pendingPhotos`): today's legacy photo entries in `PENDING` or
-  `FAILED` (D-52: nothing analyses them any more) — the owner still has to type their food in. Usually 0.
+- `photosAwaitingManualEntry` (DR-B04, replaces `pendingPhotos`): today's photo entries in `PENDING` or `FAILED` —
+  since 1.7.0 photos he snapped to finish later (nothing analyses them, D-52). Normal, not rare; don't remind him
+  before the close-day time (`profile.json` `closeDayAt`) — the app's evening check asks him.
 - `timers.fast`: the fast running now (`start`, `plannedEnd`), or null. `timers.cravingWaitEndsAt`: the end of a
   running craving "wait 10 minutes", or null.
 
