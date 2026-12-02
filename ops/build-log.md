@@ -1471,3 +1471,37 @@ assertion named); green = the same test passing after the change.
      screenshots fail by timing (`captureFabExpanded`, `amountStep`, `editEntry`, `feed`, `claudeMealUpdate`,
      `reviewProposal`, `F24_U1` — sheet not yet open, focus not yet set, scroll offset); the set varies between runs
      and each is green alone → recorded as load flakes (open item for the architect).
+
+### T555 review fixes — R1–R10 (code review) and D8-01…D8-12 (EGM drift), with the architect's rulings
+Test-first, one focused commit per finding (`[skip ci]`); no schema, backup-format, app-id or signing change
+(`4.json`, `3.json`, `FROZEN_V3_SHA256` and the v1/v2/v3 goldens untouched). Release work stays with the architect.
+- **R1 / D8-01** (`fa0c5ce`): every reminder setting carries the shared quiet hours (also CLOSE_DAY with no row after a
+  1.6 upgrade). `F41_E6`.
+- **D8-02** (`5ee0429`): „כמו אתמול“ from the sheet and the notification lands at the A-2 window middle
+  (`CopyPlan.Target.at`). `CopyPlanTest › T555 D8-02`, `F41_G3`, `F41_G4`.
+- **D8-03** (`a8e89fd`): ruling — PROPOSED is not waiting; one predicate `DayState.waitingPhoto` / `PHOTO_WAITING_SQL`.
+  FR-E02, D-75, data-repo-layout reworded. `DayStateTest`, `F45_M3`.
+- **D8-04 / D8-05** (`34c1bd2`): FR-E45 rule in the review prompt; `profile.json` `closeDayAt` (additive); photo
+  wording follows don't-nag. `DataRepoExporterTest`.
+- **R2** (`3aaaa30`): a snapped photo makes its meal logged on Today's hero and the widget. `F42_G5`.
+- **R3** (`4d5ccd9`): closing a day with no entries asks the A-5 question; never COMPLETE. `F41_B5`.
+- **R4** (`a76886e`): G9/G10 windows from `COALESCE(importedAt, createdAt)`. `F42_B5`; the G9 boundary test steps 1 s
+  past 24 h (import stamps sit a few ms after the clock).
+- **R5** (`77003d8`): no „לא אכלתי יותר“ when only photos wait. `CloseDayTest › F41_B6`.
+- **R6** (`c33a328`): the round plan is per day and passes over finished photos. `F42_I3`.
+- **R7** (`77c63a9`): `parseAll` reads unfenced blocks. `ClaudeRoundTest › F42_M4`.
+- **R8** (`af289f4`): fixed 96 dp bar area; golden `components_consistency_*` re-recorded, checked by eye.
+- **R9 / R10 / D8-10** (`2d78739`): line B after a lapse > 30 days (`F44_G6`); one 04:00 constant
+  `DayState.DAY_START_MIN`, after-midnight windows not open in the morning (`DayStateTest › F41_E7`).
+- **D8-07 / D8-08** (`ddd29d7`): the partial answer ends with the FR-E71 reason; en "I didn't eat", "Close the day";
+  close_day_sheet en goldens re-recorded (labels only). `CopyLintTest › F45_U3`.
+- **D8-06 / D8-09 / D8-11 / D8-12** (`6b94269`): docs follow the code; questions.md rulings recorded, report entry
+  closed; report-v1.7.0 cites `F45_B1` and `skippedSlots` NOT NULL.
+- QA ids (`ba8eacd`): F41 G3 G4 B5 B6 E6 E7, F42 G5 B5 M4 I3, F44 G6, F45 M3 U3.
+- Gate (daemons stopped, `--max-workers=2`, Xmx4g, `LC_ALL=C.UTF-8`):
+  1. `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`: green — core 685/685, app 1531
+     (1 skipped, 0 failed); lint 0 errors / 74 warnings; ktlint + detekt clean.
+  2. `-p buildSrc test`: 18/18.
+  3. `qa_coverage.py --check`: 609/609, 0 missing.
+  The full `:app:verifyRoborazziDebug` was not run (architect's open screenshot-timing item); verified alone:
+  `ComponentsScreenshotTest`, `ShellScreenshotTest`, `CloseDayScreenshotTest`.
