@@ -1147,3 +1147,15 @@ test was red first (a behaviour failure, or a compile failure where the API had 
   cert SHA-256 3f247ba3…11684 (fixed key), `release_smoke.py` OK (18.8 MB), `assets/food-bank.json` present,
   sha256 45d020b23b94129472cc8c71ac1bd432a8da5ad1ba09fbf571201aa67430630e. Published on `downloads`; no Actions run
   (`[skip ci]`, D-50). Owner: F40 U2 (a real day on the phone).
+
+## v1.7.0 (008)
+Builder run 2026-12-02 on `ccr-a6cc6426-ttqle1` (STEP 0 Goldfish done: `docs/reviews/2026-12-02_008-goldfish.md`;
+Amendments A-1…A-14 bind). Red = the test written first failing (a compile failure where the API is new, else the
+assertion named); green = the same test passing after the change.
+
+### T540 `:core` day model
+- New `core/day/DayState.kt`: `DayStateKind`, `DayKind`, `SkippedSlots` codec, `DayState.of(row, entries, windows,
+  nowMin, snackDays)` (A-4 effective skips, FASTED-with-food → no state, PENDING/FAILED/PROPOSED-with-photo pending,
+  A-14 `photoMissing`, NC-3 snack rule), `LoggedDay.isLogged` (FR-E60).
+- Red: `DayStateTest` did not compile (no `app.kalil.core.day`). Green: `DayStateTest` 10/10 (`F45_G2` v3 row,
+  `F41_E3` NC-3, `F41_E4` window not started, `F44_M1` logged rule, A-4, A-14, codec).

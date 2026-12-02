@@ -24,7 +24,7 @@ T554 → T555.
 ## Phase 29 — v1.7.0
 
 ### A. Data first
-- [ ] **T540 [S1] `:core` day model (FR-E40, FR-E41, FR-E60).** Test-first, package `core/day/`.
+- [x] **T540 [S1] `:core` day model (FR-E40, FR-E41, FR-E60).** Test-first, package `core/day/`.
   - `DayStateKind { COMPLETE, PARTIAL, FASTED }`; `SkippedSlots.encode/decode` (sorted, comma-separated; unknown and
     duplicate names dropped; "" ⇔ empty).
   - `DayState.of(row, entries, windows, now)`: state (a v3 row with `markedComplete` and no state = COMPLETE), open

@@ -1240,3 +1240,8 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [R5] My foods „חדש“ with a taken name offers only „שמור כחדש“ / „ביטול“, never „עדכן אותו“: the form is a whole
   definition (basis, portions, star), so an "update" would replace the other food's shape and star; to change it he
   edits that food. — status: assumed (recorded in spec.md › Clarifications)
+
+## 2026-12-02 — v1.7.0 (008) builder assumptions
+- [T540] A-4 says a FASTED row on a day with a live *counted* entry reads as no state; `DayState` uses *any* live
+  entry (a pending photo is food too, A-1), so a FASTED day never shows with a photo on it. — status: assumed
+- [T540] G8-15: PROPOSED (≤ 1.2) entries with a photo are read as pending photos like PENDING/FAILED. — status: assumed
