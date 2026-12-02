@@ -108,6 +108,11 @@ class F41CloseDaySheetTest {
 
     private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
+    /** The sheet's primary „סגור את היום“ (D8-08: the same words as its heading and Today's footer). */
+    private val closeButton = text("Close the day") and !heading and
+        androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog()) and
+        androidx.compose.ui.test.hasClickAction()
+
     private fun openSheet() {
         compose.scrollTo("Close the day")
         tap(text("Close the day"))
@@ -145,7 +150,7 @@ class F41CloseDaySheetTest {
             8 * 60 + 45,
         )
         node(text("All logged"))
-        tap(text("Close this day"))
+        tap(closeButton)
         until { state()?.state == DayStateKind.COMPLETE }
         until { !exists(text("Close the day") and heading) } // the sheet is gone
         compose.scrollTo("Reopen")
@@ -194,7 +199,7 @@ class F41CloseDaySheetTest {
     fun `FR-E08 A-4 Didn't eat - the row leaves with Undo, Today, the reminder and the widget read the skip`() {
         show()
         openSheet()
-        tap(text("Didn't eat")) // the first row's (breakfast)
+        tap(text("I didn't eat")) // the first row's (breakfast)
         until { SkippedSlots.decode(state()?.skippedSlots.orEmpty()) == setOf(MealSlot.BREAKFAST) }
         node(text("Marked: didn't eat Breakfast"))
         node(text("Missing: Lunch"))
@@ -204,7 +209,7 @@ class F41CloseDaySheetTest {
         node(text("Missing: Breakfast, Lunch"))
         // Skip lunch: Today's lunch card shows the quiet line; no hero, no snap chip, no reminder, ticked widget row.
         node(cd("Lunch, not logged"))
-        compose.onAllNodes(text("Didn't eat"))[1].performSemanticsAction(SemanticsActions.OnClick)
+        compose.onAllNodes(text("I didn't eat"))[1].performSemanticsAction(SemanticsActions.OnClick)
         until { MealSlot.LUNCH in SkippedSlots.decode(state()?.skippedSlots.orEmpty()) }
         until { rig.vm.state.value.meals.first { it.slot == MealSlot.LUNCH }.skipped }
         val lunch = rig.vm.state.value.meals.first { it.slot == MealSlot.LUNCH }
@@ -342,7 +347,7 @@ class F41CloseDaySheetTest {
         show()
         openSheet()
         node(text("All logged"))
-        tap(text("Close this day"))
+        tap(closeButton)
         node(text("The day will count as 0 calories in the target"))
         assertThat(state()?.state).isNull() // nothing written: no 0-kcal COMPLETE day for the target
         tap(text("Cancel"))

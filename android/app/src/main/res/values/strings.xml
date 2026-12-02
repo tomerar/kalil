@@ -1569,14 +1569,14 @@
     <string name="size_chip">%1$s · %2$s</string>
     <string name="size_chip_cd">%1$s meal, %2$s calories, log</string>
     <string name="estimate_name">%1$s · %2$s (estimate)</string>
-    <string name="close_day_didnt_eat">Didn\'t eat</string>
+    <string name="close_day_didnt_eat">I didn\'t eat</string>
     <string name="close_day_details_cd">Details for %1$s</string>
     <string name="close_day_pending_title">Waiting photos</string>
     <string name="close_day_photo_line">%1$s · %2$s</string>
     <string name="close_day_photo_more_cd">More for the photo from %1$s</string>
     <string name="close_day_open_photo">Open for details</string>
     <string name="close_day_move_to">Move to %1$s</string>
-    <string name="close_day_close">Close this day</string>
+    <string name="close_day_close">Close the day</string>
     <string name="close_day_partial">Close as partial</string>
     <string name="close_day_partial_note">Partial days don\'t count toward the target</string>
     <string name="close_day_fasted">I didn\'t eat at all today</string>
@@ -1585,7 +1585,7 @@
     <string name="close_day_fasted_yes">Yes, I didn\'t eat</string>
     <string name="close_day_open_footer">Close the day</string>
     <string name="close_day_closed">Day closed ✓</string>
-    <string name="close_day_closed_partial">Closed as partial</string>
+    <string name="close_day_closed_partial">Closed as partial — it won\'t be used for your target</string>
     <string name="close_day_closed_fasted">Closed · didn\'t eat</string>
     <string name="close_day_reopen">Reopen</string>
     <string name="close_day_skipped_line">You didn\'t eat</string>
@@ -1610,7 +1610,7 @@
     <string name="round_multi_share">Send several photos at once (experiment)</string>
     <string name="round_multi_share_note">„Send all to Claude“ shares every photo in one go. Off: one photo at a time.</string>
     <string name="snack_day_closed">Day closed ✓</string>
-    <string name="snack_day_partial">Closed as partial</string>
+    <string name="snack_day_partial">Closed as partial — it won\'t be used for your target</string>
     <string name="snack_day_fasted">Marked: didn\'t eat today</string>
     <string name="snack_day_reopened">Day reopened</string>
     <string name="badge_estimate">Estimate</string>

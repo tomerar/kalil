@@ -134,4 +134,21 @@ class CopyLintTest {
             "Days logged",
         ).forEach { name -> assertWithMessage("en: $name").that(en.any { name in it }).isTrue() }
     }
+
+    /** T555 D8-07/D8-08: the exact FR-E80 en labels, and the FR-E71 partial answer with its reason, both languages. */
+    @Test
+    fun `F45_U2 FR-E80 en labels and the FR-E71 partial ending`() {
+        val name = Regex("""name="([^"]+)"""")
+        fun byName(dir: String) = values(dir).mapNotNull { (attrs, text) ->
+            name.find(attrs)?.groupValues?.get(1)?.let { it to text.replace("\\'", "'") }
+        }.toMap()
+        val he = byName("values-iw")
+        val en = byName("values")
+        assertWithMessage("en close_day_didnt_eat").that(en["close_day_didnt_eat"]).isEqualTo("I didn't eat")
+        assertWithMessage("en close_day_close").that(en["close_day_close"]).isEqualTo("Close the day")
+        listOf("snack_day_partial", "close_day_closed_partial").forEach { key ->
+            assertWithMessage("he $key").that(he[key]).isEqualTo("נסגר כחלקי — לא נכנס לחישוב היעד")
+            assertWithMessage("en $key").that(en[key]).isEqualTo("Closed as partial — it won't be used for your target")
+        }
+    }
 }

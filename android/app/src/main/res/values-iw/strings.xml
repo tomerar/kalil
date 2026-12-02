@@ -1611,7 +1611,7 @@
     <string name="close_day_fasted_yes">כן, לא אכלתי</string>
     <string name="close_day_open_footer">לסגור את היום</string>
     <string name="close_day_closed">היום סגור ✓</string>
-    <string name="close_day_closed_partial">נסגר כחלקי</string>
+    <string name="close_day_closed_partial">נסגר כחלקי — לא נכנס לחישוב היעד</string>
     <string name="close_day_closed_fasted">נסגר · לא אכלתי</string>
     <string name="close_day_reopen">פתח מחדש</string>
     <string name="close_day_skipped_line">לא אכלת</string>
@@ -1636,7 +1636,7 @@
     <string name="round_multi_share">שליחה מרובה (ניסיוני)</string>
     <string name="round_multi_share_note">„שלח הכל ל-Claude“ שולח את כל התמונות בבת אחת. כבוי: תמונה אחת בכל פעם.</string>
     <string name="snack_day_closed">היום סגור ✓</string>
-    <string name="snack_day_partial">נסגר כחלקי</string>
+    <string name="snack_day_partial">נסגר כחלקי — לא נכנס לחישוב היעד</string>
     <string name="snack_day_fasted">סומן: לא אכלתי היום</string>
     <string name="snack_day_reopened">היום נפתח מחדש</string>
     <string name="badge_estimate">בערך</string>

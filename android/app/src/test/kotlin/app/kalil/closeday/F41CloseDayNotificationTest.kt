@@ -138,7 +138,7 @@ class F41CloseDayNotificationTest : FlowTest() {
         goTo(21)
         val p = planner()
         p.show()
-        assertThat(titles(question()!!)).containsExactly("Same as yesterday · 520", "About: regular", "Didn't eat")
+        assertThat(titles(question()!!)).containsExactly("Same as yesterday · 520", "About: regular", "I didn't eat")
             .inOrder()
         p.skip(MealSlot.DINNER) // „לא אכלתי“: one tap
         assertThat(skipped()).containsExactly(MealSlot.DINNER)
