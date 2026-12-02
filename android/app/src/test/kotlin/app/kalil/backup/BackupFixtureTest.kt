@@ -88,6 +88,7 @@ class BackupFixtureTest {
     fun `write current fixture`() = runTest {
         assumeTrue(System.getenv("KALIL_WRITE_FIXTURE") == "1")
         BackupSeed.seed(t.db)
+        BackupSeed.seedV3(t.db) // v3 (1.7.0): estimates, a pending photo, day states, skips, CLOSE_DAY
         val target = File("src/test/resources/fixtures/backup-v${FormatConverters.CURRENT}.json")
         check(!target.exists()) { "Fixtures are frozen; never overwrite ${target.name}" }
         val pretty = kotlinx.serialization.json.Json { prettyPrint = true }
@@ -100,7 +101,7 @@ class BackupFixtureTest {
         val writer = BackupSerializer(
             t.db,
             t.clock,
-            appVersion = "1.4.0",
+            appVersion = "1.7.0",
             deviceId = "fixture-device",
             portableSettings = { v2 },
             appId = "app.kalil.beta",

@@ -213,7 +213,7 @@ apply where cheap; record any skipped one in `ops/questions.md`.
 - **A-11 (G8-11) T541 is three tasks, three commits, in this order:**
   - [x] **T541a** schema 4: entity columns, `VERSION = 4`, `MIGRATION_3_4` over `V4_COLUMNS`, `ALL_MIGRATIONS`, exported
     `4.json`, the two enum constants, `MigrationTest` 3 → 4, `data-model.md` (Schema v4).
-  - [ ] **T541b** backup format 3: `FormatConverters.CURRENT = 3` + `v2ToV3`, `EnumTolerance` (A-10), `backup-v3.json`,
+  - [x] **T541b** backup format 3: `FormatConverters.CURRENT = 3` + `v2ToV3`, `EnumTolerance` (A-10), `backup-v3.json`,
     all-fixture restores, Merge/Replace round trips, byte-stable export, `contracts/backup-format.md`.
   - [ ] **T541c** writers and readers: `DayStatusRepository` (`setState/skip/unskip/reopen`, `markedComplete` in sync),
     the skip/FASTED clear in `FoodRepository` (A-4), `observeDayTotals`/History query returning state, skips and the

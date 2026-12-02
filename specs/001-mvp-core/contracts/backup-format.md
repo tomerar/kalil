@@ -1,4 +1,4 @@
-# Contract: Backup Format (v2)
+# Contract: Backup Format (v3)
 
 Used by layers L2 (folder), L4 (GitHub `snapshot/latest.json`) and manual Export.
 **Rule**: a newer app MUST restore every older `formatVersion`. Never remove or rename a
@@ -9,6 +9,7 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 |---|---|---|
 | 1 | ≤ 1.3.x | Still read by every later app (fixture `backup-v1.json`). |
 | 2 | ≥ 1.4.0 (schema 3) | 1→2 converter only fills defaults for the new fields. |
+| 3 | ≥ 1.7.0 (schema 4) | 008 FR-E44: `dayStatuses[]` carry `state` and `skippedSlots`; `foodEntries[].source` may be `ESTIMATE`; `reminderConfigs[].type` may be `CLOSE_DAY`. The 2→3 converter only fills `state: null`, `skippedSlots: ""` (a value the record has always wins). Fixture `backup-v3.json`. 1.6's guard refuses format 3 (it would drop the new fields and map `CLOSE_DAY` to its first enum). |
 
 - An app refuses to restore **or overwrite** a file whose `formatVersion` (or `schemaVersion`) is newer than
   it supports ("update Kalil"). 1.3's existing guard therefore refuses 1.4 files, so an older app can never
@@ -42,9 +43,9 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 ```json
 {
   "app": "kalil",
-  "formatVersion": 2,
-  "schemaVersion": 3,
-  "appVersion": "1.4.0",
+  "formatVersion": 3,
+  "schemaVersion": 4,
+  "appVersion": "1.7.0",
   "exportedAt": "2026-11-07T22:30:00+07:00",
   "deviceId": "uuid",
   "appId": "app.kalil.beta",
@@ -115,7 +116,10 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 - Reader ignores unknown keys inside `data` (forward tolerance); a `formatVersion` newer
   than the app is refused with "update the app".
 - **Unknown enum values map to a default**, never fail the restore: `FoodSource` → `TEXT`, `drink` → `other`
-  (others → their documented default).
+  (others → their documented default). Two exceptions (v3, 008 A-10, FR-E44): an unknown `dayStatuses[].state`
+  restores as `null` (no state — never COMPLETE, so the target never counts it), and a `reminderConfigs[]` row with
+  an unknown `type` is **dropped** (a default would create a second WATER row). An unknown name inside
+  `skippedSlots` is dropped when read.
 
 Each record = the table columns from `data-model.md`, camelCase, including tombstones
 (`deletedAt`) so deletes propagate on merge. `foodItems[].unit` (data-model.md, schema v3 row `food_item.unit`) is a
@@ -123,6 +127,9 @@ unit code **or a named-portion name** of the linked food's `servingsJson` — an
 rejects or rewrites it, and shows `serving` when the name is not a code and not one of that food's portions (T464,
 Goldfish 2026-11-11 #9). This is a documentation fix: no field, type or `formatVersion` change. v2 records carry the
 schema-v3 columns; a v1 record gets their defaults from the converter (null, `LEARNED`, `water`, `PLANNED`).
+v3 records carry the schema-v4 `day_status` columns `state` (`COMPLETE|PARTIAL|FASTED|null`) and `skippedSlots`
+(sorted `MealSlot` names, comma-separated, `""` = none); a v1/v2 record gets `null` / `""`. Merge stays per day on
+the natural key `logicalDay`: one row, so its state and skips win or lose together (newer `updatedAt` wins).
 
 ## Write procedure (atomic)
 1. Serialize → compute checksum → write to `kalil-<appId>-latest.json.tmp`.
@@ -185,7 +192,7 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
    - A failure the owner was shown (including the 30 s lock timeout from the restore screen) drops the job, so it
      is never applied later behind his back.
 2. Validate envelope, `app == "kalil"`, checksum.
-3. Convert `formatVersion` n → current with chained converters (1 → 2 fills defaults).
+3. Convert `formatVersion` n → current with chained converters (1 → 2 and 2 → 3 fill defaults).
 4. Choose **Replace** (wipe + insert) or **Merge** (per id, newer max(`updatedAt`, `deletedAt`) wins,
    tombstone wins over older edit), in one DB transaction.
 5. Set `adoptedFromChecksum` (only for F itself, see above), reset push cursors, bump the restore count, reload
@@ -194,8 +201,11 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
 
 ## Tests (required)
 - Round trip: DB → export → wipe → import → DB equals original.
-- Every historical fixture `fixtures/backup-v*.json` restores successfully (`backup-v1` → v2 with defaults).
-- Unknown enum values (`FoodSource`, `drink`) restore as their defaults.
+- Every historical fixture `fixtures/backup-v*.json` restores successfully (`backup-v1` → v2 → v3, `backup-v2` → v3
+  with defaults).
+- Unknown enum values (`FoodSource`, `drink`) restore as their defaults; an unknown day state as null; a row with
+  an unknown reminder type is dropped (`F45BackupFormat3Test`).
+- A v3 export restored (Replace) and exported again is byte-identical (`F45BackupFormat3Test › F45_R1`).
 - Every row of the overwrite decision table, including the B6 case above.
 - Corrupted checksum is rejected with a clear message; a fallback to the newest valid
   daily snapshot is offered.
