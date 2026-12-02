@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,10 +51,11 @@ fun ConsistencyBars(bars: List<WeekBar>, modifier: Modifier = Modifier) {
         "$week: $days$paused$now"
     }
     Row(
-        modifier.fillMaxWidth().height(BAR_AREA.dp + LABELS.dp).clearAndSetSemantics {
+        modifier.fillMaxWidth().clearAndSetSemantics {
             contentDescription = spoken.joinToString("; ")
         },
         horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Top,
     ) {
         bars.forEach { b -> Bar(b, color, fmt, Modifier.weight(1f)) }
     }
@@ -64,43 +64,44 @@ fun ConsistencyBars(bars: List<WeekBar>, modifier: Modifier = Modifier) {
 @Composable
 private fun Bar(b: WeekBar, color: androidx.compose.ui.graphics.Color, fmt: DateTimeFormatter, modifier: Modifier) {
     val top = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
-    Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "${b.logged}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                val fill = (b.logged.toFloat() / DAYS).coerceIn(0f, 1f)
-                val bar = Modifier.padding(
-                    horizontal = 6.dp,
-                ).fillMaxWidth().height((BAR_AREA * fill).dp.coerceAtLeast(2.dp))
-                Box(
-                    if (b.inProgress) {
-                        bar.border(1.dp, color, top).background(color.copy(alpha = IN_PROGRESS_ALPHA), top)
-                    } else {
-                        bar.background(color, top)
-                    },
-                )
-            }
+    // T555 R8: the bar area is a fixed height whatever the font size, so bars stay proportional at 200 %; the
+    // number sits above it and the labels below grow the row instead of squeezing the bars.
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            "${b.logged}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Box(Modifier.fillMaxWidth().height(BAR_AREA.dp), contentAlignment = Alignment.BottomCenter) {
+            val fill = (b.logged.toFloat() / DAYS).coerceIn(0f, 1f)
+            val bar = Modifier.padding(
+                horizontal = 6.dp,
+            ).fillMaxWidth().height((BAR_AREA * fill).dp.coerceAtLeast(2.dp))
+            Box(
+                if (b.inProgress) {
+                    bar.border(1.dp, color, top).background(color.copy(alpha = IN_PROGRESS_ALPHA), top)
+                } else {
+                    bar.background(color, top)
+                },
+            )
         }
         Text(
             b.weekStart.format(fmt),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            if (b.paused > 0) stringResource(R.string.consistency_paused_short, b.paused) else "",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (b.paused > 0) {
+            Text(
+                stringResource(R.string.consistency_paused_short, b.paused),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 private const val DAYS = 7
 private const val BAR_AREA = 96
-private const val LABELS = 56
 private const val IN_PROGRESS_ALPHA = 0.35f
 
 @KalilPreviews
