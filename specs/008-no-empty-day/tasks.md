@@ -66,7 +66,7 @@ T554 → T555.
     increasing with ≥ 10 % steps; ESTIMATE entries and Sick/Break days excluded.
   - Tests: n = 4 vs 5; all-equal history (steps enforced); one huge outlier; a target change mid-window (the day's
     target is used for defaults only); each slot's share; OTHER.
-- [ ] **T545 [S1] `CloseDay` (FR-E01, FR-E07, FR-E10, FR-E11).** Test-first.
+- [x] **T545 [S1] `CloseDay` (FR-E01, FR-E07, FR-E10, FR-E11).** Test-first.
   - `open(...)`, the known meal rule (`כמו אתמול` first, else the top own usual pick at the window's middle; never a
     bank basic; never an estimate-only yesterday), `notification(...)` (text parts and the 3 actions per FR-E10),
     `fireMinute(setting, quiet)` (inside quiet hours → 30 min before their start), `absorbs(mealFire, setting)`

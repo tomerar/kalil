@@ -74,6 +74,7 @@ class NotificationGateTest {
         WEEKLY_SUMMARY to listOf(held, held, loud, loud, loud, loud),
         DAILY_CHECK to listOf(Drop, Drop, loud, loud, loud, loud),
         CLAUDE to listOf(held, held, loud, loud, loud, loud),
+        NotificationKind.CLOSE_DAY to listOf(Drop, Drop, loud, Drop, Drop, loud),
     )
 
     private val situations = listOf(
@@ -105,7 +106,7 @@ class NotificationGateTest {
         val travel = NotificationKind.entries.filter { decide(it, noon, settings(LifeMode.TRAVEL)) == Drop }
         assertThat(travel).containsExactly(MEAL)
         val sick = NotificationKind.entries.filter { decide(it, noon, settings(LifeMode.SICK)) == Drop }
-        assertThat(sick).containsExactly(MEAL, MOVEMENT, CRAVING, WEEKLY_TARGET)
+        assertThat(sick).containsExactly(MEAL, MOVEMENT, CRAVING, WEEKLY_TARGET, NotificationKind.CLOSE_DAY)
     }
 
     @Test

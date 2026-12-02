@@ -665,7 +665,7 @@ class ReminderScheduler
                 ReminderType.WEIGH_IN -> NotificationKind.WEIGH_IN
                 ReminderType.WORKOUT, ReminderType.WALK -> NotificationKind.MOVEMENT
                 ReminderType.WATER -> NotificationKind.WATER
-                ReminderType.CLOSE_DAY -> NotificationKind.MEAL
+                ReminderType.CLOSE_DAY -> NotificationKind.CLOSE_DAY
             }
 
             fun slotName(slot: MealSlot) = when (slot) {

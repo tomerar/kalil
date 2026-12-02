@@ -1237,3 +1237,18 @@ assertion named); green = the same test passing after the change.
   (pending) entries, paused (Sick/Break) days and the day itself are left out.
 - Red: `RoughSizeTest` did not compile (`SizeSample`, `RoughSize` unresolved). Green: `F43_G1`, `F43_G2`, n = 4 vs 5,
   `F43_B1`, `F43_E1` (outlier + G8-17 both ends), `F43_E2 E3`, per-day sum, each slot's share + OTHER — 8/8.
+
+### T545 — `CloseDay` + gate (FR-E01, FR-E07, FR-E10, FR-E11, A-2, A-6)
+- `core/day/CloseDay.kt`: `fireMinute` (own rule, G8-18: inside quiet hours → 30 min before they start),
+  `absorbs(mealFire, windowStart, closeDayMinute)` (A-6: ≥ ring − 60 and the window started by the ring; off → never),
+  `knownMeal` (yesterday's counted non-estimate first, else his own `UsualPick.Food`, never a bank basic),
+  `notification` (one open + no photos → [known] · about-regular · didn't-eat; else sheet · didn't-eat-more · later;
+  nothing → null; a state → null), `eatenAtMinute` (A-2 window middle, ≤ now). Open meals stay `DayState.of`.
+- `NotificationKind.CLOSE_DAY` (Sick/Break drop it, Travel posts, quiet drops), `AlarmChannel.CLOSE_DAY` (TTL 120),
+  `GateState.closeDay = CloseDayMark(minute, postedAt)`: WEEKLY_SUMMARY held two-way (A-6). `kindOf(CLOSE_DAY)` now
+  maps to its own kind (T541a's temporary MEAL mapping gone). The app passes the mark in T549.
+- Red: `CloseDayTest` did not compile (`CloseDay`, `CloseDayMark`, `NotificationKind.CLOSE_DAY` unresolved); then
+  `NotificationGateTest › G16 matrix …` and `F27_M1 …` failed on the new kind (expected: the matrix row added, Sick
+  drops it). Green: `F41_M1` (defaults: 21:00, dinner absorbed only), `F41_M2`, A-6 ×2 (18:00, 21:30 window; the
+  20:55/21:00 Sunday spacing), `F41_E1` (quiet 20:30 → 20:00), `F41_E2`, `F41_G1`, `F41_G2`, `F41_B1`, A-2 — core 659/659;
+  app notify/alarm/reminder tests 107/107.

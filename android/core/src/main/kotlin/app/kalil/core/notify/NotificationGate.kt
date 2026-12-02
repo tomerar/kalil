@@ -23,6 +23,9 @@ enum class NotificationKind {
     WEEKLY_SUMMARY,
     DAILY_CHECK,
     CLAUDE,
+
+    /** 008 FR-E10: the evening check, one per logical day. */
+    CLOSE_DAY,
 }
 
 /** What to do with a notification that wants to show now. */
@@ -51,7 +54,15 @@ data class GateSettings(
 )
 
 /** Per-kind state: a pending snooze and when this kind was posted recently (epoch millis). */
-data class GateState(val snooze: Snooze? = null, val recentPosts: List<Long> = emptyList())
+data class GateState(
+    val snooze: Snooze? = null,
+    val recentPosts: List<Long> = emptyList(),
+    /** WEEKLY_SUMMARY only (A-6): today's close-day minute and its post, for the two-way spacing. */
+    val closeDay: CloseDayMark? = null,
+)
+
+/** The minute close-day really rings today (null = off) and when it last posted (epoch millis), A-6. */
+data class CloseDayMark(val minute: Int?, val postedAt: Long?)
 
 /**
  * The one gate every poster goes through (004 G16, T431): quiet hours, life mode, per-kind toggles, snoozes
@@ -61,6 +72,7 @@ object NotificationGate {
     private const val MINUTES_PER_HOUR = 60
     private const val HOUR_MILLIS = 3_600_000L
     private const val MINUTE_MILLIS = 60_000L
+    private const val SPACING_MIN = 30
 
     /** Held through quiet hours and delivered at their end; every other kind but FAST_ONGOING is dropped. */
     private val HELD_IN_QUIET =
@@ -73,6 +85,7 @@ object NotificationGate {
             NotificationKind.MEAL,
             NotificationKind.MOVEMENT,
             NotificationKind.CRAVING,
+            NotificationKind.CLOSE_DAY,
         )
 
     /**
@@ -91,6 +104,7 @@ object NotificationGate {
         val snooze = state.snooze
         val snoozeDayOver = snooze != null && LogicalDay.of(now, zone, settings.dayStartHour) != snooze.logicalDay
         val claudeHold = if (kind == NotificationKind.CLAUDE) claudeHold(now, settings, state.recentPosts) else null
+        val spacing = if (kind == NotificationKind.WEEKLY_SUMMARY) spacingHold(now, zone, settings, state.closeDay) else null
         return when {
             kind in settings.disabled -> GateDecision.Drop
             snoozeDayOver -> GateDecision.Drop
@@ -98,6 +112,7 @@ object NotificationGate {
             snooze != null && now < snooze.until -> GateDecision.HoldUntil(snooze.until)
             isQuiet(now, zone, settings.quiet) -> inQuiet(kind, now, zone, settings.quiet)
             claudeHold != null -> GateDecision.HoldUntil(claudeHold)
+            spacing != null -> GateDecision.HoldUntil(spacing)
             else -> GateDecision.Post(silent = false)
         }
     }
@@ -115,6 +130,23 @@ object NotificationGate {
             in HELD_IN_QUIET -> GateDecision.HoldUntil(quietEnd(now, zone, quiet))
             else -> GateDecision.Drop
         }
+
+    /**
+     * A-6 (FR-E11): two Kalil notices never land together on an evening. On the same logical day, after a close-day
+     * post → wait until 30 min after it; in the 30 min before close-day's minute (not posted yet) → until its
+     * minute + 1, then decided again.
+     */
+    private fun spacingHold(now: Long, zone: ZoneId, settings: GateSettings, mark: CloseDayMark?): Long? {
+        if (mark == null) return null
+        val today = LogicalDay.of(now, zone, settings.dayStartHour)
+        val posted = mark.postedAt?.takeIf { LogicalDay.of(it, zone, settings.dayStartHour) == today }
+        if (posted != null) return (posted + SPACING_MIN * MINUTE_MILLIS).takeIf { now < it }
+        val minute = mark.minute ?: return null
+        val date = if (minute < settings.dayStartHour * MINUTES_PER_HOUR) today.plusDays(1) else today
+        val ring = date.atTime(LocalTime.of(minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR))
+            .atZone(zone).toInstant().toEpochMilli()
+        return (ring + MINUTE_MILLIS).takeIf { now in (ring - SPACING_MIN * MINUTE_MILLIS) until it }
+    }
 
     /** At the limit: wait until the oldest of the last N posts is an hour old. */
     private fun claudeHold(now: Long, settings: GateSettings, posts: List<Long>): Long? {
