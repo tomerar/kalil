@@ -641,7 +641,7 @@ class ReminderScheduler
                 }
 
             fun channelIdOf(type: ReminderType): String = when (type) {
-                ReminderType.MEAL -> CHANNEL_MEALS
+                ReminderType.MEAL, ReminderType.CLOSE_DAY -> CHANNEL_MEALS
                 ReminderType.WEIGH_IN -> CHANNEL_WEIGH
                 else -> CHANNEL_WATER
             }
@@ -665,6 +665,7 @@ class ReminderScheduler
                 ReminderType.WEIGH_IN -> NotificationKind.WEIGH_IN
                 ReminderType.WORKOUT, ReminderType.WALK -> NotificationKind.MOVEMENT
                 ReminderType.WATER -> NotificationKind.WATER
+                ReminderType.CLOSE_DAY -> NotificationKind.MEAL
             }
 
             fun slotName(slot: MealSlot) = when (slot) {

@@ -62,6 +62,8 @@ object ReminderRules {
         ReminderType.MEAL -> slot != null && slot !in facts.loggedSlots
         ReminderType.WEIGH_IN -> !facts.weighedToday
         ReminderType.WORKOUT, ReminderType.WALK -> true
+        // A-9: close-day is re-checked by its own planner (`CloseDay`), never by this rule.
+        ReminderType.CLOSE_DAY -> true
     }
 
     /**

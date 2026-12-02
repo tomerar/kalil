@@ -6,7 +6,8 @@ package app.kalil.core.model
 enum class MealSlot { BREAKFAST, LUNCH, DINNER, SNACK, OTHER }
 
 /** CLAUDE (T420b, FR-L13): imported from the `kalil-meal` skill by Kalil ≥ 1.4; 1.3 imports stay TEXT (B13). */
-enum class FoodSource { PHOTO, TEXT, LIBRARY, BARCODE, MANUAL, CLAUDE }
+/** ESTIMATE (008 FR-E32, schema 4): a rough size („בערך“) — his best number, never learned or suggested. */
+enum class FoodSource { PHOTO, TEXT, LIBRARY, BARCODE, MANUAL, CLAUDE, ESTIMATE }
 
 enum class AiStatus { NONE, PENDING, PROPOSED, CONFIRMED, FAILED }
 
@@ -20,7 +21,8 @@ enum class ExerciseUnit { REPS, SECONDS }
 
 enum class MicroStatus { DONE, SKIPPED }
 
-enum class ReminderType { WATER, MEAL, WEIGH_IN, WORKOUT, WALK }
+/** CLOSE_DAY (008 FR-E10): the evening „לסגור את היום?“ check, planned by `CloseDayPlanner` only (A-9). */
+enum class ReminderType { WATER, MEAL, WEIGH_IN, WORKOUT, WALK, CLOSE_DAY }
 
 enum class CheckInReason { HUNGRY, BORED, STRESSED, TIRED, SOCIAL, CRAVING, OTHER }
 

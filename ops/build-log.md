@@ -1159,3 +1159,15 @@ assertion named); green = the same test passing after the change.
   A-14 `photoMissing`, NC-3 snack rule), `LoggedDay.isLogged` (FR-E60).
 - Red: `DayStateTest` did not compile (no `app.kalil.core.day`). Green: `DayStateTest` 10/10 (`F45_G2` v3 row,
   `F41_E3` NC-3, `F41_E4` window not started, `F44_M1` logged rule, A-4, A-14, codec).
+
+### T541a Schema 4 (skill kalil-migration)
+- `DayStatusEntity` + `state: DayStateKind?`, `@ColumnInfo(defaultValue = "") skippedSlots`; `VERSION = 4`;
+  `MIGRATION_3_4` over `V4_COLUMNS` (ADD COLUMN only, no index, no rewrite); `ALL_MIGRATIONS`; exported `4.json`
+  (G8-26 checked: `skippedSlots` `defaultValue` reads `''`; `3.json` untouched). `FoodSource.ESTIMATE`,
+  `ReminderType.CLOSE_DAY` appended last; the exhaustive `when`s got explicit CLOSE_DAY branches (`decode` like
+  WEIGH_IN with default `Daily(21:00)`, `channelIdOf` → meals, A-9; `TYPES` unchanged until T549).
+- Red: `MigrationTest › F45_E1 v3 to v4 …` did not compile (no `MIGRATION_3_4`). Green: `MigrationTest` 7/7
+  (`F45_E1`: v3 food entries PENDING/FAILED-with-photo/tombstone/Claude ref, items, day_status true/false/deleted,
+  reminder rows → every value equal, `state = null`, `skippedSlots = ''`, Room opens = identity hash validated;
+  `v3_schemaIsFrozen` = `FROZEN_V3_SHA256` green; chain test sees 1..4). `OldBackupRoundTripTest` now expects
+  `schemaVersion = KalilDatabase.VERSION` (was the literal 3). data + backup suites 294 green.

@@ -392,7 +392,7 @@ internal fun TimeDialog(minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Uni
 
 private fun label(type: ReminderType) = when (type) {
     ReminderType.WATER -> R.string.reminder_type_water
-    ReminderType.MEAL -> R.string.reminder_type_meal
+    ReminderType.MEAL, ReminderType.CLOSE_DAY -> R.string.reminder_type_meal
     ReminderType.WEIGH_IN -> R.string.reminder_type_weigh
     ReminderType.WORKOUT, ReminderType.WALK -> R.string.reminder_type_water
 }

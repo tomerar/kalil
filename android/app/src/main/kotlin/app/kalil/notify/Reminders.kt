@@ -134,6 +134,7 @@ class ReminderRepository
             private const val WATER_FROM = 8 * 60
             private const val WATER_UNTIL = 21 * 60
             private const val WEIGH_AT = ReminderRules.WEIGH_IN_DEFAULT_MIN
+            const val CLOSE_DAY_AT = 21 * 60
             private val json = Json { ignoreUnknownKeys = true }
 
             fun default(type: ReminderType) = ReminderSetting(
@@ -142,6 +143,8 @@ class ReminderRepository
                 schedule = when (type) {
                     ReminderType.WATER -> ReminderSchedule.Interval(WATER_EVERY, WATER_FROM, WATER_UNTIL)
                     ReminderType.WEIGH_IN -> ReminderSchedule.Daily(WEIGH_AT)
+                    // A-9 (008 FR-E10): the evening check, 21:00 by default.
+                    ReminderType.CLOSE_DAY -> ReminderSchedule.Daily(CLOSE_DAY_AT)
                     else -> null
                 },
                 quiet = DEFAULT_QUIET,
@@ -180,6 +183,9 @@ class ReminderRepository
                     ReminderType.WEIGH_IN, ReminderType.WORKOUT ->
                         o["atMin"]?.jsonPrimitive?.int?.let { ReminderSchedule.Daily(it) }
                             ?: default(ReminderType.WEIGH_IN).schedule
+                    ReminderType.CLOSE_DAY ->
+                        o["atMin"]?.jsonPrimitive?.int?.let { ReminderSchedule.Daily(it) }
+                            ?: default(ReminderType.CLOSE_DAY).schedule
                     ReminderType.MEAL -> null
                 }
             }.getOrElse { default(type).schedule }
