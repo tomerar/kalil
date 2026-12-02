@@ -387,8 +387,20 @@ class MigrationTest {
             .containsExactly("food_entry", "food_item", "library_food", "water_entry", "fast_log", "weekly_summary")
     }
 
+    @Test
+    fun v4_schemaIsFrozen_releasedSchemaJsonNeverChanges() {
+        // D-58 / T555: v1.7.0 releases schema 4; any later change is a 4 → 5 migration, never an edit of 4.json.
+        val json = File("schemas/${KalilDatabase::class.java.name}/4.json").readText()
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(json.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        assertThat(hash).isEqualTo(FROZEN_V4_SHA256)
+    }
+
     private companion object {
         /** Set at T419, v1.4.0 (D-58): schema 3 left the branch; any change is a 3→4 migration, never an edit. */
         const val FROZEN_V3_SHA256 = "7c0a7baeafac9ba370cc975a32cc6ece38a1a9cc5dc2573b46c3869cabdfda05"
+
+        /** Set at T555, v1.7.0 (D-58, D-72): schema 4 left the branch; any change is a 4→5 migration, never an edit. */
+        const val FROZEN_V4_SHA256 = "d234f33d05ae933d7902fc490b6f58ec72e17b926603573f2b080acb8791ea4e"
     }
 }
