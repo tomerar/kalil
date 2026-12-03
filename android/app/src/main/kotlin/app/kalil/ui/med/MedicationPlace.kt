@@ -1,0 +1,190 @@
+package app.kalil.ui.med
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kalil.R
+import app.kalil.med.MedUndo
+
+/**
+ * 009 T562 (FR-RX03): the module's place. The first time: the intro statement, then „הוסף תרופה“ or „דלג בינתיים“.
+ * [content] draws the rest of the place (the medication screen, T567) once the intro was read.
+ */
+@Composable
+fun MedicationPlace(
+    about: Boolean,
+    onAboutDone: () -> Unit,
+    onAddMedication: () -> Unit,
+    onSkip: () -> Unit,
+    viewModel: MedicationViewModel = hiltViewModel(),
+    content: @Composable (MedPlaceState) -> Unit = { MedEmptyState(onAddMedication, onSkip) },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    if (!state.loaded) return
+    when {
+        !state.introSeen -> MedIntro(onOk = viewModel::introSeen)
+        about -> MedIntro(onOk = onAboutDone)
+        else -> content(state)
+    }
+}
+
+/** The plain statement (FR-RX03, the red line in words), once. */
+@Composable
+fun MedIntro(onOk: () -> Unit) {
+    Column(Modifier.padding(16.dp).testTag("med_intro"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            stringResource(R.string.med_intro_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.med_intro_body), style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = onOk, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.med_intro_ok))
+        }
+    }
+}
+
+/** No medication yet: add one, or skip and keep the module on (the Today card then says „הוסף תרופה“). */
+@Composable
+fun MedEmptyState(onAdd: () -> Unit, onSkip: (() -> Unit)? = null) {
+    Column(Modifier.padding(16.dp).testTag("med_empty"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.med_empty), style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.med_add))
+        }
+        if (onSkip != null) {
+            OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.med_skip))
+            }
+        }
+        MedFooter()
+    }
+}
+
+/** FR-RX70: once on every module screen that touches medication. */
+@Composable
+fun MedFooter(modifier: Modifier = Modifier) {
+    Text(
+        stringResource(R.string.med_footer),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(vertical = 8.dp),
+    )
+}
+
+/**
+ * The place's ⋮ (FR-RX03, RX04, RX06): „על הליווי“ · „כבה“ · „מחק את נתוני הליווי“ (two steps). [onHidden] gets the
+ * Undo of an off; [onDeleted] runs after a delete.
+ */
+@Composable
+fun MedicationMenu(
+    onAbout: () -> Unit,
+    onHidden: (MedUndo) -> Unit,
+    onDeleted: () -> Unit,
+    viewModel: MedicationViewModel = hiltViewModel(),
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var step by rememberSaveable { mutableStateOf(0) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("med_menu")) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.med_menu))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.med_menu_about)) }, onClick = {
+                open = false
+                onAbout()
+            })
+            DropdownMenuItem(text = { Text(stringResource(R.string.med_menu_off)) }, onClick = {
+                open = false
+                viewModel.turnOff(onHidden)
+            })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.med_menu_delete)) },
+                onClick = {
+                    open = false
+                    step = 1
+                },
+                modifier = Modifier.testTag("med_menu_delete"),
+            )
+        }
+    }
+    if (step > 0) {
+        DeleteDialog(
+            step = step,
+            onNext = { step = 2 },
+            onConfirm = {
+                step = 0
+                viewModel.deleteAll(onDeleted)
+            },
+            onCancel = { step = 0 },
+        )
+    }
+}
+
+@Composable
+private fun DeleteDialog(step: Int, onNext: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.med_delete_title)) },
+        text = {
+            Text(stringResource(if (step == 1) R.string.med_delete_body else R.string.med_delete_sure))
+        },
+        confirmButton = {
+            if (step == 1) {
+                TextButton(onClick = onNext, modifier = Modifier.testTag("med_delete_next")) {
+                    Text(stringResource(R.string.med_delete_next))
+                }
+            } else {
+                Button(
+                    onClick = onConfirm,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.testTag("med_delete_confirm"),
+                ) { Text(stringResource(R.string.med_delete_confirm)) }
+            }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** A row of the place: a title and an optional trailing slot (used by T567's sections). */
+@Composable
+internal fun MedSectionTitle(text: String, trailing: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp)) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        trailing()
+    }
+}

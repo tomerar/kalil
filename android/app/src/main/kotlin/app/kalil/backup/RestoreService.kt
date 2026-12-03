@@ -212,6 +212,18 @@ class RestoreService
         }
 
         /**
+         * 009 A-13: after a GitHub restore (which never carries the module), the folder's newest backup may hold his
+         * module data — merged back, the module's tables only. Nothing else in the phone changes.
+         */
+        suspend fun restoreModuleOnly(parsed: ParsedBackup): RestoreReport = jobs.withLock {
+            val report = backup.dataMutex.withLock("restore-module") {
+                backup.serializer().restore(parsed, RestoreMode.MERGE, onlyModule = true)
+            }
+            restoredEvents.tryEmit(Unit)
+            report
+        }
+
+        /**
          * App start: a restore that was cut short (process death, the screen closed) finishes from its copy — but only
          * over the data it was started on (NEW-01). If anything was written since, a Merge still resumes (newer edits
          * win), while a Replace never wipes it: his current data is kept as a safety copy and the job waits for his

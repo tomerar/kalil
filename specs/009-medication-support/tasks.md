@@ -55,7 +55,7 @@ T573 → T574 → T575.
     `DataRepoExporter` uses REPO scope; **`F46PrivacyTest`**: a DB full of module rows → no module key or fixture name
     in any repo file (days, profile, state, summaries, weekly, snapshot); `Redaction` with names + diagnostics/crash
     report free of module fields (FR-RX54); `contracts/data-repo-layout.md`.
-- [ ] **T562 [S1] The switch and P13 (FR-RX01…RX08, RX51).**
+- [x] **T562 [S1] The switch and P13 (FR-RX01…RX08, RX51).**
   - `ModuleState` (`med_settings`, absent = off); Settings › מתקדם › „מודולים נוספים“ (`ModulesSection`) with the
     row and switch (name per NC-1); `SettingsPlace.MEDICATION` and `SettingsSection.MEDICATION` only while on.
   - First time on: the intro statement + the medication form or „דלג בינתיים“ (form lands in T567; until then the

@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -72,6 +73,8 @@ data class ClaudeSyncUiState(
     val tokenExpiresOn: String? = null,
     /** D-54: derived from repo, a decryptable key and this install's adoption (SM-D-05, SM-D-06). */
     val syncState: SyncState = SyncState.NotConfigured,
+    /** 009 FR-RX51: the GitHub restore says the module isn't in it — only to someone with the module on (P13). */
+    val medModuleOn: Boolean = false,
 )
 
 /** Settings › Claude sync (T050): data repo, token (encrypted), share photos, sync times. */
@@ -84,15 +87,18 @@ class ClaudeSyncViewModel
         private val scheduler: SyncScheduler,
         private val sync: SyncService,
         private val gitHub: GitHubRestore,
+        private val medModule: app.kalil.med.ModuleState,
     ) : ViewModel() {
         val state: StateFlow<ClaudeSyncUiState> = combine(
             settings.settings,
             secrets.observeIsSet(SecretKey.GITHUB_TOKEN),
             sync.observeState(),
+            medModule.enabled,
         ) {
             s,
             t,
             syncState,
+            medOn,
             ->
             ClaudeSyncUiState(
                 s.dataRepo.orEmpty(),
@@ -105,6 +111,7 @@ class ClaudeSyncViewModel
                 hourlyLimit = s.claudeHourlyLimit,
                 tokenExpiresOn = s.tokenExpiresOn,
                 syncState = syncState,
+                medModuleOn = medOn,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ClaudeSyncUiState())
 
@@ -240,7 +247,7 @@ fun ClaudeSyncContent(
             state.syncState == SyncState.TokenMissing -> TokenMissing { tokenFocus.requestFocus() }
             // SM-D-05: the choice stays until this phone adopts the repo, whatever a pull did meanwhile.
             state.syncState == SyncState.NeedsChoice && state.error == SyncService.ERROR_REMOTE_EXISTS ->
-                RemoteExists(onRestoreFromGitHub, onReplaceGitHub)
+                RemoteExists(onRestoreFromGitHub, onReplaceGitHub, state.medModuleOn)
             state.error == null || state.error == SyncService.ERROR_REMOTE_EXISTS -> Unit
             else -> Text(
                 stringResource(app.kalil.sync.syncErrorText(state.error)),
@@ -271,9 +278,17 @@ private fun TokenMissing(onFix: () -> Unit) {
 
 /** GitHub holds data this phone never restored: nothing is uploaded until the owner chooses. */
 @Composable
-private fun RemoteExists(onRestore: () -> Unit, onReplace: () -> Unit) {
+private fun RemoteExists(onRestore: () -> Unit, onReplace: () -> Unit, medModuleOn: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.sync_remote_exists), style = MaterialTheme.typography.bodyMedium)
+        if (medModuleOn) {
+            Text(
+                stringResource(R.string.med_github_restore_line),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("med_github_line"),
+            )
+        }
         Button(onClick = onRestore, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.sync_restore_merge))
         }

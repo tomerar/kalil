@@ -378,6 +378,50 @@ class MedicationRepository
             MedUndo.Rows(tasks = mapOf(id to old) + (created?.let { mapOf(it.id to null) } ?: emptyMap()))
         }
 
+        // ---- delete (FR-RX06, A-8) ----------------------------------------------------------------------------
+
+        /**
+         * „מחק את נתוני הליווי“: every module row becomes a tombstone with its text blanked (merges still see the
+         * deletion; no later backup carries the words), and the module is off. Not undoable (the two-step confirm).
+         */
+        suspend fun deleteAll() = db.withTransaction {
+            db.medicationDao().all().filter { it.deletedAt == null || it.name.isNotEmpty() }.forEach {
+                val at = stamps.stamp(it.updatedAt)
+                db.medicationDao().upsert(
+                    it.copy(
+                        updatedAt = at,
+                        deletedAt = it.deletedAt ?: at,
+                        name = "",
+                        doseText = "",
+                        doseChangesJson = "[]",
+                        instructions = null,
+                        leafletUrl = null,
+                    ),
+                )
+            }
+            db.medDoseDao().all().forEach {
+                val at = stamps.stamp(it.updatedAt)
+                db.medDoseDao().upsert(
+                    it.copy(updatedAt = at, deletedAt = it.deletedAt ?: at, doseText = "", site = null, note = null),
+                )
+            }
+            db.medSideEffectDao().all().forEach {
+                val at = stamps.stamp(it.updatedAt)
+                db.medSideEffectDao().upsert(it.copy(updatedAt = at, deletedAt = it.deletedAt ?: at, note = null))
+            }
+            db.medTaskDao().all().forEach {
+                val at = stamps.stamp(it.updatedAt)
+                db.medTaskDao().upsert(
+                    it.copy(updatedAt = at, deletedAt = it.deletedAt ?: at, title = null, note = null),
+                )
+            }
+            db.medSettingsDao().all().forEach {
+                val at = stamps.stamp(it.updatedAt)
+                db.medSettingsDao().upsert(it.copy(updatedAt = at, deletedAt = at, enabled = false))
+            }
+            MedNames.update(emptyList())
+        }
+
         // ---- undo ----------------------------------------------------------------------------------------------
 
         /** P9: puts every row back as it was (a row that didn't exist becomes a tombstone). Idempotent. */

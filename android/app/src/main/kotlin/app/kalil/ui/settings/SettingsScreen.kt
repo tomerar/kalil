@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -28,8 +29,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -55,7 +58,19 @@ import kotlinx.coroutines.launch
 import app.kalil.ui.navigation.SettingsSection as S
 
 /** 003 FR-E11 (audit §5): six places, each with its current state, + Advanced. Deep links open a place directly. */
-enum class SettingsPlace { BACKUP, GOAL, REMINDERS, MY_DAY, WORKOUTS, PHOTO_AI, APPEARANCE, ADVANCED }
+enum class SettingsPlace {
+    BACKUP,
+    GOAL,
+    REMINDERS,
+    MY_DAY,
+    WORKOUTS,
+    PHOTO_AI,
+    APPEARANCE,
+    ADVANCED,
+
+    /** 009 (FR-RX02, P13): in the hub after „יעד“, only while the module is on. */
+    MEDICATION,
+}
 
 /** A deep-linked section lives in one place (Claude under Advanced; steps and scale weight under Workouts, N-07). */
 fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = when (section) {
@@ -70,6 +85,7 @@ fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = w
     app.kalil.ui.navigation.SettingsSection.LANGUAGE, app.kalil.ui.navigation.SettingsSection.APPEARANCE ->
         SettingsPlace.APPEARANCE
     app.kalil.ui.navigation.SettingsSection.CLAUDE -> SettingsPlace.ADVANCED
+    app.kalil.ui.navigation.SettingsSection.MEDICATION -> SettingsPlace.MEDICATION
 }
 
 /** Each place's one-line current state (FR-E11: "each shows its current value"). */
@@ -82,6 +98,8 @@ data class SettingsHubState(
     val workouts: String = "",
     val photo: String = "",
     val appearance: String = "",
+    /** 009 (P13): null while the module is off — then the hub has no medication row at all. */
+    val medication: String? = null,
 )
 
 @dagger.hilt.android.lifecycle.HiltViewModel
@@ -93,6 +111,8 @@ class SettingsHubViewModel
         private val reminders: app.kalil.notify.ReminderRepository,
         private val movement: app.kalil.movement.MovementRepository,
         private val profiles: app.kalil.data.repo.ProfileRepository,
+        private val module: app.kalil.med.ModuleState,
+        private val meds: app.kalil.med.MedicationRepository,
     ) : androidx.lifecycle.ViewModel() {
         private val _state = kotlinx.coroutines.flow.MutableStateFlow(SettingsHubState())
         val state: kotlinx.coroutines.flow.StateFlow<SettingsHubState> = _state
@@ -126,6 +146,12 @@ class SettingsHubViewModel
             val goal = profiles.get()?.let { p ->
                 r.getString(R.string.hub_goal, fmtKg(p.goalWeightKg), fmtKg(p.paceKgPerWeek))
             }.orEmpty()
+            val medication = if (module.isOn()) {
+                val n = meds.medications().count { it.endedDay == null }
+                if (n == 0) r.getString(R.string.med_hub_none) else r.getQuantityString(R.plurals.med_hub_count, n, n)
+            } else {
+                null
+            }
             _state.value = SettingsHubState(
                 backup = backup,
                 goal = goal,
@@ -139,6 +165,7 @@ class SettingsHubViewModel
                 workouts = r.getQuantityString(R.plurals.hub_workouts, plans, plans),
                 photo = r.getString(R.string.settings_claude_food_status), // D-52: recognition happens in Claude
                 appearance = theme?.let { r.getString(themeLabel(it)) }.orEmpty(),
+                medication = medication,
             )
         }
 
@@ -161,6 +188,12 @@ fun SettingsScreen(
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
     val fromLink = section != null
     androidx.activity.compose.BackHandler(enabled = place != null && !fromLink) { place = null }
+    // 009 FR-RX02: the module's place exists only while it is on (a deep link, or off from elsewhere → Advanced).
+    val modules: app.kalil.ui.med.ModulesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val moduleOn by modules.on.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(place, moduleOn) {
+        if (place == SettingsPlace.MEDICATION && moduleOn == false) place = SettingsPlace.ADVANCED
+    }
     val current = place
     if (current == null) {
         SettingsHub(onBack = onBack, onOpen = { place = it }, onOpenMyFoods = onOpenMyFoods)
@@ -193,6 +226,11 @@ private fun SettingsHub(
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             HubRow(Icons.Rounded.CloudDone, R.string.hub_backup, hub.backup) { onOpen(SettingsPlace.BACKUP) }
             HubRow(Icons.Rounded.Flag, R.string.hub_goal_title, hub.goal) { onOpen(SettingsPlace.GOAL) }
+            hub.medication?.let { line ->
+                HubRow(Icons.Rounded.MedicalServices, R.string.med_module_name, line) {
+                    onOpen(SettingsPlace.MEDICATION)
+                }
+            }
             HubRow(Icons.Rounded.Notifications, R.string.hub_reminders, hub.reminders) {
                 onOpen(SettingsPlace.REMINDERS)
             }
@@ -247,9 +285,14 @@ private fun HubRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsTopBar(title: String, onBack: () -> Unit) {
+private fun SettingsTopBar(
+    title: String,
+    onBack: () -> Unit,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+) {
     TopAppBar(
         title = { Text(title) },
+        actions = actions,
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back))
@@ -295,9 +338,39 @@ private fun SettingsPlaceScreen(
             SettingsPlace.PHOTO_AI -> R.string.settings_ai
             SettingsPlace.APPEARANCE -> R.string.hub_appearance
             SettingsPlace.ADVANCED -> R.string.hub_advanced
+            SettingsPlace.MEDICATION -> R.string.med_module_name
         },
     )
-    Scaffold(topBar = { SettingsTopBar(title, onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    var medAbout by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val hidden = stringResource(R.string.med_hidden_snack)
+    val undoLabel = stringResource(R.string.action_undo)
+    val deleted = stringResource(R.string.med_deleted_snack)
+    val modules: app.kalil.ui.med.ModulesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    // FR-RX04: off hides the module at once — the place closes into Advanced, the snackbar offers Undo (P9).
+    val onHidden: (app.kalil.med.MedUndo) -> Unit = { token ->
+        if (place == SettingsPlace.MEDICATION) onOpenPlace(SettingsPlace.ADVANCED)
+        scope.launch {
+            val r = snackbar.showSnackbar(hidden, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+            if (r == SnackbarResult.ActionPerformed) modules.undo(token)
+        }
+    }
+    Scaffold(
+        topBar = {
+            SettingsTopBar(title, onBack) {
+                if (place == SettingsPlace.MEDICATION) {
+                    app.kalil.ui.med.MedicationMenu(
+                        onAbout = { medAbout = true },
+                        onHidden = onHidden,
+                        onDeleted = {
+                            onOpenPlace(SettingsPlace.ADVANCED)
+                            scope.launch { snackbar.showSnackbar(deleted) }
+                        },
+                    )
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
         if (place == SettingsPlace.GOAL) {
             // Re-audit A-02: the same two onboarding steps, filled in; Save returns to the list and says so.
             val vm: app.kalil.ui.onboarding.SetupViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
@@ -360,7 +433,21 @@ private fun SettingsPlaceScreen(
                     Anchor(S.LANGUAGE) { LanguageSection() }
                     Anchor(S.APPEARANCE) { AppearanceSection() }
                 }
+                SettingsPlace.MEDICATION -> Anchor(S.MEDICATION) {
+                    app.kalil.ui.med.MedicationPlace(
+                        about = medAbout,
+                        onAboutDone = { medAbout = false },
+                        onAddMedication = {},
+                        onSkip = onBack,
+                    )
+                }
                 SettingsPlace.ADVANCED -> {
+                    // 009 FR-RX02: „מודולים נוספים“ — a deep link to the module while off lands here, highlighted.
+                    app.kalil.ui.med.ModulesSection(
+                        onOpened = { onOpenPlace(SettingsPlace.MEDICATION) },
+                        onHidden = onHidden,
+                        highlighted = section == S.MEDICATION,
+                    )
                     Anchor(S.CLAUDE) { ClaudeSyncSection() }
                     RoundShareSection() // 008 FR-E27: the experiment, OFF by default
                     DismissedFoodsSection() // 006 T507 (A-10)
@@ -434,6 +521,8 @@ class LanguageViewModel
     @javax.inject.Inject
     constructor(
         private val profiles: app.kalil.data.repo.ProfileRepository,
+        private val module: app.kalil.med.ModuleState,
+        private val meds: app.kalil.med.MedicationRepository,
     ) : androidx.lifecycle.ViewModel() {
         /** Saves the profile first (backup, Claude review), then switches the UI — a recreate can't race the save. */
         fun choose(language: AppLanguage) {

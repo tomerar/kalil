@@ -1,0 +1,107 @@
+package app.kalil.med
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import app.kalil.R
+import app.kalil.data.KalilDatabase
+import app.kalil.notify.AlarmCoordinator
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Provider
+import javax.inject.Singleton
+
+/**
+ * 009 T562 (FR-RX01…RX08, P13, A-5, A-7): whether the medication module is on — the `med_settings` row, absent = off.
+ * Every module entry point reads [enabled] (through `ModuleGate`). It also keeps what follows the state: the
+ * notification channel (exists exactly while on, A-5), the in-memory names for crash reports (A-7), the summary
+ * files (gone when off, FR-RX47) and the alarms (one recompute after each change).
+ */
+@Singleton
+class ModuleState
+    @Inject
+    constructor(
+        @param:ApplicationContext private val context: Context,
+        private val db: KalilDatabase,
+        private val repo: MedicationRepository,
+        private val alarms: Provider<AlarmCoordinator>,
+    ) {
+        /** On or off; a restore or another writer changes it through Room, so every screen follows at once. */
+        val enabled: Flow<Boolean> = db.medSettingsDao().observe().map { it?.enabled == true }.distinctUntilChanged()
+
+        suspend fun isOn(): Boolean = db.medSettingsDao().get()?.enabled == true
+
+        /** App start: the channel and the names follow the stored state, then every change of it (a restore too). */
+        fun start(scope: CoroutineScope) {
+            scope.launch { enabled.collect { on -> runCatching { syncChannel(on) } } }
+            scope.launch { db.medicationDao().observeLive().collect { MedNames.update(it) } }
+        }
+
+        /** The switch (FR-RX04, RX05): returns the Undo for the snackbar. */
+        suspend fun setEnabled(on: Boolean): MedUndo {
+            val undo = repo.setEnabled(on)
+            settled(on)
+            return undo
+        }
+
+        suspend fun undo(token: MedUndo) {
+            repo.undo(token)
+            settled(isOn())
+        }
+
+        /** FR-RX06 + A-8: every module row a scrubbed tombstone, the module off. */
+        suspend fun deleteAll() {
+            repo.deleteAll()
+            settled(false)
+        }
+
+        private suspend fun settled(on: Boolean) {
+            runCatching { syncChannel(on) }
+            if (!on) SummaryFiles.clear(context)
+            runCatching { alarms.get().recompute() }
+        }
+
+        /** A-5: creating an existing channel is a no-op; off deletes it, so the system list never shows it. */
+        fun syncChannel(on: Boolean) {
+            val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            if (on) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL,
+                        context.getString(R.string.med_channel_name),
+                        NotificationManager.IMPORTANCE_HIGH,
+                    ).apply { lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE },
+                )
+            } else {
+                nm.deleteNotificationChannel(CHANNEL)
+            }
+        }
+
+        companion object {
+            /** Design-system §10: fixed once created on a device. */
+            const val CHANNEL = "medication"
+        }
+    }
+
+/** FR-RX47: the visit summary's files live only in `cache/summary/` — swept after 24 h and when the module goes off. */
+object SummaryFiles {
+    private const val DIR = "summary"
+    const val MAX_AGE_MS = 24 * 60 * 60 * 1000L
+
+    fun dir(context: Context): File = File(context.cacheDir, DIR)
+
+    fun clear(context: Context) {
+        dir(context).deleteRecursively()
+    }
+
+    /** The start-of-app sweep (the `HandoffPhotos.sweep` pattern). */
+    fun sweep(context: Context, now: Long) {
+        dir(context).listFiles().orEmpty().filter { now - it.lastModified() > MAX_AGE_MS }.forEach { it.delete() }
+    }
+}

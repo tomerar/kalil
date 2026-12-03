@@ -1685,4 +1685,41 @@
     </plurals>
     <string name="consistency_paused_short">%1$d ⏸</string>
     <string name="consistency_in_progress">בתהליך</string>
+    <!-- 009 medication support (T562) -->
+    <string name="med_module_name">ליווי טיפול תרופתי</string>
+    <string name="modules_title">מודולים נוספים</string>
+    <string name="modules_sub">כלים נוספים למי שצריך. כל אחד כבוי עד שתפעיל אותו.</string>
+    <string name="med_module_line_off">לתומכי טיפול תרופתי לירידה במשקל — כבוי</string>
+    <string name="med_module_line_on">לתומכי טיפול תרופתי לירידה במשקל — פועל</string>
+    <string name="med_hidden_snack">הליווי הוסתר — הנתונים נשמרו</string>
+    <string name="med_intro_title">לפני שמתחילים</string>
+    <string name="med_intro_body">קליל עוזר לך לעקוב — הוא לא נותן הוראות על התרופה. את המינון והשינויים קובע הרופא.</string>
+    <string name="med_intro_ok">הבנתי</string>
+    <string name="med_add">הוסף תרופה</string>
+    <string name="med_skip">דלג בינתיים</string>
+    <string name="med_empty">עוד אין תרופה. כשתוסיף אחת, היא תופיע כאן ובמסך היום.</string>
+    <string name="med_footer">שאלות על התרופה — לרופא או לרוקח</string>
+    <string name="med_menu">אפשרויות נוספות</string>
+    <string name="med_menu_about">על הליווי</string>
+    <string name="med_menu_off">כבה</string>
+    <string name="med_menu_delete">מחק את נתוני הליווי</string>
+    <string name="med_delete_title">למחוק את נתוני הליווי?</string>
+    <string name="med_delete_body">הנתונים יימחקו מהטלפון ומהגיבויים הבאים. גיבויים ועותקי ביטחון קודמים עדיין מכילים אותם.</string>
+    <string name="med_delete_next">המשך</string>
+    <string name="med_delete_sure">אי אפשר לבטל. למחוק את כל מה שהליווי שמר?</string>
+    <string name="med_delete_confirm">מחק</string>
+    <string name="med_deleted_snack">נתוני הליווי נמחקו</string>
+    <string name="med_restore_hidden">נמצאו נתוני ליווי תרופתי — הם שמורים ומוסתרים כי הליווי כבוי (הגדרות › מתקדם)</string>
+    <string name="med_github_restore_line">שחזור מ-GitHub לא כולל נתוני ליווי תרופתי — הם נמצאים בגיבוי בתיקייה</string>
+    <string name="med_folder_offer">בגיבוי בתיקייה יש נתוני ליווי תרופתי — לשחזר אותם?</string>
+    <string name="med_folder_offer_yes">שחזר</string>
+    <string name="med_folder_offer_no">לא עכשיו</string>
+    <string name="med_folder_restored">נתוני הליווי שוחזרו</string>
+    <string name="med_channel_name">תזכורות אישיות</string>
+    <string name="med_hub_none">עוד אין תרופה</string>
+    <plurals name="med_hub_count">
+        <item quantity="one">תרופה אחת</item>
+        <item quantity="two">%1$d תרופות</item>
+        <item quantity="other">%1$d תרופות</item>
+    </plurals>
 </resources>

@@ -1325,5 +1325,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T561c] `MedicationRepository` does not take `DataMutex` for its writes, like every other repository: the restore holds
   the mutex and its high-water check sees module writes (B5 lock order — a writer taking it could deadlock under a
   restore). Tasks.md names `DataMutex`; the existing rule wins. — status: assumed
+- [T562] „דלג בינתיים“ returns to the Settings hub (the module stays on); the hub row reads „עוד אין תרופה“. — status:
+  assumed
+- [T562] A-13's "after any GitHub restore" is a device-local mark set by `GitHubRestore`; the check runs once, at the
+  next folder connect in Settings › Backups (onboarding asks for the folder there too). — status: assumed
 - [T561c] The crash report now runs its whole trace and log through `Redaction` (tokens too, not only module names). —
   status: assumed

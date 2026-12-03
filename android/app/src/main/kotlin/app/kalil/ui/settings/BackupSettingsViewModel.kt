@@ -50,7 +50,17 @@ enum class BackupMessage {
 
     /** R2-04: "Finish the restore" found no waiting restore (it was dropped meanwhile): nothing was changed. */
     RESTORE_GONE,
+
+    /** 009 FR-RX51: restored; the file had module data, kept hidden because the module is off. */
+    IMPORTED_MODULE_HIDDEN,
+
+    /** 009 A-13: the folder's module data merged back after a GitHub restore. */
+    MODULE_RESTORED,
 }
+
+/** 009 FR-RX51: the restore's result line — module rows that arrived while the module is off are named, once. */
+internal fun restoredMessage(liveModuleRows: Int, moduleOn: Boolean): BackupMessage =
+    if (liveModuleRows > 0 && !moduleOn) BackupMessage.IMPORTED_MODULE_HIDDEN else BackupMessage.IMPORTED
 
 data class BackupSettingsUiState(
     val folderName: String? = null,
@@ -69,6 +79,8 @@ data class BackupSettingsUiState(
     val restoreHeld: Boolean = false,
     /** T462 (DR-08): Restore from folder lists every backup there, newest first; null = not choosing. */
     val restoreList: RestoreListUi? = null,
+    /** 009 A-13: the folder's newest backup has module data this phone lacks (after a GitHub restore). */
+    val moduleOffer: Boolean = false,
 )
 
 /** T462: the backups he can pick from, newest first; [selected] = the key of the chosen one (pre-selected newest). */
@@ -89,7 +101,12 @@ class BackupSettingsViewModel
         private val backup: BackupService,
         private val restore: RestoreService,
         private val clock: app.kalil.data.repo.DayClock,
+        private val medModule: app.kalil.med.ModuleState,
+        private val db: app.kalil.data.KalilDatabase,
     ) : ViewModel() {
+        /** A-13: the folder file offered for the module's data. */
+        private var moduleOfferFile: ParsedBackup? = null
+
         /** DR-10: the export file is named after the logical day (DayClock), not LocalDate.now(). */
         suspend fun exportName(): String = "kalil-export-${clock.today()}.json"
 
@@ -214,6 +231,7 @@ class BackupSettingsViewModel
                 )
             }
             settings.setBackupFolder(uri.toString())
+            checkModuleOffer(uri.toString()) // A-13: read before this phone's first write lands in the folder
             // First write preserves any backup already there (kalil-previous-*.json).
             val written = backup.backUpToFolder() is BackupOutcome.Written
             show(if (written) BackupMessage.BACKED_UP else BackupMessage.BACKUP_FAILED)
@@ -324,8 +342,37 @@ class BackupSettingsViewModel
             ) {
                 false
             }
-            show(if (ok) BackupMessage.IMPORTED else BackupMessage.IMPORT_FAILED)
+            show(if (ok) importedMessage(parsed) else BackupMessage.IMPORT_FAILED)
             refreshSafetyCopies() // a Replace keeps a new one
+        }
+
+        /** FR-RX51: the restore result line when the file's module rows arrived hidden (P13: data never dropped). */
+        private suspend fun importedMessage(parsed: ParsedBackup): BackupMessage =
+            restoredMessage(parsed.data.liveModuleRows, medModule.isOn())
+
+        /**
+         * A-13: right after a folder is connected — and only after a GitHub restore on this install — the folder's
+         * newest backup is checked once for module data the phone never had (no `med_settings` row, not even a
+         * deleted one). Mentions the module only to someone whose own backup has it (P13).
+         */
+        private suspend fun checkModuleOffer(uri: String) {
+            if (!backup.local.gitHubRestoredPending()) return
+            backup.local.clearGitHubRestored()
+            if (db.medSettingsDao().all().isNotEmpty()) return
+            val found = restore.scanFolder(uri) as? ScanResult.Found ?: return
+            if (!found.backup.meta.carriesModule || found.backup.data.liveModuleRows == 0) return
+            moduleOfferFile = found.backup
+            transient.update { it.copy(moduleOffer = true) }
+        }
+
+        /** A-13: his answer — Merge of the module's tables only, or nothing. */
+        fun answerModuleOffer(restoreIt: Boolean) = launchBusy {
+            val parsed = moduleOfferFile
+            moduleOfferFile = null
+            transient.update { it.copy(moduleOffer = false) }
+            if (!restoreIt || parsed == null) return@launchBusy
+            val ok = runCatching { restore.restoreModuleOnly(parsed) }.isSuccess
+            show(if (ok) BackupMessage.MODULE_RESTORED else BackupMessage.IMPORT_FAILED)
         }
 
         fun messageShown() {

@@ -57,6 +57,7 @@ class GitHubRestore
             // can't push: nothing is pushed before the repo is adopted, inside the restore (SM-D-11).
             secrets.set(SecretKey.GITHUB_TOKEN, token.trim())
             restore.restore(parsed, mode, adoptRepo = normalizeRepo(repo))
+            backup.local.markGitHubRestored() // 009 A-13: the next folder connect looks for module data
             restorePhotos(parsed, clients.create(token.trim(), normalizeRepo(repo)))
         }
 

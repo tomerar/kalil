@@ -177,6 +177,13 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun snapshotCursor(): Long? = get(SNAPSHOT_CURSOR)?.toLongOrNull()
 
+    /** 009 A-13: a GitHub restore happened on this install and the folder's module data wasn't offered yet. */
+    suspend fun gitHubRestoredPending(): Boolean = get(GITHUB_RESTORED) == "1"
+
+    suspend fun markGitHubRestored() = set { it[GITHUB_RESTORED] = "1" }
+
+    suspend fun clearGitHubRestored() = set { it.remove(GITHUB_RESTORED) }
+
     /**
      * Counts the resets ([clearPushCursors]). A reset of a cursor that was already null leaves the cursor as it was,
      * so a push compares this too (BUG-020, F28 M1): a restore during the first push after "Use this phone's data".
@@ -442,6 +449,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val SEPARATE_FOLDER = "separateFolder"
         const val PUSH_CURSOR = "pushCursor"
         const val SNAPSHOT_CURSOR = "snapshotCursor"
+        const val GITHUB_RESTORED = "gitHubRestoredModuleOffer"
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"
         const val FORCE_PRESERVE = "forcePreserve"

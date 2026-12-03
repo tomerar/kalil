@@ -1595,3 +1595,27 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   snapshot; `F46_G2` a dose after the push cursor → no snapshot, a water entry → snapshot; `F46_E3` crash report and
   diagnostics report; the writer: 5-limit + slot reuse, one answer per due + undo, severity, timeline; A-10 off/on),
   `RedactionTest` 4/4; med, diagnostics, sync, backup, data suites 355/355.
+
+### T562 The switch and P13
+- `med/ModuleState` (`med_settings`, absent = off; `enabled` Flow, `setEnabled`/`undo`/`deleteAll`, then the A-5
+  channel `medication` „תזכורות אישיות“ created/deleted, `cache/summary/` cleared when off, one
+  `AlarmCoordinator.recompute()`; `start()` keeps the channel and `MedNames` following the stored state).
+  `MedicationRepository.deleteAll` (A-8: tombstones with blanked text, module off). `SummaryFiles` (sweep at start).
+- Settings: `SettingsPlace.MEDICATION` (hub row after „יעד“ only while on, „תרופה אחת“ / „עוד אין תרופה“),
+  `SettingsSection.MEDICATION` (off → Advanced, the section highlighted), Advanced › `ModulesSection` (switch, the
+  off/on line); on → the place with the intro once (`MedIntro`, „הבנתי“) → `MedEmptyState` („הוסף תרופה“ / „דלג
+  בינתיים“, footer FR-RX70); the place's ⋮: „על הליווי“, „כבה“ (Advanced + snackbar with Undo), „מחק את נתוני
+  הליווי“ (two steps, A-8 text). Restore: `restoredMessage` → „נמצאו נתוני ליווי תרופתי — … מוסתרים“; the GitHub
+  restore line in Claude sync only while on; A-13: `GitHubRestore` marks the install, the next folder connect checks
+  the folder's newest file once (`carriesModule`, phone has no `med_settings` row at all) and offers
+  `RestoreService.restoreModuleOnly` (Merge, module tables only — `BackupSerializer.restore(onlyModule)`).
+- Red: the UI/data tests were written against the T561c API before the screens; first run failed to compile
+  (`BackupSettingsViewModel` call sites) and `F46_G1` failed (skip expected to leave Settings; it returns to the hub —
+  the test was right about the hub, the expectation was fixed). Green: `F46ModuleStateTest` 8/8 (fresh install and a
+  1.7 upgrade off, every `ModuleEntry` hidden; on → channel (private lock screen), off keeps every row and deletes the
+  channel, Undo; delete scrubs (no fixture word in a FULL export), intro again after; Merge into an off phone keeps rows
+  hidden + the line; reinstall + folder Replace → on; A-13 module-only merge leaves food untouched; names),
+  `F46ModuleSwitchTest` 5/5 (hub of a 1.7 user unchanged; deep link while off; turn on in 3 taps + intro + skip;
+  ⋮ off + Undo; two-step delete). Screenshots `med_modules_*`, `med_intro_*` (8 each; Hebrew read). settings,
+  backup, sync, F03 suites green.
+

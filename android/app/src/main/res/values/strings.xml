@@ -1654,4 +1654,40 @@
     </plurals>
     <string name="consistency_paused_short">%1$d ⏸</string>
     <string name="consistency_in_progress">in progress</string>
+    <!-- 009 medication support (T562) -->
+    <string name="med_module_name">Medication support</string>
+    <string name="modules_title">Optional modules</string>
+    <string name="modules_sub">Extra tools for some people. Each is off until you turn it on.</string>
+    <string name="med_module_line_off">For people on a prescribed weight-loss medication — off</string>
+    <string name="med_module_line_on">For people on a prescribed weight-loss medication — on</string>
+    <string name="med_hidden_snack">Hidden — your data is kept</string>
+    <string name="med_intro_title">Before you start</string>
+    <string name="med_intro_body">Kalil helps you keep track — it never gives instructions about your medication. Your doctor decides the dose and any change.</string>
+    <string name="med_intro_ok">Got it</string>
+    <string name="med_add">Add medication</string>
+    <string name="med_skip">Skip for now</string>
+    <string name="med_empty">No medication yet. When you add one, it shows here and on Today.</string>
+    <string name="med_footer">Questions about the medication — ask your doctor or pharmacist</string>
+    <string name="med_menu">More options</string>
+    <string name="med_menu_about">About this support</string>
+    <string name="med_menu_off">Turn off</string>
+    <string name="med_menu_delete">Delete medication data</string>
+    <string name="med_delete_title">Delete medication data?</string>
+    <string name="med_delete_body">Deleted from the phone and from future backups. Earlier backups and safety copies still contain them.</string>
+    <string name="med_delete_next">Continue</string>
+    <string name="med_delete_sure">This can\'t be undone. Delete everything the module saved?</string>
+    <string name="med_delete_confirm">Delete</string>
+    <string name="med_deleted_snack">Medication data deleted</string>
+    <string name="med_restore_hidden">Medication support data found — it\'s kept and hidden because the module is off (Settings › Advanced)</string>
+    <string name="med_github_restore_line">A GitHub restore doesn\'t include medication support data — it\'s in the folder backup</string>
+    <string name="med_folder_offer">The folder backup has medication support data — restore it?</string>
+    <string name="med_folder_offer_yes">Restore</string>
+    <string name="med_folder_offer_no">Not now</string>
+    <string name="med_folder_restored">Medication support data restored</string>
+    <string name="med_channel_name">Personal reminders</string>
+    <string name="med_hub_none">No medication yet</string>
+    <plurals name="med_hub_count">
+        <item quantity="one">%1$d medication</item>
+        <item quantity="other">%1$d medications</item>
+    </plurals>
 </resources>

@@ -38,6 +38,9 @@ enum class SettingsSection {
     PHOTO_AI,
     CLAUDE,
     STEPS,
+
+    /** 009 (FR-RX02): resolves only while the module is on; off → Advanced with the switch highlighted. */
+    MEDICATION,
 }
 
 /** Deep links from notifications into Settings sections (FR-E06). */

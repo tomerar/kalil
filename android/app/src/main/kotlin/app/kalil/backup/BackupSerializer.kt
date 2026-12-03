@@ -228,7 +228,7 @@ class BackupSerializer(
     }
 
     /** Restores in ONE transaction: all or nothing. */
-    suspend fun restore(backup: ParsedBackup, mode: RestoreMode): RestoreReport {
+    suspend fun restore(backup: ParsedBackup, mode: RestoreMode, onlyModule: Boolean = false): RestoreReport {
         var written = 0
         var orphans = 0
         db.withTransaction {
@@ -243,7 +243,8 @@ class BackupSerializer(
             // A-1: a Replace touches the module's tables only when the file carries the module; otherwise (an older
             // file, a REPO snapshot, a FULL file with the module never turned on) they stay exactly as they are.
             val keepModule = mode == RestoreMode.REPLACE && !backup.meta.carriesModule
-            val touched = tables.filter { !(keepModule && it.module) }
+            // A-13: the folder's module data after a GitHub restore — the module's tables only (always a Merge).
+            val touched = tables.filter { !(keepModule && it.module) && (!onlyModule || it.module) }
             if (mode == RestoreMode.REPLACE) touched.asReversed().forEach { it.clear() }
             touched.forEach { written += it.restore(data, mode) }
         }

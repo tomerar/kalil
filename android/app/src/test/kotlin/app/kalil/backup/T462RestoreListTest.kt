@@ -123,7 +123,15 @@ class T462RestoreListTest {
         val restore = RestoreService(phone.db, service, settings, factory, phone.clock)
         phoneRead?.let { restore.readSafetyCopy = it }
         safetyGate?.let { restore.beforeSafetyList = it }
-        return BackupSettingsViewModel(ctx, settings, service, restore, phone.dayClock)
+        return BackupSettingsViewModel(
+            ctx,
+            settings,
+            service,
+            restore,
+            phone.dayClock,
+            app.kalil.med.testModuleState(ctx, phone),
+            phone.db,
+        )
     }
 
     private val row = SemanticsMatcher("a restore row") {
