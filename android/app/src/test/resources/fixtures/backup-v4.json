@@ -1,0 +1,684 @@
+{
+    "app": "kalil",
+    "formatVersion": 4,
+    "schemaVersion": 5,
+    "appVersion": "1.8.0",
+    "exportedAt": "2026-11-07T13:00+07:00",
+    "deviceId": "fixture-device",
+    "appId": "app.kalil.beta",
+    "installId": "fixture-install",
+    "writeSeq": 1762500000022,
+    "checksum": "c104659101f27195abc756bc38aa505fddae6d7a939343739dc6222432140188",
+    "data": {
+        "profile": {
+            "id": "profile",
+            "createdAt": 1762500000000,
+            "updatedAt": 1762500000000,
+            "deletedAt": null,
+            "sex": "MALE",
+            "birthYear": 1988,
+            "heightCm": 178.0,
+            "activityLevel": "LIGHT",
+            "goalWeightKg": 80.0,
+            "paceKgPerWeek": 0.5,
+            "calorieFloorKcal": 1500,
+            "dayStartHour": 4,
+            "mode": "LOSS",
+            "manualTargetKcal": null,
+            "proteinTargetG": 140,
+            "waterGoalMl": 2500,
+            "stepGoal": 8000,
+            "language": "HE",
+            "notificationIntensity": "INTENSE"
+        },
+        "foodEntries": [
+            {
+                "id": "e1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000001,
+                "deletedAt": null,
+                "loggedAt": 1762500000000,
+                "tzOffsetMin": 420,
+                "logicalDay": "2026-11-07",
+                "mealSlot": "LUNCH",
+                "source": "PHOTO",
+                "photoPath": "photos/2026/11/e1.jpg",
+                "aiStatus": "CONFIRMED",
+                "offSchedule": false,
+                "note": "with friends",
+                "claudeRef": null,
+                "claudeFingerprint": null,
+                "copiedFromId": null,
+                "importedAt": null
+            },
+            {
+                "id": "e2",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000009,
+                "deletedAt": 1762500000009,
+                "loggedAt": 1762500000000,
+                "tzOffsetMin": 420,
+                "logicalDay": "2026-11-07",
+                "mealSlot": "SNACK",
+                "source": "MANUAL",
+                "photoPath": null,
+                "aiStatus": "NONE",
+                "offSchedule": false,
+                "note": null,
+                "claudeRef": null,
+                "claudeFingerprint": null,
+                "copiedFromId": null,
+                "importedAt": null
+            },
+            {
+                "id": "e3",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000002,
+                "deletedAt": null,
+                "loggedAt": 1762500000003,
+                "tzOffsetMin": 420,
+                "logicalDay": "2026-11-08",
+                "mealSlot": "LUNCH",
+                "source": "ESTIMATE",
+                "photoPath": null,
+                "aiStatus": "NONE",
+                "offSchedule": false,
+                "note": null,
+                "claudeRef": null,
+                "claudeFingerprint": null,
+                "copiedFromId": null,
+                "importedAt": null
+            },
+            {
+                "id": "e4",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000004,
+                "deletedAt": null,
+                "loggedAt": 1762500000005,
+                "tzOffsetMin": 420,
+                "logicalDay": "2026-11-08",
+                "mealSlot": "DINNER",
+                "source": "PHOTO",
+                "photoPath": "photos/2026/11/e4.jpg",
+                "aiStatus": "PENDING",
+                "offSchedule": false,
+                "note": null,
+                "claudeRef": "photo-k7q2xz",
+                "claudeFingerprint": null,
+                "copiedFromId": null,
+                "importedAt": null
+            }
+        ],
+        "foodItems": [
+            {
+                "id": "i1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "entryId": "e1",
+                "name": "שקשוקה",
+                "grams": 300.0,
+                "kcal": 330.0,
+                "proteinG": 18.0,
+                "carbsG": 14.0,
+                "fatG": 22.0,
+                "origin": "AI",
+                "aiConfidence": 0.7,
+                "libraryFoodId": "l1",
+                "qty": null,
+                "unit": null,
+                "ml": null
+            },
+            {
+                "id": "i2",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000009,
+                "deletedAt": 1762500000009,
+                "entryId": "e2",
+                "name": "Cookie",
+                "grams": null,
+                "kcal": 120.5,
+                "proteinG": 1.5,
+                "carbsG": 16.0,
+                "fatG": 5.5,
+                "origin": "MANUAL",
+                "aiConfidence": null,
+                "libraryFoodId": null,
+                "qty": null,
+                "unit": null,
+                "ml": null
+            },
+            {
+                "id": "i3",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000002,
+                "deletedAt": null,
+                "entryId": "e3",
+                "name": "ארוחת צהריים · רגילה (בערך)",
+                "grams": null,
+                "kcal": 640.0,
+                "proteinG": 0.0,
+                "carbsG": 0.0,
+                "fatG": 0.0,
+                "origin": "MANUAL",
+                "aiConfidence": null,
+                "libraryFoodId": null,
+                "qty": null,
+                "unit": null,
+                "ml": null
+            }
+        ],
+        "libraryFoods": [
+            {
+                "id": "l1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "name": "שקשוקה",
+                "aliasesJson": "[\"shakshuka\"]",
+                "servingGrams": 300.0,
+                "kcalPerServing": 330.0,
+                "proteinG": 18.0,
+                "carbsG": 14.0,
+                "fatG": 22.0,
+                "barcode": null,
+                "isMeal": true,
+                "componentsJson": "[]",
+                "useCount": 3,
+                "lastUsedAt": 1762500000000,
+                "favorite": true,
+                "basis": null,
+                "servingsJson": null,
+                "archivedAt": null,
+                "totalGrams": null,
+                "origin": "LEARNED",
+                "lastQty": null,
+                "lastGrams": null
+            }
+        ],
+        "waterEntries": [
+            {
+                "id": "w1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "loggedAt": 1762500000000,
+                "tzOffsetMin": 420,
+                "logicalDay": "2026-11-07",
+                "ml": 250,
+                "drink": "water",
+                "foodEntryId": null,
+                "foodItemId": null
+            }
+        ],
+        "weightEntries": [
+            {
+                "id": "kg1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "logicalDay": "2026-11-07",
+                "kg": 92.4,
+                "source": "MANUAL"
+            }
+        ],
+        "targetHistory": [
+            {
+                "id": "t1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "weekStart": "2026-11-01",
+                "estimatedTdee": 2540,
+                "targetKcal": 1990,
+                "completeDays": 12,
+                "reason": "Initial target",
+                "algorithmVersion": 1
+            }
+        ],
+        "mealWindows": [
+            {
+                "id": "mw1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "name": "Lunch",
+                "mealSlot": "LUNCH",
+                "startMin": 750,
+                "endMin": 840,
+                "daysMask": 127
+            }
+        ],
+        "workoutPlans": [
+            {
+                "id": "wp1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "daysMask": 21,
+                "timeMin": 1080,
+                "type": "RUN",
+                "minDurationMin": 30
+            }
+        ],
+        "workoutLogs": [
+            {
+                "id": "wl1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "logicalDay": "2026-11-07",
+                "type": "RUN",
+                "durationMin": 35,
+                "distanceM": 5200,
+                "note": "easy",
+                "source": "MANUAL"
+            }
+        ],
+        "stepDays": [
+            {
+                "id": "s-v4",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000022,
+                "deletedAt": null,
+                "logicalDay": "2026-11-09",
+                "steps": 9000,
+                "walkMinutes": 34
+            },
+            {
+                "id": "s1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "logicalDay": "2026-11-07",
+                "steps": 7400,
+                "walkMinutes": null
+            }
+        ],
+        "reminderConfigs": [
+            {
+                "id": "r1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "type": "WATER",
+                "enabled": true,
+                "scheduleJson": "{\"everyMin\":90}",
+                "quietStartMin": 1350,
+                "quietEndMin": 420
+            },
+            {
+                "id": "r2",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "type": "CLOSE_DAY",
+                "enabled": true,
+                "scheduleJson": "{\"atMin\":1260}",
+                "quietStartMin": 1350,
+                "quietEndMin": 420
+            }
+        ],
+        "checkIns": [
+            {
+                "id": "c1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "loggedAt": 1762500000000,
+                "reason": "BORED",
+                "entryId": "e2"
+            }
+        ],
+        "dayStatuses": [
+            {
+                "id": "d1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "logicalDay": "2026-11-07",
+                "markedComplete": true,
+                "state": null,
+                "skippedSlots": ""
+            },
+            {
+                "id": "d2",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000006,
+                "deletedAt": null,
+                "logicalDay": "2026-11-08",
+                "markedComplete": false,
+                "state": "PARTIAL",
+                "skippedSlots": "BREAKFAST,SNACK"
+            },
+            {
+                "id": "d3",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000007,
+                "deletedAt": null,
+                "logicalDay": "2026-11-09",
+                "markedComplete": true,
+                "state": "FASTED",
+                "skippedSlots": "BREAKFAST,LUNCH,DINNER"
+            }
+        ],
+        "weeklySummaries": [
+            {
+                "id": "ws1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "weekStart": "2026-11-01",
+                "statsJson": "{\"avgKcal\":1900}",
+                "narrative": null,
+                "generatedAt": 1762500000000,
+                "noticePostedAt": null
+            }
+        ],
+        "coachNotes": [
+            {
+                "id": "cn1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "source": "CLAUDE_REPO",
+                "content": "# Focus\nWater before lunch",
+                "fetchedAt": 1762500000000,
+                "repoSha": "abc123"
+            }
+        ],
+        "microExercises": [
+            {
+                "id": "mx1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "name": "Push-ups",
+                "amount": 10,
+                "unit": "REPS",
+                "enabled": true
+            }
+        ],
+        "microWorkoutLogs": [
+            {
+                "id": "ml1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "loggedAt": 1762500000000,
+                "logicalDay": "2026-11-07",
+                "exerciseId": "mx1",
+                "amount": 10,
+                "status": "DONE"
+            }
+        ],
+        "fastingConfig": {
+            "id": "fasting",
+            "createdAt": 1762500000000,
+            "updatedAt": 1762500000000,
+            "deletedAt": null,
+            "mode": "INTERMITTENT",
+            "cutoffMin": null,
+            "windowStartMin": 720,
+            "windowEndMin": 1200,
+            "preset": "16:8"
+        },
+        "fastLogs": [
+            {
+                "id": "f1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "startAt": 1762500000000,
+                "plannedEndAt": 1762557600000,
+                "actualEndAt": null,
+                "status": "ACTIVE",
+                "kind": "PLANNED"
+            }
+        ],
+        "claudeMessages": [
+            {
+                "id": "m1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "remoteId": "2026-11-07T14:02-lunch-oil",
+                "type": "CORRECTION",
+                "priority": "NORMAL",
+                "title": "תיקון לארוחת הצהריים",
+                "bodyMd": "נראה שהאורז מוקפץ בשמן.",
+                "cardJson": "{\"kind\":\"diff\"}",
+                "deliverAt": 1762500000000,
+                "expiresAt": 1762500001000,
+                "dedupeKey": "correction:e1",
+                "proposedChangeJson": "{\"op\":\"ADD_ITEM\"}",
+                "actionsJson": "[]",
+                "quickRepliesJson": "[]",
+                "state": "NOTIFIED",
+                "feedback": null,
+                "replyText": null,
+                "notifiedAt": 1762500000000,
+                "actedAt": null,
+                "outcome": "IGNORED"
+            }
+        ],
+        "lifeModes": [
+            {
+                "id": "lm1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "mode": "TRAVEL",
+                "startDay": "2026-10-20",
+                "plannedEndDay": "2026-10-23",
+                "endedDay": null,
+                "note": "Eilat"
+            }
+        ],
+        "weeklyStories": [
+            {
+                "id": "st1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000000,
+                "deletedAt": null,
+                "weekStart": "2026-10-26",
+                "cardsJson": "{\"rough\":false}",
+                "narrative": null,
+                "viewedAt": 1762500000000
+            }
+        ],
+        "settings": {
+            "aiEnabled": true,
+            "geminiModel": "gemini-3.5-flash-lite",
+            "theme": "SYSTEM",
+            "trueBlack": false,
+            "includePhotosInFolderBackup": true,
+            "claudeHourlyLimit": null,
+            "healthConnectSteps": null,
+            "dataRepo": null,
+            "fastBreakKcal": 10,
+            "cups": [
+                {
+                    "id": "c1",
+                    "name": "Glass",
+                    "drink": "water",
+                    "ml": 250,
+                    "order": 0,
+                    "hidden": false
+                },
+                {
+                    "id": "c2",
+                    "name": "Bottle",
+                    "drink": "water",
+                    "ml": 500,
+                    "order": 1,
+                    "hidden": false
+                }
+            ],
+            "drinkOverrides": {
+                "cola": {
+                    "kcal": 42.0,
+                    "proteinG": 0.0,
+                    "carbsG": 10.6,
+                    "fatG": 0.0
+                }
+            },
+            "notificationIntensity": null
+        },
+        "appearance": null,
+        "medSettings": {
+            "id": "med",
+            "createdAt": 1762500000000,
+            "updatedAt": 1762500000010,
+            "deletedAt": null,
+            "enabled": true,
+            "enabledAt": 1762500000000,
+            "introSeenAt": 1762500000001,
+            "lastSummaryTo": "2026-11-30",
+            "summaryOffers": "week4",
+            "offRangesJson": "[{\"from\":1762500000100,\"to\":1762500000200}]"
+        },
+        "medications": [
+            {
+                "id": "med1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000011,
+                "deletedAt": null,
+                "name": "תרופה לדוגמה",
+                "form": "INJECTION",
+                "schedule": "WEEKLY",
+                "weekday": 4,
+                "timeMin": 1080,
+                "doseText": "כפי שנרשם",
+                "doseChangesJson": "[{\"fromDay\":\"2026-11-12\",\"text\":\"כפי שנרשם\"}]",
+                "instructions": "לפי העלון",
+                "leafletUrl": "https://example.org/leaflet",
+                "startDay": "2026-11-01",
+                "endedDay": null,
+                "sitesOff": "ARM_L,ARM_R",
+                "reminderOn": true,
+                "notifSlot": 0,
+                "sortOrder": 0
+            },
+            {
+                "id": "med2",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000012,
+                "deletedAt": null,
+                "name": "Example pill",
+                "form": "PILL",
+                "schedule": "DAILY",
+                "weekday": null,
+                "timeMin": 480,
+                "doseText": "as prescribed",
+                "doseChangesJson": "[]",
+                "instructions": null,
+                "leafletUrl": null,
+                "startDay": "2026-11-01",
+                "endedDay": "2026-11-20",
+                "sitesOff": "",
+                "reminderOn": false,
+                "notifSlot": 1,
+                "sortOrder": 1
+            }
+        ],
+        "medDoses": [
+            {
+                "id": "dose-med1-2026-11-05",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000013,
+                "deletedAt": null,
+                "medicationId": "med1",
+                "logicalDay": "2026-11-05",
+                "dueAt": 1762500000002,
+                "takenAt": 1762500000003,
+                "status": "TAKEN",
+                "doseText": "כפי שנרשם",
+                "site": "ABDOMEN_R",
+                "note": null
+            },
+            {
+                "id": "dose-med1-2026-11-12",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000014,
+                "deletedAt": null,
+                "medicationId": "med1",
+                "logicalDay": "2026-11-12",
+                "dueAt": 1762500000004,
+                "takenAt": null,
+                "status": "SKIPPED",
+                "doseText": "כפי שנרשם",
+                "site": null,
+                "note": "הערה"
+            },
+            {
+                "id": "dose-med2-2026-11-06",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000015,
+                "deletedAt": 1762500000016,
+                "medicationId": "med2",
+                "logicalDay": "2026-11-06",
+                "dueAt": 1762500000005,
+                "takenAt": 1762500000006,
+                "status": "TAKEN",
+                "doseText": "as prescribed",
+                "site": null,
+                "note": null
+            }
+        ],
+        "medSideEffects": [
+            {
+                "id": "se-2026-11-06-NAUSEA",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000017,
+                "deletedAt": null,
+                "logicalDay": "2026-11-06",
+                "loggedAt": 1762500000007,
+                "symptom": "NAUSEA",
+                "severity": "SEVERE",
+                "note": null
+            },
+            {
+                "id": "se-other-1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000018,
+                "deletedAt": null,
+                "logicalDay": "2026-11-07",
+                "loggedAt": 1762500000008,
+                "symptom": "OTHER",
+                "severity": "MILD",
+                "note": "משהו אחר"
+            }
+        ],
+        "medTasks": [
+            {
+                "id": "task1",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000019,
+                "deletedAt": null,
+                "kind": "FOLLOW_UP",
+                "title": null,
+                "dueDay": "2026-12-15",
+                "remindDaysBefore": 1,
+                "remindAtMin": 540,
+                "repeatMonths": null,
+                "doneAt": null,
+                "note": null
+            },
+            {
+                "id": "task2",
+                "createdAt": 1762500000000,
+                "updatedAt": 1762500000020,
+                "deletedAt": null,
+                "kind": "RENEWAL",
+                "title": "חידוש",
+                "dueDay": null,
+                "remindDaysBefore": null,
+                "remindAtMin": null,
+                "repeatMonths": 3,
+                "doneAt": 1762500000021,
+                "note": null
+            }
+        ]
+    }
+}

@@ -102,10 +102,12 @@ internal val V5_TABLES: List<String> = listOf(
         "`schedule` TEXT NOT NULL, `weekday` INTEGER, `timeMin` INTEGER, `doseText` TEXT NOT NULL, " +
         "`doseChangesJson` TEXT NOT NULL DEFAULT '[]', `instructions` TEXT, `leafletUrl` TEXT, " +
         "`startDay` TEXT NOT NULL, `endedDay` TEXT, `sitesOff` TEXT NOT NULL DEFAULT '', " +
-        "`reminderOn` INTEGER NOT NULL, `notifSlot` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "`reminderOn` INTEGER NOT NULL, `notifSlot` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, " +
+        "PRIMARY KEY(`id`))",
     "CREATE TABLE IF NOT EXISTS `med_dose` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
-        "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `medicationId` TEXT NOT NULL, `logicalDay` TEXT NOT NULL, " +
-        "`dueAt` INTEGER, `takenAt` INTEGER, `status` TEXT, `doseText` TEXT NOT NULL, `site` TEXT, `note` TEXT, " +
+        "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `medicationId` TEXT NOT NULL, " +
+        "`logicalDay` TEXT NOT NULL, `dueAt` INTEGER, `takenAt` INTEGER, `status` TEXT, `doseText` TEXT NOT NULL, " +
+        "`site` TEXT, `note` TEXT, " +
         "PRIMARY KEY(`id`))",
     "CREATE INDEX IF NOT EXISTS `index_med_dose_medicationId_dueAt` ON `med_dose` (`medicationId`, `dueAt`)",
     "CREATE TABLE IF NOT EXISTS `med_side_effect` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +

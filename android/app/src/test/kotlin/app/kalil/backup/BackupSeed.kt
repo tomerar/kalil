@@ -241,4 +241,168 @@ object BackupSeed {
             ReminderConfigEntity("r2", T, T, null, ReminderType.CLOSE_DAY, true, "{\"atMin\":1260}", 1350, 420),
         )
     }
+
+    /**
+     * v4 (1.8.0, 009): the medication module — invented names only („תרופה לדוגמה“, „כדור לדוגמה“, dose „כפי שנרשם“),
+     * a dose change, every status incl. a tombstone, a severe symptom, an OTHER symptom with a note, dated and undated
+     * tasks, an off range, and walking minutes on a step day.
+     */
+    suspend fun seedV4(db: KalilDatabase) {
+        db.medSettingsDao().upsert(
+            app.kalil.data.entity.MedSettingsEntity(
+                createdAt = T,
+                updatedAt = T + 10,
+                enabled = true,
+                enabledAt = T,
+                introSeenAt = T + 1,
+                lastSummaryTo = "2026-11-30",
+                summaryOffers = "week4",
+                offRangesJson = "[{\"from\":${T + 100},\"to\":${T + 200}}]",
+            ),
+        )
+        db.medicationDao().upsertAll(
+            listOf(
+                app.kalil.data.entity.MedicationEntity(
+                    "med1",
+                    T,
+                    T + 11,
+                    null,
+                    "תרופה לדוגמה",
+                    app.kalil.core.med.MedForm.INJECTION,
+                    app.kalil.core.med.MedSchedule.WEEKLY,
+                    4,
+                    18 * 60,
+                    "כפי שנרשם",
+                    "[{\"fromDay\":\"2026-11-12\",\"text\":\"כפי שנרשם\"}]",
+                    "לפי העלון",
+                    "https://example.org/leaflet",
+                    "2026-11-01",
+                    null,
+                    "ARM_L,ARM_R",
+                    true,
+                    0,
+                    0,
+                ),
+                app.kalil.data.entity.MedicationEntity(
+                    "med2",
+                    T,
+                    T + 12,
+                    null,
+                    "Example pill",
+                    app.kalil.core.med.MedForm.PILL,
+                    app.kalil.core.med.MedSchedule.DAILY,
+                    null,
+                    8 * 60,
+                    "as prescribed",
+                    "[]",
+                    null,
+                    null,
+                    "2026-11-01",
+                    "2026-11-20",
+                    "",
+                    false,
+                    1,
+                    1,
+                ),
+            ),
+        )
+        db.medDoseDao().upsertAll(
+            listOf(
+                app.kalil.data.entity.MedDoseEntity(
+                    "dose-med1-2026-11-05",
+                    T,
+                    T + 13,
+                    null,
+                    "med1",
+                    "2026-11-05",
+                    T + 2,
+                    T + 3,
+                    app.kalil.core.med.DoseStatus.TAKEN,
+                    "כפי שנרשם",
+                    app.kalil.core.med.InjectionSite.ABDOMEN_R,
+                ),
+                app.kalil.data.entity.MedDoseEntity(
+                    "dose-med1-2026-11-12",
+                    T,
+                    T + 14,
+                    null,
+                    "med1",
+                    "2026-11-12",
+                    T + 4,
+                    null,
+                    app.kalil.core.med.DoseStatus.SKIPPED,
+                    "כפי שנרשם",
+                    note = "הערה",
+                ),
+                app.kalil.data.entity.MedDoseEntity(
+                    "dose-med2-2026-11-06",
+                    T,
+                    T + 15,
+                    T + 16,
+                    "med2",
+                    "2026-11-06",
+                    T + 5,
+                    T + 6,
+                    app.kalil.core.med.DoseStatus.TAKEN,
+                    "as prescribed",
+                ),
+            ),
+        )
+        db.medSideEffectDao().upsertAll(
+            listOf(
+                app.kalil.data.entity.MedSideEffectEntity(
+                    "se-2026-11-06-NAUSEA",
+                    T,
+                    T + 17,
+                    null,
+                    "2026-11-06",
+                    T + 7,
+                    app.kalil.core.med.Symptom.NAUSEA,
+                    app.kalil.core.med.Severity.SEVERE,
+                ),
+                app.kalil.data.entity.MedSideEffectEntity(
+                    "se-other-1",
+                    T,
+                    T + 18,
+                    null,
+                    "2026-11-07",
+                    T + 8,
+                    app.kalil.core.med.Symptom.OTHER,
+                    app.kalil.core.med.Severity.MILD,
+                    "משהו אחר",
+                ),
+            ),
+        )
+        db.medTaskDao().upsertAll(
+            listOf(
+                app.kalil.data.entity.MedTaskEntity(
+                    "task1",
+                    T,
+                    T + 19,
+                    null,
+                    app.kalil.core.med.MedTaskKind.FOLLOW_UP,
+                    null,
+                    "2026-12-15",
+                    1,
+                    9 * 60,
+                    null,
+                    null,
+                ),
+                app.kalil.data.entity.MedTaskEntity(
+                    "task2",
+                    T,
+                    T + 20,
+                    null,
+                    app.kalil.core.med.MedTaskKind.RENEWAL,
+                    "חידוש",
+                    null,
+                    null,
+                    null,
+                    3,
+                    T + 21,
+                ),
+            ),
+        )
+        db.stepDayDao().upsert(StepDayEntity("s-v4", T, T + 22, null, "2026-11-09", 9000, walkMinutes = 34))
+    }
 }

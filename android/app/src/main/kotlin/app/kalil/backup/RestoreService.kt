@@ -75,8 +75,13 @@ class RestoreService
                 db.foodEntryDao().all().isNotEmpty() ||
                 db.weightEntryDao().all().isNotEmpty()
 
-        /** NEW-01: anything a Replace would wipe (water alone counts too) → a safety copy is kept first. */
-        private suspend fun hasAnyData(): Boolean = hasLocalData() || backup.liveCounts().values.any { it > 0 }
+        /**
+         * NEW-01: anything a Replace would wipe (water alone counts too) → a safety copy is kept first. 009 A-1: live
+         * medication-module rows count too (a phone with only module data still keeps a safety copy).
+         */
+        private suspend fun hasAnyData(): Boolean = hasLocalData() ||
+            backup.liveCounts().values.any { it > 0 } ||
+            backup.serializer().snapshot().liveModuleRows > 0
 
         /** Tests only: right before the restored rows are written (R2-02) and right after (R2-03). */
         @Volatile internal var beforeReplace: (suspend () -> Unit)? = null

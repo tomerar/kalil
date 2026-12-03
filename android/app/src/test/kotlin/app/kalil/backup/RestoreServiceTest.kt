@@ -107,6 +107,33 @@ class RestoreServiceTest {
     }
 
     @Test
+    fun `F46_B3 A-1 a phone with only module rows keeps a safety copy before a Replace with module data`() = runTest {
+        val folder = tmp.newFolder("K9")
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                tmp.newFile("m.preferences_pb").also { it.delete() }
+            },
+        )
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        java.io.File(ctx.filesDir, RestoreService.SAFETY_DIR).deleteRecursively()
+        BackupSeed.seedV4(newPhone.db) // module rows only — no profile, no food, no weight
+        newPhone.db.stepDayDao().clear()
+        val backup = BackupService(ctx, newPhone.db, newPhone.clock, newPhone.dayClock, settings, testLocal()) {
+            FileBackupFolder(folder)
+        }
+        val restore = RestoreService(newPhone.db, backup, settings, { FileBackupFolder(folder) }, newPhone.clock)
+        BackupSeed.seedV4(oldPhone.db)
+        oldPhone.db.medicationDao().upsert(oldPhone.db.medicationDao().get("med1")!!.copy(name = "Example B"))
+        val incoming = BackupSerializer(oldPhone.db, oldPhone.clock, "t", "t").run { parse(export()) }
+        assertThat(incoming.meta.carriesModule).isTrue()
+        restore.restore(incoming, RestoreMode.REPLACE)
+        val safety = java.io.File(ctx.filesDir, RestoreService.SAFETY_DIR).listFiles()!!.single()
+        val kept = backup.serializer().parse(safety.readText())
+        assertThat(kept.data.medications.map { it.name }).contains("תרופה לדוגמה")
+        assertThat(newPhone.db.medicationDao().get("med1")!!.name).isEqualTo("Example B")
+    }
+
+    @Test
     fun `F02_M4 the safety copy is also written into the backup folder (an uninstall can't take it)`() = runTest {
         val folder = tmp.newFolder("K3")
         val settings = SettingsStore(

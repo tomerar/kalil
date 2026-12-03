@@ -1556,3 +1556,24 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   green; chain test 1..5). `DatabaseVersionGuardTest › F46_R2` (a schema-5 file is newer than 1.7's schema 4) and
   F45_E2 kept (VERSION ≥ 4). `F45BackupFormat3Test › F45_B3` now refuses CURRENT + 1 / VERSION + 1 (was the literal
   format 4 / schema 5, which 1.8 now writes). data suite 200/200 green.
+
+### T561b Backup format 4 + scope
+- `BackupData` + `medSettings`, `medications`, `medDoses`, `medSideEffects`, `medTasks` (defaults null/empty),
+  `forScope(REPO)`, `liveModuleRows`, `MODULE_KEYS`; `BackupScope { FULL, REPO }`. `BackupSerializer.export(data,
+  scope)`: REPO removes the five keys from `data` before the checksum, adds `"scope":"repo"` and takes `writeSeq` from
+  the REPO data (A-6). `BackupMeta.carriesModule` (A-1: format ≥ 4, scope ≠ repo, raw `data.medSettings` is an object,
+  read before conversion; also in `peek` for A-13) + `scope`. `restore`: the module tables (`Table.module`) are cleared
+  and written in a Replace only when the file carries the module. `RestoreService.hasAnyData` counts live module rows.
+  `FormatConverters.CURRENT = 4`, `v3ToV4` (module keys empty, `stepDays[].walkMinutes: null`; file values win).
+  `EnumTolerance`: `Symptom` → OTHER with the original name kept in `note`; `MedForm` → OTHER, `MedSchedule` → NONE,
+  `MedTaskKind` → OTHER, `Severity` → MODERATE; `InjectionSite`/`DoseStatus` → null. `BackupSeed.seedV4` (invented
+  names) → fixture `backup-v4.json` (`KALIL_WRITE_FIXTURE=1`; v1–v3 untouched). `contracts/backup-format.md` → v4
+  (format row, envelope, scope, the A-1 Replace rule, module enums, tests).
+- Red (the three backup sources stashed): `F46BackupFormat4Test` did not compile (no `carriesModule`, no
+  `BackupData.medications`, no `BackupScope`). Green: `F46BackupFormat4Test` 10/10 (`F46_R1` ×3 — v1–v3 Replace keeps
+  the phone's module rows, v4 fixture restores every module row + walkMinutes, Replace/Merge round trip and a
+  byte-identical v4 re-export; `F46_B3` A-1 (b)(c); `F46_E1` A-1 (d) the file's `med_settings` turns it on; `F46_M2`
+  Merge keeps the phone's newer off, rows arrive hidden; `F46_G2` REPO file: no module key, no fixture name, scope
+  repo, checksum valid, writeSeq = newest non-module stamp; `F48_E2` unknown enums; `F46_R2` CURRENT = 4 refused by
+  1.7; v3 → v4 defaults) + `RestoreServiceTest › F46_B3` (a phone with only module rows keeps a safety copy).
+  `BackupRoundTripTest` expects format "4"; `F45BackupFormat3Test › F45_R1` expects CURRENT. backup + data suites green.
