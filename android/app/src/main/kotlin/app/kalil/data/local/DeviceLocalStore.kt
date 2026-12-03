@@ -204,7 +204,15 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     }
 
     /** „מחק את נתוני הליווי“ (FR-RX06): the triggers name symptoms and days, so they go too. */
-    suspend fun clearCareCardShown() = set { it.remove(CARE_CARD_SHOWN) }
+    suspend fun clearCareCardShown() = set {
+        it.remove(CARE_CARD_SHOWN)
+        it.remove(LOW_INTAKE_REPEATED)
+    }
+
+    /** 009 FR-RX24: the day the repeated low-intake line was last shown (at most once per 7 days). */
+    suspend fun lowIntakeRepeatedOn(): String? = get(LOW_INTAKE_REPEATED)
+
+    suspend fun markLowIntakeRepeated(day: String) = set { p -> p[LOW_INTAKE_REPEATED] = day }
 
     /**
      * Counts the resets ([clearPushCursors]). A reset of a cursor that was already null leaves the cursor as it was,
@@ -475,6 +483,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val MED_TASK_SNOOZES = "medTaskSnoozes"
         const val CARE_CARD_SHOWN = "careCardShown"
         const val CARE_CARD_KEEP = 60
+        const val LOW_INTAKE_REPEATED = "lowIntakeRepeated"
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"
         const val FORCE_PRESERVE = "forcePreserve"

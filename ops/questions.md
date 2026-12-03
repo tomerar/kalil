@@ -1380,3 +1380,14 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   collapsed door is the one line plus that link. The fluids line shows on the card and in the drinks sheet (today
   only). The dots use the theme's primary colour (sizes carry severity), the empty days a faint outline. — status:
   assumed
+- [T570] "Protein first" (FR-RX20): Today's hero already shows protein as its only macro, and entry rows already read
+  P · C · F, so no order changes. The first-meal hint is the hero's protein line („חלבון 0 / 140 גרם — כדאי להתחיל
+  בחלבון“) while nothing is logged today, not a line on the first meal's card. — status: assumed
+- [T570] The chips sit under the ring (their own TalkBack stops), recompute on every log, Undo and resume (no timer).
+  „מהמאגר“ basics = bank foods whose usual portion gets at least a third of its kcal from protein. "Uses" = entries
+  in 28 days linked to the food or with its name. QA F49 G1's „חסרים עוד 60“ reads target − eaten (core, T565),
+  so 40 / 140 g shows 100. — status: assumed
+- [T570] The low-intake line has a yesterday wording („אתמול אכלת מעט…“) for the next morning. With the close-day
+  reminder off, 21:00 is the line's time. A day with no entries and no closed state is never a low day (no data ≠
+  low). The repeated line's last day is kept on this device only and cleared by „מחק את נתוני הליווי“. — status:
+  assumed

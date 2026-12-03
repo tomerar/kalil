@@ -121,7 +121,7 @@ T573 → T574 → T575.
     `CareCardSheet` (static strings, sources, leaflet link), the self-opening rule, the water card's fluids line.
   - Manual review **[D] F48 U2**: the architect reads the care card next to the leaflet sections it cites.
   - Tests: budgets 2/3; severe stomach pain opens the card once; no diagnosis words (CopyLint); TalkBack text.
-- [ ] **T570 [S2] Protein first and low-intake lines (FR-RX20…RX24).**
+- [x] **T570 [S2] Protein first and low-intake lines (FR-RX20…RX24).**
   - Protein first in Today's macro order and the first-meal hint (module on only); `ProteinGapChips` (1 tap + Undo);
     the low-intake line on Today and in the close-day sheet header; the repeated line.
   - Module-off regression first: Today's protein row and the close-day header unchanged with the module off.

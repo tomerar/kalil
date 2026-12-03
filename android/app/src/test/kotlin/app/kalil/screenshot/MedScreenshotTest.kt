@@ -77,6 +77,29 @@ class MedScreenshotTest {
         }
     }
 
+    /** T570 (FR-RX21, RX23, RX24): the protein chips (one from the bank) and the two low-intake lines. */
+    @Test
+    fun `F49_U1 protein chips and low-intake lines`() = captureMatrix("med_protein") {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+        ) {
+            app.kalil.ui.today.ProteinGapChips(
+                app.kalil.core.med.ProteinGapResult(
+                    60,
+                    listOf(
+                        app.kalil.core.med.ProteinFood("a", "Protein yogurt", 20.0, 150.0, 4, false, false),
+                        app.kalil.core.med.ProteinFood("b", "Tuna salad", 25.0, 220.0, 3, false, false),
+                        app.kalil.core.med.ProteinFood("c", "Cottage cheese 5%", 11.0, 95.0, 0, false, false, true),
+                    ),
+                ),
+                onChip = {},
+            )
+            app.kalil.ui.today.LowIntakeText(app.kalil.med.LowIntakeLine.DAY)
+            app.kalil.ui.today.LowIntakeText(app.kalil.med.LowIntakeLine.REPEATED)
+        }
+    }
+
     /** T562 (FR-RX03): the intro statement, then the empty place. */
     @Test
     fun `F46_G1 intro and empty state`() = captureMatrix("med_intro") {

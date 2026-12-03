@@ -1858,4 +1858,15 @@
     <string name="med_help_sources">Sources: the tirzepatide US prescribing information (sections 5 and 17) and EU product information; the 2025 joint advisory on these medications.</string>
     <string name="med_help_ok">Got it</string>
     <string name="med_fluids_line">After vomiting or diarrhea, drink slowly and through the day. If you can\'t keep fluids down — see a doctor.</string>
+    <!-- 009 T570 protein first and low-intake lines (FR-RX20…RX24) -->
+    <string name="med_protein_first">Protein %1$s g — start with protein</string>
+    <string name="med_protein_missing">%1$s g more protein today</string>
+    <string name="med_protein_chip">%1$s · %2$s g</string>
+    <string name="med_protein_chip_bank">%1$s · %2$s g · from the bank</string>
+    <string name="med_protein_chip_cd">%1$s, %2$s g protein</string>
+    <string name="med_protein_from_bank">from the food bank</string>
+    <string name="med_protein_chip_log">Log</string>
+    <string name="med_low_day">You ate little today. When appetite is low, a small protein-rich snack and a drink help. If eating is hard for a few days, tell your doctor.</string>
+    <string name="med_low_repeated">Eating has been very low for a few days now. It\'s worth talking to your doctor or dietitian — it helps them fit your treatment to you.</string>
+    <string name="med_low_yesterday">You ate little yesterday. When appetite is low, a small protein-rich snack and a drink help. If eating is hard for a few days, tell your doctor.</string>
 </resources>

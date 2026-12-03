@@ -213,6 +213,22 @@ class TodayRig(dir: File) {
     val symptoms = app.kalil.med.SideEffectWrites(med, local, t.dayClock)
     var withMed = false
 
+    /** 009 T570: the protein chips' and the low-intake line's source, with the real bank. */
+    val care by lazy {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        app.kalil.med.MedCareSource(
+            t.db,
+            food,
+            t.dayClock,
+            app.kalil.day.CloseDaySource(t.db, food, t.dayClock, app.kalil.food.PhotoStore(ctx, t.dayClock)),
+            app.kalil.notify.ReminderRepository(t.db, t.dayClock),
+            library,
+            app.kalil.data.TestBank.bank(),
+            local,
+            undo,
+        )
+    }
+
     /** The card's view model (a new one after [restartMed], as after a process death). */
     var medVm by androidx.compose.runtime.mutableStateOf(newMedVm())
         private set
@@ -222,6 +238,7 @@ class TodayRig(dir: File) {
         med,
         t.dayClock,
         symptoms,
+        care,
     ).also { made += it }
 
     fun restartMed() {
@@ -239,6 +256,7 @@ class TodayRig(dir: File) {
         }
         val day by (restarted ?: vm).state.collectAsStateWithLifecycle()
         Today(snackbar = snackbar, onCloseDay = { sheet = day.day }, onYesterday = { sheet = it })
+        val header: @Composable (app.kalil.day.CloseDayData) -> Unit = { d -> if (withMed) LowIntakeHeader(d, medVm) }
         sheet?.let { d ->
             KalilTheme {
                 app.kalil.ui.closeday.CloseDayRoute(
@@ -247,6 +265,7 @@ class TodayRig(dir: File) {
                     onDetails = { slot, on -> details += slot to on },
                     onOpenPhoto = {},
                     viewModel = closeVm,
+                    header = header,
                 )
             }
         }
@@ -284,31 +303,34 @@ class TodayRig(dir: File) {
         val selection by vm.selection.collectAsStateWithLifecycle()
         val allSelected by vm.allPicked.collectAsStateWithLifecycle()
         val usualChips by vm.usualChips.collectAsStateWithLifecycle()
+        val hero = if (withMed) rememberMedHero(state, medVm) else null
         KalilTheme {
-            TodayScreen(
-                state,
-                {},
-                usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
-                onCapture = onCapture,
-                onOpenEntry = onOpenEntry,
-                onDeleteEntry = { vm.deleteEntry(it) },
-                onPreviousDay = { vm.previousDay() },
-                onNextDay = { vm.nextDay() },
-                snackbar = snackbar,
-                selection = selection,
-                allSelected = allSelected,
-                // 008 FR-E20: „צלם לאחר כך“ as TodayRoute wires it (tests provide LocalSnapNow).
-                entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
-                    remember(vm, snap) { vm.entryActions(snap::launch) }
-                },
-                onOpenCalendar = onOpenCalendar,
-                onCloseDay = onCloseDay,
-                morning = MorningActions(onYesterday) { vm.hideMorning(it) },
-                onReopenDay = { vm.reopenDay() },
-                onCoachNext = { vm.coachNext() },
-                onRingsHintSeen = { vm.ringsHintSeen() },
-                medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
-            )
+            androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides hero) {
+                TodayScreen(
+                    state,
+                    {},
+                    usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
+                    onCapture = onCapture,
+                    onOpenEntry = onOpenEntry,
+                    onDeleteEntry = { vm.deleteEntry(it) },
+                    onPreviousDay = { vm.previousDay() },
+                    onNextDay = { vm.nextDay() },
+                    snackbar = snackbar,
+                    selection = selection,
+                    allSelected = allSelected,
+                    // 008 FR-E20: „צלם לאחר כך“ as TodayRoute wires it (tests provide LocalSnapNow).
+                    entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
+                        remember(vm, snap) { vm.entryActions(snap::launch) }
+                    },
+                    onOpenCalendar = onOpenCalendar,
+                    onCloseDay = onCloseDay,
+                    morning = MorningActions(onYesterday) { vm.hideMorning(it) },
+                    onReopenDay = { vm.reopenDay() },
+                    onCoachNext = { vm.coachNext() },
+                    onRingsHintSeen = { vm.ringsHintSeen() },
+                    medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
+                )
+            }
         }
     }
 

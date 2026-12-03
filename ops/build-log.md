@@ -1737,3 +1737,25 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   keeps one SEVERE row, dots shown; the care card from the module's ⋮ and the screen). Screenshots: `med_care_*`
   (8, new), `med_card_*` and `med_screen_*` re-recorded; Hebrew read.
 - [D] F48 U2 (the architect reads the care card next to the leaflet sections it cites) stays for the architect.
+
+### T570 Protein first and low-intake lines
+- `:core` `ProteinGap` and `LowIntake` came with T565 (red/green there). T570 is the app side. Module off: the hero,
+  the protein row and the close-day header stay 1.7.0's (`LocalMedHero` null, the sheet's `header` slot empty);
+  checked by `F49_M1 module off` and by the Today/close-day goldens verifying unchanged.
+- App: `MedCareSource` (his foods used ≥ 2 times in 28 days, not „אל תציע“, never ESTIMATE rows; the bank's
+  protein-rich basics — at least a third of the portion's kcal from protein — marked „מהמאגר“; a chip logs the usual
+  amount to the meal of now through `LibraryRepository.quickLog/quickLogBank` and Today's Undo bus; the day line
+  today from the close-day time or yesterday the next morning; the repeated line once per 7 days, its day kept
+  device-local). `MedCardViewModel.care` / `updateCare` / `logProtein` / `lowIntakeOn`. UI: `MedProtein.kt`
+  (`MedHero`, `ProteinGapChips` under the ring outside its click, `LowIntakeText`, `LowIntakeHeader`); the hero's
+  protein line reads „… — כדאי להתחיל בחלבון“ while nothing is logged today; the line sits at the card's foot and
+  under the close-day sheet's summary.
+- Red: `F49ProteinLowIntakeTest` first run 4/12 failed — the chips sat inside the ring's clickable box (merged into
+  its TalkBack node; moved under the ring as their own item part), and the header check counted the card's line
+  scrolled away. Green 12/12: G1 (15:30, 110 g missing, three own foods by protein, 1 tap → the meal of now at its
+  usual amount, Undo offered), R1 (Undo → no entry, the chip back), B1 (kcal above target → none), M1 (one own +
+  two bank chips „מהמאגר“, a dismissed food never), E2 (the hint before the first log, gone after it; targets
+  unchanged), M1 module off, G2 (21:00, 700 kcal, every meal answered → the line on the card and in the sheet's
+  header, no numbers, no praise), A-9 (dinner open → none), B2 (a pending photo → none), yesterday's line the next
+  morning, M2 (3 of 7 → the repeated line once, not again within 7 days), E1 (FASTED: no day line, counts for 3 of 7).
+- Screenshots: `med_protein_*` (8, new); Hebrew read (chips wrap at 200 %, names isolated).

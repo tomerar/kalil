@@ -1893,4 +1893,15 @@
     <string name="med_help_sources">מקורות: מידע המרשם האמריקאי של טירזפטייד (פרקים 5 ו-17) ומידע המוצר האירופי; ההנחיה המשותפת מ-2025 על התרופות האלה.</string>
     <string name="med_help_ok">הבנתי</string>
     <string name="med_fluids_line">אחרי הקאה או שלשול חשוב לשתות לאט ולאורך היום. אם אי אפשר לשמור על נוזלים — פנה לרופא.</string>
+    <!-- 009 T570 protein first and low-intake lines (FR-RX20…RX24) -->
+    <string name="med_protein_first">חלבון %1$s גרם — כדאי להתחיל בחלבון</string>
+    <string name="med_protein_missing">חסרים עוד %1$s גרם חלבון היום</string>
+    <string name="med_protein_chip">%1$s · %2$s גרם</string>
+    <string name="med_protein_chip_bank">%1$s · %2$s גרם · מהמאגר</string>
+    <string name="med_protein_chip_cd">%1$s, %2$s גרם חלבון</string>
+    <string name="med_protein_from_bank">מהמאגר</string>
+    <string name="med_protein_chip_log">רשום</string>
+    <string name="med_low_day">היום אכלת מעט. כשהתיאבון נמוך, ארוחה קטנה עם חלבון ושתייה עוזרות. אם קשה לאכול כמה ימים — כדאי לספר לרופא.</string>
+    <string name="med_low_repeated">כמה ימים כבר שהאכילה נמוכה מאוד. כדאי לדבר עם הרופא או הדיאטנית — זה יעזור להם להתאים לך את הטיפול.</string>
+    <string name="med_low_yesterday">אתמול אכלת מעט. כשהתיאבון נמוך, ארוחה קטנה עם חלבון ושתייה עוזרות. אם קשה לאכול כמה ימים — כדאי לספר לרופא.</string>
 </resources>

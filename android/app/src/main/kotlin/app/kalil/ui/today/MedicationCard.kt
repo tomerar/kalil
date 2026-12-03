@@ -79,14 +79,20 @@ class MedCardActions(
  * the collapsed one-line door. Never "missed", never a number about the dose (FR-RX70).
  */
 @Composable
-fun MedicationCard(ui: MedCardUi, actions: MedCardActions, modifier: Modifier = Modifier) {
+fun MedicationCard(
+    ui: MedCardUi,
+    actions: MedCardActions,
+    modifier: Modifier = Modifier,
+    /** 009 T570 (FR-RX23/RX24): the low-intake line, at the card's foot. */
+    lowIntake: app.kalil.med.LowIntakeLine? = null,
+) {
     val model = ui.model
     Surface(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.fillMaxWidth().testTag("med_card"),
     ) {
-        if (model.collapsed) return@Surface Collapsed(ui, actions)
+        if (model.collapsed) return@Surface Collapsed(ui, actions, lowIntake)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -111,14 +117,15 @@ fun MedicationCard(ui: MedCardUi, actions: MedCardActions, modifier: Modifier = 
                     is MedCardLine.Unmarked -> UnmarkedLine(ui, med, line.dose, actions)
                 }
             }
-            Footer(ui, actions)
+            Footer(ui, actions, lowIntake)
         }
     }
 }
 
 /** FR-RX25 and A-11: the fluids line after vomiting or diarrhea today, and „איך אתה מרגיש?“. */
 @Composable
-private fun Footer(ui: MedCardUi, actions: MedCardActions) {
+private fun Footer(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kalil.med.LowIntakeLine?) {
+    lowIntake?.let { LowIntakeText(it) }
     if (ui.fluids) {
         Text(
             stringResource(R.string.med_fluids_line),
@@ -168,7 +175,7 @@ private fun CardMenu(actions: MedCardActions) {
 
 /** A-11: „התרופה שלי · הבא: חמישי“ — one quiet line that opens the module's place. */
 @Composable
-private fun Collapsed(ui: MedCardUi, actions: MedCardActions) {
+private fun Collapsed(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kalil.med.LowIntakeLine?) {
     val text = listOfNotNull(
         stringResource(R.string.med_card_title),
         ui.model.next?.let { stringResource(R.string.med_card_next, nextWord(it, ui)) },
@@ -184,7 +191,7 @@ private fun Collapsed(ui: MedCardUi, actions: MedCardActions) {
             )
             CardMenu(actions)
         }
-        Column(Modifier.padding(horizontal = 16.dp)) { Footer(ui, actions) }
+        Column(Modifier.padding(horizontal = 16.dp)) { Footer(ui, actions, lowIntake) }
     }
 }
 
@@ -394,6 +401,7 @@ fun medicationCardSlot(
     onOpen: () -> Unit,
 ): (@Composable () -> Unit)? {
     val ui by viewModel.state.collectAsStateWithLifecycle()
+    val care by viewModel.care.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val undoLabel = stringResource(R.string.action_undo)
     val res = context.resources
@@ -450,5 +458,5 @@ fun medicationCardSlot(
             onHelp = { help = true },
         )
     }
-    return { MedicationCard(ui, actions, Modifier.padding(horizontal = 16.dp)) }
+    return { MedicationCard(ui, actions, Modifier.padding(horizontal = 16.dp), care.lowIntake) }
 }
