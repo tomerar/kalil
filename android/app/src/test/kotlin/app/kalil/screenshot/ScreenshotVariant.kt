@@ -84,7 +84,6 @@ internal fun removeLeftoverWindows() {
     org.robolectric.shadows.ShadowLooper.idleMainLooper()
 }
 
-
 /**
  * T575 (Part B, the 7 images that failed only in a full run): the root cause. Compose keeps one process-wide
  * `AndroidUiDispatcher.Main`; it posts one Handler message and one Choreographer callback and sets

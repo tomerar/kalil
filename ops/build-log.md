@@ -1881,12 +1881,12 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
 - D9-07 → `F47MedicationScreenTest › D9-07 FR-RX13 a dose's taken-at time and note are edited from the history…` (red:
   no edit). History rows open a bottom sheet (day chips today/yesterday, time picker, note ≤ 200, no future time);
   `MedicationRepository.editDose` re-derives the logical day and returns an Undo. A sheet, not a dialog: an
-  AlertDialog with a text field never idles under Robolectric → batch 3.
+  AlertDialog with a text field never idles under Robolectric → 1f89267.
 - D9-01 → `F46ModuleStateTest › D9-01 every entry point asks the gate in the app code…` (red at c63f621: no entry
   asked `ModuleGate.visible`) and `F49ProteinLowIntakeTest › D9-01 module off after data - every Today entry point of
   the gate is hidden` (an exhaustive `when` over `ModuleEntry`). The hub place, Today card, week-4 offer, protein
   chips/first, low-intake line, fluids line, walking bar, What's new line and notifications now ask the gate; the
-  hollow assertion of F46_B1 is gone → batch 3.
+  hollow assertion of F46_B1 is gone → 1f89267.
 - Docs (no code): D9-12 (amendments folded into spec FR-RX06/08/10/12/13/14/15/17, plan §1/§4/§5/§6, tasks), D9-13
   (spec status "Approved (owner answered 2026-12-03)", D-82/83/85 and the spec's decision lines no longer "pending"),
   D9-14 (the code's safer copy quoted in FR-RX02/RX24/RX44 and QA F52 B2), D9-15 (FR-RX20 = the hero's protein line),
@@ -1908,4 +1908,8 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
   `restartComposeMainDispatcher()` before each capture (after idling, a dispatch still marked as scheduled was lost →
   clear both flags and dispatch once, which re-posts and drains the queue). No golden re-recorded for it, no threshold
   or exclusion; the full verify is green. The med goldens re-recorded only for D9-06 („How are you feeling?“, 8 en
-  images).
+  images) → fd65f91.
+- T575 gate (fresh, after fd65f91): `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks` green
+  — core 764/764, app 1686 run (1 skipped), 0 failed; `-p buildSrc test` 18/18; `:app:verifyRoborazziDebug
+  :app:assembleDebug` green (full run, every golden matches); `qa_coverage.py --check` 703/703, 0 planned.
+  `FROZEN_V5_SHA256` and the version are left to the architect.
