@@ -2077,3 +2077,20 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   dark contrast fine. The dialog itself is not in the matrix (a dialog window); its Hebrew text is asserted in F53.
 - Green: core med 100 %, `F53FirstDoseTest` 4/4 (Hebrew, per keystroke), `F47MedicationScreenTest` 7/7, all
   `app.kalil.ui.med.*` + `app.kalil.med.*`.
+
+### T586 Schedule timeline (FR-L44, K-10, A-12)
+- Tolerance check first (A-12): 1.8.0's `DoseChanges` (frozen copy in `T586ScheduleTimelineTest`) uses
+  `ignoreUnknownKeys` and drops rows without a text → schedule rows go in the same column with no `text`.
+- Red: `T586ScheduleTimelineTest` (core, 5: `A-12 1_8_0's parser reads the new JSON and returns exactly the dose-text
+  rows`, `… text-only JSON is byte-identical to 1_8_0's`, the first-change rule, `past dues use the plan in force each
+  day`, `the visit summary counts a Thursday answered before the change - n of n, no extra`) and
+  `T586ScheduleChangeRepoTest` (app, 2) — compile errors on 1.8.0 (no `ScheduleChange`, `decodeSchedules`,
+  `ScheduleTimeline`); on 1.8.0 a moved weekday made the old Thursdays "unmarked Mondays + extras".
+- Fix: `ScheduleChange` rows `{fromDay, schedule, weekday, timeMin}` (no text; nulls are not written, so text-only JSON
+  is byte-identical → backup goldens unchanged); `DoseChanges.decodeSchedules`, `encode(texts, schedules)`,
+  `withTexts` (every re-encode keeps them: the dose-text timeline, A-11's start-day move). `ScheduleTimeline.append`:
+  first change = the old plan from `startDay` + the new one from today; same-day change replaces; no past → nothing.
+  `ScheduleTimeline.dues` (the plan in force per day) feeds `VisitSummary` (`SummaryMedInput.schedules`). The card and
+  reminders keep the current plan.
+- Green: `:core:test` all, `T586ScheduleChangeRepoTest` 2/2, `app.kalil.ui.med.*`, `app.kalil.med.*`,
+  `app.kalil.backup.*` (goldens byte-identical).

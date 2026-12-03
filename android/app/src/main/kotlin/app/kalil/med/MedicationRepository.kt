@@ -11,6 +11,7 @@ import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
 import app.kalil.core.med.MedTaskKind
 import app.kalil.core.med.OffRange
+import app.kalil.core.med.ScheduleTimeline
 import app.kalil.core.med.Severity
 import app.kalil.core.med.SitesOff
 import app.kalil.core.med.Symptom
@@ -284,14 +285,21 @@ class MedicationRepository
                 notifSlot = (0 until MAX_ACTIVE).first { s -> active.none { it.notifSlot == s } },
                 sortOrder = (all.maxOfOrNull { it.sortOrder } ?: -1) + 1,
             )
-            val row = applyDraft(
-                base,
-                draft,
-                old?.let {
-                    doseTimeline(it, draft, today)
-                } ?: firstTimeline(draft, today),
+            val texts = old?.let { doseTimeline(it, draft, today) } ?: firstTimeline(draft, today)
+            val draftRow = applyDraft(base, draft, texts, emptyList())
+            // 010 FR-L44 (A-12): a changed weekday, time or schedule is a schedule row (the old plan kept for the past).
+            val schedules = old?.let {
+                ScheduleTimeline.append(
+                    DoseChanges.decodeSchedules(it.doseChangesJson),
+                    it.plan(),
+                    draftRow.plan(),
+                    LocalDate.parse(today),
+                )
+            }.orEmpty()
+            val row = draftRow.copy(
+                doseChangesJson = DoseChanges.encode(texts, schedules),
+                updatedAt = stamps.stamp(base.updatedAt),
             )
-                .copy(updatedAt = stamps.stamp(base.updatedAt))
             db.medicationDao().upsert(row)
             refreshNames()
             MedSave.Saved(row.id, MedUndo.Rows(medications = mapOf(row.id to old)))
@@ -309,14 +317,19 @@ class MedicationRepository
             return list.filterNot { it.fromDay == day } + DoseChange(day, text)
         }
 
-        private fun applyDraft(base: MedicationEntity, draft: MedDraft, changes: List<DoseChange>) = base.copy(
+        private fun applyDraft(
+            base: MedicationEntity,
+            draft: MedDraft,
+            changes: List<DoseChange>,
+            schedules: List<app.kalil.core.med.ScheduleChange>,
+        ) = base.copy(
             name = draft.name.trim().take(NAME_MAX),
             form = draft.form,
             schedule = draft.schedule,
             weekday = draft.weekday.takeIf { draft.schedule == MedSchedule.WEEKLY },
             timeMin = draft.timeMin.takeIf { draft.schedule != MedSchedule.NONE },
             doseText = draft.doseText.trim().take(DOSE_MAX),
-            doseChangesJson = DoseChanges.encode(changes),
+            doseChangesJson = DoseChanges.encode(changes, schedules),
             instructions = draft.instructions?.trim()?.take(INSTRUCTIONS_MAX)?.takeIf { it.isNotEmpty() },
             leafletUrl = draft.leafletUrl?.trim()?.takeIf { it.isNotEmpty() },
             startDay = draft.startDay ?: base.startDay,
@@ -386,7 +399,7 @@ class MedicationRepository
                 db.medicationDao().upsert(
                     med.copy(
                         startDay = due.date.toString(),
-                        doseChangesJson = DoseChanges.encode(changes),
+                        doseChangesJson = DoseChanges.withTexts(med.doseChangesJson, changes),
                         updatedAt = stamps.stamp(med.updatedAt),
                     ),
                 )
