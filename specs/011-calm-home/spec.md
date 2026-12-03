@@ -258,7 +258,7 @@ Goes into design-system §P with D-86.
 - **OQ-3 / OQ-4** (not asked, recommended defaults): past days on home are a read-only summary, editing happens in the
   area; the change bar also shows on home after a change made in an area, until dismissed.
 - Owner instruction: another agent (the builder) builds this. Everything it needs is in this folder, and the brief is
-  `ops/calm-home-prompt.md`.
+  `ops/launch-and-calm-home-prompt.md`.
 
 ### 2026-12-03 (third round)
 - **C4 How long the change bar stays (design-research C4):** the owner chose **until he closes it**. It goes only on
