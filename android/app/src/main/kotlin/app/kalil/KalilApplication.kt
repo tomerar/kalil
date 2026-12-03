@@ -61,10 +61,14 @@ class KalilApplication :
 
     @Inject lateinit var restoreService: app.kalil.backup.RestoreService
 
+    @Inject lateinit var medModule: app.kalil.med.ModuleState
+
     override fun onCreate() {
         super.onCreate()
         // G6: data from a newer Kalil — touch nothing; MainActivity explains and offers Export.
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
+        // 009 R7: the module texts a crash report masks, read synchronously before anything can crash.
+        app.kalil.med.MedNames.attach(java.io.File(noBackupFilesDir, app.kalil.med.MedNames.FILE))
         // Hotfix 1.0.1: crash reports → Download/Kalil and <backup folder>/logs on the next start.
         app.kalil.diagnostics.CrashLog.install(this)
         exportCrashReports()
@@ -94,6 +98,11 @@ class KalilApplication :
         fastingAlarms.createChannel()
         cravingTimer.createChannel()
         movementAlarms.createChannel()
+        // 009 A-5/A-7: the medication channel exists exactly while the module is on; crash reports mask its names.
+        medModule.start(appScope)
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { app.kalil.med.SummaryFiles.sweep(this@KalilApplication, System.currentTimeMillis()) }
+        }
         // T446b: data changes that can move a reminder re-arm after their commit (one coordinator, B5).
         alarms.start(appScope)
         rearmAfter(resumed)

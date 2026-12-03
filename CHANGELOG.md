@@ -5,6 +5,31 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-03 — optional medication support (009, D-78…D-85)
+### Added
+- **Medication support (off by default):** Settings › Advanced › "More modules" › „ליווי טיפול תרופתי“ / "Medication
+  support". For people taking a prescribed weight-loss medication (weekly injections or daily pills). When it is off,
+  nothing about it appears anywhere; turning it off later hides everything but keeps your data, and deleting is a
+  separate step.
+- **Doses:** your medications (free text or a short list of common names), a dose log with "Taken" from Today on a dose
+  day, a reminder at the time you choose, "Later", a follow-up, injection site rotation, and editing the time of a
+  taken dose. A dose is identified by its date, so a time-zone change never asks twice. Kalil never recommends or
+  changes a dose.
+- **Eating enough:** protein first and a protein gap chip, a kind line when yesterday's intake was very low (under 60 %
+  of your floor), and a line about fluids.
+- **Side effects:** a quick log with when to call your doctor and when to seek urgent care (from the leaflet).
+- **Medical tasks:** blood tests, visits and refills, with reminders („מחר“ / „בוצע“).
+- **Visit summary:** on demand, at week 4 and the day before a visit — text or PDF, since the last summary you shared.
+- **Walking minutes** (for everyone, not only the module): minutes per week with a gradual weekly goal.
+### Privacy
+- Medication data stays on the phone: it is never sent to Claude or to your kalil-data repo, crash reports mask every
+  text you typed in the module, and notifications show no details on the lock screen. It is in your local backups and
+  Android's own backup.
+### Known limits
+- **Data change:** database schema 5 (new tables only, nothing removed) and backup format 4. Install over 1.7.0 — your
+  data moves over by itself; older backups still restore and never wipe medication data.
+- עברית: „ליווי טיפול תרופתי“ — מודול אופציונלי שכבוי כברירת מחדל: יומן מנות ותזכורת, חלבון קודם ואכילה מספקת, תופעות לוואי ומתי לפנות לרופא, משימות רפואיות, סיכום לרופא ודקות הליכה. הנתונים נשארים בטלפון בלבד, והאפליקציה לעולם לא ממליצה על מינון.
+
 ## [1.7.0] — 2026-12-02 — no day stays empty (008, D-70…D-77)
 ### Added
 - **Close the day:** one evening check (21:00 by default, inside your quiet hours it moves earlier; Settings ›

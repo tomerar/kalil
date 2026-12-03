@@ -97,6 +97,7 @@ fun BackupSettingsSection(onMessage: (String) -> Unit, viewModel: BackupSettings
         onSelectRestore = viewModel::selectRestore,
         onContinueRestore = viewModel::continueRestore,
         onCancelRestore = viewModel::cancelRestoreList,
+        onModuleOffer = viewModel::answerModuleOffer,
     )
 }
 
@@ -119,6 +120,7 @@ fun BackupSettingsContent(
     onSelectRestore: (String) -> Unit = {},
     onContinueRestore: () -> Unit = {},
     onCancelRestore: () -> Unit = {},
+    onModuleOffer: (Boolean) -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -186,6 +188,19 @@ fun BackupSettingsContent(
     }
     state.restoreList?.let { list ->
         RestoreListDialog(list, state.busy, onSelectRestore, onContinueRestore, onCancelRestore)
+    }
+    if (state.moduleOffer) {
+        // 009 A-13: once, after a GitHub restore, when the folder's backup has his module data.
+        AlertDialog(
+            onDismissRequest = { onModuleOffer(false) },
+            text = { Text(stringResource(R.string.med_folder_offer)) },
+            confirmButton = {
+                TextButton(onClick = { onModuleOffer(true) }) { Text(stringResource(R.string.med_folder_offer_yes)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { onModuleOffer(false) }) { Text(stringResource(R.string.med_folder_offer_no)) }
+            },
+        )
     }
     state.pendingImport?.let { pending ->
         AlertDialog(
@@ -375,6 +390,8 @@ private fun messageText(message: BackupMessage): String = stringResource(
         BackupMessage.IMPORTED -> R.string.backup_msg_imported
         BackupMessage.IMPORT_FAILED -> R.string.backup_msg_import_failed
         BackupMessage.RESTORE_GONE -> R.string.restore_held_gone
+        BackupMessage.IMPORTED_MODULE_HIDDEN -> R.string.med_restore_hidden
+        BackupMessage.MODULE_RESTORED -> R.string.med_folder_restored
         BackupMessage.NO_FOLDER -> R.string.backup_folder_missing
         BackupMessage.RESTORE_NONE -> R.string.backup_restore_none
         BackupMessage.NEWER_FORMAT -> R.string.onb_newer_format

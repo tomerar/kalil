@@ -1523,3 +1523,408 @@ Test-first, one focused commit per finding (`[skip ci]`); no schema, backup-form
   3dd8d1f475ea8609eaff8fc50d70c66ac3f560f53875a539ad82106c319eb37a. Next run number 112.
 - Owner on the phone: F41 U2, F42 U2, F44 U2, F45 U2, M-ROUND (`ops/manual-tests.md` › QA pass 1.7.0). Install over
   1.6.0 — schema 3 → 4 and backups move to format 3 by themselves.
+
+## v1.8.0 (009)
+Builder run 2026-12-03 on `ccr-a6cc6426-ttqle1` (STEP 0 Goldfish done: `docs/reviews/2026-12-03_009-goldfish.md`;
+Amendments A-1…A-15 bind; owner answered NC-1…NC-8 with (a)). Red = the test written first failing (a compile
+failure where the API is new, else the assertion named); green = the same test passing after the change. Fixtures use
+invented names only („תרופה לדוגמה“, „כדור לדוגמה“, dose „כפי שנרשם“).
+
+### T560 `:core` module model
+- New `core/med/`: `MedEnums.kt` (the seven enums, `SitesOff` with `DEFAULT_OFF` = arms (A-12), `DoseChanges` codec,
+  `DoseIds` — `dose-<medicationId>-<dueLocalDate>`, A-2), `DoseSchedule.kt` (`MedPlan`, `DueDose`, `DoseMark`,
+  `OffRange`, `DoseState` Due/Answered/Unmarked/None; `dues/next/previous/dueOn/state/unmarkedUntil`), `SiteRotation.kt`
+  (`SiteRotation.next`, `ModuleEntry`, `ModuleGate`).
+- Rules chosen inside the spec: a due's wall time before the day start is the next calendar morning (like
+  `LogicalDay.restamp`); today's due wins over last week's unmarked window (one card); a due on or before the latest
+  answered due date is never asked about (an answer under an earlier schedule closes it — a weekday change mid-week).
+- Red: `MedModelTest` did not compile (no `app.kalil.core.med`). Green: `MedModelTest` 21/21 (codecs, A-2 ids, F47_E1
+  DST weeks in three zones, daily/night dues, start/end/NONE, next, F47_G1 due/answered, F47_B3 weekly unmarked
+  window, F47_G2 daily window, F47_E2 next-day answer, A-2 null status / zone change / time edit, weekday change,
+  ended, A-10 off ranges, before start, F47_G3 rotation, A-12 arms, F46_B1 gate list).
+
+### T561a Schema 5 (skill kalil-migration)
+- `MedEntities.kt` (`MedSettingsEntity` singleton `med` with A-10 `offRangesJson`, `MedicationEntity`, `MedDoseEntity`,
+  `MedSideEffectEntity`, `MedTaskEntity`, `MedTables.ALL`), `MedDaos.kt` (five DAOs, `all()` with tombstones for the
+  backup), `StepDayEntity.walkMinutes: Int?` (NC-2 (a)); `VERSION = 5`; `MIGRATION_4_5` = `V5_TABLES` (the CREATE
+  TABLE/INDEX SQL copied from the exported `5.json`) + `V5_COLUMNS` (`step_day.walkMinutes` INTEGER); `ALL_MIGRATIONS`.
+  `5.json` exported and committed; `1–4.json` untouched. `data-model.md` › Schema v5 + the 4 → 5 migration line.
+- Red: `MigrationTest › F46_R2 v4 to v5 …` did not compile (no `MIGRATION_4_5`). Green: `MigrationTest` 9/9 (`F46_R2`:
+  v4 food entries ESTIMATE/PENDING photo/Claude tombstone, day_status COMPLETE/PARTIAL with skips/FASTED/tombstone,
+  CLOSE_DAY reminder, step_day live + tombstone → every value equal, `walkMinutes` null, the five module tables
+  empty, `med_settings` absent = off, Room opens = identity hash validated; `v4_schemaIsFrozen` = `FROZEN_V4_SHA256`
+  green; chain test 1..5). `DatabaseVersionGuardTest › F46_R2` (a schema-5 file is newer than 1.7's schema 4) and
+  F45_E2 kept (VERSION ≥ 4). `F45BackupFormat3Test › F45_B3` now refuses CURRENT + 1 / VERSION + 1 (was the literal
+  format 4 / schema 5, which 1.8 now writes). data suite 200/200 green.
+
+### T561b Backup format 4 + scope
+- `BackupData` + `medSettings`, `medications`, `medDoses`, `medSideEffects`, `medTasks` (defaults null/empty),
+  `forScope(REPO)`, `liveModuleRows`, `MODULE_KEYS`; `BackupScope { FULL, REPO }`. `BackupSerializer.export(data,
+  scope)`: REPO removes the five keys from `data` before the checksum, adds `"scope":"repo"` and takes `writeSeq` from
+  the REPO data (A-6). `BackupMeta.carriesModule` (A-1: format ≥ 4, scope ≠ repo, raw `data.medSettings` is an object,
+  read before conversion; also in `peek` for A-13) + `scope`. `restore`: the module tables (`Table.module`) are cleared
+  and written in a Replace only when the file carries the module. `RestoreService.hasAnyData` counts live module rows.
+  `FormatConverters.CURRENT = 4`, `v3ToV4` (module keys empty, `stepDays[].walkMinutes: null`; file values win).
+  `EnumTolerance`: `Symptom` → OTHER with the original name kept in `note`; `MedForm` → OTHER, `MedSchedule` → NONE,
+  `MedTaskKind` → OTHER, `Severity` → MODERATE; `InjectionSite`/`DoseStatus` → null. `BackupSeed.seedV4` (invented
+  names) → fixture `backup-v4.json` (`KALIL_WRITE_FIXTURE=1`; v1–v3 untouched). `contracts/backup-format.md` → v4
+  (format row, envelope, scope, the A-1 Replace rule, module enums, tests).
+- Red (the three backup sources stashed): `F46BackupFormat4Test` did not compile (no `carriesModule`, no
+  `BackupData.medications`, no `BackupScope`). Green: `F46BackupFormat4Test` 10/10 (`F46_R1` ×3 — v1–v3 Replace keeps
+  the phone's module rows, v4 fixture restores every module row + walkMinutes, Replace/Merge round trip and a
+  byte-identical v4 re-export; `F46_B3` A-1 (b)(c); `F46_E1` A-1 (d) the file's `med_settings` turns it on; `F46_M2`
+  Merge keeps the phone's newer off, rows arrive hidden; `F46_G2` REPO file: no module key, no fixture name, scope
+  repo, checksum valid, writeSeq = newest non-module stamp; `F48_E2` unknown enums; `F46_R2` CURRENT = 4 refused by
+  1.7; v3 → v4 defaults) + `RestoreServiceTest › F46_B3` (a phone with only module rows keeps a safety copy).
+  `BackupRoundTripTest` expects format "4"; `F45BackupFormat3Test › F45_R1` expects CURRENT. backup + data suites green.
+
+### T561c Writers and exclusion
+- `app/med/MedicationRepository` — the one writer of the five tables: one Room transaction per write, `WriteClock`
+  stamps, Undo tokens (`MedUndo.Rows`: the rows as they were, null → tombstone), idempotent by id (`answer` with the
+  A-2 id refuses a second live row with `DoseWrite.AlreadyMarked`; `logExtra` takes a retry id), `logSymptom`
+  (`se-<day>-<SYMPTOM>`, higher severity wins unless `exact`), ≤ 5 live not-ended medications (`MedSave.TooMany`),
+  lowest free `notifSlot`, the dose-change timeline (a second change the same day replaces it), `setEnabled` with A-10
+  off ranges, task done with the next repeat. `MedNames` (in memory) is refreshed on every medication write.
+- `DataRepoExporter`: the snapshot is built from REPO data (`forScope(REPO)`, `export(data, REPO)`), so a module-only
+  write never makes it due. `Redaction.redact(text, secrets, names)` (whole word, case-insensitive, ≥ 2 chars);
+  `CrashLog.report` runs the trace and log through it with `MedNames.current` (A-7; no Room read while dying).
+  `contracts/data-repo-layout.md`: the module never reaches the repo.
+- Red: `RedactionTest › F46_E3` did not compile ("No parameter with name 'names' found"); `F46PrivacyTest › F46_E3 crash
+  report` failed ("Quandatix … expected to be false") before `CrashLog` used the names. Green: `F46PrivacyTest` 7/7
+  (`F46_G2` 5 meds/50 doses/30 side effects/10 tasks → no module key or fixture word in profile, state, days, summaries,
+  snapshot; `F46_G2` a dose after the push cursor → no snapshot, a water entry → snapshot; `F46_E3` crash report and
+  diagnostics report; the writer: 5-limit + slot reuse, one answer per due + undo, severity, timeline; A-10 off/on),
+  `RedactionTest` 4/4; med, diagnostics, sync, backup, data suites 355/355.
+
+### T562 The switch and P13
+- `med/ModuleState` (`med_settings`, absent = off; `enabled` Flow, `setEnabled`/`undo`/`deleteAll`, then the A-5
+  channel `medication` „תזכורות אישיות“ created/deleted, `cache/summary/` cleared when off, one
+  `AlarmCoordinator.recompute()`; `start()` keeps the channel and `MedNames` following the stored state).
+  `MedicationRepository.deleteAll` (A-8: tombstones with blanked text, module off). `SummaryFiles` (sweep at start).
+- Settings: `SettingsPlace.MEDICATION` (hub row after „יעד“ only while on, „תרופה אחת“ / „עוד אין תרופה“),
+  `SettingsSection.MEDICATION` (off → Advanced, the section highlighted), Advanced › `ModulesSection` (switch, the
+  off/on line); on → the place with the intro once (`MedIntro`, „הבנתי“) → `MedEmptyState` („הוסף תרופה“ / „דלג
+  בינתיים“, footer FR-RX70); the place's ⋮: „על הליווי“, „כבה“ (Advanced + snackbar with Undo), „מחק את נתוני
+  הליווי“ (two steps, A-8 text). Restore: `restoredMessage` → „נמצאו נתוני ליווי תרופתי — … מוסתרים“; the GitHub
+  restore line in Claude sync only while on; A-13: `GitHubRestore` marks the install, the next folder connect checks
+  the folder's newest file once (`carriesModule`, phone has no `med_settings` row at all) and offers
+  `RestoreService.restoreModuleOnly` (Merge, module tables only — `BackupSerializer.restore(onlyModule)`).
+- Red: the UI/data tests were written against the T561c API before the screens; first run failed to compile
+  (`BackupSettingsViewModel` call sites) and `F46_G1` failed (skip expected to leave Settings; it returns to the hub —
+  the test was right about the hub, the expectation was fixed). Green: `F46ModuleStateTest` 8/8 (fresh install and a
+  1.7 upgrade off, every `ModuleEntry` hidden; on → channel (private lock screen), off keeps every row and deletes the
+  channel, Undo; delete scrubs (no fixture word in a FULL export), intro again after; Merge into an off phone keeps rows
+  hidden + the line; reinstall + folder Replace → on; A-13 module-only merge leaves food untouched; names),
+  `F46ModuleSwitchTest` 5/5 (hub of a 1.7 user unchanged; deep link while off; turn on in 3 taps + intro + skip;
+  ⋮ off + Undo; two-step delete). Screenshots `med_modules_*`, `med_intro_*` (8 each; Hebrew read). settings,
+  backup, sync, F03 suites green.
+
+### T563 Dose and task reminders
+- `:core`: `NotificationKind.MEDICATION`, `MED_TASK` (appended last); `AlarmChannel.MED_DOSE` (180), `MED_FOLLOW_UP`
+  (120), `MED_TASK` (240) appended last (request codes of older channels unchanged); `NotificationGate.decide(…,
+  ringsInQuiet)` — MEDICATION posts in quiet hours only for the dose and a requested Later, otherwise dropped; never
+  in a life-mode drop list; `snooze(…, moveOutOfQuiet)`; `MedTasks.reminderAt` (quiet → quiet end) and `.repeat`.
+- App: `MedAlarmPlanner` (one alarm per channel, the earliest unanswered due; fire re-checks and posts one per
+  medication due at that minute under 8100 + slot; follow-up at due + 2 h with „נלקח“ · „לא עכשיו“; tasks at
+  8150 + hash; private + public version „תזכורת מקליל“; nothing armed and every module notification cancelled while
+  off), `MedActionReceiver`/`MedActions` (taken → `answer` with the suggested site, „נרשם · 18:00 · בטן ימין · בטל“
+  10 min under 8110 + slot; a second taken → „כבר סומן ב-18:00“; Later 30 min ×3 via the ledger per medication
+  (`MED_DOSE#<id>`); task done (+ the repeat) with Undo removing both, „מחר“ device-local); `AlarmCoordinator` watches
+  the module tables, `post(…, ringsInQuiet)`; manifest receiver; Hilt binding.
+- Red: `MedReminderRulesTest` did not compile (no `ringsInQuiet`, `MEDICATION`, `MED_TASK`, `MedTasks`); then
+  `NotificationGateTest › G16 matrix covers every kind` failed until the two kinds got their rows. Green: core 713/713.
+  `F47DoseReminderTest` 9/9 (weekly armed on its weekday, private post, taken from the notification with the site,
+  a second taken refused, Undo; Sick/Travel/Break ring; 23:00 rings, 01:00 follow-up dropped; one follow-up then next
+  week's; two medications at one minute → two posts; Later ×3 then none; module off → nothing armed or posted; an early
+  answer skips the due; a 06:00 task planned 07:00, done + repeat, Undo removes both). The first `A-2` run failed — the
+  planner armed an already answered due; fixed by skipping answered dues. `NotificationIdsTest` 2/2. Reboot/update
+  re-arm = the coordinator's recompute from saved state (the planner keeps no state).
+
+
+### T564 Walking minutes and the gradual goal
+- `:core` `habits/Walking.kt`: `WalkMinutes.cadence/ofDay/dayRange/week` (≥ 100 steps a minute; max with logged WALK +
+  RUN; the logical day 04:00–04:00, 23/25 h on DST days; Sunday–Saturday) and `WalkGoal.next/clampTarget` (first goal
+  = two-week average rounded to 10, 60…target; +15 after a met week; never lowered by Kalil; a clock set back moves
+  nothing).
+- App: `HealthConnectSteps.refresh` adds `aggregateGroupByDuration(COUNT_TOTAL, 1 min)` per day (a failure keeps the
+  cached minutes); `MovementRepository.saveSteps(day, steps, buckets)` writes `step_day.walkMinutes` (NC-2 (a));
+  `walkMinutes(from)`, `walkWeek(keep)` (goal stored in the WALK row only while steps are on), `saveWalkTarget`.
+  `WalkingBar` („הליכה השבוע: 70 / 90 דק׳“, LTR run, TalkBack „70 מתוך 90 דקות“; steps off → how to turn them on)
+  in Progress › Workouts and the steps detail; Settings › Movement „יעד הליכה שבועי“ ±10 with „יעד כללי לבריאות (ארגון
+  הבריאות העולמי). מה מתאים לך — בדוק עם הרופא.“
+- Red: `WalkingTest` did not compile (no `WalkMinutes`, `WalkGoal`). Green: `WalkingTest` 8/8; `F50WalkingTest` 9/9
+  (G1, G2, B1, B2, M1, E1 Jerusalem fall-back week, E2, I1, R1), `F50WalkingBarTest` 3/3 + Hebrew 1/1 (B1, M2, U1).
+  A-15 (c): images re-recorded `progress_workouts_*` (4) and `tile_sheet_steps_*` (6); Hebrew read (the run reads
+  „70 / 90“, the bar fills from the right). M-WALK stays for the owner (T573 adds it to manual tests).
+
+### T565 Protein gap, low intake, side-effect rules
+- `:core` `med/MedCare.kt`: `ProteinGap.suggest` (from 15:00 or the second window's end; under target × share of
+  windows ended; his foods used ≥ 2×, not dismissed, never ESTIMATE, by protein then protein/kcal; bank basics fill
+  up to 3; never above the kcal target or with targets hidden), `LowIntake.threshold/lowDay/of/repeated` (NC-5 60 % of
+  the floor; A-9 finished day only; no pending photo; PARTIAL never; FASTED no line but counted; 3 in 7, once per 7
+  days), `SideEffects.careCardDue` (severe stomach pain/vomiting; vomiting/diarrhea two days running; once per
+  trigger key) and `.fluidsLine`.
+- Red: `MedCareRulesTest` did not compile (no `ProteinFood`, `ProteinDay`, `LowIntake`, `SideEffects`). Green:
+  `MedCareRulesTest` 14/14; core 735/735.
+
+### T566 The visit summary builder
+- `:core` `med/VisitSummary.kt`: `VisitSummary.build(SummaryInput) → SummaryReport` — medications with the dose-text
+  timeline in effect (`timeline`), taken X of Y per medication with off ranges excluded (A-10, the range listed), dues
+  still open not counted, unmarked listed neutrally, extras; weight from the trend (kg, %, weekly, the > 1 %/week line
+  for ≥ 3 weeks); eating on complete days only (protein days, low days, logged days a week); water, walking, workouts
+  (strength = GYM/HOME), steps; symptoms × days × strongest; tasks done/open; questions. Unknown = null, never 0.
+  `med/VisitSummaryText.kt`: `SummaryStrings` (one function per line) and `VisitSummaryText.render`.
+- Red: `VisitSummaryTest` did not compile (no `SummaryReport`, `VisitSummaryText`, `SummaryStrings`); then one case
+  failed on a wrong count in the test itself (29.10–1.11 is 4 dues, fixed). Green: `VisitSummaryTest` 9/9 (empty range,
+  no weights, a dose change mid-range, several medications + off week, fast-loss line, a range across Israel's DST
+  fall-back, an open due, he + en goldens in `core/src/test/resources/visit-summary/`, invented data, reviewed);
+  core 744/744.
+
+### T567 Medication form and the medication screen
+- `:core` `MedNameSuggestions` (NC-4: names only, prefix in any case, ≤ 4). Red: `MedNameSuggestionsTest` did not
+  compile; green 3/3.
+- App: `MedicationForm` (name + short list, form, schedule with weekday Sunday-first and time, the quiet-hours line,
+  dose „כפי שהרופא רשם“ with „קליל שומר את המילים שלך כמו שהן“, instructions, leaflet link, start day, sites with
+  arms off and the leaflet line; only name and dose required, nothing about the dose checked; free text fields follow
+  their content's direction), `MedicationScreen` (medications with form · schedule, „<dose> · כפי שנרשם“, the
+  timeline „מ-<day>: <text>“, „ערוך“ / „הסתיים“; ≤ 5 then the limit line; the last 12 doses with time, status and site
+  in words; the last 8 sites; the walking bar; ended medications kept; the footer), `MedicationPlace` routes intro →
+  empty state → form / screen, writes report through the Settings snackbar with Undo (`MedEvent`).
+- Tests: `F47MedicationScreenTest` 4/4 (Hilt, through Settings: first medication in 3 taps + typing with the NC-4 pick;
+  save refused without name/dose; a dose edit → timeline entry, Undo, the old dose row keeps its text; 5 → no sixth,
+  „הסתיים“ keeps the medication and its dose), `F47MedicationFormTest` 2/2 (quiet-hours line; TalkBack names „ערוך
+  Example injection“, the footer). F46 suites still green. Screenshots `med_form_*`, `med_screen_*` (8 each); Hebrew
+  read at 100 and 200 % — first pass showed the history lines in LTR order and the dose field reversed; fixed (UI
+  direction for composed lines, `byContent()` for typed fields) and re-read.
+
+### T568 The Today card and dose answers
+- `:core` `MedCard.of` (the card's lines: unmarked → due → answered today; the collapsed A-11 door with the next
+  open dose; „הוסף תרופה“ when no live medication; off ranges never asked about), `MedCard.takenChoices` (the due time
+  first, then yesterday / today at its clock time, never after now), `MedCard.otherTime`; `DoseSchedule.atClock`
+  factored out of `dueOn`; `DoseMark.answeredOn`. Red: `MedCardTest` 8/8 failed on `TODO()` stubs; then 2 failed on
+  the test's own 00:30 (that is the previous logical day — moved to after the 04:00 day start). Green 8/8; med 61/61.
+- App: `MedCardViewModel` (Room + clock, refreshed on resume; answers through `MedicationRepository.answer`, one row
+  per due, clears the medication's posted dose notification), `MedicationCard` + `medicationCardSlot` on Today (a
+  slot right under the next step, only on today's page; null while the module is off, so Today is 1.7.0's), site
+  chips (enabled sites, the suggestion chosen, a check on the chosen one), „לקחתי“ → „מתי לקחת?“ choices + „שעה
+  אחרת“, „לא לקחתי“, the leaflet line and „פתח את העלון“; snackbar „נרשם · 13:00 · בטן ימין · בטל“ and „כבר סומן
+  ב-…“. Medication screen: ⋮ › „רשום מנה נוספת“ dialog with „רק אם הרופא הורה כך“. `ModuleState` re-plans the dose
+  alarms on every medication / dose row change.
+- Tests: `F47DoseCardTest` 9/9 on the real Today (TodayRig): budget 1 (Taken, suggested site) and the answered line
+  „Taken 13:00 · Next: Saturday“ + its Undo; budget 1+1 (another site), arms never offered; a second Taken refused
+  („Already marked at 13:00“, one row); budget 2 for the unmarked dose (takenAt = the due time) with the leaflet line;
+  „לא לקחתי“ 1 tap, no "missed"; next day the collapsed door; rotation keeps the open question and process death
+  never doubles an answer; NextAction unchanged and the widget code never reads the module; module off → no card.
+  Screenshots `med_card_*` (8, new); `med_screen_*` re-recorded (the row's ⋮). Hebrew read at 100 and 200 %.
+  Module-off regression: the existing Today / Shell goldens verify unchanged.
+
+### T569 Side effects and the care card
+- `:core` `SideEffects.recent` (FR-RX32: the last 28 days, one row per symptom in enum order, each day's strongest).
+  Red: `SymptomDotsTest` did not compile (no `recent`). Green 2/2. (`careCardDue` and `fluidsLine` came with T565.)
+- App: `SideEffectWrites` (one chip write for both places; the care card's self-opening keys kept device-local in
+  `DeviceLocalStore.careCardShown`, cleared by „מחק את נתוני הליווי“), `SideEffectChips` (chip → „קל · בינוני · חזק“,
+  today's severity on the chip, „אחר“ needs a few words), `SymptomDots` (28 dots, size = severity, neutral colours,
+  TalkBack text per row), `CareCardContent` / `CareCardSheet` (emergency block first, "soon — your doctor", surgery
+  line, footer, sources, the leaflet link), `SideEffectSheet` for Today. Medication screen: „איך אתה מרגיש?“ with
+  „מתי לפנות לעזרה“, chips and dots. The module's ⋮ gains „מתי לפנות לעזרה“. Today's card: ⋮ (care card, the module's
+  place) and „איך אתה מרגיש?“ on every form including the collapsed door (A-11); the fluids line on the card and in
+  the drinks sheet (`LocalFluidsLine`, false while off) after vomiting or diarrhea today.
+- Tests: `F48SideEffectTest` 6/6 on the real Today (3 taps from Today; severe stomach pain opens the card once,
+  emergency block above the doctor block, not again that day; diarrhea two days running; care card 2 taps from
+  Today; fluids line that day only, the goal unchanged; Undo), `F48SideEffectChipsTest` 4/4 (Other needs words;
+  2 taps and rotation keeps the open row; TalkBack dot text; the care card's words in he + en contain no diagnosis,
+  "stop" or "skip" and carry the sources line), `F47MedicationScreenTest` +2 (2 taps on the screen, a stronger chip
+  keeps one SEVERE row, dots shown; the care card from the module's ⋮ and the screen). Screenshots: `med_care_*`
+  (8, new), `med_card_*` and `med_screen_*` re-recorded; Hebrew read.
+- [D] F48 U2 (the architect reads the care card next to the leaflet sections it cites) stays for the architect.
+
+### T570 Protein first and low-intake lines
+- `:core` `ProteinGap` and `LowIntake` came with T565 (red/green there). T570 is the app side. Module off: the hero,
+  the protein row and the close-day header stay 1.7.0's (`LocalMedHero` null, the sheet's `header` slot empty);
+  checked by `F49_M1 module off` and by the Today/close-day goldens verifying unchanged.
+- App: `MedCareSource` (his foods used ≥ 2 times in 28 days, not „אל תציע“, never ESTIMATE rows; the bank's
+  protein-rich basics — at least a third of the portion's kcal from protein — marked „מהמאגר“; a chip logs the usual
+  amount to the meal of now through `LibraryRepository.quickLog/quickLogBank` and Today's Undo bus; the day line
+  today from the close-day time or yesterday the next morning; the repeated line once per 7 days, its day kept
+  device-local). `MedCardViewModel.care` / `updateCare` / `logProtein` / `lowIntakeOn`. UI: `MedProtein.kt`
+  (`MedHero`, `ProteinGapChips` under the ring outside its click, `LowIntakeText`, `LowIntakeHeader`); the hero's
+  protein line reads „… — כדאי להתחיל בחלבון“ while nothing is logged today; the line sits at the card's foot and
+  under the close-day sheet's summary.
+- Red: `F49ProteinLowIntakeTest` first run 4/12 failed — the chips sat inside the ring's clickable box (merged into
+  its TalkBack node; moved under the ring as their own item part), and the header check counted the card's line
+  scrolled away. Green 12/12: G1 (15:30, 110 g missing, three own foods by protein, 1 tap → the meal of now at its
+  usual amount, Undo offered), R1 (Undo → no entry, the chip back), B1 (kcal above target → none), M1 (one own +
+  two bank chips „מהמאגר“, a dismissed food never), E2 (the hint before the first log, gone after it; targets
+  unchanged), M1 module off, G2 (21:00, 700 kcal, every meal answered → the line on the card and in the sheet's
+  header, no numbers, no praise), A-9 (dinner open → none), B2 (a pending photo → none), yesterday's line the next
+  morning, M2 (3 of 7 → the repeated line once, not again within 7 days), E1 (FASTED: no day line, counts for 3 of 7).
+- Screenshots: `med_protein_*` (8, new); Hebrew read (chips wrap at 200 %, names isolated).
+
+### T571 Medical tasks
+- `:core` `MedTasks.order` (FR-RX60: dated by date, then undated newest first, done at the bottom newest first, the
+  last 10), `DEFAULT_REMIND_MIN` 09:00, `REPEAT_MONTHS` 1 · 3 · 6 · 12. Red: `MedTaskOrderTest` did not compile (no
+  `TaskRow`, no `order`). Green 3/3 (order; the last 10 done; a monthly repeat from the 31st lands on the 28th).
+- App: `MedTasksSection` on the medication screen (kind chips → the new task: optional title, date, reminder „ביום
+  עצמו · יום לפני · 3 ימים לפני“ at 09:00 or another time, repeat; „הוסף“), rows with „בוצע“ (1 tap) and „פתח שוב“,
+  TalkBack's line per row. `MedicationViewModel.saveTask / setTaskDone` (the snackbar line and Undo; a repeating
+  task's next one comes from `MedicationRepository.nextRepeat`, shared with the notification's „בוצע“). Reminders
+  are T563's; `ModuleState` now also re-plans on every task change.
+- Tests: `F51MedTasksTest` 4/4 through Settings (G1 2 taps, the new undated task above the older one; G2 a dated
+  follow-up with title, a day before at 09:00, every 3 months; M1 a repeating renewal done in 1 tap → the next 3 months
+  on, Undo removes both; R1 a done task opens again). B1/B2/R1 of the notification stay in `F47DoseReminderTest ›
+  FR-RX61`. Screenshots: `med_tasks_*` (8, new); Hebrew read.
+
+### T572 The visit summary screen and sharing
+- App only (the builder and renderer are T566's pure `:core`). `SummarySource` reads the range from Room on the phone
+  (doses, timelines, off ranges, the trend, counted kcal/protein per day, complete and low days, water, walking weeks,
+  workouts, steps, symptoms, tasks). `ResSummaryStrings` gives `:core` its words from he/en resources in the chosen
+  language. `SummaryPdf`: A4, Rubik, `StaticLayout` per line (RTL for Hebrew), whole lines per page, the footer and
+  „עמוד X מתוך Y“ on every page; `SummaryShare` shares text or the PDF through the FileProvider from `cache/summary/`
+  (already swept after 24 h and on module off, T562/T566).
+- `VisitSummaryScreen` on the medication screen („סיכום לביקור“): range chips 4 / 8 / 12 weeks / since the start,
+  the language (the app's by default), optional name and questions (kept in `SavedStateHandle`), the page, „שתף
+  כ-PDF“ / „שתף כטקסט“, the "Kalil sends nothing" note. Reached also from a follow-up / dietitian reminder's
+  „הכן סיכום“ and from the week-4 line on Today's card (once; „פתח את הסיכום“ or „לא עכשיו“ hide it for good,
+  device-local).
+- No new `:core` logic (T566 was test-first). The UI tests came after the screen code: first run 4 red (E1
+  `PdfDocument` "document is closed!" under Robolectric → `pageCount` split out of `write`; G1 the same; D1 a pending
+  request skips the medication screen, as meant; I1 waited on the render instead of the kept choices). Green: F52 11/11 (G1 budget 2 from the medication screen to the share; the file only under `cache/summary/`;
+  G2 the text share and the range/language; B1 no weight → „No weight data in this period“; I1 the choices survive a
+  process death; E1 the 12-week golden makes several A4 pages; E2 paginate; R1 the 24 h sweep; D1 the pending
+  request opens the screen; G3/M1/E3 the week-4 line). `F47DoseReminderTest › F52_D2`: „Prepare a summary“ on a
+  follow-up reminder only, its intent carries the summary extra.
+- Robolectric has no native `PdfDocument` (the write fails there), so G1 accepts the plain fallback („Couldn't make the
+  file. Share as text instead.“) or the chooser; the real file is the owner's M-PDF. Page count is tested on the
+  measured layout (`SummaryPdf.pageCount`, the same code path as `write`).
+- Found while reading the Hebrew PNGs: „יום יום חמישי“ (the weekday name already says „יום“) → fixed; his questions
+  and name are isolated so „Example question?“ keeps its own direction; the name/questions fields use the content's
+  direction. The signed numbers already carry LRI…PDI (Robolectric's renderer draws them like `progress_weekly`, P7).
+- Screenshots: `med_summary_*` (8, with the week-4 line), `med_summary_page_*` (8), `med_screen_*` (the new button).
+
+### T573 Copy, names and docs
+- `:core` `WhatsNew.items(general, module, moduleOn)` (P13: the module's items only while it is on). Red: the new
+  `WhatsNewTest` case did not compile (no `items`). Green 3/3.
+- What's new 1.8.0 (`whats_new_version` 1.8.0): one general item (walking minutes, NC-2 (a)) for everyone, and
+  `whats_new_items_med` (the card and private reminders; the visit summary) shown only while the module is on (on
+  Today after the update and in Settings › About). `TodayRound2FixesTest › FT2-07` now checks 1.8.0's items and that
+  nothing about the module shows while it is off.
+- `CopyLintTest`: `F47_U1 FR-RX71` (the banned phrases he + en, "missed"/„פספסת“/„החמצת“, and no "mg"/„מ״ג“ in any
+  string) and `F47_U1 FR-RX72` (the module's names in both languages). Both were green on their first run — the copy
+  already held the line; no red phase to record.
+- A read of every module string (he + en): „למי שמקבל טיפול תרופתי…“ (was „לתומכי…“), the repeated low-intake line no
+  longer says the doctor would "fit your treatment" („חשוב שהם ידעו“ / "they will want to know"), the fast-loss line
+  without a literal % (StringParityTest caught `sum_fast_loss` and two plurals whose `one` forms skipped `%1$d`: the
+  plurals now take the count last). Masculine Hebrew throughout.
+- Docs: `docs/design-system.md` §O (P13, the red line, the card, chips, care card, summary page, tasks, the module's
+  tap budgets) and the §10 `medication` row (v2.3); `ops/claude-review-prompt.md` FR-RX55; `ops/manual-tests.md`
+  M-DOSE, M-WALK, M-PDF.
+- Screenshots re-recorded: `med_modules_*_he` (the line), `med_protein_*` (the repeated line); Hebrew read.
+
+### T574 QA F46–F52 and the gate
+- Coverage: F46–F52 left PLANNED in `android/scripts/qa_coverage.py`; `--check` 703/703, 0 missing. New shapes:
+  F46_E4, F46_G3, F46_I1, F46_U1 (×2, `F46FirstTimeTest`), F47_I1, F47_M2, F47_R1/R2, F49_I1, F51_B1/E2/I1/R1, F52_M2,
+  F52_U1; eight mislabelled F46 test names corrected to the case they prove. [D] cases in `ops/manual-tests.md` › QA
+  pass 1.8.0. The spec's SC-RX8 function table now names the real test classes (rows unchanged).
+- `:core` F52_M2 (an ended medication says „הסתיים ב-…“ in the summary): red — did not compile (`endedDay`,
+  `SummaryStrings.ended`); green `VisitSummaryTest` 10/10.
+- Gate step 1 found two real faults, both fixed: `BackupSchedulerTest › backup trigger watches every Room table` was
+  red — a medication change did not schedule the debounced folder backup (only the daily run). Now
+  `TABLES = REPO_TABLES + MedTables.ALL`; the sync push watches `REPO_TABLES` only (FR-RX52). `PersonaFixturesTest`
+  was red since T560 (fixtures still format 3 / schema 4): regenerated (format 4, schema 5, empty module arrays).
+  Lint `LocalContextConfigurationRead` in `MedScreenshotTest` fixed.
+- The switch's line moved into the switch row (`LabeledSwitch(supporting=)`, one TalkBack stop); `med_modules_*` and
+  `med_protein_*` re-recorded, Hebrew read.
+- First-time audit: 0 S1/S2 (one S3 kept, see questions). Privacy audit: a module-full database dumped through the
+  repo export, the snapshot, the crash and diagnostics reports — no module key or fixture name.
+- Gate: (1) green — core 762/0, app 1667/0 (1 skipped), ktlint/detekt/lint clean; (2) buildSrc 18/0; (3) APK built;
+  7 Roborazzi images fail only in the full run, pre-existing (the same 7 fail on the untouched 009 base 0f651f8),
+  green when the screenshot classes run alone; (4) coverage 703/703. Report: `ops/qa/report-v1.8.0.md`.
+
+### T575 fixes
+Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drift D9-01…D9-23
+(`docs/reviews/2026-12-03_009_DRIFT_REPORT.md`). Every code fix test-first: red seen (a revert of the fix, or the
+`:core` stub), then green. Format: id → test → commit.
+- R1 (S2) → `F47DoseReminderTest › R1 a Later that comes due with another medication's dose - both are posted (A-3)`
+  (red: only the Later posted; `fireDose` now posts the armed minute's dues plus the snoozed medication) → 4378c85.
+- R2 / D9-10 (S2) → `:core MedReminderRulesTest › R2 a task Tomorrow…` (`MedTasks.tomorrow`: quiet → quiet end),
+  `F47DoseReminderTest › R2 Tomorrow tapped in quiet hours…` and `› D9-10 a task reminder delivered late inside quiet
+  hours is held to quiet end…` (`fireTasks` re-arms to quiet end instead of posting into the gate's Drop) → 4378c85.
+- R3 / D9-02 (S2) → `F47DoseReminderTest › R3 two tasks in the same old id bucket…`, `NotificationIdsTest` (a task's
+  intents carry `kalil-med-task:<id>` as data; each task posts under its own tag `med-task:<id>` with id 8150) →
+  4378c85.
+- R4 / D9-03 → `F47DoseReminderTest › R4 no follow-up while a Later is pending past it` (planned and at fire) → 4378c85.
+- D9-04 → `:core MedCareRulesTest › D9-04 yesterday's line only the next morning…` (day start until 12:00) → 4378c85.
+- D9-08 → `F47DoseReminderTest › D9-08 Prepare a summary only on the reminder the day before the visit`; F52_D2 also
+  checks the offer is recorded in `med_settings.summaryOffers` (`task:<id>`, once) → 4378c85.
+- D9-22 (A-3, A-2) → `F47DoseReminderTest › A-3 08_00 and 20_00 - both arm in turn`, `› A-3 a task at 09_00 after a
+  missed 08_00 dose - the dose still catches up`, `› A-2 a dose answered in one zone - after a zone change no reminder
+  for that due` (green at once: coverage, no code change) → 4378c85.
+- R5 / D9-11 → `F46ModuleOfferTest › R5 A-13 a folder connected before the GitHub restore - offered, kept until
+  answered, module back` and `› R5 A-13 No is an answer - never asked again` (red on the old view model: no offer).
+  Backups now checks on open when a folder is set; it looks for the newest folder file that *carries* the module
+  (this phone's own later backups never hide it); the flag clears only on his answer or when nothing is there →
+  c63f621.
+- R7 / D9-09 → `F46PrivacyTest › R7 a crash report also masks instructions, notes and task titles - and before the
+  first Room read` (red with the in-memory set only). `MedNames` now holds every module text (names, dose texts and
+  changes, instructions, leaflet links, dose/side-effect notes, task titles/notes), saved to
+  `noBackupFilesDir/med-names.json` and read synchronously in `Application.onCreate`; delete removes the file →
+  c63f621.
+- D9-05 → `F52VisitSummaryTest › D9-05 the default range - since the start, then since the last shared summary…`
+  (`SummaryRange.SINCE_LAST` default; sharing writes `lastSummaryTo`; the chip „מאז הסיכום הקודם“ shows once one was
+  shared) and `F52Week4CardTest › F52_G2…` (the week-4 „once“ is `week4` in `med_settings.summaryOffers`, backed up;
+  the device-local flag is gone). No schema change: both columns existed in schema 5 → c63f621.
+- D9-06 → `CopyLintTest › F47_U1…` now checks the `med_feel` / `med_feel_title` keys (red: "How do you feel?");
+  en label „How are you feeling?“ → c63f621.
+- D9-22 (A-5, F52 R1) → `F46ModuleStateTest › A-5 a Replace restore with module rows on a phone that never touched
+  the switch - channel and dose post`, `F52VisitSummaryTest › F52_R1 module off - the summary files are removed at
+  once and are never in a backup file` (green at once: coverage) → c63f621.
+- D9-07 → `F47MedicationScreenTest › D9-07 FR-RX13 a dose's taken-at time and note are edited from the history…` (red:
+  no edit). History rows open a bottom sheet (day chips today/yesterday, time picker, note ≤ 200, no future time);
+  `MedicationRepository.editDose` re-derives the logical day and returns an Undo. A sheet, not a dialog: an
+  AlertDialog with a text field never idles under Robolectric → 1f89267.
+- D9-01 → `F46ModuleStateTest › D9-01 every entry point asks the gate in the app code…` (red at c63f621: no entry
+  asked `ModuleGate.visible`) and `F49ProteinLowIntakeTest › D9-01 module off after data - every Today entry point of
+  the gate is hidden` (an exhaustive `when` over `ModuleEntry`). The hub place, Today card, week-4 offer, protein
+  chips/first, low-intake line, fluids line, walking bar, What's new line and notifications now ask the gate; the
+  hollow assertion of F46_B1 is gone → 1f89267.
+- Docs (no code): D9-12 (amendments folded into spec FR-RX06/08/10/12/13/14/15/17, plan §1/§4/§5/§6, tasks), D9-13
+  (spec status "Approved (owner answered 2026-12-03)", D-82/83/85 and the spec's decision lines no longer "pending"),
+  D9-14 (the code's safer copy quoted in FR-RX02/RX24/RX44 and QA F52 B2), D9-15 (FR-RX20 = the hero's protein line),
+  D9-16 (QA F49 G1 „חסרים עוד 100“), D9-17 (FR-RX30 + QA F48 M1: higher severity by the writer, merge
+  last-writer-wins), R6 / D9-18 (walking goal kept; A-15 (b), SC-RX1 and QA F46 M1 list the WALK reminder's
+  `walkGoal`/`walkGoalWeek`), D9-19 (FR-RX44 §4: a ≥ 3-week trend span), D9-20 (design-system §O: 28-day dots), D9-21
+  (plan: no `DataMutex`, the real file map, no `Adherence`, 48 pt margins), D9-23 (QA report and `qa_coverage.py`:
+  "removed from PLANNED"); FR-RX13/23/44/46/54/61 describe the T575 code; questions [T575] → 1d92168.
+- Part B (the 7 images red only in a full `verifyRoborazziDebug`: claude_feed, claude_meal_update, components_fab,
+  edit_entry, today_selection, review_proposed, my_foods_amount; pre-existing on 0f651f8) →
+  `ComposeDispatcherResetTest › a lost dispatch - the queued work never runs until the dispatcher is restarted` (red
+  without the fix). Root cause, proven with a probe in the full run: Compose's process-wide `AndroidUiDispatcher.Main`
+  had both `scheduledTrampolineDispatch` and `scheduledFrameDispatch` true and a queue of 1–1,162 tasks that never ran,
+  and `GlobalSnapshotManager.sent` stayed true (all false when the classes run alone). An earlier test in the same JVM
+  ended with the dispatcher's Handler message queued; Robolectric's main-looper reset dropped it, so the dispatcher
+  never posted again and global-snapshot writes made outside composition (`onTextLayout`'s „Show more“, a sheet's show
+  animation, a remembered selection) never recomposed before a bare `captureRoboImage` (compose test rules send the
+  apply notifications themselves, so only the screenshots showed it). Fix in test code: `captureMatrix` calls
+  `restartComposeMainDispatcher()` before each capture (after idling, a dispatch still marked as scheduled was lost →
+  clear both flags and dispatch once, which re-posts and drains the queue). No golden re-recorded for it, no threshold
+  or exclusion; the full verify is green. The med goldens re-recorded only for D9-06 („How are you feeling?“, 8 en
+  images) → fd65f91.
+- T575 gate (fresh, after fd65f91): `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks` green
+  — core 764/764, app 1686 run (1 skipped), 0 failed; `-p buildSrc test` 18/18; `:app:verifyRoborazziDebug
+  :app:assembleDebug` green (full run, every golden matches); `qa_coverage.py --check` 703/703, 0 planned.
+  `FROZEN_V5_SHA256` and the version are left to the architect.
+
+### T575 Release — v1.8.0 (2026-12-03)
+- Fresh code review (`docs/reviews/2026-12-03_009-code-review.md`, R1–R7, no S1) and EGM drift report
+  (`docs/reviews/2026-12-03_009_DRIFT_REPORT.md`, D9-01…D9-23, no S1) — all fixed test-first, see "T575 fixes" above.
+- Screenshot gate: the 7 full-run-only failures (also on the 009 base) came from Compose's JVM-wide
+  `AndroidUiDispatcher.Main` left "scheduled" after a looper reset; `captureMatrix` restarts it before each capture
+  (`ComposeDispatcherResetTest`). No golden changed for it.
+- `FROZEN_V5_SHA256` 9e9af540…7d5159 set (`MigrationTest › v5_schemaIsFrozen…`); 3.json, 4.json, FROZEN_V3/V4 untouched.
+- Gate (fix agent, final): core 764, app 1686 (1 skipped, 0 failed), lint/ktlint/detekt clean, buildSrc 18/18,
+  Roborazzi verify + assembleDebug green, qa_coverage 703/703. After the freeze: ktlint, detekt, MigrationTest green.
+- Release (D-50, local): `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=112` → `app.kalil.beta` 1.8.0-beta.112, versionCode
+  10800112, cert SHA-256 3f247ba3…11684 (fixed key), smoke OK (19.6 MB), `assets/food-bank.json` present, sha256
+  41f7f37068b95ab7a88d57621ad2665067c1c81251365faf637562ca5ae4b16d. Next run number 113.
+- Owner on the phone: M-DOSE, M-WALK, M-PDF, F47 U2, F50 U2, F52 U2 (`ops/manual-tests.md` › QA pass 1.8.0). Install over
+  1.7.0 — schema 4 → 5 and backups move to format 4 by themselves.

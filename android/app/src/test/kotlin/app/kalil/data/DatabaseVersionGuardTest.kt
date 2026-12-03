@@ -43,15 +43,27 @@ class DatabaseVersionGuardTest {
      */
     @Test
     fun `F45_E2 a schema-4 database is newer than the 1_6 schema 3 - refused with Export, file untouched`() {
-        assertThat(KalilDatabase.VERSION).isEqualTo(4)
+        assertThat(KalilDatabase.VERSION).isAtLeast(4)
         dbAt(4)
         val onDisk = DatabaseVersionGuard.versionOnDisk(ctx)!!
         assertThat(onDisk > V1_6_SCHEMA).isTrue() // what the 1.6 guard computes
-        assertThat(DatabaseVersionGuard.isNewerThanApp(ctx)).isFalse() // 1.7 itself opens it
+        assertThat(DatabaseVersionGuard.isNewerThanApp(ctx)).isFalse() // 1.7 and later open it
         assertThat(DatabaseVersionGuard.versionOnDisk(ctx)).isEqualTo(4)
+    }
+
+    /** 009 F46_R2 (R53): 1.8.0 writes schema 5; the 1.7 guard (VERSION 4) sees a newer database and refuses it. */
+    @Test
+    fun `F46_R2 a schema-5 database is newer than the 1_7 schema 4 - refused with Export, file untouched`() {
+        assertThat(KalilDatabase.VERSION).isEqualTo(5)
+        dbAt(5)
+        val onDisk = DatabaseVersionGuard.versionOnDisk(ctx)!!
+        assertThat(onDisk > V1_7_SCHEMA).isTrue() // what the 1.7 guard computes
+        assertThat(DatabaseVersionGuard.isNewerThanApp(ctx)).isFalse() // 1.8 itself opens it
+        assertThat(DatabaseVersionGuard.versionOnDisk(ctx)).isEqualTo(5)
     }
 
     private companion object {
         const val V1_6_SCHEMA = 3
+        const val V1_7_SCHEMA = 4
     }
 }

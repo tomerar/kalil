@@ -170,6 +170,8 @@ class F03BackupFlowTest : FlowTest() {
             service,
             RestoreService(t.db, service, s, { FileBackupFolder(root) }, t.clock),
             t.dayClock,
+            app.kalil.med.testModuleState(ctx, t),
+            t.db,
         )
         settingsVm.folderPicked(Uri.parse("content://re-picked"))
         assertThat(realTime { banner.broken.first { !it } }).isFalse()

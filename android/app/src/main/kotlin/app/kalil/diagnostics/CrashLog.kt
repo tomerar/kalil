@@ -7,6 +7,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import app.kalil.BuildConfig
 import app.kalil.backup.BackupFolder
+import app.kalil.core.security.Redaction
+import app.kalil.med.MedNames
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -62,8 +64,20 @@ object CrashLog {
 
     internal fun pendingDir(context: Context): File = File(context.filesDir, DIR).apply { mkdirs() }
 
+    /**
+     * 009 A-7 (FR-RX54, R7): the trace and the log lines go through [Redaction] with every text typed into the module,
+     * held in memory or, before that is filled, read from its device-local list ([MedNames.forCrash]) — no Room read
+     * while the process dies.
+     */
     internal fun report(threadName: String, error: Throwable, log: String): String {
-        val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
+        val names = MedNames.forCrash()
+        val trace = Redaction.redact(
+            StringWriter().also {
+                error.printStackTrace(PrintWriter(it))
+            }.toString(),
+            names = names,
+        )
+        val lines = Redaction.redact(log, names = names)
         return buildString {
             appendLine("Kalil crash report")
             appendLine("time: ${ZonedDateTime.now()}")
@@ -75,7 +89,7 @@ object CrashLog {
             appendLine("== stack trace ==")
             appendLine(trace)
             appendLine("== recent app log ==")
-            append(log)
+            append(lines)
         }
     }
 

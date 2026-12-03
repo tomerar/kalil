@@ -1,4 +1,4 @@
-# Contract: Backup Format (v3)
+# Contract: Backup Format (v4)
 
 Used by layers L2 (folder), L4 (GitHub `snapshot/latest.json`) and manual Export.
 **Rule**: a newer app MUST restore every older `formatVersion`. Never remove or rename a
@@ -10,6 +10,7 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 | 1 | ≤ 1.3.x | Still read by every later app (fixture `backup-v1.json`). |
 | 2 | ≥ 1.4.0 (schema 3) | 1→2 converter only fills defaults for the new fields. |
 | 3 | ≥ 1.7.0 (schema 4) | 008 FR-E44: `dayStatuses[]` carry `state` and `skippedSlots`; `foodEntries[].source` may be `ESTIMATE`; `reminderConfigs[].type` may be `CLOSE_DAY`. The 2→3 converter only fills `state: null`, `skippedSlots: ""` (a value the record has always wins). Fixture `backup-v3.json`. 1.6's guard refuses format 3 (it would drop the new fields and map `CLOSE_DAY` to its first enum). |
+| 4 | ≥ 1.8.0 (schema 5) | 009 FR-RX50: the optional medication module — `medSettings` (object or null), `medications`, `medDoses`, `medSideEffects`, `medTasks` (arrays) — and `stepDays[].walkMinutes`. The 3→4 converter only fills the five keys empty and `walkMinutes: null` (a value the file has always wins). Fixture `backup-v4.json` (invented names only). 1.7's guard refuses format 4 (it would drop the module). |
 
 - An app refuses to restore **or overwrite** a file whose `formatVersion` (or `schemaVersion`) is newer than
   it supports ("update Kalil"). 1.3's existing guard therefore refuses 1.4 files, so an older app can never
@@ -43,9 +44,9 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 ```json
 {
   "app": "kalil",
-  "formatVersion": 3,
-  "schemaVersion": 4,
-  "appVersion": "1.7.0",
+  "formatVersion": 4,
+  "schemaVersion": 5,
+  "appVersion": "1.8.0",
   "exportedAt": "2026-11-07T22:30:00+07:00",
   "deviceId": "uuid",
   "appId": "app.kalil.beta",
@@ -121,6 +122,19 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
   an unknown `type` is **dropped** (a default would create a second WATER row). An unknown name inside
   `skippedSlots` is dropped when read.
 
+- **Scope (v4, 009 FR-RX52, D-79):** a file is FULL (folder, manual export, safety copies) or REPO (the data repo's
+  `snapshot/latest.json`). A REPO file has **none** of the module's five keys inside `data` (removed before the
+  checksum, so it verifies) and the envelope says `"scope": "repo"`; its `writeSeq` is the newest non-module stamp
+  (A-6). FULL files have no `scope` key (absent = full).
+- **Replace and the module (A-1):** a file *carries the module* when `formatVersion ≥ 4`, its scope is not `repo` and
+  `data.medSettings` is an object (read from the raw file, before conversion). A Replace clears and writes the five
+  module tables **only** when the file carries the module; otherwise (a ≤ v3 file, a REPO snapshot, a FULL file from a
+  phone that never turned the module on) they stay exactly as they are. Merge is unchanged (absent rows are no-ops;
+  `med_settings` is last-writer-wins). Live module rows count as data for the safety copy before a Replace.
+- **Module enums (v4):** an unknown `symptom` restores as `OTHER` with the original name in the row's `note`; `form` →
+  `OTHER`; `schedule` → `NONE` (no reminder rather than a wrong one); task `kind` → `OTHER`; `severity` → `MODERATE`;
+  an unknown dose `status` or `site` → `null` (never `TAKEN`).
+
 Each record = the table columns from `data-model.md`, camelCase, including tombstones
 (`deletedAt`) so deletes propagate on merge. `foodItems[].unit` (data-model.md, schema v3 row `food_item.unit`) is a
 unit code **or a named-portion name** of the linked food's `servingsJson` — any string, carried as is; a reader never
@@ -192,7 +206,7 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
    - A failure the owner was shown (including the 30 s lock timeout from the restore screen) drops the job, so it
      is never applied later behind his back.
 2. Validate envelope, `app == "kalil"`, checksum.
-3. Convert `formatVersion` n → current with chained converters (1 → 2 and 2 → 3 fill defaults).
+3. Convert `formatVersion` n → current with chained converters (1 → 2, 2 → 3 and 3 → 4 fill defaults).
 4. Choose **Replace** (wipe + insert) or **Merge** (per id, newer max(`updatedAt`, `deletedAt`) wins,
    tombstone wins over older edit), in one DB transaction.
 5. Set `adoptedFromChecksum` (only for F itself, see above), reset push cursors, bump the restore count, reload
@@ -206,6 +220,11 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
 - Unknown enum values (`FoodSource`, `drink`) restore as their defaults; an unknown day state as null; a row with
   an unknown reminder type is dropped (`F45BackupFormat3Test`).
 - A v3 export restored (Replace) and exported again is byte-identical (`F45BackupFormat3Test › F45_R1`).
+- v4 (009, `F46BackupFormat4Test`): v1–v3 fixtures restore with the module untouched; `backup-v4.json` restores every
+  module row; a v4 export is byte-stable; a REPO file has no module key and verifies; a Replace from a REPO snapshot,
+  a ≤ v3 file or a FULL file without `medSettings` keeps every module row, a FULL file with it makes the tables equal
+  the file (A-1); unknown module enums restore safely; a phone with only module rows keeps a safety copy
+  (`RestoreServiceTest › F46_B3`).
 - Every row of the overwrite decision table, including the B6 case above.
 - Corrupted checksum is rejected with a clear message; a fallback to the newest valid
   daily snapshot is offered.

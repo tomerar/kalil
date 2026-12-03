@@ -1,5 +1,6 @@
 package app.kalil.i18n
 
+import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.io.File
@@ -151,5 +152,91 @@ class CopyLintTest {
             assertWithMessage("he $key").that(he[key]).isEqualTo("נסגר כחלקי — לא נכנס לחישוב היעד")
             assertWithMessage("en $key").that(en[key]).isEqualTo("Closed as partial — it won't be used for your target")
         }
+    }
+
+    /**
+     * 009 FR-RX71 (P13, the red line): no dose advice, no clearance for exercise, no cause linked to the medication,
+     * no praise for eating little, no "missed" — in either language — and no milligrams in Kalil's own words.
+     */
+    @Test
+    fun `F47_U1 FR-RX71 the red line - banned phrases and no mg in either language`() {
+        val he = listOf(
+            "מומלץ להעלות",
+            "מומלץ להוריד",
+            "להעלות מינון",
+            "להוריד מינון",
+            "הפסק את התרופה",
+            "דלג על המנה",
+            "קח מנה כפולה",
+            "מנה כפולה",
+            "מותר לך להתאמן",
+            "זה בגלל התרופה",
+            "כל הכבוד שאכלת מעט",
+            "פספסת",
+            "החמצת",
+        )
+        val en = listOf(
+            "increase your dose",
+            "lower your dose",
+            "reduce your dose",
+            "stop taking",
+            "skip your dose",
+            "double dose",
+            "you are cleared",
+            "you're cleared",
+            "safe to exercise",
+            "caused by your medication",
+            "great job eating less",
+            "missed",
+        )
+        val mg = Regex("""(?i)(?<![a-z])mg(?![a-z])|מ״ג|מ"ג""")
+        val badHe = values("values-iw").filter { (_, text) -> he.any { it in text } || mg.containsMatchIn(text) }
+        val badEn = values("values").filter { (_, text) ->
+            en.any { it in text.lowercase() } || mg.containsMatchIn(text)
+        }
+        assertWithMessage("Hebrew strings over the red line (FR-RX71)").that(badHe).isEmpty()
+        assertWithMessage("English strings over the red line (FR-RX71)").that(badEn).isEmpty()
+    }
+
+    /** 009 FR-RX72 (P7): the module's one names are there, in both languages. */
+    @Test
+    fun `F47_U1 FR-RX72 the module's names in both languages`() {
+        val he = values("values-iw").map { it.second }
+        val en = values("values").map { it.second.replace("\\'", "'") }
+        listOf(
+            "נלקח",
+            "לקחתי",
+            "לא לקחתי",
+            "עוד לא סומן",
+            "איך אתה מרגיש?",
+            "מתי לפנות לעזרה",
+            "סיכום לביקור",
+            "משימות רפואיות",
+            "הליכה השבוע",
+            "כפי שנרשם",
+        ).forEach { name -> assertWithMessage("Hebrew name „$name“").that(he.any { name in it }).isTrue() }
+        listOf(
+            "Taken",
+            "I took it",
+            "I didn't take it",
+            "Not marked yet",
+            "How are you feeling?",
+            "When to get help",
+            "Summary for your visit",
+            "Medical tasks",
+            "Walking this week",
+            "as prescribed",
+        ).forEach { name -> assertWithMessage("English name \"$name\"").that(en.any { name in it }).isTrue() }
+        // D9-06: the names that are a label of their own are checked on that key, not found in any sentence.
+        val name = Regex("""name="([^"]+)"""")
+
+        fun byKey(dir: String) = values(dir).mapNotNull { (attrs, text) ->
+            name.find(attrs)?.let { it.groupValues[1] to text }
+        }.toMap()
+        val heKeys = byKey("values-iw")
+        val enKeys = byKey("values")
+        assertThat(heKeys["med_feel"]).isEqualTo("איך אתה מרגיש?")
+        assertThat(enKeys["med_feel"]).isEqualTo("How are you feeling?")
+        assertThat(enKeys["med_feel_title"]).isEqualTo("How are you feeling today?")
     }
 }

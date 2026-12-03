@@ -50,6 +50,7 @@ val MATRIX: List<ScreenshotVariant> = buildList {
 fun captureMatrix(name: String, variants: List<ScreenshotVariant> = MATRIX, content: @Composable () -> Unit) {
     for (v in variants) {
         removeLeftoverWindows()
+        restartComposeMainDispatcher()
         RuntimeEnvironment.setQualifiers(
             "+" + listOf(if (v.hebrew) "iw" else "en", if (v.dark) "night" else "notnight").joinToString("-"),
         )
@@ -80,5 +81,33 @@ internal fun removeLeftoverWindows() {
         val root = getRoot.invoke(wmg, name) as? android.view.View ?: continue
         runCatching { remove.invoke(wmg, root, true) }
     }
+    org.robolectric.shadows.ShadowLooper.idleMainLooper()
+}
+
+/**
+ * T575 (Part B, the 7 images that failed only in a full run): the root cause. Compose keeps one process-wide
+ * `AndroidUiDispatcher.Main`; it posts one Handler message and one Choreographer callback and sets
+ * `scheduledTrampolineDispatch` / `scheduledFrameDispatch` until they run. When an earlier test in the same JVM ends
+ * while that message is queued, Robolectric's reset of the main looper drops it, the flags stay true and the dispatcher
+ * never posts again. Its queue then only grows (1,162 tasks by `components_fab`), so `GlobalSnapshotManager` never
+ * sends apply notifications: a state written outside composition (`onTextLayout`'s „Show more“, a sheet's show
+ * animation, a remembered selection) never recomposes before Roborazzi's capture. Compose test rules hide it (they
+ * send the notifications themselves); a bare `captureRoboImage` does not. Run before each capture, after the looper
+ * is idle: a dispatch still marked as scheduled was lost, so clear the flags and dispatch again, which re-posts both
+ * and drains the queue.
+ */
+internal fun restartComposeMainDispatcher() {
+    val main = androidx.compose.ui.platform.AndroidUiDispatcher.Main[kotlin.coroutines.ContinuationInterceptor]
+        as? androidx.compose.ui.platform.AndroidUiDispatcher ?: return
+    val c = main.javaClass
+    val trampoline = c.getDeclaredField("scheduledTrampolineDispatch").apply { isAccessible = true }
+    val frame = c.getDeclaredField("scheduledFrameDispatch").apply { isAccessible = true }
+    org.robolectric.shadows.ShadowLooper.idleMainLooper()
+    if (!trampoline.getBoolean(main)) return
+    synchronized(c.getDeclaredField("lock").apply { isAccessible = true }.get(main)!!) {
+        trampoline.setBoolean(main, false)
+        frame.setBoolean(main, false)
+    }
+    main.dispatch(kotlin.coroutines.EmptyCoroutineContext, Runnable {})
     org.robolectric.shadows.ShadowLooper.idleMainLooper()
 }

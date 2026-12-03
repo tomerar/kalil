@@ -61,6 +61,10 @@ import app.kalil.data.entity.WorkoutPlanEntity
         DayStatusEntity::class, FastLogEntity::class, ClaudeMessageEntity::class, WeeklySummaryEntity::class,
         CoachNoteEntity::class, app.kalil.data.entity.LifeModeEntity::class,
         app.kalil.data.entity.WeeklyStoryEntity::class,
+        // 009 (schema 5, D-81): the optional medication module — MedTables.ALL.
+        app.kalil.data.entity.MedSettingsEntity::class, app.kalil.data.entity.MedicationEntity::class,
+        app.kalil.data.entity.MedDoseEntity::class, app.kalil.data.entity.MedSideEffectEntity::class,
+        app.kalil.data.entity.MedTaskEntity::class,
     ],
 )
 abstract class KalilDatabase : RoomDatabase() {
@@ -110,8 +114,18 @@ abstract class KalilDatabase : RoomDatabase() {
 
     abstract fun weeklyStoryDao(): app.kalil.data.dao.WeeklyStoryDao
 
+    abstract fun medSettingsDao(): app.kalil.data.dao.MedSettingsDao
+
+    abstract fun medicationDao(): app.kalil.data.dao.MedicationDao
+
+    abstract fun medDoseDao(): app.kalil.data.dao.MedDoseDao
+
+    abstract fun medSideEffectDao(): app.kalil.data.dao.MedSideEffectDao
+
+    abstract fun medTaskDao(): app.kalil.data.dao.MedTaskDao
+
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val NAME = "kalil.db"
     }
 }

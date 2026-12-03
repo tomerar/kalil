@@ -177,6 +177,44 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun snapshotCursor(): Long? = get(SNAPSHOT_CURSOR)?.toLongOrNull()
 
+    /** 009 A-13: a GitHub restore happened on this install and the folder's module data wasn't offered yet. */
+    suspend fun gitHubRestoredPending(): Boolean = get(GITHUB_RESTORED) == "1"
+
+    suspend fun markGitHubRestored() = set { it[GITHUB_RESTORED] = "1" }
+
+    suspend fun clearGitHubRestored() = set { it.remove(GITHUB_RESTORED) }
+
+    /** 009 FR-RX61: a task reminder's „מחר“ — task id → epoch millis it rings again (device-local, like a snooze). */
+    suspend fun medTaskSnoozes(): Map<String, Long> = get(MED_TASK_SNOOZES).orEmpty().split(',')
+        .mapNotNull { p -> p.split('=').takeIf { it.size == 2 }?.let { (k, v) -> v.toLongOrNull()?.let { k to it } } }
+        .toMap()
+
+    suspend fun snoozeMedTask(id: String, until: Long?) {
+        val next = medTaskSnoozes() - id + (if (until != null) mapOf(id to until) else emptyMap())
+        set { p -> p[MED_TASK_SNOOZES] = next.entries.joinToString(",") { "${it.key}=${it.value}" } }
+    }
+
+    /** 009 FR-RX34: the care card's self-opening triggers already shown (device-local, never backed up). */
+    suspend fun careCardShown(): Set<String> = get(CARE_CARD_SHOWN).orEmpty().split(',').filter { it.isNotBlank() }
+        .toSet()
+
+    suspend fun markCareCardShown(key: String) {
+        val next = (careCardShown().toList() - key + key).takeLast(CARE_CARD_KEEP)
+        set { p -> p[CARE_CARD_SHOWN] = next.joinToString(",") }
+    }
+
+    /** „מחק את נתוני הליווי“ (FR-RX06): the triggers name symptoms and days, so they go too. */
+    suspend fun clearCareCardShown() = set {
+        it.remove(CARE_CARD_SHOWN)
+        it.remove(LOW_INTAKE_REPEATED)
+        it.remove(SUMMARY_WEEK4) // a beta-only key: the week-4 „once“ lives in med_settings now (D9-05)
+    }
+
+    /** 009 FR-RX24: the day the repeated low-intake line was last shown (at most once per 7 days). */
+    suspend fun lowIntakeRepeatedOn(): String? = get(LOW_INTAKE_REPEATED)
+
+    suspend fun markLowIntakeRepeated(day: String) = set { p -> p[LOW_INTAKE_REPEATED] = day }
+
     /**
      * Counts the resets ([clearPushCursors]). A reset of a cursor that was already null leaves the cursor as it was,
      * so a push compares this too (BUG-020, F28 M1): a restore during the first push after "Use this phone's data".
@@ -442,6 +480,12 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val SEPARATE_FOLDER = "separateFolder"
         const val PUSH_CURSOR = "pushCursor"
         const val SNAPSHOT_CURSOR = "snapshotCursor"
+        const val GITHUB_RESTORED = "gitHubRestoredModuleOffer"
+        const val MED_TASK_SNOOZES = "medTaskSnoozes"
+        const val CARE_CARD_SHOWN = "careCardShown"
+        const val CARE_CARD_KEEP = 60
+        const val LOW_INTAKE_REPEATED = "lowIntakeRepeated"
+        const val SUMMARY_WEEK4 = "summaryWeek4"
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"
         const val FORCE_PRESERVE = "forcePreserve"

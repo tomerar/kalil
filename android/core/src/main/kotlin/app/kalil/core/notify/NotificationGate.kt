@@ -26,6 +26,15 @@ enum class NotificationKind {
 
     /** 008 FR-E10: the evening check, one per logical day. */
     CLOSE_DAY,
+
+    /**
+     * 009 (FR-RX14, RX15; A-4): a dose reminder and its one follow-up — never dropped by a life mode or scaled by
+     * intensity; inside quiet hours only the dose and a „אחר כך“ he asked for ring (`ringsInQuiet`).
+     */
+    MEDICATION,
+
+    /** 009 (FR-RX61): a medical-task reminder, planned at quiet end by `MedTasks.reminderAt` (never held). */
+    MED_TASK,
 }
 
 /** What to do with a notification that wants to show now. */
@@ -100,6 +109,8 @@ object NotificationGate {
         zone: ZoneId,
         settings: GateSettings,
         state: GateState = GateState(),
+        /** 009 A-4: the dose reminder or a requested „אחר כך“ — a MEDICATION post that rings in quiet hours. */
+        ringsInQuiet: Boolean = false,
     ): GateDecision {
         val snooze = state.snooze
         val snoozeDayOver = snooze != null && LogicalDay.of(now, zone, settings.dayStartHour) != snooze.logicalDay
@@ -116,7 +127,7 @@ object NotificationGate {
             snoozeDayOver -> GateDecision.Drop
             restsFrom(settings.lifeMode, kind) -> GateDecision.Drop
             snooze != null && now < snooze.until -> GateDecision.HoldUntil(snooze.until)
-            isQuiet(now, zone, settings.quiet) -> inQuiet(kind, now, zone, settings.quiet)
+            isQuiet(now, zone, settings.quiet) -> inQuiet(kind, now, zone, settings.quiet, ringsInQuiet)
             claudeHold != null -> GateDecision.HoldUntil(claudeHold)
             spacing != null -> GateDecision.HoldUntil(spacing)
             else -> GateDecision.Post(silent = false)
@@ -130,9 +141,16 @@ object NotificationGate {
         LifeMode.NORMAL -> false
     }
 
-    private fun inQuiet(kind: NotificationKind, now: Long, zone: ZoneId, quiet: QuietHours): GateDecision =
+    private fun inQuiet(
+        kind: NotificationKind,
+        now: Long,
+        zone: ZoneId,
+        quiet: QuietHours,
+        ringsInQuiet: Boolean,
+    ): GateDecision =
         when (kind) {
             NotificationKind.FAST_ONGOING -> GateDecision.Post(silent = true)
+            NotificationKind.MEDICATION -> if (ringsInQuiet) GateDecision.Post(silent = false) else GateDecision.Drop
             in HELD_IN_QUIET -> GateDecision.HoldUntil(quietEnd(now, zone, quiet))
             else -> GateDecision.Drop
         }
@@ -176,16 +194,20 @@ object NotificationGate {
         return ZonedDateTime.ofLocal(end, zone, local.offset).toInstant().toEpochMilli()
     }
 
-    /** "Later" for [minutes]: a time in quiet hours moves to their end; the snooze keeps today's logical day. */
+    /**
+     * "Later" for [minutes]: a time in quiet hours moves to their end; the snooze keeps today's logical day.
+     * [moveOutOfQuiet] false (009 A-4, a medication „אחר כך“): it rings at its time, so it stays on its logical day.
+     */
     fun snooze(
         now: Long,
         zone: ZoneId,
         minutes: Int,
         quiet: QuietHours,
         dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
+        moveOutOfQuiet: Boolean = true,
     ): Snooze {
         val at = now + minutes * MINUTE_MILLIS
-        val until = if (isQuiet(at, zone, quiet)) quietEnd(at, zone, quiet) else at
+        val until = if (moveOutOfQuiet && isQuiet(at, zone, quiet)) quietEnd(at, zone, quiet) else at
         return Snooze(until, LogicalDay.of(now, zone, dayStartHour))
     }
 }

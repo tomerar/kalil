@@ -17,7 +17,7 @@ kalil-data/
 ├── summaries/
 │   ├── weekly/2026-W45.md        # Weekly summary (app, deterministic)
 │   └── latest.md                 # Rolling 30-day overview (app, deterministic)
-├── snapshot/latest.json          # Full backup (backup-format.md) for restore (app)
+├── snapshot/latest.json          # Backup (backup-format.md, scope "repo": no medication module) for restore (app)
 ├── replies/<messageId>.json      # Owner's replies/feedback to Claude messages (app)
 ├── outbox/                       # Written by Claude, consumed by app
 │   └── 2026-11-07/<messageId>.json
@@ -44,6 +44,13 @@ for itself; nothing in the app depends on them.
 - **Photos are legacy (D-52):** meals are recognised in the owner's Claude app; Kalil sends no photo for
   analysis. `photos/` and `meals[].photo` exist only for entries that have a photo and only while the share
   toggle is on.
+
+- **The medication module never reaches this repo (009, FR-RX52…RX54, A-6, D-79):** no file here carries a
+  medication, dose, side effect, medical task or module setting — not the day files, `profile.json`, `state/`,
+  `summaries/`, the weekly files nor `snapshot/latest.json`. The snapshot is a backup with `"scope": "repo"` (its
+  `data` has no module keys; `backup-format.md` › Scope), built from REPO data only, so a module-only write (a dose)
+  never makes a new snapshot due. A Replace restore from it keeps the phone's module tables (A-1). The Claude review
+  therefore never sees the module. Pinned by `F46PrivacyTest`.
 
 Each side never edits the other's paths. The app deletes `outbox/<date>/` folders older
 than 14 days after importing them.

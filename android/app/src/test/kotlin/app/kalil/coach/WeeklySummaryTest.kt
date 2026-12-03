@@ -143,4 +143,30 @@ class WeeklySummaryTest {
         assertThat(stats.daysLogged).isEqualTo(2)
         assertThat(stats.avgKcal).isEqualTo(930) // the Saturday lunch alone: the skip-only day is not averaged in
     }
+
+    @Test
+    fun `F46_E4 with module rows present the weekly summary and the Weekly Story carry no module line`() = runTest {
+        seed()
+        BackupSeed.seedV4(t.db) // the module on with two medications, doses, a side effect and a task
+        t.advance(44 * hour) // Mon 11-09 09:00
+        val s = summary()
+        val row = s.runIfDue()!!
+        val story = WeeklyStories(
+            t.db,
+            CoachContextLoader(
+                t.db,
+                FoodRepository(t.db, t.dayClock),
+                HabitsRepository(t.db, t.dayClock),
+                MovementRepository(t.db, t.dayClock),
+                InsightsLoader(t.db, t.dayClock),
+                FoodKnowledge(ctx),
+                t.dayClock,
+            ),
+            s,
+            t.dayClock,
+        ).runIfDue()
+        val all = "$row ${t.db.weeklySummaryDao().all()} $story ${t.db.weeklyStoryDao().all()}"
+        listOf("תרופה לדוגמה", "Example pill", "med1", "med2", "כפי שנרשם", "as prescribed", "dose", "medication")
+            .forEach { assertThat(all).doesNotContain(it) }
+    }
 }

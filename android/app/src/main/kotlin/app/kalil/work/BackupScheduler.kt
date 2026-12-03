@@ -81,8 +81,8 @@ class BackupScheduler
             const val DEBOUNCE_MINUTES = 15L
             private const val WM_TIMEOUT_MS = 5_000L
 
-            /** Every table whose change must trigger a backup. */
-            val TABLES = arrayOf(
+            /** The tables the data repo carries (scope REPO): the sync push watches only these (FR-RX52). */
+            val REPO_TABLES = arrayOf(
                 "profile",
                 "fasting_config",
                 "food_entry",
@@ -107,5 +107,11 @@ class BackupScheduler
                 "life_mode",
                 "weekly_story",
             )
+
+            /**
+             * Every table whose change must trigger a backup. The folder backup is FULL: it also carries the
+             * medication module's tables (009, A-13).
+             */
+            val TABLES = REPO_TABLES + app.kalil.data.entity.MedTables.ALL
         }
     }

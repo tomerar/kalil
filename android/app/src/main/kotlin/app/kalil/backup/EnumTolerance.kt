@@ -21,6 +21,10 @@ import kotlinx.serialization.json.JsonPrimitive
  * 008 (FR-E44, A-10): two enums never take a default name — an unknown `DayStateKind` restores as JSON `null` (no
  * state, so a later Kalil's state is never read as COMPLETE), and a row with an unknown `ReminderType` is dropped (a
  * default would make it a second WATER row).
+ *
+ * 009 (plan §1): `Symptom` → OTHER with the original name kept in the row's note; `MedForm` → OTHER; `MedSchedule` →
+ * NONE (no reminder rather than a wrong one); `MedTaskKind` → OTHER; `Severity` → MODERATE; an unknown
+ * `InjectionSite` or `DoseStatus` → null (never TAKEN — a wrong "taken" is unsafe).
  */
 @OptIn(ExperimentalSerializationApi::class)
 object EnumTolerance {
@@ -40,10 +44,19 @@ object EnumTolerance {
         "MessagePriority" to "NORMAL",
         "MessageState" to "READ",
         "NotificationIntensity" to "INTENSE",
+        "MedForm" to "OTHER",
+        "MedSchedule" to "NONE",
+        "MedTaskKind" to "OTHER",
+        "Severity" to "MODERATE",
+        "Symptom" to "OTHER",
     )
 
+    /** 009: an unknown value of these restores as OTHER and the original name goes into the row's `note`. */
+    private val KEEP_IN_NOTE = setOf("Symptom")
+    private const val NOTE_FIELD = "note"
+
     /** Nullable enums whose unknown value restores as `null` (A-10), never a default name. */
-    private val TO_NULL = setOf("DayStateKind")
+    private val TO_NULL = setOf("DayStateKind", "InjectionSite", "DoseStatus")
 
     /** Enums whose unknown value drops the whole row (FR-E44): there is no safe default for it. */
     private val DROP_ROW = setOf("ReminderType")
@@ -65,6 +78,22 @@ object EnumTolerance {
         val fields = (0 until descriptor.elementsCount).associate {
             descriptor.getElementName(it) to descriptor.getElementDescriptor(it)
         }
+        val kept = fields.entries.firstNotNullOfOrNull { (name, child) -> keptName(element[name], child) }
+        if (kept != null && NOTE_FIELD in fields) {
+            val note = (element[NOTE_FIELD] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val merged = if (note.isNullOrBlank()) kept else "$kept · $note"
+            return sanitizeFields(JsonObject(element + (NOTE_FIELD to JsonPrimitive(merged))), fields)
+        }
+        return sanitizeFields(element, fields)
+    }
+
+    /** The unknown name of a [KEEP_IN_NOTE] enum value, else null. */
+    private fun keptName(value: JsonElement?, child: SerialDescriptor): String? {
+        val isKept = child.kind == SerialKind.ENUM && simpleName(child) in KEEP_IN_NOTE
+        return if (isKept && value != null && unknown(value, child)) (value as JsonPrimitive).content else null
+    }
+
+    private fun sanitizeFields(element: JsonObject, fields: Map<String, SerialDescriptor>): JsonObject {
         return JsonObject(
             element.mapValues { (name, value) ->
                 val child = fields[name] ?: return@mapValues value

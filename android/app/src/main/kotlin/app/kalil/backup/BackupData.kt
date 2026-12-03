@@ -25,7 +25,7 @@ import app.kalil.data.settings.PortableSettings
 import kotlinx.serialization.Serializable
 
 /**
- * `data` of the backup envelope, formatVersion 2 (contracts/backup-format.md). Every record is
+ * `data` of the backup envelope, formatVersion 4 (contracts/backup-format.md). Every record is
  * the table row in camelCase including tombstones. Every field has a default so older/partial
  * files still decode; the last five arrays were added as optional in v1 (ops/questions.md P0-04).
  */
@@ -59,7 +59,33 @@ data class BackupData(
     val settings: PortableSettings? = null,
     /** Settings › Appearance (002, optional; absent in older files → the phone keeps its own). */
     val appearance: app.kalil.data.settings.AppearanceSettings? = null,
+    /**
+     * 009 (format 4, schema 5): the optional medication module. Absent in ≤ format-3 files and in a REPO snapshot
+     * (FR-RX52) — a Replace from such a file never touches the module's tables (A-1).
+     */
+    val medSettings: app.kalil.data.entity.MedSettingsEntity? = null,
+    val medications: List<app.kalil.data.entity.MedicationEntity> = emptyList(),
+    val medDoses: List<app.kalil.data.entity.MedDoseEntity> = emptyList(),
+    val medSideEffects: List<app.kalil.data.entity.MedSideEffectEntity> = emptyList(),
+    val medTasks: List<app.kalil.data.entity.MedTaskEntity> = emptyList(),
 ) {
+    /** 009 FR-RX52, A-6: the same data without the module — what the data repo may ever see. */
+    fun forScope(scope: BackupScope): BackupData = when (scope) {
+        BackupScope.FULL -> this
+        BackupScope.REPO -> copy(
+            medSettings = null,
+            medications = emptyList(),
+            medDoses = emptyList(),
+            medSideEffects = emptyList(),
+            medTasks = emptyList(),
+        )
+    }
+
+    /** Live module rows (A-1: a phone with only module data still keeps a safety copy before a Replace). */
+    val liveModuleRows: Int
+        get() = listOfNotNull(medSettings).count { it.deletedAt == null } +
+            listOf(medications, medDoses, medSideEffects, medTasks).sumOf { l -> l.count { it.deletedAt == null } }
+
     val recordCount: Int get() = records().sumOf { it.size }
 
     /** B1: the newest write stamp in the data (the envelope's informational `writeSeq`); 0 when empty. */
@@ -89,6 +115,11 @@ data class BackupData(
             claudeMessages,
             lifeModes,
             weeklyStories,
+            listOfNotNull(medSettings),
+            medications,
+            medDoses,
+            medSideEffects,
+            medTasks,
         )
 
     /** Same content with every list sorted by id — for comparisons and stable output. */
@@ -114,5 +145,20 @@ data class BackupData(
         claudeMessages = claudeMessages.sortedBy { it.id },
         lifeModes = lifeModes.sortedBy { it.id },
         weeklyStories = weeklyStories.sortedBy { it.id },
+        medications = medications.sortedBy { it.id },
+        medDoses = medDoses.sortedBy { it.id },
+        medSideEffects = medSideEffects.sortedBy { it.id },
+        medTasks = medTasks.sortedBy { it.id },
     )
+
+    companion object {
+        /** The JSON keys of the module (FR-RX52): a REPO file never has them. */
+        val MODULE_KEYS = listOf("medSettings", "medications", "medDoses", "medSideEffects", "medTasks")
+    }
 }
+
+/**
+ * 009 FR-RX52 (D-79): FULL = every table (folder, manual export, safety copies, Auto Backup); REPO = the data repo
+ * snapshot, without the medication module — its five keys are absent and the envelope says `"scope":"repo"`.
+ */
+enum class BackupScope { FULL, REPO }

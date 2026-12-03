@@ -31,4 +31,20 @@ class RedactionTest {
             Redaction.redact("value is hunter2-token here", listOf("hunter2-token")),
         ).isEqualTo("value is ••• here")
     }
+
+    @Test
+    fun `F46_E3 A-7 typed medication names are masked whole-word, case-insensitive, from 2 characters`() {
+        val names = listOf("תרופה לדוגמה", "Exmp", "כפי שנרשם", "x")
+        val out = Redaction.redact(
+            "IllegalState: תרופה לדוגמה failed (EXMP, exmp-2, Exmpl ok) dose כפי שנרשם; x y",
+            names = names,
+        )
+        assertThat(out).doesNotContain("תרופה לדוגמה")
+        assertThat(out).doesNotContain("EXMP,")
+        assertThat(out).doesNotContain("exmp-2")
+        assertThat(out).doesNotContain("כפי שנרשם")
+        assertThat(out).contains("Exmpl ok") // not a whole-word match
+        assertThat(out).contains("x y") // a 1-character name is never masked
+        assertThat(out).contains("IllegalState")
+    }
 }

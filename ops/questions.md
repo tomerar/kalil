@@ -1314,3 +1314,122 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   `a4118a9`; T555 corrected its test id and column wording).
 - [T554] Screenshot timing flakes inside the full unit-test run (6–7 of 72, varying; all green alone and the
   screenshot suite green alone) — needs a look before release (T555). — status: open
+
+## 2026-12-03 — v1.8.0 (009) builder assumptions
+- [T560] A due time before the day start (e.g. a daily 01:30 pill) belongs to the logical day before, rung on the next
+  calendar morning (the `LogicalDay.restamp` rule). — status: assumed
+- [T560] On a weekly dose day, today's due takes the card from the logical day start even if last week's dose is still
+  unmarked (one card; last week's stays „לא סומן“ in history). — status: assumed
+- [T560] A due on or before the latest answered due date is never asked about (an answer under an earlier weekday closes
+  the question after a weekday change). — status: assumed
+- [T561c] `MedicationRepository` does not take `DataMutex` for its writes, like every other repository: the restore holds
+  the mutex and its high-water check sees module writes (B5 lock order — a writer taking it could deadlock under a
+  restore). Tasks.md names `DataMutex`; the existing rule wins. — status: assumed
+- [T562] „דלג בינתיים“ returns to the Settings hub (the module stays on); the hub row reads „עוד אין תרופה“. — status:
+  assumed
+- [T562] A-13's "after any GitHub restore" is a device-local mark set by `GitHubRestore`; the check runs once, at the
+  next folder connect in Settings › Backups (onboarding asks for the folder there too). — status: assumed
+- [T563] A task reminder's „מחר“ is kept device-local (DeviceLocalStore) — a reinstall forgets it and the task rings
+  at its own time again. — status: assumed
+- [T563] The dose notification's tap opens Today (the card); the follow-up's „לא עכשיו“ only dismisses it (no row).
+  — status: assumed
+- [T561c] The crash report now runs its whole trace and log through `Redaction` (tokens too, not only module names). —
+  status: assumed
+- [T564] The gradual goal (`walkGoal`, `walkGoalWeek`) and a non-default target (`walkTarget`) live in the WALK reminder
+  row's JSON (plan §2 table) and are written only while steps are on and granted — with steps off nothing new is
+  stored, so the export of the same 1.7 data stays as A-15 (b) says. — status: assumed
+- [T564] The goal setting (target 30–300, ±10) sits in Settings › Movement under the daily step goal; its image is not
+  in the screenshot matrix (below the captured height), so no recorded image changed there. — status: assumed
+- [T564] Lowering the target lowers a higher goal to it at once (F50 E2); raising it again does not bring back the old
+  goal — the weekly +15 rolls on from there. — status: assumed
+- [T565] Sick/Break days (targets hidden, FR-D09): no protein-gap chips (no pace without a target), but the low-intake
+  day line still shows and the day counts for 3-of-7 — it is about eating, not the target, and is the advice a sick
+  person on the medication needs. — status: assumed
+- [T565] A day with nothing logged is not "low" (its meals are open); only a finished day can be. The 7 days of the
+  repeated line end today. — status: assumed
+- [T565] The care card's "once per trigger" keys: `severe:<SYMPTOM>:<day>`, `run:<SYMPTOM>:<first day>`; vomiting one
+  day and diarrhea the next are not a run. Where the shown keys are stored is decided in T569. — status: assumed
+- [T566] „ירידה מהירה מ-1% בשבוע“ is read as: the trend covers ≥ 3 weeks in the range and its average weekly loss is
+  > 1 % of the first trend value. A due still open (under 4 h, no answer) is not counted; an extra TAKEN row outside
+  the counted dues (also one answered while the module was off) is listed as „מנה נוספת“. Water averages the days
+  with water logged; walking averages the weeks that touch the range. — status: assumed
+- [T566] The summary prints numbers the same in both languages (d.M.yyyy, HH:mm, one decimal with a dot); signed
+  numbers are one LTR run (LRI…PDI) so Hebrew never shows „4.8-“. — status: assumed
+- [T567] The form's defaults for a new medication: injection, once a week on today's weekday at 09:00 — every one is
+  shown and changed in one tap; the start day defaults to today. The NC-4 list holds common generic and brand names
+  (Latin and Hebrew spellings), names only. — status: assumed
+- [T567] The medication screen shows the last 12 dose rows and the last 8 injection sites; the side-effect, care-card,
+  tasks and summary entry points join it in T569, T571 and T572. Lines built from app words with isolated names and
+  dates take the UI's direction (a leading date would otherwise turn a Hebrew line LTR). — status: assumed
+- [T568] Today's card sits right under the next step (only on today's page, never on an earlier or later day). Its
+  site chips show the enabled sites with the suggestion chosen (one more tap picks another — budget 1 + 1); arms
+  appear only after he turns them on in the form. „לקחתי“ on an unmarked dose offers the due time first (the
+  default, budget 2), then yesterday / today at the due's clock time (never later than now) and „שעה אחרת“ (that
+  clock time today, or yesterday when still ahead). — status: assumed
+- [T568] The answered line stays for the rest of the logical day of the answer (also for an earlier dose answered
+  today); A-11's collapsed line „התרופה שלי · הבא: חמישי“ opens the module's place; its „איך אתה מרגיש?“ link and
+  ⋮ › „מתי לפנות לעזרה“ arrive with T569. „לא לקחתי“ is one tap and shows „סומן: לא נלקח“ with „בטל“.
+  „רשום מנה נוספת“ is a ⋮ on each medication row of the medication screen: a dialog with „רק אם הרופא הורה כך“,
+  the site (injections) and „רשום“, time now, Undo in the snackbar. — status: assumed
+- [T568] Every change to medications or dose rows (a save, an end, a card answer, an Undo, a restore) re-plans the
+  dose reminders once (ModuleState); a card answer also clears that medication's posted dose notification.
+  — status: assumed
+- [T569] The care card's self-opening keys are remembered on this device only (not backed up): after a reinstall a
+  red-flag chip can open it once more. „מחק את נתוני הליווי“ clears them. — status: assumed
+- [T569] Today's card carries the ⋮ („מתי לפנות לעזרה“ · the module's place) and „איך אתה מרגיש?“ in every form; the
+  collapsed door is the one line plus that link. The fluids line shows on the card and in the drinks sheet (today
+  only). The dots use the theme's primary colour (sizes carry severity), the empty days a faint outline. — status:
+  assumed
+- [T570] "Protein first" (FR-RX20): Today's hero already shows protein as its only macro, and entry rows already read
+  P · C · F, so no order changes. The first-meal hint is the hero's protein line („חלבון 0 / 140 גרם — כדאי להתחיל
+  בחלבון“) while nothing is logged today, not a line on the first meal's card. — status: assumed
+- [T570] The chips sit under the ring (their own TalkBack stops), recompute on every log, Undo and resume (no timer).
+  „מהמאגר“ basics = bank foods whose usual portion gets at least a third of its kcal from protein. "Uses" = entries
+  in 28 days linked to the food or with its name. QA F49 G1's „חסרים עוד 60“ reads target − eaten (core, T565),
+  so 40 / 140 g shows 100. — status: assumed
+- [T570] The low-intake line has a yesterday wording („אתמול אכלת מעט…“) for the next morning. With the close-day
+  reminder off, 21:00 is the line's time. A day with no entries and no closed state is never a low day (no data ≠
+  low). The repeated line's last day is kept on this device only and cleared by „מחק את נתוני הליווי“. — status:
+  assumed
+- [T571] Medical tasks sit on the medication screen after „איך אתה מרגיש?“. The new task's button is „הוסף“; no edit
+  or delete of a saved task in 1.8.0 (Undo after saving, „בוצע“ / „פתח שוב“ after). A reminder needs a date; the
+  repeat shows only for a dated task. — status: assumed
+- [T572] The summary opens on 4 weeks (not "since the last shared": nothing records a share). „מאז ההתחלה“ starts at
+  the earliest medication start, capped at 12 weeks. The screen's language is the app's until he picks the other one.
+  „סיכום לביקור“ is a button under „הוסף תרופה“ on the medication screen. — status: assumed
+- [T572] The week-4 line shows once a live medication started 3+ weeks ago (so it is there by the end of week 4) and
+  goes for good on either button (kept on this device; „מחק את נתוני הליווי“ clears it). „הכן סיכום“ is on follow-up
+  and dietitian reminders only. — status: assumed
+- [T573] What's new 1.8.0 lists one general item (walking minutes) for everyone; the two module items show only while
+  the module is on — so nobody with it off learns about it from What's new (P13); a user who turns it on later sees
+  them in Settings › About › „מה חדש“. — status: assumed
+- [T573] Copy changes found in the module read: „למי שמקבל טיפול תרופתי לירידה במשקל“ (the switch's line), the
+  repeated low-intake line ends „חשוב שהם ידעו“ (no hint that treatment would change), the fast-loss line says
+  „יותר מאחוז אחד בשבוע“. — status: assumed
+- [T574] After a reboot the dose, follow-up and task alarms are re-armed from the rows; a dose whose time passed while
+  the phone was off rings once on re-arm (one catch-up, not one per missed alarm), inside the channel's time-to-live
+  (dose 3 h, follow-up 2 h, task 4 h); older ones stay silent and the card shows the dose as unmarked. — status: assumed
+- [T574] The switch row's one-line explanation is inside the row (`LabeledSwitch(supporting=)`), so TalkBack reads the
+  name, the line and the state as one stop (QA F46 U1). — status: assumed
+- [T574] The folder backup's change trigger watches the module tables too (the folder carries them, A-13); the data
+  repo's sync push does not, so a medication change never causes a push (FR-RX52). — status: assumed
+- [T574] S3 kept: under Robolectric a signed number inside a Hebrew line is drawn „0.3-“ in screenshots (same as the
+  released `progress_weekly`); the text is LRI/PDI-isolated (P7) and the phone is checked in M-PDF. — status: assumed
+- [T574] Seven Roborazzi images (claude_feed, claude_meal_update, components_fab, edit_entry, today_selection,
+  review_proposed, my_foods_amount) fail only in a full verify run, also on the untouched 1.7.0 code (009 base); they
+  are green when the screenshot classes run alone. Left for the architect (test infra, not 009). — status: resolved
+  in T575 (Compose's process-wide `AndroidUiDispatcher.Main` stuck after a looper reset; `restartComposeMainDispatcher`).
+- [T575] A-13 (R5): the folder's module data is now also looked for whenever Settings › Backups opens with a folder
+  connected (not only when one is picked), so a folder connected before the GitHub restore gets the offer too. The
+  newest folder file that carries the module is used (this phone's own later backups without it never hide it); the
+  flag clears only when he answers or when the folder has nothing to offer. — status: assumed
+- [T575] D9-05: the summary opens on „מאז הסיכום הקודם“ once a summary was shared (text or PDF writes
+  `med_settings.lastSummaryTo`), else „מאז ההתחלה“ (the earliest start, ≤ 12 weeks). The week-4 „once“ and the
+  „הכן סיכום“ offers live in `med_settings.summaryOffers` (backed up), replacing the device-only flag of [T572].
+  No schema change (both columns are in schema 5). — status: assumed
+- [T575] D9-07: a taken dose in the medication screen's history opens a bottom sheet: the day (that day / the day
+  before), the time (never in the future) and a note ≤ 200; Save shows „המנה עודכנה“ with „בטל“. Skipped rows are not
+  editable. — status: assumed
+- [T575] D9-04: yesterday's low-intake line shows from the day start until 12:00 the next day. — status: assumed
+- [T575] D9-08: „הכן סיכום“ is on the reminder posted the day before a follow-up or dietitian task only (not on the
+  day or 3 days before), once per task. — status: assumed

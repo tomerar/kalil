@@ -246,6 +246,43 @@ launcher icon, themed (monochrome) icon, every notification's small icon and the
 no gradients or shadows. Alpha/benchmark builds use the same mark on slate `#3E4C47` and the label "קליל (אלפא)".
 Spec, colours and the generator: `docs/brand/README.md`.
 
+### O. Optional modules and medication support (P13, 009)
+- **P13 Optional by default (D-78).** A module is off on a fresh install and after an update, and **invisible while
+  off**: no Today card, chip, line, notification channel, What's new item, widget field, Claude data or export field.
+  It is found only in Settings › מתקדם › „מודולים נוספים“; turning it on shows one plain statement first. Turning it off
+  hides everything and deletes nothing (Undo in the snackbar); „מחק את נתוני הליווי“ is the separate, explicit delete.
+- **The red line (FR-RX70/71).** Kalil records what he wrote and never recommends, computes, compares, approves or
+  changes a dose, time or frequency; never links a symptom to the medication; never clears exercise; never praises
+  eating little. A dose is shown next to „כפי שנרשם“ / "as prescribed"; module screens carry „שאלות על התרופה — לרופא
+  או לרוקח“ once. Never "missed" / „פספסת“ — „עוד לא סומן“. `CopyLintTest` holds the bans in both languages.
+- **Today's card „התרופה שלי“.** On a dose day while open: the due line (name and time bidi-isolated) and „נלקח“
+  (+ the site chips for an injection, the suggested one marked, sites as words); after the answer one line with
+  „בטל“ for the rest of the day; 4 h after the due the neutral „עוד לא סומן“ with the leaflet pointer. Other days: the
+  collapsed one-line door „התרופה שלי · הבא: חמישי“. Its foot: „איך אתה מרגיש?“, the fluids line after vomiting or
+  diarrhea, the low-intake line, and once the week-4 line „4 שבועות עם הליווי — הסיכום לביקור מוכן“ („פתח את
+  הסיכום“ · „לא עכשיו“). ⋮ › „מתי לפנות לעזרה“. TalkBack: „התרופה שלי: <name>, היום ב-18:00, לא סומן. כפתור: נלקח“.
+- **Chips.** Side effects: one row of symptom chips → a severity step („קל · בינוני · חזק“), 2 taps; the 28-day dots
+  use one colour (size = severity) with a text equivalent. Protein: up to 3 chips under Today's ring (his foods first,
+  then bank basics marked „מהמאגר“), one tap logs at the usual amount with Undo. Every chip ≥ 48 dp.
+- **Care card „מתי לפנות לעזרה“.** The emergency block first (call / go now), then the reasons to call the doctor,
+  the sources and the leaflet link. Opens by itself at most once per trigger (severe stomach pain, vomiting).
+- **Summary page „סיכום לביקור“.** On the medication screen: range chips (4 · 8 · 12 weeks · since the start), the
+  language (the app's by default), optional name and questions, „שתף כ-PDF“ (primary) and „שתף כטקסט“, the line
+  „קליל לא שולח כלום — אתה בוחר עם מי לשתף“, then the page itself. The PDF is A4, text (never a bitmap), Rubik,
+  RTL in Hebrew with numbers as LTR runs, whole lines per page, the footer and „עמוד X מתוך Y“ on every page. Files
+  live only in `cache/summary/` (swept after 24 h and on off).
+- **Medical tasks „משימות רפואיות“.** Kind chips → optional title/date/reminder/repeat → „הוסף“ (2 taps undated); rows
+  sorted dated → undated → done (last 10), „בוצע“ with Undo, „פתח שוב“.
+
+| Action (module on) | Budget |
+|---|---|
+| Mark today's dose taken from Today (pill / injection with the suggested site) | 1 |
+| A side effect from Today (feel › symptom › severity) | 3 |
+| A medical task without a date | 2 |
+| Mark a task done | 1 (+ undo) |
+| From the medication screen to the PDF share sheet | ≤ 3 |
+| Log a protein chip | 1 (+ undo) |
+
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
 ### 1. Design principles
@@ -424,6 +461,7 @@ renaming one would reset the owner's settings for it — so new needs get a new 
 | `weekly` | Weekly review | Default | — (tap opens Kalil) | Standard (Sunday review / Weekly Story) |
 | `target` | Weekly target | Default | — (tap opens Kalil) | Standard (the new weekly calorie target) |
 | `checks` | App health | Default | — (tap opens Kalil) | Backup/sync and reminder problems (Part B called this `system`) |
+| `medication` | Personal reminders | High; lock screen **private** (public version „תזכורת מקליל“, no name, no dose) | Dose: Taken · Later (≤ 3×30 min), one follow-up 2 h later: Taken · Not now; task: Done · Tomorrow (+ „הכן סיכום“ before a follow-up or dietitian visit) | Standard. Exists only while the module is on (P13, deleted on off); a dose rings at its time even in quiet hours (its follow-up does not), task reminders move to quiet end |
 
 - Grouped per channel; Claude messages due within 5 min are bundled.
 - Every notification is actionable without opening the app when possible.
@@ -471,3 +509,5 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
   layout, shape scale, RTL/typography/component/copy additions.
 - **v2.1** (2026-11-09): §L Easy Mode P1–P7 (003); §M P8–P10 (004, D-53); §L P5/P6 updated for D-52 (DD-23).
 - **v2.2** (2026-11-30): §M 006 tap budgets and food-bank components (D-66/D-67).
+- **v2.3** (2026-12-03): §O P13 optional modules and the medication support components (009, D-78…D-85); §10 the
+  `medication` channel.

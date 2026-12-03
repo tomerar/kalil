@@ -163,12 +163,14 @@ class AlarmLedger(private val file: File) {
         private val MEAL_SLOTS = app.kalil.core.model.MealSlot.entries.map { it.name }.toSet()
 
         /** CR-18: where a "Later" is kept — per meal slot for the meal channel, else per channel. */
-        fun snoozeKey(channel: AlarmChannel, extra: String?): String =
-            if (channel == AlarmChannel.MEAL && extra != null && extra in MEAL_SLOTS) {
+        fun snoozeKey(channel: AlarmChannel, extra: String?): String = when {
+            channel == AlarmChannel.MEAL && extra != null && extra in MEAL_SLOTS ->
                 "${channel.name}$SLOT_SEPARATOR$extra"
-            } else {
-                channel.name
-            }
+            // 009 A-3: one „אחר כך“ per medication (extra = `<medicationId>:<count>`).
+            channel == AlarmChannel.MED_DOSE && extra != null ->
+                "${channel.name}$SLOT_SEPARATOR${extra.substringBefore(':')}"
+            else -> channel.name
+        }
 
         /** The channel name a snooze key belongs to. */
         fun snoozeChannel(key: String): String = key.substringBefore(SLOT_SEPARATOR)

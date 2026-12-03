@@ -75,6 +75,9 @@ class NotificationGateTest {
         DAILY_CHECK to listOf(Drop, Drop, loud, loud, loud, loud),
         CLAUDE to listOf(held, held, loud, loud, loud, loud),
         NotificationKind.CLOSE_DAY to listOf(Drop, Drop, loud, Drop, Drop, loud),
+        // 009 A-4: never dropped by a life mode; in quiet hours only with ringsInQuiet (MedReminderRulesTest).
+        NotificationKind.MEDICATION to listOf(Drop, Drop, loud, loud, loud, loud),
+        NotificationKind.MED_TASK to listOf(Drop, Drop, loud, loud, loud, loud),
     )
 
     private val situations = listOf(

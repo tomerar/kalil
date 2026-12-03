@@ -76,6 +76,9 @@ class MainActivity : AppCompatActivity() {
                 val name = intent.getStringExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_SECTION)
                 val section = app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == name }
                 settingsSection.value = (settingsSection.value.first + 1) to section
+                if (intent.getBooleanExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, false)) {
+                    app.kalil.ui.med.MedSummaryRequest.pending.value = true
+                }
             }
             app.kalil.widget.ACTION_LOG_WEIGHT -> weight.intValue += 1 // Today opens the weight dialog (widgets)
             ACTION_OPEN_PROGRESS -> openProgress.intValue += 1

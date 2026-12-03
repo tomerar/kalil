@@ -66,6 +66,7 @@ fun WorkoutsCard(m: MovementUi, onDelete: (String) -> Unit = {}) {
                 stringResource(R.string.progress_micro_week, formatNumber(m.microThisWeek)),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            WalkingBar(m.walk, m.stepsOn)
             MovementHistory(m)
             if (m.recent.isEmpty()) {
                 Text(

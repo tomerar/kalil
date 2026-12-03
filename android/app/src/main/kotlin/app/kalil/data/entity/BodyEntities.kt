@@ -142,6 +142,11 @@ data class StepDayEntity(
     override val deletedAt: Long? = null,
     val logicalDay: String,
     val steps: Int,
+    /**
+     * 009 FR-RX40/41 (NC-2 (a), schema 5): brisk walking minutes that day — minutes with ≥ 100 steps, max'ed with his
+     * logged WALK/RUN minutes; null = not computed (before 1.8, or no per-minute data yet).
+     */
+    val walkMinutes: Int? = null,
 ) : Versioned
 
 @Serializable

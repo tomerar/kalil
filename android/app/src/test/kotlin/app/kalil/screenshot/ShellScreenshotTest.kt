@@ -471,6 +471,7 @@ object MovementSamples {
         stepsOn = true,
         microTarget = 3,
         ring = 0.78f,
+        walk = app.kalil.movement.WalkWeek(minutes = 70, goal = 90, target = 150),
         recent = listOf(
             app.kalil.data.entity.WorkoutLogEntity(
                 "w1",

@@ -103,6 +103,8 @@ fun CloseDayRoute(
     viewModel: CloseDayViewModel = hiltViewModel(key = "close-day"),
     /** T550: the „שלח הכל ל-Claude (N)“ row above the photos. */
     round: @Composable (CloseDayData) -> Unit = {},
+    /** 009 FR-RX23: the low-intake line under the summary (module on only). */
+    header: @Composable (CloseDayData) -> Unit = {},
 ) {
     LaunchedEffect(day) { viewModel.show(day) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -136,6 +138,7 @@ fun CloseDayRoute(
         snackbar,
         onDismiss,
         round,
+        header,
     )
 }
 
@@ -186,6 +189,7 @@ fun CloseDaySheet(
     snackbar: SnackbarHostState,
     onDismiss: () -> Unit,
     round: @Composable (CloseDayData) -> Unit = {},
+    header: @Composable (CloseDayData) -> Unit = {},
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -194,7 +198,7 @@ fun CloseDaySheet(
         Box {
             val d = state.data
             if (d != null) {
-                CloseDayContent(d, state.confirmFasted, actions, round)
+                CloseDayContent(d, state.confirmFasted, actions, round, header)
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
         }
@@ -208,6 +212,7 @@ fun CloseDayContent(
     confirmFasted: Boolean,
     actions: CloseDayActions,
     round: @Composable (CloseDayData) -> Unit = {},
+    header: @Composable (CloseDayData) -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
@@ -224,6 +229,7 @@ fun CloseDayContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
+        header(d)
         d.open.forEach { meal -> OpenMealRow(meal, actions) }
         if (d.pending.isNotEmpty()) {
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))

@@ -592,3 +592,45 @@ Expected result after each step in brackets.
   4. How does the copy feel — kind, neutral, pushy? Write it down.
   Write the answers to Claude; anything "no" or confusing becomes a bug with a regression test.
 
+
+## M-DOSE — a real dose day (009 T573, F47 U2; owner, OnePlus 10T, Hebrew, ≈ one day)
+Before: Settings › מתקדם › „מודולים נוספים“ › „ליווי טיפול תרופתי“ on (one statement, „הבנתי“), your medication added
+with its day and time and the reminder on. Expected result after each step in brackets.
+1. Lock the phone before the dose time and wait for the reminder. [the locked screen shows only „תזכורת מקליל“ — no
+   medication name, no dose, no site]
+2. Unlock and read it. [„הגיע הזמן לתרופה“ with the name and time; „נלקח“ and „אחר כך“]
+3. Tap „נלקח“ from the notification. [the notification goes; Today's card shows one line „נלקח · <time>“ with „בטל“]
+4. Open Today › the card. [the due line reads clearly; the dose shows only „כפי שנרשם“; „בטל“ undoes]
+5. Does any line, in the notification or the card, read as an instruction about the dose (take more, skip, change
+   time)? yes / no — quote it if yes.
+Write the answers to Claude; any "yes" in step 5 is an S1 bug.
+
+## M-WALK — minutes of brisk walking (009 T564, F50 U2; owner, ≈ 25 min)
+Before: „צעדים מ-Health Connect“ on in Settings; note the time.
+1. Walk briskly for 20 minutes by a timer (no stops), phone in a pocket.
+2. Back home, open Progress › אימונים (or Today › the steps tile). [„הליכה השבוע: N / goal דק׳“ grew by about 20]
+3. Write: minutes shown for the walk = __ (expected 15–22; Health Connect may take a few minutes to sync).
+Write the number to Claude; it goes into the build log.
+
+## M-PDF — the visit summary as a PDF (009 T572, F52 U2; owner, ≈ 10 min)
+Before: the module on with a few weeks of use.
+1. Settings › „ליווי טיפול תרופתי“ › „סיכום לביקור“ › 4 שבועות, עברית › „שתף כ-PDF“ › save it to Files (or send it
+   to yourself). [the share sheet opens; nothing is sent until you choose]
+2. Open the PDF in two viewers (e.g. Files and Google Drive). [Hebrew reads right to left; the numbers (weights,
+   „-0.4“, dates, 18:00) are whole and not reversed; every page has the footer and „עמוד X מתוך Y“]
+3. Try to select a line of text. Write: selectable in viewer 1 = yes / no, viewer 2 = yes / no.
+4. Repeat with „English“ and with „שתף כטקסט“ into a chat to yourself. [the same lines]
+5. Read it as your doctor would: anything missing, wrong, or confusing? Write it down.
+Write the answers to Claude; reversed numbers or a cut line is a bug with a regression test.
+
+## QA pass 1.8.0 (F46–F52)
+Everything else of 009 is automated (`ops/qa/coverage.md`, `ops/qa/report-v1.8.0.md`). Expected result in brackets.
+- **F47 U2 [D]** — the owner's **M-DOSE** above (a real dose day, OnePlus 10T).
+- **F50 U2 [D]** — the owner's **M-WALK** above (a timed 20-minute walk; the number goes into the build log).
+- **F52 U2 [D]** — the owner's **M-PDF** above (two viewers, Hebrew and English, selectable or not).
+- **F46 U2 [D]** — the architect: read the medication rule in `ops/claude-review-prompt.md` (FR-RX55), then on a day
+  with a note that mentions "medication" read one hourly review run's messages. [no message mentions medication,
+  doses, injections, side effects or appointments; the food, water and movement messages are as usual]
+- **F48 U2 [D]** — the architect: read the care card („מתי לפנות לעזרה“, he + en, `med_help_*` strings) next to the
+  leaflet sections it cites (US prescribing information §5 and §17, the EU package leaflet). [every line is there,
+  nothing more; no diagnosis and no advice about the dose]

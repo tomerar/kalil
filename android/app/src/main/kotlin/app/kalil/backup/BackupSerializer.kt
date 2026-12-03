@@ -36,7 +36,19 @@ data class BackupMeta(
     val installId: String? = null,
     /** The envelope checksum: adoptedFromChecksum compares it (G3). */
     val checksum: String = "",
-)
+    /**
+     * 009 A-1: the file carries the medication module (format ≥ 4, not a REPO snapshot, `medSettings` present) — only
+     * then does a Replace clear and write the module's tables; otherwise they stay exactly as they are.
+     */
+    val carriesModule: Boolean = false,
+    /** 009 FR-RX52: "repo" for a data-repo snapshot (no module data), else "full". */
+    val scope: String = SCOPE_FULL,
+) {
+    companion object {
+        const val SCOPE_FULL = "full"
+        const val SCOPE_REPO = "repo"
+    }
+}
 
 /** [raw] = the file's text, kept so a restore can resume from its own copy (G7, SM-D-11). */
 data class ParsedBackup(val meta: BackupMeta, val data: BackupData, val raw: String = "")
@@ -49,7 +61,7 @@ class BackupException(val reason: Reason, message: String, cause: Throwable? = n
 }
 
 /**
- * Backup format v2 (contracts/backup-format.md, G1): envelope + `data`, checksum = SHA-256 of the
+ * Backup format v4 (contracts/backup-format.md, G1): envelope + `data`, checksum = SHA-256 of the
  * canonical JSON of `data` (keys sorted, no whitespace), so formatting never breaks a backup.
  * A newer app restores every older formatVersion through [FormatConverters] (Constitution I).
  */
@@ -93,17 +105,27 @@ class BackupSerializer(
         claudeMessages = db.claudeMessageDao().all(),
         lifeModes = db.lifeModeDao().all(),
         weeklyStories = db.weeklyStoryDao().all(),
+        medSettings = db.medSettingsDao().all().firstOrNull(),
+        medications = db.medicationDao().all(),
+        medDoses = db.medDoseDao().all(),
+        medSideEffects = db.medSideEffectDao().all(),
+        medTasks = db.medTaskDao().all(),
     ).sorted()
 
     /** Full backup as compact JSON text. */
     suspend fun export(): String = export(snapshot())
 
-    /** [snapshot] read earlier (one read transaction, G7); settings are added now. */
-    suspend fun export(snapshot: BackupData): String {
-        val data = json.encodeToJsonElement(
+    /**
+     * [snapshot] read earlier (one read transaction, G7); settings are added now. 009 A-6: a [BackupScope.REPO] file
+     * has none of the module's five keys (removed from `data` before the checksum) and says `"scope":"repo"`.
+     */
+    suspend fun export(snapshot: BackupData, scope: BackupScope = BackupScope.FULL): String {
+        val data = snapshot.forScope(scope)
+        val full = json.encodeToJsonElement(
             BackupData.serializer(),
-            snapshot.copy(settings = portableSettings?.invoke(), appearance = appearance?.invoke()),
-        )
+            data.copy(settings = portableSettings?.invoke(), appearance = appearance?.invoke()),
+        ) as JsonObject
+        val encoded = if (scope == BackupScope.REPO) JsonObject(full - BackupData.MODULE_KEYS.toSet()) else full
         val envelope = buildJsonObject {
             put("app", APP)
             put("formatVersion", FormatConverters.CURRENT)
@@ -113,9 +135,10 @@ class BackupSerializer(
             put("deviceId", deviceId)
             if (appId.isNotEmpty()) put("appId", appId)
             if (installId.isNotEmpty()) put("installId", installId)
-            put("writeSeq", snapshot.maxStamp())
-            put("checksum", checksum(data))
-            put("data", data)
+            if (scope == BackupScope.REPO) put("scope", BackupMeta.SCOPE_REPO)
+            put("writeSeq", data.maxStamp())
+            put("checksum", checksum(encoded))
+            put("data", encoded)
         }
         return json.encodeToString(JsonElement.serializer(), envelope)
     }
@@ -135,6 +158,7 @@ class BackupSerializer(
             fail(BackupException.Reason.CHECKSUM_MISMATCH, "checksum mismatch — file is damaged")
         }
         val data = decodeData(FormatConverters.upgrade(rawData, from = format))
+        val scope = root.string("scope") ?: BackupMeta.SCOPE_FULL
         val meta = BackupMeta(
             formatVersion = format,
             schemaVersion = schema,
@@ -144,6 +168,8 @@ class BackupSerializer(
             appId = root.string("appId").orEmpty(),
             installId = root.string("installId")?.takeIf { it.isNotEmpty() },
             checksum = root.string("checksum").orEmpty(),
+            carriesModule = carriesModule(format, scope, rawData),
+            scope = scope,
         )
         return ParsedBackup(meta, data, text)
     }
@@ -163,8 +189,17 @@ class BackupSerializer(
                 deviceId = root.string("deviceId").orEmpty(),
                 appId = root.string("appId").orEmpty(),
                 checksum = root.string("checksum").orEmpty(),
+                carriesModule = (root["data"] as? JsonObject)?.let { data ->
+                    val format = (root["formatVersion"] as? JsonPrimitive)?.intOrNull ?: 0
+                    carriesModule(format, root.string("scope") ?: BackupMeta.SCOPE_FULL, data)
+                } == true,
+                scope = root.string("scope") ?: BackupMeta.SCOPE_FULL,
             )
         }
+
+    /** A-1: read from the raw envelope/data before conversion (a converter never invents module data). */
+    private fun carriesModule(format: Int, scope: String, rawData: JsonObject): Boolean =
+        format >= MODULE_FORMAT && scope != BackupMeta.SCOPE_REPO && rawData["medSettings"] is JsonObject
 
     private fun parseRoot(text: String): JsonObject {
         val element = try {
@@ -193,7 +228,7 @@ class BackupSerializer(
     }
 
     /** Restores in ONE transaction: all or nothing. */
-    suspend fun restore(backup: ParsedBackup, mode: RestoreMode): RestoreReport {
+    suspend fun restore(backup: ParsedBackup, mode: RestoreMode, onlyModule: Boolean = false): RestoreReport {
         var written = 0
         var orphans = 0
         db.withTransaction {
@@ -205,8 +240,13 @@ class BackupSerializer(
             orphans = items.second.size
             val data = backup.data.copy(foodItems = items.first)
             // Children first when clearing, parents first when writing (food_item → food_entry FK).
-            if (mode == RestoreMode.REPLACE) tables.asReversed().forEach { it.clear() }
-            tables.forEach { written += it.restore(data, mode) }
+            // A-1: a Replace touches the module's tables only when the file carries the module; otherwise (an older
+            // file, a REPO snapshot, a FULL file with the module never turned on) they stay exactly as they are.
+            val keepModule = mode == RestoreMode.REPLACE && !backup.meta.carriesModule
+            // A-13: the folder's module data after a GitHub restore — the module's tables only (always a Merge).
+            val touched = tables.filter { !(keepModule && it.module) && (!onlyModule || it.module) }
+            if (mode == RestoreMode.REPLACE) touched.asReversed().forEach { it.clear() }
+            touched.forEach { written += it.restore(data, mode) }
         }
         return RestoreReport(totalRecords = backup.data.recordCount, written = written, skippedOrphans = orphans)
     }
@@ -219,6 +259,8 @@ class BackupSerializer(
         val clear: suspend () -> Unit,
         /** Natural key (e.g. logicalDay) for tables where two ids may describe the same thing. */
         private val naturalKey: NaturalKey<T>? = null,
+        /** 009: one of the medication module's tables (A-1). */
+        val module: Boolean = false,
     ) {
         suspend fun restore(data: BackupData, mode: RestoreMode): Int {
             val incoming = pick(data)
@@ -333,11 +375,27 @@ class BackupSerializer(
                 // One story per week: a merge never creates two.
                 NaturalKey({ it.weekStart }, { r, id -> r.copy(id = id) }, liveOnly = true),
             ),
+            // 009 (format 4): the medication module — ids are deterministic (A-2, `se-<day>-<SYMPTOM>`), so a merge
+            // never duplicates a dose or a symptom; last writer wins like every row.
+            Table(medSettingsDao(), {
+                listOfNotNull(it.medSettings)
+            }, { medSettingsDao().all() }, { medSettingsDao().clear() }, module = true),
+            Table(medicationDao(), { it.medications }, { medicationDao().all() }, {
+                medicationDao().clear()
+            }, module = true),
+            Table(medDoseDao(), { it.medDoses }, { medDoseDao().all() }, { medDoseDao().clear() }, module = true),
+            Table(medSideEffectDao(), { it.medSideEffects }, { medSideEffectDao().all() }, {
+                medSideEffectDao().clear()
+            }, module = true),
+            Table(medTaskDao(), { it.medTasks }, { medTaskDao().all() }, { medTaskDao().clear() }, module = true),
         )
     }
 
     companion object {
         const val APP = "kalil"
+
+        /** 009: the first format that can carry the medication module. */
+        const val MODULE_FORMAT = 4
 
         /** encodeDefaults: every column is written, so a backup is a complete row copy. */
         val json = Json {
@@ -376,8 +434,10 @@ object FormatConverters {
      * v2 (1.4.0, D-56): 1.3's guard refuses it, so an older app never drops the new fields.
      * v3 (1.7.0, 008 FR-E44): `dayStatuses[]` carry `state` and `skippedSlots`; `foodEntries[].source` may be
      * `ESTIMATE`, `reminderConfigs[].type` may be `CLOSE_DAY` — 1.6's guard refuses it for the same reason.
+     * v4 (1.8.0, 009 FR-RX50): the medication module's five keys and `stepDays[].walkMinutes` — 1.7's guard refuses it
+     * (it would drop them).
      */
-    const val CURRENT = 3
+    const val CURRENT = 4
 
     /** The schema-3 columns a v1 record lacks, with their defaults (data-model.md, G5). */
     private val V2_DEFAULTS: Map<String, Map<String, JsonElement>> = mapOf(
@@ -414,7 +474,22 @@ object FormatConverters {
         },
     )
 
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3)
+    /** The schema-5 column a v3 record lacks (data-model.md › Schema v5). */
+    private val V4_DEFAULTS: Map<String, Map<String, JsonElement>> = mapOf("stepDays" to nulls("walkMinutes"))
+
+    /** 3 → 4 fills `walkMinutes: null` and the module's keys as empty (a value the file already has wins). */
+    private fun v3ToV4(data: JsonObject): JsonObject {
+        val module = mapOf(
+            "medSettings" to JsonNull,
+            "medications" to JsonArray(emptyList()),
+            "medDoses" to JsonArray(emptyList()),
+            "medSideEffects" to JsonArray(emptyList()),
+            "medTasks" to JsonArray(emptyList()),
+        )
+        return JsonObject(module + fill(data, V4_DEFAULTS))
+    }
+
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, 3 to ::v3ToV4)
 
     fun upgrade(data: JsonObject, from: Int): JsonObject {
         var current = data

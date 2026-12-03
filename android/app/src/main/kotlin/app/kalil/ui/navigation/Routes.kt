@@ -38,12 +38,18 @@ enum class SettingsSection {
     PHOTO_AI,
     CLAUDE,
     STEPS,
+
+    /** 009 (FR-RX02): resolves only while the module is on; off → Advanced with the switch highlighted. */
+    MEDICATION,
 }
 
 /** Deep links from notifications into Settings sections (FR-E06). */
 object SettingsLinks {
     const val ACTION_OPEN_SETTINGS = "app.kalil.OPEN_SETTINGS"
     const val EXTRA_SECTION = "settings_section"
+
+    /** 009 FR-RX46: open the medication place on the visit summary. */
+    const val EXTRA_MED_SUMMARY = "med_summary"
 
     fun intent(context: android.content.Context, section: SettingsSection): android.content.Intent =
         android.content.Intent(context, app.kalil.MainActivity::class.java)

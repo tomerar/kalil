@@ -301,20 +301,26 @@ class TodayRound2FixesTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `FT2-07 What's new lists only the four 1_7_0 items, and its list scrolls`() {
-        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(4)
-        compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}) } }
+    fun `FT2-07 What's new lists the 1_8_0 items - the module's only while it is on - and its list scrolls`() {
+        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(1)
+        assertThat(res().getStringArray(R.array.whats_new_items_med)).hasLength(2)
+        compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}, moduleOn = true) } }
         compose.onNode(androidx.compose.ui.test.hasScrollAction()).assertExists()
-        val last = res().getStringArray(R.array.whats_new_items).last()
+        val last = res().getStringArray(R.array.whats_new_items_med).last()
         compose.onNode(androidx.compose.ui.test.hasScrollAction())
             .performScrollToNode(hasText("• $last"))
         compose.onNodeWithText("• $last").assertIsDisplayed()
     }
 
     @Test
-    fun `FT2-07 English has the same four items`() {
-        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(4)
-        assertThat(res().getStringArray(R.array.whats_new_items).first()).startsWith("Close the day")
+    fun `FT2-07 English has the same items, and nothing about the module while it is off (P13)`() {
+        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(1)
+        assertThat(res().getStringArray(R.array.whats_new_items).first()).startsWith("Walking this week")
+        assertThat(res().getStringArray(R.array.whats_new_items_med)).hasLength(2)
+        compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}) } }
+        compose.onNodeWithText("Walking this week", substring = true).assertExists()
+        compose.onNodeWithText("Medication", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("visit", substring = true).assertDoesNotExist()
     }
 
     @Test

@@ -115,6 +115,7 @@ fun TileSheetContent(
             spoken = movement.stepsWeek.map { s -> s?.let { formatNumber(it) } },
             cdRes = R.string.steps_week_cd,
             primary = null, // the steps tile had no tap: the sheet only shows (closes with back / swipe)
+            extra = { app.kalil.ui.movement.WalkingBar(movement.walk, movement.stepsOn) },
         )
         TileSheet.WORKOUTS -> SheetBody(
             icon = Icons.Rounded.FitnessCenter,
@@ -154,6 +155,8 @@ private fun SheetBody(
     primary: Pair<String, () -> Unit>?,
     fromZero: Boolean = true,
     secondary: Pair<String, () -> Unit>? = null,
+    /** 009 FR-RX43: a line under the week (the steps detail's walking bar). */
+    extra: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -186,6 +189,7 @@ private fun SheetBody(
             fromZero = fromZero,
             height = 96.dp,
         )
+        extra?.invoke()
         primary?.let { (label, onClick) ->
             Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(label) }
         }
@@ -215,6 +219,7 @@ object TileSheetSamples {
         stepsWeek = listOf(7400, 9100, null, 8300, 6600, 10200, 6240),
         workoutsWeek = listOf(1, 0, 0, 1, 0, 0, 0),
         microWeek = listOf(1, 2, 0, 3, 1, 2, 1),
+        walk = app.kalil.movement.WalkWeek(minutes = 70, goal = 90, target = 150),
     )
 }
 
