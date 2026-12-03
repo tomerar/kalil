@@ -283,6 +283,58 @@ Spec, colours and the generator: `docs/brand/README.md`.
 | From the medication screen to the PDF share sheet | ≤ 3 |
 | Log a protein chip | 1 (+ undo) |
 
+### P. Calm home and safe changes (P14, 011)
+- **P14 Home summarizes, areas edit, every change can be reversed (D-86).** Home (Today) shows a hero, one
+  `AreaCard` per area, the next-step card, one status line and the day footer. It never holds an entry list, a
+  delete, a ⋮ or selection mode. Editing lives in the areas (Food, Water, Weight, Movement, Medication). Every
+  user-visible write is journaled and can be reversed from the change bar or the changes sheet for 30 days.
+- **No destructive gestures.** No `SwipeToDismissBox` (or any swipe) that deletes, anywhere in `ui/` (lint/test guard).
+  Delete = the editor's „מחק“ (text button in `error` colour, no dialog) or selection mode, then Undo in the bar.
+  Horizontal swipe changes the day only on the Food day header, never on rows.
+- **`AreaCard`** (`ui/components/AreaCard.kt`): `surfaceContainerLow`, shape `large` (Part A §F), 16 dp padding,
+  min height 72 dp; a 40 dp icon tile tinted with the area's data colour (Part A §B: calories for Food, water,
+  movement; weight = `primary`; medication = `tertiary`), then title (`titleSmall`) over a one-line summary
+  (`bodyMedium`, `onSurfaceVariant`, numbers tabular), and at the end one quick-action pill (`FilledTonalButton`,
+  height 40 dp inside a 48 dp target). All cards have equal visual weight; there is no "featured" card. The whole
+  card opens the area (ripple); the pill is a separate target. TalkBack: card = one merged node + the pill as a
+  second node. Shared-element transition card → area title (Part A §C `emphasized`, 300 ms), crossfade when
+  animations are off.
+- **`ChangeBar`** (`ui/changes/ChangeBar.kt`): docked above the bottom bar, full width minus 12 dp margins,
+  `inverseSurface` / `inverseOnSurface`, shape `medium`, elevation level 3, min height 56 dp. The leading icon is by
+  kind (add ＋, delete 🗑 outline, edit ✎, move ⇄, revert ↺). The sentence (`bodyMedium`, max 2 lines, never
+  ellipsized; the source as a second `labelMedium` line), then the actions `TextButton` „בטל“/„בצע שוב“
+  (`inversePrimary`), `TextButton` „שינויים (n)“ and an ✕ icon button (48 dp, label „סגור הודעה“). At 200 % font
+  the actions wrap to a second row. It enters with a slide up + fade (`standard`, 200 ms) and leaves with a fade.
+  It never times out. It is a polite live region. Lists get bottom padding = bar height + 8 dp.
+- **Restored-row highlight.** After a revert or a "+" in the tray, the affected rows scroll into view and get a
+  `primaryContainer` tint at 40 % that fades over 2 s. With animations off it is a static tint for 2 s.
+- **`MealTray`** (`ui/add/MealTray.kt`): bottom-docked in the add flow, `secondaryContainer`, shape `large` top
+  corners, 56 dp. It shows „<meal>: n פריטים · kcal“ and a filled „סיום“ button. Tap expands it to a list of the
+  items added in this flow, each with an ✕ (a journaled delete). The row "+" (`IconButton`, 48 dp) turns into ✓
+  for 1 s with `HapticFeedbackType.Confirm` (Part A §D).
+- **`ChangesSheet`** (`ui/changes/ChangesSheet.kt`): `ModalBottomSheet` (M3 ≥ 1.3 for predictive back), day chips +
+  filter chips (`FilterChip`), rows = time (`labelMedium`, tabular) · sentence · source line · `TextButton` „בטל“.
+  Reverted originals show „בוטל ב-HH:MM“ in `onSurfaceVariant`; nothing is struck through (it reads as an error).
+- **Bottom bar:** `NavigationBar`, 4 items: Today · Food · Progress · More, filled icons when selected, labels always
+  shown. The Claude unread badge sits on More.
+- **RTL:** ‹ › day arrows and the bar's ✕ mirror; numbers and food names are bidi-isolated (P7); the tray's text
+  starts at the start side and „סיום“ is at the end side.
+- **Tap budgets (P10, 011):**
+
+| Job | Taps |
+|---|---|
+| Log the usual for the current meal from home | 1 |
+| Log a known food from home via the FAB | ≤ 3 |
+| A 4-item meal | ≤ 9 |
+| A cup of water from home | 1 |
+| Weigh-in from home | ≤ 2 |
+| See what I ate today | 1 (Food tab) |
+| Undo the last change (any tab) | 1 |
+| Undo an older change today | 2 |
+| Find yesterday's lunch | ≤ 3 |
+| Restore an item deleted yesterday | ≤ 4 |
+| Delete one food (Food › row › „מחק“) | 2 |
+
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
 ### 1. Design principles
@@ -511,3 +563,5 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
 - **v2.2** (2026-11-30): §M 006 tap budgets and food-bank components (D-66/D-67).
 - **v2.3** (2026-12-03): §O P13 optional modules and the medication support components (009, D-78…D-85); §10 the
   `medication` channel.
+- **v2.4** (2026-12-03): §P P14 calm home and safe changes: AreaCard, ChangeBar, MealTray, ChangesSheet, no
+  destructive gestures, 4-item bottom bar, 011 tap budgets (011, D-86…D-90).

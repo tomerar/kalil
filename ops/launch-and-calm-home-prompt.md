@@ -29,7 +29,9 @@ STAGE 0: SETUP (every session)
   - docs/risks.md (R60–R66 new)
   - ops/launch-and-calm-home-prompt.md, section "FULL BRIEF" (the why, the rules, where the architect may be wrong)
   - docs/reviews/2026-12-03_pre-launch-review.md and its details folder
-  - the spec folder of the release you are on (spec, plan, gaps, tasks, qa-flows, mockups)
+  - the spec folder of the release you are on (spec, plan, gaps, tasks, qa-flows, mockups). For 1.9.0 also:
+    research.md, data-model.md (the journal), ux-flows.md (every screen and state), copy.md (every string en/iw)
+    and docs/design-system.md §P (AreaCard, ChangeBar, MealTray, ChangesSheet). Build exactly to these; a gap = ask.
 - If a previous session started this work: read ops/build-log.md and the ticked boxes in tasks.md, then continue from
   the first unticked task. Never redo a ticked task without a reason in the log.
 - Environment:
@@ -181,8 +183,10 @@ READ, IN THIS ORDER
 3. specs/010-launch-readiness/: spec.md (FR-L01…L56, NC-1…NC-6), tasks.md (T580–T596), qa-flows.md (F53–F57).
 4. specs/011-calm-home/: spec.md (P14, FR-H01…H73, tap budgets, function table, Clarifications), plan.md (schema 6
    change_journal, ChangeWriter, revert/redo, UI architecture), gaps.md (G-1…G-12 with file:line), tasks.md
-   (T600–T614), qa-flows.md (F60–F65), mockups.html (5 phone mockups in Hebrew; open it in a browser), and the two
-   research files.
+   (T600–T614, each with files, steps and acceptance), qa-flows.md (F60–F65), mockups.html (5 phone mockups in Hebrew;
+   open it in a browser), research.md (summary) + the two research files, data-model.md (change_journal columns,
+   summaryJson, grouping, revert precondition, retention, privacy), ux-flows.md (screen by screen, states, change-bar
+   state machine, deep links), copy.md (all en/iw strings) and docs/design-system.md §P.
 
 WHERE THE ARCHITECT MAY BE WRONG (check, don't trust)
 - The review was made at commit b54662e. Re-verify every K-id's file:line on current main in STEP 0.
