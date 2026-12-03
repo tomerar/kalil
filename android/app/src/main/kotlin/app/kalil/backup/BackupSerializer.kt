@@ -16,7 +16,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.security.MessageDigest
 import java.time.Clock
@@ -57,7 +56,17 @@ data class ParsedBackup(val meta: BackupMeta, val data: BackupData, val raw: Str
 data class RestoreReport(val totalRecords: Int, val written: Int, val skippedOrphans: Int = 0)
 
 class BackupException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {
-    enum class Reason { INVALID_JSON, NOT_KALIL, CHECKSUM_MISMATCH, NEWER_FORMAT, UNSUPPORTED_FORMAT, INVALID_DATA }
+    enum class Reason {
+        INVALID_JSON,
+        NOT_KALIL,
+        CHECKSUM_MISMATCH,
+        NEWER_FORMAT,
+        UNSUPPORTED_FORMAT,
+        INVALID_DATA,
+
+        /** 010 FR-L53 (K-32): larger than [BackupIo.MAX_IMPORT_BYTES]. */
+        TOO_LARGE,
+    }
 }
 
 /**
@@ -147,8 +156,9 @@ class BackupSerializer(
     fun parse(text: String): ParsedBackup {
         val root = parseRoot(text)
         if (root.string("app") != APP) fail(BackupException.Reason.NOT_KALIL, "not a Kalil backup")
-        val format = checkFormat(root["formatVersion"]?.jsonPrimitive?.intOrNull)
-        val schema = root["schemaVersion"]?.jsonPrimitive?.intOrNull ?: 0
+        // 010 FR-L53 (K-32): a version that isn't a number (an object, a list) is an unsupported file, never a crash.
+        val format = checkFormat((root["formatVersion"] as? JsonPrimitive)?.intOrNull)
+        val schema = (root["schemaVersion"] as? JsonPrimitive)?.intOrNull ?: 0
         if (schema > KalilDatabase.VERSION) {
             // G1: a newer schema's columns would be dropped silently — refuse like a newer format.
             fail(BackupException.Reason.NEWER_FORMAT, "backup schema $schema is newer than this app")

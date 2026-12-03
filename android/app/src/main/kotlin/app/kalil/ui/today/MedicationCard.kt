@@ -338,10 +338,10 @@ private fun UnmarkedLine(ui: MedCardUi, med: MedicationEntity, dose: DueDose, ac
         }
     }
     Text(stringResource(R.string.med_card_leaflet), style = MaterialTheme.typography.bodyMedium)
-    med.leafletUrl?.takeIf { it.isNotBlank() }?.let { url ->
+    med.leafletUrl?.let(::withScheme)?.let { url -> // FR-L53: only http, https, tel
         val uri = LocalUriHandler.current
         TextButton(
-            onClick = { runCatching { uri.openUri(withScheme(url)) } },
+            onClick = { runCatching { uri.openUri(url) } },
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.med_card_open_leaflet)) }
     }

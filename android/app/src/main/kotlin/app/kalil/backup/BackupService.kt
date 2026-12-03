@@ -81,7 +81,7 @@ class BackupService
         )
 
         /** Full backup JSON (also used by manual Export, T033). */
-        suspend fun exportJson(): String = serializer().export()
+        suspend fun exportJson(): String = BackupIo.cpu { serializer().export() } // 010 FR-L54
 
         /** Live rows of the tables that hold the owner's history (R05). */
         suspend fun liveCounts(): Map<String, Int> = countsOf(serializer().snapshot())
@@ -99,7 +99,11 @@ class BackupService
          * [ownerConfirmed] = "Back up now" in Settings: the owner sees the warning and chooses. Automatic
          * backups pause when the data suddenly shrank (R05) so a broken DB never replaces the good copy.
          */
-        suspend fun backUpToFolder(ownerConfirmed: Boolean = false): BackupOutcome = lock.withLock {
+        suspend fun backUpToFolder(ownerConfirmed: Boolean = false): BackupOutcome = BackupIo.cpu { // 010 FR-L54
+            backUpLocked(ownerConfirmed)
+        }
+
+        private suspend fun backUpLocked(ownerConfirmed: Boolean): BackupOutcome = lock.withLock {
             // NEW-03: a restore between the snapshot and the commit wins — the backup is made again from the restored
             // data (a few times at most; a restore is rare and owner-driven).
             repeat(MAX_RESTORE_RETRIES) {

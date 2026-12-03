@@ -418,6 +418,29 @@ private fun FeedCard(item: FeedItem, actions: FeedActions, onOpen: ((String) -> 
     }
 }
 
+/** 010 FR-L53 (K-31): the edited correction — a decimal comma reads as a point (1.8.0 dropped it: „1,5“ → 15). */
+internal fun proposalOf(
+    name: String,
+    grams: String,
+    kcal: String,
+    protein: String,
+    carbs: String,
+    fat: String,
+): NutritionItem? {
+    fun String.num() = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+    return kcal.num()?.let { k ->
+        NutritionItem(
+            name.trim(),
+            grams.num(),
+            k,
+            protein.num() ?: 0.0,
+            carbs.num() ?: 0.0,
+            fat.num() ?: 0.0,
+            confidence = null,
+        )
+    }?.takeIf { it.name.isNotBlank() }
+}
+
 @Composable
 private fun EditProposalDialog(item: NutritionItem, onDismiss: () -> Unit, onSave: (NutritionItem) -> Unit) {
     var name by remember { mutableStateOf(item.name) }
@@ -426,17 +449,7 @@ private fun EditProposalDialog(item: NutritionItem, onDismiss: () -> Unit, onSav
     var protein by remember { mutableStateOf(num(item.proteinG)) }
     var carbs by remember { mutableStateOf(num(item.carbsG)) }
     var fat by remember { mutableStateOf(num(item.fatG)) }
-    val parsed = kcal.toDoubleOrNull()?.let { k ->
-        NutritionItem(
-            name.trim(),
-            grams.toDoubleOrNull(),
-            k,
-            protein.toDoubleOrNull() ?: 0.0,
-            carbs.toDoubleOrNull() ?: 0.0,
-            fat.toDoubleOrNull() ?: 0.0,
-            confidence = null,
-        )
-    }?.takeIf { it.name.isNotBlank() }
+    val parsed = proposalOf(name, grams, kcal, protein, carbs, fat)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.feed_edit_title)) },
@@ -465,7 +478,7 @@ private fun EditProposalDialog(item: NutritionItem, onDismiss: () -> Unit, onSav
 private fun NumberField(value: String, onChange: (String) -> Unit, label: Int) {
     OutlinedTextField(
         value,
-        { v -> onChange(v.filter { it.isDigit() || it == '.' }) },
+        { v -> onChange(v.filter { it.isDigit() || it == '.' || it == ',' }) }, // 010 FR-L53: „1,5“ is 1.5
         label = { Text(stringResource(label)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

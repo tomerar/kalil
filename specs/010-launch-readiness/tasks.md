@@ -60,7 +60,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
   channel.
 - [x] **T593 (FR-L51, FR-L52, K-20, K-28, K-34)** Private crash/DB-copy storage via FileProvider + WAL checkpoint; the
   `MainActivity` internal-action token.
-- [ ] **T594 (FR-L53, FR-L54, K-21, K-29…K-32)** Input caps, the scheme allow-list, decimal comma, import size and
+- [x] **T594 (FR-L53, FR-L54, K-21, K-29…K-32)** Input caps, the scheme allow-list, decimal comma, import size and
   formatVersion guard, backup work off the main thread.
 - [ ] **T595 (FR-L03, FR-L55, FR-L56, K-17, K-38, K-39, K-40, K-42, NC-6)** Docs and repo hygiene; the Gemini leftovers;
   the flaky test; the security reporting channel (owner action); the personal-docs decision applied.

@@ -307,8 +307,23 @@ private fun scheduleName(schedule: MedSchedule) = stringResource(
 /** „12.11.2026“ — the summary's and the timeline's day format. */
 internal fun shortDate(day: LocalDate) = "${day.dayOfMonth}.${day.monthValue}.${day.year}"
 
-/** A link typed without a scheme opens as https. */
-internal fun withScheme(url: String) = if (url.contains("://")) url else "https://$url"
+/**
+ * A link typed without a scheme opens as https. 010 FR-L53 (K-30): only http, https and tel open — a `javascript:`,
+ * `intent:`, `file:` or `content:` link is never handed to the system (null: no button).
+ */
+internal fun withScheme(url: String): String? {
+    val link = url.trim().takeIf { it.isNotEmpty() } ?: return null
+    val scheme = SCHEME.find(link)?.groupValues?.get(1)?.lowercase()
+        ?.takeUnless { link.length > it.length + 1 && link[it.length + 1].isDigit() && '.' in it } // host:port
+    return when (scheme) {
+        null -> "https://$link"
+        in OPENABLE -> link
+        else -> null
+    }
+}
+
+private val SCHEME = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")
+private val OPENABLE = setOf("http", "https", "tel")
 
 private const val DEFAULT_TIME = 9 * 60
 private val SUNDAY_FIRST = listOf(7, 1, 2, 3, 4, 5, 6)

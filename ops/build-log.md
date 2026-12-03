@@ -2197,3 +2197,21 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `DatabaseErrorHandler` (the default deletes a corrupt file); the rest → `ops/questions.md`. D-93 added (amends
   D-46); CHANGELOG notes old `Download/Kalil` files are left alone.
 - Green: `diagnostics.*` (8), `notify.*`, `med.*`, `ui.med.*`, DatabaseVersionGuardTest, T473LoopStats, F07.
+
+### T594 Input caps, link allow-list, decimal comma, import guards, off-main JSON (FR-L53, FR-L54, K-21, K-29…K-32, A-27)
+- Red: `:core` `T594ParserLimitsTest` on 1.8.0 — 100 k unclosed bare blocks took 1,174 ms, 100 k nested blocks 257 ms
+  (< 200 ms asked; one scan to the end per match), and no `MACRO_OUT_OF_RANGE` (5,000 g protein was kept).
+  `T594InputLimitsTest` (5) — compile errors on 1.8.0 (`BackupIo`, `proposalOf`, `TOO_LARGE`); in 1.8.0
+  `withScheme("intent://…")` passed through (it contains "://"), the feed editor's filter turned „1,5“ into 15, an
+  import read any size into memory, and `"formatVersion": {}` threw IllegalArgumentException (not a BackupException).
+- Fix: `:core` parser — bare objects are scanned last first, at most 32 (`MAX_BARE`), each ≤ 20,000 chars, and after
+  an unclosed scan an earlier one may only close before it (A-27's "stop after the first unclosed scan", kept
+  behaviour-preserving for a truncated block after a whole one); fences vs bare matches in one pass;
+  `MAX_TEXT_CHARS` 100,000 shared by the share and the clipboard (A-27; the spec's "64 kB" is the older figure —
+  A-27 binds). `NutritionValidator`: protein/carbs/fat > 1,000 g → `MACRO_OUT_OF_RANGE`. `withScheme`: http, https,
+  tel only (else no button; `host:port` still reads as https). Feed editor: `proposalOf` reads a decimal comma.
+  `BackupIo.readCapped` (50 MB → `TOO_LARGE` → "couldn't import"), `formatVersion`/`schemaVersion` read with `as?`.
+  `BackupIo.cpu` (Dispatchers.Default) wraps export, back-up-now and import parsing; the clip and the round parse
+  run on Default too.
+- Green: `:core:test` (T594 4/4, parser suites), T594InputLimitsTest 5/5, `backup.*` (goldens byte-identical),
+  `ui.claudemeal.*`, `ui.claude.*`, `ui.med.*`, `med.*`, F28.

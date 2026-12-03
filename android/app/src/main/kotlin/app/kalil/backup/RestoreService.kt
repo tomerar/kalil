@@ -188,7 +188,7 @@ class RestoreService
         }
 
         /** Parses a single backup file (manual Import). Throws [BackupException] with a reason. */
-        suspend fun parseFile(text: String): ParsedBackup = backup.serializer().parse(text)
+        suspend fun parseFile(text: String): ParsedBackup = BackupIo.cpu { backup.serializer().parse(text) } // FR-L54
 
         /**
          * Restores in one transaction. Before a Replace over existing data, a safety snapshot of the
