@@ -422,6 +422,13 @@ SC-RX8: every 1.7.0 function 009 touches, where it lives in 1.8.0, and its proof
 | 18 | A real dose day and a real visit | — | `[D] F47 U2`, `[D] F52 U2` |
 
 ## Clarifications
+- **2026-12-03 — owner answers NC-1…NC-8 (multiple choice, all the recommended option (a)):** NC-1 „ליווי טיפול תרופתי“ /
+  "Medication support"; NC-2 walking minutes in the general app (the module shows them and puts them in the summary);
+  NC-3 module data travels with Kalil's Android Auto Backup like all other data; NC-4 free text plus a short list of
+  common names (names only); NC-5 very-low-intake line under 60 % of the calorie floor; NC-6 summary on demand + once at
+  week 4 + the day before a dated visit; NC-7 the dose reminder always rings at the chosen time (quiet hours and life
+  modes do not move it); NC-8 a Today card only on a dose day while the dose is unmarked. Build approved ("Spec מלא ואז
+  בנייה עד הסוף").
 - **2026-12-03 — owner (binding):**
   1. The module is **off by default and invisible** until enabled in Settings; Kalil stays a normal weight-loss app for
      anyone. Once enabled it is remembered. Turning it off hides everything but never deletes data; turning it on
@@ -448,28 +455,28 @@ SC-RX8: every 1.7.0 function 009 touches, where it lives in 1.8.0, and its proof
   pending NC-5); FR prefix `RX` (002 already uses `D`).
 
 ### Open questions (ask the owner, multiple choice; recommended option first)
-- [NEEDS CLARIFICATION: **NC-1 — the module's display name** (Settings row, hub place, Today card header, summary
+- [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-1 — the module's display name** (Settings row, hub place, Today card header, summary
   title) — (a) „ליווי טיפול תרופתי“ / "Medication support" (recommended: says what it is, neutral, fits any drug) ·
   (b) „מצב טיפול“ / "Treatment mode" (short; may be confused with life modes) · (c) „ליווי GLP-1“ / "GLP-1 companion"
   (precise for most users, wrong for other medications) · (d) „התרופה שלי“ / "My medication" (personal, informal).]
-- [NEEDS CLARIFICATION: **NC-2 — where walking minutes live** — (a) in the general app (Movement/Progress, for
+- [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-2 — where walking minutes live** — (a) in the general app (Movement/Progress, for
   everyone with Health Connect steps); the module shows them and puts them in the summary (recommended, FR-RX43) ·
   (b) only inside the module (hidden when off, not exported) · (c) minutes in the general app, the gradual 150-goal
   only inside the module.]
-- [NEEDS CLARIFICATION: **NC-3 — Android Auto Backup (Google account)** — (a) the module's data travels with Kalil's
+- [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-3 — Android Auto Backup (Google account)** — (a) the module's data travels with Kalil's
   Auto Backup like all other data (encrypted; recommended — it is one of Kalil's own backup layers) · (b) exclude it:
   the module gets its own database file left out of Auto Backup (more code, a second migration chain; the folder
   backup still carries it).]
-- [NEEDS CLARIFICATION: **NC-4 — medication name suggestions** — (a) free text plus a short suggestion list of common
+- [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-4 — medication name suggestions** — (a) free text plus a short suggestion list of common
   names (generic and brand, names only — no doses, no schedules; recommended) · (b) free text only.]
-- [NEEDS CLARIFICATION: **NC-5 — when a day counts as "very low intake"** (FR-RX23) — (a) under 60 % of the calorie
+- [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-5 — when a day counts as "very low intake"** (FR-RX23) — (a) under 60 % of the calorie
   floor (900 kcal at the default 1,500; recommended) · (b) under the calorie floor itself (1,500 by default; more
   frequent lines) · (c) no line on Today — only a count in the visit summary.]
-- [NEEDS CLARIFICATION: **NC-6 — when the visit summary is offered** — (a) on demand + once at week 4 + the day before a
+- [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-6 — when the visit summary is offered** — (a) on demand + once at week 4 + the day before a
   dated follow-up/dietitian task (recommended) · (b) on demand only · (c) on demand + automatically every 4 weeks.]
-- [NEEDS CLARIFICATION: **NC-7 — the dose reminder in life modes and quiet hours** — (a) always rings at the chosen
+- [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-7 — the dose reminder in life modes and quiet hours** — (a) always rings at the chosen
   time, in every life mode and inside quiet hours (recommended: a prescribed schedule, not a nudge) · (b) follows quiet
   hours like other reminders (rings at quiet end) but ignores life modes · (c) follows both like every reminder.]
-- [NEEDS CLARIFICATION: **NC-8 — Today placement** — (a) a card only on a dose day and while a dose is unmarked;
+- [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-8 — Today placement** — (a) a card only on a dose day and while a dose is unmarked;
   otherwise nothing on Today (recommended: quiet) · (b) always a small chip in the header with the next dose · (c)
   nothing on Today — notifications and the medication screen only.]
