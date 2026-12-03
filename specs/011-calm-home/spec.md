@@ -1,0 +1,261 @@
+# Feature spec: calm home, safe changes (011) → v1.9.0
+
+**Status**: Approved direction (owner, 2026-12-03, two rounds of multiple-choice answers; see Clarifications).
+Gates before code: the owner approves the mockups (T600), then STEP 0 Goldfish review.
+**Release**: v1.9.0 · **Schema 5 → 6 (additive: one new table)** · backup formatVersion unchanged (the journal is
+device-only).
+
+**Inputs**
+- Owner report 2026-12-03 (verbatim gist): a whole day of logging was partly lost. Scrolling Today deletes things by
+  accident, he couldn't tell what was deleted, and there was no history. Adding food keeps jumping back to the home
+  screen. "Home should summarize and lead to the areas; every add and delete must have a smart, correct undo and
+  redo; professional, beautiful, phone-first."
+- [research-logging.md](./research-logging.md): delete gestures and "add more" flows in Noom, MacroFactor, Lose It!,
+  Cronometer, Yazio, FatSecret and MyFitnessPal.
+- [research-home-undo.md](./research-home-undo.md): how home is split from the diary in 11 apps (including the
+  MyFitnessPal April 2026 backlash), undo/redo and history patterns (NN/g, Apple HIG, Material), navigation and visual
+  patterns.
+- [gaps.md](./gaps.md): G-1…G-12 with file:line evidence.
+- Pre-launch review 2026-12-03 (`docs/reviews/2026-12-03_pre-launch-review.md`).
+
+## Why
+Kalil's main promise is "data is sacred" (Constitution I). Yet today a scroll gesture can delete a meal, the only
+warning is a 6-second snackbar that a scrolling user never sees, and the 30-day trash is hidden in a ⋮ menu. The data
+was never actually lost (tombstones), but to the owner it **felt** lost, and that breaks trust just as much.
+
+Home has also become the place where everything is both shown and edited: 10+ conditional banners, meals with
+swipe-delete rows, chips, a FAB and a footer. The research is clear on two points:
+1. Apps that separate a calm summary from a full diary do well **only** if logging stays one or two taps from home.
+   MyFitnessPal's 2026 redesign hid the diary and lost the glanceable list, and users revolted. MacroFactor's split
+   keeps a one-tap logger on every screen, and it is rated first.
+2. Undo that disappears is easily missed (NN/g). The good pattern names the change, shows the result, and offers a
+   history.
+
+## Principle (adds to P1–P13)
+**P14 Home summarizes, areas edit, every change can be reversed.**
+- **Home** (Today) shows *where I stand* and *the next step*, plus one quick action per area. It never holds an
+  editable list and never deletes anything.
+- **An area** (Food, Water, Weight, Movement, Medication when on) owns its full list: add, edit, move, copy and
+  delete. Each area is one screen with predictive back.
+- **Every change** (add, edit, move, copy, delete, day state) is written to a **change journal** with a plain-language
+  line and a before/after snapshot. It can be reversed from the change bar or from "Today's changes", in any order,
+  for 30 days. Reversing is itself a change, so it can be re-done.
+- **No destructive gesture.** Nothing is deleted by a swipe, a scroll or a single accidental tap. Deleting is
+  deliberate (an item's editor, or selection mode), and never asks "are you sure?" (P9 stands: undo, don't ask).
+
+Goes into design-system §P with D-86.
+
+## Scope
+**In**
+- H1: new home.
+- H2: bottom navigation (Today · Food · Progress · More).
+- H3: the Food area (full diary of a day).
+- H4: logging a meal without bouncing ("add more", multi-select).
+- H5: the change journal + change bar + "Today's changes" + redo.
+- H6: no swipe-delete anywhere.
+- H7: a one-time "what moved" card.
+- H8: copy, accessibility, motion and RTL.
+
+**Out**
+- Claude review changes.
+- New features in the areas beyond moving the existing ones.
+- Tablet layouts.
+- Reminders, which the owner said work well ("they remind me of the important things, not too much"). Reminder copy
+  and timing don't change.
+
+## User stories
+- **US1** As the owner, I open Kalil and in 2 seconds see calories left, water, weight trend and the next step, with
+  nothing that can be deleted by mistake.
+- **US2** I log a usual food from home in ≤ 2 taps; I log a 4-item meal without being sent back home between items.
+- **US3** If something disappears, I see exactly what changed and can put it back, even if it wasn't the last
+  thing I did, and even after reopening the app.
+- **US4** I can't delete anything by scrolling.
+- **US5** After the update, one card tells me where things moved; nothing I used daily is gone.
+
+## Functional requirements
+
+### H1 Home (Today) as a summary
+- **FR-H01** Top: one hero, calories left (or over) for the logical day, with the existing ring and protein/water
+  mini-rings. The date switcher stays (past days open read-only summaries; editing a past day happens in its area).
+- **FR-H02** Below it, one **area card** per area, all the same visual weight, in a fixed order: Food, Water,
+  Weight, Movement, then Medication (only when the module is on, P13). Each card has:
+  - a title and a one-line summary (Food: „בוקר 410 · צהריים 620 · ערב —“; Water: „1.2 מתוך 2.5 ל׳“; Weight:
+    trend and last weigh-in);
+  - **one quick action** (Food: the usual-now chip for the current meal, or „הוסף“; Water: +cup; Weight: „שקילה“);
+  - tap anywhere else on the card → that area.
+- **FR-H03** The existing next-action hero ("what now") stays as the **one** prominent prompt (the owner likes the
+  reminders). The other banners collapse into **one status line** ("2 things need attention ›") that opens a sheet.
+  Backup-broken stays an inline banner (data safety, P6).
+- **FR-H04** Home contains **no** entry rows, no swipe, no delete, no selection mode, no per-entry ⋮.
+- **FR-H05** The "+" FAB stays on home and in Food (tap = the add sheet, long-press = Claude, D-68/D-71 unchanged).
+- **FR-H06** The day footer (close the day, D-74) stays on home: it is a summary action, not an edit list.
+
+### H2 Navigation
+- **FR-H10** Bottom bar: **היום · אוכל · התקדמות · עוד** (Today · Food · Progress · More). "Diary" (the history
+  calendar) merges into Food (a calendar button in its top bar). Claude moves to More, plus the FAB long-press, which
+  is unchanged. Water, Weight, Movement and Medication open from their home cards and from More.
+- **FR-H11** Each area is a real navigation destination: predictive back on Android 14+, back → the tab it came
+  from, and state survives process death.
+- **FR-H12** Deep links and notification actions that today open Today with an edit request open the right area
+  instead (e.g., "log lunch" → Food › lunch).
+
+### H3 The Food area
+- **FR-H20** One screen per day: meals as sections (header with total, „+ הוסף“), compact rows (name · amount ·
+  kcal; photo thumbnail when present). It is **not** MyFitnessPal's 2026 large cards (research-home-undo §1).
+- **FR-H21** Day switching by arrows and by swipe on the **header only** (never on rows); a calendar button opens
+  the history calendar (today's Diary).
+- **FR-H22** Tap a row → the shared ItemEditor (007), which holds edit, move to meal, copy and **„מחק“**.
+  Long-press → selection mode (004), with bulk move, copy and delete.
+- **FR-H23** Everything that lives on Today's meals now (usual chips, „צלם לאחר כך“, skipped lines, pending photos,
+  close-the-meal, „כמו אתמול“) moves to the Food area **unchanged in behaviour** (function table below).
+
+### H4 Logging without bouncing
+- **FR-H30** After saving one item (search, manual, barcode, quick calories, My foods), the user **stays** in the
+  add flow for the same meal: the search clears, and a **meal tray** at the bottom reads „בוקר: 2 פריטים · 410 קק״ל
+  — סיום“. „סיום“ goes back to where the flow started (home or Food). Back does the same, and nothing is lost:
+  items are saved as they are added.
+- **FR-H31** **Multi-select** on the usual, recent and My foods lists: a "+" on each row adds it with its default
+  portion to the tray immediately (one tap per item). Tapping the row opens the amount step as today.
+- **FR-H32** Each tray item can be removed from the tray (an ✕ that is a journaled delete with Undo, H5).
+- **FR-H33** Claude imports and „כמו אתמול“ keep their current one-step flows (they already log a whole meal).
+
+### H5 Change journal, change bar, history, redo
+- **FR-H40** **Journal.** Every user-visible write to food entries and items, water, weight, workouts, day state,
+  medication doses and side effects goes through one writer (`ChangeWriter`). Inside the same transaction as the
+  write, it records a `change_journal` row: `id`, `at`, `logicalDay`, `area`, `kind`
+  (ADD/EDIT/MOVE/COPY/DELETE/DAY/REVERT), `summary` (locale-free, rendered at display time), `before` (JSON
+  snapshot), `after` (JSON snapshot), `revertsId` (nullable), `groupId` (one user action touching several rows =
+  one group). The existing `UndoEvent`/`SideEffects` data is the snapshot source; no write path is lost (G-5).
+- **FR-H41** **Reverse = a new change.** Reversing a group writes the `before` state back in one transaction (only if
+  the rows still match `after`; otherwise it shows „השתנה מאז — פתח לעריכה“ and opens the item) and records a REVERT
+  change. Reversing a REVERT is **redo**. Order doesn't matter: any group can be reversed while its rows are
+  unchanged since.
+- **FR-H42** **Change bar.** After any change, a slim bar docks above the bottom navigation, in every area and on
+  home: an icon, the plain sentence („נמחק: יוגורט · 150 קק״ל“), **„בטל“**, and **„שינויים (4)“**. It stays until:
+  - the next change replaces it;
+  - the user taps ✕;
+  - the screen is left for another tab.
+
+  It does **not** time out. After „בטל“, it turns into „הוחזר: יוגורט · בצע שוב“ and the restored row scrolls into
+  view with a 2-second highlight.
+- **FR-H43** **Today's changes.** A sheet (from the bar, from each area's top bar 🕒 and from More) lists the
+  logical day's changes, newest first, in plain sentences grouped by time („12:40 · נמחק: יוגורט · 150 קק״ל ·
+  [בטל]“). A day picker shows the last 30 days. Reversed changes show „בוטל ב-12:42 · [בצע שוב]“.
+- **FR-H44** **Recently deleted** (DR-04) becomes a filter of this sheet („רק מחיקות“); the separate screen stays
+  as an entry in More for people who know it.
+- **FR-H45** **Retention.** Journal rows are kept 30 days (aligned with tombstones) and pruned in the daily worker.
+  The journal is **device-only**: not in Kalil's backup file and not in the data repo (it contains snapshots, so for
+  the medication module P13/D-79 apply too). Android Auto Backup copies the whole database file, so the journal goes
+  with it like every other table. After a restore it starts empty, with a „השחזור החליף את הנתונים — שינויים מלפני כן
+  לא זמינים“ line.
+- **FR-H46** **Process death and restarts.** The bar's last change and the history survive killing the app (they
+  are rows, not memory).
+- **FR-H47** Changes coming from outside the UI (notification actions, Claude outbox imports, Health Connect
+  weights) are journaled too, with their source in the sentence („מהתראה“, „מ-Claude“), so "what happened" is always
+  answerable.
+
+### H6 No destructive gestures
+- **FR-H50** Remove `SwipeToDismissBox` from entry rows and drink rows (G-1). Delete = the editor's „מחק“, selection
+  mode, or the TalkBack custom action. All of these are journaled with Undo.
+- **FR-H51** A lint/test guard: no `SwipeToDismissBox` with a delete outcome anywhere in `ui/`.
+
+### H7 After the update
+- **FR-H60** First open after 1.9.0: one dismissible card on home, „המסך הראשי התחדש: הרישום עבר ללשונית „אוכל“,
+  ושום דבר לא נמחק בגלילה. כל שינוי אפשר לבטל.“ with „הראה לי“ (a 3-step coach mark: area card → Food → change bar).
+  It is shown once and never again.
+
+### H8 Copy, accessibility, motion
+- **FR-H70** All new strings in en + iw, „…“ quotes, bidi-isolated names and numbers (P7), supportive tone. No spec
+  ids in copy.
+- **FR-H71** TalkBack: the change bar is a polite live region that reads its sentence once. „בטל“ and „בצע שוב“ are
+  real buttons. Area cards read "Food, 1,030 kilocalories, 3 meals, button".
+- **FR-H72** 48 dp targets; the change bar works at 200 % font (it wraps to two lines and never truncates the
+  sentence); landscape scrolls.
+- **FR-H73** Motion: shared-element transition from an area card to its area. The highlight of a restored row
+  respects "remove animations".
+
+## Tap budgets (P10)
+| Job | Today (1.8) | 1.9 target |
+|---|---|---|
+| Usual food for the current meal, from home | 1 (chip) | **1** (chip on the Food card) |
+| Known food by search, from home | 3 | **≤ 3** (FAB → search → +) |
+| 4-item meal from search | ~4 × 3 = 12 + returns | **≤ 9** (FAB, then 4 × (search/+), then Done) |
+| Cup of water from home | 1 | **1** |
+| Weigh-in from home | ~2 | **≤ 2** |
+| See what I ate today | 0 (on home) | **1** (Food tab), plus a glance at the Food card summary |
+| Undo the last change | 1 within 6 s | **1, any time until the next change** |
+| Undo an older change | Settings › ⋮ › Recently deleted (deletes only) | **2** (bar „שינויים“ → „בטל“) |
+
+## Success criteria
+- **SC-H1** A scripted diagonal scroll over a day with 20 entries deletes nothing (QA F60).
+- **SC-H2** Every write path in the function table produces exactly one journal group, and reversing then
+  re-applying it leaves the database byte-identical in the touched rows (property test over all kinds).
+- **SC-H3** The tap budgets above hold, measured by UI tests.
+- **SC-H4** Every function on 1.8 Today exists in 1.9 at ≤ its old tap count + 1 (function table).
+- **SC-H5** Cold start to the first frame of home is not slower than 1.8 (benchmark on the owner's phone).
+- **SC-H6** First-time QA shape: a stranger finds where food went, and how to get back a deleted item, without help.
+
+## Risks
+- **R60** Moving logging off home adds taps or hides the glanceable list (the MyFitnessPal effect). *Prevent:* FR-H02
+  summary line + quick action, SC-H3/H4, the function table.
+- **R61** A journal that misses one write path makes "history" lie. *Prevent:* one `ChangeWriter`, G-5 inventory, and
+  an architecture test that fails if a DAO write is called outside it.
+- **R62** Reversing an old change over newer edits corrupts data. *Prevent:* FR-H41 precondition (rows must equal
+  `after`), else open the editor.
+- **R63** A big UI move surprises the owner after an auto-update. *Prevent:* H7 card + coach mark; the alpha first.
+- **R64** Journal snapshots leak medication data. *Prevent:* device-only, excluded from backup and the data repo, and
+  crash-log masking also covers journal reads.
+
+## Decisions (to add to docs/decisions.md)
+- **D-86** P14, and home becomes a summary. It amends the 002 bento Today (D-30…) and the 007/008 placement of meal
+  chips on Today (D-71): those move to the Food area unchanged.
+- **D-87** Bottom bar Today · Food · Progress · More; Diary merges into Food; Claude moves to More (the FAB
+  long-press is unchanged).
+- **D-88** Change journal: a device-only Room table (schema 6, CREATE only), 30 days, reverse = a new change, redo =
+  reverse of a reverse, precondition before reversing.
+- **D-89** No destructive gestures: swipe-delete is removed (it amends 004 P8's "two ways": the two ways are now the
+  editor and selection mode).
+- **D-90** Stay in the meal after adding; the meal tray and multi-select "+".
+
+## Function table (1.8 Today → 1.9)
+| 1.8 on Today | 1.9 place | Taps 1.8 → 1.9 |
+|---|---|---|
+| Meal lists, rows, swipe-delete | Food area (rows, no swipe) | 0 → 1 to see |
+| Usual-now chip on the current meal | Food card on home + Food area | 1 → 1 |
+| „צלם לאחר כך“ chip | Food card quick action (when it is the current meal's job) + Food area | 1 → 1 |
+| Skipped line / „לא אכלתי“ | Food area | 1 → 2 |
+| Pending photos line | Hero line on home (stays) | 1 → 1 |
+| Water card with drink rows | Water card (+cup) → Water area (rows) | 1 → 1 (+cup) |
+| Weight, fasting, movement, medication cards | Their area cards | same |
+| Banners (reminders limited, sync, keys…) | One status line → sheet | 1 → 2 to read |
+| Backup broken banner | Inline on home (stays) | same |
+| Meal-move suggestion, story, spotlight | Status sheet / Progress | same or +1 |
+| Close the day footer | Home (stays) | same |
+| ⋮ › Recently deleted | Change bar › history, and More | 3 → 2 |
+
+## Clarifications
+### 2026-12-03 (owner, multiple choice)
+- Delete: **no swipe at all** (recommended).
+- After adding one item: **stay in the meal and multi-select** ("both").
+- Knowing what was deleted: a clear undo with a link, and a "deleted today" line. Later refined to:
+- Undo design: **a persistent change bar** (recommended), not a timed snackbar. The owner: "the undo is too short,
+  you don't realize you made a mistake, then it disappears; it needs a better, architecturally correct solution,
+  nicer and more practical".
+- Home: **summary + one card per area** (recommended).
+- Navigation: **bottom bar Today · Food · Progress · More** (recommended).
+- Logging a known food from home: **≤ 2 taps** (recommended).
+- Reminders: keep as they are ("they remind me of the important things, not too much"). There was no single annoying
+  banner: the complaint was the home screen itself.
+
+### 2026-12-03, second round (owner, multiple choice)
+- **OQ-5 Release:** (a) **one v1.9.0** with everything, after the 1.8.1 launch fixes (`specs/010-launch-readiness/`).
+- **OQ-6 Look:** (a) **mockups first**, approved by the owner before any UI is built. A first draft is in
+  [mockups.html](./mockups.html) (T600). The builder refines it and asks the owner to approve it.
+- **OQ-2 Water:** (a) **its own Water area**, opened from the Water card. +cup stays one tap on home.
+- **OQ-1 Journal after a restore:** the answer was ambiguous ("yes, one…"), so the recommended (a) is recorded: the
+  journal is device-only and starts empty after a restore, with an explaining line. *The builder confirms with the
+  owner in one multiple-choice question before T602.*
+- **OQ-3 / OQ-4** (not asked, recommended defaults): past days on home are a read-only summary, editing happens in the
+  area; the change bar also shows on home after a change made in an area, until dismissed.
+- Owner instruction: another agent (the builder) builds this. Everything it needs is in this folder, and the brief is
+  `ops/calm-home-prompt.md`.

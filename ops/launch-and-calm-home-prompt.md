@@ -1,0 +1,154 @@
+# Builder prompt — v1.8.1 launch readiness, then v1.9.0 calm home
+
+## Copy this into the builder agent (the only thing to paste)
+
+```
+Pull main. Read ops/launch-and-calm-home-prompt.md from the section "FULL BRIEF" to the end, and follow it exactly:
+first v1.8.1 (specs/010-launch-readiness), then v1.9.0 (specs/011-calm-home). Ask me only the owner questions it
+lists, always as multiple choice (AskUserQuestion), recommended option first. Report to me in Hebrew, briefly.
+```
+
+## Tips for the owner (how to run it well)
+1. **One release per session.** If the session gets long, start a new one after 1.8.1 is released and paste the same
+   block. The brief tells the agent where to continue (`ops/build-log.md`).
+2. **Your actions for 1.8.1** (the agent will remind you; it can't do them for you):
+   - Create the release key: `ops/create-signing-key.sh`, then add the 4 GitHub secrets. Never paste the key into
+     a chat.
+   - Turn on GitHub › Settings › Security › Private vulnerability reporting.
+   - Approve the cleanup of old GitHub releases when the agent lists them.
+3. **Before 1.9.0 starts:** the agent shows you the mockups (`specs/011-calm-home/mockups.html`). Look at them on the
+   phone. Say "approved" or say what to change; nothing is built before that.
+4. **Moving to the new public app (after 1.8.1, if you chose a new app in NC-1):** make a backup in the current app (Settings › Backup › "Back up
+   now"), install the new app *next to* the old one, restore, check, and only then remove the old one. Never uninstall
+   first.
+5. If the agent says something "can only be verified on the phone", do it on the phone and tell it the result in one
+   line.
+
+---
+
+## FULL BRIEF
+
+The brief explains *why* on purpose. Check the evidence and push back with proof where the architect is wrong. The
+review was done by reading code plus a local build and tests; nothing ran on a device.
+
+```
+Pull main (the architect added docs only: a review, two spec folders, mockups, decisions D-86…D-90, risks R60–R66,
+this prompt). Two releases, in this order:
+  1. v1.8.1 launch readiness — specs/010-launch-readiness/ (T580–T596)
+  2. v1.9.0 calm home, safe changes — specs/011-calm-home/ (T600–T614)
+Ask me (multiple choice, AskUserQuestion, recommended option first) ONLY the open owner questions listed below, at
+the moments listed below. Everything else: run without stopping, log assumptions in ops/questions.md.
+
+WHY THESE RELEASES (read first)
+Kalil is about to go public. Until now I was its only user, so several things were safe only because the user was me.
+A pre-launch review (docs/reviews/2026-12-03_pre-launch-review.md, 42 findings K-1…K-42, evidence per finding in
+docs/reviews/2026-12-03_pre-launch-details/, independent re-verification in …/VERIFY.md) found:
+- CRITICAL K-1: the public APK (app.kalil.beta, the README/downloads link) is signed with android/app/
+  alpha-debug.keystore, which is in this public repo (password "android"). Anyone can build a "update" that Android
+  installs over Kalil and reads everything: health, medication, the GitHub token. Fixing it is cheap now and very hard
+  once strangers have installed it.
+- CRITICAL K-2: a medication dose time between 00:00 and the 04:00 day start rings on the wrong day, and a morning
+  "נלקח" silences tonight's reminder.
+- HIGH:
+  - K-3: every "update Kalil" button opens releases/latest = 1.1.0 from November, which can't install over 1.8.0.
+  - K-4: with notifications denied, the water pace reminder re-arms every few seconds all day.
+  - K-5: the Claude instructions bundled in every APK say "Tomer… Bangkok time" and force Hebrew.
+  - K-6: the GitHub sync never checks that the repo is private.
+  - K-7: the 1,500 kcal floor is fixed (Constitution IV says I can change it with a warning); a small older woman gets
+    a "weight-loss" target above her maintenance.
+  - K-8: no BMI check on the goal weight.
+  - K-9: a dose taken before the medication was added can't be logged as that day's dose (I hit this myself).
+  - K-10: changing a medication's weekday rewrites the visit summary's history.
+Then my own daily pain, which is the reason for 1.9.0: while scrolling Today I delete meals by accident (a full swipe
+on a row deletes at once). The only undo is a 6-second snackbar I never see. The 30-day trash exists but is hidden
+in ⋮. Adding food sends me back home after every item. A whole day of logging felt lost; the data was actually in
+tombstones, but I couldn't tell what happened. I want: home = a calm summary that leads to the areas; the areas do the
+editing; nothing deleted by a gesture; and a smart, correct, persistent undo AND redo for every change, with a
+history I can read. Professional, beautiful, phone-first.
+
+READ, IN THIS ORDER
+1. CLAUDE.md, .specify/memory/constitution.md, docs/decisions.md (D-01…D-90; D-86…D-90 are new), docs/risks.md
+   (R60–R66 new).
+2. docs/reviews/2026-12-03_pre-launch-review.md (Hebrew; the table has file:line for every finding) and the details
+   folder. "Suspected" items (S-1…S-8) are NOT proven: confirm them before fixing.
+3. specs/010-launch-readiness/: spec.md (FR-L01…L56, NC-1…NC-6), tasks.md (T580–T596), qa-flows.md (F53–F57).
+4. specs/011-calm-home/: spec.md (P14, FR-H01…H73, tap budgets, function table, Clarifications), plan.md (schema 6
+   change_journal, ChangeWriter, revert/redo, UI architecture), gaps.md (G-1…G-12 with file:line), tasks.md
+   (T600–T614), qa-flows.md (F60–F65), mockups.html (5 phone mockups in Hebrew; open it in a browser), and the two
+   research files.
+
+WHERE THE ARCHITECT MAY BE WRONG (check, don't trust)
+- The review was made at commit b54662e. Re-verify every K-id's file:line on current main in STEP 0.
+- K-9's first report said Today's "נלקח" is impossible before due + 4 h. Not quite: it's possible, but it always
+  records "now". The add form does have a start-day picker, and dose history can edit the time. The fix in FR-L42
+  is still right, because an edited "extra" never counts as the scheduled dose.
+- K-4 was first described as "every 1 s". Android clamps alarms to about 5 s while awake and longer in Doze. The loop
+  is real either way.
+- FR-L44 assumes 1.8.0's JSON parser ignores unknown keys in doseChangesJson. Prove it with a test before relying on
+  it. If it doesn't, use a sibling key; never a schema change in 1.8.1.
+- 011 moves a lot of Today. The function table (spec) lists every Today job and its tap budget. If you find a job
+  that isn't in the table, add it; never drop it silently.
+- OQ-1 (the journal after a restore) was answered ambiguously; the recommended (a) "starts empty" is recorded. Confirm
+  it with me in one question before T602.
+
+OWNER QUESTIONS — ask exactly these, multiple choice, recommended first
+- Before T580 (010): NC-1 public signing / app id, NC-2 calorie floor default, NC-3 low goal weight, NC-4 dose times
+  00:00–03:59, NC-5 photo upload default for new users, NC-6 personal details in the public repo. Text and options are
+  in specs/010-launch-readiness/spec.md › Clarifications. Record the answers there with the date.
+- Owner actions you cannot do (list them in ops/build-log.md, don't block on them):
+  - Create the release key with ops/create-signing-key.sh and add the 4 GitHub secrets. Never see, print or commit it.
+  - Turn on GitHub private vulnerability reporting.
+  - Approve the GitHub release cleanup (you list the releases first, then act).
+- Before T601 (011): show me mockups.html (refined per T600: light/dark, he/en, 360 dp, 200 %) and get "approved"
+  or changes. No 011 UI before that. Also OQ-1 confirmation.
+
+STEP 0 (each release)
+/egm:egm-review on that release's spec + tasks (+ plan for 011), fresh-context Goldfish. Re-verify file:line claims.
+Accepted findings go into "## Amendments" at the end of tasks.md; they are binding. If you can prove a task wrong,
+redesign it with evidence; never skip silently.
+
+RULES (why they exist)
+- Data is sacred (Constitution I). 1.8.1: schema 5 FROZEN, backup format unchanged, goldens byte-identical. 1.9.0:
+  schema 6 by CREATE TABLE only (MIGRATION_5_6 + test, 6.json exported, FROZEN_V6_SHA256); the journal is device-only
+  (not in the backup file, not in the data repo). Nothing is ever hard-deleted; revert writes a new state.
+- The medication red line (D-80): no code parses, compares or suggests a dose. 010's medication work is about WHEN,
+  never HOW MUCH.
+- Regression-first: every fix starts with a test that fails on the old build (red line, then green, logged in
+  ops/build-log.md). In 011, before a Today job moves, pin its 1.8 path and tap count in a UI test, then move it
+  (SC-H4).
+- Pure logic in :core, test-first: floor/TDEE (T588), dose-time rules (T584), schedule timeline (T586), journal
+  revert/redo with a property test reverse∘apply = identity (T601).
+- One writer: in 011 every user-visible write goes through ChangeWriter. An architecture test fails on a DAO write
+  outside it (R61). Notification actions, the Claude outbox and Health Connect are journaled too, with their source.
+- UI: P1–P14, kalil-screen, design-system v2 (Rubik, Kalil green, data colors), he/en, RTL, „…“ quotes, bidi
+  isolation, 48 dp, 200 % font, TalkBack (the change bar is a polite live region), dark mode, predictive back. Hebrew
+  copy: write „קליל“, never "Kalil" (CopyLintTest). Copy is supportive and plain; no internal ids visible.
+- Never touch alpha-debug.keystore (D-43). No secrets in the repo. One task = one commit with the id. Local gate
+  (D-50). kalil-task for every task, kalil-qa at each release, kalil-release for the release.
+- Environment notes from the review: unit tests need a UTF-8 locale (LANG=C.UTF-8), because one test class has Hebrew
+  in its name. `T414DrinksTodayTest › F26_U1` is flaky in the full run only (T595 fixes it). Without release secrets,
+  assembleRelease refuses on purpose; use KALIL_CHANNEL=beta only for local checks.
+
+ORDER
+1.8.1: STEP 0 → NC-1…NC-6 → T580 … T596 (the tasks.md order: most harm first).
+1.9.0: STEP 0 → T600 mockups approved + OQ-1 → T601 → T602 → T603 (journal + writer before any UI) → T604 (no swipe)
+→ T605 → T606 → T607 → T608 → T609 → T610 → T611 → T612 → T613 → T614.
+
+QUALITY GATE (kalil-checkpoint), per release
+- Full build, all tests, lint, detekt, ktlint, screenshots (he/en/dark/200 %), CopyLintTest, run fresh with
+  --rerun-tasks, twice (no flakes).
+- QA flows in seven shapes: 1.8.1 = F53–F57 (F57 = a stranger's first run: no Claude, no GitHub, notifications
+  denied, English and Hebrew, a female profile); 1.9.0 = F60–F65 plus the tap-budget tests (SC-H3) and the
+  benchmark (SC-H5, cold start not slower than 1.8).
+- A fresh-context review AFTER the last fix round; fix; re-run the gate. /egm:egm-drift-report, /ponytail-review.
+- 1.8.1 release check: apksigner --print-certs on the public APK ≠ the debug cert SHA-256
+  3f247ba32b60192f7a4483d46b4be2e2adae3a612fa2ab6011303eb013d11684; the in-app update link opens that APK; Latest is
+  marked on GitHub.
+- Update CHANGELOG (user words only), README, ops/build-log.md, CLAUDE.md "Current state".
+
+IF A SESSION ENDS MIDWAY: the next session reads ops/build-log.md (last "## v1.8.1 (010)" / "## v1.9.0 (011)" entry)
+and the ticked boxes in tasks.md, and continues from the first unticked task.
+
+WHEN YOU FINISH EACH RELEASE, tell me in Hebrew, in short: what changed for me, what I must do (owner actions), and what
+you could not verify on a device.
+```

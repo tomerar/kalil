@@ -1,0 +1,228 @@
+<title>סקיצות קליל 1.9</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: an app's own design review, calm and exact
+   IDEA a row of real phones on a desk, each one screen of the new flow, in the order you'd use them
+   PICTURE five full phone mockups (home, food, add with tray, change bar, changes sheet), Hebrew RTL
+   COLOUR Kalil design system: ground #F6F9F7, brand green #23704F, calories amber, water blue, protein violet
+   TYPE Rubik for everything, as in the app
+   LAYOUT laptop: title strip then a wide snap-scroller of phones with notes under each; phone: one phone per swipe */
+:root{color-scheme:light dark;--bg:light-dark(#EEF3F0,#0B0F0D);--surf:light-dark(#F6F9F7,#101513);--card:light-dark(#FFFFFF,#18201C);--ink:light-dark(#14201A,#E6EEE9);--mute:light-dark(#5B6B63,#9DB0A6);--line:light-dark(#DCE5E0,#26302B);--green:light-dark(#23704F,#5FC29A);--greenbg:light-dark(#DDEFE6,#1D3A2D);--cal:light-dark(#C8742A,#F2A766);--calbg:light-dark(#F3E4D6,#3A2A1C);--water:light-dark(#1F63A8,#62A8F0);--waterbg:light-dark(#E1EEFB,#17283A);--prot:light-dark(#7A5AF8,#A48BFF);--move:light-dark(#A3303E,#F08A94);--movebg:light-dark(#FBE1E4,#3A1E22);--bar:light-dark(#1E2A24,#E6EEE9);--barink:light-dark(#F2F7F4,#14201A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;font-weight:700}
+.lead{max-width:62ch;color:var(--mute);margin:0}
+.lead b{color:var(--ink);font-weight:600}
+.rail{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px;scrollbar-width:thin}
+.shot{flex:0 0 auto;width:310px;scroll-snap-align:center;display:flex;flex-direction:column;gap:14px}
+.nav{display:flex;gap:10px;align-items:center;margin:18px 0 6px}
+.nav button{font:500 15px Rubik,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+.nav button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.nav span{color:var(--mute);font-size:14px}
+.phone{position:relative;width:310px;height:640px;border-radius:38px;background:var(--surf);border:8px solid light-dark(#1B2420,#2C3833);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 0 var(--line)}
+.status{display:flex;justify-content:space-between;padding:8px 18px 4px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 8px}
+.top h2{font-size:20px;margin:0;font-weight:600}
+.ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--mute);font-size:18px}
+.scroll{flex:1;overflow:hidden;padding:0 12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border-radius:20px;padding:12px 14px;border:1px solid var(--line)}
+.hero{display:flex;gap:14px;align-items:center}
+.ring{width:96px;height:96px;flex:0 0 96px}
+.big{font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--mute)}
+.next{background:var(--greenbg);border:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.next b{font-weight:600;font-size:15px}
+.pill{border-radius:999px;padding:7px 12px;font-size:13px;font-weight:500;white-space:nowrap;border:none}
+.p-green{background:var(--green);color:var(--surf)}
+.p-soft{background:var(--surf);color:var(--ink);border:1px solid var(--line)}
+.area{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center}
+.dot{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:14px;font-weight:700}
+.area h3{margin:0;font-size:15px;font-weight:600}
+.area p{margin:0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-line{font-size:13px;color:var(--mute);text-align:center;padding:2px 0}
+.fab{position:absolute;left:18px;bottom:78px;width:56px;height:56px;border-radius:18px;background:var(--green);color:var(--surf);display:grid;place-items:center;font-size:28px}
+.bnav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding:8px 4px 12px}
+.bnav div{text-align:center;font-size:11.5px;color:var(--mute)}
+.bnav i{display:block;font-style:normal;margin:0 auto 2px;width:44px;height:26px;border-radius:999px;line-height:26px;font-size:15px}
+.bnav .on{color:var(--ink);font-weight:600}.bnav .on i{background:var(--greenbg)}
+.days{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:0 4px;color:var(--mute)}
+.meal h4{display:flex;justify-content:space-between;margin:0 0 6px;font-size:14px;font-weight:600}
+.meal h4 span{color:var(--cal);font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.row .k{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.hl{background:var(--greenbg);margin:0 -8px;padding:7px 8px;border-radius:10px;border-top-color:transparent}
+.add{font-size:13px;color:var(--green);font-weight:500;padding-top:6px}
+.search{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--mute)}
+.tabs{display:flex;gap:6px;font-size:12.5px}
+.tabs span{padding:5px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.tabs .on{background:var(--greenbg);border-color:transparent;font-weight:600}
+.food{display:grid;grid-template-columns:1fr auto 34px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.plus{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--green);color:var(--green);display:grid;place-items:center;font-size:18px}
+.plus.done{background:var(--green);color:var(--surf)}
+.tray{margin:0 10px 8px;background:var(--green);color:var(--surf);border-radius:16px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.tray b{font-weight:600}
+.cbar{margin:0 10px 8px;background:var(--bar);color:var(--barink);border-radius:16px;padding:10px 12px;font-size:13.5px}
+.cbar .t{display:flex;gap:8px;align-items:flex-start}
+.cbar .acts{display:flex;gap:8px;margin-top:8px;align-items:center}
+.cbar .acts .x{margin-inline-start:auto;opacity:.7;padding:4px 6px}
+.cb{border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;background:var(--barink);color:var(--bar)}
+.cb.ghost{background:transparent;color:var(--barink);border:1px solid color-mix(in srgb,var(--barink) 40%,transparent)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.38)}
+.sheet{position:absolute;inset:auto 0 0 0;height:76%;background:var(--card);border-radius:24px 24px 0 0;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.grab{width:36px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 4px}
+.sheet h3{margin:0;font-size:17px}
+.ch{display:grid;grid-template-columns:42px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.ch time{color:var(--mute);font-variant-numeric:tabular-nums}
+.ch small{display:block;color:var(--mute);font-size:11.5px}
+.ch .u{color:var(--green);font-weight:600;white-space:nowrap}
+.ch.rev{opacity:.7}
+.note h3{margin:0 0 4px;font-size:17px}
+.note p{margin:0;color:var(--mute);font-size:14.5px}
+.note ul{margin:6px 0 0;padding-inline-start:18px;color:var(--mute);font-size:14px}
+.foot{color:var(--mute);font-size:13px;margin-top:14px}
+@media(max-width:600px){.shot{width:100%;max-width:330px}.rail{gap:18px}}
+@media(prefers-reduced-motion:reduce){.rail{scroll-behavior:auto}}
+</style>
+
+<section class="band">
+  <h1>קליל 1.9: מסך בית רגוע, שינויים בטוחים</h1>
+  <p class="lead">סקיצות לאישור לפני בנייה (משימה T600). <b>הבית מסכם, התחומים עורכים, וכל שינוי אפשר לבטל.</b> אין מחיקה בהחלקה. אחרי כל שינוי נשאר פס שלא נעלם מעצמו, ובו כל השינויים של היום. הנתונים לדוגמה בלבד.</p>
+  <div class="nav" aria-label="מעבר בין מסכים">
+    <button id="prev" type="button">‹ הקודם</button>
+    <button id="nextb" type="button">הבא ›</button>
+    <span id="pos">1 מתוך 5</span>
+  </div>
+  <div class="rail" id="rail" dir="rtl">
+
+    <article class="shot">
+      <div class="phone" dir="rtl">
+        <div class="status"><span>09:41</span><span>●●● 82%</span></div>
+        <div class="top"><h2>היום · יום ד׳</h2><span class="ic">⚙</span></div>
+        <div class="scroll">
+          <div class="card hero">
+            <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--calbg)" stroke-width="10"/>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--cal)" stroke-width="10" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="118" transform="rotate(-90 50 50)"/>
+              <circle cx="50" cy="50" r="29" fill="none" stroke="var(--waterbg)" stroke-width="6"/>
+              <circle cx="50" cy="50" r="29" fill="none" stroke="var(--water)" stroke-width="6" stroke-linecap="round" stroke-dasharray="182" stroke-dashoffset="95" transform="rotate(-90 50 50)"/>
+            </svg>
+            <div><div class="big">1,070</div><div class="sub">קק״ל נשארו מתוך 2,100</div><div class="sub" style="color:var(--prot)">חלבון 62 מתוך 130 ג׳</div></div>
+          </div>
+          <div class="card next"><div><b>ארוחת צהריים</b><div class="sub">בדרך כלל בסביבות 13:00</div></div><span class="pill p-green">כרגיל · 540</span></div>
+          <div class="card area"><span class="dot" style="background:var(--calbg);color:var(--cal)">🍽</span><div><h3>אוכל</h3><p>בוקר 410 · ביניים 150 · צהריים —</p></div><span class="pill p-soft">+ הוסף</span></div>
+          <div class="card area"><span class="dot" style="background:var(--waterbg);color:var(--water)">💧</span><div><h3>שתייה</h3><p>1.2 מתוך 2.5 ל׳</p></div><span class="pill p-soft">+ כוס</span></div>
+          <div class="card area"><span class="dot" style="background:var(--greenbg);color:var(--green)">⚖</span><div><h3>משקל</h3><p>מגמה 84.6 · ‎−0.4 השבוע</p></div><span class="pill p-soft">שקילה</span></div>
+          <div class="card area"><span class="dot" style="background:var(--movebg);color:var(--move)">🚶</span><div><h3>תנועה</h3><p>32 דק׳ הליכה השבוע</p></div><span class="pill p-soft">פתח</span></div>
+          <div class="status-line">2 דברים מחכים לך ›</div>
+        </div>
+        <div class="fab" aria-hidden="true">+</div>
+        <div class="bnav"><div class="on"><i>⌂</i>היום</div><div><i>🍽</i>אוכל</div><div><i>📈</i>התקדמות</div><div><i>☰</i>עוד</div></div>
+      </div>
+      <div class="note"><h3>1 · הבית מסכם</h3><p>מספר אחד גדול, צעד הבא אחד וכרטיס לכל תחום עם פעולה מהירה אחת. אין כאן רשימות, ושום דבר לא נמחק מכאן.</p><ul><li>"כרגיל" רושם את הארוחה הרגילה בהקשה אחת</li><li>הבאנרים מתקבצים לשורה אחת</li></ul></div>
+    </article>
+
+    <article class="shot">
+      <div class="phone" dir="rtl">
+        <div class="status"><span>09:42</span><span>●●● 82%</span></div>
+        <div class="top"><h2>אוכל</h2><span class="ic">🕒</span></div>
+        <div class="scroll">
+          <div class="days"><span>‹ אתמול</span><b style="color:var(--ink)">היום · 1,030 קק״ל</b><span>📅</span></div>
+          <div class="card meal"><h4>ארוחת בוקר <span>410</span></h4>
+            <div class="row"><span>חביתה, 2 ביצים</span><span class="k">180</span></div>
+            <div class="row"><span>לחם מלא, 2 פרוסות</span><span class="k">230</span></div>
+            <div class="add">+ הוסף לבוקר</div></div>
+          <div class="card meal"><h4>ביניים <span>150</span></h4>
+            <div class="row"><span>יוגורט 3%</span><span class="k">150</span></div>
+            <div class="add">+ הוסף לביניים</div></div>
+          <div class="card meal"><h4>צהריים <span>—</span></h4>
+            <div class="add">+ הוסף לצהריים · 📷 צלם לאחר כך</div></div>
+          <div class="card meal"><h4>ערב <span>—</span></h4><div class="add">+ הוסף לערב</div></div>
+        </div>
+        <div class="fab" aria-hidden="true">+</div>
+        <div class="bnav"><div><i>⌂</i>היום</div><div class="on"><i>🍽</i>אוכל</div><div><i>📈</i>התקדמות</div><div><i>☰</i>עוד</div></div>
+      </div>
+      <div class="note"><h3>2 · אוכל: היומן המלא</h3><p>שורות קומפקטיות, והחלפת יום רק מהכותרת. הקשה על פריט פותחת עריכה, ושם יש "מחק". לחיצה ארוכה פותחת בחירה של כמה פריטים.</p><ul><li>גלילה לעולם לא מוחקת</li><li>🕒 פותח את השינויים של היום</li></ul></div>
+    </article>
+
+    <article class="shot">
+      <div class="phone" dir="rtl">
+        <div class="status"><span>13:05</span><span>●●● 74%</span></div>
+        <div class="top"><h2>הוסף לצהריים</h2><span class="ic">✕</span></div>
+        <div class="scroll">
+          <div class="search">🔎 חפש מזון…</div>
+          <div class="tabs"><span class="on">הרגילים</span><span>אחרונים</span><span>המזונות שלי</span></div>
+          <div class="food"><span>אורז לבן, כוס</span><span class="sub">200</span><span class="plus done">✓</span></div>
+          <div class="food"><span>חזה עוף בגריל, 150 ג׳</span><span class="sub">250</span><span class="plus done">✓</span></div>
+          <div class="food"><span>סלט ירקות</span><span class="sub">90</span><span class="plus">+</span></div>
+          <div class="food"><span>טחינה, כף</span><span class="sub">90</span><span class="plus">+</span></div>
+          <div class="food"><span>פיתה</span><span class="sub">270</span><span class="plus">+</span></div>
+        </div>
+        <div class="tray"><span><b>צהריים: 2 פריטים</b> · 450 קק״ל</span><span class="pill" style="background:var(--surf);color:var(--green)">סיום</span></div>
+        <div class="bnav"><div><i>⌂</i>היום</div><div class="on"><i>🍽</i>אוכל</div><div><i>📈</i>התקדמות</div><div><i>☰</i>עוד</div></div>
+      </div>
+      <div class="note"><h3>3 · נשארים בארוחה</h3><p>כל + מוסיף מיד במנה הרגילה, ואין חזרה לבית בין פריט לפריט. שורת הארוחה למטה סופרת, ו"סיום" מחזיר לאן שהתחלת.</p><ul><li>"חזור" באמצע לא מאבד כלום, כי כל פריט נשמר כשמוסיפים אותו</li><li>הקשה על השורה פותחת בחירת כמות</li></ul></div>
+    </article>
+
+    <article class="shot">
+      <div class="phone" dir="rtl">
+        <div class="status"><span>16:20</span><span>●●● 61%</span></div>
+        <div class="top"><h2>אוכל</h2><span class="ic">🕒</span></div>
+        <div class="scroll">
+          <div class="days"><span>‹ אתמול</span><b style="color:var(--ink)">היום · 1,330 קק״ל</b><span>📅</span></div>
+          <div class="card meal"><h4>ביניים <span>150</span></h4>
+            <div class="row hl"><span>יוגורט 3%</span><span class="k">150</span></div>
+            <div class="add">+ הוסף לביניים</div></div>
+          <div class="card meal"><h4>צהריים <span>450</span></h4>
+            <div class="row"><span>אורז לבן, כוס</span><span class="k">200</span></div>
+            <div class="row"><span>חזה עוף בגריל</span><span class="k">250</span></div></div>
+        </div>
+        <div class="cbar" role="status"><div class="t"><span>🗑</span><span><b>נמחק: יוגורט 3%</b> · 150 קק״ל · מביניים</span></div><div class="acts"><span class="cb">בטל</span><span class="cb ghost">שינויים (6)</span><span class="x">✕</span></div></div>
+        <div class="cbar" role="status" style="margin-top:-2px"><div class="t"><span>↩</span><span><b>הוחזר: יוגורט 3%</b> · השורה מודגשת למעלה</span></div><div class="acts"><span class="cb">בצע שוב</span><span class="cb ghost">שינויים (7)</span><span class="x">✕</span></div></div>
+        <div class="bnav"><div><i>⌂</i>היום</div><div class="on"><i>🍽</i>אוכל</div><div><i>📈</i>התקדמות</div><div><i>☰</i>עוד</div></div>
+      </div>
+      <div class="note"><h3>4 · פס השינוי לא נעלם</h3><p>אחרי כל שינוי נשאר מעל הפס התחתון משפט שאומר בדיוק מה קרה. הוא נשאר עד השינוי הבא, עד ✕ או עד מעבר ללשונית אחרת, ושורד גם סגירה של האפליקציה.</p><ul><li>למעלה: אחרי מחיקה</li><li>למטה: אחרי "בטל", עם "בצע שוב"</li></ul></div>
+    </article>
+
+    <article class="shot">
+      <div class="phone" dir="rtl">
+        <div class="status"><span>16:21</span><span>●●● 61%</span></div>
+        <div class="top"><h2>אוכל</h2><span class="ic">🕒</span></div>
+        <div class="scroll"><div class="card meal"><h4>ביניים <span>150</span></h4></div></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h3>שינויים היום</h3>
+          <div class="tabs"><span class="on">הכל</span><span>רק מחיקות</span><span>‹ אתמול</span></div>
+          <div class="ch"><time>16:21</time><span>הוחזר: יוגורט 3%</span><span class="u">בצע שוב</span></div>
+          <div class="ch rev"><time>16:20</time><span>נמחק: יוגורט 3% · 150<small>בוטל ב-16:21</small></span><span></span></div>
+          <div class="ch"><time>13:06</time><span>נוסף לצהריים: 2 פריטים · 450</span><span class="u">בטל</span></div>
+          <div class="ch"><time>11:30</time><span>שתייה: כוס מים 250 מ״ל<small>מהתראה</small></span><span class="u">בטל</span></div>
+          <div class="ch"><time>10:15</time><span>עודכן: לחם מלא, 1 ← 2 פרוסות</span><span class="u">בטל</span></div>
+          <div class="ch"><time>08:02</time><span>שקילה: 84.4 ק״ג<small>מ-Health Connect</small></span><span class="u">בטל</span></div>
+        </div>
+      </div>
+      <div class="note"><h3>5 · כל השינויים של היום</h3><p>במשפטים פשוטים, עם המקור (התראה, Claude, Health Connect). "בטל" עובד על כל שורה, גם על שינוי ישן. ביטול נרשם כשינוי חדש, ולכן תמיד אפשר "בצע שוב". השינויים נשמרים 30 יום.</p><ul><li>אם פריט השתנה מאז: "השתנה מאז, פתח לעריכה"</li><li>"נמחקו לאחרונה" הוא הסינון "רק מחיקות"</li></ul></div>
+    </article>
+
+  </div>
+  <p class="foot">ממסמכי ההחלטות: specs/011-calm-home (P14, FR-H01…H73). ברירת המחדל לסגנון היא design-system v2: Rubik, ירוק קליל וצבעי נתונים. אייקוני האמוג׳י כאן הם מקום שמור; באפליקציה יהיו Material Symbols.</p>
+</section>
+
+<script>
+{
+  const rail = document.getElementById('rail');
+  const shots = [...rail.querySelectorAll('.shot')];
+  const pos = document.getElementById('pos');
+  let i = 0;
+  const go = n => { i = Math.max(0, Math.min(shots.length - 1, n)); shots[i].scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest'}); pos.textContent = (i + 1) + ' מתוך ' + shots.length; };
+  document.getElementById('nextb').addEventListener('click', () => go(i + 1));
+  document.getElementById('prev').addEventListener('click', () => go(i - 1));
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(i + 1); if (e.key === 'ArrowRight') go(i - 1); });
+  const io = new IntersectionObserver(es => { es.forEach(en => { if (en.isIntersecting && en.intersectionRatio > .6) { i = shots.indexOf(en.target); pos.textContent = (i + 1) + ' מתוך ' + shots.length; } }); }, {root: rail, threshold: [.6]});
+  shots.forEach(s => io.observe(s));
+}
+</script>
