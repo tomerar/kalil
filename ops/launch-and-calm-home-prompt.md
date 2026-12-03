@@ -30,7 +30,8 @@ STAGE 0: SETUP (every session)
   - ops/launch-and-calm-home-prompt.md, section "FULL BRIEF" (the why, the rules, where the architect may be wrong)
   - docs/reviews/2026-12-03_pre-launch-review.md and its details folder
   - the spec folder of the release you are on (spec, plan, gaps, tasks, qa-flows, mockups). For 1.9.0 also:
-    research.md + design-research.md (Material 3 Expressive, C1–C5), data-model.md (the journal), ux-flows.md (every screen and state), copy.md (every string en/iw)
+    research.md + design-research.md (Material 3 Expressive, C1–C5), handoff.md (tokens, states, motion),
+    docs/reviews/2026-12-03_011-design-review.md (design + accessibility review), data-model.md (the journal), ux-flows.md (every screen and state), copy.md (every string en/iw)
     and docs/design-system.md §P (AreaCard, ChangeBar, MealTray, ChangesSheet). Build exactly to these; a gap = ask.
 - If a previous session started this work: read ops/build-log.md and the ticked boxes in tasks.md, then continue from
   the first unticked task. Never redo a ticked task without a reason in the log.

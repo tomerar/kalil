@@ -97,9 +97,9 @@ interface ChangeTx {          // used inside block
   - New routes: `FoodRoute(day)`, `WaterRoute(day)`, `WeightRoute`, `MovementRoute(day)`, `MedRoute` (gated),
     `ChangesSheet(day)`, `MoreRoute`.
   - `DiaryRoute`'s calendar becomes a sheet launched from `FoodRoute`.
-  - `ClaudeRoute` stays a destination reached from More and from the FAB long-press.
+  - `ClaudeRoute` stays a destination reached from More and from the Food FAB long-press.
   - Predictive back: Navigation Compose ≥ 2.8, `enableOnBackInvokedCallback="true"` (check the manifest).
-- **Scaffold:** one app-level `Scaffold` owns the bottom bar, the FAB (on TODAY and FOOD) and a `ChangeBarHost`
+- **Scaffold:** one app-level `Scaffold` owns the bottom bar, the FAB (on FOOD only, FR-H05) and a `ChangeBarHost`
   slot directly above the bar. The bar's state comes from a `ChangeBarViewModel` (activity-scoped) that collects
   `journalDao.latestUndismissedGroup()` together with the in-memory `UndoEvent`, so the bar survives process death
   (FR-H46).

@@ -3,7 +3,8 @@
 **Inputs:** [spec.md](./spec.md) (P14, FR-H01…H73, SC-H1…H6) · [plan.md](./plan.md) · [data-model.md](./data-model.md) ·
 [ux-flows.md](./ux-flows.md) · [copy.md](./copy.md) · [research.md](./research.md) · [gaps.md](./gaps.md) (G-1…G-12) ·
 [qa-flows.md](./qa-flows.md) (F60–F65) · [mockups.html](./mockups.html) · [design-research.md](./design-research.md)
-(Material 3 Expressive, Android 16, conflicts C1–C5) · `docs/design-system.md` §P.
+(Material 3 Expressive, Android 16, conflicts C1–C5) · [handoff.md](./handoff.md) (tokens, states, motion) ·
+`docs/reviews/2026-12-03_011-design-review.md` (design critique + WCAG audit) · `docs/design-system.md` §P.
 Paths below are under `android/app/src/main/kotlin/app/kalil/` unless they start with `android/` or `specs/`.
 
 **Status**: Ready after three gates:
@@ -160,7 +161,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Steps: UI tests first: F63 (4 items through search + "+", Back halfway → all 4 saved), the tray ✕ (a journaled
     delete with Undo), and process death mid-flow (the items are saved; the tray rebuilds from the DB for the graph's
     groups).
-  - Accept: the tap budgets hold (1 from the Food card chip, ≤ 3 via the FAB, ≤ 9 for 4 items, SC-H3); no route pops
+  - Accept: the tap budgets hold (1 from the next-step chip, ≤ 3 via the Food card „+ הוסף“ or the Food FAB, ≤ 9 for 4 items, SC-H3); no route pops
     to Today except from an origin of Today.
 
 - [ ] **T610 Water and other areas** (FR-H11, OQ-2 (a); ux-flows §4, §5)
@@ -171,7 +172,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     predictive back; with the module off, no medication entry exists anywhere (P13 test).
 
 - [ ] **T611 The new home** (FR-H01…H06; ux-flows §2; G-7)
-  - Files: `ui/today/TodayScreen.kt` shrinks to hero + `NextActionHero` + `AreaCard`s + status line + backup banner +
+  - Files: `ui/today/TodayScreen.kt` (no FAB, FR-H05) shrinks to hero + `NextActionHero` + `AreaCard`s + status line + backup banner +
     footer; new `ui/components/AreaCard.kt`; `ui/today/StatusSheet.kt` (the banners at ~837–905 except backup-broken,
     plus meal-move, weekly story and spotlight); `TodayUiState` drops the meal lists and takes the `:core`
     `AreaSummaries`; the state is computed with `flowOn(Default)` and one shared minute ticker (fixes K-22).
@@ -182,13 +183,13 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
 
 - [ ] **T612 Navigation: Today · Food · Progress · More** (FR-H10…H12; ux-flows §1, §8, §10; G-10)
   - Files: `ui/navigation/Routes.kt` (`TopLevelDestination` = TODAY, FOOD, PROGRESS, MORE; new routes), `ui/KalilApp.kt`
-    (bar, FAB on TODAY/FOOD only, the Claude badge on More), new `ui/more/MoreScreen.kt`, the notification and
+    (bar, FAB on FOOD only (FR-H05), the Claude badge on More), new `ui/more/MoreScreen.kt`, the notification and
     deep-link mapping (meal reminder → Food › meal; weigh-in → Weight; old `TodayRoute` edit requests →
     `FoodRoute(day)` + editor), widgets and the launcher shortcut.
   - Steps: a test per row of the ux-flows §10 table (intent → destination). Back behaviour tests (area → origin; tab
     root → Today; Today → exit).
   - Accept: the manifest already has `enableOnBackInvokedCallback="true"`; Navigation 2.10.2 supports predictive
-    back; no custom `BackHandler` at a tab root. ClaudeRoute is reachable from More and the FAB long-press only.
+    back; no custom `BackHandler` at a tab root. ClaudeRoute is reachable from More, the add sheet and the Food FAB long-press.
 
 - [ ] **T613 "What moved" + copy pass** (FR-H60, H70; ux-flows §11; copy.md)
   - Files: `ui/today/WhatMovedCard.kt`, the coach marks (reuse the 1.x coach-mark component), the

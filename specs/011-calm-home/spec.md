@@ -87,7 +87,9 @@ Goes into design-system §P with D-86.
   reminders). The other banners collapse into **one status line** ("2 things need attention ›") that opens a sheet.
   Backup-broken stays an inline banner (data safety, P6).
 - **FR-H04** Home contains **no** entry rows, no swipe, no delete, no selection mode, no per-entry ⋮.
-- **FR-H05** The "+" FAB stays on home and in Food (tap = the add sheet, long-press = Claude, D-68/D-71 unchanged).
+- **FR-H05** The "+" FAB lives in **Food only** (tap = the add sheet, long-press = Claude, D-68/D-71 unchanged). Home has
+  no FAB (owner decision 2026-12-03, round 3): the Food card's „+ הוסף“ opens the same add sheet (all its rows,
+  including „בא לי לנשנש“, water, weight and workout), so home keeps one tool per job (P11) and nothing covers a card.
 - **FR-H06** The day footer (close the day, D-74) stays on home: it is a summary action, not an edit list.
 
 ### H2 Navigation
@@ -178,8 +180,8 @@ Goes into design-system §P with D-86.
 | Job | Today (1.8) | 1.9 target |
 |---|---|---|
 | Usual food for the current meal, from home | 1 (chip) | **1** (chip on the Food card) |
-| Known food by search, from home | 3 | **≤ 3** (FAB → search → +) |
-| 4-item meal from search | ~4 × 3 = 12 + returns | **≤ 9** (FAB, then 4 × (search/+), then Done) |
+| Known food by search, from home | 3 | **≤ 3** (Food card „+ הוסף“ → search → +) |
+| 4-item meal from search | ~4 × 3 = 12 + returns | **≤ 9** (Food card „+ הוסף“ or the Food FAB, then 4 × (search/+), then Done) |
 | Cup of water from home | 1 | **1** |
 | Weigh-in from home | ~2 | **≤ 2** |
 | See what I ate today | 0 (on home) | **1** (Food tab), plus a glance at the Food card summary |
@@ -263,3 +265,6 @@ Goes into design-system §P with D-86.
 ### 2026-12-03 (third round)
 - **C4 How long the change bar stays (design-research C4):** the owner chose **until he closes it**. It goes only on
   the next change, ✕, a tab switch or a new logical day; there is no time limit, on home or anywhere else.
+- **FAB on home (design critique, 2026-12-03):** at rest the FAB covered the quick action of the card behind it (and
+  the Food card's „+ הוסף“ at large text), and it duplicated that action. The owner chose **no FAB on home**; FR-H05
+  updated. Snap in Claude stays one long-press away in Food, in the add sheet and in the launcher shortcut.

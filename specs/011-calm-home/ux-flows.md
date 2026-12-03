@@ -20,7 +20,8 @@ Bottom bar (always 4) ───────────────────�
   אוכל   Food       ← the day's full food diary; editing lives here (§3)
   התקדמות Progress  ← unchanged from 1.8
   עוד    More       ← list screen (§8)
-FAB "+": on Today and Food only. Tap = the add sheet (unchanged, D-68); long-press = Claude (unchanged).
+FAB "+": on Food only (owner decision, round 3). Tap = the add sheet (unchanged, D-68); long-press = Claude
+(unchanged). On Today the Food card's „+ הוסף“ opens the same sheet.
 Change bar: a slim bar docked above the bottom bar on all 4 tabs and on area screens (§6).
 Area screens (pushed, predictive back): Water (§4) · Weight (§5) · Movement · Medication (P13 gate).
 Sheets: Today's changes (§7) · Status ("things that need you", §2.4) · History calendar (from Food).
@@ -32,7 +33,7 @@ Navigation rules:
 - Back on an area screen returns to the screen it came from (Today or More). Back on a tab root returns to Today. Back
   on Today leaves the app.
 - Predictive back (Android 14+) on every pushed screen and sheet; `android:enableOnBackInvokedCallback="true"`.
-- The Claude tab is gone. Claude lives in More › „Claude“ (with the unread badge) and in the FAB long-press. The
+- The Claude tab is gone. Claude lives in More › „Claude“ (with the unread badge) and in the Food FAB long-press. The
   unread badge also shows on the More tab icon.
 - The Diary tab is gone; its calendar opens from Food's 📅 (§3.2).
 
@@ -52,7 +53,7 @@ Navigation rules:
 5. **Status line** (only when there is something): „2 דברים מחכים לך ›“ → Status sheet (§2.4).
 6. **Backup-broken banner** inline (data safety, P6), only when broken.
 7. **Day footer:** close the day / reopen (D-74, unchanged).
-8. Bottom padding so the FAB never covers the footer (112 dp as today).
+8. Bottom padding = the bottom stack height + 16 dp, so the change bar never covers the footer. No FAB on home.
 
 ### 2.2 Area card (one composable `AreaCard`)
 `[icon tile] Title / one-line summary ............ [quick action pill]`
@@ -74,7 +75,7 @@ Rules:
 
 ### 2.3 Past days on Today
 ‹ › switches the day. Past days show the same summary in read-only form: the quick actions are hidden and the
-cards open their area on that day. The FAB stays (it adds to the shown day, as 1.8 does).
+cards open their area on that day. The Food card's „+ הוסף“ stays and adds to the shown day, as the 1.8 FAB did.
 
 ### 2.4 Status sheet
 It collects the 1.8 banners that are not data-safety: reminders blocked or limited, sync token rejected, keys prompt,
@@ -101,7 +102,7 @@ about swiping, the per-entry ⋮, selection mode.
   - Inside the section, everything that 1.8 showed on Today's meal: usual chips, „צלם לאחר כך“, „כמו אתמול“, the
     skipped line + „לא אכלתי“, the waiting-photo badge, estimate rows. Same behaviour, same copy.
 - **Day footer:** totals (kcal, protein, carbs, fat) + close the day.
-- FAB as on Today.
+- FAB (bottom-end, the only one in the app): tap = the add sheet for the current meal; long-press = Snap in Claude.
 
 ### 3.2 Interactions
 | Gesture | Result |
@@ -195,7 +196,7 @@ A plain list with icons, in this order:
 10. About
 
 ## 9. Add flow without bouncing (meal tray)
-Entry points: the FAB, the Food card's „+ הוסף“, and a meal's „+ הוסף ל<meal>“. All open the existing add screen
+Entry points: the Food FAB, the Food card's „+ הוסף“, and a meal's „+ הוסף ל<meal>“. All open the existing add screen
 (search + tabs: usual, recent, My foods), **scoped to a meal and day**.
 
 | Step | What the user sees |
@@ -209,7 +210,7 @@ Entry points: the FAB, the Food card's „+ הוסף“, and a meal's „+ הו�
 | „סיום“ / Back | Returns to where the flow started (Today or Food, scrolled to the meal, with a 2 s highlight on the new rows). Nothing is lost: every item was saved when added |
 | Claude import, „כמו אתמול“ | Unchanged one-step flows (they already log a whole meal) |
 
-Tap budget: a known food from Today = 1 (Food card chip), or 3 via the FAB (FAB → "+" on a usual row → „סיום“; the
+Tap budget: a known food from Today = 1 (the next-step „כרגיל“ chip), or 3 via the Food card („+ הוסף“ → "+" on a usual row → „סיום“; the
 item is saved at tap 2). A 4-item meal ≤ 9.
 
 ## 10. Notifications and deep links

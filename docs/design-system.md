@@ -323,12 +323,23 @@ Spec, colours and the generator: `docs/brand/README.md`.
 - **Bottom bar:** M3 `ShortNavigationBar` (64 dp, `EqualWeight`), 4 items: Today · Food · Progress · More, filled
   icons when selected, labels always shown. The Claude unread badge is a small dot on More (no number). It is hidden in
   the add flow, where the meal tray takes its slot.
-- **One primary action per screen (C5).** On Today and Food the FAB (56 dp, bottom-end = bottom-left in Hebrew) is
-  the only filled primary; the next-step button and every card pill are `FilledTonalButton`.
+- **One primary action per screen (C5).** Food has the FAB (56 dp, bottom-end = bottom-left in Hebrew) as its only
+  filled primary. **Today has no FAB** (FR-H05): it would cover the end-side pill of the card behind it and duplicate the
+  Food card's „+ הוסף“; there the next-step button and every card pill are `FilledTonalButton`.
 - **Motion and theme (material3 ≥ 1.5, design-research).** `MaterialExpressiveTheme` with the Kalil color scheme
   (dynamic color stays off by default) and `MotionScheme.standard()`, never `expressive()`: calm screens don't
   bounce. Shape morphing and wavy indicators are not used for data; the hero ring stays a custom Canvas with
   progress semantics, clockwise in both directions. Undo/redo icons use `Icons.AutoMirrored`.
+- **Contrast and text rules (011 design review, `docs/reviews/2026-12-03_011-design-review.md`).**
+  - Data tones from Part A §B are for **graphics**. Numbers and words in a data colour use the text tone: calories
+    light `#A85B17` (dark `#F2A766`), protein `#6346E0` (dark `#B4A0FF`), water `#1F63A8` (dark `#7DB8F5`).
+  - The light-theme calorie ring track becomes `#F8EEE5`, so the arc reaches 3:1 against it.
+  - Borders that are the only edge of an input, chip or tappable line use `outline` (light `#74827A`, dark
+    `#8C9A92`); `outlineVariant` is for dividers only.
+  - A "label value" pair („ביניים 150“, „מתוך 2,100“) never breaks across lines (NBSP or one `Text` span).
+  - From font scale ≥ 1.5 the hero stacks: ring on top, figures below. Nothing is ellipsized at 200 %.
+- **Lists:** Food rows, add-flow rows, More rows and the area cards share one segmented-list language (outer corners
+  24 dp, or 20 dp inside a meal; inner corners 6 dp; 3 dp gaps; `surfaceContainerLow`).
 - **RTL:** ‹ › day arrows and the bar's ✕ mirror; numbers and food names are bidi-isolated (P7); the tray's text
   starts at the start side and „סיום“ is at the end side.
 - **Tap budgets (P10, 011):**
@@ -336,7 +347,7 @@ Spec, colours and the generator: `docs/brand/README.md`.
 | Job | Taps |
 |---|---|
 | Log the usual for the current meal from home | 1 |
-| Log a known food from home via the FAB | ≤ 3 |
+| Log a known food from home via the Food card „+ הוסף“ | ≤ 3 |
 | A 4-item meal | ≤ 9 |
 | A cup of water from home | 1 |
 | Weigh-in from home | ≤ 2 |
