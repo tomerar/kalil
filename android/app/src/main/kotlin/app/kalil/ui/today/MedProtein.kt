@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
 import app.kalil.core.med.ProteinGapResult
 import app.kalil.day.CloseDayData
 import app.kalil.med.LowIntakeLine
@@ -69,7 +71,7 @@ fun rememberMedHero(state: TodayUiState, viewModel: MedCardViewModel): MedHero? 
     LaunchedEffect(ui.on, ui.now, intake, state.dayState, state.pendingPhotos, state.loading) {
         if (!state.loading) viewModel.updateCare(intake)
     }
-    if (!ui.on || state.dayOffset != 0) return null
+    if (!ModuleGate.visible(ModuleEntry.PROTEIN_FIRST, ui.on) || state.dayOffset != 0) return null
     val nothingLogged = state.meals.all { it.entries.isEmpty() } && state.energy.eatenKcal == 0
     return remember(care.gap, nothingLogged, showTargets, viewModel, hebrew) {
         MedHero(nothingLogged && showTargets, care.gap) { viewModel.logProtein(it, hebrew) }
@@ -133,7 +135,7 @@ fun LowIntakeText(line: LowIntakeLine, modifier: Modifier = Modifier) {
 fun LowIntakeHeader(d: CloseDayData, viewModel: MedCardViewModel) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val low by produceState<LowIntakeLine?>(null, d, ui.on) {
-        value = if (ui.on) viewModel.lowIntakeOn(d.day) else null
+        value = if (ModuleGate.visible(ModuleEntry.LOW_INTAKE_LINE, ui.on)) viewModel.lowIntakeOn(d.day) else null
     }
     low?.let { LowIntakeText(it, Modifier.padding(horizontal = 16.dp)) }
 }

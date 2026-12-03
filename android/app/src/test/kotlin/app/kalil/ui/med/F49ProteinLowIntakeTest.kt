@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.closeday.dismissOpenSheet
 import app.kalil.core.day.DayStateKind
+import app.kalil.core.med.ModuleEntry
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
@@ -359,6 +360,54 @@ class F49ProteinLowIntakeTest {
         runBlocking { rig.med.setEnabled(true) }
         parts.forEach { tag -> scrollToTag(tag) }
         assertThat(runBlocking { rig.med.medications() }.map { it.name }).containsExactly("Example injection")
+    }
+
+    /**
+     * D9-01: the module's Today entry points, walked through [ModuleEntry] (a new entry fails the `when` until it is
+     * checked somewhere). With data behind every one of them, on shows them; off (the rows kept) hides them all.
+     */
+    @Test
+    fun `D9-01 module off after data - every Today entry point of the gate is hidden`() {
+        threeOwnFoods()
+        rig.t.advance(2 * hour + 30 * 60_000L) // 15:30, protein behind
+        runBlocking {
+            rig.med.saveMedication(
+                app.kalil.med.MedDraft(
+                    "Example injection",
+                    app.kalil.core.med.MedForm.INJECTION,
+                    app.kalil.core.med.MedSchedule.WEEKLY,
+                    4,
+                    18 * 60,
+                    "as prescribed",
+                    startDay = "2026-10-10", // four weeks in: the week-4 summary offer is due
+                ),
+            )
+            rig.med.logSymptom(app.kalil.core.med.Symptom.VOMITING, app.kalil.core.med.Severity.MILD, day = today)
+        }
+        show()
+        val onToday = ModuleEntry.entries.mapNotNull { e ->
+            when (e) {
+                ModuleEntry.TODAY_CARD -> "med_card"
+                ModuleEntry.SUMMARY_OFFER -> "med_week4"
+                ModuleEntry.PROTEIN_CHIPS -> "protein_gap"
+                ModuleEntry.FLUIDS_LINE -> "med_fluids"
+                // Checked by the low-intake and hero tests above (F46_M1) with the module off.
+                ModuleEntry.LOW_INTAKE_LINE, ModuleEntry.PROTEIN_FIRST -> null
+                // Not on Today: F46ModuleSwitchTest (hub), F47DoseReminderTest F46_B1 (nothing armed),
+                // F46ModuleStateTest (each one gated in the code, the What's new list).
+                ModuleEntry.HUB_PLACE, ModuleEntry.NOTIFICATIONS, ModuleEntry.WALKING_IN_MODULE,
+                ModuleEntry.WHATS_NEW_LINE,
+                -> null
+            }
+        }
+        onToday.forEach { scrollToTag(it) }
+        runBlocking { rig.med.setEnabled(false) }
+        until { onToday.none { shown(it) } }
+        compose.waitForIdle()
+        onToday.forEach { assertThat(shown(it)).isFalse() }
+        assertThat(shown("med_low_intake")).isFalse()
+        assertThat(shownText("— start with protein", sub = true)).isFalse()
+        assertThat(runBlocking { rig.med.medications() }).isNotEmpty() // off hides, never deletes
     }
 
     @Test

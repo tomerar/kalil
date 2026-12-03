@@ -60,7 +60,7 @@ class SummarySource
             return from to today
         }
 
-        /** D9-05: the end day of the last summary he shared (`med_settings.lastSummaryTo`) — the next one starts there. */
+        /** D9-05: the end day of the last summary he shared (`lastSummaryTo`) — the next one starts there. */
         suspend fun lastShared(): LocalDate? =
             repo.settings()?.lastSummaryTo?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 

@@ -39,6 +39,8 @@ import app.kalil.core.med.DueDose
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedCardLine
 import app.kalil.core.med.MedForm
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
 import app.kalil.core.med.SiteSuggestion
 import app.kalil.core.med.TakenChoice
 import app.kalil.data.entity.MedicationEntity
@@ -461,7 +463,7 @@ fun medicationCardSlot(
             }
         }
     }
-    if (!ui.on) return null
+    if (!ModuleGate.visible(ModuleEntry.TODAY_CARD, ui.on)) return null
     if (feel) {
         app.kalil.ui.med.SideEffectSheet(ui.todaySymptoms, onLog = { s, sev, note ->
             feel = false

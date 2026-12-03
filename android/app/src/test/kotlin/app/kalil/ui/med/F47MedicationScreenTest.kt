@@ -71,6 +71,8 @@ class F47MedicationScreenTest {
 
     @Inject lateinit var repo: MedicationRepository
 
+    @Inject lateinit var clock: app.kalil.data.repo.DayClock
+
     @Before fun setUp() {
         hilt.inject()
         runBlocking {
@@ -93,6 +95,44 @@ class F47MedicationScreenTest {
 
     private fun open() = compose.setContent {
         KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.MEDICATION) }
+    }
+
+    @Test
+    fun `D9-07 FR-RX13 a dose's taken-at time and note are edited from the history - Undo puts them back`() {
+        val doseId = runBlocking {
+            val med = (repo.saveMedication(draft("Example injection")) as MedSave.Saved).id
+            val now = clock.nowMillis()
+            (
+                repo.answer(
+                    med,
+                    LocalDate.parse(clock.today()),
+                    now,
+                    DoseStatus.TAKEN,
+                    takenAt = now,
+                ) as DoseWrite.Written
+            )
+                .id
+        }
+        val before = runBlocking { repo.doses().single() }
+        open()
+        waitTag("med_dose_$doseId")
+        compose.onNodeWithTag("med_dose_$doseId").performScrollTo().performClick() // tap 1
+        waitTag("med_dose_edit")
+        compose.onNodeWithTag("med_dose_edit_day_1").performClick() // the day before
+        type("med_dose_edit_note", "after lunch")
+        compose.onNodeWithTag("med_dose_edit_save").performClick()
+        compose.waitUntil(10_000) { runBlocking { repo.doses().single().note } == "after lunch" }
+        val row = runBlocking { repo.doses().single() }
+        val zone = runBlocking { clock.zone() }
+        val expected = java.time.Instant.ofEpochMilli(before.takenAt!!).atZone(zone).minusDays(1)
+            .withSecond(0).withNano(0).toInstant().toEpochMilli()
+        assertThat(row.takenAt).isEqualTo(expected)
+        assertThat(row.id).isEqualTo(before.id) // still the answer to that due (A-2)
+        assertThat(row.status).isEqualTo(DoseStatus.TAKEN)
+        waitText("Dose updated")
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitUntil(10_000) { runBlocking { repo.doses().single().note } == null }
+        assertThat(runBlocking { repo.doses().single().takenAt }).isEqualTo(before.takenAt)
     }
 
     @Test

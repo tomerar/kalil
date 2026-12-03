@@ -1799,6 +1799,12 @@
     <string name="med_ended_title">הסתיימו</string>
     <string name="med_ended_line">%1$s · הסתיים ב-%2$s</string>
     <string name="med_history_title">מנות</string>
+    <string name="med_dose_edit_action">עריכה</string>
+    <string name="med_dose_edit_title">עריכת המנה</string>
+    <string name="med_dose_edit_time">נלקח ב-%1$s</string>
+    <string name="med_dose_edit_future">השעה הזו עוד לא הגיעה</string>
+    <string name="med_dose_edit_note">הערה (לא חובה)</string>
+    <string name="med_dose_edited_snack">המנה עודכנה</string>
     <string name="med_history_none">עוד לא נרשמו מנות.</string>
     <string name="med_history_TAKEN">נלקח</string>
     <string name="med_history_SKIPPED">לא נלקח</string>

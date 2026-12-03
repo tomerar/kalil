@@ -14,6 +14,8 @@ import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
 import app.kalil.core.med.MedTaskKind
 import app.kalil.core.med.MedTasks
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
 import app.kalil.core.notify.AlarmChannel
 import app.kalil.core.notify.ChannelInput
 import app.kalil.core.notify.Due
@@ -61,7 +63,8 @@ class MedAlarmPlanner
 
         override val channels = setOf(AlarmChannel.MED_DOSE, AlarmChannel.MED_FOLLOW_UP, AlarmChannel.MED_TASK)
 
-        private suspend fun on() = db.medSettingsDao().get()?.enabled == true
+        private suspend fun on() =
+            ModuleGate.visible(ModuleEntry.NOTIFICATIONS, db.medSettingsDao().get()?.enabled == true)
 
         /** Live, not ended, reminding medications (a NONE schedule has no due). */
         private suspend fun reminding(): List<MedicationEntity> = repo.medications().filter {
@@ -221,6 +224,7 @@ class MedAlarmPlanner
          * once per task (`med_settings.summaryOffers`).
          */
         private suspend fun offersSummary(t: MedTaskEntity, today: String): Boolean {
+            if (!ModuleGate.visible(ModuleEntry.SUMMARY_OFFER, on())) return false
             if (t.kind != MedTaskKind.FOLLOW_UP && t.kind != MedTaskKind.DIETITIAN) return false
             if (t.dueDay != LocalDate.parse(today).plusDays(1).toString()) return false
             return taskOffer(t.id) !in repo.summaryOffers()

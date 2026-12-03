@@ -27,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.BuildConfig
 import app.kalil.R
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
 import app.kalil.core.release.WhatsNew
 import app.kalil.data.settings.SettingsStore
 import app.kalil.ui.components.ltr
@@ -97,7 +99,7 @@ fun WhatsNewDialog(onDismiss: () -> Unit, moduleOn: Boolean = false) {
                 WhatsNew.items(
                     stringArrayResource(R.array.whats_new_items).toList(),
                     stringArrayResource(R.array.whats_new_items_med).toList(),
-                    moduleOn,
+                    ModuleGate.visible(ModuleEntry.WHATS_NEW_LINE, moduleOn),
                 ).forEach {
                     Text("• $it", style = MaterialTheme.typography.bodyMedium)
                 }

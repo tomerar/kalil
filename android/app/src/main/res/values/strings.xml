@@ -1767,6 +1767,12 @@
     <string name="med_ended_title">Ended</string>
     <string name="med_ended_line">%1$s · ended %2$s</string>
     <string name="med_history_title">Doses</string>
+    <string name="med_dose_edit_action">Edit</string>
+    <string name="med_dose_edit_title">Edit this dose</string>
+    <string name="med_dose_edit_time">Taken at %1$s</string>
+    <string name="med_dose_edit_future">That time hasn’t come yet</string>
+    <string name="med_dose_edit_note">Note (optional)</string>
+    <string name="med_dose_edited_snack">Dose updated</string>
     <string name="med_history_none">No doses logged yet.</string>
     <string name="med_history_TAKEN">taken</string>
     <string name="med_history_SKIPPED">not taken</string>

@@ -58,8 +58,24 @@ class F46ModuleStateTest {
     fun `F46_B1 a fresh install is off and every entry point is hidden (SC-RX1)`() = runTest {
         assertThat(module.isOn()).isFalse()
         assertThat(t.db.medSettingsDao().all()).isEmpty()
-        ModuleEntry.entries.forEach { assertThat(ModuleGate.visible(it, module.isOn())).isFalse() }
         assertThat(nm.getNotificationChannel(ModuleState.CHANNEL)).isNull()
+    }
+
+    /**
+     * D9-01: the gate is the one rule the screens ask — every [ModuleEntry] is asked through `ModuleGate.visible`
+     * in the app code (a new entry nobody asks fails here), and the What's new module line follows it. The rendered
+     * checks: F49ProteinLowIntakeTest D9-01 (Today), F46ModuleSwitchTest (hub), F47DoseReminderTest F46_B1.
+     */
+    @Test
+    fun `D9-01 every entry point asks the gate in the app code, the What's new line follows it`() = runTest {
+        val code = java.io.File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }
+            .joinToString("\n") { it.readText() }
+        ModuleEntry.entries.forEach { e ->
+            assertThat(code).contains("ModuleGate.visible(ModuleEntry.${e.name}")
+        }
+        val off = ModuleGate.visible(ModuleEntry.WHATS_NEW_LINE, module.isOn())
+        assertThat(app.kalil.core.release.WhatsNew.items(listOf("general"), listOf("module"), off))
+            .containsExactly("general")
     }
 
     @Test

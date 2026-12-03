@@ -58,6 +58,7 @@ fun MedicationPlace(
     val ended = stringResource(R.string.med_ended_snack)
     val tooMany = stringResource(R.string.med_form_too_many)
     val extra = stringResource(R.string.med_extra_snack)
+    val doseEdited = stringResource(R.string.med_dose_edited_snack)
     val res = androidx.compose.ui.platform.LocalContext.current.resources
     var careCard by rememberSaveable { mutableStateOf(false) }
     var summary by rememberSaveable { mutableStateOf(false) }
@@ -76,6 +77,7 @@ fun MedicationPlace(
                 is MedEvent.Ended -> onMessage(ended, e.undo)
                 MedEvent.TooMany -> onMessage(tooMany, null)
                 is MedEvent.Extra -> onMessage(extra, e.undo)
+                is MedEvent.DoseEdited -> onMessage(doseEdited, e.undo)
                 is MedEvent.Task -> onMessage(taskLine(res, e), e.undo)
                 is MedEvent.Symptom -> {
                     if (e.openCareCard) careCard = true
@@ -127,6 +129,7 @@ fun MedicationPlace(
                 onEdit = { editing = it },
                 onEnd = viewModel::end,
                 onExtra = viewModel::logExtra,
+                onEditDose = viewModel::editDose,
                 onSymptom = viewModel::logSymptom,
                 onHelp = { careCard = true },
                 onSummary = { summary = true },

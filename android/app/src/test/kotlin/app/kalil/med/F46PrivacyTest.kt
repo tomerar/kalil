@@ -206,6 +206,7 @@ class F46PrivacyTest {
                 repo.logSymptom(Symptom.OTHER, Severity.MILD, note = "tingly marker")
                 repo.saveTask(repo.newTask(MedTaskKind.OTHER).copy(title = "Dr Exampleson", note = "room 12b"))
                 val words = listOf("after supper with juniper", "tingly marker", "Dr Exampleson", "room 12b")
+
                 fun report() = CrashLog.report("main", IllegalStateException(words.joinToString(" | ")), "")
                 words.forEach { assertWithMessage(it).that(report()).doesNotContain(it) }
                 // A new process: nothing read from Room yet — the saved list masks them.

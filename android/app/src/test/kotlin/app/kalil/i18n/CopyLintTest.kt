@@ -229,6 +229,7 @@ class CopyLintTest {
         ).forEach { name -> assertWithMessage("English name \"$name\"").that(en.any { name in it }).isTrue() }
         // D9-06: the names that are a label of their own are checked on that key, not found in any sentence.
         val name = Regex("""name="([^"]+)"""")
+
         fun byKey(dir: String) = values(dir).mapNotNull { (attrs, text) ->
             name.find(attrs)?.let { it.groupValues[1] to text }
         }.toMap()

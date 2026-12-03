@@ -70,7 +70,9 @@ class F47DoseReminderTest : FlowTest() {
     private fun dose(slot: Int = 0): Notification? = nm.getNotification(MedAlarmPlanner.doseId(slot))
 
     /** R3: a task's notification is (its own tag, the task id) — never shared with another task. */
-    private fun task(id: String): Notification? = nm.getNotification(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID)
+    private fun task(
+        id: String,
+    ): Notification? = nm.getNotification(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID)
 
     private fun act(n: Notification, i: Int) =
         kotlinx.coroutines.runBlocking {
@@ -408,7 +410,9 @@ class F47DoseReminderTest : FlowTest() {
     @Test
     fun `A-3 a task at 09_00 after a missed 08_00 dose - the dose still catches up`() = runTest {
         daily(time = 8 * 60)
-        repo.saveTask(repo.newTask(MedTaskKind.BLOOD_TEST, "2026-11-08").copy(remindDaysBefore = 0, remindAtMin = 9 * 60))
+        repo.saveTask(
+            repo.newTask(MedTaskKind.BLOOD_TEST, "2026-11-08").copy(remindDaysBefore = 0, remindAtMin = 9 * 60),
+        )
         c.recompute()
         goTo(8, 7, 55)
         reboot() // off over both
@@ -480,7 +484,12 @@ class F47DoseReminderTest : FlowTest() {
         val second = generateSequence(1) { it + 1 }.map { "task-$it" }.first { bucket(it) == bucket(first) }
         listOf(first, second).forEach { id ->
             repo.saveTask(
-                repo.newTask(MedTaskKind.FOLLOW_UP, "2026-11-10").copy(id = id, remindDaysBefore = 0, remindAtMin = 9 * 60),
+                repo.newTask(MedTaskKind.FOLLOW_UP, "2026-11-10").copy(
+                    id = id,
+                    remindDaysBefore = 0,
+                    remindAtMin =
+                        9 * 60,
+                ),
             )
         }
         c.recompute()

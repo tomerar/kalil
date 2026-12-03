@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
 import app.kalil.core.today.SlotState
@@ -627,7 +629,8 @@ fun TodayRoute(
         )
         // 009 FR-RX25: the fluids line after vomiting or diarrhea today (module on, today only).
         val med by medVm.state.collectAsStateWithLifecycle()
-        androidx.compose.runtime.CompositionLocalProvider(LocalFluidsLine provides (med.on && med.fluids)) {
+        val fluids = ModuleGate.visible(ModuleEntry.FLUIDS_LINE, med.on) && med.fluids
+        androidx.compose.runtime.CompositionLocalProvider(LocalFluidsLine provides fluids) {
             WaterSheet(state, drinkActions) { waterSheet = false }
         }
     }

@@ -394,6 +394,34 @@ class MedicationRepository
             DoseWrite.Written(id, MedUndo.Rows(doses = mapOf(id to null)))
         }
 
+        /**
+         * FR-RX13 (D9-07): the edit sheet — a TAKEN dose's time (never in the future) and an optional note. The row
+         * keeps its id, so it still answers its due (A-2). Returns the Undo.
+         */
+        suspend fun editDose(id: String, takenAt: Long?, note: String?): MedUndo = db.withTransaction {
+            val old = db.medDoseDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+            val taken = if (old.status == DoseStatus.TAKEN) {
+                (takenAt ?: old.takenAt)?.coerceAtMost(clock.nowMillis())
+            } else {
+                old.takenAt
+            }
+            val row = old.copy(
+                updatedAt = stamps.stamp(old.updatedAt),
+                takenAt = taken,
+                logicalDay = if (taken != null &&
+                    taken != old.takenAt
+                ) {
+                    clock.stamp(taken).logicalDay
+                } else {
+                    old.logicalDay
+                },
+                note = note?.trim()?.take(NOTE_MAX)?.takeIf { it.isNotEmpty() },
+            )
+            db.medDoseDao().upsert(row)
+            refreshNames()
+            MedUndo.Rows(doses = mapOf(id to old))
+        }
+
         // ---- side effects --------------------------------------------------------------------------------------
 
         /**
@@ -583,6 +611,7 @@ class MedicationRepository
             const val NAME_MAX = 60
             const val DOSE_MAX = 40
             const val INSTRUCTIONS_MAX = 120
+            const val NOTE_MAX = 200
 
             private val json = Json { ignoreUnknownKeys = true }
 

@@ -1845,36 +1845,45 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
 (`docs/reviews/2026-12-03_009_DRIFT_REPORT.md`). Every code fix test-first: red seen (a revert of the fix, or the
 `:core` stub), then green. Format: id → test → commit.
 - R1 (S2) → `F47DoseReminderTest › R1 a Later that comes due with another medication's dose - both are posted (A-3)`
-  (red: only the Later posted; `fireDose` now posts the armed minute's dues plus the snoozed medication) → batch 1.
+  (red: only the Later posted; `fireDose` now posts the armed minute's dues plus the snoozed medication) → 4378c85.
 - R2 / D9-10 (S2) → `:core MedReminderRulesTest › R2 a task Tomorrow…` (`MedTasks.tomorrow`: quiet → quiet end),
   `F47DoseReminderTest › R2 Tomorrow tapped in quiet hours…` and `› D9-10 a task reminder delivered late inside quiet
-  hours is held to quiet end…` (`fireTasks` re-arms to quiet end instead of posting into the gate's Drop) → batch 1.
+  hours is held to quiet end…` (`fireTasks` re-arms to quiet end instead of posting into the gate's Drop) → 4378c85.
 - R3 / D9-02 (S2) → `F47DoseReminderTest › R3 two tasks in the same old id bucket…`, `NotificationIdsTest` (a task's
   intents carry `kalil-med-task:<id>` as data; each task posts under its own tag `med-task:<id>` with id 8150) →
-  batch 1.
-- R4 / D9-03 → `F47DoseReminderTest › R4 no follow-up while a Later is pending past it` (planned and at fire) → batch 1.
-- D9-04 → `:core MedCareRulesTest › D9-04 yesterday's line only the next morning…` (day start until 12:00) → batch 1.
+  4378c85.
+- R4 / D9-03 → `F47DoseReminderTest › R4 no follow-up while a Later is pending past it` (planned and at fire) → 4378c85.
+- D9-04 → `:core MedCareRulesTest › D9-04 yesterday's line only the next morning…` (day start until 12:00) → 4378c85.
 - D9-08 → `F47DoseReminderTest › D9-08 Prepare a summary only on the reminder the day before the visit`; F52_D2 also
-  checks the offer is recorded in `med_settings.summaryOffers` (`task:<id>`, once) → batch 1.
+  checks the offer is recorded in `med_settings.summaryOffers` (`task:<id>`, once) → 4378c85.
 - D9-22 (A-3, A-2) → `F47DoseReminderTest › A-3 08_00 and 20_00 - both arm in turn`, `› A-3 a task at 09_00 after a
   missed 08_00 dose - the dose still catches up`, `› A-2 a dose answered in one zone - after a zone change no reminder
-  for that due` (green at once: coverage, no code change) → batch 1.
+  for that due` (green at once: coverage, no code change) → 4378c85.
 - R5 / D9-11 → `F46ModuleOfferTest › R5 A-13 a folder connected before the GitHub restore - offered, kept until
   answered, module back` and `› R5 A-13 No is an answer - never asked again` (red on the old view model: no offer).
   Backups now checks on open when a folder is set; it looks for the newest folder file that *carries* the module
   (this phone's own later backups never hide it); the flag clears only on his answer or when nothing is there →
-  batch 2.
+  c63f621.
 - R7 / D9-09 → `F46PrivacyTest › R7 a crash report also masks instructions, notes and task titles - and before the
   first Room read` (red with the in-memory set only). `MedNames` now holds every module text (names, dose texts and
   changes, instructions, leaflet links, dose/side-effect notes, task titles/notes), saved to
   `noBackupFilesDir/med-names.json` and read synchronously in `Application.onCreate`; delete removes the file →
-  batch 2.
+  c63f621.
 - D9-05 → `F52VisitSummaryTest › D9-05 the default range - since the start, then since the last shared summary…`
   (`SummaryRange.SINCE_LAST` default; sharing writes `lastSummaryTo`; the chip „מאז הסיכום הקודם“ shows once one was
   shared) and `F52Week4CardTest › F52_G2…` (the week-4 „once“ is `week4` in `med_settings.summaryOffers`, backed up;
-  the device-local flag is gone). No schema change: both columns existed in schema 5 → batch 2.
+  the device-local flag is gone). No schema change: both columns existed in schema 5 → c63f621.
 - D9-06 → `CopyLintTest › F47_U1…` now checks the `med_feel` / `med_feel_title` keys (red: "How do you feel?");
-  en label „How are you feeling?“ → batch 2.
+  en label „How are you feeling?“ → c63f621.
 - D9-22 (A-5, F52 R1) → `F46ModuleStateTest › A-5 a Replace restore with module rows on a phone that never touched
   the switch - channel and dose post`, `F52VisitSummaryTest › F52_R1 module off - the summary files are removed at
-  once and are never in a backup file` (green at once: coverage) → batch 2.
+  once and are never in a backup file` (green at once: coverage) → c63f621.
+- D9-07 → `F47MedicationScreenTest › D9-07 FR-RX13 a dose's taken-at time and note are edited from the history…` (red:
+  no edit). History rows open a bottom sheet (day chips today/yesterday, time picker, note ≤ 200, no future time);
+  `MedicationRepository.editDose` re-derives the logical day and returns an Undo. A sheet, not a dialog: an
+  AlertDialog with a text field never idles under Robolectric → batch 3.
+- D9-01 → `F46ModuleStateTest › D9-01 every entry point asks the gate in the app code…` (red at c63f621: no entry
+  asked `ModuleGate.visible`) and `F49ProteinLowIntakeTest › D9-01 module off after data - every Today entry point of
+  the gate is hidden` (an exhaustive `when` over `ModuleEntry`). The hub place, Today card, week-4 offer, protein
+  chips/first, low-intake line, fluids line, walking bar, What's new line and notifications now ask the gate; the
+  hollow assertion of F46_B1 is gone → batch 3.

@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
 import app.kalil.i18n.AppLanguage
 import kotlinx.coroutines.launch
 import app.kalil.ui.navigation.SettingsSection as S
@@ -146,7 +148,7 @@ class SettingsHubViewModel
             val goal = profiles.get()?.let { p ->
                 r.getString(R.string.hub_goal, fmtKg(p.goalWeightKg), fmtKg(p.paceKgPerWeek))
             }.orEmpty()
-            val medication = if (module.isOn()) {
+            val medication = if (ModuleGate.visible(ModuleEntry.HUB_PLACE, module.isOn())) {
                 val n = meds.medications().count { it.endedDay == null }
                 if (n == 0) r.getString(R.string.med_hub_none) else r.getQuantityString(R.plurals.med_hub_count, n, n)
             } else {

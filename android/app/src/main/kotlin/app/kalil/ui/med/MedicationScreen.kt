@@ -1,5 +1,6 @@
 package app.kalil.ui.med
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -35,6 +38,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -45,6 +49,8 @@ import app.kalil.core.med.DoseStatus
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
 import app.kalil.data.entity.MedDoseEntity
 import app.kalil.data.entity.MedicationEntity
 import app.kalil.med.MedicationRepository
@@ -76,6 +82,8 @@ class MedScreenActions(
     val onHelp: () -> Unit = {},
     /** FR-RX46: „סיכום לביקור“ on demand. */
     val onSummary: () -> Unit = {},
+    /** FR-RX13 (D9-07): a dose's taken-at time (null = unchanged) and note, from the history's edit sheet. */
+    val onEditDose: (String, Long?, String?) -> Unit = { _, _, _ -> },
 )
 
 /**
@@ -120,10 +128,12 @@ fun MedicationScreen(
         )
         MedSectionTitle(stringResource(R.string.med_tasks_title))
         MedTasksSection(state.tasks, state.today, tasks, Modifier.padding(horizontal = 16.dp))
-        DoseHistory(state, zone)
+        DoseHistory(state, zone, actions.onEditDose)
         LastSites(state)
-        MedSectionTitle(stringResource(R.string.med_walk_title))
-        WalkingBar(state.walk, state.stepsOn, Modifier.padding(horizontal = 16.dp))
+        if (ModuleGate.visible(ModuleEntry.WALKING_IN_MODULE, state.on)) {
+            MedSectionTitle(stringResource(R.string.med_walk_title))
+            WalkingBar(state.walk, state.stepsOn, Modifier.padding(horizontal = 16.dp))
+        }
         if (state.ended.isNotEmpty()) {
             MedSectionTitle(stringResource(R.string.med_ended_title))
             state.ended.forEach { m ->
@@ -277,19 +287,121 @@ private fun scheduleLine(m: MedicationEntity): String {
     }
 }
 
-/** The last doses, newest first: day · time · taken / not taken · site (words, never only a picture). */
+/**
+ * The last doses, newest first: day · time · taken / not taken · site (words, never only a picture). A tap opens the
+ * edit sheet (FR-RX13, D9-07): the time he took it — that day or the day before, never later than now — and a note.
+ */
 @Composable
-private fun DoseHistory(state: MedPlaceState, zone: ZoneId) {
+private fun DoseHistory(state: MedPlaceState, zone: ZoneId, onEdit: (String, Long?, String?) -> Unit) {
     MedSectionTitle(stringResource(R.string.med_history_title))
     val names = state.medications.associate { it.id to it.name }
     val recent = state.doses.take(HISTORY)
     if (recent.isEmpty()) return Hint(R.string.med_history_none, Modifier.padding(horizontal = 16.dp))
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    val editLabel = stringResource(R.string.med_dose_edit_action)
     recent.forEach { d ->
         Text(
             doseLine(d, names[d.medicationId].orEmpty(), zone),
             style = MaterialTheme.typography.bodyMedium.copy(textDirection = uiDirection()),
-            modifier = Modifier.padding(horizontal = 16.dp).testTag("med_dose_${d.id}"),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = editLabel) { editing = d.id }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .testTag("med_dose_${d.id}"),
         )
+    }
+    state.doses.firstOrNull { it.id == editing }?.let { d ->
+        DoseEditSheet(d, state.now, state.zone, onDismiss = { editing = null }) { takenAt, note ->
+            editing = null
+            onEdit(d.id, takenAt, note)
+        }
+    }
+}
+
+/** FR-RX13 (D9-07): the edit sheet „עריכת המנה“ — the day (that day or the day before), the time, an optional note. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun DoseEditSheet(
+    d: MedDoseEntity,
+    now: Long,
+    zone: ZoneId,
+    onDismiss: () -> Unit,
+    onSave: (Long?, String?) -> Unit,
+) {
+    val base = Instant.ofEpochMilli(d.dueAt ?: d.createdAt).atZone(zone).toLocalDate()
+    val taken = d.takenAt?.let { Instant.ofEpochMilli(it).atZone(zone) }
+    var dayBefore by rememberSaveable(d.id) { mutableStateOf(taken?.toLocalDate() == base.minusDays(1)) }
+    var minute by rememberSaveable(d.id) { mutableStateOf(taken?.let { it.hour * MINUTES_PER_HOUR + it.minute }) }
+    var note by rememberSaveable(d.id) { mutableStateOf(d.note.orEmpty()) }
+    var picking by rememberSaveable(d.id) { mutableStateOf(false) }
+    val day = if (dayBefore) base.minusDays(1) else base
+    val at = minute?.let { m ->
+        day.atTime(m / MINUTES_PER_HOUR, m % MINUTES_PER_HOUR).atZone(zone).toInstant().toEpochMilli()
+    }
+    val future = at != null && at > now
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        modifier = Modifier.testTag("med_dose_edit"),
+    ) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.med_dose_edit_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (d.status == DoseStatus.TAKEN && minute != null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(base, base.minusDays(1)).forEachIndexed { i, option ->
+                        FilterChip(
+                            selected = (i == 1) == dayBefore,
+                            onClick = { dayBefore = i == 1 },
+                            label = { Text(ltr(shortDate(option))) },
+                            leadingIcon = app.kalil.ui.today.chosenMark((i == 1) == dayBefore),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("med_dose_edit_day_$i"),
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = { picking = true },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("med_dose_edit_time"),
+                ) { Text(stringResource(R.string.med_dose_edit_time, ltr(hhmm(minute ?: 0)))) }
+                if (future) {
+                    Text(
+                        stringResource(R.string.med_dose_edit_future),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            androidx.compose.material3.OutlinedTextField(
+                value = note,
+                onValueChange = { note = it.take(MedicationRepository.NOTE_MAX) },
+                label = { Text(stringResource(R.string.med_dose_edit_note)) },
+                modifier = Modifier.fillMaxWidth().testTag("med_dose_edit_note"),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onSave(at.takeIf { d.status == DoseStatus.TAKEN }, note) },
+                    enabled = !future,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("med_dose_edit_save"),
+                ) { Text(stringResource(R.string.action_save)) }
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        }
+    }
+    if (picking) {
+        app.kalil.ui.settings.TimeDialog(minute ?: 0, onDismiss = { picking = false }) {
+            picking = false
+            minute = it
+        }
     }
 }
 

@@ -47,6 +47,9 @@ data class MedPlaceState(
     val sideEffects: List<app.kalil.data.entity.MedSideEffectEntity> = emptyList(),
     /** FR-RX60: live medical tasks (the section orders them). */
     val tasks: List<app.kalil.data.entity.MedTaskEntity> = emptyList(),
+    /** FR-RX13 (D9-07): the dose edit sheet's clock — a taken time is never in the future. */
+    val now: Long = 0L,
+    val zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
 ) {
     val todaySymptoms get() = sideEffects.filter { it.logicalDay == today.toString() }
 
@@ -64,6 +67,9 @@ sealed interface MedEvent {
 
     /** „רשום מנה נוספת“ (FR-RX13): logged, with Undo. */
     data class Extra(val undo: MedUndo) : MedEvent
+
+    /** FR-RX13 (D9-07): a dose's time or note edited, with Undo. */
+    data class DoseEdited(val undo: MedUndo) : MedEvent
 
     /** T571: a task saved, done (with the next repeat's date) or opened again — its line and Undo. */
     data class Task(
@@ -123,6 +129,8 @@ class MedicationViewModel
                 walk = movement.walkWeek(keep = stepsOn),
                 stepsOn = stepsOn,
                 today = java.time.LocalDate.parse(clock.today()),
+                now = clock.nowMillis(),
+                zone = clock.zone(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), MedPlaceState())
 
@@ -190,6 +198,11 @@ class MedicationViewModel
         fun logExtra(id: String, site: app.kalil.core.med.InjectionSite?) = viewModelScope.launch {
             val w = repo.logExtra(id, clock.nowMillis(), site)
             if (w is app.kalil.med.DoseWrite.Written) events.tryEmit(MedEvent.Extra(w.undo))
+        }
+
+        /** FR-RX13 (D9-07): the dose edit sheet — the time he took it and a note. */
+        fun editDose(id: String, takenAt: Long?, note: String?) = viewModelScope.launch {
+            events.tryEmit(MedEvent.DoseEdited(repo.editDose(id, takenAt, note)))
         }
 
         /** FR-RX60/RX61: a new task (kind › save = 2 taps), with Undo; its reminder is planned by ModuleState. */

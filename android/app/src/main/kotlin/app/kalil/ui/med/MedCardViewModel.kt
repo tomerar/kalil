@@ -10,6 +10,8 @@ import app.kalil.core.med.DueDose
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedCard
 import app.kalil.core.med.MedCardModel
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
 import app.kalil.core.med.SiteSuggestion
 import app.kalil.core.med.TakenChoice
 import app.kalil.data.entity.MedDoseEntity
@@ -118,7 +120,10 @@ class MedCardViewModel
                 emitAll(repo.observeSideEffectsSince(LocalDate.parse(clock.today()).minusDays(1).toString()))
             },
         ) { settings, meds, doses, _, effects ->
-            if (settings?.enabled != true) return@combine MedCardUi()
+            // P13: every card part (the card, the week-4 offer) is behind the one gate.
+            if (settings == null || !ModuleGate.visible(ModuleEntry.TODAY_CARD, settings.enabled)) {
+                return@combine MedCardUi()
+            }
             val now = clock.nowMillis()
             val zone = clock.zone()
             val dsh = clock.dayStartHour()
@@ -192,7 +197,7 @@ class MedCardViewModel
 
         /** Re-reads the chips and the line for what Today shows now (called on Today's changes and on resume). */
         fun updateCare(intake: TodayIntake) = viewModelScope.launch {
-            if (!state.value.on || intake.day != clock.today()) {
+            if (!ModuleGate.visible(ModuleEntry.PROTEIN_CHIPS, state.value.on) || intake.day != clock.today()) {
                 careState.value = MedCareUi()
                 return@launch
             }
@@ -220,7 +225,7 @@ class MedCardViewModel
 
         /** The close-day sheet's header (FR-RX23): the low-intake line for [day], module on only. */
         suspend fun lowIntakeOn(day: String): app.kalil.med.LowIntakeLine? =
-            if (state.value.on) careSource.lowIntakeOn(day) else null
+            if (ModuleGate.visible(ModuleEntry.LOW_INTAKE_LINE, state.value.on)) careSource.lowIntakeOn(day) else null
 
         /** The week-4 card: opened or „לא עכשיו“ — never again (FR-RX46). */
         fun week4Done() = viewModelScope.launch { repo.addSummaryOffer(WEEK4_OFFER) }
