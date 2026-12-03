@@ -42,7 +42,14 @@ class ModuleState
         /** App start: the channel and the names follow the stored state, then every change of it (a restore too). */
         fun start(scope: CoroutineScope) {
             scope.launch { enabled.collect { on -> runCatching { syncChannel(on) } } }
-            scope.launch { db.medicationDao().observeLive().collect { MedNames.update(it) } }
+            scope.launch {
+                combine(
+                    db.medicationDao().observeLive(),
+                    db.medDoseDao().observeLive(),
+                    db.medSideEffectDao().observeSince(""),
+                    db.medTaskDao().observeLive(),
+                ) { m, d, e, t -> MedNames.of(m, d, e, t) }.collect { MedNames.update(it) }
+            }
             // A saved, ended or edited medication and every answer (Today's card, Undo, a restore) re-plan the dose
             // reminders at once: an early answer skips its due, an undone one is due again (F47 R1).
             scope.launch {

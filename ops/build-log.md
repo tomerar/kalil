@@ -1859,3 +1859,22 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
 - D9-22 (A-3, A-2) → `F47DoseReminderTest › A-3 08_00 and 20_00 - both arm in turn`, `› A-3 a task at 09_00 after a
   missed 08_00 dose - the dose still catches up`, `› A-2 a dose answered in one zone - after a zone change no reminder
   for that due` (green at once: coverage, no code change) → batch 1.
+- R5 / D9-11 → `F46ModuleOfferTest › R5 A-13 a folder connected before the GitHub restore - offered, kept until
+  answered, module back` and `› R5 A-13 No is an answer - never asked again` (red on the old view model: no offer).
+  Backups now checks on open when a folder is set; it looks for the newest folder file that *carries* the module
+  (this phone's own later backups never hide it); the flag clears only on his answer or when nothing is there →
+  batch 2.
+- R7 / D9-09 → `F46PrivacyTest › R7 a crash report also masks instructions, notes and task titles - and before the
+  first Room read` (red with the in-memory set only). `MedNames` now holds every module text (names, dose texts and
+  changes, instructions, leaflet links, dose/side-effect notes, task titles/notes), saved to
+  `noBackupFilesDir/med-names.json` and read synchronously in `Application.onCreate`; delete removes the file →
+  batch 2.
+- D9-05 → `F52VisitSummaryTest › D9-05 the default range - since the start, then since the last shared summary…`
+  (`SummaryRange.SINCE_LAST` default; sharing writes `lastSummaryTo`; the chip „מאז הסיכום הקודם“ shows once one was
+  shared) and `F52Week4CardTest › F52_G2…` (the week-4 „once“ is `week4` in `med_settings.summaryOffers`, backed up;
+  the device-local flag is gone). No schema change: both columns existed in schema 5 → batch 2.
+- D9-06 → `CopyLintTest › F47_U1…` now checks the `med_feel` / `med_feel_title` keys (red: "How do you feel?");
+  en label „How are you feeling?“ → batch 2.
+- D9-22 (A-5, F52 R1) → `F46ModuleStateTest › A-5 a Replace restore with module rows on a phone that never touched
+  the switch - channel and dose post`, `F52VisitSummaryTest › F52_R1 module off - the summary files are removed at
+  once and are never in a backup file` (green at once: coverage) → batch 2.

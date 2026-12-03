@@ -25,6 +25,7 @@ import app.kalil.data.repo.WriteClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.util.UUID
@@ -32,18 +33,80 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The medication names and dose texts the user typed, in memory (009 A-7, FR-RX54): the crash handler masks them
- * without a Room read. Kept current by every medication write and by [ModuleState] at start.
+ * Every text the user typed into the module, in memory (009 A-7, FR-RX54, R7): medication names, dose texts and their
+ * changes, instructions, leaflet links, dose and side-effect notes, task titles and notes. The crash handler masks them
+ * without a Room read. Kept current by every module write and by [ModuleState]; also kept in a small device-local file
+ * ([attach], `noBackupFilesDir`, never in a backup) that is read synchronously at app start, so a crash before the
+ * first Room read is masked too.
  */
 object MedNames {
     @Volatile var current: Set<String> = emptySet()
         private set
 
-    fun update(meds: List<MedicationEntity>) {
-        current = meds.filter { it.deletedAt == null }
-            .flatMap { m -> listOf(m.name, m.doseText) + DoseChanges.decode(m.doseChangesJson).map { it.text } }
-            .map { it.trim() }.filter { it.length >= 2 }.toSet()
+    @Volatile private var store: java.io.File? = null
+
+    /** The device-local list's name in `noBackupFilesDir`. */
+    const val FILE = "med-names.json"
+
+    private val codec = ListSerializer(String.serializer())
+
+    /** App start (before the crash handler is needed): the list saved by the last run. */
+    fun attach(file: java.io.File) {
+        store = file
+        if (current.isEmpty()) current = read(file)
     }
+
+    /** What the crash handler masks: the live set, or — before it was filled — the saved list. */
+    fun forCrash(): Set<String> = current.ifEmpty { store?.let(::read).orEmpty() }
+
+    fun update(texts: Set<String>) {
+        val changed = texts != current
+        current = texts
+        val f = store ?: return
+        runCatching {
+            when {
+                texts.isEmpty() -> f.delete()
+                changed || !f.exists() -> {
+                    val tmp = java.io.File(f.path + ".tmp")
+                    tmp.writeText(Json.encodeToString(codec, texts.sorted()))
+                    tmp.renameTo(f)
+                }
+            }
+        }
+    }
+
+    /** The texts of the live rows (≥ 2 characters; Redaction matches them whole-word, case-insensitive). */
+    fun of(
+        meds: List<MedicationEntity>,
+        doses: List<MedDoseEntity> = emptyList(),
+        effects: List<MedSideEffectEntity> = emptyList(),
+        tasks: List<MedTaskEntity> = emptyList(),
+    ): Set<String> {
+        val texts = meds.filter { it.deletedAt == null }.flatMap { m ->
+            listOfNotNull(m.name, m.doseText, m.instructions, m.leafletUrl) +
+                DoseChanges.decode(m.doseChangesJson).map { it.text }
+        } + doses.filter { it.deletedAt == null }.flatMap { listOfNotNull(it.note, it.doseText) } +
+            effects.filter { it.deletedAt == null }.mapNotNull { it.note } +
+            tasks.filter { it.deletedAt == null }.flatMap { listOfNotNull(it.title, it.note) }
+        return texts.map { it.trim() }.filter { it.length >= 2 }.toSet()
+    }
+
+    /** Tests: a new process (the in-memory set gone, the saved list kept). */
+    @androidx.annotation.VisibleForTesting
+    internal fun forgetForTest() {
+        current = emptySet()
+    }
+
+    /** Tests: back to the start state (no saved list, nothing in memory). */
+    @androidx.annotation.VisibleForTesting
+    internal fun resetForTest() {
+        store = null
+        current = emptySet()
+    }
+
+    private fun read(file: java.io.File): Set<String> = runCatching {
+        if (file.isFile) Json.decodeFromString(codec, file.readText()).toSet() else emptySet()
+    }.getOrDefault(emptySet())
 }
 
 /** What a medication form saves (FR-RX10). [doseText] is his own words; Kalil checks only its length. */
@@ -133,6 +196,18 @@ class MedicationRepository
         fun offRanges(settings: MedSettingsEntity?): List<OffRange> =
             decodeRanges(settings?.offRangesJson).map { OffRange(it.from, it.to) }
 
+        /** R7: the crash handler's mask set from the live module rows. */
+        suspend fun refreshNames() {
+            MedNames.update(
+                MedNames.of(
+                    db.medicationDao().live(),
+                    db.medDoseDao().live(),
+                    db.medSideEffectDao().all(),
+                    db.medTaskDao().live(),
+                ),
+            )
+        }
+
         // ---- the switch ----------------------------------------------------------------------------------------
 
         /**
@@ -217,7 +292,7 @@ class MedicationRepository
             )
                 .copy(updatedAt = stamps.stamp(base.updatedAt))
             db.medicationDao().upsert(row)
-            MedNames.update(db.medicationDao().live())
+            refreshNames()
             MedSave.Saved(row.id, MedUndo.Rows(medications = mapOf(row.id to old)))
         }
 
@@ -356,6 +431,7 @@ class MedicationRepository
                 note = note?.trim()?.takeIf { it.isNotEmpty() } ?: live?.note,
             )
             db.medSideEffectDao().upsert(row)
+            refreshNames()
             id to MedUndo.Rows(sideEffects = mapOf(id to old))
         }
 
@@ -371,6 +447,7 @@ class MedicationRepository
                     updatedAt = stamps.stamp(old?.updatedAt ?: Long.MIN_VALUE),
                 ),
             )
+            refreshNames()
             MedUndo.Rows(tasks = mapOf(task.id to old))
         }
 
@@ -443,7 +520,7 @@ class MedicationRepository
                 val at = stamps.stamp(it.updatedAt)
                 db.medSettingsDao().upsert(it.copy(updatedAt = at, deletedAt = at, enabled = false))
             }
-            MedNames.update(emptyList())
+            MedNames.update(emptySet())
         }
 
         // ---- undo ----------------------------------------------------------------------------------------------
@@ -481,7 +558,7 @@ class MedicationRepository
                     dao.get(it)
                 }, { dao.upsert(it) }) { r, at, del -> r.copy(updatedAt = at, deletedAt = del) }
             }
-            MedNames.update(db.medicationDao().live())
+            refreshNames()
         }
 
         /** Each row back as it was ([before] null → the current row becomes a tombstone), stamped after both. */

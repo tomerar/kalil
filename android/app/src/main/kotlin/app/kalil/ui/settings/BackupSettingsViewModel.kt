@@ -134,6 +134,8 @@ class BackupSettingsViewModel
 
         init {
             refreshSafetyCopies()
+            // A-13 (R5): a folder already connected when the GitHub restore ran gets the offer too.
+            viewModelScope.launch { settings.current().backupFolderUri?.let { runCatching { checkModuleOffer(it) } } }
         }
 
         /** R3-06: the refresh in flight — a newer one cancels it, so an older list never lands after a newer one. */
@@ -351,17 +353,21 @@ class BackupSettingsViewModel
             restoredMessage(parsed.data.liveModuleRows, medModule.isOn())
 
         /**
-         * A-13: right after a folder is connected — and only after a GitHub restore on this install — the folder's
-         * newest backup is checked once for module data the phone never had (no `med_settings` row, not even a
-         * deleted one). Mentions the module only to someone whose own backup has it (P13).
+         * A-13 (R5): after a GitHub restore on this install, when a folder is connected (picked now, or already there
+         * when Backups opens), the folder's newest backup that carries module data is offered once — if the phone
+         * never had module data (no `med_settings` row, not even a deleted one). The newest *carrying* file, so this
+         * phone's own later backups (without the module) never hide it. The flag clears only on his answer, or when
+         * there is nothing to offer. Mentions the module only to someone whose own backup has it (P13).
          */
         private suspend fun checkModuleOffer(uri: String) {
             if (!backup.local.gitHubRestoredPending()) return
-            backup.local.clearGitHubRestored()
-            if (db.medSettingsDao().all().isNotEmpty()) return
-            val found = restore.scanFolder(uri) as? ScanResult.Found ?: return
-            if (!found.backup.meta.carriesModule || found.backup.data.liveModuleRows == 0) return
-            moduleOfferFile = found.backup
+            if (db.medSettingsDao().all().isNotEmpty()) return backup.local.clearGitHubRestored()
+            val choices = restore.listBackups(uri).filter { !it.fromPhone && !it.newerFormat }
+            if (choices.isEmpty()) return // unreadable or empty now: ask again next time
+            val file = choices.filter { it.meta.carriesModule }.firstNotNullOfOrNull { c ->
+                restore.parseChoice(uri, c)?.takeIf { it.meta.carriesModule && it.data.liveModuleRows > 0 }
+            } ?: return backup.local.clearGitHubRestored()
+            moduleOfferFile = file
             transient.update { it.copy(moduleOffer = true) }
         }
 
@@ -370,6 +376,7 @@ class BackupSettingsViewModel
             val parsed = moduleOfferFile
             moduleOfferFile = null
             transient.update { it.copy(moduleOffer = false) }
+            backup.local.clearGitHubRestored() // answered (yes or no): never asked again
             if (!restoreIt || parsed == null) return@launchBusy
             val ok = runCatching { restore.restoreModuleOnly(parsed) }.isSuccess
             show(if (ok) BackupMessage.MODULE_RESTORED else BackupMessage.IMPORT_FAILED)

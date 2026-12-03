@@ -60,11 +60,13 @@ import javax.inject.Inject
 
 /** The summary screen's choices (kept across process death, F52 I1) and the rendered text. */
 data class SummaryUi(
-    val range: SummaryRange = SummaryRange.W4,
+    val range: SummaryRange = SummaryRange.SINCE_LAST,
     val language: SummaryLanguage? = null,
     val name: String = "",
     val questions: String = "",
     val text: String = "",
+    /** A summary was shared before: „מאז הסיכום הקודם“ is offered (D9-05). */
+    val hasLast: Boolean = false,
 )
 
 /**
@@ -80,18 +82,28 @@ class VisitSummaryViewModel
         private val clock: DayClock,
         private val handle: SavedStateHandle,
     ) : ViewModel() {
-        private val range = handle.getStateFlow(KEY_RANGE, SummaryRange.W4.name)
+        private val range = handle.getStateFlow(KEY_RANGE, SummaryRange.SINCE_LAST.name)
         private val language = handle.getStateFlow<String?>(KEY_LANG, null)
         private val name = handle.getStateFlow(KEY_NAME, "")
         private val questions = handle.getStateFlow(KEY_QUESTIONS, "")
         private val text = MutableStateFlow("")
+        private val hasLast = MutableStateFlow(false)
 
         @OptIn(kotlinx.coroutines.FlowPreview::class)
-        val state: StateFlow<SummaryUi> = combine(range, language, name, questions, text) { r, l, n, q, t ->
-            SummaryUi(SummaryRange.valueOf(r), l?.let(SummaryLanguage::valueOf), n, q, t)
-        }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, SummaryUi())
+        val state: StateFlow<SummaryUi> = combine(
+            combine(range, language, name, questions, text) { r, l, n, q, t ->
+                SummaryUi(SummaryRange.valueOf(r), l?.let(SummaryLanguage::valueOf), n, q, t)
+            },
+            hasLast,
+        ) { ui, last -> ui.copy(hasLast = last) }
+            .stateIn(
+                viewModelScope,
+                kotlinx.coroutines.flow.SharingStarted.Eagerly,
+                SummaryUi(range = SummaryRange.valueOf(range.value)),
+            )
 
         init {
+            viewModelScope.launch { hasLast.value = source.lastShared() != null }
             viewModelScope.launch {
                 @OptIn(kotlinx.coroutines.FlowPreview::class)
                 combine(range, language, name, questions) { _, _, _, _ -> }.debounce(TYPING_MS).collect {
@@ -121,8 +133,13 @@ class VisitSummaryViewModel
             VisitSummaryText.render(VisitSummary.build(input), strings, clock.zone())
         }
 
-        /** „שתף כטקסט“: the same lines as the PDF. */
-        suspend fun shareText(): String = render(languageOr(SummaryLanguage.EN))
+        /** „שתף כטקסט“: the same lines as the PDF; the next summary starts where this one ends (D9-05). */
+        suspend fun shareText(): String = render(languageOr(SummaryLanguage.EN)).also { markShared() }
+
+        private suspend fun markShared() {
+            runCatching { source.shared(SummaryRange.valueOf(range.value)) }
+            hasLast.value = true
+        }
 
         /** „שתף כ-PDF“: a new file in `cache/summary/`; null when it could not be written. */
         suspend fun writePdf(): java.io.File? = withContext(Dispatchers.IO) {
@@ -141,7 +158,7 @@ class VisitSummaryViewModel
                     file = file,
                 )
                 file
-            }.getOrNull()
+            }.getOrNull()?.also { markShared() }
         }
 
         private companion object {
@@ -205,12 +222,15 @@ fun VisitSummaryScreen(
             modifier = Modifier.semantics { heading() },
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SummaryRange.entries.forEach { r ->
+            // D9-05: „מאז הסיכום הקודם“ only once one was shared; before that it is the same range as „מאז ההתחלה“.
+            SummaryRange.entries.filter { it != SummaryRange.SINCE_LAST || ui.hasLast }.forEach { r ->
+                val chosen = ui.range == r ||
+                    (r == SummaryRange.SINCE_START && ui.range == SummaryRange.SINCE_LAST && !ui.hasLast)
                 FilterChip(
-                    selected = ui.range == r,
+                    selected = chosen,
                     onClick = { onRange(r) },
                     label = { Text(stringResource(rangeName(r))) },
-                    leadingIcon = app.kalil.ui.today.chosenMark(ui.range == r),
+                    leadingIcon = app.kalil.ui.today.chosenMark(chosen),
                     modifier = Modifier.heightIn(min = 48.dp).testTag("sum_range_${r.name}"),
                 )
             }
@@ -293,6 +313,7 @@ fun SummaryPage(ui: SummaryUi) {
 }
 
 private fun rangeName(r: SummaryRange) = when (r) {
+    SummaryRange.SINCE_LAST -> R.string.sum_range_SINCE_LAST
     SummaryRange.W4 -> R.string.sum_range_W4
     SummaryRange.W8 -> R.string.sum_range_W8
     SummaryRange.W12 -> R.string.sum_range_W12

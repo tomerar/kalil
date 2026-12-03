@@ -65,11 +65,12 @@ object CrashLog {
     internal fun pendingDir(context: Context): File = File(context.filesDir, DIR).apply { mkdirs() }
 
     /**
-     * 009 A-7 (FR-RX54): the trace and the log lines go through [Redaction] with the medication names and dose texts
-     * held in memory ([MedNames]) — no Room read while the process dies.
+     * 009 A-7 (FR-RX54, R7): the trace and the log lines go through [Redaction] with every text typed into the module,
+     * held in memory or, before that is filled, read from its device-local list ([MedNames.forCrash]) — no Room read
+     * while the process dies.
      */
     internal fun report(threadName: String, error: Throwable, log: String): String {
-        val names = MedNames.current
+        val names = MedNames.forCrash()
         val trace = Redaction.redact(
             StringWriter().also {
                 error.printStackTrace(PrintWriter(it))

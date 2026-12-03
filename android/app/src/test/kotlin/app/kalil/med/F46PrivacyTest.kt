@@ -186,6 +186,43 @@ class F46PrivacyTest {
     }
 
     @Test
+    fun `R7 a crash report also masks instructions, notes and task titles - and before the first Room read`() =
+        runTest {
+            val file = java.io.File(tmp.newFolder(), MedNames.FILE)
+            try {
+                MedNames.attach(file)
+                repo.setEnabled(true)
+                repo.saveMedication(
+                    MedDraft(
+                        "Brivomet",
+                        MedForm.PILL,
+                        MedSchedule.DAILY,
+                        null,
+                        480,
+                        "as prescribed",
+                        instructions = "after supper with juniper",
+                    ),
+                )
+                repo.logSymptom(Symptom.OTHER, Severity.MILD, note = "tingly marker")
+                repo.saveTask(repo.newTask(MedTaskKind.OTHER).copy(title = "Dr Exampleson", note = "room 12b"))
+                val words = listOf("after supper with juniper", "tingly marker", "Dr Exampleson", "room 12b")
+                fun report() = CrashLog.report("main", IllegalStateException(words.joinToString(" | ")), "")
+                words.forEach { assertWithMessage(it).that(report()).doesNotContain(it) }
+                // A new process: nothing read from Room yet — the saved list masks them.
+                MedNames.forgetForTest()
+                assertThat(MedNames.current).isEmpty()
+                (words + "Brivomet").forEach { assertWithMessage("early $it").that(report()).doesNotContain(it) }
+                MedNames.attach(file)
+                assertThat(MedNames.current).containsAtLeastElementsIn(words)
+                // Delete scrubs the saved list too.
+                repo.deleteAll()
+                assertThat(file.exists()).isFalse()
+            } finally {
+                MedNames.resetForTest()
+            }
+        }
+
+    @Test
     fun `F46_E3 the diagnostics report has no module field`() = runTest {
         seedModule()
         val report = SnapLoopStats.report(emptyList(), t.clock.millis(), handoffWorked = true, handoffOn = true)

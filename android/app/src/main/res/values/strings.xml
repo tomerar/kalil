@@ -1831,8 +1831,8 @@
     <string name="med_sev_MILD">Mild</string>
     <string name="med_sev_MODERATE">Moderate</string>
     <string name="med_sev_SEVERE">Severe</string>
-    <string name="med_feel">How do you feel?</string>
-    <string name="med_feel_title">How do you feel today?</string>
+    <string name="med_feel">How are you feeling?</string>
+    <string name="med_feel_title">How are you feeling today?</string>
     <string name="med_feel_chip">%1$s · %2$s</string>
     <string name="med_feel_how_strong">How strong?</string>
     <string name="med_feel_other_hint">A few words</string>
@@ -1967,6 +1967,7 @@
     <string name="sum_range_W4">4 weeks</string>
     <string name="sum_range_W8">8 weeks</string>
     <string name="sum_range_W12">12 weeks</string>
+    <string name="sum_range_SINCE_LAST">Since the last summary</string>
     <string name="sum_range_SINCE_START">Since the start</string>
     <string name="sum_language">Language of the summary</string>
     <string name="sum_lang_he">עברית</string>

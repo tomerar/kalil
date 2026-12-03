@@ -180,6 +180,46 @@ class F46ModuleStateTest {
     }
 
     @Test
+    fun `A-5 a Replace restore with module rows on a phone that never touched the switch - channel and dose post`() =
+        runTest {
+            org.robolectric.Shadows.shadowOf(ctx as android.app.Application)
+                .grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+            assertThat(nm.getNotificationChannel(ModuleState.CHANNEL)).isNull()
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default)
+            try {
+                module.start(scope) // the app's start: the channel follows the stored state from now on
+                val old = TestDb()
+                try {
+                    BackupSeed.seed(old.db)
+                    BackupSeed.seedV4(old.db)
+                    val parsed = serializer(t).parse(serializer(old).export(serializer(old).snapshot()))
+                    serializer(t).restore(parsed, RestoreMode.REPLACE)
+                } finally {
+                    old.close()
+                }
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    kotlinx.coroutines.withTimeout(10_000) {
+                        while (nm.getNotificationChannel(ModuleState.CHANNEL) == null) kotlinx.coroutines.delay(20)
+                    }
+                }
+                val c = AlarmCoordinator.local(ctx, t.db, t.dayClock)
+                app.kalil.notify.MedAlarmPlanner(ctx, t.db, t.dayClock, app.kalil.data.testLocal(), c)
+                c.recompute()
+                val due = app.kalil.qa.FakeAlarms.keys().getValue("MED_DOSE")
+                val local = java.time.Instant.ofEpochMilli(due).atZone(t.dayClock.zone())
+                assertThat(local.hour to local.minute).isEqualTo(18 to 0) // the restored weekly 18:00 dose
+                t.advance(due - t.clock.millis())
+                c.fireNow(app.kalil.core.notify.AlarmChannel.MED_DOSE)
+                val posted = org.robolectric.Shadows.shadowOf(nm)
+                    .getNotification(app.kalil.notify.MedAlarmPlanner.doseId(0))
+                assertThat(posted).isNotNull()
+                assertThat(posted.channelId).isEqualTo(ModuleState.CHANNEL)
+            } finally {
+                scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+            }
+        }
+
+    @Test
     fun `F46_G1 the in-memory names follow the medications (A-7)`() = runTest {
         module.setEnabled(true)
         addMed("Quandatix")

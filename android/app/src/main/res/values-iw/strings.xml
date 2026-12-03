@@ -2005,6 +2005,7 @@
     <string name="sum_range_W4">4 שבועות</string>
     <string name="sum_range_W8">8 שבועות</string>
     <string name="sum_range_W12">12 שבועות</string>
+    <string name="sum_range_SINCE_LAST">מאז הסיכום הקודם</string>
     <string name="sum_range_SINCE_START">מאז ההתחלה</string>
     <string name="sum_language">שפת הסיכום</string>
     <string name="sum_lang_he">עברית</string>

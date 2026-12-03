@@ -81,7 +81,8 @@ class F52Week4CardTest {
         compose.onNodeWithTag("med_week4_open").tap()
         until { MedSummaryRequest.pending.value && medOpened == 1 }
         until { !shown("med_week4") }
-        assertThat(runBlocking { local.summaryWeek4Done() }).isTrue()
+        // D9-05: „once“ is stored in med_settings (backed up), so a restore on a new phone keeps it.
+        assertThat(runBlocking { med.settings()!!.summaryOffers.split(',') }).contains("week4")
     }
 
     @Test

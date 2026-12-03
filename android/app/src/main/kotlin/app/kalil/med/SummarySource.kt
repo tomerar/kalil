@@ -25,8 +25,11 @@ import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The summary's range choices (FR-RX44): 4, 8 or 12 weeks, or since the first medication's start (≤ 12 weeks). */
-enum class SummaryRange(val weeks: Long?) { W4(4), W8(8), W12(12), SINCE_START(null) }
+/**
+ * The summary's range choices (FR-RX44): since the last shared summary (the default; the start when there is none),
+ * 4, 8 or 12 weeks, or since the first medication's start — never more than 12 weeks.
+ */
+enum class SummaryRange(val weeks: Long?) { SINCE_LAST(null), W4(4), W8(8), W12(12), SINCE_START(null) }
 
 /**
  * 009 T572 (FR-RX44): reads everything [VisitSummary.build] needs for a range from Room, on the phone only. The
@@ -47,13 +50,22 @@ class SummarySource
         suspend fun days(range: SummaryRange): Pair<LocalDate, LocalDate> {
             val today = LocalDate.parse(clock.today())
             val longest = today.minusWeeks(MAX_WEEKS).plusDays(1)
-            val from = when (val w = range.weeks) {
-                null -> repo.medications().minOfOrNull { LocalDate.parse(it.startDay) }?.coerceAtLeast(longest)
-                    ?: today.minusWeeks(DEFAULT_WEEKS).plusDays(1)
-                else -> today.minusWeeks(w).plusDays(1)
+            val start = repo.medications().minOfOrNull { LocalDate.parse(it.startDay) }?.coerceAtLeast(longest)
+                ?: today.minusWeeks(DEFAULT_WEEKS).plusDays(1)
+            val from = when {
+                range == SummaryRange.SINCE_LAST -> lastShared()?.coerceIn(longest, today) ?: start
+                range.weeks == null -> start
+                else -> today.minusWeeks(range.weeks).plusDays(1)
             }
             return from to today
         }
+
+        /** D9-05: the end day of the last summary he shared (`med_settings.lastSummaryTo`) — the next one starts there. */
+        suspend fun lastShared(): LocalDate? =
+            repo.settings()?.lastSummaryTo?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+        /** D9-05 (FR-RX44): a summary of [range] was shared. */
+        suspend fun shared(range: SummaryRange) = repo.markSummaryShared(days(range).second.toString())
 
         suspend fun input(range: SummaryRange, name: String?, questions: String?): SummaryInput {
             val (from, to) = days(range)

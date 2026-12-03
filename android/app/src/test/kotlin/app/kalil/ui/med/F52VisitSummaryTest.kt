@@ -71,6 +71,8 @@ class F52VisitSummaryTest {
 
     @Inject lateinit var clock: DayClock
 
+    @Inject lateinit var backup: app.kalil.backup.BackupService
+
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     private var taps = 0
 
@@ -163,6 +165,38 @@ class F52VisitSummaryTest {
         assertThat(text).contains("Example injection")
         assertThat(text).doesNotContain("No weight") // Hebrew, and there is a weight
         assertThat(SummaryFiles.dir(ctx).listFiles().orEmpty()).isEmpty() // text makes no file
+    }
+
+    @Test
+    fun `D9-05 the default range - since the start, then since the last shared summary, which sharing writes`() {
+        val first = VisitSummaryViewModel(ctx, source, clock, SavedStateHandle())
+        assertThat(first.state.value.range).isEqualTo(SummaryRange.SINCE_LAST)
+        runBlocking {
+            assertThat(source.days(SummaryRange.SINCE_LAST).first).isEqualTo(java.time.LocalDate.parse("2026-10-01"))
+            first.shareText()
+            val today = clock.today()
+            compose.waitUntil(10_000) { runBlocking { repo.settings()!!.lastSummaryTo } == today }
+            assertThat(source.days(SummaryRange.SINCE_LAST))
+                .isEqualTo(java.time.LocalDate.parse(today) to java.time.LocalDate.parse(today))
+        }
+        val next = VisitSummaryViewModel(ctx, source, clock, SavedStateHandle())
+        compose.waitUntil(10_000) {
+            shadowOf(android.os.Looper.getMainLooper()).idle() // the view model's own launch (Room → main)
+            next.state.value.hasLast
+        }
+        assertThat(next.state.value.range).isEqualTo(SummaryRange.SINCE_LAST)
+    }
+
+    @Test
+    fun `F52_R1 module off - the summary files are removed at once and are never in a backup file`() {
+        val dir = SummaryFiles.dir(ctx).apply { mkdirs() }
+        val pdf = File(dir, "kalil-summary-test.pdf").apply { writeText("summarymarker") }
+        runBlocking { module.setEnabled(false) }
+        assertThat(pdf.exists()).isFalse()
+        assertThat(dir.exists()).isFalse()
+        val full = runBlocking { backup.exportJson() }
+        assertThat(full).doesNotContain("summarymarker")
+        assertThat(full).doesNotContain("kalil-summary")
     }
 
     @Test

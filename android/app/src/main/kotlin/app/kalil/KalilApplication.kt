@@ -67,6 +67,8 @@ class KalilApplication :
         super.onCreate()
         // G6: data from a newer Kalil — touch nothing; MainActivity explains and offers Export.
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
+        // 009 R7: the module texts a crash report masks, read synchronously before anything can crash.
+        app.kalil.med.MedNames.attach(java.io.File(noBackupFilesDir, app.kalil.med.MedNames.FILE))
         // Hotfix 1.0.1: crash reports → Download/Kalil and <backup folder>/logs on the next start.
         app.kalil.diagnostics.CrashLog.install(this)
         exportCrashReports()

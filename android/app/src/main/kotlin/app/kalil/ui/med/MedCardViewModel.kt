@@ -105,14 +105,7 @@ class MedCardViewModel
         private val clock: DayClock,
         private val symptoms: app.kalil.med.SideEffectWrites,
         private val careSource: app.kalil.med.MedCareSource,
-        private val local: app.kalil.data.local.DeviceLocalStore,
     ) : ViewModel() {
-        private val week4Done = MutableStateFlow<Boolean?>(null)
-
-        init {
-            viewModelScope.launch { week4Done.value = runCatching { local.summaryWeek4Done() }.getOrDefault(true) }
-        }
-
         /** Bumped on resume: the card's time window moves with the clock (due → unmarked → gone). */
         private val ticks = MutableStateFlow(0)
 
@@ -120,11 +113,11 @@ class MedCardViewModel
             repo.observeSettings(),
             repo.observeMedications(),
             repo.observeDoses(),
-            combine(ticks, week4Done) { _, done -> done },
+            ticks,
             kotlinx.coroutines.flow.flow {
                 emitAll(repo.observeSideEffectsSince(LocalDate.parse(clock.today()).minusDays(1).toString()))
             },
-        ) { settings, meds, doses, week4Hidden, effects ->
+        ) { settings, meds, doses, _, effects ->
             if (settings?.enabled != true) return@combine MedCardUi()
             val now = clock.nowMillis()
             val zone = clock.zone()
@@ -143,7 +136,8 @@ class MedCardViewModel
                 dayStartHour = dsh,
                 todaySymptoms = todays,
                 fluids = app.kalil.core.med.SideEffects.fluidsLine(todays.map { it.log() }, today),
-                week4 = week4Hidden == false &&
+                // D9-05: „once“ lives in med_settings.summaryOffers (backed up), not on the device.
+                week4 = WEEK4_OFFER !in settings.summaryOffers.split(',') &&
                     meds.any { m ->
                         m.endedDay == null && !LocalDate.parse(m.startDay).plusWeeks(WEEK4_FROM).isAfter(today)
                     },
@@ -229,10 +223,7 @@ class MedCardViewModel
             if (state.value.on) careSource.lowIntakeOn(day) else null
 
         /** The week-4 card: opened or „לא עכשיו“ — never again (FR-RX46). */
-        fun week4Done() = viewModelScope.launch {
-            local.markSummaryWeek4Done()
-            week4Done.value = true
-        }
+        fun week4Done() = viewModelScope.launch { repo.addSummaryOffer(WEEK4_OFFER) }
 
         fun undo(token: MedUndo) = viewModelScope.launch { repo.undo(token) }
 
@@ -254,6 +245,7 @@ class MedCardViewModel
         private companion object {
             const val STOP_MS = 5_000L
             const val WEEK4_FROM = 3L
+            const val WEEK4_OFFER = "week4"
         }
     }
 
