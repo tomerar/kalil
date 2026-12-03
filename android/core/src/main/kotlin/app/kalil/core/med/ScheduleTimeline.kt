@@ -13,12 +13,23 @@ object ScheduleTimeline {
 
     private fun MedPlan.from(day: LocalDate) = ScheduleChange(day, schedule, weekday, timeMin)
 
-    /** The rows after saving [new] over [old] on [today]; unchanged when nothing changed or there is no past yet. */
-    fun append(existing: List<ScheduleChange>, old: MedPlan, new: MedPlan, today: LocalDate): List<ScheduleChange> {
-        if (new.from(today).same(old)) return existing
-        if (existing.isEmpty() && !old.startDay.isBefore(today)) return existing
+    /**
+     * The rows after saving [new] over [old] on [today]; unchanged when nothing changed or there is no past yet.
+     * [keepToday] (QA F55 E1): today's due of [old] is already answered — the old plan keeps today and the new one
+     * starts tomorrow, so that dose counts as taken, never as an extra.
+     */
+    fun append(
+        existing: List<ScheduleChange>,
+        old: MedPlan,
+        new: MedPlan,
+        today: LocalDate,
+        keepToday: Boolean = false,
+    ): List<ScheduleChange> {
+        val from = if (keepToday) today.plusDays(1) else today
+        if (new.from(from).same(old)) return existing
+        if (existing.isEmpty() && !old.startDay.isBefore(from)) return existing
         val base = existing.ifEmpty { listOf(old.from(old.startDay)) }
-        return base.filterNot { it.fromDay == today } + new.from(today)
+        return base.filterNot { it.fromDay == from } + new.from(from)
     }
 
     /** Every due with `from <= at < to`, each date by the plan in force on it ([schedules] empty = [plan] always). */

@@ -106,8 +106,7 @@ class MedicationViewModel
         private val clock: app.kalil.data.repo.DayClock,
         settings: SettingsStore,
         private val symptoms: app.kalil.med.SideEffectWrites,
-        private val local: app.kalil.data.local.DeviceLocalStore,
-        @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+        private val device: app.kalil.med.MedDeviceEffects,
     ) : ViewModel() {
         private val skipped = MutableStateFlow(false)
         private val quiet = MutableStateFlow(ReminderRepository.DEFAULT_QUIET)
@@ -269,14 +268,7 @@ class MedicationViewModel
             val task = state.value.tasks.firstOrNull { it.id == id } ?: return@launch
             val next = repo.nextRepeat(task).takeIf { done }
             val undo = repo.setDone(id, done, next)
-            local.snoozeMedTask(id, null)
-            // 010 FR-L45: done in the app → its reminder notification goes too.
-            if (done) {
-                runCatching {
-                    androidx.core.app.NotificationManagerCompat.from(context)
-                        .cancel(app.kalil.notify.MedAlarmPlanner.taskTag(id), app.kalil.notify.MedAlarmPlanner.TASK_ID)
-                }
-            }
+            device.taskAnswered(id, done) // 010 FR-L45: done in the app → its reminder notification goes too
             val what = if (done) TaskWrite.DONE else TaskWrite.REOPENED
             events.tryEmit(MedEvent.Task(undo, task.kind, what, next?.dueDay))
         }
@@ -289,7 +281,7 @@ class MedicationViewModel
         /** ⋮ › „מחק את נתוני הליווי“ after both confirms (FR-RX06, A-8). */
         fun deleteAll(done: () -> Unit) = viewModelScope.launch {
             module.deleteAll()
-            runCatching { local.clearCareCardShown() }
+            device.clearCareCardShown()
             done()
         }
 

@@ -183,8 +183,7 @@ object ClaudeMealParser {
         var limit = text.length
         val found = mutableListOf<Pair<Int, String>>()
         for (a in matches.takeLast(MAX_BARE).asReversed()) {
-            val start = text.lastIndexOf('{', a.range.first).takeIf { it >= 0 } ?: continue
-            if (start >= limit) continue
+            val start = text.lastIndexOf('{', a.range.first).takeIf { it in 0 until limit } ?: continue
             val obj = objectAround(text, start, minOf(limit, start + MAX_BLOCK_CHARS))
             if (obj == null) limit = minOf(limit, start) else found += start to obj
         }

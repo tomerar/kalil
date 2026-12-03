@@ -32,7 +32,7 @@ class T586ScheduleChangeRepoTest {
         MedDraft("Example", MedForm.INJECTION, MedSchedule.WEEKLY, weekday, minute, dose, startDay = start.toString())
 
     @Test
-    fun `FR-L44 a weekday change writes the old plan from the start day and the new one from today`() = runTest {
+    fun `F55_M1 FR-L44 weekday then dose text change - the old plan from its start, the new from today`() = runTest {
         val id = (repo.saveMedication(draft(4, 18 * 60)) as MedSave.Saved).id
         repo.answer(id, LocalDate.of(2026, 11, 5), null, DoseStatus.TAKEN)
         repo.saveMedication(draft(1, 9 * 60), id)
@@ -55,4 +55,16 @@ class T586ScheduleChangeRepoTest {
         repo.saveMedication(draft(4, 18 * 60, "more, as prescribed"), id)
         assertThat(DoseChanges.decodeSchedules(repo.medications().single().doseChangesJson)).isEmpty()
     }
+
+    @Test
+    fun `F55_E1 changed on the due day after taking it - today stays under the old plan, the new from tomorrow`() =
+        runTest {
+            val id = (repo.saveMedication(draft(6, 9 * 60)) as MedSave.Saved).id // Saturday 09:00, today is Saturday
+            repo.answer(id, today, null, DoseStatus.TAKEN)
+            repo.saveMedication(draft(1, 9 * 60), id)
+            assertThat(DoseChanges.decodeSchedules(repo.medications().single().doseChangesJson)).containsExactly(
+                ScheduleChange(start, MedSchedule.WEEKLY, 6, 9 * 60),
+                ScheduleChange(today.plusDays(1), MedSchedule.WEEKLY, 1, 9 * 60),
+            ).inOrder()
+        }
 }

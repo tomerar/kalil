@@ -19,7 +19,8 @@ object NotifyAccess {
         AlarmChannel.FAST_WINDOW_OPENS, AlarmChannel.FAST_WINDOW_CLOSES_SOON, AlarmChannel.FAST_CUTOFF_SOON ->
             app.kalil.habits.FastingAlarms.CHANNEL
         AlarmChannel.FAST_ONGOING -> app.kalil.habits.FastingOngoing.LIVE_CHANNEL
-        AlarmChannel.MOVEMENT_MICRO, AlarmChannel.MOVEMENT_MICRO_LATER -> app.kalil.movement.MovementAlarms.CHANNEL_MICRO
+        AlarmChannel.MOVEMENT_MICRO, AlarmChannel.MOVEMENT_MICRO_LATER ->
+            app.kalil.movement.MovementAlarms.CHANNEL_MICRO
         AlarmChannel.MOVEMENT_WORKOUT, AlarmChannel.MOVEMENT_WORKOUT_LATER, AlarmChannel.MOVEMENT_NUDGE,
         AlarmChannel.MOVEMENT_WALK,
         -> app.kalil.movement.MovementAlarms.CHANNEL

@@ -317,7 +317,10 @@ class MedAlarmPlanner
             REQUEST_SUMMARY,
             app.kalil.diagnostics.InternalIntents.stamp(
                 context,
-                app.kalil.ui.navigation.SettingsLinks.intent(context, app.kalil.ui.navigation.SettingsSection.MEDICATION)
+                app.kalil.ui.navigation.SettingsLinks.intent(
+                    context,
+                    app.kalil.ui.navigation.SettingsSection.MEDICATION,
+                )
                     .putExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, true),
             ),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

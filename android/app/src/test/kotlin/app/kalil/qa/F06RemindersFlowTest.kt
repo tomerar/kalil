@@ -75,7 +75,7 @@ class F06RemindersFlowTest : FlowTest() {
             // Back on (A-6): the app's next resume re-arms it.
             shadowOf(ctx).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
             shadowOf(ctx.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
-            c.recomputeIfNotifyChanged()
+            c.recompute(onlyIfNotifyChanged = true)
             assertThat(FakeAlarms.keys()["WATER"]).isGreaterThan(t.clock.millis())
         }
 

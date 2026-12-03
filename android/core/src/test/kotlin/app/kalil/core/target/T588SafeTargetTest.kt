@@ -11,11 +11,29 @@ import java.time.LocalDate
  * adaptive update needs two real weigh-ins 7 days apart and keeps the pace exception.
  */
 class T588SafeTargetTest {
-    private fun input(sex: Sex, age: Int, cm: Double, kg: Double, floor: Int, goal: Double = kg - 10, manual: Int? = null) =
-        TargetInput(sex, age, cm, kg, ActivityLevel.SEDENTARY, goal, 0.5, calorieFloorKcal = floor, manualTargetKcal = manual)
+    private fun input(
+        sex: Sex,
+        age: Int,
+        cm: Double,
+        kg: Double,
+        floor: Int,
+        goal: Double = kg - 10,
+        manual: Int? = null,
+    ) =
+        TargetInput(
+            sex,
+            age,
+            cm,
+            kg,
+            ActivityLevel.SEDENTARY,
+            goal,
+            0.5,
+            calorieFloorKcal = floor,
+            manualTargetKcal = manual,
+        )
 
     @Test
-    fun `SC-L5 a woman of 60, 150 cm, 50 kg, sedentary - floor 1200, target = TDEE 1172, the kind line`() {
+    fun `F57_B2 SC-L5 a woman of 60, 150 cm, 50 kg, sedentary - floor 1200, target = TDEE 1172, the kind line`() {
         val bmr = Bmr.mifflinStJeor(Sex.FEMALE, 50.0, 150.0, 60)
         assertThat(bmr).isWithin(0.01).of(976.5)
         val floor = SafeTarget.defaultFloor(bmr)
@@ -47,7 +65,7 @@ class T588SafeTargetTest {
     }
 
     @Test
-    fun `a manual target below TDEE is kept, above TDEE in LOSS it stops at maintenance, below the floor it is floored`() {
+    fun `a manual target below TDEE is kept, above TDEE in LOSS stops at maintenance, below the floor is floored`() {
         val base = input(Sex.MALE, 40, 180.0, 100.0, 1500, manual = 2000)
         assertThat(TargetCalculator.compute(base).targetKcal).isEqualTo(2000)
         assertThat(TargetCalculator.compute(base.copy(manualTargetKcal = 2600)).targetKcal).isEqualTo(2316)
@@ -72,7 +90,12 @@ class T588SafeTargetTest {
 
     private val today = LocalDate.of(2026, 11, 29)
 
-    private fun adaptive(weights: List<WeightPoint>, prevTarget: Int = 1800, prevEstimate: Int = 2300, floor: Int = 1500) =
+    private fun adaptive(
+        weights: List<WeightPoint>,
+        prevTarget: Int = 1800,
+        prevEstimate: Int = 2300,
+        floor: Int = 1500,
+    ) =
         AdaptiveTdee.weekly(
             AdaptiveInput(
                 today = today,

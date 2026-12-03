@@ -243,7 +243,8 @@ fun CareCardContent(leafletUrl: String?, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        leafletUrl?.let(::withScheme)?.let { url -> // FR-L53: only http, https, tel
+        leafletUrl?.let(::withScheme)?.let { url ->
+            // FR-L53: only http, https, tel
             val uri = LocalUriHandler.current
             TextButton(
                 onClick = { runCatching { uri.openUri(url) } },

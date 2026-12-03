@@ -140,7 +140,7 @@ class F53FirstDoseTest {
     }
 
     @Test
-    fun `F53_M1 A-11 log a dose I took - a weekly Thursday med added Saturday answers Thursday, Undo restores both`() {
+    fun `F53_M1_R1 A-11 log a dose I took - a Thursday med added Saturday answers Thursday, Undo restores both`() {
         val id = runBlocking {
             val draft = MedDraft("תרופה לדוגמה", MedForm.INJECTION, MedSchedule.WEEKLY, 4, 9 * 60, "כפי שנרשם")
             (repo.saveMedication(draft) as MedSave.Saved).id

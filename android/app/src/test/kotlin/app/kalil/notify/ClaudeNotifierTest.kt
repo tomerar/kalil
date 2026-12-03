@@ -10,7 +10,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
 import app.kalil.claude.AcceptResult
 import app.kalil.claude.ClaudeActions
-import app.kalil.diagnostics.InternalIntents
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.model.MessageOutcome
 import app.kalil.core.model.MessageState
@@ -19,6 +18,7 @@ import app.kalil.data.TestDb
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.diagnostics.InternalIntents
 import app.kalil.food.LibraryRepository
 import app.kalil.sync.OutboxImporter
 import app.kalil.sync.OutboxImporterTest

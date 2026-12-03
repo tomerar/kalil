@@ -90,7 +90,9 @@ class F56MedChannelTest {
     private fun turnOffMedChannel() {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.deleteNotificationChannel(ModuleState.CHANNEL)
-        nm.createNotificationChannel(NotificationChannel(ModuleState.CHANNEL, "Medication", NotificationManager.IMPORTANCE_NONE))
+        nm.createNotificationChannel(
+            NotificationChannel(ModuleState.CHANNEL, "Medication", NotificationManager.IMPORTANCE_NONE),
+        )
     }
 
     @Test

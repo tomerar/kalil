@@ -42,7 +42,7 @@ class T592ClockChangeTest : FlowTest() {
     private fun ledger() = AlarmLedger(ctx).read()
 
     @Test
-    fun `F56_R1 A-28 clock +2 h, water fires, clock back 2 h - no stamp in the future and the next water rings`() = runTest {
+    fun `F56_R1 A-28 clock +2 h, water fires, back 2 h - no future stamp, the next water rings`() = runTest {
         val c = setUp()
         c.recompute()
         val key = AlarmChannel.WATER.name
@@ -65,7 +65,7 @@ class T592ClockChangeTest : FlowTest() {
     }
 
     @Test
-    fun `F56_R2 A-28 a medication stamp and a Later made on the clock that was ahead are cleared, past ones stay`() = runTest {
+    fun `F56_R2 A-28 a med stamp and a Later from a clock that was ahead are cleared, past ones stay`() = runTest {
         val c = setUp()
         val now = t.clock.millis()
         val h = 60 * 60_000L

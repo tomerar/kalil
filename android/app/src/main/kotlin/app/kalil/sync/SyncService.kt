@@ -123,17 +123,7 @@ class SyncService
             val client = client() ?: return notReady(SyncState.TokenMissing)
             privacyRefusal(client)?.let { return it } // 010 FR-L12: never push to a public repo
             // SM-D-05: the Restore/Replace choice comes from adoption alone; a pull can't hide it.
-            if (state == SyncState.NeedsChoice) {
-                when (val r = client.list(SNAPSHOT_DIR)) {
-                    GitHubResult.NotFound -> adoption.adopt(repo) // nothing there yet: this phone starts it
-                    is GitHubResult.Ok -> {
-                        // GitHub already holds data this install never restored: never overwrite it silently.
-                        settings.recordSyncError(ERROR_REMOTE_EXISTS)
-                        return SyncOutcome.NeedsChoice
-                    }
-                    else -> return fail(r)
-                }
-            }
+            if (state == SyncState.NeedsChoice) firstPushRefusal(client, repo)?.let { return it }
             val now = clock.stamp()
             // G7 (SM-D-09): cursor + export read together, one read transaction, under DataMutex; the upload
             // runs after it is released.
@@ -166,6 +156,21 @@ class SyncService
             settings.recordPush(now.epochMillis)
             return SyncOutcome.Done
         }
+
+        /** SM-D-05: an empty repo is adopted by this phone; one that already holds data asks Restore/Replace. */
+        private suspend fun firstPushRefusal(client: GitHubClient, repo: String): SyncOutcome? =
+            when (val r = client.list(SNAPSHOT_DIR)) {
+                GitHubResult.NotFound -> {
+                    adoption.adopt(repo) // nothing there yet: this phone starts it
+                    null
+                }
+                is GitHubResult.Ok -> {
+                    // GitHub already holds data this install never restored: never overwrite it silently.
+                    settings.recordSyncError(ERROR_REMOTE_EXISTS)
+                    SyncOutcome.NeedsChoice
+                }
+                else -> fail(r)
+            }
 
         /** A weekly summary is written once; after that Claude may edit it — never overwritten (review M1). */
         private suspend fun withoutClaudeEdits(client: GitHubClient, files: List<RepoFile>): List<RepoFile> =

@@ -19,7 +19,10 @@ class T586ScheduleTimelineTest {
     private val start = LocalDate.of(2026, 11, 1) // a Sunday
     private val change = LocalDate.of(2026, 11, 15) // a Sunday
 
-    private fun at(d: LocalDate, hh: Int) = LocalDateTime.of(d, LocalTime.of(hh, 0)).atZone(il).toInstant().toEpochMilli()
+    private fun at(d: LocalDate, hh: Int) = LocalDateTime.of(
+        d,
+        LocalTime.of(hh, 0),
+    ).atZone(il).toInstant().toEpochMilli()
 
     /** A frozen copy of 1.8.0's `DoseChanges` (the fixture A-12 asks for). */
     private object DoseChanges180 {
@@ -43,7 +46,7 @@ class T586ScheduleTimelineTest {
     )
 
     @Test
-    fun `A-12 1_8_0's parser reads the new JSON and returns exactly the dose-text rows`() {
+    fun `F55_I1 A-12 1_8_0's parser reads the new JSON and returns exactly the dose-text rows`() {
         val json = DoseChanges.encode(texts, schedules)
         assertThat(DoseChanges180.decode(json)).isEqualTo(texts)
         assertThat(DoseChanges.decode(json)).isEqualTo(texts)
@@ -52,15 +55,16 @@ class T586ScheduleTimelineTest {
     }
 
     @Test
-    fun `A-12 text-only JSON is byte-identical to 1_8_0's (backup goldens unchanged)`() {
+    fun `F55_I1 A-12 text-only JSON is byte-identical to 1_8_0's (backup goldens unchanged)`() {
         assertThat(DoseChanges.encode(texts)).isEqualTo(
-            """[{"fromDay":"2026-11-01","text":"as prescribed"},{"fromDay":"2026-11-15","text":"more, as prescribed"}]""",
+            """[{"fromDay":"2026-11-01","text":"as prescribed"},""" +
+                """{"fromDay":"2026-11-15","text":"more, as prescribed"}]""",
         )
         assertThat(DoseChanges.decodeSchedules(DoseChanges.encode(texts))).isEmpty()
     }
 
     @Test
-    fun `FR-L44 the first schedule change writes the old plan from the start day and the new one from today`() {
+    fun `F55_B1 FR-L44 the first change keeps the old plan from the start day, a second that day replaces it`() {
         val old = MedPlan("m", MedSchedule.WEEKLY, 4, 18 * 60, start)
         val new = old.copy(weekday = 1, timeMin = 9 * 60)
         assertThat(ScheduleTimeline.append(emptyList(), old, new, change)).isEqualTo(schedules)
@@ -74,7 +78,7 @@ class T586ScheduleTimelineTest {
     }
 
     @Test
-    fun `FR-L44 past dues use the plan in force each day - Thursdays before, Mondays after`() {
+    fun `F55_G1 FR-L44 past dues use the plan in force each day - Thursdays before, Mondays after`() {
         val plan = MedPlan("m", MedSchedule.WEEKLY, 1, 9 * 60, start) // the current plan: Monday 09:00
         val dues = ScheduleTimeline.dues(plan, schedules, at(start, 5), at(LocalDate.of(2026, 11, 30), 5), il, 4)
         assertThat(dues.map { it.date }).containsExactly(
@@ -88,7 +92,7 @@ class T586ScheduleTimelineTest {
     }
 
     @Test
-    fun `FR-L44 the visit summary counts a Thursday answered before the change - n of n, no extra`() {
+    fun `F55_G1 FR-L44 the visit summary counts a Thursday answered before the change - n of n, no extra`() {
         val plan = MedPlan("m", MedSchedule.WEEKLY, 1, 9 * 60, start)
         val thu = LocalDate.of(2026, 11, 12)
         val mon = LocalDate.of(2026, 11, 16)
@@ -102,5 +106,38 @@ class T586ScheduleTimelineTest {
         assertThat(s.medications.single().taken).isEqualTo(2)
         assertThat(s.medications.single().due).isEqualTo(2)
         assertThat(s.doses.map { it.kind }).doesNotContain(DoseLineKind.EXTRA)
+    }
+
+    @Test
+    fun `F55_E1 changed on the due day after taking it - that dose counts under the old plan`() {
+        val thu = LocalDate.of(2026, 11, 12)
+        val old = MedPlan("m", MedSchedule.WEEKLY, 4, 18 * 60, start) // Thursday 18:00
+        val new = old.copy(weekday = 1, timeMin = 9 * 60) // Monday 09:00
+        val rows = ScheduleTimeline.append(emptyList(), old, new, thu, keepToday = true)
+        assertThat(rows).containsExactly(
+            ScheduleChange(start, MedSchedule.WEEKLY, 4, 18 * 60),
+            ScheduleChange(thu.plusDays(1), MedSchedule.WEEKLY, 1, 9 * 60),
+        ).inOrder()
+        val taken =
+            SummaryDoseInput(DoseIds.scheduled("m", thu), "m", thu, at(thu, 18), at(thu, 18), DoseStatus.TAKEN, null)
+        val med = SummaryMedInput(new, "Example", MedForm.INJECTION, texts.take(1), rows)
+        val s = VisitSummary.build(
+            SummaryInput(thu.minusDays(1), thu, at(thu, 20), il, medications = listOf(med), doses = listOf(taken)),
+        )
+        assertThat(s.medications.single().taken).isEqualTo(1)
+        assertThat(s.medications.single().due).isEqualTo(1)
+        assertThat(s.doses.map { it.kind }).doesNotContain(DoseLineKind.EXTRA)
+        // Added today, taken today, changed today: the old plan still owns today.
+        assertThat(ScheduleTimeline.append(emptyList(), old.copy(startDay = thu), new, thu, keepToday = true))
+            .containsExactly(
+                ScheduleChange(thu, MedSchedule.WEEKLY, 4, 18 * 60),
+                ScheduleChange(
+                    thu.plusDays(1),
+                    MedSchedule.WEEKLY,
+                    1,
+                    9 * 60,
+                ),
+            )
+            .inOrder()
     }
 }

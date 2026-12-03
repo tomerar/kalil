@@ -56,7 +56,7 @@ class ClaudeInstructionsTest {
     }
 
     @Test
-    fun `T582 FR-L10 the bundled instructions are generic - no owner name, city or account`() {
+    fun `F57_G1 T582 FR-L10 the bundled instructions are generic - no owner name, city or account`() {
         CLAUDE_INSTRUCTIONS_BANNED.forEach {
             assertFalse("owner text '$it' in the bundled instructions", out.contains(it, ignoreCase = true))
         }

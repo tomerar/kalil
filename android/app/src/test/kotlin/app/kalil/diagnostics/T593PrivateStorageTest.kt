@@ -55,7 +55,11 @@ class T593PrivateStorageTest {
             CrashLog.pendingDir(context).resolve("kalil-crash-2026010$i-000000.txt").writeText("r$i")
             CrashLog.exportPending(context, null)
         }
-        assertThat(CrashLog.reports(context).map { it.readText() }).containsExactly("r7", "r6", "r5", "r4", "r3").inOrder()
+        assertThat(
+            CrashLog.reports(context).map {
+                it.readText()
+            },
+        ).containsExactly("r7", "r6", "r5", "r4", "r3").inOrder()
         assertThat(CrashLog.latest(context)!!.readText()).isEqualTo("r7")
     }
 
@@ -71,7 +75,9 @@ class T593PrivateStorageTest {
         // The writes are still only in the -wal file: a plain file copy (1.8.0) misses them.
         val plain = File(tmp.newFolder(), "plain.db").also { file.copyTo(it) }
         SQLiteDatabase.openDatabase(plain.path, null, SQLiteDatabase.OPEN_READONLY).use { d ->
-            d.rawQuery("SELECT name FROM sqlite_master WHERE name = 't'", null).use { assertThat(it.count).isEqualTo(0) }
+            d.rawQuery("SELECT name FROM sqlite_master WHERE name = 't'", null).use {
+                assertThat(it.count).isEqualTo(0)
+            }
         }
         val copy = DatabaseVersionGuard.exportCopy(context)!!
         db.close()

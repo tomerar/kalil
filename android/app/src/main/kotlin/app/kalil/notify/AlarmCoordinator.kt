@@ -112,8 +112,14 @@ class AlarmCoordinator(
     /** The intensity the planners scale by (DR-02). */
     suspend fun intensity() = intensity.intensity()
 
-    /** Re-arms everything from saved state. Safe to call any number of times, from any trigger. */
-    suspend fun recompute() {
+    /**
+     * Re-arms everything from saved state. Safe to call any number of times, from any trigger. T583 (A-6):
+     * [onlyIfNotifyChanged] — there is no broadcast for a runtime permission grant, so the app re-checks when it comes
+     * to the foreground (and back from the permission dialog or system settings): one recompute only when what can be
+     * shown changed since the last one.
+     */
+    suspend fun recompute(onlyIfNotifyChanged: Boolean = false) {
+        if (onlyIfNotifyChanged && blockedChannels() == lastBlocked) return
         mutex.withLock { recomputeLocked() }
     }
 
@@ -123,15 +129,6 @@ class AlarmCoordinator(
 
     /** What [blockedChannels] said at the last recompute (null = none yet in this process). */
     @Volatile private var lastBlocked: Set<AlarmChannel>? = null
-
-    /**
-     * T583 (A-6): there is no broadcast for a runtime permission grant, so the app re-checks when it comes to the
-     * foreground (and back from the permission dialog or system settings): one recompute only when what can be shown
-     * changed since the last one.
-     */
-    suspend fun recomputeIfNotifyChanged() {
-        if (blockedChannels() != lastBlocked) recompute()
-    }
 
     private suspend fun recomputeLocked(): LedgerState {
         val now = clock.nowMillis()

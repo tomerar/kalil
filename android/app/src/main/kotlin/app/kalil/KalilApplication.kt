@@ -71,7 +71,7 @@ class KalilApplication :
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         // 009 R7: the module texts a crash report masks, read synchronously before anything can crash.
         app.kalil.med.MedNames.attach(java.io.File(noBackupFilesDir, app.kalil.med.MedNames.FILE))
-        // Hotfix 1.0.1: crash reports → Download/Kalil and <backup folder>/logs on the next start.
+        // 010 T593 (D-93): crash reports stay in the app (About › share) and go to <backup folder>/logs.
         app.kalil.diagnostics.CrashLog.install(this)
         exportCrashReports()
         // R2-02: a restore cut short resumes FIRST; every startup writer below waits for it (the Replace re-checks
@@ -87,21 +87,16 @@ class KalilApplication :
         syncScheduler.start(appScope)
         // 005 T471 (A-14): Snap and C-10 photos older than 24 h leave cache/capture — off the main thread.
         appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { handoffPhotos.sweep() } }
-        claudeNotifier.createChannels()
+        createChannels()
         app.kalil.ui.closeday.SnapShortcut.publish(this) // 008 A-7: „צלם ארוחה“ on the launcher icon
-        reminderScheduler.createChannels()
         widgetData.start(this, appScope)
         app.kalil.target.WeeklyTargetWorker.schedule(this)
-        app.kalil.coach.WeeklySummaryNotice.createChannel(this)
         app.kalil.coach.WeeklySummaryWorker.schedule(this)
         app.kalil.health.DailyChecksWorker.schedule(this) // R02 token expiry, R04 reliability
         appScope.launch {
             resumed.join()
             healthWeights.importIfEnabled() // smart-scale weigh-ins since last time
         }
-        fastingAlarms.createChannel()
-        cravingTimer.createChannel()
-        movementAlarms.createChannel()
         // 009 A-5/A-7: the medication channel exists exactly while the module is on; crash reports mask its names.
         medModule.start(appScope)
         appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -160,6 +155,16 @@ class KalilApplication :
             runCatching { restoreService.resumePending() }
             runCatching { backupService.checkIntegrity() } // R05
         }
+
+    /** The app's notification channels (the medication one follows the module: ModuleState). */
+    private fun createChannels() {
+        claudeNotifier.createChannels()
+        reminderScheduler.createChannels()
+        app.kalil.coach.WeeklySummaryNotice.createChannel(this)
+        fastingAlarms.createChannel()
+        cravingTimer.createChannel()
+        movementAlarms.createChannel()
+    }
 
     private fun exportCrashReports() {
         appScope.launch {

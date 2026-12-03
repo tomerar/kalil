@@ -316,7 +316,9 @@ private fun FloorRow(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         androidx.compose.material3.OutlinedButton(
             onClick = { onEvent(SetupEvent.FloorChanged(floor - step)) },
             enabled = floor > app.kalil.core.target.SafeTarget.FLOOR_MIN,
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = less }.testTag("setup_floor_less"),
+            modifier = Modifier.heightIn(min = 48.dp).semantics {
+                contentDescription = less
+            }.testTag("setup_floor_less"),
         ) { Text("−") }
         Text(
             stringResource(R.string.setup_floor_value, ltr(formatNumber(floor))),
@@ -326,7 +328,9 @@ private fun FloorRow(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         androidx.compose.material3.OutlinedButton(
             onClick = { onEvent(SetupEvent.FloorChanged(floor + step)) },
             enabled = floor < app.kalil.core.target.SafeTarget.FLOOR_MAX,
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = more }.testTag("setup_floor_more"),
+            modifier = Modifier.heightIn(min = 48.dp).semantics {
+                contentDescription = more
+            }.testTag("setup_floor_more"),
         ) { Text("+") }
     }
     Text(

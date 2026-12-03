@@ -53,8 +53,26 @@ class T594ParserLimitsTest {
 
     @Test
     fun `FR-L53 a macro above 1000 g in one item is dropped`() {
-        val huge = NutritionItem("Paste", grams = 100.0, kcal = 400.0, proteinG = 5000.0, carbsG = 0.0, fatG = 0.0, confidence = null)
-        val ok = NutritionItem("Oats", grams = 100.0, kcal = 389.0, proteinG = 17.0, carbsG = 66.0, fatG = 7.0, confidence = null)
+        val huge =
+            NutritionItem(
+                "Paste",
+                grams = 100.0,
+                kcal = 400.0,
+                proteinG = 5000.0,
+                carbsG = 0.0,
+                fatG = 0.0,
+                confidence = null,
+            )
+        val ok =
+            NutritionItem(
+                "Oats",
+                grams = 100.0,
+                kcal = 389.0,
+                proteinG = 17.0,
+                carbsG = 66.0,
+                fatG = 7.0,
+                confidence = null,
+            )
         val r = NutritionValidator.validate(listOf(huge, ok), notFood = false) as ValidationResult.Items
         assertThat(r.dropped.map { it.reason }).containsExactly(DropReason.MACRO_OUT_OF_RANGE)
         assertThat(r.items.map { it.item.name }).containsExactly("Oats")

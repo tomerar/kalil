@@ -72,6 +72,11 @@ object NutritionValidator {
         i.name.isBlank() -> DropReason.BLANK_NAME
         listOfNotNull(i.kcal, i.proteinG, i.carbsG, i.fatG, i.grams, i.confidence).any { !it.isFinite() } ->
             DropReason.NOT_A_NUMBER
+        else -> rangeReason(i)
+    }
+
+    /** The finite-number checks, in the contract's order (split out of [dropReason] for readability). */
+    private fun rangeReason(i: NutritionItem): DropReason? = when {
         i.proteinG < 0 || i.carbsG < 0 || i.fatG < 0 -> DropReason.NEGATIVE_VALUE
         i.kcal < 0 || i.kcal > MAX_KCAL_PER_ITEM -> DropReason.KCAL_OUT_OF_RANGE
         maxOf(i.proteinG, i.carbsG, i.fatG) > MAX_MACRO_G -> DropReason.MACRO_OUT_OF_RANGE

@@ -105,8 +105,8 @@ class MainActivity : AppCompatActivity() {
                 // 010 FR-L52 (A-21): "opened" is a write — only from Kalil's own notification.
                 intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)
                     ?.takeIf { app.kalil.diagnostics.InternalIntents.trusted(this, intent) }?.let { id ->
-                    lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
-                }
+                        lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
+                    }
                 openFeed.intValue += 1
             }
         }
@@ -202,7 +202,7 @@ class MainActivity : AppCompatActivity() {
         // shown changed (notifications or a channel turned on/off), one recompute re-arms or drops the reminders.
         if (!newerData) {
             lifecycleScope.launch {
-                runCatching { alarms.recomputeIfNotifyChanged() }
+                runCatching { alarms.recompute(onlyIfNotifyChanged = true) }
                     .onFailure { app.kalil.util.KLog.w("KalilAlarms", "resume recompute failed", it) }
             }
         }

@@ -94,7 +94,9 @@ fun MedicationPlace(
     if (careCard) CareCardSheet(leafletOf(state.medications)) { careCard = false }
     val first by viewModel.firstDose.collectAsStateWithLifecycle()
     first?.let { ask ->
-        FirstDoseDialog(ask, state.zone, state.today, onYes = { viewModel.answerFirst(it) }, onNotYet = viewModel::notYet)
+        FirstDoseDialog(ask, state.zone, state.today, onYes = {
+            viewModel.answerFirst(it)
+        }, onNotYet = viewModel::notYet)
     }
     if (!state.loaded) return
     val context = androidx.compose.ui.platform.LocalContext.current

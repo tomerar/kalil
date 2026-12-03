@@ -23,10 +23,11 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
 /**
- * T583 (FR-L30, K-4, SC-L3, A-5, A-6), QA F56: with notifications that can't be shown, the water pace reminder re-armed
- * itself about once a second all day (`now + 1 s`, nothing recorded because nothing was posted). The harness runs the
- * real coordinator for 24 h on a fake clock: next armed alarm → move the clock → deliver it as AlarmTriggerReceiver does
- * (`dispatching` then `deliver`) → repeat. The water goal is behind all day (13:00 Bangkok, 250 ml drunk).
+ * T583 (FR-L30, K-4, SC-L3, A-5, A-6), QA F56: with notifications that can't be shown, the water pace reminder
+ * re-armed itself about once a second all day (`now + 1 s`, nothing recorded because nothing was posted). The
+ * harness runs the real coordinator for 24 h on a fake clock: next armed alarm → move the clock → deliver it as
+ * AlarmTriggerReceiver does (`dispatching` then `deliver`) → repeat. The water goal is behind all day (13:00 Bangkok,
+ * 250 ml drunk).
  *
  * Robolectric here has only the API 36 jar offline (see `exactAlarmSdk`), so "API 29, notifications off" is the
  * app-level switch (`areNotificationsEnabled`, the only check below API 33) and "API 33 denied" is POST_NOTIFICATIONS.
@@ -56,14 +57,16 @@ class F56NotificationsDeniedTest : FlowTest() {
         while (fired.size < MAX_FIRES) {
             val next = shadowOf(am).scheduledAlarms
                 .filter { shadowOf(it.operation).savedIntent.component?.className == RECEIVER }
-                .minByOrNull { it.triggerAtTime } ?: break
-            if (next.triggerAtTime > end) break
+                .minByOrNull { it.triggerAtTime }
+                ?.takeIf { it.triggerAtTime <= end } ?: break
             if (next.triggerAtTime > t.clock.millis()) t.advance(next.triggerAtTime - t.clock.millis())
             am.cancel(next.operation!!) // a delivered alarm is gone, as on a phone
             val intent = shadowOf(next.operation).savedIntent
             val key = intent.getStringExtra(AlarmTriggerReceiver.EXTRA_KEY)!!
             fired += key to t.clock.millis()
-            val due = intent.getLongExtra(AlarmTriggerReceiver.EXTRA_DUE, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }
+            val due = intent.getLongExtra(AlarmTriggerReceiver.EXTRA_DUE, Long.MIN_VALUE).takeIf {
+                it != Long.MIN_VALUE
+            }
             c.dispatching(key, due)?.let { c.deliver(it) }
         }
         return fired
@@ -147,10 +150,10 @@ class F56NotificationsDeniedTest : FlowTest() {
         deny()
         c.recompute()
         assertThat(waterArmed()).isFalse()
-        c.recomputeIfNotifyChanged() // nothing changed: no extra work
+        c.recompute(onlyIfNotifyChanged = true) // nothing changed: no extra work
         assertThat(waterArmed()).isFalse()
         grant()
-        c.recomputeIfNotifyChanged() // MainActivity.onResume
+        c.recompute(onlyIfNotifyChanged = true) // MainActivity.onResume
         assertThat(waterArmed()).isTrue()
     }
 

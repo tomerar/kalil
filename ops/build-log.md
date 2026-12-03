@@ -2238,3 +2238,18 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   (generic "who it is for", no name or personal history), `.claude/skills/kalil-release` wording. The removed text is
   kept verbatim in a private scratchpad note (not committed) with the 1.8.0 owner SKILL.md; git history stays.
   `grep -rni "tomer\|OnePlus\|Claude Max" CLAUDE.md docs/product-brief.md .claude/skills skills` → only repo URLs.
+
+### QA F53–F57 and the lint pass (before the gate)
+- F55 E1 was a real gap: a schedule change on the due day after the dose was taken moved today to the new plan. Red:
+  `T586ScheduleTimelineTest › F55_E1 … today stays under the old plan, the new from tomorrow` and
+  `T586ScheduleChangeRepoTest › F55_E1 … that dose counts under the old plan`. Fix: `ScheduleTimeline.append(keepToday)`
+  — the repository passes true when today's scheduled dose already has a row. Green, with `:core` med and `app.kalil.med`.
+- Catalog: `specs/010-launch-readiness/qa-flows.md` › "Case catalog" (F53–F57, seven shapes), added to `FLOWS` in
+  `qa_coverage.py`; existing 010 tests renamed to carry their ids; [D] steps in `ops/manual-tests.md` › QA pass 1.8.1.
+  `qa_coverage.py --check` → 748/748.
+- ktlint/detekt after the 010 code (no behaviour change): long names/lines wrapped; `NutritionValidator.rangeReason`,
+  `ClaudeMealParser.bareObjects` one jump, `SetupViewModel.floorChanged/fieldChanged/lowGoalConfirmed/finishErrors`,
+  `MedDeviceEffects` (task snooze + notification cancel, the view model back to 9 params),
+  `AlarmCoordinator.recompute(onlyIfNotifyChanged)` replaces `recomputeIfNotifyChanged()`,
+  `SyncService.firstPushRefusal`, `KalilApplication.createChannels`, `MedicationRepository.reactivatedSlots`.
+  Affected suites green: `:core:test` 805/805, app med/sync/onboarding/F01/F06/F56/T58x/T592/T594 213/213.

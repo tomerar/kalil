@@ -40,31 +40,40 @@ class T580MoveToPublicAppTest {
     )
 
     @Test
-    fun `T580 A-17 a folder holding only the beta's latest file is found and restored by the public app`() = runTest {
-        assertThat(BuildConfig.APPLICATION_ID).isNotEqualTo(BETA) // the restoring app is another app id
-        val root = tmp.newFolder("Kalil")
-        app.kalil.qa.Personas.seed(beta.db, app.kalil.qa.Personas.Persona.STEADY_30)
-        val file = "kalil-$BETA-latest.json"
-        File(root, file).writeText(BackupSerializer(beta.db, beta.clock, "1.8.0", "beta", appId = BETA).export())
-        assertThat(root.list()!!.toList()).containsExactly(file)
+    fun `F57_R1 T580 A-17 a folder holding only the beta's latest file is found and restored by the public app`() =
+        runTest {
+            assertThat(BuildConfig.APPLICATION_ID).isNotEqualTo(BETA) // the restoring app is another app id
+            val root = tmp.newFolder("Kalil")
+            app.kalil.qa.Personas.seed(beta.db, app.kalil.qa.Personas.Persona.STEADY_30)
+            val file = "kalil-$BETA-latest.json"
+            File(root, file).writeText(BackupSerializer(beta.db, beta.clock, "1.8.0", "beta", appId = BETA).export())
+            assertThat(root.list()!!.toList()).containsExactly(file)
 
-        val settings = settings()
-        val backup = BackupService(
-            ctx, phone.db, phone.clock, phone.dayClock, settings, testLocal(), DataMutex(),
-            BackupFolderFactory { FileBackupFolder(root) },
-        )
-        val restore = RestoreService(phone.db, backup, settings, { FileBackupFolder(root) }, phone.clock)
-        val found = restore.scanFolder("content://kalil") as ScanResult.Found
-        assertThat(found.sourcePath).isEqualTo(file)
-        assertThat(found.backup.meta.appId).isEqualTo(BETA)
+            val settings = settings()
+            val backup = BackupService(
+                ctx,
+                phone.db,
+                phone.clock,
+                phone.dayClock,
+                settings,
+                testLocal(),
+                DataMutex(),
+                BackupFolderFactory { FileBackupFolder(root) },
+            )
+            val restore = RestoreService(phone.db, backup, settings, { FileBackupFolder(root) }, phone.clock)
+            val found = restore.scanFolder("content://kalil") as ScanResult.Found
+            assertThat(found.sourcePath).isEqualTo(file)
+            assertThat(found.backup.meta.appId).isEqualTo(BETA)
 
-        restore.restore(found.backup, RestoreMode.REPLACE, fromFolderUri = "content://kalil")
+            restore.restore(found.backup, RestoreMode.REPLACE, fromFolderUri = "content://kalil")
 
-        assertThat(phone.db.profileDao().get()).isEqualTo(beta.db.profileDao().get())
-        assertThat(phone.db.weightEntryDao().observeAll().first()).isEqualTo(beta.db.weightEntryDao().observeAll().first())
-        // The beta's own file is never overwritten by the new app.
-        assertThat(File(root, file).exists()).isTrue()
-    }
+            assertThat(phone.db.profileDao().get()).isEqualTo(beta.db.profileDao().get())
+            assertThat(
+                phone.db.weightEntryDao().observeAll().first(),
+            ).isEqualTo(beta.db.weightEntryDao().observeAll().first())
+            // The beta's own file is never overwritten by the new app.
+            assertThat(File(root, file).exists()).isTrue()
+        }
 
     private companion object {
         const val BETA = "app.kalil.beta"

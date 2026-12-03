@@ -99,7 +99,8 @@ class BackupService
          * [ownerConfirmed] = "Back up now" in Settings: the owner sees the warning and chooses. Automatic
          * backups pause when the data suddenly shrank (R05) so a broken DB never replaces the good copy.
          */
-        suspend fun backUpToFolder(ownerConfirmed: Boolean = false): BackupOutcome = BackupIo.cpu { // 010 FR-L54
+        suspend fun backUpToFolder(ownerConfirmed: Boolean = false): BackupOutcome = BackupIo.cpu {
+            // 010 FR-L54
             backUpLocked(ownerConfirmed)
         }
 

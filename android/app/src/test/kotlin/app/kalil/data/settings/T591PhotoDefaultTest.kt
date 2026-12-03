@@ -19,7 +19,9 @@ class T591PhotoDefaultTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private fun TestScope.store() = SettingsStore(
-        PreferenceDataStoreFactory.create(scope = backgroundScope) { java.io.File(tmp.newFolder(), "s.preferences_pb") },
+        PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            java.io.File(tmp.newFolder(), "s.preferences_pb")
+        },
     )
 
     private fun local() = DeviceLocalStore(tmp.newFolder())
@@ -27,7 +29,7 @@ class T591PhotoDefaultTest {
     private suspend fun SettingsStore.photos() = settings.first().sharePhotosWithClaude
 
     @Test
-    fun `A-16 fresh install - photo sharing is off`() = runTest {
+    fun `F57_G3 A-16 fresh install - photo sharing is off`() = runTest {
         val s = store()
         assertThat(s.photos()).isFalse()
         s.pinPhotoDefault(local())

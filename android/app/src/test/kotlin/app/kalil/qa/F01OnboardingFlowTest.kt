@@ -205,7 +205,7 @@ class F01OnboardingFlowTest {
     }
 
     @Test
-    fun `F01_E1 pace slider pushed past max - capped at 1 percent per week, target never below the per-body floor (010 FR-L20)`() {
+    fun `F01_E1 pace slider past max - capped at 1 percent a week, target never below the body floor (FR-L20)`() {
         startFreshAndPickFolder()
         // A small, older, sedentary owner: even the max pace must not undercut the floor.
         type("Birth year", "1960")

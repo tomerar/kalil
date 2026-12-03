@@ -273,7 +273,8 @@ class ClaudeMealViewModel
 
         private suspend fun load(text: String) {
             val pending = food.pendingByRef()
-            val all = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { // 010 A-27
+            val all = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                // 010 A-27
                 ClaudeMealParser.parseAll(text) { it in pending }
             }
             if (all.photos.isNotEmpty()) {

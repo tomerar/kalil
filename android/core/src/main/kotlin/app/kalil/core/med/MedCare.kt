@@ -86,7 +86,7 @@ object LowIntake {
     const val MORNING_END_MIN = 12 * 60
     private const val MINUTES_PER_HOUR = 60
 
-    /** 010 A-8: the floor is user-set now (1,000–3,000); the reference stays sane — 1,200…1,500 (1.8.0's 1,500 → 900). */
+    /** 010 A-8: the floor is user-set now (1,000–3,000); the reference stays 1,200…1,500 (1.8.0: 1,500 → 900). */
     private const val REF_MIN = 1200
     private const val REF_MAX = 1500
 

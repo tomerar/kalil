@@ -287,13 +287,18 @@ class MedicationRepository
             )
             val texts = old?.let { doseTimeline(it, draft, today) } ?: firstTimeline(draft, today)
             val draftRow = applyDraft(base, draft, texts, emptyList())
-            // 010 FR-L44 (A-12): a changed weekday, time or schedule is a schedule row (the old plan kept for the past).
+            // 010 FR-L44 (A-12): a changed weekday, time or schedule is a schedule row (the old plan kept for the past)
             val schedules = old?.let {
                 ScheduleTimeline.append(
                     DoseChanges.decodeSchedules(it.doseChangesJson),
                     it.plan(),
                     draftRow.plan(),
                     LocalDate.parse(today),
+                    // QA F55 E1: today's due already answered → it stays under the old plan.
+                    keepToday = db.medDoseDao().live().any { d ->
+                        d.id ==
+                            DoseIds.scheduled(it.id, LocalDate.parse(today))
+                    },
                 )
             }.orEmpty()
             val row = draftRow.copy(
@@ -602,26 +607,36 @@ class MedicationRepository
         // ---- undo ----------------------------------------------------------------------------------------------
 
         /**
+         * 010 A-20: the rows an undo puts back, with a reactivated medication's notification slot re-checked — a live
+         * one holding it → the lowest free slot; 5 already active → left out (it stays ended).
+         */
+        private suspend fun reactivatedSlots(
+            medications: Map<String, MedicationEntity?>,
+        ): Map<String, MedicationEntity?> = medications.mapNotNull { (id, before) ->
+            val reactivated = before != null &&
+                before.deletedAt == null &&
+                before.endedDay == null &&
+                db.medicationDao().get(id)?.endedDay != null
+            if (!reactivated) return@mapNotNull id to before
+            val others = db.medicationDao().live().filter { it.endedDay == null && it.id != id }
+            when {
+                others.size >= MAX_ACTIVE -> null
+                others.any { it.notifSlot == before!!.notifSlot } -> id to before!!.copy(
+                    notifSlot = (0 until MAX_ACTIVE).first { s -> others.none { it.notifSlot == s } },
+                )
+                else -> id to before
+            }
+        }.toMap()
+
+        /**
          * P9: puts every row back as it was (a row that didn't exist becomes a tombstone). Idempotent. 010 A-20: a
          * medication that comes back active re-checks its notification slot — a live one holding it → the lowest free
          * slot; 5 already active → it stays ended. Returns false when a medication stayed ended (the screen says so).
          */
         suspend fun undo(token: MedUndo): Boolean = db.withTransaction {
             val given = token as MedUndo.Rows
-            var keptEnded = false
-            val meds = given.medications.mapNotNull { (id, before) ->
-                val reactivated = before != null && before.deletedAt == null && before.endedDay == null &&
-                    db.medicationDao().get(id)?.endedDay != null
-                if (!reactivated) return@mapNotNull id to before
-                val others = db.medicationDao().live().filter { it.endedDay == null && it.id != id }
-                when {
-                    others.size >= MAX_ACTIVE -> null.also { keptEnded = true }
-                    others.any { it.notifSlot == before!!.notifSlot } -> id to before!!.copy(
-                        notifSlot = (0 until MAX_ACTIVE).first { s -> others.none { it.notifSlot == s } },
-                    )
-                    else -> id to before
-                }
-            }.toMap()
+            val meds = reactivatedSlots(given.medications)
+            val keptEnded = meds.size < given.medications.size
             val rows = given.copy(medications = meds)
             if (rows.settingsTouched) {
                 val dao = db.medSettingsDao()

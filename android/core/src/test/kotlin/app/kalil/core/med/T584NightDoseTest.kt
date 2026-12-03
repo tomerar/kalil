@@ -18,7 +18,6 @@ import java.time.ZoneOffset
 class T584NightDoseTest {
     private val il = ZoneId.of("Asia/Jerusalem")
     private val ny = ZoneId.of("America/New_York")
-    private val h = 60L * 60_000L
     private val wednesday = LocalDate.of(2026, 12, 2)
     private val thursday = LocalDate.of(2026, 12, 3)
 
@@ -34,7 +33,7 @@ class T584NightDoseTest {
         DoseMark(DoseIds.scheduled(plan.id, date), plan.id, DoseStatus.TAKEN)
 
     @Test
-    fun `FR-L40 weekly Thursday 01_30 rings on Thursday 01_30, not Friday`() {
+    fun `F54_G1 FR-L40 weekly Thursday 01_30 rings on Thursday 01_30, not Friday`() {
         val thu0130 = weekly(DayOfWeek.THURSDAY.value, 90)
         val next = DoseSchedule.next(thu0130, at(wednesday, 20), il, 4)!!
         assertThat(next.at).isEqualTo(at(thursday, 1, 30))
@@ -43,7 +42,7 @@ class T584NightDoseTest {
     }
 
     @Test
-    fun `FR-L40 the card at Wednesday 23_00 asks about Thursday 01_30, and after it the dose is unmarked, not lost`() {
+    fun `F54_G1 FR-L40 the card at Wednesday 23_00 asks about Thursday 01_30, after it the dose is unmarked`() {
         val plan = weekly(DayOfWeek.THURSDAY.value, 90)
         val due = DoseSchedule.state(plan, emptyList(), at(wednesday, 23), il, 4)
         assertThat(due).isEqualTo(DoseState.Due(DueDose("m1", thursday, at(thursday, 1, 30))))
@@ -56,7 +55,7 @@ class T584NightDoseTest {
     }
 
     @Test
-    fun `FR-L40 daily 02_00 - a morning answer is for last night's dose, never tonight's`() {
+    fun `F54_B1 FR-L40 daily 02_00 - a morning answer is for last night's dose, never tonight's`() {
         val plan = daily(2 * 60)
         // 07:00 Thursday: last night's 02:00 (logical Wednesday) is unmarked; tonight's (Friday 02:00) is 19 h away.
         val morning = DoseSchedule.state(plan, emptyList(), at(thursday, 7), il, 4)
@@ -73,7 +72,7 @@ class T584NightDoseTest {
     }
 
     @Test
-    fun `FR-L40 never a future due more than 12 h away - daily 22_00 at 05_00 answers last night`() {
+    fun `F54_B1 FR-L40 never a future due more than 12 h away - daily 22_00 at 05_00 answers last night`() {
         val plan = daily(22 * 60)
         val early = DoseSchedule.state(plan, emptyList(), at(thursday, 5), il, 4)
         assertThat(early).isInstanceOf(DoseState.Unmarked::class.java)
@@ -83,7 +82,7 @@ class T584NightDoseTest {
     }
 
     @Test
-    fun `A-10 daily plans keep their 1_8_0 instants and ids, a morning daily is unchanged`() {
+    fun `F54_E2 A-10 daily plans keep their 1_8_0 instants and ids, a morning daily is unchanged`() {
         val night = daily(2 * 60)
         assertThat(DoseSchedule.dueOn(night, wednesday, il, 4))
             .isEqualTo(DueDose("p1", wednesday, at(thursday, 2)))
@@ -98,21 +97,25 @@ class T584NightDoseTest {
     }
 
     @Test
-    fun `FR-L40 DST nights - Asia_Jerusalem spring forward and fall back`() {
+    fun `F54_E1 FR-L40 DST nights - Asia_Jerusalem spring forward and fall back`() {
         // Israel 2026: Friday 27 March 02:00 → 03:00; Sunday 25 October 02:00 → 01:00.
         val spring = LocalDate.of(2026, 3, 27)
         val gap = weekly(DayOfWeek.FRIDAY.value, 2 * 60 + 30)
         val due = DoseSchedule.dueOn(gap, spring, il, 4)!!
-        assertThat(due.at).isEqualTo(LocalDateTime.of(2026, 3, 27, 3, 30).atOffset(ZoneOffset.ofHours(3)).toInstant().toEpochMilli())
+        assertThat(
+            due.at,
+        ).isEqualTo(LocalDateTime.of(2026, 3, 27, 3, 30).atOffset(ZoneOffset.ofHours(3)).toInstant().toEpochMilli())
         val fall = LocalDate.of(2026, 10, 25)
         val overlap = weekly(DayOfWeek.SUNDAY.value, 60 + 30)
         val once = DoseSchedule.dues(overlap, at(fall.minusDays(1), 12), at(fall, 12), il, 4)
         assertThat(once).hasSize(1) // the overlap hour never rings twice: the earlier offset
-        assertThat(once.single().at).isEqualTo(LocalDateTime.of(2026, 10, 25, 1, 30).atOffset(ZoneOffset.ofHours(3)).toInstant().toEpochMilli())
+        assertThat(
+            once.single().at,
+        ).isEqualTo(LocalDateTime.of(2026, 10, 25, 1, 30).atOffset(ZoneOffset.ofHours(3)).toInstant().toEpochMilli())
     }
 
     @Test
-    fun `FR-L40 DST nights - America_New_York, and a day start other than 04_00`() {
+    fun `F54_E1 FR-L40 DST nights - America_New_York, and a day start other than 04_00`() {
         // US 2026: Sunday 8 March 02:00 → 03:00; Sunday 1 November 02:00 → 01:00.
         val spring = LocalDate.of(2026, 3, 8)
         val gap = weekly(DayOfWeek.SUNDAY.value, 2 * 60 + 30)
@@ -130,7 +133,7 @@ class T584NightDoseTest {
     }
 
     @Test
-    fun `FR-L40 the medication card shows the night dose and its answered line`() {
+    fun `F54_G1 FR-L40 the medication card shows the night dose and its answered line`() {
         val plan = weekly(DayOfWeek.THURSDAY.value, 90)
         val card = MedCard.of(listOf(plan), emptyList(), at(wednesday, 23), il, 4)
         assertThat(card.lines.single()).isInstanceOf(MedCardLine.Due::class.java)

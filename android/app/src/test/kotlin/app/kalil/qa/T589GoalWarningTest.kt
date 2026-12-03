@@ -36,7 +36,7 @@ class T589GoalWarningTest : FlowTest() {
     }
 
     @Test
-    fun `F55 a goal under BMI 18_5 - the dialog, change it writes nothing, keep it saves`() = runTest {
+    fun `F57_B1 a goal under BMI 18_5 - the dialog, change it writes nothing, keep it saves`() = runTest {
         BackupSeed.seed(t.db)
         val profiles = ProfileRepository(t.db.profileDao(), t.dayClock)
         val weights = WeightRepository(t.db.weightEntryDao(), t.dayClock)
@@ -59,7 +59,7 @@ class T589GoalWarningTest : FlowTest() {
     }
 
     @Test
-    fun `NC-3 under 18 - the kind note`() {
+    fun `F57_B1 NC-3 under 18 - the kind note`() {
         assertThat(SetupUiState(birthYear = "2010").minor(2026)).isTrue()
         assertThat(SetupUiState(birthYear = "2008").minor(2026)).isFalse()
         assertThat(SetupUiState(birthYear = "").minor(2026)).isFalse()

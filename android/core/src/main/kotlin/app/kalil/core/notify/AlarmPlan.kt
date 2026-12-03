@@ -291,7 +291,13 @@ object AlarmPlan {
         val ttlFrom: Long? = null,
     ) {
         /** T583: never sooner than [MIN_GAP_MS] after this channel's own last firing (reminder channels only). */
-        fun gapped(at: Long): Long = if (channel.kind == null || firedAt == null) at else maxOf(at, firedAt + MIN_GAP_MS)
+        fun gapped(at: Long): Long = if (channel.kind == null ||
+            firedAt == null
+        ) {
+            at
+        } else {
+            maxOf(at, firedAt + MIN_GAP_MS)
+        }
 
         /** Catch-ups are limited per notification kind; a recompute trigger is its own group. */
         val group: Any get() = kind ?: key

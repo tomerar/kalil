@@ -250,27 +250,12 @@ class SetupViewModel
                 is SetupEvent.ActivityChanged -> update { copy(activity = e.level) }
                 is SetupEvent.PaceChanged -> update { copy(paceKgPerWeek = e.kg) }
                 is SetupEvent.ManualTargetToggled -> update { copy(manualTargetOn = e.on) }
-                is SetupEvent.FloorChanged -> {
-                    val kcal = SafeTarget.clampFloor(e.kcal)
-                    val current = _state.value.floorKcal ?: kcal
-                    val below = kcal < SafeTarget.FLOOR_WARN_BELOW
-                    if (below && current >= SafeTarget.FLOOR_WARN_BELOW) {
-                        _state.update { it.copy(pendingFloor = kcal) } // A-7: the second warning first
-                    } else {
-                        update { copy(floorKcal = kcal) }
-                    }
-                }
-                is SetupEvent.LowGoalConfirmed -> {
-                    _state.update { it.copy(lowGoalAsk = false, lowGoalConfirmed = e.keep) }
-                    if (e.keep) finish(e.language)
-                }
+                is SetupEvent.FloorChanged -> floorChanged(e.kcal)
+                is SetupEvent.LowGoalConfirmed -> lowGoalConfirmed(e)
                 is SetupEvent.FloorConfirmed -> update {
                     copy(floorKcal = if (e.apply) pendingFloor ?: floorKcal else floorKcal, pendingFloor = null)
                 }
-                is SetupEvent.Field -> update {
-                    val changed = withField(e.key, e.value)
-                    if (e.key == GOAL || e.key == HEIGHT) changed.copy(lowGoalConfirmed = false) else changed
-                }
+                is SetupEvent.Field -> update { fieldChanged(e.key, e.value) }
                 SetupEvent.Next -> next()
                 SetupEvent.Back -> {
                     _state.update { it.copy(step = 0) }
@@ -278,6 +263,29 @@ class SetupViewModel
                 }
                 is SetupEvent.Finish -> finish(e.language)
             }
+        }
+
+        /** 010 FR-L21: the low-goal question answered — keeping the goal saves at once. */
+        private fun lowGoalConfirmed(e: SetupEvent.LowGoalConfirmed) {
+            _state.update { it.copy(lowGoalAsk = false, lowGoalConfirmed = e.keep) }
+            if (e.keep) finish(e.language)
+        }
+
+        /** 010 FR-L20, A-7: a floor below the warning line asks a second time before it is used. */
+        private fun floorChanged(raw: Int) {
+            val kcal = SafeTarget.clampFloor(raw)
+            val current = _state.value.floorKcal ?: kcal
+            if (kcal < SafeTarget.FLOOR_WARN_BELOW && current >= SafeTarget.FLOOR_WARN_BELOW) {
+                _state.update { it.copy(pendingFloor = kcal) } // A-7: the second warning first
+            } else {
+                update { copy(floorKcal = kcal) }
+            }
+        }
+
+        /** A changed goal or height asks the low-goal question again (FR-L21). */
+        private fun SetupUiState.fieldChanged(key: String, value: String): SetupUiState {
+            val changed = withField(key, value)
+            return if (key == GOAL || key == HEIGHT) changed.copy(lowGoalConfirmed = false) else changed
         }
 
         private fun SetupUiState.withField(key: String, value: String): SetupUiState = when (key) {
@@ -370,13 +378,7 @@ class SetupViewModel
         private fun finish(language: Language) = viewModelScope.launch {
             val s = _state.value
             val goal = s.goalWeightKg.toKg()
-            val errs = buildMap {
-                check(GOAL, goal, TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
-                // F01 B2: a weight-loss goal must be below today's weight.
-                val current = s.weightKg.toKg()
-                if (goal != null && current != null && goal >= current) put(GOAL, FieldError.GOAL_NOT_BELOW)
-                if (s.manualTargetOn) check(MANUAL, s.manualTarget.toIntOrNull()?.toDouble(), MIN_MANUAL..MAX_MANUAL)
-            }
+            val errs = finishErrors(s, goal)
             val height = s.heightCm.toKg()
             val weight = s.weightKg.toKg()
             val complete = goal != null && height != null && weight != null
@@ -426,6 +428,14 @@ class SetupViewModel
             // SM-F-01: not "done" yet — that is written only when he leaves the last onboarding step.
             _state.update { it.copy(saving = false) }
             _done.send(Unit)
+        }
+
+        private fun finishErrors(s: SetupUiState, goal: Double?): Map<String, FieldError> = buildMap {
+            check(GOAL, goal, TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
+            // F01 B2: a weight-loss goal must be below today's weight.
+            val current = s.weightKg.toKg()
+            if (goal != null && current != null && goal >= current) put(GOAL, FieldError.GOAL_NOT_BELOW)
+            if (s.manualTargetOn) check(MANUAL, s.manualTarget.toIntOrNull()?.toDouble(), MIN_MANUAL..MAX_MANUAL)
         }
 
         private suspend fun seedMealWindows(now: Long, at: Long) {
