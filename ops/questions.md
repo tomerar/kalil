@@ -1335,3 +1335,10 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   — status: assumed
 - [T561c] The crash report now runs its whole trace and log through `Redaction` (tokens too, not only module names). —
   status: assumed
+- [T564] The gradual goal (`walkGoal`, `walkGoalWeek`) and a non-default target (`walkTarget`) live in the WALK reminder
+  row's JSON (plan §2 table) and are written only while steps are on and granted — with steps off nothing new is
+  stored, so the export of the same 1.7 data stays as A-15 (b) says. — status: assumed
+- [T564] The goal setting (target 30–300, ±10) sits in Settings › Movement under the daily step goal; its image is not
+  in the screenshot matrix (below the captured height), so no recorded image changed there. — status: assumed
+- [T564] Lowering the target lowers a higher goal to it at once (F50 E2); raising it again does not bring back the old
+  goal — the weekly +15 rolls on from there. — status: assumed

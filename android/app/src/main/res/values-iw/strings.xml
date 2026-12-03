@@ -1750,4 +1750,9 @@
     <string name="med_task_FOLLOW_UP">ביקור מעקב</string>
     <string name="med_task_RENEWAL">חידוש מרשם</string>
     <string name="med_task_OTHER">אחר</string>
+    <string name="walk_week">הליכה השבוע: %1$s דק׳</string>
+    <string name="walk_week_cd">הליכה השבוע: %1$s מתוך %2$s דקות</string>
+    <string name="walk_steps_off">דקות ההליכה יופיעו כאן אחרי שתפעיל „צעדים מ-Health Connect“ בהגדרות.</string>
+    <string name="walk_target">יעד הליכה שבועי: %1$s דק׳</string>
+    <string name="walk_target_note">יעד כללי לבריאות (ארגון הבריאות העולמי). מה מתאים לך — בדוק עם הרופא.</string>
 </resources>

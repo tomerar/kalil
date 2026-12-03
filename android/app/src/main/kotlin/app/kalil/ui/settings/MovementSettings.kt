@@ -46,6 +46,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
+import app.kalil.core.habits.WalkGoal
 import app.kalil.core.model.ExerciseUnit
 import app.kalil.core.model.WorkoutType
 import app.kalil.data.KalilDatabase
@@ -147,6 +148,8 @@ class MovementSettingsViewModel
 
         fun setStepGoal(goal: Int) = viewModelScope.launch { movement.saveStepGoal(goal) }
 
+        fun setWalkTarget(minutes: Int) = viewModelScope.launch { movement.saveWalkTarget(minutes) }
+
         /** Re-audit #4 A-02: a "no" is explained with the permissions screen, and re-checked on return. */
         val stepsDenied = kotlinx.coroutines.flow.MutableStateFlow(false)
 
@@ -200,6 +203,7 @@ fun MovementSettingsSection(viewModel: MovementSettingsViewModel = hiltViewModel
             onExercise = viewModel::setExercise,
             onAddExercise = viewModel::addExercise,
             onStepGoal = viewModel::setStepGoal,
+            onWalkTarget = viewModel::setWalkTarget,
             onSteps = { on -> if (on) launcher.launch(viewModel.steps.permissions) else viewModel.disableSteps() },
         ),
         stepsFirst = stepsFirst,
@@ -224,6 +228,8 @@ class MovementSettingsActions(
     val onExercise: (MicroExerciseEntity, Boolean) -> Unit = { _, _ -> },
     val onAddExercise: (String, Int, ExerciseUnit) -> Unit = { _, _, _ -> },
     val onStepGoal: (Int) -> Unit = {},
+    /** 009 FR-RX42: the weekly walking target, 30–300 minutes. */
+    val onWalkTarget: (Int) -> Unit = {},
     val onSteps: (Boolean) -> Unit = {},
 )
 
@@ -570,6 +576,18 @@ private fun StepsPart(
             stringResource(R.string.movement_step_goal, formatNumber(state.stepGoal)),
             onLess = { actions.onStepGoal(state.stepGoal - STEP_GOAL_STEP) },
             onMore = { actions.onStepGoal(state.stepGoal + STEP_GOAL_STEP) },
+        )
+        // 009 FR-RX42: the weekly walking target; general advice, never clearance (FR-RX73).
+        val walk = state.settings.walkTarget
+        Stepper(
+            stringResource(R.string.walk_target, formatNumber(walk)),
+            onLess = { actions.onWalkTarget(walk - WalkGoal.TARGET_STEP) },
+            onMore = { actions.onWalkTarget(walk + WalkGoal.TARGET_STEP) },
+        )
+        Text(
+            stringResource(R.string.walk_target_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (denied && stepsAvailable && !state.stepsOn) {
             app.kalil.ui.components.NoticeBanner(

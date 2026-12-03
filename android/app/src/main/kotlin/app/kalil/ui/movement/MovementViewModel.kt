@@ -45,6 +45,8 @@ data class MovementUi(
     val workoutsWeek: List<Int> = emptyList(),
     /** …and quick exercises done per day. */
     val microWeek: List<Int> = emptyList(),
+    /** 009 FR-RX42: this week's brisk walking minutes and goal (null until read). */
+    val walk: app.kalil.movement.WalkWeek? = null,
 )
 
 sealed interface MovementUndo {
@@ -104,6 +106,7 @@ class MovementViewModel
                     today,
                 ),
                 microWeek = WeekSeries.of(history.associate { it.day to it.microDone }, today).map { it ?: 0 },
+                walk = movement.walkWeek(keep = stepsOn),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MovementUi())
 

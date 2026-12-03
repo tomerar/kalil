@@ -1,6 +1,9 @@
 package app.kalil.movement
 
 import app.kalil.core.habits.Adherence
+import app.kalil.core.habits.WalkGoal
+import app.kalil.core.habits.WalkGoalState
+import app.kalil.core.habits.WalkMinutes
 import app.kalil.core.habits.WorkoutStats
 import app.kalil.core.model.ExerciseUnit
 import app.kalil.core.model.MeasureSource
@@ -17,12 +20,14 @@ import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.entity.WorkoutPlanEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.WriteClock
+import app.kalil.notify.ReminderRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -42,6 +47,10 @@ data class MovementSettings(
     val microEndMin: Int = MICRO_UNTIL,
     val walkReminder: Boolean = false,
     val walkAtMin: Int = WALK_AT,
+    /** 009 FR-RX42 (NC-2 (a)): the weekly walking target he chose, and the gradual goal Kalil last set (its week). */
+    val walkTarget: Int = WalkGoal.DEFAULT_TARGET,
+    val walkGoal: Int? = null,
+    val walkGoalWeek: String? = null,
 ) {
     companion object {
         const val MAX_MICRO = 8
@@ -51,6 +60,9 @@ data class MovementSettings(
         private const val WALK_AT = 17 * 60
     }
 }
+
+/** 009 FR-RX42: this week's brisk walking minutes against the gradual goal (Sunday–Saturday). */
+data class WalkWeek(val minutes: Int, val goal: Int, val target: Int)
 
 /** What Today shows for movement (FR-051, FR-055). */
 data class MovementSummary(
@@ -323,6 +335,9 @@ class MovementRepository
                 microEndMin = int(wj, "microEndMin", d.microEndMin),
                 walkReminder = walk?.enabled ?: d.walkReminder,
                 walkAtMin = int(kj, "atMin", d.walkAtMin),
+                walkTarget = WalkGoal.clampTarget(int(kj, WALK_TARGET, d.walkTarget)),
+                walkGoal = kj?.get(WALK_GOAL)?.jsonPrimitive?.intOrNull,
+                walkGoalWeek = kj?.get(WALK_GOAL_WEEK)?.jsonPrimitive?.contentOrNull,
             )
         }
 
@@ -341,7 +356,73 @@ class MovementRepository
                 put("microEndMin", s.microEndMin)
             }.toString()
             write(ReminderType.WORKOUT, s.workoutReminders, workout, quiet)
-            write(ReminderType.WALK, s.walkReminder, buildJsonObject { put("atMin", s.walkAtMin) }.toString(), quiet)
+            write(ReminderType.WALK, s.walkReminder, walkJson(s), quiet)
+        }
+
+        /** The WALK row's JSON; the 009 keys only once they differ from 1.7's (A-15: same data, same export). */
+        private fun walkJson(s: MovementSettings) = buildJsonObject {
+            put("atMin", s.walkAtMin)
+            if (s.walkTarget != WalkGoal.DEFAULT_TARGET) put(WALK_TARGET, s.walkTarget)
+            s.walkGoal?.let { put(WALK_GOAL, it) }
+            s.walkGoalWeek?.let { put(WALK_GOAL_WEEK, it) }
+        }.toString()
+
+        /** 009 FR-RX42: his weekly target (30–300 by 10); a goal above it comes down with it. */
+        suspend fun saveWalkTarget(minutes: Int) = settingsLock.withLock {
+            val s = settings()
+            val target = WalkGoal.clampTarget(minutes)
+            writeWalk(s.copy(walkTarget = target, walkGoal = s.walkGoal?.let { minOf(it, target) }))
+        }
+
+        /** The WALK row alone, keeping its quiet hours (the goal and target are not reminder changes). */
+        private suspend fun writeWalk(s: MovementSettings) {
+            val row = db.reminderConfigDao().all().firstOrNull { it.type == ReminderType.WALK }
+            val quiet = row?.let { QuietHours(it.quietStartMin, it.quietEndMin) } ?: ReminderRepository.DEFAULT_QUIET
+            write(ReminderType.WALK, s.walkReminder, walkJson(s), quiet)
+        }
+
+        /**
+         * 009 FR-RX40…RX42: brisk minutes per logical day — step_day's cadence minutes max'ed with his logged
+         * WALK + RUN minutes (FR-RX41), from [from] on.
+         */
+        suspend fun walkMinutes(from: LocalDate): Map<LocalDate, Int> {
+            val first = from.toString()
+            val logged = loggedWalkMinutes(first)
+            val cadence = db.stepDayDao().all()
+                .filter { it.deletedAt == null && it.logicalDay >= first && it.walkMinutes != null }
+                .associate { LocalDate.parse(it.logicalDay) to (it.walkMinutes ?: 0) }
+            return (logged.keys + cadence.keys).associateWith { maxOf(logged[it] ?: 0, cadence[it] ?: 0) }
+        }
+
+        private suspend fun loggedWalkMinutes(from: String): Map<LocalDate, Int> = db.workoutLogDao().all()
+            .filter {
+                it.deletedAt == null &&
+                    it.logicalDay >= from &&
+                    (it.type == WorkoutType.WALK || it.type == WorkoutType.RUN)
+            }
+            .groupBy { LocalDate.parse(it.logicalDay) }
+            .mapValues { (_, logs) -> logs.sumOf { it.durationMin } }
+
+        /**
+         * 009 FR-RX42: this week's minutes and goal. The goal rolls forward week by week from the one last set; it is
+         * saved only when [keep] (steps on) so an app without steps writes nothing new (A-15).
+         */
+        suspend fun walkWeek(keep: Boolean): WalkWeek = settingsLock.withLock {
+            val today = LocalDate.parse(clock.stamp().logicalDay)
+            val thisWeek = WorkoutStats.weekStart(today)
+            val s = settings()
+            val days = walkMinutes(thisWeek.minusWeeks(GOAL_WEEKS_BACK))
+            val weekly = (0L..GOAL_WEEKS_BACK).associate { back ->
+                thisWeek.minusWeeks(back).let { it to WalkMinutes.week(days, it) }
+            }
+            val stored = s.walkGoal?.let { g ->
+                s.walkGoalWeek?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { WalkGoalState(g, it) }
+            }
+            val next = WalkGoal.next(stored, weekly, thisWeek, s.walkTarget)
+            if (keep && next != stored) {
+                writeWalk(s.copy(walkGoal = next.goal, walkGoalWeek = next.week.toString()))
+            }
+            WalkWeek(weekly[thisWeek] ?: 0, next.goal, s.walkTarget)
         }
 
         private suspend fun write(type: ReminderType, enabled: Boolean, schedule: String, quiet: QuietHours) {
@@ -411,20 +492,29 @@ class MovementRepository
             )
         }
 
-        /** Steps cache from Health Connect: one row per logical day, updated in place. */
-        suspend fun saveSteps(day: String, steps: Int) {
+        /**
+         * Steps cache from Health Connect: one row per logical day, updated in place. 009 FR-RX40/41: [buckets] = the
+         * day's steps per minute → `walkMinutes` (max'ed with his logged walks); null = not read, the old value stays.
+         */
+        suspend fun saveSteps(day: String, steps: Int, buckets: List<Long>? = null) {
             val now = clock.nowMillis()
             val existing = db.stepDayDao().all().firstOrNull { it.logicalDay == day && it.deletedAt == null }
-            if (existing?.steps == steps) return
+            val minutes = buckets?.let { WalkMinutes.ofDay(it, loggedWalkMinutes(day)[LocalDate.parse(day)] ?: 0) }
+                ?: existing?.walkMinutes
+            if (existing?.steps == steps && existing.walkMinutes == minutes) return
             val at = stamps.stamp(existing?.updatedAt ?: Long.MIN_VALUE)
             db.stepDayDao().upsert(
-                existing?.copy(steps = steps, updatedAt = at)
-                    ?: StepDayEntity(DayClock.newId(), now, at, null, day, steps),
+                existing?.copy(steps = steps, walkMinutes = minutes, updatedAt = at)
+                    ?: StepDayEntity(DayClock.newId(), now, at, null, day, steps, minutes),
             )
         }
 
         companion object {
             private const val WEEKS_BACK = 26
+            private const val GOAL_WEEKS_BACK = 8L
+            private const val WALK_TARGET = "walkTarget"
+            private const val WALK_GOAL = "walkGoal"
+            private const val WALK_GOAL_WEEK = "walkGoalWeek"
             private const val DAYS_IN_WEEK = 7L
             private const val MORNING = 7 * 60
             private const val EVENING = 18 * 60

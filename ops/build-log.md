@@ -1640,3 +1640,19 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   planner armed an already answered due; fixed by skipping answered dues. `NotificationIdsTest` 2/2. Reboot/update
   re-arm = the coordinator's recompute from saved state (the planner keeps no state).
 
+
+### T564 Walking minutes and the gradual goal
+- `:core` `habits/Walking.kt`: `WalkMinutes.cadence/ofDay/dayRange/week` (≥ 100 steps a minute; max with logged WALK +
+  RUN; the logical day 04:00–04:00, 23/25 h on DST days; Sunday–Saturday) and `WalkGoal.next/clampTarget` (first goal
+  = two-week average rounded to 10, 60…target; +15 after a met week; never lowered by Kalil; a clock set back moves
+  nothing).
+- App: `HealthConnectSteps.refresh` adds `aggregateGroupByDuration(COUNT_TOTAL, 1 min)` per day (a failure keeps the
+  cached minutes); `MovementRepository.saveSteps(day, steps, buckets)` writes `step_day.walkMinutes` (NC-2 (a));
+  `walkMinutes(from)`, `walkWeek(keep)` (goal stored in the WALK row only while steps are on), `saveWalkTarget`.
+  `WalkingBar` („הליכה השבוע: 70 / 90 דק׳“, LTR run, TalkBack „70 מתוך 90 דקות“; steps off → how to turn them on)
+  in Progress › Workouts and the steps detail; Settings › Movement „יעד הליכה שבועי“ ±10 with „יעד כללי לבריאות (ארגון
+  הבריאות העולמי). מה מתאים לך — בדוק עם הרופא.“
+- Red: `WalkingTest` did not compile (no `WalkMinutes`, `WalkGoal`). Green: `WalkingTest` 8/8; `F50WalkingTest` 9/9
+  (G1, G2, B1, B2, M1, E1 Jerusalem fall-back week, E2, I1, R1), `F50WalkingBarTest` 3/3 + Hebrew 1/1 (B1, M2, U1).
+  A-15 (c): images re-recorded `progress_workouts_*` (4) and `tile_sheet_steps_*` (6); Hebrew read (the run reads
+  „70 / 90“, the bar fills from the right). M-WALK stays for the owner (T573 adds it to manual tests).

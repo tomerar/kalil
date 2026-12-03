@@ -79,7 +79,7 @@ T573 → T574 → T575.
     never a third; nothing after „נלקח“ (from the card, the notification or another device via restore); reboot and
     the 1.7 → 1.8 update re-arm; phone off past TTL → no post; module off → nothing armed; a task reminder inside
     quiet hours moves to quiet end.
-- [ ] **T564 [S2] Walking minutes and the gradual goal (FR-RX40…RX43, NC-2).** Test-first.
+- [x] **T564 [S2] Walking minutes and the gradual goal (FR-RX40…RX43, NC-2).** Test-first.
   - `WalkMinutes.ofDay` (≥ 100 steps per minute bucket; max with logged WALK+RUN minutes), `WalkGoal.next` (start =
     2-week average rounded to 10, 60…target; +15 after a met week; never lowered by Kalil).
   - `HealthConnectSteps.refresh` minute buckets; `step_day.walkMinutes` via `MovementRepository.saveSteps` (NC-2 (a));
