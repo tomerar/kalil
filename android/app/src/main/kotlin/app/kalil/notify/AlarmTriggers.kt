@@ -72,6 +72,10 @@ class AlarmTriggerReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             EXACT_ALARM_PERMISSION,
+            // T583 (A-6): Kalil's notifications or one of its channels were turned on/off → re-arm or drop.
+            android.app.NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED,
+            android.app.NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED,
+            android.app.NotificationManager.ACTION_NOTIFICATION_CHANNEL_GROUP_BLOCK_STATE_CHANGED,
         )
     }
 }

@@ -117,6 +117,22 @@ class AlarmCoordinator(
         mutex.withLock { recomputeLocked() }
     }
 
+    /** T583 (A-5): the reminder channels that can't show a notification now; tests may replace it. */
+    @androidx.annotation.VisibleForTesting
+    internal var blockedChannels: () -> Set<AlarmChannel> = { NotifyAccess.blocked(context) }
+
+    /** What [blockedChannels] said at the last recompute (null = none yet in this process). */
+    @Volatile private var lastBlocked: Set<AlarmChannel>? = null
+
+    /**
+     * T583 (A-6): there is no broadcast for a runtime permission grant, so the app re-checks when it comes to the
+     * foreground (and back from the permission dialog or system settings): one recompute only when what can be shown
+     * changed since the last one.
+     */
+    suspend fun recomputeIfNotifyChanged() {
+        if (blockedChannels() != lastBlocked) recompute()
+    }
+
     private suspend fun recomputeLocked(): LedgerState {
         val now = clock.nowMillis()
         val zone = clock.zone()
@@ -128,11 +144,14 @@ class AlarmCoordinator(
         // day start (e.g. moved past quiet hours to 07:00) is never armed: no nag about yesterday's dinner.
         val lives = { r: SnoozeRecord -> r.day == today && LogicalDay.of(r.until, zone, dayStart).toString() == r.day }
         val managed = mutableSetOf(AlarmChannel.HELD, AlarmChannel.PLANNED_ENTRY)
+        // T583 (FR-L30, K-4): a reminder that can't be shown (notifications off, permission denied, its channel off)
+        // is not armed at all — like a channel that is off; it comes back when the app sees the change (A-6).
+        val blocked = blockedChannels().also { lastBlocked = it }
         val raw = planners().flatMap { p ->
             // A planner that fails keeps its alarms as they are (never cancelled by an error).
             runCatching { p.inputs(ctx) }.onSuccess { managed += p.channels }
                 .onFailure { app.kalil.util.KLog.w(TAG, "planner failed", it) }.getOrDefault(emptyList())
-        }.filter { it.channel in managed }
+        }.filter { it.channel in managed && it.channel !in blocked }
         val plannedEntries = db?.foodEntryDao()?.loggedTimesSince(now + 1).orEmpty()
         // NEW-08: planned and armed against the ledger as it is NOW, under its lock — an alarm whose firing was
         // recorded (AlarmTriggerReceiver, first thing) while the planners ran is never taken for a missed one.

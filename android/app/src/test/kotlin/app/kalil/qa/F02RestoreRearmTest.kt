@@ -39,7 +39,11 @@ class F02RestoreRearmTest : FlowTest() {
     @get:Rule val tmp = TemporaryFolder()
     private val oldPhone = TestDb(Instant.parse("2026-11-06T06:00:00Z"))
 
-    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @Before fun main() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        // 010 T583 (FR-L30): reminders are armed only while they can be shown — the restored phone allows them.
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     @After fun close() {
         Dispatchers.resetMain()

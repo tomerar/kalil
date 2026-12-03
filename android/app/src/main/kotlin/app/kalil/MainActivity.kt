@@ -36,6 +36,12 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var claudeMeals: app.kalil.claude.ClaudeMealInbox
 
+    /** T583 (A-6): reminders re-arm when notifications become allowed again (no system broadcast for a grant). */
+    @Inject lateinit var alarms: app.kalil.notify.AlarmCoordinator
+
+    /** Set in onCreate: a newer Kalil's data is on the phone — nothing touches the database. */
+    private var newerData = false
+
     /** G18: Today's chosen day resets after a long time in the background, whatever screen was open. */
     @Inject lateinit var selectedDay: app.kalil.ui.today.SelectedDay
 
@@ -122,6 +128,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) {
+            newerData = true
             setContent { KalilTheme { app.kalil.ui.NewerDataScreen() } }
             return
         }
@@ -182,6 +189,18 @@ class MainActivity : AppCompatActivity() {
         selectedDay.onAppStart()
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // T583 (A-6): back in the foreground, from the permission dialog or from system settings — if what can be
+        // shown changed (notifications or a channel turned on/off), one recompute re-arms or drops the reminders.
+        if (!newerData) {
+            lifecycleScope.launch {
+                runCatching { alarms.recomputeIfNotifyChanged() }
+                    .onFailure { app.kalil.util.KLog.w("KalilAlarms", "resume recompute failed", it) }
+            }
+        }
     }
 
     /** Where the app opens: [onboarding] null = Today. */

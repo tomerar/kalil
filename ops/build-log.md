@@ -2016,3 +2016,24 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   line; no runtime injection). Green: `-p buildSrc test` 20/20.
 - The owner's 1.8.0 personal SKILL.md is handed to the architect outside the repo (scratchpad
   `owner-private-context.md`); A-30: his installed skill copy changes too — tell him before merge.
+
+### T583 No alarm storm when notifications can't show (FR-L30, K-4, SC-L3, A-5, A-6)
+- Red (1.8.0 code, new tests): `F56NotificationsDeniedTest › F56_G1 … POST_NOTIFICATIONS denied (API 33+) - no alarm
+  storm` and `… notifications switched off for Kalil (API 29-32 check)` → "expected to be at most: 24 but was: 300"
+  (the harness stops at 300 firings; the water pace re-armed `now + 1 s` because a skipped post recorded nothing);
+  `F56_B1 … only the water channel turned off` → water was armed. `T583MinGapTest` (core) → compile error (no
+  `AlarmPlan.MIN_GAP_MS`).
+- Fix (A-5 all three): (1) `NotifyAccess` maps each reminder channel to its Android channel; `AlarmCoordinator`
+  doesn't arm a channel that can't show (app off, permission denied, channel or group set to none) — like a channel
+  that is off; (2) the water pace records its nudge whether or not the post was shown (`ReminderScheduler`); (3)
+  `AlarmPlan.MIN_GAP_MS` = 60 s after the channel's own last firing (reminder channels only). A-6: `MainActivity
+  .onResume` → `recomputeIfNotifyChanged()` (one recompute only when what can show changed); the receiver also listens
+  to `APP_BLOCK_STATE_CHANGED` and the two channel/group block broadcasts.
+- Harness: 24 h of real coordinator firings on the fake clock (`FakeAlarms`/`ShadowAlarmManager`: next alarm → move
+  the clock → `dispatching` + `deliver`). API 29 = `areNotificationsEnabled` off (only the API 36 jar is offline). A-5's
+  "life-mode Drop" for water doesn't exist (life modes never drop water) → Sick mode case + `F56_E2` (an alarm armed
+  before a revoke records its attempt; the next is ≥ 60 min away).
+- Green: F56 6/6, `T583MinGapTest` 3/3. Full run: 1696 app tests, the expected FR-L30 changes in 5 older tests
+  (F02 ×3, F06_B2, T418 F27_G2 — they now grant POST_NOTIFICATIONS, as the other reminder tests do; F06_B2 renamed
+  "…not re-armed until they are back" and asserts the re-arm on grant). `F37AddFoodBudgetTest › F37_G1` failed once
+  under load and passed alone (load-flaky).

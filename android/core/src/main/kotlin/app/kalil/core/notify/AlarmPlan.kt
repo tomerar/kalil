@@ -149,6 +149,12 @@ object AlarmPlan {
      */
     const val CATCH_UP_GRACE_MS = 30_000L
 
+    /**
+     * T583 (FR-L30, A-5 (3)): a backstop per channel — a channel that shows a notification is never armed sooner than
+     * this after its own last firing, whatever its planner asks (the water loop of K-4 armed now + 1 s all day).
+     */
+    const val MIN_GAP_MS = 60_000L
+
     fun plan(state: AlarmState, now: Long, zone: ZoneId): List<PlannedAlarm> {
         val today = LogicalDay.of(now, zone, state.dayStartHour)
         val slots = state.channels.map { channelSlot(it, state.ledger, now, zone, today) } +
@@ -165,7 +171,7 @@ object AlarmPlan {
                 s.key in winners -> s.pastDue!!.let { due ->
                     PlannedAlarm(s.channel, maxOf(now, due + CATCH_UP_GRACE_MS), s.key, s.code, true, due)
                 }
-                s.future != null -> PlannedAlarm(s.channel, s.future, s.key, s.code)
+                s.future != null -> PlannedAlarm(s.channel, s.gapped(s.future), s.key, s.code)
                 else -> null
             }
         }.sortedWith(compareBy({ it.channel.ordinal }, { it.requestKey }))
@@ -283,6 +289,9 @@ object AlarmPlan {
         /** Where the TTL counts from (R3-04: a held retry's quietEnd); null = the due time. */
         val ttlFrom: Long? = null,
     ) {
+        /** T583: never sooner than [MIN_GAP_MS] after this channel's own last firing (reminder channels only). */
+        fun gapped(at: Long): Long = if (channel.kind == null || firedAt == null) at else maxOf(at, firedAt + MIN_GAP_MS)
+
         /** Catch-ups are limited per notification kind; a recompute trigger is its own group. */
         val group: Any get() = kind ?: key
 

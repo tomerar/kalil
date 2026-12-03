@@ -236,10 +236,12 @@ class ReminderScheduler
                     b.addAction(0, context.getString(R.string.reminder_mute_today), action(ACTION_MUTE, type, slot))
                 }
             }
-            val posted = coordinator.post(kindOf(type), notificationId(type, slot)) { silent ->
+            coordinator.post(kindOf(type), notificationId(type, slot)) { silent ->
                 b.setSilent(silent).build()
             }
-            if (posted && pace) coordinator.ledger.nudged(AlarmChannel.WATER, clock.nowMillis())
+            // T583 (A-5 (3)): an attempt counts even when nothing was posted (permission, channel off, the gate's
+            // Drop/Hold) — the next pace nudge follows the spacing instead of re-arming at once (K-4's loop).
+            if (pace) coordinator.ledger.nudged(AlarmChannel.WATER, clock.nowMillis())
         }
 
         /**

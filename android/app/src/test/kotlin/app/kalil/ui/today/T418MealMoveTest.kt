@@ -21,9 +21,11 @@ import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -36,6 +38,9 @@ class T418MealMoveTest : FlowTest() {
     @get:Rule val compose = createComposeRule()
 
     private val bangkok = ZoneId.of("Asia/Bangkok")
+
+    /** 010 FR-L30: a reminder channel that can't show is not armed — the window move is checked with them on. */
+    @Before fun grant() = shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
 
     private fun at(day: Int, h: Int, m: Int = 0, month: Int = 11) =
         LocalDateTime.of(2026, month, day, h, m).atZone(bangkok).toInstant().toEpochMilli()

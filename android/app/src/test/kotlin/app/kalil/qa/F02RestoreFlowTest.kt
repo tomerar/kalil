@@ -83,7 +83,11 @@ class F02RestoreFlowTest : FlowTest() {
         start()
     }
 
-    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @Before fun main() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        // 010 T583 (FR-L30): reminders are armed only while they can be shown — the restored phone allows them.
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     @After fun close() {
         Dispatchers.resetMain()

@@ -57,18 +57,27 @@ class F06RemindersFlowTest : FlowTest() {
     }
 
     @Test
-    fun `F06_B2 notifications off - the reminder is skipped without a crash and still re-armed`() = runTest {
-        BackupSeed.seed(t.db) // 250 of 2500 ml → a water reminder would be shown
-        notificationsOff()
+    fun `F06_B2 notifications off - the reminder is skipped without a crash, not re-armed until they are back`() =
+        runTest {
+            BackupSeed.seed(t.db) // 250 of 2500 ml → a water reminder would be shown
+            val c = app.kalil.notify.AlarmCoordinator.local(ctx, t.db, t.dayClock)
+            val s = ReminderScheduler(ctx, t.db, reminders, t.dayClock, c).apply { createChannels() }
+            notificationsOff()
 
-        scheduler.fire(ReminderType.WATER, null)
+            s.fire(ReminderType.WATER, null)
 
-        assertThat(notifications()).isEmpty()
-        val log = AlarmLedger(ctx).read().entries.getValue("WATER")
-        assertThat(log.firedAt).isEqualTo(t.clock.millis())
-        assertThat(log.scheduledAt).isGreaterThan(t.clock.millis()) // the next one is armed
-        assertThat(reminderAccess(ctx).notificationsAllowed).isFalse()
-    }
+            assertThat(notifications()).isEmpty()
+            val log = AlarmLedger(ctx).read().entries.getValue("WATER")
+            assertThat(log.firedAt).isEqualTo(t.clock.millis())
+            // 010 T583 (FR-L30): nothing is armed while nothing can be shown (1.8.0 re-armed it every second).
+            assertThat(FakeAlarms.keys()).doesNotContainKey("WATER")
+            assertThat(reminderAccess(ctx).notificationsAllowed).isFalse()
+            // Back on (A-6): the app's next resume re-arms it.
+            shadowOf(ctx).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            shadowOf(ctx.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
+            c.recomputeIfNotifyChanged()
+            assertThat(FakeAlarms.keys()["WATER"]).isGreaterThan(t.clock.millis())
+        }
 
     @Test
     fun `F06_B2 notifications off - the in-app reliability check says so and offers the fix`() {
