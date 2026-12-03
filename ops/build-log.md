@@ -2264,3 +2264,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Gate end of T595: step 1 as above (ktlint ✓, detekt ✓, lint 0 errors, `:core` 805/805, `:app` 1734/1 skipped after
   the T404 fix); `-p buildSrc test` 20/20; `:app:verifyRoborazziDebug :app:assembleDebug` ✓ (full app suite again:
   1734, 0 failed; screenshots match; APK built); `qa_coverage.py --check` 748/748. Report: `ops/qa/report-v1.8.1.md`.
+
+### T596 fresh review (fix round)
+- H1 (docs, A-29 exempt): README badge and Download link and SECURITY.md point to
+  `https://github.com/tomerar/kalil/releases/latest` (no direct APK file name); SECURITY says the official download is
+  the Releases "Latest" APK with its SHA-256 next to it, signed with the release key; the public-key note now covers
+  beta builds before 1.8.1 with the move steps in `ops/install-guide.md`. Check: `grep -n "kalil-beta.apk\|downloads/"
+  README.md SECURITY.md` → none. (ops/local-release.md and the kalil-release skill still describe the old downloads
+  branch; left for the architect's release step.)

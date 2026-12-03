@@ -13,22 +13,23 @@ Include what you found, how to reproduce it and the app version (Settings › Ab
 possible. Kalil is a small volunteer project, so there is no bug bounty.
 
 ## Supported versions
-Only the latest beta is supported. Fixes ship in a new beta.
+Only the latest release is supported. Fixes ship in a new release.
 
-## Known issue: the current signing key is public
-Current Kalil builds are signed with a key that is committed to this repository (`android/app/alpha-debug.keystore`).
-It was meant for private testing, and the repository is now public. In theory, someone could use it to sign an app
-that installs over Kalil and reads its data.
-
-To stay safe:
-- Install Kalil **only** from the [official download link](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk),
-  and check the SHA-256 against
-  [README.txt on the `downloads` branch](https://github.com/tomerar/kalil/blob/downloads/README.txt).
+## Official download
+The official download is the APK on [GitHub Releases › Latest](https://github.com/tomerar/kalil/releases/latest)
+(the first one is 1.8.1). Its SHA-256 is published next to it in the same release, and it is signed with Kalil's
+private release key, which is not in this repository.
+- Check the SHA-256 of the file you downloaded against the one in the release.
 - Never install a Kalil APK someone sends you from another source.
 
-**Plan:** move to a private release key. Because Android only accepts updates signed with the same key, that switch
-will require a one-time backup, reinstall and restore. It will be announced in the changelog with step-by-step
-instructions, so no data is lost.
+## Known issue: older beta builds used a public key
+Beta builds before 1.8.1 were signed with a key that is committed to this repository
+(`android/app/alpha-debug.keystore`). It was meant for private testing, and the repository is now public. In theory,
+someone could use it to sign an app that installs over such a beta and reads its data.
+
+If you still use a beta, move to the release: Android only accepts updates signed with the same key, so the move is a
+one-time backup, install of the release and restore. The steps are in [ops/install-guide.md](ops/install-guide.md)
+("Moving from beta to Kalil"), so no data is lost.
 
 ## What protects your data today
 - All data is stored in the app's private storage. There is no Kalil server and no account.
