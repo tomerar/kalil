@@ -178,6 +178,21 @@ index, no data rewrite. Every `DEFAULT` has a matching `@ColumnInfo(defaultValue
 - Append-only enum constants (no column change): `food_entry.source` gains `ESTIMATE` (a rough size, never learned
   or suggested, FR-E32); `reminder_config.type` gains `CLOSE_DAY` (`scheduleJson` `{atMin}`, default 21:00, FR-E10).
 
+## Schema v5 (009, v1.8.0 — D-81, FR-RX50)
+Additive only: five CREATE TABLE (+ indexes) for the optional medication module (`V5_TABLES`, SQL copied from
+`5.json`) and one nullable ADD COLUMN (`V5_COLUMNS`); no data rewrite. All five tables are `Versioned` (`id`,
+`createdAt`, `updatedAt`, `deletedAt`), written only by `MedicationRepository`, listed in `MedTables.ALL`, and **never
+exported to the data repo** (backup scope REPO, FR-RX52). Enums are stored by name, appended last only.
+
+| Table | Columns (besides Versioned) | Notes |
+|---|---|---|
+| `med_settings` | `enabled` INTEGER NOT NULL, `enabledAt` INTEGER?, `introSeenAt` INTEGER?, `lastSummaryTo` TEXT?, `summaryOffers` TEXT NOT NULL DEFAULT `''`, `offRangesJson` TEXT NOT NULL DEFAULT `'[]'` | Singleton `id = "med"`; absent row = the module is off (FR-RX01, RX08). `offRangesJson` = `[{from, to}]` epoch millis, the stretches it was off (A-10). |
+| `medication` | `name` TEXT, `form` (`INJECTION`·`PILL`·`OTHER`), `schedule` (`WEEKLY`·`DAILY`·`NONE`), `weekday` INTEGER? (ISO 1–7), `timeMin` INTEGER?, `doseText` TEXT, `doseChangesJson` TEXT NOT NULL DEFAULT `'[]'`, `instructions` TEXT?, `leafletUrl` TEXT?, `startDay` TEXT, `endedDay` TEXT?, `sitesOff` TEXT NOT NULL DEFAULT `''`, `reminderOn` INTEGER, `notifSlot` INTEGER, `sortOrder` INTEGER | ≤ 5 live; `notifSlot` 0–4 (stable notification id); `doseText` is the user's own words, never parsed (FR-RX70). |
+| `med_dose` | `medicationId` TEXT, `logicalDay` TEXT, `dueAt` INTEGER?, `takenAt` INTEGER?, `status` TEXT? (`TAKEN`·`SKIPPED`; null = unknown), `doseText` TEXT, `site` TEXT?, `note` TEXT? | Index (`medicationId`, `dueAt`). A scheduled answer's id = `dose-<medicationId>-<dueLocalDate>` (A-2), an extra log a UUID. |
+| `med_side_effect` | `logicalDay` TEXT, `loggedAt` INTEGER, `symptom` TEXT, `severity` TEXT (`MILD`·`MODERATE`·`SEVERE`), `note` TEXT? | Index `logicalDay`. Id `se-<day>-<SYMPTOM>`; OTHER a UUID. |
+| `med_task` | `kind` TEXT (`BLOOD_TEST`·`DIETITIAN`·`FOLLOW_UP`·`RENEWAL`·`OTHER`), `title` TEXT?, `dueDay` TEXT?, `remindDaysBefore` INTEGER?, `remindAtMin` INTEGER?, `repeatMonths` INTEGER?, `doneAt` INTEGER?, `note` TEXT? | Index `dueDay`. |
+| `step_day` (+ column) | `walkMinutes` INTEGER? | Brisk walking minutes (≥ 100 steps/min, max'ed with logged WALK/RUN minutes; NC-2 (a), a general feature); null = not computed. |
+
 ## Migrations
 - **1 → 2** (002 T231/T234, `MIGRATION_1_2`): CREATE `life_mode` and `weekly_story` (+ indexes).
   No v1 table or row is touched; `MigrationTest.v1_to_v2_everyRowSurvives…` proves it.
@@ -186,6 +201,9 @@ index, no data rewrite. Every `DEFAULT` has a matching `@ColumnInfo(defaultValue
 - **3 → 4** (008 T541a, `MIGRATION_3_4`): the v4 `day_status` columns above. No row is rewritten; existing rows get
   `state = null`, `skippedSlots = ''`. `MigrationTest › F45_E1` proves it on real-shaped v3 rows; schema 3 stays
   frozen (`FROZEN_V3_SHA256`).
+- **4 → 5** (009 T561a, `MIGRATION_4_5`): the v5 tables and indexes above + `step_day.walkMinutes`. No row is
+  rewritten; the module tables start empty (the module is off). `MigrationTest › F46_R2` proves it on real-shaped v4
+  rows; schema 4 stays frozen (`FROZEN_V4_SHA256`).
 - **Freeze rule (D-58):** there is no "one migration per release" rule. Once any build with schema N leaves
   the branch (alpha, beta or a chat APK), schema N is frozen; a column found missing later is an N → N+1
   migration, never an edit to N (a changed released schema = Room identity mismatch = data unreachable).

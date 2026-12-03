@@ -79,8 +79,53 @@ internal val V4_COLUMNS: List<Pair<String, String>> = listOf(
     "day_status" to "`skippedSlots` TEXT NOT NULL DEFAULT ''",
 )
 
+/**
+ * 4 → 5 (009 T561a, D-81, R53): CREATE TABLE / CREATE INDEX for the medication module's five tables (SQL copied from
+ * the exported 5.json, the [MIGRATION_1_2] pattern) and one nullable ADD COLUMN (`step_day.walkMinutes`, NC-2 (a)).
+ * No data rewrite: every v4 row and value is untouched. Schema 4 stays frozen (`FROZEN_V4_SHA256`).
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        V5_TABLES.forEach { db.execSQL(it) }
+        V5_COLUMNS.forEach { (table, column) -> db.execSQL("ALTER TABLE `$table` ADD COLUMN $column") }
+    }
+}
+
+/** The v5 tables and indexes (009 plan §1), exactly as 5.json creates them — data-model.md › Schema v5. */
+internal val V5_TABLES: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `med_settings` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+        "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `enabled` INTEGER NOT NULL, `enabledAt` INTEGER, " +
+        "`introSeenAt` INTEGER, `lastSummaryTo` TEXT, `summaryOffers` TEXT NOT NULL DEFAULT '', " +
+        "`offRangesJson` TEXT NOT NULL DEFAULT '[]', PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `medication` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+        "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `name` TEXT NOT NULL, `form` TEXT NOT NULL, " +
+        "`schedule` TEXT NOT NULL, `weekday` INTEGER, `timeMin` INTEGER, `doseText` TEXT NOT NULL, " +
+        "`doseChangesJson` TEXT NOT NULL DEFAULT '[]', `instructions` TEXT, `leafletUrl` TEXT, " +
+        "`startDay` TEXT NOT NULL, `endedDay` TEXT, `sitesOff` TEXT NOT NULL DEFAULT '', " +
+        "`reminderOn` INTEGER NOT NULL, `notifSlot` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `med_dose` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+        "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `medicationId` TEXT NOT NULL, `logicalDay` TEXT NOT NULL, " +
+        "`dueAt` INTEGER, `takenAt` INTEGER, `status` TEXT, `doseText` TEXT NOT NULL, `site` TEXT, `note` TEXT, " +
+        "PRIMARY KEY(`id`))",
+    "CREATE INDEX IF NOT EXISTS `index_med_dose_medicationId_dueAt` ON `med_dose` (`medicationId`, `dueAt`)",
+    "CREATE TABLE IF NOT EXISTS `med_side_effect` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+        "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `logicalDay` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL, " +
+        "`symptom` TEXT NOT NULL, `severity` TEXT NOT NULL, `note` TEXT, PRIMARY KEY(`id`))",
+    "CREATE INDEX IF NOT EXISTS `index_med_side_effect_logicalDay` ON `med_side_effect` (`logicalDay`)",
+    "CREATE TABLE IF NOT EXISTS `med_task` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+        "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `kind` TEXT NOT NULL, `title` TEXT, `dueDay` TEXT, " +
+        "`remindDaysBefore` INTEGER, `remindAtMin` INTEGER, `repeatMonths` INTEGER, `doneAt` INTEGER, `note` TEXT, " +
+        "PRIMARY KEY(`id`))",
+    "CREATE INDEX IF NOT EXISTS `index_med_task_dueDay` ON `med_task` (`dueDay`)",
+)
+
+/** The v5 column (009 FR-RX40, NC-2 (a)), as `table to "column definition"`. */
+internal val V5_COLUMNS: List<Pair<String, String>> = listOf(
+    "step_day" to "`walkMinutes` INTEGER",
+)
+
 /** All schema migrations, in order. Add MIGRATION_N_N+1 here with a MigrationTest (kalil-migration). */
-val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
 object KalilDatabaseFactory {
     /** Builds the on-disk database. Destructive fallback is intentionally NOT configured. */

@@ -375,6 +375,92 @@ class MigrationTest {
         }
 
     @Test
+    fun `F46_R2 v4 to v5 - every real-shaped v4 row and value survives, the module tables are empty`() = runTest {
+        helper.createDatabase(dbName, 4).use { db ->
+            // As 1.7 writes them: an ESTIMATE meal, a PENDING photo, a tombstone, day states, CLOSE_DAY, steps.
+            db.execSQL(
+                "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
+                    "mealSlot, source, photoPath, aiStatus, offSchedule, note, claudeRef, claudeFingerprint, " +
+                    "copiedFromId, importedAt) VALUES " +
+                    "('e1', 1, 2, NULL, 1000, 120, '2026-12-01', 'LUNCH', 'ESTIMATE', NULL, 'NONE', 0, 'בערך', " +
+                    "NULL, NULL, NULL, NULL), " +
+                    "('e2', 3, 4, NULL, 2000, 120, '2026-12-01', 'DINNER', 'PHOTO', 'photos/2026/12/e2.jpg', " +
+                    "'PENDING', 0, NULL, NULL, NULL, NULL, NULL), " +
+                    "('e3', 5, 6, 7, 3000, 120, '2026-11-30', 'SNACK', 'CLAUDE', NULL, 'CONFIRMED', 1, NULL, " +
+                    "'ex-1', 'fp', 'e1', 8)",
+            )
+            db.execSQL(
+                "INSERT INTO day_status (id, createdAt, updatedAt, deletedAt, logicalDay, markedComplete, state, " +
+                    "skippedSlots) VALUES ('d1', 1, 2, NULL, '2026-11-30', 1, 'COMPLETE', ''), " +
+                    "('d2', 3, 4, NULL, '2026-12-01', 0, 'PARTIAL', 'BREAKFAST,SNACK'), " +
+                    "('d3', 5, 6, NULL, '2026-11-29', 1, 'FASTED', ''), ('d4', 7, 8, 9, '2026-11-28', 0, NULL, '')",
+            )
+            db.execSQL(
+                "INSERT INTO reminder_config (id, createdAt, updatedAt, deletedAt, type, enabled, scheduleJson, " +
+                    "quietStartMin, quietEndMin) VALUES " +
+                    "('r1', 1, 2, NULL, 'CLOSE_DAY', 1, '{\"minute\":1260}', 1350, 420)",
+            )
+            db.execSQL(
+                "INSERT INTO step_day (id, createdAt, updatedAt, deletedAt, logicalDay, steps) VALUES " +
+                    "('s1', 1, 2, NULL, '2026-12-01', 8123), ('s2', 3, 4, 5, '2026-11-30', 100)",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 5, true, MIGRATION_4_5).use { db ->
+            MED_TABLES.forEach { table ->
+                db.query("SELECT COUNT(*) FROM $table").use {
+                    it.moveToFirst()
+                    assertThat(it.getInt(0)).isEqualTo(0)
+                }
+            }
+            db.query("SELECT id, steps, deletedAt, walkMinutes FROM step_day ORDER BY id").use {
+                val rows = buildList {
+                    while (it.moveToNext()) {
+                        add(
+                            listOf(
+                                it.getString(0),
+                                it.getInt(1),
+                                if (it.isNull(2)) null else it.getLong(2),
+                                if (it.isNull(3)) null else it.getInt(3),
+                            ),
+                        )
+                    }
+                }
+                assertThat(rows).containsExactly(listOf("s1", 8123, null, null), listOf("s2", 100, 5L, null)).inOrder()
+            }
+        }
+        val room = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            KalilDatabase::class.java,
+            dbName,
+        ).apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }.allowMainThreadQueries().build()
+        try {
+            val entries = room.foodEntryDao().all().sortedBy { it.id }
+            assertThat(entries.map { it.source.name }).containsExactly("ESTIMATE", "PHOTO", "CLAUDE").inOrder()
+            assertThat(entries.map { it.aiStatus.name }).containsExactly("NONE", "PENDING", "CONFIRMED").inOrder()
+            assertThat(entries.map { it.deletedAt }).containsExactly(null, null, 7L).inOrder()
+            assertThat(entries[0].note).isEqualTo("בערך")
+            assertThat(entries[1].photoPath).isEqualTo("photos/2026/12/e2.jpg")
+            assertThat(listOf(entries[2].claudeRef, entries[2].copiedFromId, entries[2].importedAt))
+                .containsExactly("ex-1", "e1", 8L).inOrder()
+            val days = room.dayStatusDao().all().sortedBy { it.id }
+            assertThat(days.map { it.state?.name }).containsExactly("COMPLETE", "PARTIAL", "FASTED", null).inOrder()
+            assertThat(days.map { it.skippedSlots }).containsExactly("", "BREAKFAST,SNACK", "", "").inOrder()
+            assertThat(days.map { it.markedComplete }).containsExactly(true, false, true, false).inOrder()
+            assertThat(days.last().deletedAt).isEqualTo(9L)
+            val reminder = room.reminderConfigDao().all().single()
+            assertThat(listOf(reminder.type.name, reminder.scheduleJson, reminder.quietStartMin))
+                .containsExactly("CLOSE_DAY", "{\"minute\":1260}", 1350).inOrder()
+            val steps = room.stepDayDao().all().sortedBy { it.id }
+            assertThat(steps.map { it.steps }).containsExactly(8123, 100).inOrder()
+            assertThat(steps.map { it.walkMinutes }).containsExactly(null, null)
+            assertThat(room.medSettingsDao().get()).isNull() // absent row = the module is off (FR-RX01)
+            assertThat(room.medicationDao().all()).isEmpty()
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
     fun v3_schemaIsFrozen_releasedSchemaJsonNeverChanges() {
         // G5 / D-58: once a schema-3 build left the branch, 3.json is frozen — any change = a 3 → 4 migration.
         // FROZEN_V3_SHA256 is set when the first schema-3 build is released (T419); until then only the identity
@@ -397,6 +483,8 @@ class MigrationTest {
     }
 
     private companion object {
+        val MED_TABLES = listOf("med_settings", "medication", "med_dose", "med_side_effect", "med_task")
+
         /** Set at T419, v1.4.0 (D-58): schema 3 left the branch; any change is a 3→4 migration, never an edit. */
         const val FROZEN_V3_SHA256 = "7c0a7baeafac9ba370cc975a32cc6ece38a1a9cc5dc2573b46c3869cabdfda05"
 

@@ -1542,3 +1542,17 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   DST weeks in three zones, daily/night dues, start/end/NONE, next, F47_G1 due/answered, F47_B3 weekly unmarked
   window, F47_G2 daily window, F47_E2 next-day answer, A-2 null status / zone change / time edit, weekday change,
   ended, A-10 off ranges, before start, F47_G3 rotation, A-12 arms, F46_B1 gate list).
+
+### T561a Schema 5 (skill kalil-migration)
+- `MedEntities.kt` (`MedSettingsEntity` singleton `med` with A-10 `offRangesJson`, `MedicationEntity`, `MedDoseEntity`,
+  `MedSideEffectEntity`, `MedTaskEntity`, `MedTables.ALL`), `MedDaos.kt` (five DAOs, `all()` with tombstones for the
+  backup), `StepDayEntity.walkMinutes: Int?` (NC-2 (a)); `VERSION = 5`; `MIGRATION_4_5` = `V5_TABLES` (the CREATE
+  TABLE/INDEX SQL copied from the exported `5.json`) + `V5_COLUMNS` (`step_day.walkMinutes` INTEGER); `ALL_MIGRATIONS`.
+  `5.json` exported and committed; `1–4.json` untouched. `data-model.md` › Schema v5 + the 4 → 5 migration line.
+- Red: `MigrationTest › F46_R2 v4 to v5 …` did not compile (no `MIGRATION_4_5`). Green: `MigrationTest` 9/9 (`F46_R2`:
+  v4 food entries ESTIMATE/PENDING photo/Claude tombstone, day_status COMPLETE/PARTIAL with skips/FASTED/tombstone,
+  CLOSE_DAY reminder, step_day live + tombstone → every value equal, `walkMinutes` null, the five module tables
+  empty, `med_settings` absent = off, Room opens = identity hash validated; `v4_schemaIsFrozen` = `FROZEN_V4_SHA256`
+  green; chain test 1..5). `DatabaseVersionGuardTest › F46_R2` (a schema-5 file is newer than 1.7's schema 4) and
+  F45_E2 kept (VERSION ≥ 4). `F45BackupFormat3Test › F45_B3` now refuses CURRENT + 1 / VERSION + 1 (was the literal
+  format 4 / schema 5, which 1.8 now writes). data suite 200/200 green.

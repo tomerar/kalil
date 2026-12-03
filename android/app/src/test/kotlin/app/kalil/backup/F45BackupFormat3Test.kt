@@ -105,9 +105,9 @@ class F45BackupFormat3Test {
             BackupSeed.seedV3(source.db)
             val v3 = serializer(source).export()
             val s = serializer(target)
-            val format4 = runCatching { s.parse(rewrite(v3, format = 4) { it }) }.exceptionOrNull() as BackupException
+            val format4 = runCatching { s.parse(rewrite(v3, format = FormatConverters.CURRENT + 1) { it }) }.exceptionOrNull() as BackupException
             assertThat(format4.reason).isEqualTo(BackupException.Reason.NEWER_FORMAT)
-            val schema5 = runCatching { s.parse(rewrite(v3, schema = 5) { it }) }.exceptionOrNull() as BackupException
+            val schema5 = runCatching { s.parse(rewrite(v3, schema = app.kalil.data.KalilDatabase.VERSION + 1) { it }) }.exceptionOrNull() as BackupException
             assertThat(schema5.reason).isEqualTo(BackupException.Reason.NEWER_FORMAT)
 
             val future = rewrite(v3) { data ->

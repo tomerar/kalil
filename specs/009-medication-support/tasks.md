@@ -43,7 +43,7 @@ T573 → T574 → T575.
     off but one; DST weeks; the gate hides every entry when off.
 - [ ] **T561 [S1] Schema 5, backup format 4, privacy scope — three tasks, three commits (skill `kalil-migration`;
   FR-RX50…RX54, plan §1–§2).**
-  - [ ] **T561a** schema 5: `MedEntities.kt`, `MedDaos.kt`, `VERSION = 5`, `MIGRATION_4_5` (CREATE SQL from `5.json`)
+  - [x] **T561a** schema 5: `MedEntities.kt`, `MedDaos.kt`, `VERSION = 5`, `MIGRATION_4_5` (CREATE SQL from `5.json`)
     + `V5_COLUMNS` (NC-2), `ALL_MIGRATIONS`, exported `5.json`, `MigrationTest` 4 → 5 with real-shaped v4 rows (every
     row and value equal, new tables empty, identity hash), `FROZEN_V4_SHA256` still green, `data-model.md` (Schema v5).
   - [ ] **T561b** backup format 4 + scope: `BackupData` fields, `FormatConverters.CURRENT = 4` + `v3ToV4`,
