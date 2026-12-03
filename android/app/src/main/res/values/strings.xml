@@ -1748,10 +1748,10 @@
     <string name="med_form_instructions">Instructions as prescribed (optional)</string>
     <string name="med_form_leaflet">Leaflet link (optional)</string>
     <string name="med_form_start">Started: %1$s</string>
-    <string name="med_form_change_day">Change</string>
+    <string name="med_form_change_day">Change date</string>
     <string name="med_form_sites">Injection sites</string>
     <string name="med_form_arms_note">Arm — per the leaflet, when someone else injects.</string>
-    <string name="med_form_too_many">Up to 5 medications. Mark one as ended to add another.</string>
+    <string name="med_form_too_many">Up to 5 medications. Use „End treatment“ on one to add another.</string>
     <string name="med_form_required">Fill in a name and the dose as prescribed.</string>
     <string name="med_list_title">My medications</string>
     <string name="med_as_prescribed">%1$s · as prescribed</string>
@@ -1761,8 +1761,8 @@
     <string name="med_timeline_title">Dose changes</string>
     <string name="med_timeline_from">From %1$s: %2$s</string>
     <string name="med_edit">Edit</string>
-    <string name="med_end">Ended</string>
-    <string name="med_end_cd">Mark %1$s as ended</string>
+    <string name="med_end">End treatment</string>
+    <string name="med_end_cd">End treatment with %1$s</string>
     <string name="med_edit_cd">Edit %1$s</string>
     <string name="med_ended_title">Ended</string>
     <string name="med_ended_line">%1$s · ended %2$s</string>
@@ -1782,7 +1782,8 @@
     <string name="med_walk_title">Walking</string>
     <string name="med_saved_snack">Saved</string>
     <string name="med_dose_changed_snack">Dose updated from today</string>
-    <string name="med_ended_snack">Marked as ended — history kept</string>
+    <string name="med_undo_kept_ended">There are already 5 active medications — this one stays ended.</string>
+    <string name="med_ended_snack">Treatment ended — history kept</string>
     <!-- 009 T568: the Today card and dose answers -->
     <string name="med_card_title">My medication</string>
     <string name="med_card_due">Today · %1$s · %2$s</string>

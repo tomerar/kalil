@@ -37,7 +37,10 @@ class ModulesViewModel
         /** [done] gets the Undo token once the write committed (the snackbar shows it on off). */
         fun set(value: Boolean, done: (MedUndo) -> Unit = {}) = viewModelScope.launch { done(module.setEnabled(value)) }
 
-        fun undo(token: MedUndo) = viewModelScope.launch { module.undo(token) }
+        /** [keptEnded] runs when a medication stayed ended (010 A-20). */
+        fun undo(token: MedUndo, keptEnded: () -> Unit = {}) = viewModelScope.launch {
+            if (!module.undo(token)) keptEnded()
+        }
     }
 
 /**

@@ -219,6 +219,10 @@ class MedActions(
 
     private suspend fun taskDone(id: String) {
         val task = db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return
+        if (task.doneAt != null) { // 010 FR-L45: a second tap (or the app first) — no second repeat, just tidy up
+            nm.cancel(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID)
+            return
+        }
         val next = repo.nextRepeat(task)
         repo.setDone(id, true, next)
         local.snoozeMedTask(id, null)

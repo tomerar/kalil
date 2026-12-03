@@ -1780,10 +1780,10 @@
     <string name="med_form_instructions">הוראות כפי שנרשמו (לא חובה)</string>
     <string name="med_form_leaflet">קישור לעלון (לא חובה)</string>
     <string name="med_form_start">התחלה: %1$s</string>
-    <string name="med_form_change_day">שנה</string>
+    <string name="med_form_change_day">שינוי תאריך</string>
     <string name="med_form_sites">אזורי הזרקה</string>
     <string name="med_form_arms_note">זרוע — לפי העלון, כשמישהו אחר מזריק.</string>
-    <string name="med_form_too_many">אפשר עד 5 תרופות. סמן אחת כ„הסתיים“ כדי להוסיף.</string>
+    <string name="med_form_too_many">אפשר עד 5 תרופות. סמן „סיום טיפול“ באחת כדי להוסיף.</string>
     <string name="med_form_required">מלא שם ואת המנה כפי שנרשמה.</string>
     <string name="med_list_title">התרופות שלי</string>
     <string name="med_as_prescribed">%1$s · כפי שנרשם</string>
@@ -1793,12 +1793,12 @@
     <string name="med_timeline_title">שינויי מנה</string>
     <string name="med_timeline_from">מ-%1$s: %2$s</string>
     <string name="med_edit">ערוך</string>
-    <string name="med_end">הסתיים</string>
-    <string name="med_end_cd">סמן את %1$s כהסתיים</string>
+    <string name="med_end">סיום טיפול</string>
+    <string name="med_end_cd">סיום טיפול ב-%1$s</string>
     <string name="med_edit_cd">ערוך את %1$s</string>
     <string name="med_ended_title">הסתיימו</string>
     <string name="med_ended_line">%1$s · הסתיים ב-%2$s</string>
-    <string name="med_history_title">מנות</string>
+    <string name="med_history_title">מנות שנרשמו</string>
     <string name="med_dose_edit_action">עריכה</string>
     <string name="med_dose_edit_title">עריכת המנה</string>
     <string name="med_dose_edit_time">נלקח ב-%1$s</string>
@@ -1814,7 +1814,8 @@
     <string name="med_walk_title">הליכה</string>
     <string name="med_saved_snack">נשמר</string>
     <string name="med_dose_changed_snack">המנה עודכנה מהיום</string>
-    <string name="med_ended_snack">סומן כהסתיים — ההיסטוריה נשמרה</string>
+    <string name="med_undo_kept_ended">כבר יש 5 תרופות פעילות — התרופה נשארה בסיום טיפול.</string>
+    <string name="med_ended_snack">סומן סיום טיפול — ההיסטוריה נשמרה</string>
     <!-- 009 T568: the Today card and dose answers -->
     <string name="med_card_title">התרופה שלי</string>
     <string name="med_card_due">היום · %1$s · %2$s</string>
@@ -1824,7 +1825,7 @@
     <string name="med_card_taken_line">נלקח %1$s</string>
     <string name="med_card_skipped_line">סומן: לא נלקח</string>
     <string name="med_card_next">הבא: %1$s</string>
-    <string name="med_card_unmarked">%1$s מ%2$s עוד לא סומן</string>
+    <string name="med_card_unmarked">%1$s של %2$s עוד לא סומן</string>
     <string name="med_card_took">לקחתי</string>
     <string name="med_card_didnt">לא לקחתי</string>
     <string name="med_card_when">מתי לקחת?</string>

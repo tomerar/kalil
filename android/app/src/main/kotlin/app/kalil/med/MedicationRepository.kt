@@ -546,6 +546,8 @@ class MedicationRepository
          */
         suspend fun setDone(id: String, done: Boolean, next: MedTaskEntity? = null): MedUndo = db.withTransaction {
             val old = db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+            // 010 FR-L45: already in the asked state (a second „בוצע“ from the notification) → nothing, no 2nd repeat.
+            if ((old.doneAt != null) == done) return@withTransaction MedUndo.Rows()
             val at = stamps.stamp(old.updatedAt)
             db.medTaskDao().upsert(old.copy(doneAt = if (done) clock.nowMillis() else null, updatedAt = at))
             val created = next?.takeIf { done }?.copy(createdAt = clock.nowMillis(), updatedAt = at)
@@ -599,9 +601,28 @@ class MedicationRepository
 
         // ---- undo ----------------------------------------------------------------------------------------------
 
-        /** P9: puts every row back as it was (a row that didn't exist becomes a tombstone). Idempotent. */
-        suspend fun undo(token: MedUndo) = db.withTransaction {
-            val rows = token as MedUndo.Rows
+        /**
+         * P9: puts every row back as it was (a row that didn't exist becomes a tombstone). Idempotent. 010 A-20: a
+         * medication that comes back active re-checks its notification slot — a live one holding it → the lowest free
+         * slot; 5 already active → it stays ended. Returns false when a medication stayed ended (the screen says so).
+         */
+        suspend fun undo(token: MedUndo): Boolean = db.withTransaction {
+            val given = token as MedUndo.Rows
+            var keptEnded = false
+            val meds = given.medications.mapNotNull { (id, before) ->
+                val reactivated = before != null && before.deletedAt == null && before.endedDay == null &&
+                    db.medicationDao().get(id)?.endedDay != null
+                if (!reactivated) return@mapNotNull id to before
+                val others = db.medicationDao().live().filter { it.endedDay == null && it.id != id }
+                when {
+                    others.size >= MAX_ACTIVE -> null.also { keptEnded = true }
+                    others.any { it.notifSlot == before!!.notifSlot } -> id to before!!.copy(
+                        notifSlot = (0 until MAX_ACTIVE).first { s -> others.none { it.notifSlot == s } },
+                    )
+                    else -> id to before
+                }
+            }.toMap()
+            val rows = given.copy(medications = meds)
             if (rows.settingsTouched) {
                 val dao = db.medSettingsDao()
                 putBack(mapOf(MedSettingsEntity.ID to rows.settings), { dao.all().firstOrNull() }, { dao.upsert(it) }) {
@@ -633,6 +654,7 @@ class MedicationRepository
                 }, { dao.upsert(it) }) { r, at, del -> r.copy(updatedAt = at, deletedAt = del) }
             }
             refreshNames()
+            !keptEnded
         }
 
         /** Each row back as it was ([before] null → the current row becomes a tombstone), stamped after both. */

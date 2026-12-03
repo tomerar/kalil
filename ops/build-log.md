@@ -2094,3 +2094,20 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   reminders keep the current plan.
 - Green: `:core:test` all, `T586ScheduleChangeRepoTest` 2/2, `app.kalil.ui.med.*`, `app.kalil.med.*`,
   `app.kalil.backup.*` (goldens byte-identical).
+
+### T587 Idempotent task done, med copy, Undo of the end (FR-L45, FR-L46, K-14, K-15, A-20)
+- Red (1.8.0 logic): `T587TaskAndUndoTest` 3/3 failed — `FR-L45 done twice from the notification - one done stamp,
+  one next repeat` (a second „בוצע“ re-stamped and created a second repeat), `A-20 save A, end A, save B, undo the end
+  - distinct notification slots` (both live on slot 0), `A-20 with 5 active the undone end keeps the medication ended
+  and says so` (a 6th active medication).
+- Fix: `MedActions.taskDone` returns early (cancels the notification) when the task is already done;
+  `MedicationRepository.setDone` writes nothing when the task is already in the asked state; the app's „בוצע“ cancels
+  the task's notification (`MedicationViewModel.setTaskDone`). A-20: `undo` re-checks a medication that comes back
+  active — a live one on its slot → the lowest free slot; 5 active → it stays ended, `undo` returns false and Settings
+  shows `med_undo_kept_ended` („כבר יש 5 תרופות פעילות — התרופה נשארה בסיום טיפול.“).
+- Copy (FR-L46, iw + en): „שנה“ → „שינוי תאריך“; „הסתיים“ button → „סיום טיפול“ (+ its TalkBack label, the snack, the
+  5-limit line); „%1$s מ%2$s“ → „%1$s של %2$s“. Re-read every `med_` string: „מנות“ (doses / food portions) →
+  „מנות שנרשמו“; the rest reads unambiguously (verbs are imperatives on buttons, nouns on titles).
+- Screenshots re-recorded (`med_form_*`, `med_screen_*`, `med_card_he_*`); read `med_screen_light_he_100pct` at native
+  size: „סיום טיפול“ fits its 48 dp button, RTL order right.
+- Green: T587 3/3, `app.kalil.ui.med.*`, `app.kalil.med.*`, F46* (F47 tests updated to the new English copy).

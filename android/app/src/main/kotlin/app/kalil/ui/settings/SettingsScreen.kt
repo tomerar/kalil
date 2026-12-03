@@ -346,6 +346,7 @@ private fun SettingsPlaceScreen(
     var medAbout by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val hidden = stringResource(R.string.med_hidden_snack)
     val undoLabel = stringResource(R.string.action_undo)
+    val keptEnded = stringResource(R.string.med_undo_kept_ended)
     val deleted = stringResource(R.string.med_deleted_snack)
     val modules: app.kalil.ui.med.ModulesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     // FR-RX04: off hides the module at once — the place closes into Advanced, the snackbar offers Undo (P9).
@@ -447,7 +448,9 @@ private fun SettingsPlaceScreen(
                                     actionLabel = token?.let { undoLabel },
                                     duration = if (token != null) SnackbarDuration.Long else SnackbarDuration.Short,
                                 )
-                                if (r == SnackbarResult.ActionPerformed && token != null) modules.undo(token)
+                                if (r == SnackbarResult.ActionPerformed && token != null) {
+                                    modules.undo(token) { scope.launch { snackbar.showSnackbar(keptEnded) } }
+                                }
                             }
                         },
                     )

@@ -70,9 +70,11 @@ class ModuleState
             return undo
         }
 
-        suspend fun undo(token: MedUndo) {
-            repo.undo(token)
+        /** false = a medication stayed ended (A-20: 5 already active). */
+        suspend fun undo(token: MedUndo): Boolean {
+            val all = repo.undo(token)
             settled(isOn())
+            return all
         }
 
         /** FR-RX06 + A-8: every module row a scrubbed tombstone, the module off. */
