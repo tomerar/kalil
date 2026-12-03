@@ -167,6 +167,12 @@ Android project lives in `android/`.
   research + gaps G-1…G-15, spec FR-RX01…RX73, plan (schema 5 CREATE-only, backup format 4, `BackupScope.REPO` keeps module
   data out of the data repo), tasks T560–T575, qa-flows F46–F52 (planned in `qa_coverage.py`). Next: owner answers NC-1…NC-8
   (multiple choice), then STEP 0 Goldfish, then the build.
+- 2026-12-03: 009 optional medication support → v1.8.0 (Phase 30 T560–T575, P13, D-78…D-85, Amendments A-1…A-15, owner
+  answers NC-1…NC-8 all (a)): „ליווי טיפול תרופתי“ off by default (Settings › מתקדם), dose log + reminder, protein first and
+  low intake, side effects, medical tasks, visit summary (text/PDF), walking minutes for everyone. Medication data never
+  leaves the phone (`BackupScope.REPO`, crash masking). Schema 5 (`MIGRATION_4_5`, CREATE only; `FROZEN_V5_SHA256` set) +
+  backup format 4 (`carriesModule` Replace rule). Fresh review (R1–R7) + EGM drift (D9-01…D9-23) fixed; full-run screenshot
+  failures fixed (stuck Compose main dispatcher reset before capture); QA 703/703. Beta 1.8.0-beta.112; next run number 113.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

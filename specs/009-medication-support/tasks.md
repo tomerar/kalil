@@ -155,7 +155,7 @@ T573 → T574 → T575.
   - A privacy audit: run the export on a module-full database and read every pushed file; read a diagnostics report
     and a crash log.
   - The full local gate (fresh, `--rerun-tasks`), `kalil-checkpoint`, `kalil-qa`.
-- [ ] **T575 [S1] Release (architect).**
+- [x] **T575 [S1] Release (architect).**
   - A fresh-context review, then fixes; the EGM drift report (`/egm:egm-drift-report`).
   - `FROZEN_V5_SHA256` set (D-58); risk review R49–R59.
   - Version 1.8.0, CHANGELOG, README, `ops/local-release.md` with the next run number, CLAUDE.md state.

@@ -1913,3 +1913,18 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
   — core 764/764, app 1686 run (1 skipped), 0 failed; `-p buildSrc test` 18/18; `:app:verifyRoborazziDebug
   :app:assembleDebug` green (full run, every golden matches); `qa_coverage.py --check` 703/703, 0 planned.
   `FROZEN_V5_SHA256` and the version are left to the architect.
+
+### T575 Release — v1.8.0 (2026-12-03)
+- Fresh code review (`docs/reviews/2026-12-03_009-code-review.md`, R1–R7, no S1) and EGM drift report
+  (`docs/reviews/2026-12-03_009_DRIFT_REPORT.md`, D9-01…D9-23, no S1) — all fixed test-first, see "T575 fixes" above.
+- Screenshot gate: the 7 full-run-only failures (also on the 009 base) came from Compose's JVM-wide
+  `AndroidUiDispatcher.Main` left "scheduled" after a looper reset; `captureMatrix` restarts it before each capture
+  (`ComposeDispatcherResetTest`). No golden changed for it.
+- `FROZEN_V5_SHA256` 9e9af540…7d5159 set (`MigrationTest › v5_schemaIsFrozen…`); 3.json, 4.json, FROZEN_V3/V4 untouched.
+- Gate (fix agent, final): core 764, app 1686 (1 skipped, 0 failed), lint/ktlint/detekt clean, buildSrc 18/18,
+  Roborazzi verify + assembleDebug green, qa_coverage 703/703. After the freeze: ktlint, detekt, MigrationTest green.
+- Release (D-50, local): `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=112` → `app.kalil.beta` 1.8.0-beta.112, versionCode
+  10800112, cert SHA-256 3f247ba3…11684 (fixed key), smoke OK (19.6 MB), `assets/food-bank.json` present, sha256
+  41f7f37068b95ab7a88d57621ad2665067c1c81251365faf637562ca5ae4b16d. Next run number 113.
+- Owner on the phone: M-DOSE, M-WALK, M-PDF, F47 U2, F50 U2, F52 U2 (`ops/manual-tests.md` › QA pass 1.8.0). Install over
+  1.7.0 — schema 4 → 5 and backups move to format 4 by themselves.
