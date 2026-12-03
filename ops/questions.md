@@ -1418,3 +1418,17 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T574] Seven Roborazzi images (claude_feed, claude_meal_update, components_fab, edit_entry, today_selection,
   review_proposed, my_foods_amount) fail only in a full verify run, also on the untouched 1.7.0 code (009 base); they
   are green when the screenshot classes run alone. Left for the architect (test infra, not 009). — status: open
+- [T575] A-13 (R5): the folder's module data is now also looked for whenever Settings › Backups opens with a folder
+  connected (not only when one is picked), so a folder connected before the GitHub restore gets the offer too. The
+  newest folder file that carries the module is used (this phone's own later backups without it never hide it); the
+  flag clears only when he answers or when the folder has nothing to offer. — status: assumed
+- [T575] D9-05: the summary opens on „מאז הסיכום הקודם“ once a summary was shared (text or PDF writes
+  `med_settings.lastSummaryTo`), else „מאז ההתחלה“ (the earliest start, ≤ 12 weeks). The week-4 „once“ and the
+  „הכן סיכום“ offers live in `med_settings.summaryOffers` (backed up), replacing the device-only flag of [T572].
+  No schema change (both columns are in schema 5). — status: assumed
+- [T575] D9-07: a taken dose in the medication screen's history opens a bottom sheet: the day (that day / the day
+  before), the time (never in the future) and a note ≤ 200; Save shows „המנה עודכנה“ with „בטל“. Skipped rows are not
+  editable. — status: assumed
+- [T575] D9-04: yesterday's low-intake line shows from the day start until 12:00 the next day. — status: assumed
+- [T575] D9-08: „הכן סיכום“ is on the reminder posted the day before a follow-up or dietitian task only (not on the
+  day or 3 days before), once per task. — status: assumed

@@ -22,7 +22,7 @@ FLOWS = [
 ]
 # 002 flows whose phase isn't built yet: listed, never fail --check. Remove a flow when its phase starts.
 PLANNED: set[str] = set()  # emptied at T419 (v1.4.0): every flow F01–F28 is covered
-# 009 (v1.8.0): F46–F52 left PLANNED when T574 started — every flow F01–F52 is checked.
+# 009 (v1.8.0): F46–F52 were taken out of PLANNED when T574 started — every flow F01–F52 is checked.
 MANUAL = ROOT / "ops/manual-tests.md"
 OUT = ROOT / "ops/qa/coverage.md"
 TESTS = list((ROOT / "android").glob("*/src/test/**/*.kt"))

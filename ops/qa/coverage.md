@@ -768,7 +768,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **B1** [A] Fresh install and a 1.7 → 1.8 upgrade → the module is off; the hidden-entry-point test finds no 009 entry — F46ModuleStateTest.F46_B1; F46ModuleSwitchTest.F46_B1; F47DoseCardTest.F46_B1; F47DoseReminderTest.F46_B1; MedModelTest.F46_B1
 - ✅ **B2** [A] „מחק את נתוני הליווי“ → the two-step confirm; cancel at step 2 → nothing deleted; confirm → tombstones — F46ModuleStateTest.F46_B2; F46ModuleSwitchTest.F46_B2
 - ✅ **B3** [A] GitHub restore with the module on → the line „שחזור מ-GitHub לא כולל נתוני ליווי תרופתי…“; a Replace — F46BackupFormat4Test.F46_B3; F46ModuleStateTest.F46_B3; RestoreServiceTest.F46_B3
-- ✅ **M1** [A] Module off: Today's protein row, the close-day header, the water card and the Movement section are — F49ProteinLowIntakeTest.F46_M1
+- ✅ **M1** [A] Module off: Today's protein row, the close-day header and the water card are identical to 1.7.0 — F49ProteinLowIntakeTest.F46_M1
 - ✅ **M2** [A] Merge-restore a format-4 file with module rows (module on in the file, off on the phone, the phone's row — F46BackupFormat4Test.F46_M2; F46ModuleStateTest.F46_M2
 - ✅ **E1** [A] Replace-restore the same file into an off phone → the file's `med_settings` turns the module on. — F46BackupFormat4Test.F46_E1
 - ✅ **E2** [A] With the module on and a dose due: `TodayRules.nextAction` and every widget's data are unchanged. — F47DoseCardTest.F46_E2
@@ -807,7 +807,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **G2** [A] Today card › „איך אתה מרגיש?“ › „עצירות“ › „בינוני“ (3 taps) → saved; the 28-day row shows a dot today. — F48SideEffectTest.F48_G2; SymptomDotsTest.F48_G2
 - ✅ **B1** [A] „אחר“ with an empty text → not saved, the field asks for a few words; with text → saved as OTHER. — F48SideEffectTest.F48_B1
 - ✅ **B2** [A] Logging „כאב בטן · חזק“ → the care card opens once with the emergency block first; logging it again the — F48SideEffectTest.F48_B2
-- ✅ **M1** [A] „בחילה · קל“ then „בחילה · חזק“ the same day → one row, severity SEVERE; a merge with an older MILD row — F47MedicationScreenTest.F48_G1
+- ✅ **M1** [A] „בחילה · קל“ then „בחילה · חזק“ the same day → one row, severity SEVERE (the writer keeps the higher — F47MedicationScreenTest.F48_G1
 - ✅ **M2** [A] „הקאה“ logged → the water card shows the fluids line for that day only; the fluid goal is unchanged. — F48SideEffectTest.F48_M2
 - ✅ **E1** [A] „שלשול“ on two days in a row → the care card opens once on the second day. — F48SideEffectTest.F48_E1
 - ✅ **E2** [A] An unknown symptom name in a restored file → restored as OTHER with the original name in the note. — F46BackupFormat4Test.F48_E2
@@ -817,7 +817,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **U2** [D] The architect reads the care card (he + en) next to the leaflet sections it cites (USPI §5/§17, EU PIL) — manual script
 
 ### F49 Protein first and low-intake days (T565, T570)
-- ✅ **G1** [A] 15:30, protein 40 / 140 g with breakfast and lunch ended → „חסרים עוד 60 ג׳ חלבון היום“ and three chips — F49ProteinLowIntakeTest.F49_G1
+- ✅ **G1** [A] 15:30, protein 40 / 140 g with breakfast and lunch ended → „חסרים עוד 100 ג׳ חלבון היום“ — F49ProteinLowIntakeTest.F49_G1
 - ✅ **G2** [A] 21:00, counted 700 kcal, no pending photos, not PARTIAL → the low-intake line on Today and in the — F49ProteinLowIntakeTest.F49_G2
 - ✅ **B1** [A] Counted kcal already above target at 16:00 → no protein chips. — F49ProteinLowIntakeTest.F49_B1
 - ✅ **B2** [A] A pending photo on the day → no low-intake line (unknown ≠ low). — F49ProteinLowIntakeTest.F49_B2
@@ -847,7 +847,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **G1** [A] Medication screen › „בדיקת דם“ › save (2 taps) → an undated task at the top of the undated group. — F51MedTasksTest.F51_G1; MedTaskOrderTest.F51_G1
 - ✅ **G2** [A] A follow-up visit on the 15th with „יום לפני · 09:00“ → a notification on the 14th at 09:00 with — F51MedTasksTest.F51_G2
 - ✅ **B1** [A] A done task's reminder time comes → nothing posts. — F47DoseReminderTest.F51_B1
-- ✅ **B2** [A] A reminder at 06:00 inside quiet hours → posted at quiet end (07:00). — F47DoseReminderTest.F51_B2
+- ✅ **B2** [A] A reminder at 06:00 inside quiet hours → posted at quiet end (07:00); „מחר“ tapped at 23:00 → the next — F47DoseReminderTest.F51_B2
 - ✅ **M1** [A] A repeating „חידוש מרשם“ every 3 months marked done → the next one 3 months later; Undo removes both — F51MedTasksTest.F51_M1
 - ✅ **E1** [A] A task on the 31st repeating monthly → the next on the last day of a shorter month. — MedTaskOrderTest.F51_E1
 - ✅ **E2** [A] Sick mode → the task reminder still posts (not dropped by life modes). — F47DoseReminderTest.F51_E2
@@ -859,7 +859,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **G1** [A] 4 weeks of invented data → the summary has all eleven sections in order; „שתף כ-PDF“ (3 taps) → a PDF in — F52VisitSummaryTest.F52_G1; VisitSummaryTest.F52_G1
 - ✅ **G2** [A] Week 4 after the start day → the Today card „4 שבועות עם הליווי — הסיכום לביקור מוכן“ once; „לא עכשיו“ — F52Week4CardTest.F52_G2
 - ✅ **B1** [A] No weights in the range → „אין נתוני משקל בתקופה“ (never 0 kg); no doses → „לא נרשמו מנות בתקופה“. — F52VisitSummaryTest.F52_B1; VisitSummaryTest.F52_B1
-- ✅ **B2** [A] Average weekly loss > 1 % for 3 weeks → the neutral line „ירידה מהירה מ-1% בשבוע — כדאי לציין בביקור“; — VisitSummaryTest.F52_B2
+- ✅ **B2** [A] Average weekly loss > 1 % over a trend span of at least 3 weeks → the neutral line „ירידה של יותר מאחוז — VisitSummaryTest.F52_B2
 - ✅ **M1** [A] A dose change mid-range → both texts with their dates; doses list each with its own text. — VisitSummaryTest.F52_M1
 - ✅ **M2** [A] Two medications, one ended in the range → both listed, the ended one marked „הסתיים ב-<day>“. — VisitSummaryTest.F52_M2
 - ✅ **E1** [A] The language toggle „English“ on a Hebrew app → the PDF and text in English, numbers and dates in en — F52VisitSummaryTest.F52_G1

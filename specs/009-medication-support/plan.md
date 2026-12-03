@@ -17,7 +17,7 @@ planner pattern, `UsualNowSource`, the food bank, `WeightTrend`, `HealthConnectS
 - **No new dependency, no new permission** (walking minutes read steps with the existing READ_STEPS; the PDF is a
   platform API; sharing uses the existing FileProvider). **One new notification channel id: `medication`** (design-system
   §10 row; ids are fixed once created).
-- Reused: `DataMutex`, `WriteClock`, `DeviceLocalStore` (card dismissals), `UsualNowSource` + bank (protein chips),
+- Reused: `WriteClock`, `DeviceLocalStore` (card dismissals), `UsualNowSource` + bank (protein chips),
   `WeightTrend`, `LoggedDay`/`DayState` (summary eating section), `CloseDay` time (low-intake moment), `Consistency`
   week (Sunday–Saturday), `ReminderActionReceiver` answer + Undo pattern (`answerMeal`), `Redaction`.
 
@@ -46,9 +46,9 @@ Tables (Room entities in `app/data/entity/MedEntities.kt`, all `Versioned`: `id`
 
 | Table | Columns (besides Versioned) | Notes |
 |---|---|---|
-| `med_settings` | `enabled` INTEGER NOT NULL, `enabledAt` INTEGER, `introSeenAt` INTEGER, `walkTargetMin` INTEGER (NC-2 (b)/(c) only), `lastSummaryTo` TEXT, `summaryOffers` TEXT NOT NULL DEFAULT '' | Singleton `id = "med"`. Absent row = off. |
+| `med_settings` | `enabled` INTEGER NOT NULL, `enabledAt` INTEGER, `introSeenAt` INTEGER, `lastSummaryTo` TEXT (the end day of the last shared summary, FR-RX44), `summaryOffers` TEXT NOT NULL DEFAULT '' (offers made: `week4`, `task:<id>`, FR-RX46), `offRangesJson` TEXT NOT NULL DEFAULT '[]' (A-10) | Singleton `id = "med"`. Absent row = off. (No `walkTargetMin`: NC-2 (a) keeps the goal in the WALK reminder row.) |
 | `medication` | `name` TEXT NOT NULL, `form` TEXT NOT NULL, `schedule` TEXT NOT NULL, `weekday` INTEGER (ISO 1–7), `timeMin` INTEGER, `doseText` TEXT NOT NULL, `doseChangesJson` TEXT NOT NULL DEFAULT '[]', `instructions` TEXT, `leafletUrl` TEXT, `startDay` TEXT NOT NULL, `endedDay` TEXT, `sitesOff` TEXT NOT NULL DEFAULT '', `reminderOn` INTEGER NOT NULL, `notifSlot` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL | ≤ 5 live; `notifSlot` 0–4 = lowest free at creation (stable notification id). `doseChangesJson` = `[{fromDay, text}]`. |
-| `med_dose` | `medicationId` TEXT NOT NULL, `logicalDay` TEXT NOT NULL, `dueAt` INTEGER, `takenAt` INTEGER, `status` TEXT (nullable: unknown → shown „לא ידוע“), `doseText` TEXT NOT NULL, `site` TEXT, `note` TEXT | Index (`medicationId`, `dueAt`). **Id for a scheduled answer = `dose-<medicationId>-<dueAt epoch minutes>`** → one row per due dose on every device, merge-safe (R52). Unscheduled logs get a UUID. |
+| `med_dose` | `medicationId` TEXT NOT NULL, `logicalDay` TEXT NOT NULL, `dueAt` INTEGER, `takenAt` INTEGER, `status` TEXT (nullable: unknown → shown „לא ידוע“), `doseText` TEXT NOT NULL, `site` TEXT, `note` TEXT | Index (`medicationId`, `dueAt`). **Id for a scheduled answer = `dose-<medicationId>-<dueLocalDate>`** (A-2) → one row per due dose on every device, merge-safe (R52), stable across a zone change. Unscheduled logs get a UUID. |
 | `med_side_effect` | `logicalDay` TEXT NOT NULL, `loggedAt` INTEGER NOT NULL, `symptom` TEXT NOT NULL, `severity` TEXT NOT NULL, `note` TEXT | Index `logicalDay`. Id `se-<day>-<SYMPTOM>` (one per symptom per day; merge keeps the newer row — the spec's "higher wins" is applied by the writer before writing); OTHER uses a UUID. |
 | `med_task` | `kind` TEXT NOT NULL, `title` TEXT, `dueDay` TEXT, `remindDaysBefore` INTEGER, `remindAtMin` INTEGER, `repeatMonths` INTEGER, `doneAt` INTEGER, `note` TEXT | Index `dueDay`. |
 | `step_day` (+ column) | `walkMinutes` INTEGER (nullable) | **Only with NC-2 (a)/(c).** An ADD COLUMN in the same migration. |
@@ -87,10 +87,10 @@ NONE (no reminder rather than a wrong one); unknown task kind → OTHER; unknown
 | Object | Job | Spec |
 |---|---|---|
 | `MedEnums`, `SitesOff` codec, `DoseChanges` codec | stored values | FR-RX10, RX11 |
-| `ModuleGate.visible(entry, enabled)` + `ModuleEntry` enum | one list of every module entry point (Today card, hub place, notifications, summary offer, protein chips, low-intake line, fluids line, walking-in-module) | FR-RX01, RX07 |
+| `ModuleGate.visible(entry, enabled)` + `ModuleEntry` enum (in `SiteRotation.kt`) | one list of every module entry point (hub place, Today card, notifications, summary offer, protein chips, protein first, low-intake line, fluids line, walking-in-module, What's new line); every app entry point asks it | FR-RX01, RX07 |
 | `DoseSchedule.dues(med, from, to, zone)`, `.next(med, now)`, `.state(med, doses, now)` → `Due · Answered · Unmarked(until) · None` | due times (DST-safe, weekday/time or daily), the card state, the 4 h / next-due window | FR-RX12, RX14, RX15, RX18 |
 | `SiteRotation.next(history, enabled)` | least recently used enabled site | FR-RX19 |
-| `Adherence.of(dues, doses, range)` | taken/due counts, unmarked and skipped lists (never a % score on screen) | FR-RX44 |
+| adherence inside `VisitSummary.build` (no separate `Adherence` object) | taken/due counts, unmarked and skipped lists, off ranges (A-10; never a % score on screen) | FR-RX44 |
 | `ProteinGap.suggest(...)` | when and which 3 chips | FR-RX21 |
 | `LowIntake.of(...)`, `LowIntake.repeated(...)` | the line and the 3-of-7 line | FR-RX23, RX24 |
 | `SideEffects.careCardDue(logs, new)`, `.fluidsLine(day)` | when the card opens itself; the water line | FR-RX34, RX25 |
@@ -102,15 +102,15 @@ NONE (no reminder rather than a wrong one); unknown task kind → OTHER; unknown
 ### 4. App
 | Area | Files | Change |
 |---|---|---|
-| Data | `app/data/entity/MedEntities.kt` (new), `app/data/dao/MedDaos.kt` (new), `KalilDatabase.kt`, `KalilDatabaseFactory.kt`, `app/med/MedicationRepository.kt` (new; one writer for all five tables, `DataMutex`, `WriteClock`) | tables, `MIGRATION_4_5`, writes with Undo tokens |
+| Data | `app/data/entity/MedEntities.kt` (new), `app/data/dao/MedDaos.kt` (new), `KalilDatabase.kt`, `KalilDatabaseFactory.kt`, `app/med/MedicationRepository.kt` (new; one writer for all five tables, `WriteClock`; no `DataMutex` — like every repository, B5 lock order: a restore holds it) | tables, `MIGRATION_4_5`, writes with Undo tokens |
 | Backup | `BackupData.kt`, `BackupSerializer.kt` (`BackupScope`, `v3ToV4`), `EnumTolerance.kt`, `RestoreService.kt` (the off-module result line, REPO-scope Replace rule), fixtures | format 4 |
 | Export | `sync/DataRepoExporter.kt` (REPO scope), `contracts/data-repo-layout.md` | FR-RX52 |
 | Gate | `app/med/ModuleState.kt` (a `StateFlow<Boolean>` from `med_settings`), used by Today, Settings, planners, ViewModels | FR-RX01…RX08 |
 | Settings | `ui/settings/SettingsScreen.kt` (`SettingsPlace.MEDICATION`, `ModulesSection` under מתקדם), `ui/navigation/Routes.kt` (`SettingsSection.MEDICATION`) | FR-RX02, RX04, RX06 |
-| Module screens | new `ui/med/`: `MedicationScreen.kt` + `MedicationViewModel.kt` (doses, sites, side effects, walking, tasks, summary entry), `MedicationForm.kt`, `MedIntro.kt`, `SideEffectChips.kt`, `CareCardSheet.kt`, `MedTasksSection.kt`, `VisitSummaryScreen.kt` + `VisitSummaryViewModel.kt`, `SummaryPdf.kt` | M2, M4, M6, M8 |
+| Module screens | new `ui/med/`: `MedicationScreen.kt` + `MedicationViewModel.kt` (doses with the history edit sheet, sites, side effects, walking, tasks, summary entry), `MedicationPlace.kt` (the place, the intro, the care card sheet), `MedicationForm.kt`, `SideEffects.kt` (chips), `MedTasksSection.kt`, `ModulesSection.kt`, `VisitSummaryScreen.kt` (screen and its view model), `MedCardViewModel.kt`; `app/med/`: `SummarySource.kt`, `SummaryPdf.kt`, `MedCareSource.kt`, `SideEffectWrites.kt`, `MedPlans.kt` | M2, M4, M6, M8 |
 | Today | `ui/today/MedicationCard.kt` (new), `TodayScreen.kt`/`TodayLayoutInputs.kt` (card slot, gated), protein order and `ProteinGapChips` on the protein card, the low-intake line, the fluids line on `WaterCard.kt` | FR-RX12, RX18, RX20, RX21, RX23, RX25 |
 | Close-day | `ui/closeday/CloseDaySheet.kt` header line (gated) | FR-RX23 |
-| Notifications | new `app/notify/MedAlarmPlanner.kt` (`AlarmPlanner`: MED_DOSE, MED_FOLLOW_UP, MED_TASK), `app/notify/MedActionReceiver.kt` (taken / later / done / tomorrow / undo); channel `medication` created only when the module is first turned on; `VISIBILITY_PRIVATE` + public version | FR-RX14…RX17, RX61 |
+| Notifications | new `app/notify/MedAlarmPlanner.kt` (`AlarmPlanner`: MED_DOSE, MED_FOLLOW_UP, MED_TASK), `app/notify/MedActionReceiver.kt` (taken / later / done / tomorrow / undo); channel `medication` exists while the module is on and is deleted when off (A-5, `ModuleState`); `VISIBILITY_PRIVATE` + public version | FR-RX14…RX17, RX61 |
 | Walking | `movement/HealthConnectSteps.kt` (minute buckets), `movement/MovementRepository.kt` (`walkMinutes` per day, the goal in the WALK reminder row JSON under NC-2 (a)), `ui/movement/` (bar), `ui/today/DetailSheets.kt` (steps detail) | FR-RX40…RX43 |
 | Diagnostics | `ui/settings/Diagnostics.kt`, `diagnostics/CrashLog.kt` (redaction with the medication names) | FR-RX54 |
 | Strings | `res/values/strings.xml`, `res/values-iw/strings.xml` (module strings in a `med_` prefix block), `CopyLintTest` (FR-RX71), `core/release/WhatsNew.kt` (no 009 line while off: What's new shows the module line only to users with it on, else nothing) | FR-RX70…RX72 |
@@ -121,16 +121,16 @@ NONE (no reminder rather than a wrong one); unknown task kind → OTHER; unknown
 |---|---|
 | `8100 + notifSlot` (8100–8104) | the dose reminder and its follow-up for that medication (the follow-up replaces it) |
 | `8110 + notifSlot` (8110–8114) | the „נרשם · בטל“ answer for 10 min |
-| `8150 + abs(taskId.hashCode()) % 40` (8150–8189) | a medical-task reminder (a rare collision only replaces a notification) |
-| request codes 8200–8299 | `MedActionReceiver` actions (taken, later, not now, done, tomorrow, undo) per slot/kind |
+| `8150` with tag `med-task:<taskId>` | a medical-task reminder (one notification per task: the tag makes it unique; T575 R3) |
+| request codes 8200–8299 | `MedActionReceiver` actions: 8200 + slot × 10 + action for doses, 8250 + action for tasks; a task's intents carry `kalil-med-task:<id>` as their data URI, so each task has its own PendingIntent |
 | request codes 8300–8309 | open-the-card / open-the-screen content intents |
 T563 greps the code for the ranges before using them (test `NotificationIdsTest`: no duplicate constant across files).
 
 ### 6. The dose alarm (fits D-54)
-`MedAlarmPlanner : AlarmPlanner` returns, per live medication with `reminderOn` and a schedule, one
-`ChannelInput(MED_DOSE, Due.At(DoseSchedule.next(med, now)), conditionHolds = unanswered)` and, for a due dose still
-unanswered, `ChannelInput(MED_FOLLOW_UP, Due.At(due + 2 h))`; for each open dated task with a reminder,
-`ChannelInput(MED_TASK, Due.At(MedTasks.reminderAt(...)))`. All inputs are empty while the module is off
+`MedAlarmPlanner : AlarmPlanner` returns at most one `ChannelInput` per channel (A-3): `MED_DOSE` = the earliest next
+due across live medications with `reminderOn` and a schedule; `MED_FOLLOW_UP` = the earliest due + 2 h among unanswered
+dues with no „אחר כך“ pending past it; `MED_TASK` = the earliest task reminder (`MedTasks.reminderAt`). The fire posts
+every dose due at that minute plus a „אחר כך“ that came due, each under its own id, then re-plans. All inputs are empty while the module is off
 (`ModuleState`). "Later" = the coordinator's snooze (30 min, ≤ 3 per due dose, counted in the alarm ledger). Reboot,
 update, time-zone and clock changes re-plan through the coordinator as every planner (R51). A dose's catch-up after
 the phone was off: posted if within TTL 180 min, else nothing (the card handles it).
@@ -144,9 +144,9 @@ the minutes are what cadence finds plus logged walks (FR-RX41); M-WALK compares 
 owner's phone.
 
 ### 8. The summary
-`VisitSummaryViewModel` reads the range once (weights, target history, day totals, day states, water, step_day,
+The summary view model (in `VisitSummaryScreen.kt`) with `SummarySource` reads the range once (weights, target history, day totals, day states, water, step_day,
 workouts, module rows) → `VisitSummary.build` → the screen (Compose, same sections) and, on share, `VisitSummaryText`
-or `SummaryPdf` (A4 595 × 842 pt, 40 pt margins, `StaticLayout` per section with `TextDirectionHeuristics` for RTL,
+or `SummaryPdf` (A4 595 × 842 pt, 48 pt margins, `StaticLayout` per section with `TextDirectionHeuristics` for RTL,
 page breaks between sections when needed, page numbers „עמוד 1 מתוך 2“). Files in `cache/summary/` with a random name;
 a start-of-app sweep in the `HandoffPhotos.sweep` pattern (`app/food/HandoffPhotos.kt:68`, everything older than
 24 h) removes them; module off removes them at once.

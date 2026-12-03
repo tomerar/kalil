@@ -12,7 +12,7 @@ of this file, which is **binding** and wins over the spec.
   only under NC-2 (a)/(c). Schema 4 stays frozen (`FROZEN_V4_SHA256` green). Schema 5 is frozen once a build with it
   leaves the branch: any later change = 5 → 6.
 - **Data first, then the switch:** T560 → T561c land before T562; T562 (P13 gate) lands before any module screen. No
-  module UI exists that isn't behind `ModuleGate`.
+  module UI exists that isn't behind `ModuleGate` (every `ModuleEntry` asks `ModuleGate.visible`; T575 D9-01).
 - **Privacy first:** the exporter exclusion (T561b/c) is tested before any module row can be written by the UI.
   Fixtures, tests, screenshots and logs use invented names only („תרופה לדוגמה“ / "Example medication", dose
   „כפי שנרשם“) — never anything personal (spec › Privacy note).
@@ -36,7 +36,7 @@ T573 → T574 → T575.
   - `DoseSchedule.dues/next/state`: weekly (ISO weekday + minute) and daily; logical day from 04:00; DST spring/fall
     (no lost or doubled due); state `Due` from 00:00 of the logical day, `Unmarked(until)` from due + 4 h to the next
     due (weekly) or the day's end (daily), `Answered` with a TAKEN/SKIPPED row for that due, `None` for NONE schedules
-    and ended medications; the deterministic dose id `dose-<medicationId>-<dueAt epoch minutes>`.
+    and ended medications; the deterministic dose id `dose-<medicationId>-<dueLocalDate>` (A-2).
   - `SiteRotation.next` (least recently used enabled site, fixed tie order).
   - `ModuleGate` + `ModuleEntry` (every entry point listed once).
   - Tests: every state; a dose answered on the next day; a weekday change mid-week; an ended medication; all sites
@@ -50,8 +50,8 @@ T573 → T574 → T575.
     `EnumTolerance` per plan §1 (unknown `DoseStatus` → null, never TAKEN), fixture `backup-v4.json` (invented names),
     v1–v4 restore, Merge/Replace round trips, byte-stable v4 export, **`BackupScope.REPO`** (module keys absent) and
     the rule "a Replace from a REPO snapshot never wipes module tables"; `contracts/backup-format.md` (v4, scope).
-  - [x] **T561c** writers and exclusion: `MedicationRepository` (one writer for the five tables, `DataMutex`,
-    `WriteClock`, Undo tokens, idempotent by id, the "higher severity wins" write, ≤ 5 live medications, `notifSlot`);
+  - [x] **T561c** writers and exclusion: `MedicationRepository` (one writer for the five tables, no `DataMutex` — B5
+    lock order, like every repository; `WriteClock`, Undo tokens, idempotent by id, the "higher severity wins" write, ≤ 5 live medications, `notifSlot`);
     `DataRepoExporter` uses REPO scope; **`F46PrivacyTest`**: a DB full of module rows → no module key or fixture name
     in any repo file (days, profile, state, summaries, weekly, snapshot); `Redaction` with names + diagnostics/crash
     report free of module fields (FR-RX54); `contracts/data-repo-layout.md`.
@@ -73,7 +73,7 @@ T573 → T574 → T575.
   - `NotificationKind.MEDICATION`, `AlarmChannel.MED_DOSE/MED_FOLLOW_UP/MED_TASK`; `NotificationGate`: MEDICATION never
     dropped by life modes; quiet hours bypassed for dose and follow-up only (NC-7 (a)); intensity ignored.
   - `MedAlarmPlanner` + `MedActionReceiver` (taken → the dose row with the suggested site; later ≤ 3; not now; done;
-    tomorrow; the 10-min Undo answer by row id); channel `medication` created on first enable; `VISIBILITY_PRIVATE` +
+    tomorrow; the 10-min Undo answer by row id); channel `medication` follows the module state (A-5); `VISIBILITY_PRIVATE` +
     public version; ids per plan §5 + `NotificationIdsTest`.
   - Tests (fake clock): weekly and daily fire in Normal/Sick/Travel/Break and in quiet hours; one follow-up at +2 h,
     never a third; nothing after „נלקח“ (from the card, the notification or another device via restore); reboot and
@@ -248,14 +248,16 @@ Binding (architect accepted all, 2026-12-03) — from `docs/reviews/2026-12-03_0
   copy stays „מוצע“ but only among enabled sites. Test: a fresh medication never suggests an arm.
 - **A-13 (G9-13) — After any GitHub restore, look for module data in the folder.** When a backup folder is (or becomes)
   connected after a GitHub restore and its newest file `carriesModule` (A-1) while the phone has no module rows, offer
-  once: „בגיבוי בתיקייה יש נתוני ליווי תרופתי — לשחזר אותם?“ (Merge of the module tables only). This mentions the module
+  once (checked when the folder is picked and whenever Settings › Backups opens with a folder connected; the offer
+  stays until he answers; T575 R5): „בגיבוי בתיקייה יש נתוני ליווי תרופתי — לשחזר אותם?“ (Merge of the module tables only). This mentions the module
   only to someone whose own backup has it (P13 holds). Test: reinstall → GitHub restore → connect the folder → the offer
   → module rows back.
 - **A-14 (G9-14) — Re-check after the NC answers.** If NC-2, NC-3 or NC-7 is answered with a non-recommended option, a
   short Goldfish pass on the changed sections runs before T560; NC-1's answer replaces the module-name string (G9-24).
 - **A-15 (G9-15) — SC-RX1 states what is really unchanged.** Module off vs 1.7.0: (a) the day files, `profile.json`,
   `state/now.json`, summaries and weekly files byte-identical; (b) `snapshot/latest.json`'s `data` identical except
-  `stepDays[].walkMinutes` (NC-2 (a)), with the envelope's `formatVersion`, `schemaVersion`, `appVersion` and `scope`
+  `stepDays[].walkMinutes` (NC-2 (a)) and, with steps on, `walkGoal`/`walkGoalWeek` in the WALK reminder's
+  `reminderConfigs[].scheduleJson` (the general walking goal, NC-2 (a); T575 D9-18), with the envelope's `formatVersion`, `schemaVersion`, `appVersion` and `scope`
   allowed to differ; (c) every screen identical except Movement/Progress and the steps detail (walking bar, NC-2 (a)),
   whose new images are recorded in T564; (d) the notification suite identical. T568/T574 use this list.
 - **A-14 status (architect, 2026-12-03):** the owner answered every NC with the recommended option (spec › Clarifications), so no re-review is needed.

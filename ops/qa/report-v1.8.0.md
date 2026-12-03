@@ -9,8 +9,8 @@ privacy), F47 (doses and reminders), F48 (side effects and the care card), F49 (
 Every earlier flow F01–F45 re-run by the full suite. T575 (release) is the architect's.
 
 ## Coverage (`python3 android/scripts/qa_coverage.py --check`: 703/703, 0 missing, 0 planned)
-F46–F52 left PLANNED in `qa_coverage.py`; every flow in all seven shapes (good, bad, mixed, edge, interruption,
-recovery, first-time). All [A] cases are automated (the test name carries the id; `ops/qa/coverage.md` lists each).
+F46–F52 were removed from `PLANNED` in `qa_coverage.py` (no flow is still planned); every flow in all seven
+shapes (good, bad, mixed, edge, interruption, recovery, first-time). All [A] cases are automated (the test name carries the id; `ops/qa/coverage.md` lists each).
 The [D] cases F46 U2, F47 U2, F48 U2, F50 U2, F52 U2 and M-DOSE, M-WALK, M-PDF are in `ops/manual-tests.md` › QA pass
 1.8.0 — for the owner (F46 U2 / F48 U2 are the architect's read of the Claude prompt rule and the care card).
 

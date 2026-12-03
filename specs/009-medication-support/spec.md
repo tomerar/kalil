@@ -1,8 +1,7 @@
 # Feature spec: optional medication support (009) → v1.8.0
 
-**Status**: Draft — owner decisions 1–5 recorded (2026-12-03, Clarifications); open questions NC-1…NC-8 below; next:
-the owner answers the NCs (multiple choice), then STEP 0 Goldfish review (`/egm:egm-review`), then the build (like
-008) · **Created**: 2026-12-03 · **Release**: v1.8.0 · **Schema 4 → 5 (additive: new tables only) · backup
+**Status**: Approved (owner answered 2026-12-03) — owner decisions 1–5 and NC-1…NC-8 recorded (Clarifications, all
+(a)); STEP 0 Goldfish amendments A-1…A-15 (tasks.md) folded in; built in T560–T575 · **Created**: 2026-12-03 · **Release**: v1.8.0 · **Schema 4 → 5 (additive: new tables only) · backup
 formatVersion 3 → 4**
 
 **Inputs**:
@@ -73,9 +72,10 @@ any Claude feature about medication (never, owner decision 3).
 ### M1 The module and P13 (G-1)
 - **FR-RX01 — Off by default.** A fresh install, a 1.7 upgrade and a restore of a ≤ format-3 backup start with the
   module off. Off = no Today card, no hub place, no notification channel posts, no What's-new line, no onboarding step,
-  no empty state, no search hit, no mention in Help. One test lists every 009 entry point and proves each hidden.
+  no empty state, no search hit, no mention in Help. Every 009 entry point is one `ModuleEntry` and asks
+  `ModuleGate.visible`; one test proves each is asked in the code and the rendered tests prove each hidden (T575, D9-01).
 - **FR-RX02 — The switch.** Settings › מתקדם › a new section **„מודולים נוספים“ / "Optional modules"** with one row per
-  module (one today): title (NC-1), one line „לתומכי טיפול תרופתי לירידה במשקל — כבוי“ / "For people on a prescribed
+  module (one today): title (NC-1), one line „למי שמקבל טיפול תרופתי לירידה במשקל — כבוי“ / "For people on a prescribed
   weight-loss medication — off", and a switch. On → the hub gains a place **`SettingsPlace.MEDICATION`** (after
   „יעד“) and Today may show the module's card (FR-RX12). Its deep link `SettingsSection.MEDICATION` resolves only
   while on (off → Settings › מתקדם, the switch highlighted).
@@ -92,14 +92,17 @@ any Claude feature about medication (never, owner decision 3).
   state; doses that fell due while off are **not** back-filled as missed — the missed-dose card (FR-RX18) is not shown
   for doses due while the module was off (the module never asks about time it wasn't watching).
 - **FR-RX06 — Delete medication data.** The module's ⋮ › „מחק את נתוני הליווי“ → a two-step confirm („הנתונים
-  יימחקו מהטלפון. גיבויים קיימים יימחקו רק כשיוחלפו.“ + typing nothing, a second red button „מחק“). It soft-deletes
-  every module row (tombstones, Constitution I merge rules) and turns the module off. It is the only path that removes
+  יימחקו מהטלפון ומהגיבויים הבאים. גיבויים ועותקי ביטחון קודמים עדיין מכילים אותם.“ / "Deleted from the phone and from
+  future backups. Earlier backups and safety copies still contain them." + typing nothing, a second red button „מחק“;
+  A-8). It soft-deletes every module row as tombstones with their text fields blanked (Constitution I merge rules,
+  A-8) and turns the module off. It is the only path that removes
   module data; it is not offered by the switch.
 - **FR-RX07 — Never outside Kalil's own screens.** Not in widgets, the quick-settings tile, the launcher shortcuts,
   `TodayRules.nextAction` (so not in widgets, G-7), Weekly Story cards, the weekly summary, the Claude export, the
   shareable diagnostics, crash logs or the "+" sheet. The Today card is a separate card, not a NextAction.
-- **FR-RX08 — Where "on" lives.** A singleton Room row `med_settings` (`enabled`, `enabledAt`, `introSeenAt`, the
-  walking goal fields when NC-2 = (b), `summaryOfferedFor`) — **not** `PortableSettings`, so the exporter drops it with
+- **FR-RX08 — Where "on" lives.** A singleton Room row `med_settings` (`enabled`, `enabledAt`, `introSeenAt`,
+  `lastSummaryTo` (FR-RX44), `summaryOffers` — the offers already made, `week4` and `task:<id>` (FR-RX46) —
+  and `offRangesJson` (A-10)) — **not** `PortableSettings`, so the exporter drops it with
   the other module tables (FR-RX52) and a reinstall + folder restore brings it back. Last-writer-wins on merge like
   every row.
 
@@ -115,7 +118,8 @@ any Claude feature about medication (never, owner decision 3).
     food);
   - **leaflet link** (optional URL, opened in the browser from the missed-dose card and the care card);
   - **start day** (default today) — used only for "week N" and the week-4 summary offer;
-  - **sites** (injections only): six defaults, each can be turned off.
+  - **sites** (injections only): six sites; abdomen R/L and thigh R/L on by default, arm R/L present but off with the
+    line „זרוע — לפי העלון, כשמישהו אחר מזריק“ (A-12); each can be turned on or off.
   - Several medications are allowed (each its own schedule), up to 5; a medication can be „הסתיים“ (ended, kept in
     history) instead of deleted.
 - **FR-RX11 — Changing the dose.** Editing the dose text asks nothing (P9) and records a **dose change** on the
@@ -125,29 +129,35 @@ any Claude feature about medication (never, owner decision 3).
   (from 00:00 of the logical day) and not marked, or a dose is unmarked from an earlier day (FR-RX18). Content:
   „היום · 18:00 · <name>“ (name bidi-isolated), the button **„נלקח“** / "Taken", and for injections the suggested
   site chip „בטן ימין“ (tap → the six sites in a row; the chosen one is saved with the log). After „נלקח“: the card
-  collapses to „נלקח 18:04 · הבא: חמישי · בטל“ for the rest of the day, then disappears. A daily pill: the same card,
-  without sites. With no medication yet: „הוסף תרופה“.
+  collapses to „נלקח 18:04 · הבא: חמישי · בטל“ for the rest of the day, then collapses to its one-line
+  form. A daily pill: the same card, without sites. With no medication yet: „הוסף תרופה“. On every other day the module
+  is on, the card shows in its collapsed one-line form („הבא: חמישי · איך אתה מרגיש?“, ⋮ › „מתי לפנות לעזרה“; A-11).
 - **FR-RX13 — The dose log.** `med_dose` rows: medication, logical day, the due time it answers (null for an
-  unscheduled log), taken-at (default now; editable in the edit sheet to a past time on the same or the previous
-  day), status `TAKEN | SKIPPED`, the dose text snapshot, the site (injections), an optional note. One writer
+  unscheduled log), taken-at (default now; editable from the medication screen's history: a taken row opens an edit
+  sheet with the day (that day or the day before), a time (never in the future) and an optional note ≤ 200, with Undo),
+  status `TAKEN | SKIPPED`, the dose text snapshot, the site (injections), an optional note. Scheduled id
+  `dose-<medicationId>-<dueLocalDate>` (A-2). One writer
   (`MedicationRepository`), idempotent by id (SM-F-05 pattern), Undo for every write (P9). A due dose is answered by
   at most one row: a second „נלקח“ for the same due time is refused with „כבר סומן ב-18:04“ (prevents a double log
   turning into a double dose — R52). An extra unscheduled log is possible only from the medication screen's ⋮ ›
   „רשום מנה נוספת“ with the line „רק אם הרופא הורה כך“.
-- **FR-RX14 — The reminder.** Channel **`medication`** (new id, name „תרופות“ / "Medication", importance High) and
-  `NotificationKind.MEDICATION`, `AlarmChannel.MED_DOSE` (TTL 180 min). One notification at the due time:
+- **FR-RX14 — The reminder.** Channel **`medication`** (new id, name „תזכורות אישיות“ / "Personal reminders", importance
+  High; it exists while the module is on and is deleted when it is off, A-5) and `NotificationKind.MEDICATION`,
+  `AlarmChannel.MED_DOSE` (TTL 180 min; one alarm per channel for the earliest due, the fire posts every dose due at
+  that minute plus a „אחר כך“ that came due, A-3). One notification at the due time:
   title „🗓️ הגיע הזמן לתרופה“ / "Time for your medication"; body „<name> · <dose text>“ + the instructions line if set;
   actions **„נלקח“** (writes the log, the suggested site for injections, then shows „נרשם · בטל“ for 10 min — the
   `answerMeal` pattern) · **„אחר כך“** (30 min, at most 3 times) · tap → the Today card.
-- **FR-RX15 — One follow-up.** If the due dose is still unmarked 2 h after the due time (and not snoozed past it),
-  one more notification „עוד לא סומן — לקחת את <name>?“ with „נלקח“ · „לא עכשיו“. Never a third. Re-checked at fire.
+- **FR-RX15 — One follow-up.** If the due dose is still unmarked 2 h after the due time (and no „אחר כך“ for it ends
+  at or after that time), one more notification „עוד לא סומן — לקחת את <name>?“ with „נלקח“ · „לא עכשיו“. Never a third. Re-checked at fire. Inside quiet hours the follow-up is dropped (the card covers
+  it; A-4).
 - **FR-RX16 — Lock screen.** Every module notification is `VISIBILITY_PRIVATE` with a public version „תזכורת מקליל“ /
   "Reminder from Kalil" (no name, no dose). The `medication` channel's lock-screen setting is left to the user.
 - **FR-RX17 — Life modes, quiet hours, intensity** (NC-7; default (a)): a dose reminder rings at the time the user
   chose, in every life mode (Sick, Travel, Break) and inside quiet hours — it is his prescribed schedule, not a
   coaching nudge. Intensity (DR-02) never changes it. Setting a time inside quiet hours shows the line „השעה בתוך שעות
-  השקט — התזכורת תצלצל בכל זאת“. Medical-task reminders (FR-RX61) follow quiet hours (moved to quiet end) and are not
-  dropped by life modes. Module notifications don't count toward any other budget (Claude's per-hour limit, D-74's
+  השקט — התזכורת תצלצל בכל זאת“. Medical-task reminders (FR-RX61) follow quiet hours (planned at quiet end; a late fire
+  inside quiet hours is re-armed to quiet end, never dropped) and are not dropped by life modes. Module notifications don't count toward any other budget (Claude's per-hour limit, D-74's
   evening rule).
 - **FR-RX18 — A dose that wasn't marked** ("missed" is never written on screen). From 4 h after the due time until the
   next due time (weekly) or until the end of the logical day (daily), the Today card reads: „<name> מחמישי עוד לא
@@ -163,9 +173,9 @@ any Claude feature about medication (never, owner decision 3).
   diagram in 1.8).
 
 ### M3 Protein first and low-intake days (G-9, G-10)
-- **FR-RX20 — Protein first.** With the module on, Today's protein shows first among the macros (the ring/tiles order
-  only; targets unchanged) and the protein line reads „חלבון 62 / 140 ג׳ — כדאי להתחיל בחלבון“ once per day on the first
-  meal's card before anything is logged (the advisory's "protein first", research §3).
+- **FR-RX20 — Protein first.** With the module on, Today's hero (which shows only protein among the macros) reads
+  „חלבון 0 גרם — כדאי להתחיל בחלבון“ / "Protein 0 g — start with protein" while nothing is logged today (the advisory's
+  "protein first", research §3); no order or target changes.
 - **FR-RX21 — Protein gap suggestions.** `ProteinGap.suggest(day, now, target, eaten, foods)` (pure `:core`): from
   15:00 (or the second meal window's end, whichever is later), when counted protein < the pace (target × the share of
   meal windows already ended), up to 3 chips on the protein card: his own foods (library, used ≥ 2 times in 28 days,
@@ -176,14 +186,15 @@ any Claude feature about medication (never, owner decision 3).
 - **FR-RX22 — Targets untouched.** The module never changes the calorie target, the floor, the pace cap, the adaptive
   target or the protein target. (Changing the protein target stays in Settings › יעד as today.)
 - **FR-RX23 — A very-low-intake day.** `LowIntake.of(day, now, counted, floor, pendingPhotos, state)` (pure `:core`):
-  at or after the close-day time (D-74; 21:00 default) **or** on the next morning for yesterday, when counted kcal <
+  at or after the close-day time (D-74; 21:00 default) on a finished day (no open meal, no waiting photo, or
+  COMPLETE; A-9) **or** on the next morning for yesterday (from the day start until 12:00), when counted kcal <
   the threshold (NC-5; default (a) 60 % of the floor = 900 kcal at the default floor), no pending photos and the day
   is not PARTIAL or FASTED (a FASTED day gets no day line but counts for FR-RX24): one kind line on Today (and in the close-day sheet's header):
   „היום אכלת מעט. כשהתיאבון נמוך, ארוחה קטנה עם חלבון ושתייה עוזרות. אם קשה לאכול כמה ימים — כדאי לספר לרופא.“ /
   "You ate little today. When appetite is low, a small protein-rich snack and a drink help. If eating is hard for a few
   days, tell your doctor." Never praise, never a number comparison with the target, never "under target ✓".
 - **FR-RX24 — Several low days.** 3 low days in the last 7 → the line becomes „כמה ימים כבר שהאכילה נמוכה מאוד. כדאי
-  לדבר עם הרופא או הדיאטנית — זה יעזור להם להתאים לך את הטיפול.“ (at most once per 7 days) and the summary counts
+  לדבר עם הרופא או הדיאטנית — חשוב שהם ידעו.“ / "… they will want to know." (at most once per 7 days) and the summary counts
   low days (FR-RX44).
 - **FR-RX25 — Fluids after GI symptoms.** After a vomiting or diarrhea chip (FR-RX30) on a day: the water card shows
   „אחרי הקאה או שלשול חשוב לשתות לאט ולאורך היום. אם אי אפשר לשמור על נוזלים — פנה לרופא.“ for that day. The fluid
@@ -195,7 +206,8 @@ any Claude feature about medication (never, owner decision 3).
   הזריקה · אחר“ (en: Nausea · Constipation · Diarrhea · Vomiting · Low appetite · Heartburn · Fatigue · Bloating ·
   Headache · Dizziness · Stomach pain · Injection site · Other). Tap a chip → an inline row „קל · בינוני · חזק“ → tap =
   saved with now (Undo, P9). „אחר“ asks for a short text. A chip already logged today shows its severity; tapping it
-  again edits that log (one per symptom per day; the higher severity wins on merge).
+  again edits that log (one per symptom per day; the writer keeps the higher severity on the same phone; a merge is
+  last-writer-wins like every row, plan §1).
 - **FR-RX31 — Storage.** `med_side_effect` rows: logical day, logged-at, symptom (enum, appended last only), severity
   `MILD | MODERATE | SEVERE`, optional note. Not tied to a medication (the user may be on several; Kalil never links a
   symptom to a drug).
@@ -242,15 +254,17 @@ any Claude feature about medication (never, owner decision 3).
 
 ### M6 The visit summary (G-13)
 - **FR-RX44 — Contents.** `VisitSummary.build(range, …)` (pure `:core`, test-first) for a date range (default: since
-  the last shared summary, else the medication's start day, at most 12 weeks; editable „4 שבועות · 8 · 12 · מאז
-  ההתחלה“):
+  the last shared summary — `med_settings.lastSummaryTo`, written when he shares the text or the PDF — else the
+  medication's start day, at most 12 weeks; editable „מאז הסיכום הקודם“ (shown once one was shared) · „4 שבועות · 8 ·
+  12 · מאז ההתחלה“):
   1. header: „סיכום לביקור · 3.11–1.12.2026 · נוצר בקליל מהרישום של המשתמש“ (no name unless he typed one in the
      optional „שם לסיכום“ field);
   2. **medication(s)**: name, form, schedule, the dose text and its changes with dates („כפי שנרשם על ידי המשתמש“);
   3. **doses**: taken X of Y due, a list of dates with time and site (injections), unmarked and skipped ones listed
      neutrally;
   4. **weight**: first and last trend value in the range, change in kg and %, average weekly change; if the average
-     weekly loss > 1 % of body weight for ≥ 3 weeks, the neutral line „ירידה מהירה מ-1% בשבוע — כדאי לציין בביקור“;
+     weekly loss over a trend span of at least 3 weeks is > 1 % of body weight, the neutral line „ירידה של יותר מאחוז
+     אחד בשבוע — כדאי לציין בביקור“ / "Losing more than one percent a week — worth mentioning at the visit";
   5. **eating**: average counted kcal and protein per *counted* day (complete days only, FR-E42), protein days at or
      above target, very-low-intake days (FR-RX23), logged days per week (FR-E60);
   6. **water**: average per day vs goal;
@@ -267,7 +281,9 @@ any Claude feature about medication (never, owner decision 3).
   screen, for a doctor who reads the other one). Nothing is uploaded by Kalil.
 - **FR-RX46 — When it is offered.** (NC-6; default (a)) On demand from the medication screen; once on the first day
   of **week 4** after the medication's start day (a Today card „4 שבועות עם הליווי — הסיכום לביקור מוכן“, „לא עכשיו“
-  hides it); and the day before a dated task of kind FOLLOW_UP or DIETITIAN (its reminder gets „הכן סיכום“).
+  hides it; „once“ is `week4` in `med_settings.summaryOffers`, so it survives a restore); and on the reminder posted
+  the day before a dated task of kind FOLLOW_UP or DIETITIAN (that reminder only gets „הכן סיכום“, once per task:
+  `task:<id>` in `summaryOffers`).
 - **FR-RX47 — The file.** PDFs and text files in `cache/summary/` are deleted 24 h after creation and on module off;
   never in backups, never in the folder, never in the data repo.
 
@@ -292,9 +308,11 @@ any Claude feature about medication (never, owner decision 3).
 - **FR-RX53 — Android Auto Backup** (NC-3; default (a)): the module tables stay in the main database and travel with
   Auto Backup (Kalil's own encrypted backup layer L3). With (b): the module lives in a separate database file
   `kalil-med.db`, excluded in `backup_rules.xml` and `data_extraction_rules.xml`.
-- **FR-RX54 — Diagnostics and crashes.** The shareable diagnostics report and crash logs carry no module field, name
-  or count; `Redaction` strips the medication names typed by the user from any exception message (a test throws an
-  exception containing a fixture name).
+- **FR-RX54 — Diagnostics and crashes.** The shareable diagnostics report and crash logs carry no user-typed module
+  text (names, doses, notes) and no module counts; class names in a stack trace may appear (A-7). `Redaction` masks
+  every module text he typed (names, dose texts and changes, instructions, leaflet links, dose and side-effect notes,
+  task titles and notes), kept in memory and in `noBackupFilesDir/med-names.json` so a crash before the first database
+  read is masked too (a test throws an exception containing fixture texts).
 - **FR-RX55 — Claude.** `ops/claude-review-prompt.md` gets a rule: "Never comment on medication, doses, injections,
   side effects of medication, or medical appointments — even if the owner mentions them in a note or reply. Answer
   only about food, water, movement and habits." Kalil sends Claude nothing from the module, so Claude cannot know the
@@ -305,8 +323,10 @@ any Claude feature about medication (never, owner decision 3).
   מעקב · חידוש מרשם · אחר“), an optional title, an optional date, done/undone. Add: kind chip → optional date → save
   (2 taps without a date). Sorted: dated by date, then undated, done at the bottom (last 10).
 - **FR-RX61 — Reminders.** A dated task may have a reminder: „ביום עצמו · יום לפני · 3 ימים לפני“ at a time (default
-  09:00), channel `medication`, `AlarmChannel.MED_TASK`, quiet hours respected (moved to quiet end), action „בוצע“ ·
-  „מחר“. One notification per reminder; re-checked at fire (done → nothing).
+  09:00), channel `medication`, `AlarmChannel.MED_TASK`, quiet hours respected (planned at quiet end; a late fire inside
+  quiet hours is re-armed there), action „בוצע“ · „מחר“ („מחר“ = the same time tomorrow, moved to quiet end when that
+  falls inside quiet hours). One notification per reminder, each task under its own notification tag and its own
+  action intents; re-checked at fire (done → nothing).
 - **FR-RX62 — Repeat.** Optional „חוזר כל 1 · 3 · 6 · 12 חודשים“: marking it done creates the next one with the date
   moved (Undo removes both changes).
 - **FR-RX63 — Done.** One tap with Undo; done tasks feed the summary (FR-RX44 §9).
@@ -350,11 +370,16 @@ any Claude feature about medication (never, owner decision 3).
 | Turn the module off | — | **3** (Settings › מתקדם › switch), Undo in the snackbar |
 
 ## Success criteria
-- **SC-RX1 (P13):** with the module off, every 1.7.0 screen, notification set and export is identical to 1.7.0
-  (screenshot matrix unchanged; the fake-clock notification suite unchanged; repo export byte-identical for the same
-  data); a hidden-entry-point test lists every 009 entry point and finds none visible.
+- **SC-RX1 (P13):** with the module off, what stays identical to 1.7.0 is stated in A-15: (a) the day files,
+  `profile.json`, `state/now.json`, summaries and weekly files byte-identical; (b) `snapshot/latest.json`'s `data`
+  identical except `stepDays[].walkMinutes` and, with steps on, the WALK reminder's `walkGoal`/`walkGoalWeek` in
+  `reminderConfigs[].scheduleJson` (the general walking goal, NC-2 (a)); the envelope's `formatVersion`,
+  `schemaVersion`, `appVersion` and `scope` may differ; (c) every screen identical except Movement/Progress and the steps
+  detail (the walking bar, NC-2 (a)); (d) the fake-clock notification suite unchanged. A hidden-entry-point test walks
+  every `ModuleEntry` and finds none visible.
 - **SC-RX2 (privacy):** an export of a database full of module rows contains none of the module keys or fixture names
-  in any repo file (day files, profile, state, summaries, snapshot); diagnostics and crash reports neither; module
+  in any repo file (day files, profile, state, summaries, snapshot); diagnostics and crash reports carry no user-typed
+  module text and no module counts (class names in a stack trace may appear; A-7); module
   notifications are `VISIBILITY_PRIVATE` with a neutral public version.
 - **SC-RX3 (red line):** `CopyLintTest` green with FR-RX71; a reviewer reads every module string (he + en) and finds no
   dosing or exercise advice; no `:core` function takes a dose text as a number.
@@ -388,13 +413,13 @@ any Claude feature about medication (never, owner decision 3).
 - **D-81:** data = five new tables (schema 5, CREATE only), the on/off state in `med_settings` (not
   `PortableSettings`), backup format 4.
 - **D-82:** the dose reminder has its own channel `medication`, rings at the user's time in every life mode and in
-  quiet hours (pending NC-7), at most reminder + one follow-up; intensity never changes it.
+  quiet hours (NC-7 (a), answered 2026-12-03), at most reminder + one follow-up; intensity never changes it.
 - **D-83:** walking minutes = cadence minutes (≥ 100 steps/min) from Health Connect steps, max'ed with his logged
-  walks; gradual weekly goal toward 150 (place pending NC-2).
+  walks; gradual weekly goal toward 150 in the general app (NC-2 (a), answered 2026-12-03).
 - **D-84:** the visit summary is built on the phone (`:core` builder, text + `PdfDocument`), no dependency, cache-only
   files swept after 24 h.
-- **D-85:** protein-gap chips from his own foods first; the low-intake line at a fixed share of the floor (pending
-  NC-5); targets untouched.
+- **D-85:** protein-gap chips from his own foods first; the low-intake line under 60 % of the floor (NC-5 (a),
+  answered 2026-12-03); targets untouched.
 
 ## Function table
 SC-RX8: every 1.7.0 function 009 touches, where it lives in 1.8.0, and its proof. `[D]` steps go to
@@ -452,7 +477,7 @@ SC-RX8: every 1.7.0 function 009 touches, where it lives in 1.8.0, and its proof
 - **2026-12-03 — architect (within the brief):** P13 (D-78); the privacy paths incl. the repo snapshot (D-79); the red
   line in product terms (D-80); the data option (D-81); the reminder channel and exemptions (D-82, pending NC-7);
   walking minutes by cadence (D-83, pending NC-2); the on-phone summary (D-84); protein and low-intake rules (D-85,
-  pending NC-5); FR prefix `RX` (002 already uses `D`).
+  pending NC-5); FR prefix `RX` (002 already uses `D`). (All three were answered (a) on 2026-12-03, above.)
 
 ### Open questions (ask the owner, multiple choice; recommended option first)
 - [ANSWERED 2026-12-03 — owner chose (a), the recommended option; was: **NC-1 — the module's display name** (Settings row, hub place, Today card header, summary

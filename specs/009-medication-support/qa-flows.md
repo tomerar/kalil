@@ -23,8 +23,10 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   for every module row, the module off.
 - **B3** [A] GitHub restore with the module on → the line „שחזור מ-GitHub לא כולל נתוני ליווי תרופתי…“; a Replace
   from the REPO snapshot leaves every module row in place.
-- **M1** [A] Module off: Today's protein row, the close-day header, the water card and the Movement section are
-  identical to 1.7.0 (screenshot and semantics tests).
+- **M1** [A] Module off: Today's protein row, the close-day header and the water card are identical to 1.7.0
+  (screenshot and semantics tests); the Movement section is identical except the general walking bar and goal (A-15
+  (c), NC-2 (a)), and the snapshot `data` differs only by `stepDays[].walkMinutes` and the WALK reminder's
+  `walkGoal`/`walkGoalWeek` (A-15 (b)).
 - **M2** [A] Merge-restore a format-4 file with module rows (module on in the file, off on the phone, the phone's row
   newer) → the data is restored and hidden; the result line „נמצאו נתוני ליווי תרופתי — הם שמורים ומוסתרים…“.
 - **E1** [A] Replace-restore the same file into an off phone → the file's `med_settings` turns the module on.
@@ -87,8 +89,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **B1** [A] „אחר“ with an empty text → not saved, the field asks for a few words; with text → saved as OTHER.
 - **B2** [A] Logging „כאב בטן · חזק“ → the care card opens once with the emergency block first; logging it again the
   same day doesn't reopen it.
-- **M1** [A] „בחילה · קל“ then „בחילה · חזק“ the same day → one row, severity SEVERE; a merge with an older MILD row
-  keeps SEVERE.
+- **M1** [A] „בחילה · קל“ then „בחילה · חזק“ the same day → one row, severity SEVERE (the writer keeps the higher
+  one); a merge is last-writer-wins like every row, so an older MILD row from a backup keeps SEVERE (FR-RX30).
 - **M2** [A] „הקאה“ logged → the water card shows the fluids line for that day only; the fluid goal is unchanged.
 - **E1** [A] „שלשול“ on two days in a row → the care card opens once on the second day.
 - **E2** [A] An unknown symptom name in a restored file → restored as OTHER with the original name in the note.
@@ -100,7 +102,8 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
   and confirms every line is there and nothing more.
 
 ## F49 — Protein first and low-intake days (T565, T570)
-- **G1** [A] 15:30, protein 40 / 140 g with breakfast and lunch ended → „חסרים עוד 60 ג׳ חלבון היום“ and three chips
+- **G1** [A] 15:30, protein 40 / 140 g with breakfast and lunch ended → „חסרים עוד 100 ג׳ חלבון היום“
+  (target − eaten) and three chips
   from his own foods by protein per portion; a chip (1 tap) logs at its usual amount to the current meal with Undo.
 - **G2** [A] 21:00, counted 700 kcal, no pending photos, not PARTIAL → the low-intake line on Today and in the
   close-day sheet header; no number comparison, no praise.
@@ -138,9 +141,10 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 ## F51 — Medical tasks (T563, T571)
 - **G1** [A] Medication screen › „בדיקת דם“ › save (2 taps) → an undated task at the top of the undated group.
 - **G2** [A] A follow-up visit on the 15th with „יום לפני · 09:00“ → a notification on the 14th at 09:00 with
-  „בוצע · מחר“ and „הכן סיכום“ (NC-6 (a)).
+  „בוצע · מחר“ and „הכן סיכום“ (NC-6 (a)); the reminder „ביום עצמו“ or „3 ימים לפני“ has no „הכן סיכום“.
 - **B1** [A] A done task's reminder time comes → nothing posts.
-- **B2** [A] A reminder at 06:00 inside quiet hours → posted at quiet end (07:00).
+- **B2** [A] A reminder at 06:00 inside quiet hours → posted at quiet end (07:00); „מחר“ tapped at 23:00 → the next
+  day at quiet end, not 23:00; a reminder delivered late inside quiet hours → held to quiet end, not lost.
 - **M1** [A] A repeating „חידוש מרשם“ every 3 months marked done → the next one 3 months later; Undo removes both
   changes.
 - **E1** [A] A task on the 31st repeating monthly → the next on the last day of a shorter month.
@@ -153,10 +157,10 @@ Method: `docs/qa-strategy.md`, skill `kalil-qa`.
 - **G1** [A] 4 weeks of invented data → the summary has all eleven sections in order; „שתף כ-PDF“ (3 taps) → a PDF in
   `cache/summary/` handed to the share sheet; „שתף כטקסט“ → the same content as text.
 - **G2** [A] Week 4 after the start day → the Today card „4 שבועות עם הליווי — הסיכום לביקור מוכן“ once; „לא עכשיו“
-  hides it for good.
+  hides it for good (stored in `med_settings.summaryOffers`, so a restore keeps it hidden).
 - **B1** [A] No weights in the range → „אין נתוני משקל בתקופה“ (never 0 kg); no doses → „לא נרשמו מנות בתקופה“.
-- **B2** [A] Average weekly loss > 1 % for 3 weeks → the neutral line „ירידה מהירה מ-1% בשבוע — כדאי לציין בביקור“;
-  for 2 weeks → no line.
+- **B2** [A] Average weekly loss > 1 % over a trend span of at least 3 weeks → the neutral line „ירידה של יותר מאחוז
+  אחד בשבוע — כדאי לציין בביקור“; a span of 2 weeks → no line.
 - **M1** [A] A dose change mid-range → both texts with their dates; doses list each with its own text.
 - **M2** [A] Two medications, one ended in the range → both listed, the ended one marked „הסתיים ב-<day>“.
 - **E1** [A] The language toggle „English“ on a Hebrew app → the PDF and text in English, numbers and dates in en

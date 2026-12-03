@@ -261,7 +261,7 @@ Spec, colours and the generator: `docs/brand/README.md`.
   collapsed one-line door „התרופה שלי · הבא: חמישי“. Its foot: „איך אתה מרגיש?“, the fluids line after vomiting or
   diarrhea, the low-intake line, and once the week-4 line „4 שבועות עם הליווי — הסיכום לביקור מוכן“ („פתח את
   הסיכום“ · „לא עכשיו“). ⋮ › „מתי לפנות לעזרה“. TalkBack: „התרופה שלי: <name>, היום ב-18:00, לא סומן. כפתור: נלקח“.
-- **Chips.** Side effects: one row of symptom chips → a severity step („קל · בינוני · חזק“), 2 taps; the 14-day dots
+- **Chips.** Side effects: one row of symptom chips → a severity step („קל · בינוני · חזק“), 2 taps; the 28-day dots
   use one colour (size = severity) with a text equivalent. Protein: up to 3 chips under Today's ring (his foods first,
   then bank basics marked „מהמאגר“), one tap logs at the usual amount with Undo. Every chip ≥ 48 dp.
 - **Care card „מתי לפנות לעזרה“.** The emergency block first (call / go now), then the reasons to call the doctor,

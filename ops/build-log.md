@@ -1887,3 +1887,11 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
   the gate is hidden` (an exhaustive `when` over `ModuleEntry`). The hub place, Today card, week-4 offer, protein
   chips/first, low-intake line, fluids line, walking bar, What's new line and notifications now ask the gate; the
   hollow assertion of F46_B1 is gone → batch 3.
+- Docs (no code): D9-12 (amendments folded into spec FR-RX06/08/10/12/13/14/15/17, plan §1/§4/§5/§6, tasks), D9-13
+  (spec status "Approved (owner answered 2026-12-03)", D-82/83/85 and the spec's decision lines no longer "pending"),
+  D9-14 (the code's safer copy quoted in FR-RX02/RX24/RX44 and QA F52 B2), D9-15 (FR-RX20 = the hero's protein line),
+  D9-16 (QA F49 G1 „חסרים עוד 100“), D9-17 (FR-RX30 + QA F48 M1: higher severity by the writer, merge
+  last-writer-wins), R6 / D9-18 (walking goal kept; A-15 (b), SC-RX1 and QA F46 M1 list the WALK reminder's
+  `walkGoal`/`walkGoalWeek`), D9-19 (FR-RX44 §4: a ≥ 3-week trend span), D9-20 (design-system §O: 28-day dots), D9-21
+  (plan: no `DataMutex`, the real file map, no `Adherence`, 48 pt margins), D9-23 (QA report and `qa_coverage.py`:
+  "removed from PLANNED"); FR-RX13/23/44/46/54/61 describe the T575 code; questions [T575] → 82d6eae.
