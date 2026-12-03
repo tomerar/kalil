@@ -83,8 +83,10 @@ class KalilApplication :
             runCatching { recognitionRetired.run() } // D-52: no in-app recognition any more
         }
         // 010 A-16: photo sharing is off for new installs; one that already syncs keeps it on (once per install).
-        appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { settings.pinPhotoDefault(deviceLocal) } }
-        syncScheduler.start(appScope)
+        // T596 L2: the sync scheduler starts only after the pin, so no first push reads the setting before it.
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            startSyncAfterPhotoPin({ settings.pinPhotoDefault(deviceLocal) }) { syncScheduler.start(appScope) }
+        }
         // 005 T471 (A-14): Snap and C-10 photos older than 24 h leave cache/capture — off the main thread.
         appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { handoffPhotos.sweep() } }
         createChannels()
@@ -175,4 +177,10 @@ class KalilApplication :
             }
         }
     }
+}
+
+/** T596 L2 (010 A-16): pin the photo-sharing default first, then start sync; a failed pin never blocks sync. */
+internal suspend fun startSyncAfterPhotoPin(pin: suspend () -> Unit, startSync: () -> Unit) {
+    runCatching { pin() }
+    startSync()
 }

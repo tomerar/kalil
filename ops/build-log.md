@@ -2294,3 +2294,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `android_metadata` write); `NewerDataScreen` runs it on `Dispatchers.IO` from `rememberCoroutineScope` (button
   disabled while it runs), the share sheet opens on main. Green: `T593PrivateStorageTest` 5/5,
   `DatabaseVersionGuardTest` 4/4, `:app:ktlintCheck`.
+- L2: Red: `T596PinBeforeSyncTest` did not compile on the 1.8.1 code (the pin and `syncScheduler.start` ran in
+  parallel, with no single place that orders them). Fix: `KalilApplication` runs one IO coroutine,
+  `startSyncAfterPhotoPin(pin, startSync)` — `pinPhotoDefault` first (a failure is caught), then
+  `syncScheduler.start`. Green: `T596PinBeforeSyncTest › T596 L2 the sync scheduler starts only after the photo default
+  is pinned` and `› a failed pin still starts the sync scheduler`; `app.kalil.sync.*` 33/33; `:app:ktlintCheck`.
