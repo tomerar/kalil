@@ -1819,3 +1819,23 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   tap budgets) and the §10 `medication` row (v2.3); `ops/claude-review-prompt.md` FR-RX55; `ops/manual-tests.md`
   M-DOSE, M-WALK, M-PDF.
 - Screenshots re-recorded: `med_modules_*_he` (the line), `med_protein_*` (the repeated line); Hebrew read.
+
+### T574 QA F46–F52 and the gate
+- Coverage: F46–F52 left PLANNED in `android/scripts/qa_coverage.py`; `--check` 703/703, 0 missing. New shapes:
+  F46_E4, F46_G3, F46_I1, F46_U1 (×2, `F46FirstTimeTest`), F47_I1, F47_M2, F47_R1/R2, F49_I1, F51_B1/E2/I1/R1, F52_M2,
+  F52_U1; eight mislabelled F46 test names corrected to the case they prove. [D] cases in `ops/manual-tests.md` › QA
+  pass 1.8.0. The spec's SC-RX8 function table now names the real test classes (rows unchanged).
+- `:core` F52_M2 (an ended medication says „הסתיים ב-…“ in the summary): red — did not compile (`endedDay`,
+  `SummaryStrings.ended`); green `VisitSummaryTest` 10/10.
+- Gate step 1 found two real faults, both fixed: `BackupSchedulerTest › backup trigger watches every Room table` was
+  red — a medication change did not schedule the debounced folder backup (only the daily run). Now
+  `TABLES = REPO_TABLES + MedTables.ALL`; the sync push watches `REPO_TABLES` only (FR-RX52). `PersonaFixturesTest`
+  was red since T560 (fixtures still format 3 / schema 4): regenerated (format 4, schema 5, empty module arrays).
+  Lint `LocalContextConfigurationRead` in `MedScreenshotTest` fixed.
+- The switch's line moved into the switch row (`LabeledSwitch(supporting=)`, one TalkBack stop); `med_modules_*` and
+  `med_protein_*` re-recorded, Hebrew read.
+- First-time audit: 0 S1/S2 (one S3 kept, see questions). Privacy audit: a module-full database dumped through the
+  repo export, the snapshot, the crash and diagnostics reports — no module key or fixture name.
+- Gate: (1) green — core 762/0, app 1667/0 (1 skipped), ktlint/detekt/lint clean; (2) buildSrc 18/0; (3) APK built;
+  7 Roborazzi images fail only in the full run, pre-existing (the same 7 fail on the untouched 009 base 0f651f8),
+  green when the screenshot classes run alone; (4) coverage 703/703. Report: `ops/qa/report-v1.8.0.md`.

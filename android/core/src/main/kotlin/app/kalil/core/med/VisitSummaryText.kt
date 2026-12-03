@@ -27,6 +27,9 @@ interface SummaryStrings {
 
     val asWritten: String
 
+    /** „הסתיים ב-<day>“ after an ended medication's line. */
+    fun ended(day: String): String
+
     fun doseFrom(day: String, text: String): String
 
     fun dosesTaken(taken: Int, due: Int): String
@@ -117,7 +120,8 @@ object VisitSummaryText {
 
     private fun StringBuilder.medications(s: SummaryReport, t: SummaryStrings) {
         s.medications.forEach { m ->
-            line("${m.name} · ${t.form(m.form)} · ${t.schedule(m.schedule, m.weekday, m.timeMin?.let(::clock))}")
+            val ended = m.endedDay?.let { " · " + t.ended(day(it)) }.orEmpty()
+            line("${m.name} · ${t.form(m.form)} · ${t.schedule(m.schedule, m.weekday, m.timeMin?.let(::clock))}$ended")
             line(t.asWritten)
             m.timeline.forEach { line("  " + t.doseFrom(day(it.fromDay), it.text)) }
         }

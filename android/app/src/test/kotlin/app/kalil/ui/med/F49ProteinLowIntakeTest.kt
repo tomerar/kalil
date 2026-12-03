@@ -226,7 +226,7 @@ class F49ProteinLowIntakeTest {
     }
 
     @Test
-    fun `F49_M1 module off - the 1-7-0 hero and close-day header, no chips, no hint, no line`() {
+    fun `F46_M1 module off - the 1-7-0 hero and close-day header, no chips, no hint, no line`() {
         threeOwnFoods()
         eat("Small", 400.0, 10.0, MealSlot.LUNCH)
         rig.t.advance(8 * hour) // 21:00
@@ -333,4 +333,49 @@ class F49ProteinLowIntakeTest {
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onNodeWithTagSafe(tag: String) =
         onAllNodes(hasTestTag(tag))[0]
+
+    @Test
+    fun `F46_G3 module on - card, chips and the fluids line, off - all gone, on again - all back`() {
+        threeOwnFoods()
+        rig.t.advance(2 * hour + 30 * 60_000L) // 15:30, protein behind
+        runBlocking {
+            rig.med.saveMedication(
+                app.kalil.med.MedDraft(
+                    "Example injection",
+                    app.kalil.core.med.MedForm.INJECTION,
+                    app.kalil.core.med.MedSchedule.WEEKLY,
+                    4,
+                    18 * 60,
+                    "as prescribed",
+                ),
+            )
+            rig.med.logSymptom(app.kalil.core.med.Symptom.VOMITING, app.kalil.core.med.Severity.MILD, day = today)
+        }
+        show()
+        val parts = listOf("med_card", "protein_gap", "med_fluids")
+        parts.forEach { tag -> scrollToTag(tag) }
+        runBlocking { rig.med.setEnabled(false) }
+        until { parts.none { shown(it) } }
+        runBlocking { rig.med.setEnabled(true) }
+        parts.forEach { tag -> scrollToTag(tag) }
+        assertThat(runBlocking { rig.med.medications() }.map { it.name }).containsExactly("Example injection")
+    }
+
+    @Test
+    fun `F49_I1 a chip tap, then a configuration change - one entry, Undo still offered`() {
+        threeOwnFoods()
+        rig.t.advance(2 * hour + 30 * 60_000L)
+        profile()
+        moduleOn()
+        rig.withMed = true
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        restore.setContent { rig.TodayWithCloseDay() }
+        until { shown("protein_chip_f-tuna") }
+        compose.onNodeWithTagSafe("protein_chip_f-tuna").performSemanticsAction(SemanticsActions.OnClick)
+        until { rig.live().any { e -> e.items.any { it.name == "Example tuna" } } }
+        restore.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertThat(rig.live().count { e -> e.items.any { it.name == "Example tuna" } }).isEqualTo(1)
+        until { rig.lastUndo() != null }
+    }
 }

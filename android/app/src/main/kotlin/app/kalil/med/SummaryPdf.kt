@@ -81,6 +81,8 @@ class ResSummaryStrings(private val res: Resources, private val locale: Locale) 
 
     override val asWritten: String get() = res.getString(R.string.sum_as_written)
 
+    override fun ended(day: String) = res.getString(R.string.sum_ended, day)
+
     override fun doseFrom(day: String, text: String) = res.getString(R.string.sum_dose_from, day, text)
 
     override fun dosesTaken(taken: Int, due: Int) = res.getString(R.string.sum_doses_taken, taken, due)

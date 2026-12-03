@@ -76,7 +76,7 @@ class F47DoseReminderTest : FlowTest() {
     private suspend fun fire(channel: AlarmChannel) = c.fireNow(channel)
 
     @Test
-    fun `F47_G1 a weekly dose - armed on its weekday, posts private with Taken and Later, the suggested site`() =
+    fun `F47_G1 F47_R1 a weekly dose - armed, posts private with Taken and Later, the site, Undo`() =
         runTest {
             weekly()
             c.recompute()
@@ -110,6 +110,8 @@ class F47DoseReminderTest : FlowTest() {
             MedActions(ctx, t.db, t.dayClock, c, local)
                 .handle(shadowOf(answer.actions.orEmpty().first().actionIntent).savedIntent)
             assertThat(repo.doses()).isEmpty()
+            c.recompute()
+            assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(12, 20)) // F47_R1: the follow-up re-planned
         }
 
     @Test
@@ -141,7 +143,7 @@ class F47DoseReminderTest : FlowTest() {
     }
 
     @Test
-    fun `F47_G2 one follow-up 2 h later with Taken and Not now, then nothing more for that due`() = runTest {
+    fun `F47_B2 one follow-up 2 h later with Taken and Not now, then nothing more for that due`() = runTest {
         weekly()
         c.recompute()
         goTo(12, 18)
@@ -172,7 +174,7 @@ class F47DoseReminderTest : FlowTest() {
     }
 
     @Test
-    fun `F47_G3 Later - 30 minutes, at most 3 times`() = runTest {
+    fun `F47_R2 Later - 30 minutes, at most 3 times`() = runTest {
         daily(time = 9 * 60)
         c.recompute()
         goTo(8, 9)
@@ -216,26 +218,34 @@ class F47DoseReminderTest : FlowTest() {
     }
 
     @Test
-    fun `FR-RX61 a task reminder at 06_00 is planned at 07_00, Done with Undo, a done task never rings`() = runTest {
-        val task = repo.newTask(MedTaskKind.BLOOD_TEST, "2026-11-10")
-            .copy(remindDaysBefore = 0, remindAtMin = 6 * 60, repeatMonths = 3)
-        repo.saveTask(task)
-        c.recompute()
-        assertThat(FakeAlarms.keys()["MED_TASK"]).isEqualTo(at(10, 7))
-        goTo(10, 7)
-        fire(AlarmChannel.MED_TASK)
-        val n = nm.getNotification(MedAlarmPlanner.taskId(task.id))!!
-        assertThat(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()).isEqualTo("Blood test · today")
-        assertThat(actions(n)).containsExactly("Done", "Tomorrow").inOrder()
-        MedActions(ctx, t.db, t.dayClock, c, local).handle(shadowOf(n.actions[0].actionIntent).savedIntent)
-        val tasks = repo.tasks()
-        assertThat(tasks.single { it.id == task.id }.doneAt).isNotNull()
-        assertThat(tasks.single { it.id != task.id }.dueDay).isEqualTo("2027-02-10") // the repeat
-        val undo = nm.getNotification(MedAlarmPlanner.taskId(task.id))!!
-        MedActions(ctx, t.db, t.dayClock, c, local).handle(shadowOf(undo.actions[0].actionIntent).savedIntent)
-        assertThat(repo.tasks().map { it.id }).containsExactly(task.id) // Undo removes both changes
-        assertThat(repo.tasks().single().doneAt).isNull()
-    }
+    fun `F51_B2 F51_R1 a task reminder at 06_00 rings at 07_00, Done with Undo, not again for a passed time`() =
+        runTest {
+            val task = repo.newTask(MedTaskKind.BLOOD_TEST, "2026-11-10")
+                .copy(remindDaysBefore = 0, remindAtMin = 6 * 60, repeatMonths = 3)
+            repo.saveTask(task)
+            c.recompute()
+            assertThat(FakeAlarms.keys()["MED_TASK"]).isEqualTo(at(10, 7))
+            goTo(10, 7)
+            fire(AlarmChannel.MED_TASK)
+            val n = nm.getNotification(MedAlarmPlanner.taskId(task.id))!!
+            assertThat(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()).isEqualTo("Blood test · today")
+            assertThat(actions(n)).containsExactly("Done", "Tomorrow").inOrder()
+            MedActions(ctx, t.db, t.dayClock, c, local).handle(shadowOf(n.actions[0].actionIntent).savedIntent)
+            val tasks = repo.tasks()
+            assertThat(tasks.single { it.id == task.id }.doneAt).isNotNull()
+            assertThat(tasks.single { it.id != task.id }.dueDay).isEqualTo("2027-02-10") // the repeat
+            val undo = nm.getNotification(MedAlarmPlanner.taskId(task.id))!!
+            MedActions(ctx, t.db, t.dayClock, c, local).handle(shadowOf(undo.actions[0].actionIntent).savedIntent)
+            assertThat(repo.tasks().map { it.id }).containsExactly(task.id) // Undo removes both changes
+            assertThat(repo.tasks().single().doneAt).isNull()
+            // F51_R1: open again, but its reminder time has passed — nothing re-posted.
+            ctx.getSystemService(NotificationManager::class.java).cancelAll()
+            c.recompute()
+            assertThat(FakeAlarms.keys()["MED_TASK"]).isNull() // nothing re-armed for 07:00
+            t.advance(5 * 60_000L)
+            fire(AlarmChannel.MED_TASK) // any later firing finds nothing due
+            assertThat(nm.getNotification(MedAlarmPlanner.taskId(task.id))).isNull()
+        }
 
     @Test
     fun `F52_D2 a follow-up reminder offers Prepare a summary, which opens the summary`() =
@@ -264,4 +274,66 @@ class F47DoseReminderTest : FlowTest() {
                 actions(nm.getNotification(MedAlarmPlanner.taskId(blood.id))!!),
             ).doesNotContain("Prepare a summary")
         }
+
+    /** A reboot: every alarm is gone; the database and the ledger stay (F28's pattern). */
+    private fun reboot() {
+        val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+        shadowOf(am).scheduledAlarms.mapNotNull { it.operation }.forEach { am.cancel(it) }
+    }
+
+    @Test
+    fun `F47_I1 a reboot at 17_50 re-arms 18_00, phone off over the dose - one catch-up, never two`() = runTest {
+        weekly()
+        c.recompute()
+        goTo(12, 17, 50)
+        reboot()
+        val after = AlarmCoordinator.local(ctx, t.db, t.dayClock) // the new process (an update does the same)
+        MedAlarmPlanner(ctx, t.db, t.dayClock, local, after)
+        after.recompute()
+        assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(12, 18))
+        // Off 17:55–19:00: the 18:00 dose is caught up once on boot.
+        goTo(12, 17, 55)
+        reboot()
+        goTo(12, 19)
+        val booted = AlarmCoordinator.local(ctx, t.db, t.dayClock)
+        MedAlarmPlanner(ctx, t.db, t.dayClock, local, booted)
+        booted.recompute()
+        val due = FakeAlarms.keys().filterValues { it <= t.clock.millis() }.keys.filter { it.startsWith("MED_") }
+        due.forEach { booted.onAlarm(it) }
+        assertThat(dose()).isNotNull()
+        ctx.getSystemService(NotificationManager::class.java).cancelAll()
+        booted.recompute()
+        FakeAlarms.keys().filterValues { it <= t.clock.millis() }.keys.filter { it.startsWith("MED_DOSE") }
+            .forEach { booted.onAlarm(it) }
+        assertThat(dose()).isNull() // never a second post for that due
+    }
+
+    @Test
+    fun `F51_B1 a task done before its reminder - nothing armed, nothing posts`() = runTest {
+        val task = repo.newTask(MedTaskKind.BLOOD_TEST, "2026-11-10").copy(remindDaysBefore = 0, remindAtMin = 9 * 60)
+        repo.saveTask(task)
+        repo.setDone(task.id, true)
+        c.recompute()
+        assertThat(FakeAlarms.keys()["MED_TASK"]).isNull()
+        goTo(10, 9)
+        fire(AlarmChannel.MED_TASK)
+        assertThat(nm.getNotification(MedAlarmPlanner.taskId(task.id))).isNull()
+    }
+
+    @Test
+    fun `F51_E2 F51_I1 Sick mode keeps the task reminder, and a reboot re-arms it`() = runTest {
+        val task = repo.newTask(MedTaskKind.RENEWAL, "2026-11-10").copy(remindDaysBefore = 0, remindAtMin = 9 * 60)
+        repo.saveTask(task)
+        LifeModeRepository(t.db, t.dayClock).set(LifeMode.SICK)
+        c.recompute()
+        reboot()
+        assertThat(FakeAlarms.keys()["MED_TASK"]).isNull()
+        val after = AlarmCoordinator.local(ctx, t.db, t.dayClock)
+        MedAlarmPlanner(ctx, t.db, t.dayClock, local, after)
+        after.recompute()
+        assertThat(FakeAlarms.keys()["MED_TASK"]).isEqualTo(at(10, 9))
+        goTo(10, 9)
+        after.fireNow(AlarmChannel.MED_TASK)
+        assertThat(nm.getNotification(MedAlarmPlanner.taskId(task.id))).isNotNull()
+    }
 }

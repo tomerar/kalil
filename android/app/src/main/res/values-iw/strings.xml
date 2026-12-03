@@ -2019,4 +2019,6 @@
     <string name="sum_week4_title">4 שבועות עם הליווי — הסיכום לביקור מוכן</string>
     <string name="sum_week4_open">פתח את הסיכום</string>
     <string name="sum_week4_later">לא עכשיו</string>
+    <!-- 009 T574 (F52 M2) -->
+    <string name="sum_ended">הסתיים ב-%1$s</string>
 </resources>

@@ -622,3 +622,15 @@ Before: the module on with a few weeks of use.
 4. Repeat with „English“ and with „שתף כטקסט“ into a chat to yourself. [the same lines]
 5. Read it as your doctor would: anything missing, wrong, or confusing? Write it down.
 Write the answers to Claude; reversed numbers or a cut line is a bug with a regression test.
+
+## QA pass 1.8.0 (F46–F52)
+Everything else of 009 is automated (`ops/qa/coverage.md`, `ops/qa/report-v1.8.0.md`). Expected result in brackets.
+- **F47 U2 [D]** — the owner's **M-DOSE** above (a real dose day, OnePlus 10T).
+- **F50 U2 [D]** — the owner's **M-WALK** above (a timed 20-minute walk; the number goes into the build log).
+- **F52 U2 [D]** — the owner's **M-PDF** above (two viewers, Hebrew and English, selectable or not).
+- **F46 U2 [D]** — the architect: read the medication rule in `ops/claude-review-prompt.md` (FR-RX55), then on a day
+  with a note that mentions "medication" read one hourly review run's messages. [no message mentions medication,
+  doses, injections, side effects or appointments; the food, water and movement messages are as usual]
+- **F48 U2 [D]** — the architect: read the care card („מתי לפנות לעזרה“, he + en, `med_help_*` strings) next to the
+  leaflet sections it cites (US prescribing information §5 and §17, the EU package leaflet). [every line is there,
+  nothing more; no diagnosis and no advice about the dose]

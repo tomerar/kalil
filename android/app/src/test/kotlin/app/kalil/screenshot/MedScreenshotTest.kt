@@ -129,8 +129,8 @@ class MedScreenshotTest {
 
     @androidx.compose.runtime.Composable
     private fun SummarySample(withControls: Boolean) {
-        val res = androidx.compose.ui.platform.LocalContext.current.resources
-        val hebrew = res.configuration.locales[0].language.let { it == "iw" || it == "he" }
+        val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+        val hebrew = language == "iw" || language == "he"
         val zone = java.time.ZoneId.of("Asia/Bangkok")
         val d = { m: Int, day: Int -> java.time.LocalDate.of(2026, m, day) }
         val plan = app.kalil.core.med.MedPlan("m1", app.kalil.core.med.MedSchedule.WEEKLY, 4, 18 * 60, d(10, 1))
@@ -156,7 +156,10 @@ class MedScreenshotTest {
         )
         val text = app.kalil.core.med.VisitSummaryText.render(
             app.kalil.core.med.VisitSummary.build(input),
-            app.kalil.med.ResSummaryStrings(res, res.configuration.locales[0]),
+            app.kalil.med.ResSummaryStrings(
+                androidx.compose.ui.platform.LocalResources.current,
+                androidx.compose.ui.platform.LocalConfiguration.current.locales[0],
+            ),
             zone,
         )
         val lang = if (hebrew) app.kalil.med.SummaryLanguage.HE else app.kalil.med.SummaryLanguage.EN

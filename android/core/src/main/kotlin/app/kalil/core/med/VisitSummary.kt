@@ -86,6 +86,8 @@ data class MedSummary(
     val timeline: List<DoseChange>,
     val taken: Int,
     val due: Int,
+    /** F52 M2: an ended medication stays listed, marked with its last day. */
+    val endedDay: LocalDate? = null,
 )
 
 data class WeightSummary(
@@ -219,6 +221,7 @@ object VisitSummary {
                 timeline = timeline(med.timeline, input.from, input.to),
                 taken = taken,
                 due = dues.size,
+                endedDay = med.plan.endedDay,
             )
         }
         return meds to lines.sortedWith(compareBy<DoseLine> { it.date }.thenBy { it.at ?: Long.MAX_VALUE })

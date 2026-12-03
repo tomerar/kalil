@@ -117,7 +117,7 @@ class F47MedicationScreenTest {
     }
 
     @Test
-    fun `F46_B2 the form refuses to save without a name or a dose - and says what is missing`() {
+    fun `T567 the form refuses to save without a name or a dose - and says what is missing`() {
         open()
         waitTag("med_empty")
         compose.onNodeWithText("Add medication").performClick()

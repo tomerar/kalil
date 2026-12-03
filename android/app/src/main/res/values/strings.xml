@@ -1981,4 +1981,6 @@
     <string name="sum_week4_title">4 weeks with medication support — the visit summary is ready</string>
     <string name="sum_week4_open">Open the summary</string>
     <string name="sum_week4_later">Not now</string>
+    <!-- 009 T574 (F52 M2) -->
+    <string name="sum_ended">ended on %1$s</string>
 </resources>

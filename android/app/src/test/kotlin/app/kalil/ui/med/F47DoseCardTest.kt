@@ -224,7 +224,7 @@ class F47DoseCardTest {
     }
 
     @Test
-    fun `NC-8 the module is not a next step - Today's NextAction and the widget code are unchanged`() {
+    fun `F46_E2 NC-8 the module is not a next step - Today's NextAction and the widget code are unchanged`() {
         show()
         until { rig.vm.state.value.day.isNotEmpty() }
         val before = rig.vm.state.value.nextAction

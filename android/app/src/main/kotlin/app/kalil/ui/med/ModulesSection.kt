@@ -79,12 +79,8 @@ fun ModulesContent(on: Boolean, highlighted: Boolean, onChange: (Boolean) -> Uni
             stringResource(R.string.med_module_name),
             on,
             onChange,
-            modifier = Modifier.testTag("med_switch"),
-        )
-        Text(
-            stringResource(if (on) R.string.med_module_line_on else R.string.med_module_line_off),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp).testTag("med_switch"),
+            supporting = stringResource(if (on) R.string.med_module_line_on else R.string.med_module_line_off),
         )
     }
 }

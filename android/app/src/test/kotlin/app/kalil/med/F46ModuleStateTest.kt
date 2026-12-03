@@ -95,7 +95,7 @@ class F46ModuleStateTest {
         }
 
     @Test
-    fun `F46_E2 delete - scrubbed tombstones, module off, a FULL export carries no fixture word (A-8)`() = runTest {
+    fun `F46_B2 delete - scrubbed tombstones, module off, a FULL export carries no fixture word (A-8)`() = runTest {
         module.setEnabled(true)
         repo.markIntroSeen()
         val med = addMed("Zelbrimor")
@@ -142,7 +142,7 @@ class F46ModuleStateTest {
     }
 
     @Test
-    fun `F46_R3 reinstall plus a folder restore (Replace) brings the module back on with its data`() = runTest {
+    fun `F46_R4 reinstall plus a folder restore (Replace) brings the module back on with its data`() = runTest {
         val old = TestDb()
         try {
             BackupSeed.seed(old.db)
@@ -157,7 +157,7 @@ class F46ModuleStateTest {
     }
 
     @Test
-    fun `F46_R4 A-13 the folder's module data merges back after a GitHub restore - module tables only`() = runTest {
+    fun `F46_B3 A-13 the folder's module data merges back after a GitHub restore - module tables only`() = runTest {
         BackupSeed.seed(t.db)
         val foodBefore = t.db.foodEntryDao().all()
         val folder = TestDb()

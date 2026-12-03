@@ -1406,3 +1406,15 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T573] Copy changes found in the module read: „למי שמקבל טיפול תרופתי לירידה במשקל“ (the switch's line), the
   repeated low-intake line ends „חשוב שהם ידעו“ (no hint that treatment would change), the fast-loss line says
   „יותר מאחוז אחד בשבוע“. — status: assumed
+- [T574] After a reboot the dose, follow-up and task alarms are re-armed from the rows; a dose whose time passed while
+  the phone was off rings once on re-arm (one catch-up, not one per missed alarm), inside the channel's time-to-live
+  (dose 3 h, follow-up 2 h, task 4 h); older ones stay silent and the card shows the dose as unmarked. — status: assumed
+- [T574] The switch row's one-line explanation is inside the row (`LabeledSwitch(supporting=)`), so TalkBack reads the
+  name, the line and the state as one stop (QA F46 U1). — status: assumed
+- [T574] The folder backup's change trigger watches the module tables too (the folder carries them, A-13); the data
+  repo's sync push does not, so a medication change never causes a push (FR-RX52). — status: assumed
+- [T574] S3 kept: under Robolectric a signed number inside a Hebrew line is drawn „0.3-“ in screenshots (same as the
+  released `progress_weekly`); the text is LRI/PDI-isolated (P7) and the phone is checked in M-PDF. — status: assumed
+- [T574] Seven Roborazzi images (claude_feed, claude_meal_update, components_fab, edit_entry, today_selection,
+  review_proposed, my_foods_amount) fail only in a full verify run, also on the untouched 1.7.0 code (009 base); they
+  are green when the screenshot classes run alone. Left for the architect (test infra, not 009). — status: open

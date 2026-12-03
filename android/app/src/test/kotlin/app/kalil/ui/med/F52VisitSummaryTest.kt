@@ -143,7 +143,7 @@ class F52VisitSummaryTest {
     }
 
     @Test
-    fun `F52_G2 Share as text - the same lines, the range and the language change the page`() {
+    fun `F52_G1 F52_E1 Share as text - the same lines, the range and the other language change the page`() {
         open()
         tap("med_summary")
         pageHas("Example injection")
@@ -191,7 +191,7 @@ class F52VisitSummaryTest {
     }
 
     @Test
-    fun `F52_E1 the 12-week golden - several A4 pages, the footer line not counted as body`() {
+    fun `F52_E2 the 12-week golden - several A4 pages, the footer line not counted as body`() {
         val text = (1..12 * 7).joinToString("\n") { "Line $it · Example injection · as prescribed" }
         val footer = "Made by Kalil from what you logged. Not a medical record."
         val pages = SummaryPdf.pageCount(ctx, text, emptySet(), footer, rtl = false)
@@ -228,5 +228,24 @@ class F52VisitSummaryTest {
         compose.setContent { KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.MEDICATION) } }
         compose.waitUntilAtLeastOneExists(hasTestTag("sum_screen"), 10_000)
         assertThat(MedSummaryRequest.pending.value).isFalse()
+    }
+
+    @Test
+    fun `F52_U1 the dose labelled as written by him, the footer last, no name unless typed`() {
+        val en = app.kalil.med.summaryResources(ctx, SummaryLanguage.EN)
+        val strings = app.kalil.med.ResSummaryStrings(en, java.util.Locale.ENGLISH)
+
+        fun text(name: String?) = runBlocking {
+            app.kalil.core.med.VisitSummaryText.render(
+                app.kalil.core.med.VisitSummary.build(source.input(SummaryRange.W4, name, null)),
+                strings,
+                clock.zone(),
+            )
+        }
+        val plain = text(null)
+        assertThat(plain).contains(en.getString(app.kalil.R.string.sum_as_written))
+        assertThat(plain.trimEnd().lines().last()).isEqualTo(strings.footer)
+        assertThat(plain).doesNotContain(en.getString(app.kalil.R.string.sum_for, "").trim())
+        assertThat(text("Example Name")).contains("Example Name")
     }
 }

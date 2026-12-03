@@ -39,6 +39,8 @@ object EnSummaryStrings : SummaryStrings {
 
     override val asWritten = "Dose as written by the user:"
 
+    override fun ended(day: String) = "ended on $day"
+
     override fun doseFrom(day: String, text: String) = "from $day: $text"
 
     override fun dosesTaken(taken: Int, due: Int) = "Taken $taken of $due due"
@@ -165,6 +167,8 @@ object HeSummaryStrings : SummaryStrings {
     ) { "" }
 
     override val asWritten = "המנה כפי שנרשמה על ידי המשתמש:"
+
+    override fun ended(day: String) = "הסתיים ב-$day"
 
     override fun doseFrom(day: String, text: String) = "מ-$day: $text"
 

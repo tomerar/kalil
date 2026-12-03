@@ -87,7 +87,7 @@ class SyncScheduler
             workManager.enqueueUniquePeriodicWork(PULL, ExistingPeriodicWorkPolicy.KEEP, periodic)
             scope.launch {
                 runCatching { scheduleStatePush(ExistingWorkPolicy.KEEP) }
-                db.invalidationTracker.createFlow(*BackupScheduler.TABLES).drop(1).collect {
+                db.invalidationTracker.createFlow(*BackupScheduler.REPO_TABLES).drop(1).collect {
                     runCatching {
                         onDataChanged()
                     }.onFailure { app.kalil.util.KLog.w(TAG, "Could not schedule sync", it) }

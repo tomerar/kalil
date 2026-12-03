@@ -144,7 +144,7 @@ T573 → T574 → T575.
     users with it on; the general line only for walking minutes under NC-2 (a)).
   - `docs/design-system.md` §O (P13, the card, chips, care card, summary page) and the §10 `medication` row;
     `ops/claude-review-prompt.md` (FR-RX55); `ops/manual-tests.md` (M-WALK, M-PDF, M-DOSE).
-- [ ] **T574 [S1] QA F46–F52 and the gate.**
+- [x] **T574 [S1] QA F46–F52 and the gate.**
   - Seven shapes per flow; `python3 android/scripts/qa_coverage.py --check` reads 009's flows with 0 missing (remove
     F46–F52 from `PLANNED` in the script when this task starts).
   - Screenshots: module off = 1.7.0 images unchanged; module on recorded he/en, light/dark, 100/200 %; Hebrew PNGs

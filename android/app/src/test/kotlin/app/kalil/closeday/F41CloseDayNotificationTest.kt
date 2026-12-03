@@ -358,4 +358,36 @@ class F41CloseDayNotificationTest : FlowTest() {
         assertThat(FakeAlarms.keys().filterKeys { it.startsWith("CLOSE_DAY") }.values).contains(at(7, 21, 30))
         assertThat(c.ledger.read().nudges(AlarmChannel.CLOSE_DAY)).containsExactly(at(7, 21))
     }
+
+    @Test
+    fun `F47_M2 the close-day question and a daily dose at 21_00 - both post, neither absorbs the other`() = runTest {
+        eat(MealSlot.BREAKFAST)
+        val c = coordinator()
+        val (p, _) = planners(c)
+        val med = app.kalil.med.MedicationRepository(t.db, t.dayClock)
+        app.kalil.med.testModuleState(ctx, t).setEnabled(true)
+        med.markIntroSeen()
+        med.saveMedication(
+            app.kalil.med.MedDraft(
+                "Example pill",
+                app.kalil.core.med.MedForm.PILL,
+                app.kalil.core.med.MedSchedule.DAILY,
+                null,
+                21 * 60,
+                "as prescribed",
+            ),
+        )
+        app.kalil.notify.MedAlarmPlanner(ctx, t.db, t.dayClock, app.kalil.data.testLocal(), c)
+        c.recompute()
+        assertThat(FakeAlarms.keys()["CLOSE_DAY"]).isEqualTo(at(7, 21))
+        assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(7, 21))
+        goTo(21)
+        c.fireNow(AlarmChannel.CLOSE_DAY)
+        c.fireNow(AlarmChannel.MED_DOSE)
+        assertThat(question()).isNotNull()
+        assertThat(question()!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            .isEqualTo("Missing: Lunch, Dinner") // the close-day rules unchanged by the dose
+        assertThat(nm.getNotification(app.kalil.notify.MedAlarmPlanner.doseId(0))).isNotNull()
+        assertThat(p).isNotNull()
+    }
 }

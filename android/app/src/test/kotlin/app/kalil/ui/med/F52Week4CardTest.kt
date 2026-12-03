@@ -75,7 +75,7 @@ class F52Week4CardTest {
     }
 
     @Test
-    fun `F52_G3 three weeks after the start - the line, Open opens the summary and hides it`() = with(rig) {
+    fun `F52_G2 three weeks after the start - the line, Open opens the summary and hides it`() = with(rig) {
         show("2026-10-17")
         scrollTo("med_week4")
         compose.onNodeWithTag("med_week4_open").tap()
@@ -85,7 +85,7 @@ class F52Week4CardTest {
     }
 
     @Test
-    fun `F52_M1 Not now hides it for good - not after a restart either`() = with(rig) {
+    fun `F52_G2 Not now hides it for good - not after a restart either`() = with(rig) {
         show("2026-10-10")
         scrollTo("med_week4")
         compose.onNodeWithTag("med_week4_later").tap()
@@ -98,7 +98,7 @@ class F52Week4CardTest {
     }
 
     @Test
-    fun `F52_E3 two weeks in - no line yet`() {
+    fun `F52_G2 two weeks in - no line yet`() {
         show("2026-10-25")
         compose.waitForIdle()
         assertThat(shown("med_week4")).isFalse()

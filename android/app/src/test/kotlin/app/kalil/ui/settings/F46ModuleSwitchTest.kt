@@ -107,7 +107,7 @@ class F46ModuleSwitchTest {
     }
 
     @Test
-    fun `F46_M1 the hub shows the place while on, and off from the menu hides it with Undo`() {
+    fun `F46_R3 the hub shows the place while on, and off from the menu hides it with Undo`() {
         runBlocking {
             module.setEnabled(true)
             repo.markIntroSeen()
@@ -133,7 +133,7 @@ class F46ModuleSwitchTest {
     }
 
     @Test
-    fun `F46_E2 delete takes two confirms and turns the module off`() {
+    fun `F46_B2 delete takes two confirms and turns the module off`() {
         runBlocking {
             module.setEnabled(true)
             repo.markIntroSeen()

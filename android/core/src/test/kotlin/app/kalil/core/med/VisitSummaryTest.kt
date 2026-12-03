@@ -107,7 +107,7 @@ class VisitSummaryTest {
     }
 
     @Test
-    fun `no weights - the weight section says so, the rest still counts`() {
+    fun `F52_B1 no weights - the weight section says so, the rest still counts`() {
         val s = VisitSummary.build(full.copy(trend = emptyMap()))
         assertThat(s.weight).isNull()
         assertThat(s.eating.avgKcal).isEqualTo(1588) // 7 × 1700 + 800 over 8 complete days, the open day left out
@@ -118,7 +118,7 @@ class VisitSummaryTest {
     }
 
     @Test
-    fun `a dose change mid-range - the text in effect at the start, then the change with its day`() {
+    fun `F52_M1 a dose change mid-range - the text in effect at the start, then the change with its day`() {
         val s = VisitSummary.build(full)
         assertThat(s.medications.first().timeline).containsExactly(
             DoseChange(d(9, 20), "2.5 mg as prescribed"),
@@ -140,7 +140,17 @@ class VisitSummaryTest {
     }
 
     @Test
-    fun `the fast-loss line needs 3 weeks of more than 1 percent a week`() {
+    fun `F52_M2 two medications, one ended in the range - both listed, the ended one with its day`() {
+        val ended = full.medications.last().let { it.copy(plan = it.plan.copy(endedDay = d(10, 31))) }
+        val s = VisitSummary.build(full.copy(medications = listOf(full.medications.first(), ended)))
+        assertThat(s.medications.map { it.endedDay }).containsExactly(null, d(10, 31)).inOrder()
+        val text = VisitSummaryText.render(s, EnSummaryStrings, full.zone)
+        assertThat(text.lines().filter { "ended on 31.10.2026" in it }).hasSize(1)
+        assertThat(VisitSummaryText.render(s, HeSummaryStrings, full.zone)).contains("הסתיים ב-31.10.2026")
+    }
+
+    @Test
+    fun `F52_B2 the fast-loss line needs 3 weeks of more than 1 percent a week`() {
         assertThat(VisitSummary.build(full).weight!!.fastLoss).isTrue()
         val twoWeeks = full.trend.filterKeys { it <= d(10, 18) }
         assertThat(VisitSummary.build(full.copy(trend = twoWeeks)).weight!!.fastLoss).isFalse()
@@ -173,10 +183,10 @@ class VisitSummaryTest {
     }
 
     @Test
-    fun `the text in English matches its golden file`() = golden("en", EnSummaryStrings)
+    fun `F52_G1 the text in English matches its golden file - every section in order`() = golden("en", EnSummaryStrings)
 
     @Test
-    fun `the text in Hebrew matches its golden file`() = golden("he", HeSummaryStrings)
+    fun `F52_G1 the text in Hebrew matches its golden file - every section in order`() = golden("he", HeSummaryStrings)
 
     private fun golden(lang: String, strings: SummaryStrings) {
         val text = VisitSummaryText.render(VisitSummary.build(full), strings, zone)

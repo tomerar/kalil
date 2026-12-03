@@ -398,26 +398,26 @@ any Claude feature about medication (never, owner decision 3).
 
 ## Function table
 SC-RX8: every 1.7.0 function 009 touches, where it lives in 1.8.0, and its proof. `[D]` steps go to
-`ops/manual-tests.md` › QA pass 1.8.0. Test names are proposals for the builder (`class › test`, flow id inside).
+`ops/manual-tests.md` › QA pass 1.8.0. Test names are the real ones (`class › test`, flow id inside; corrected at T574, rows unchanged).
 
 | # | 1.7.0 function | 1.8.0 place | Proved by |
 |---|---|---|---|
 | 1 | Settings hub (8 places) | + MEDICATION only when on; + „מודולים נוספים“ under מתקדם | `F46ModuleSwitchTest › F46_G1`, `F46_B1` |
-| 2 | Today layout (bento) | + the medication card only when on and due/unmarked (NC-8) | `F47DoseCardTest › F47_G1`; `F46ModuleSwitchTest › F46_G3` |
-| 3 | `TodayRules.nextAction` and widgets | unchanged (the module is not a NextAction) | `F46PrivacyTest › F46_E2` |
+| 2 | Today layout (bento) | + the medication card only when on and due/unmarked (NC-8) | `F47DoseCardTest › F47_G1`; `F49ProteinLowIntakeTest › F46_G3` |
+| 3 | `TodayRules.nextAction` and widgets | unchanged (the module is not a NextAction) | `F47DoseCardTest › F46_E2` |
 | 4 | Notification gate, life-mode drops | + MEDICATION kind exempt from drops (NC-7) | `F47DoseReminderTest › F47_M1` |
-| 5 | Close-day evening (D-74) | unchanged; a dose at 21:00 is its own notification | `F47DoseReminderTest › F47_M2` |
-| 6 | Protein on Today | first among macros + gap chips when on; unchanged when off | `F49ProteinGapTest › F49_G1`, `F46ModuleSwitchTest › F46_M1` |
-| 7 | Close-day sheet header | + the low-intake line when on | `F49LowIntakeTest › F49_G2` |
+| 5 | Close-day evening (D-74) | unchanged; a dose at 21:00 is its own notification | `F41CloseDayNotificationTest › F47_M2` |
+| 6 | Protein on Today | first among macros + gap chips when on; unchanged when off | `F49ProteinLowIntakeTest › F49_G1`, `F46_M1` |
+| 7 | Close-day sheet header | + the low-intake line when on | `F49ProteinLowIntakeTest › F49_G2` |
 | 8 | Water card | + the fluids line after GI chips when on | `F48SideEffectTest › F48_M2` |
-| 9 | Health Connect steps refresh | + per-minute buckets for walking minutes | `F50WalkMinutesTest › F50_G1` |
-| 10 | Movement section / Progress | + walking minutes and the goal (NC-2 (a)) | `F50WalkGoalTest › F50_G2` |
+| 9 | Health Connect steps refresh | + per-minute buckets for walking minutes | `F50WalkingTest › F50_G1` |
+| 10 | Movement section / Progress | + walking minutes and the goal (NC-2 (a)) | `F50WalkingTest › F50_G2` |
 | 11 | Backup format 3 | format 4 + converter; v1–v3 restore | `F46BackupFormat4Test › F46_R1`, `F46_R2` |
 | 12 | Repo export incl. snapshot | snapshot `BackupScope.REPO` without module arrays | `F46PrivacyTest › F46_G2` |
 | 13 | Diagnostics / crash report | no module data; names redacted | `F46PrivacyTest › F46_E3` |
 | 14 | Claude review prompt | + the medication rule | `[D] F46 U2` (prompt read-through) |
-| 15 | Weekly summary / Weekly Story | unchanged (no module card) | `F46PrivacyTest › F46_E4` |
-| 16 | GitHub restore | unchanged data; + one line when the module is on | `F46RestoreTest › F46_B3` |
+| 15 | Weekly summary / Weekly Story | unchanged (no module card) | `WeeklySummaryTest › F46_E4` |
+| 16 | GitHub restore | unchanged data; + one line when the module is on | `F46BackupFormat4Test › F46_B3`, `RestoreServiceTest › F46_B3` |
 | 17 | `CopyLintTest` | + FR-RX71 bans | `CopyLintTest › F47_U1` |
 | 18 | A real dose day and a real visit | — | `[D] F47 U2`, `[D] F52 U2` |
 
