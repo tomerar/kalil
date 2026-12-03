@@ -1052,10 +1052,12 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>לסגור את היום: בדיקה אחת בערב, ב-21:00. לכל ארוחה פתוחה עונים בהקשה — קלה, רגילה או כבדה, „לא אכלתי“ או כמו בדרך כלל. ארוחה שלא ידועה אף פעם לא נספרת כאפס.</item>
-        <item>צלם לאחר כך: מצלמים את הארוחה עכשיו ומשלימים פרטים בערב — או שולחים את כל התמונות ל-Claude בסבב אחד.</item>
-        <item>בוקר: כשלאתמול נשארו ארוחות פתוחות, „היום“ מציע להשלים אותן עד הצהריים — או לא עכשיו.</item>
-        <item>ימים עם רישום: „השבוע: 3 מתוך 3“. כל יום שרשמת בו נחשב, ושום דבר לא מתאפס.</item>
+        <item>הליכה השבוע: דקות של הליכה נמרצת מהצעדים שלך (ומההליכות והריצות שרשמת), עם יעד שבועי שעולה בהדרגה. בהתקדמות › אימונים ובפרטי הצעדים ב„היום“.</item>
+    </string-array>
+    <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
+    <string-array name="whats_new_items_med">
+        <item>ליווי טיפול תרופתי: כרטיס ב„היום“ למנה כפי שנרשמה, תזכורות שלא מראות כלום במסך הנעילה, ו„איך אתה מרגיש?“ בשתי הקשות.</item>
+        <item>סיכום לביקור: 4 עד 12 שבועות של משקל, אכילה, מים, הליכה ותופעות — כטקסט או PDF. קליל לא שולח כלום; אתה בוחר עם מי לשתף.</item>
     </string-array>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
@@ -1689,8 +1691,8 @@
     <string name="med_module_name">ליווי טיפול תרופתי</string>
     <string name="modules_title">מודולים נוספים</string>
     <string name="modules_sub">כלים נוספים למי שצריך. כל אחד כבוי עד שתפעיל אותו.</string>
-    <string name="med_module_line_off">לתומכי טיפול תרופתי לירידה במשקל — כבוי</string>
-    <string name="med_module_line_on">לתומכי טיפול תרופתי לירידה במשקל — פועל</string>
+    <string name="med_module_line_off">למי שמקבל טיפול תרופתי לירידה במשקל — כבוי</string>
+    <string name="med_module_line_on">למי שמקבל טיפול תרופתי לירידה במשקל — פועל</string>
     <string name="med_hidden_snack">הליווי הוסתר — הנתונים נשמרו</string>
     <string name="med_intro_title">לפני שמתחילים</string>
     <string name="med_intro_body">קליל עוזר לך לעקוב — הוא לא נותן הוראות על התרופה. את המינון והשינויים קובע הרופא.</string>
@@ -1873,9 +1875,9 @@
     <string name="med_dots_title">4 השבועות האחרונים</string>
     <string name="med_dots_none">לא נרשם דבר ב-4 השבועות האחרונים.</string>
     <plurals name="med_dots_cd">
-        <item quantity="one">%2$s: יום אחד ב-4 השבועות האחרונים, הכי חזק %3$s</item>
-        <item quantity="two">%2$s: %1$d ימים ב-4 השבועות האחרונים, הכי חזק %3$s</item>
-        <item quantity="other">%2$s: %1$d ימים ב-4 השבועות האחרונים, הכי חזק %3$s</item>
+        <item quantity="one">%1$s: יום אחד ב-4 השבועות האחרונים, הכי חזק %2$s</item>
+        <item quantity="two">%1$s: יומיים ב-4 השבועות האחרונים, הכי חזק %2$s</item>
+        <item quantity="other">%1$s: %3$d ימים ב-4 השבועות האחרונים, הכי חזק %2$s</item>
     </plurals>
     <string name="med_help">מתי לפנות לעזרה</string>
     <string name="med_help_now_title">מיד — חירום (בישראל: מד״א 101)</string>
@@ -1902,7 +1904,7 @@
     <string name="med_protein_from_bank">מהמאגר</string>
     <string name="med_protein_chip_log">רשום</string>
     <string name="med_low_day">היום אכלת מעט. כשהתיאבון נמוך, ארוחה קטנה עם חלבון ושתייה עוזרות. אם קשה לאכול כמה ימים — כדאי לספר לרופא.</string>
-    <string name="med_low_repeated">כמה ימים כבר שהאכילה נמוכה מאוד. כדאי לדבר עם הרופא או הדיאטנית — זה יעזור להם להתאים לך את הטיפול.</string>
+    <string name="med_low_repeated">כמה ימים כבר שהאכילה נמוכה מאוד. כדאי לדבר עם הרופא או הדיאטנית — חשוב שהם ידעו.</string>
     <string name="med_low_yesterday">אתמול אכלת מעט. כשהתיאבון נמוך, ארוחה קטנה עם חלבון ושתייה עוזרות. אם קשה לאכול כמה ימים — כדאי לספר לרופא.</string>
     <!-- 009 T571 medical tasks (FR-RX60…RX63) -->
     <string name="med_tasks_title">משימות רפואיות</string>
@@ -1971,7 +1973,7 @@
     <string name="sum_off_range">הליווי היה כבוי %1$s–%2$s</string>
     <string name="sum_weight">מגמה %1$s ← %2$s ק״ג (%3$s ק״ג, %4$s%%)</string>
     <string name="sum_weekly_change">שינוי ממוצע בשבוע: %1$s ק״ג</string>
-    <string name="sum_fast_loss" formatted="false">ירידה מהירה מ-1% בשבוע — כדאי לציין בביקור</string>
+    <string name="sum_fast_loss">ירידה של יותר מאחוז אחד בשבוע — כדאי לציין בביקור</string>
     <string name="sum_no_weight">אין נתוני משקל בתקופה</string>
     <string name="sum_eating_avg">ממוצע ליום שלם: %1$d קק״ל, %2$d גרם חלבון (%3$d ימים שלמים)</string>
     <string name="sum_no_complete">אין ימים שלמים בתקופה</string>
@@ -1988,9 +1990,9 @@
     <string name="sum_steps">צעדים: %1$d ביום בממוצע</string>
     <string name="sum_no_steps">אין נתוני צעדים בתקופה</string>
     <plurals name="sum_symptom_row">
-        <item quantity="one">%2$s: יום אחד, הכי חזק: %3$s</item>
-        <item quantity="two">%2$s: יומיים, הכי חזק: %3$s</item>
-        <item quantity="other">%2$s: %1$d ימים, הכי חזק: %3$s</item>
+        <item quantity="one">%1$s: יום אחד, הכי חזק: %2$s</item>
+        <item quantity="two">%1$s: יומיים, הכי חזק: %2$s</item>
+        <item quantity="other">%1$s: %3$d ימים, הכי חזק: %2$s</item>
     </plurals>
     <string name="sum_no_symptoms">לא נרשמו תופעות לוואי</string>
     <string name="sum_task_done">בוצע: %1$s · %2$s</string>

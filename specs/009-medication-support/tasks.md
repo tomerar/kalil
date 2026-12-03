@@ -139,7 +139,7 @@ T573 → T574 → T575.
   - Tests: budget 3; the PDF has the expected page count for a 12-week golden range; files swept; nothing in backups.
 
 ### D. Copy, QA and release
-- [ ] **T573 [S2] Copy, names and docs (FR-RX55, RX70…RX73, P13).**
+- [x] **T573 [S2] Copy, names and docs (FR-RX55, RX70…RX73, P13).**
   - All strings he/en (masculine Hebrew), `CopyLintTest` bans (FR-RX71), What's new 1.8.0 (the module line only for
     users with it on; the general line only for walking minutes under NC-2 (a)).
   - `docs/design-system.md` §O (P13, the card, chips, care card, summary page) and the §10 `medication` row;

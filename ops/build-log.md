@@ -1800,3 +1800,22 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   and name are isolated so „Example question?“ keeps its own direction; the name/questions fields use the content's
   direction. The signed numbers already carry LRI…PDI (Robolectric's renderer draws them like `progress_weekly`, P7).
 - Screenshots: `med_summary_*` (8, with the week-4 line), `med_summary_page_*` (8), `med_screen_*` (the new button).
+
+### T573 Copy, names and docs
+- `:core` `WhatsNew.items(general, module, moduleOn)` (P13: the module's items only while it is on). Red: the new
+  `WhatsNewTest` case did not compile (no `items`). Green 3/3.
+- What's new 1.8.0 (`whats_new_version` 1.8.0): one general item (walking minutes, NC-2 (a)) for everyone, and
+  `whats_new_items_med` (the card and private reminders; the visit summary) shown only while the module is on (on
+  Today after the update and in Settings › About). `TodayRound2FixesTest › FT2-07` now checks 1.8.0's items and that
+  nothing about the module shows while it is off.
+- `CopyLintTest`: `F47_U1 FR-RX71` (the banned phrases he + en, "missed"/„פספסת“/„החמצת“, and no "mg"/„מ״ג“ in any
+  string) and `F47_U1 FR-RX72` (the module's names in both languages). Both were green on their first run — the copy
+  already held the line; no red phase to record.
+- A read of every module string (he + en): „למי שמקבל טיפול תרופתי…“ (was „לתומכי…“), the repeated low-intake line no
+  longer says the doctor would "fit your treatment" („חשוב שהם ידעו“ / "they will want to know"), the fast-loss line
+  without a literal % (StringParityTest caught `sum_fast_loss` and two plurals whose `one` forms skipped `%1$d`: the
+  plurals now take the count last). Masculine Hebrew throughout.
+- Docs: `docs/design-system.md` §O (P13, the red line, the card, chips, care card, summary page, tasks, the module's
+  tap budgets) and the §10 `medication` row (v2.3); `ops/claude-review-prompt.md` FR-RX55; `ops/manual-tests.md`
+  M-DOSE, M-WALK, M-PDF.
+- Screenshots re-recorded: `med_modules_*_he` (the line), `med_protein_*` (the repeated line); Hebrew read.

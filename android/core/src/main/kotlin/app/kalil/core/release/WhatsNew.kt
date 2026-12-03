@@ -18,4 +18,8 @@ object WhatsNew {
         base(current) == notesVersion &&
         lastSeen != notesVersion &&
         (lastSeen != null || updatedInstall)
+
+    /** 009 P13: the release's items; the module's own only while it is on (off = Kalil says nothing about it). */
+    fun items(general: List<String>, module: List<String>, moduleOn: Boolean): List<String> =
+        if (moduleOn) general + module else general
 }

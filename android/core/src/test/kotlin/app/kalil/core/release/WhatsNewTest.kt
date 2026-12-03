@@ -29,4 +29,14 @@ class WhatsNewTest {
         assertThat(show("0.6.0", "0.7.0", done = false)).isFalse()
         assertThat(show("0.7.0", "0.7.1-dev.1")).isFalse() // notes not written for 0.7.1 → nothing stale
     }
+
+    @Test
+    fun `009 P13 the module's items only while it is on - nothing about it while off`() {
+        val general = listOf("Walking minutes")
+        val module = listOf("Medication support")
+        assertThat(WhatsNew.items(general, module, moduleOn = false)).containsExactly("Walking minutes")
+        assertThat(WhatsNew.items(general, module, moduleOn = true))
+            .containsExactly("Walking minutes", "Medication support").inOrder()
+        assertThat(WhatsNew.items(emptyList(), module, moduleOn = false)).isEmpty()
+    }
 }

@@ -1400,3 +1400,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T572] The week-4 line shows once a live medication started 3+ weeks ago (so it is there by the end of week 4) and
   goes for good on either button (kept on this device; „מחק את נתוני הליווי“ clears it). „הכן סיכום“ is on follow-up
   and dietitian reminders only. — status: assumed
+- [T573] What's new 1.8.0 lists one general item (walking minutes) for everyone; the two module items show only while
+  the module is on — so nobody with it off learns about it from What's new (P13); a user who turns it on later sees
+  them in Settings › About › „מה חדש“. — status: assumed
+- [T573] Copy changes found in the module read: „למי שמקבל טיפול תרופתי לירידה במשקל“ (the switch's line), the
+  repeated low-intake line ends „חשוב שהם ידעו“ (no hint that treatment would change), the fast-loss line says
+  „יותר מאחוז אחד בשבוע“. — status: assumed

@@ -33,6 +33,7 @@ import app.kalil.ui.components.ltr
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -43,9 +44,14 @@ class WhatsNewViewModel
     constructor(
         private val settings: SettingsStore,
         @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+        module: app.kalil.med.ModuleState,
     ) : ViewModel() {
         private val _show = MutableStateFlow(false)
         val show: StateFlow<Boolean> = _show
+
+        /** 009 P13: the module's items are listed only while it is on. */
+        val moduleOn: StateFlow<Boolean> =
+            module.enabled.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, false)
 
         init {
             viewModelScope.launch {
@@ -73,11 +79,12 @@ class WhatsNewViewModel
 @Composable
 fun WhatsNewOnUpdate(viewModel: WhatsNewViewModel = hiltViewModel()) {
     val show by viewModel.show.collectAsStateWithLifecycle()
-    if (show) WhatsNewDialog(onDismiss = { viewModel.dismiss() })
+    val moduleOn by viewModel.moduleOn.collectAsStateWithLifecycle()
+    if (show) WhatsNewDialog(onDismiss = { viewModel.dismiss() }, moduleOn = moduleOn)
 }
 
 @Composable
-fun WhatsNewDialog(onDismiss: () -> Unit) {
+fun WhatsNewDialog(onDismiss: () -> Unit, moduleOn: Boolean = false) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.whats_new_title, ltr(WhatsNew.base(BuildConfig.VERSION_NAME)))) },
@@ -87,7 +94,11 @@ fun WhatsNewDialog(onDismiss: () -> Unit) {
                 Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                stringArrayResource(R.array.whats_new_items).forEach {
+                WhatsNew.items(
+                    stringArrayResource(R.array.whats_new_items).toList(),
+                    stringArrayResource(R.array.whats_new_items_med).toList(),
+                    moduleOn,
+                ).forEach {
                     Text("• $it", style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -100,6 +111,8 @@ fun WhatsNewDialog(onDismiss: () -> Unit) {
 @Composable
 fun AboutSection() {
     var open by rememberSaveable { mutableStateOf(false) }
+    val modules: app.kalil.ui.med.ModulesViewModel = hiltViewModel()
+    val moduleOn by modules.on.collectAsStateWithLifecycle()
     Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.settings_about),
@@ -116,7 +129,7 @@ fun AboutSection() {
         DataCredits() // 006 T509 (FR-B11, A-22): the bank's sources
         DiagnosticsSection() // 005 T473 (A-1): the Snap loop, on this phone only
     }
-    if (open) WhatsNewDialog(onDismiss = { open = false })
+    if (open) WhatsNewDialog(onDismiss = { open = false }, moduleOn = moduleOn == true)
 }
 
 /** 006 T509 (FR-B11, D-66): the food bank's sources, credited as their licences ask. */

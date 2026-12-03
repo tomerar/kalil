@@ -1041,12 +1041,14 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.7.0</string>
+    <string name="whats_new_version" translatable="false">1.8.0</string>
     <string-array name="whats_new_items">
-        <item>Close the day: one evening check at 21:00. Answer each open meal in one tap — light, regular or big, “I didn\'t eat”, or as usual. A meal you don\'t know never counts as zero.</item>
-        <item>Snap for later: keep a photo of the meal now and add the details tonight — or send all the photos to Claude in one round.</item>
-        <item>Mornings: when yesterday has open meals, Today offers to fill them in until noon — or not now.</item>
-        <item>Days logged instead of a streak: “This week: 3 of 3”. Every day you log counts, and nothing resets to zero.</item>
+        <item>Walking this week: minutes of brisk walking from your steps (and the walks and runs you log), with a weekly goal that grows step by step. In Progress › Workouts and in the steps details on Today.</item>
+    </string-array>
+    <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
+    <string-array name="whats_new_items_med">
+        <item>Medication support: a card on Today for your dose as prescribed, reminders that show nothing on the lock screen, and “How are you feeling?” in two taps.</item>
+        <item>Summary for your visit: 4 to 12 weeks of weight, eating, water, walking and side effects — as text or a PDF. Kalil sends nothing; you choose who to share it with.</item>
     </string-array>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
@@ -1839,8 +1841,8 @@
     <string name="med_dots_title">Last 4 weeks</string>
     <string name="med_dots_none">Nothing logged in the last 4 weeks.</string>
     <plurals name="med_dots_cd">
-        <item quantity="one">%2$s: 1 day in the last 4 weeks, strongest %3$s</item>
-        <item quantity="other">%2$s: %1$d days in the last 4 weeks, strongest %3$s</item>
+        <item quantity="one">%1$s: 1 day in the last 4 weeks, strongest %2$s</item>
+        <item quantity="other">%1$s: %3$d days in the last 4 weeks, strongest %2$s</item>
     </plurals>
     <string name="med_help">When to get help</string>
     <string name="med_help_now_title">Right away — emergency services (in Israel: MDA 101)</string>
@@ -1867,7 +1869,7 @@
     <string name="med_protein_from_bank">from the food bank</string>
     <string name="med_protein_chip_log">Log</string>
     <string name="med_low_day">You ate little today. When appetite is low, a small protein-rich snack and a drink help. If eating is hard for a few days, tell your doctor.</string>
-    <string name="med_low_repeated">Eating has been very low for a few days now. It\'s worth talking to your doctor or dietitian — it helps them fit your treatment to you.</string>
+    <string name="med_low_repeated">Eating has been very low for a few days now. It\'s worth talking to your doctor or dietitian — they will want to know.</string>
     <string name="med_low_yesterday">You ate little yesterday. When appetite is low, a small protein-rich snack and a drink help. If eating is hard for a few days, tell your doctor.</string>
     <!-- 009 T571 medical tasks (FR-RX60…RX63) -->
     <string name="med_tasks_title">Medical tasks</string>
@@ -1934,7 +1936,7 @@
     <string name="sum_off_range">Medication support was off %1$s–%2$s</string>
     <string name="sum_weight">Trend %1$s → %2$s kg (%3$s kg, %4$s%%)</string>
     <string name="sum_weekly_change">Average change per week: %1$s kg</string>
-    <string name="sum_fast_loss" formatted="false">Loss faster than 1% a week — worth mentioning at the visit</string>
+    <string name="sum_fast_loss">Losing more than one percent a week — worth mentioning at the visit</string>
     <string name="sum_no_weight">No weight data in this period</string>
     <string name="sum_eating_avg">Average per complete day: %1$d kcal, %2$d g protein (%3$d complete days)</string>
     <string name="sum_no_complete">No complete days in this period</string>
@@ -1951,8 +1953,8 @@
     <string name="sum_steps">Steps: %1$d a day on average</string>
     <string name="sum_no_steps">No step data in this period</string>
     <plurals name="sum_symptom_row">
-        <item quantity="one">%2$s: 1 day, strongest: %3$s</item>
-        <item quantity="other">%2$s: %1$d days, strongest: %3$s</item>
+        <item quantity="one">%1$s: 1 day, strongest: %2$s</item>
+        <item quantity="other">%1$s: %3$d days, strongest: %2$s</item>
     </plurals>
     <string name="sum_no_symptoms">No side effects logged</string>
     <string name="sum_task_done">Done: %1$s · %2$s</string>

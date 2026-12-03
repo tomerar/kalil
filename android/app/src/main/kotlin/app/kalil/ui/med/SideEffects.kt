@@ -170,9 +170,9 @@ fun SymptomDots(rows: List<RecentSymptom>, today: LocalDate, modifier: Modifier 
             val cd = pluralStringResource(
                 R.plurals.med_dots_cd,
                 row.days.size,
-                row.days.size,
                 name,
                 severityName(row.worst),
+                row.days.size,
             )
             Column(
                 Modifier.fillMaxWidth().testTag("se_dots_${row.symptom.name}")

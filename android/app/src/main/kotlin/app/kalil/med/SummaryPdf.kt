@@ -145,7 +145,7 @@ class ResSummaryStrings(private val res: Resources, private val locale: Locale) 
     override fun severity(s: Severity) = res.getString(app.kalil.ui.med.severityRes(s))
 
     override fun symptomRow(name: String, days: Int, worst: String) =
-        res.getQuantityString(R.plurals.sum_symptom_row, days, days, name, worst)
+        res.getQuantityString(R.plurals.sum_symptom_row, days, name, worst, days)
 
     override val noSymptoms: String get() = res.getString(R.string.sum_no_symptoms)
 
