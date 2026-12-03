@@ -1361,3 +1361,16 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T567] The medication screen shows the last 12 dose rows and the last 8 injection sites; the side-effect, care-card,
   tasks and summary entry points join it in T569, T571 and T572. Lines built from app words with isolated names and
   dates take the UI's direction (a leading date would otherwise turn a Hebrew line LTR). — status: assumed
+- [T568] Today's card sits right under the next step (only on today's page, never on an earlier or later day). Its
+  site chips show the enabled sites with the suggestion chosen (one more tap picks another — budget 1 + 1); arms
+  appear only after he turns them on in the form. „לקחתי“ on an unmarked dose offers the due time first (the
+  default, budget 2), then yesterday / today at the due's clock time (never later than now) and „שעה אחרת“ (that
+  clock time today, or yesterday when still ahead). — status: assumed
+- [T568] The answered line stays for the rest of the logical day of the answer (also for an earlier dose answered
+  today); A-11's collapsed line „התרופה שלי · הבא: חמישי“ opens the module's place; its „איך אתה מרגיש?“ link and
+  ⋮ › „מתי לפנות לעזרה“ arrive with T569. „לא לקחתי“ is one tap and shows „סומן: לא נלקח“ with „בטל“.
+  „רשום מנה נוספת“ is a ⋮ on each medication row of the medication screen: a dialog with „רק אם הרופא הורה כך“,
+  the site (injections) and „רשום“, time now, Undo in the snackbar. — status: assumed
+- [T568] Every change to medications or dose rows (a save, an end, a card answer, an Undo, a restore) re-plans the
+  dose reminders once (ModuleState); a card answer also clears that medication's posted dose notification.
+  — status: assumed

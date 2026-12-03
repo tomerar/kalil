@@ -1,9 +1,11 @@
 package app.kalil.screenshot
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.reminders.QuietHours
 import app.kalil.ui.med.MedEmptyState
@@ -12,6 +14,8 @@ import app.kalil.ui.med.MedScreenActions
 import app.kalil.ui.med.MedicationForm
 import app.kalil.ui.med.MedicationScreen
 import app.kalil.ui.med.ModulesContent
+import app.kalil.ui.today.MedCardActions
+import app.kalil.ui.today.MedicationCard
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -51,6 +55,17 @@ class MedScreenshotTest {
     fun `F47_M3 medication screen`() = captureMatrix("med_screen") {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             MedicationScreen(MedSamples.state, MedScreenActions(), zone = MedSamples.zone)
+        }
+    }
+
+    /** T568 (FR-RX12, RX18, RX19, A-11): Today's card — unmarked + due, answered, the collapsed door, no medication. */
+    @Test
+    fun `F47_G1 today medication card`() = captureMatrix("med_card") {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        ) {
+            MedSamples.cards.forEach { MedicationCard(it, MedCardActions(), Modifier.padding(horizontal = 16.dp)) }
         }
     }
 
@@ -150,5 +165,62 @@ object MedSamples {
         walk = app.kalil.movement.WalkWeek(minutes = 70, goal = 90, target = 150),
         stepsOn = true,
         today = LocalDate.parse("2026-11-07"),
+    )
+
+    private fun due(med: String, day: String, h: Int) =
+        app.kalil.core.med.DueDose(med, LocalDate.parse(day), at(day, h))
+
+    private fun card(
+        now: Long,
+        model: app.kalil.core.med.MedCardModel,
+        doses: List<app.kalil.data.entity.MedDoseEntity> = emptyList(),
+    ) =
+        app.kalil.ui.med.MedCardUi(
+            on = true,
+            model = model,
+            medications = listOf(injection.copy(leafletUrl = "example.org/leaflet"), tablet).associateBy { it.id },
+            doses = doses.associateBy { it.id },
+            suggestions = mapOf(
+                "m1" to
+                    app.kalil.core.med.SiteSuggestion(app.kalil.core.med.InjectionSite.THIGH_R, at("2026-10-22", 18)),
+            ),
+            now = now,
+            zone = zone,
+        )
+
+    /** Thursday 5.11: the pill unmarked since 08:00 and the injection due at 18:00; after it; Friday; empty. */
+    val cards = listOf(
+        card(
+            at("2026-11-05", 13),
+            app.kalil.core.med.MedCardModel(
+                listOf(
+                    app.kalil.core.med.MedCardLine.Unmarked("m2", due("m2", "2026-11-05", 8), at("2026-11-06", 4)),
+                    app.kalil.core.med.MedCardLine.Due("m1", due("m1", "2026-11-05", 18)),
+                ),
+                next = null,
+                noMedication = false,
+            ),
+        ),
+        card(
+            at("2026-11-05", 19),
+            app.kalil.core.med.MedCardModel(
+                listOf(
+                    app.kalil.core.med.MedCardLine.Answered(
+                        "m1",
+                        due("m1", "2026-11-05", 18),
+                        app.kalil.core.med.DoseStatus.TAKEN,
+                        due("m1", "2026-11-12", 18),
+                    ),
+                ),
+                next = null,
+                noMedication = false,
+            ),
+            listOf(dose("m1", "2026-11-05", 18, app.kalil.core.med.DoseStatus.TAKEN)),
+        ),
+        card(
+            at("2026-11-06", 10),
+            app.kalil.core.med.MedCardModel(emptyList(), due("m1", "2026-11-12", 18), noMedication = false),
+        ),
+        card(at("2026-11-06", 10), app.kalil.core.med.MedCardModel(emptyList(), null, noMedication = true)),
     )
 }

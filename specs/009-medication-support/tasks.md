@@ -110,7 +110,7 @@ T573 → T574 → T575.
     to side effects, the care card, walking, tasks and the summary; ⋮ „על הליווי“, „כבה“, „מחק את נתוני הליווי“.
   - Tests: budgets; 200 % and TalkBack; ≤ 5 medications; ending one keeps history; a dose change records a timeline
     entry with Undo.
-- [ ] **T568 [S1] The Today card and dose answers (FR-RX12, RX13, RX18, NC-8).**
+- [x] **T568 [S1] The Today card and dose answers (FR-RX12, RX13, RX18, NC-8).**
   - `MedicationCard` (due, taken-collapsed, unmarked with „לקחתי“ / „לא לקחתי“ and the leaflet pointer, add
     medication), the site chip row; one answer per due (the "already marked" line); the extra-log path with its line.
   - Module-off regression first: Today with the module off is pixel-identical to 1.7.0 (screenshot test).

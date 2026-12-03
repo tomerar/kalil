@@ -439,6 +439,7 @@ fun TodayRoute(
     // Back from the background → today again after 30 min (G18, review H2): SelectedDay, driven by MainActivity.
     var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
     val scope = rememberCoroutineScope()
+    val medCard = medicationCardSlot(snackbar) { onOpenSection(app.kalil.ui.navigation.SettingsSection.MEDICATION) }
     TodayScreen(
         state = state.copy(moveRing = movement.ring),
         movement = movement,
@@ -517,6 +518,7 @@ fun TodayRoute(
         allSelected = allSelected,
         mealMove = mealMove,
         onMealMove = viewModel::answerMealMove,
+        medCard = medCard,
     )
     celebrate.playing?.let { m ->
         app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
@@ -698,6 +700,8 @@ fun TodayScreen(
     /** T418 "להזיז?": his usual time for a meal is far from its window (today only); null = no card. */
     mealMove: app.kalil.core.reminders.MoveSuggestion? = null,
     onMealMove: (Boolean) -> Unit = {},
+    /** 009 T568 (P13): the medication card — null while the module is off, so Today is exactly 1.7.0's. */
+    medCard: (@Composable () -> Unit)? = null,
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -792,7 +796,7 @@ fun TodayScreen(
             LaunchedEffect(focusEntryId, state.meals) {
                 val meal = state.meals.indexOfFirst { m -> m.entries.any { it.id == focusEntryId } }
                 if (focusEntryId != null && meal >= 0) {
-                    val index = itemsBeforeMeals(state, plan, remindersBlocked, restoreHeld) + meal
+                    val index = itemsBeforeMeals(state, plan, remindersBlocked, restoreHeld, medCard != null) + meal
                     if (reducedMotion) listState.scrollToItem(index) else listState.animateScrollToItem(index)
                     onFocused()
                 }
@@ -917,6 +921,7 @@ fun TodayScreen(
                         )
                     }
                 }
+                if (medCard != null && state.dayOffset == 0) item(key = "med") { medCard() }
                 item(key = "anchors") {
                     Anchors(
                         plan.columns,
@@ -1536,6 +1541,7 @@ private fun itemsBeforeMeals(
     plan: app.kalil.core.layout.TodayLayout,
     remindersBlocked: Boolean = false,
     restoreHeld: Boolean = false,
+    medCard: Boolean = false,
 ): Int = listOf(
     true, // header
     state.backupBroken,
@@ -1547,6 +1553,7 @@ private fun itemsBeforeMeals(
     true, // hero
     state.coachMark == 1,
     true, // next action
+    medCard && state.dayOffset == 0, // 009 T568
     true, // anchors
     plan.spotlight != null,
     showGestureHint(state),

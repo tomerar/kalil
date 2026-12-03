@@ -57,12 +57,14 @@ fun MedicationPlace(
     val changed = stringResource(R.string.med_dose_changed_snack)
     val ended = stringResource(R.string.med_ended_snack)
     val tooMany = stringResource(R.string.med_form_too_many)
+    val extra = stringResource(R.string.med_extra_snack)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { e ->
             when (e) {
                 is MedEvent.Saved -> onMessage(if (e.doseChanged) changed else saved, e.undo)
                 is MedEvent.Ended -> onMessage(ended, e.undo)
                 MedEvent.TooMany -> onMessage(tooMany, null)
+                is MedEvent.Extra -> onMessage(extra, e.undo)
             }
         }
     }
@@ -87,7 +89,12 @@ fun MedicationPlace(
         })
         else -> MedicationScreen(
             state,
-            MedScreenActions(onAdd = { editing = NEW }, onEdit = { editing = it }, onEnd = viewModel::end),
+            MedScreenActions(
+                onAdd = { editing = NEW },
+                onEdit = { editing = it },
+                onEnd = viewModel::end,
+                onExtra = viewModel::logExtra,
+            ),
         )
     }
 }

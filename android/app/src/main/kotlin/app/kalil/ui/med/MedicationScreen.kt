@@ -1,17 +1,34 @@
 package app.kalil.ui.med
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -25,11 +42,14 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.core.med.DoseChanges
 import app.kalil.core.med.DoseStatus
+import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
 import app.kalil.data.entity.MedDoseEntity
 import app.kalil.data.entity.MedicationEntity
 import app.kalil.med.MedicationRepository
+import app.kalil.med.enabledSites
+import app.kalil.med.suggestSite
 import app.kalil.notify.MedAlarmPlanner
 import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
@@ -47,6 +67,8 @@ class MedScreenActions(
     val onAdd: () -> Unit = {},
     val onEdit: (String) -> Unit = {},
     val onEnd: (String) -> Unit = {},
+    /** ⋮ › „רשום מנה נוספת“ (FR-RX13): the medication and the site (injections). */
+    val onExtra: (String, InjectionSite?) -> Unit = { _, _ -> },
 )
 
 /**
@@ -59,7 +81,7 @@ fun MedicationScreen(state: MedPlaceState, actions: MedScreenActions, zone: Zone
     Column(Modifier.testTag("med_screen"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MedSectionTitle(stringResource(R.string.med_list_title))
         if (state.active.isEmpty()) Text(stringResource(R.string.med_empty), Modifier.padding(horizontal = 16.dp))
-        state.active.forEach { MedicationRow(it, actions) }
+        state.active.forEach { MedicationRow(it, actions, suggestSite(it, state.doses)?.site) }
         if (state.active.size < MedicationRepository.MAX_ACTIVE) {
             OutlinedButton(
                 onClick = actions.onAdd,
@@ -91,14 +113,24 @@ fun MedicationScreen(state: MedPlaceState, actions: MedScreenActions, zone: Zone
 }
 
 @Composable
-private fun MedicationRow(m: MedicationEntity, actions: MedScreenActions) {
+private fun MedicationRow(m: MedicationEntity, actions: MedScreenActions, suggested: InjectionSite?) {
+    var extra by rememberSaveable(m.id) { mutableStateOf(false) }
+    if (extra) {
+        ExtraDoseDialog(m, suggested, onLog = { site ->
+            extra = false
+            actions.onExtra(m.id, site)
+        }, onDismiss = { extra = false })
+    }
     Surface(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("med_row_${m.id}"),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(isolate(m.name), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(isolate(m.name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                RowMenu(m) { extra = true }
+            }
             Text(
                 "${formName(m.form)} · ${scheduleLine(m)}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -123,6 +155,68 @@ private fun MedicationRow(m: MedicationEntity, actions: MedScreenActions) {
             }
         }
     }
+}
+
+/** The row's ⋮: „רשום מנה נוספת“ (FR-RX13) — never on Today, where one answer per due is the rule. */
+@Composable
+private fun RowMenu(m: MedicationEntity, onExtra: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("med_more_${m.id}")) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.med_more_cd, m.name))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.med_extra)) },
+                onClick = {
+                    open = false
+                    onExtra()
+                },
+                modifier = Modifier.testTag("med_extra_${m.id}"),
+            )
+        }
+    }
+}
+
+/** „רשום מנה נוספת“: the line „רק אם הרופא הורה כך“, the site for an injection (the suggestion first), now. */
+@Composable
+private fun ExtraDoseDialog(
+    m: MedicationEntity,
+    suggested: InjectionSite?,
+    onLog: (InjectionSite?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var site by rememberSaveable(m.id) { mutableStateOf(suggested?.name) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.med_extra)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(isolate(m.name), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.med_extra_line), style = MaterialTheme.typography.bodyMedium)
+                if (m.form == MedForm.INJECTION) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InjectionSite.entries.filter { it in m.enabledSites() }.forEach { s ->
+                            FilterChip(
+                                selected = site == s.name,
+                                onClick = { site = s.name },
+                                label = { Text(stringResource(MedAlarmPlanner.siteName(s))) },
+                                leadingIcon = app.kalil.ui.today.chosenMark(site == s.name),
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onLog(InjectionSite.entries.firstOrNull { it.name == site }) },
+                modifier = Modifier.testTag("med_extra_save"),
+            ) { Text(stringResource(R.string.med_extra_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** FR-RX11: „מ-12.11: <text>“ for every change after the first text. */

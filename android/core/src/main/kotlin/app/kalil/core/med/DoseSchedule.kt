@@ -24,8 +24,16 @@ data class DueDose(val medicationId: String, val date: LocalDate, val at: Long) 
     val id: String get() = DoseIds.scheduled(medicationId, date)
 }
 
-/** A live dose row as the schedule sees it: [status] null = an unknown status from a newer Kalil (still answers). */
-data class DoseMark(val id: String, val medicationId: String, val status: DoseStatus?)
+/**
+ * A live dose row as the schedule sees it: [status] null = an unknown status from a newer Kalil (still answers);
+ * [answeredOn] the logical day the answer was written (Today's answered line stays for that day, FR-RX12).
+ */
+data class DoseMark(
+    val id: String,
+    val medicationId: String,
+    val status: DoseStatus?,
+    val answeredOn: LocalDate? = null,
+)
 
 /** A-10: a stretch the module was off ([to] null = still off), epoch millis. */
 data class OffRange(val from: Long, val to: Long?) {
@@ -76,10 +84,14 @@ object DoseSchedule {
     fun dueOn(plan: MedPlan, date: LocalDate, zone: ZoneId, dayStartHour: Int): DueDose? {
         if (!isDueDate(plan, date)) return null
         val minute = plan.timeMin ?: return null
+        return DueDose(plan.id, date, atClock(date, minute, zone, dayStartHour))
+    }
+
+    /** The instant of [minute] on the logical day [date]: before the day start it is the next calendar morning. */
+    fun atClock(date: LocalDate, minute: Int, zone: ZoneId, dayStartHour: Int): Long {
         val time = LocalTime.of(minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR)
         val calendar = if (time.hour < dayStartHour) date.plusDays(1) else date
-        val at = ZonedDateTime.ofLocal(calendar.atTime(time), zone, null).toInstant().toEpochMilli()
-        return DueDose(plan.id, date, at)
+        return ZonedDateTime.ofLocal(calendar.atTime(time), zone, null).toInstant().toEpochMilli()
     }
 
     /** Every due with `from <= at < to`, oldest first. */

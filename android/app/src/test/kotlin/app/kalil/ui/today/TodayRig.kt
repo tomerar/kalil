@@ -208,6 +208,24 @@ class TodayRig(dir: File) {
 
     private val made = mutableListOf<androidx.lifecycle.ViewModel>()
 
+    /** 009 T568: the medication module on the same data; [Today] shows its card when [withMed] is set. */
+    val med = app.kalil.med.MedicationRepository(t.db, t.dayClock)
+    var withMed = false
+
+    /** The card's view model (a new one after [restartMed], as after a process death). */
+    var medVm by androidx.compose.runtime.mutableStateOf(newMedVm())
+        private set
+
+    private fun newMedVm() = app.kalil.ui.med.MedCardViewModel(
+        ApplicationProvider.getApplicationContext(),
+        med,
+        t.dayClock,
+    ).also { made += it }
+
+    fun restartMed() {
+        medVm = newMedVm()
+    }
+
     /** Captured „+“ / ⋮ open from the sheet: (slot, day) and the photo entry ids. */
     val details = mutableListOf<Pair<MealSlot, String>>()
 
@@ -287,9 +305,13 @@ class TodayRig(dir: File) {
                 onReopenDay = { vm.reopenDay() },
                 onCoachNext = { vm.coachNext() },
                 onRingsHintSeen = { vm.ringsHintSeen() },
+                medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
             )
         }
     }
+
+    /** How often the card opened the module's place. */
+    var medOpened = 0
 
     /** One performed action (P10). */
     fun SemanticsNodeInteraction.tap(): SemanticsNodeInteraction = also {

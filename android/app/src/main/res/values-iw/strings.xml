@@ -1807,4 +1807,43 @@
     <string name="med_saved_snack">נשמר</string>
     <string name="med_dose_changed_snack">המנה עודכנה מהיום</string>
     <string name="med_ended_snack">סומן כהסתיים — ההיסטוריה נשמרה</string>
+    <!-- 009 T568: the Today card and dose answers -->
+    <string name="med_card_title">התרופה שלי</string>
+    <string name="med_card_due">היום · %1$s · %2$s</string>
+    <string name="med_card_due_cd">התרופה שלי: %1$s, היום ב-%2$s, לא סומן.</string>
+    <string name="med_card_taken_line">נלקח %1$s</string>
+    <string name="med_card_skipped_line">סומן: לא נלקח</string>
+    <string name="med_card_next">הבא: %1$s</string>
+    <string name="med_card_unmarked">%1$s מ%2$s עוד לא סומן</string>
+    <string name="med_card_took">לקחתי</string>
+    <string name="med_card_didnt">לא לקחתי</string>
+    <string name="med_card_when">מתי לקחת?</string>
+    <string name="med_card_other_time">שעה אחרת</string>
+    <string name="med_card_leaflet">בעלון התרופה יש הנחיה למקרה שמנה נשכחה — פעל לפיה או שאל את הרוקח/הרופא.</string>
+    <string name="med_card_open_leaflet">פתח את העלון</string>
+    <string name="med_card_no_med">עוד לא הוספת תרופה.</string>
+    <string name="med_card_open">פתח את ליווי התרופות</string>
+    <string name="med_card_site_suggested">מוצע: %1$s (פעם אחרונה %2$s)</string>
+    <string name="med_card_site_new">מוצע: %1$s (עוד לא בשימוש)</string>
+    <plurals name="med_ago_days">
+        <item quantity="one">לפני יום</item>
+        <item quantity="two">לפני יומיים</item>
+        <item quantity="other">לפני %1$d ימים</item>
+    </plurals>
+    <plurals name="med_ago_weeks">
+        <item quantity="one">לפני שבוע</item>
+        <item quantity="two">לפני שבועיים</item>
+        <item quantity="other">לפני %1$d שבועות</item>
+    </plurals>
+    <string name="med_day_today">היום</string>
+    <string name="med_day_yesterday">אתמול</string>
+    <string name="med_day_tomorrow">מחר</string>
+    <string name="med_choice_today">היום %1$s</string>
+    <string name="med_choice_yesterday">אתמול %1$s</string>
+    <string name="med_choice_day">%1$s %2$s</string>
+    <string name="med_extra">רשום מנה נוספת</string>
+    <string name="med_extra_line">רק אם הרופא הורה כך.</string>
+    <string name="med_extra_save">רשום</string>
+    <string name="med_extra_snack">נרשמה מנה נוספת</string>
+    <string name="med_more_cd">עוד עבור %1$s</string>
 </resources>

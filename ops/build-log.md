@@ -1696,3 +1696,24 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   Example injection“, the footer). F46 suites still green. Screenshots `med_form_*`, `med_screen_*` (8 each); Hebrew
   read at 100 and 200 % — first pass showed the history lines in LTR order and the dose field reversed; fixed (UI
   direction for composed lines, `byContent()` for typed fields) and re-read.
+
+### T568 The Today card and dose answers
+- `:core` `MedCard.of` (the card's lines: unmarked → due → answered today; the collapsed A-11 door with the next
+  open dose; „הוסף תרופה“ when no live medication; off ranges never asked about), `MedCard.takenChoices` (the due time
+  first, then yesterday / today at its clock time, never after now), `MedCard.otherTime`; `DoseSchedule.atClock`
+  factored out of `dueOn`; `DoseMark.answeredOn`. Red: `MedCardTest` 8/8 failed on `TODO()` stubs; then 2 failed on
+  the test's own 00:30 (that is the previous logical day — moved to after the 04:00 day start). Green 8/8; med 61/61.
+- App: `MedCardViewModel` (Room + clock, refreshed on resume; answers through `MedicationRepository.answer`, one row
+  per due, clears the medication's posted dose notification), `MedicationCard` + `medicationCardSlot` on Today (a
+  slot right under the next step, only on today's page; null while the module is off, so Today is 1.7.0's), site
+  chips (enabled sites, the suggestion chosen, a check on the chosen one), „לקחתי“ → „מתי לקחת?“ choices + „שעה
+  אחרת“, „לא לקחתי“, the leaflet line and „פתח את העלון“; snackbar „נרשם · 13:00 · בטן ימין · בטל“ and „כבר סומן
+  ב-…“. Medication screen: ⋮ › „רשום מנה נוספת“ dialog with „רק אם הרופא הורה כך“. `ModuleState` re-plans the dose
+  alarms on every medication / dose row change.
+- Tests: `F47DoseCardTest` 9/9 on the real Today (TodayRig): budget 1 (Taken, suggested site) and the answered line
+  „Taken 13:00 · Next: Saturday“ + its Undo; budget 1+1 (another site), arms never offered; a second Taken refused
+  („Already marked at 13:00“, one row); budget 2 for the unmarked dose (takenAt = the due time) with the leaflet line;
+  „לא לקחתי“ 1 tap, no "missed"; next day the collapsed door; rotation keeps the open question and process death
+  never doubles an answer; NextAction unchanged and the widget code never reads the module; module off → no card.
+  Screenshots `med_card_*` (8, new); `med_screen_*` re-recorded (the row's ⋮). Hebrew read at 100 and 200 %.
+  Module-off regression: the existing Today / Shell goldens verify unchanged.

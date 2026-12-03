@@ -1775,4 +1775,41 @@
     <string name="med_saved_snack">Saved</string>
     <string name="med_dose_changed_snack">Dose updated from today</string>
     <string name="med_ended_snack">Marked as ended — history kept</string>
+    <!-- 009 T568: the Today card and dose answers -->
+    <string name="med_card_title">My medication</string>
+    <string name="med_card_due">Today · %1$s · %2$s</string>
+    <string name="med_card_due_cd">My medication: %1$s, today at %2$s, not marked yet.</string>
+    <string name="med_card_taken_line">Taken %1$s</string>
+    <string name="med_card_skipped_line">Marked: not taken</string>
+    <string name="med_card_next">Next: %1$s</string>
+    <string name="med_card_unmarked">%1$s from %2$s isn\'t marked yet</string>
+    <string name="med_card_took">I took it</string>
+    <string name="med_card_didnt">I didn\'t take it</string>
+    <string name="med_card_when">When did you take it?</string>
+    <string name="med_card_other_time">Another time</string>
+    <string name="med_card_leaflet">Your medicine\'s leaflet says what to do if a dose is forgotten — follow it, or ask your pharmacist or doctor.</string>
+    <string name="med_card_open_leaflet">Open the leaflet</string>
+    <string name="med_card_no_med">No medication added yet.</string>
+    <string name="med_card_open">Open medication support</string>
+    <string name="med_card_site_suggested">Suggested: %1$s (last time %2$s)</string>
+    <string name="med_card_site_new">Suggested: %1$s (not used yet)</string>
+    <plurals name="med_ago_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="med_ago_weeks">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
+    </plurals>
+    <string name="med_day_today">today</string>
+    <string name="med_day_yesterday">yesterday</string>
+    <string name="med_day_tomorrow">tomorrow</string>
+    <string name="med_choice_today">Today %1$s</string>
+    <string name="med_choice_yesterday">Yesterday %1$s</string>
+    <string name="med_choice_day">%1$s %2$s</string>
+    <string name="med_extra">Log an extra dose</string>
+    <string name="med_extra_line">Only if your doctor told you to.</string>
+    <string name="med_extra_save">Log it</string>
+    <string name="med_extra_snack">Extra dose logged</string>
+    <string name="med_more_cd">More for %1$s</string>
 </resources>

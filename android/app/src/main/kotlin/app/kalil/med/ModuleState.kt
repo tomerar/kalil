@@ -9,7 +9,9 @@ import app.kalil.notify.AlarmCoordinator
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
@@ -41,6 +43,13 @@ class ModuleState
         fun start(scope: CoroutineScope) {
             scope.launch { enabled.collect { on -> runCatching { syncChannel(on) } } }
             scope.launch { db.medicationDao().observeLive().collect { MedNames.update(it) } }
+            // A saved, ended or edited medication and every answer (Today's card, Undo, a restore) re-plan the dose
+            // reminders at once: an early answer skips its due, an undone one is due again (F47 R1).
+            scope.launch {
+                combine(db.medicationDao().observeLive(), db.medDoseDao().observeLive()) { m, d -> m to d }
+                    .distinctUntilChanged().drop(1)
+                    .collect { runCatching { alarms.get().recompute() } }
+            }
         }
 
         /** The switch (FR-RX04, RX05): returns the Undo for the snackbar. */

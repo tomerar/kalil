@@ -54,6 +54,9 @@ sealed interface MedEvent {
     data class Ended(val undo: MedUndo) : MedEvent
 
     data object TooMany : MedEvent
+
+    /** „רשום מנה נוספת“ (FR-RX13): logged, with Undo. */
+    data class Extra(val undo: MedUndo) : MedEvent
 }
 
 /** 009 T562/T567: the module's place in Settings — the intro, the medications, the form and the ⋮ actions. */
@@ -131,6 +134,12 @@ class MedicationViewModel
 
         /** „הסתיים“ — kept in history (FR-RX10), with Undo. */
         fun end(id: String) = viewModelScope.launch { events.tryEmit(MedEvent.Ended(repo.endMedication(id))) }
+
+        /** ⋮ › „רשום מנה נוספת“ (FR-RX13): an unscheduled TAKEN row now; the dialog said „רק אם הרופא הורה כך“. */
+        fun logExtra(id: String, site: app.kalil.core.med.InjectionSite?) = viewModelScope.launch {
+            val w = repo.logExtra(id, clock.nowMillis(), site)
+            if (w is app.kalil.med.DoseWrite.Written) events.tryEmit(MedEvent.Extra(w.undo))
+        }
 
         /** ⋮ › „כבה“ (FR-RX04): the same write as the switch; [done] gets the Undo. */
         fun turnOff(done: (MedUndo) -> Unit) = viewModelScope.launch { done(module.setEnabled(false)) }
