@@ -268,13 +268,14 @@
     <string name="barcode_log">Log it</string>
     <string name="action_retry">Retry</string>
     <string name="settings_claude_sync">Claude connection</string>
-    <string name="sync_intro">Kalil shares your log with a private GitHub repo that your hourly Claude review reads. Claude\'s messages come back here.</string>
+    <string name="sync_intro">Kalil copies your log to a private GitHub repository that you own. The sync alone sends nothing to anyone else. Advanced: an hourly Claude review is a scheduled task you set up and run yourself, on your own Claude account; its messages come back here.</string>
+    <string name="sync_review_guide">How to set up the hourly review</string>
     <string name="sync_repo_label">Repository name on GitHub (owner/name)</string>
     <string name="sync_token_label">Key from GitHub (for this repository only)</string>
     <string name="sync_token_set">Token saved (encrypted, never backed up)</string>
     <string name="sync_token_missing">No token yet</string>
     <string name="sync_remove_token">Remove the key</string>
-    <string name="sync_share_photos">Share meal photos with Claude</string>
+    <string name="sync_share_photos">Share meal photos with Claude (they are uploaded to your GitHub repository)</string>
     <string name="sync_now">Update now</string>
     <string name="sync_last_push">Last upload: %1$s</string>
     <string name="sync_last_pull">Last check for messages: %1$s</string>
@@ -1344,7 +1345,7 @@
     <string name="claude_wiz_open">Open GitHub</string>
     <string name="claude_wiz_step2">2. Paste it here</string>
     <string name="claude_wiz_paste">Paste the copied key</string>
-    <string name="claude_wiz_step3">3. Write the repository name (for example tomer/kalil-data) and tap Save — Kalil checks the connection at once.</string>
+    <string name="claude_wiz_step3">3. Write the repository name (for example your-name/kalil-data) and tap Save — Kalil checks the connection at once.</string>
     <string name="sync_error_other">GitHub didn\'t answer as expected. Your data is safe — Kalil tries again by itself.</string>
     <string name="onb_folder_restore_this">Restore this backup</string>
     <string name="water_saved">✓ %1$s ml saved · today %2$s / %3$s ml</string>

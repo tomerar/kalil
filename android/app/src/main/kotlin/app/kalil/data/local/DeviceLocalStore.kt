@@ -210,6 +210,11 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         it.remove(SUMMARY_WEEK4) // a beta-only key: the week-4 „once“ lives in med_settings now (D9-05)
     }
 
+    /** 010 A-16: the one-shot photo-sharing default ([SettingsStore.pinPhotoDefault]) ran on this install. */
+    suspend fun photoDefaultPinned(): Boolean = get(PHOTO_DEFAULT_PINNED) == "1"
+
+    suspend fun markPhotoDefaultPinned() = set { it[PHOTO_DEFAULT_PINNED] = "1" }
+
     /** 009 FR-RX24: the day the repeated low-intake line was last shown (at most once per 7 days). */
     suspend fun lowIntakeRepeatedOn(): String? = get(LOW_INTAKE_REPEATED)
 
@@ -473,6 +478,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val LAPSE_HIDDEN = "lapseLineHidden"
         const val LAST_CALM = "lastCalmLine"
         const val INSTALL_ID = "installId"
+        const val PHOTO_DEFAULT_PINNED = "photoDefaultPinned"
         const val DEVICE_ID = "deviceId"
         const val REAL_UPGRADE = "realUpgrade"
         const val ADOPTED_FOLDER = "adoptedFolder"

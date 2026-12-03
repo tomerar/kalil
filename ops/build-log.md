@@ -2154,3 +2154,16 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   „התיקייה ב-GitHub ציבורית, ולכן קליל לא שלח אליה כלום…“ with the next step; 404 → `repo_not_found`; 401/403 →
   token; network/5xx → retry, never "public". `FakeGitHub` answers the repo call (private/public/404).
 - Green: `app.kalil.sync.*` (3 new), F07, F28, F02, F04 flows.
+
+### T591 Sync copy, PRIVACY.md, photo default for new installs (FR-L11, FR-L50, K-26, K-18, NC-5, A-16, A-19)
+- Red: `T591PhotoDefaultTest` (4) — compile error on 1.8.0 (no `pinPhotoDefault`); 1.8.0 read an absent
+  `share_photos_with_claude` as on, so a new install uploaded meal photos to GitHub as soon as sync was set up.
+- Fix: the read default is `false`; `SettingsStore.pinPhotoDefault(DeviceLocalStore)` runs once per install at start
+  (flag `photoDefaultPinned`, noBackupFilesDir): key absent AND `dataRepo` set → pinned `true` (the owner's 1.8.0
+  behaviour kept); his stored choice is never touched. Sync copy: `your-name/kalil-data` (placeholder and wizard step
+  3), `sync_intro` says the sync alone sends nothing to anyone else and the hourly review is an advanced, owner-run
+  scheduled task, with a 48 dp „איך מגדירים את הסקירה השעתית“ link to `ops/claude-scheduled-task.md`; the photo switch
+  says photos are uploaded to his GitHub repo. PRIVACY.md: meal photos (off by default) to the private repo, the
+  public-repo refusal, ML Kit / Play services metrics (A-19), the owner-run review. F07_G1 now turns photos on itself.
+- Green: `T591PhotoDefaultTest` 4/4, `data.settings.*`, `sync.*`, F07, F28, ReauditFixes, F02, `backup.*`,
+  `closeday.*`; `settings_claude_sync` screenshots re-recorded (Hebrew read at native size: RTL, link visible).

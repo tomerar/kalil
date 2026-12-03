@@ -54,7 +54,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
   and the adaptive TDEE window and clamp. `:core` test-first with the review's arithmetic examples (SC-L5).
 - [x] **T589 (FR-L21, K-8, NC-3)** BMI check on the goal (setup + My goal) and the age note.
 - [x] **T590 (FR-L12, K-6)** Private-repo check before sync; fake-server tests for public, private, 404 and 403.
-- [ ] **T591 (FR-L11, FR-L50, K-26, K-18, NC-5)** Sync copy, PRIVACY.md, photo upload default for new installs
+- [x] **T591 (FR-L11, FR-L50, K-26, K-18, NC-5)** Sync copy, PRIVACY.md, photo upload default for new installs
   (stored only for new installs, so the owner's setting is untouched).
 - [ ] **T592 (FR-L31, FR-L32, K-13, K-27)** Clear future "fired at" on time change; detect the disabled medication
   channel.

@@ -258,13 +258,14 @@
     <string name="barcode_log">רשום</string>
     <string name="action_retry">נסה שוב</string>
     <string name="settings_claude_sync">חיבור ל-Claude</string>
-    <string name="sync_intro">קליל משתף את היומן שלך עם מאגר GitHub פרטי, ש-Claude קורא בסקירה השעתית. ההודעות של Claude חוזרות לכאן.</string>
+    <string name="sync_intro">קליל מעתיק את היומן שלך למאגר GitHub פרטי שבבעלותך. הסנכרון לבדו לא שולח כלום לאף אחד אחר. למתקדמים: סקירה שעתית של Claude היא משימה מתוזמנת שאתה מגדיר ומפעיל בעצמך, בחשבון Claude שלך; ההודעות שלה חוזרות לכאן.</string>
+    <string name="sync_review_guide">איך מגדירים את הסקירה השעתית</string>
     <string name="sync_repo_label">שם המאגר ב-GitHub</string>
     <string name="sync_token_label">מפתח מ-GitHub (למאגר הזה בלבד)</string>
     <string name="sync_token_set">המפתח שמור (מוצפן, לעולם לא מגובה)</string>
     <string name="sync_token_missing">עדיין אין מפתח</string>
     <string name="sync_remove_token">הסר את המפתח</string>
-    <string name="sync_share_photos">שתף תמונות ארוחות עם Claude</string>
+    <string name="sync_share_photos">שתף תמונות ארוחות עם Claude (הן עולות למאגר GitHub שלך)</string>
     <string name="sync_now">עדכן עכשיו</string>
     <string name="sync_last_push">העלאה אחרונה: %1$s</string>
     <string name="sync_last_pull">בדיקת הודעות אחרונה: %1$s</string>
@@ -1358,7 +1359,7 @@
     <string name="claude_wiz_open">פתח את GitHub</string>
     <string name="claude_wiz_step2">2. הדבקה כאן</string>
     <string name="claude_wiz_paste">הדבק את המפתח שהעתקת</string>
-    <string name="claude_wiz_step3">3. כתוב את שם המאגר (למשל tomer/kalil-data) ולחץ שמור — קליל בודק את החיבור מיד.</string>
+    <string name="claude_wiz_step3">3. כתוב את שם המאגר (למשל your-name/kalil-data) ולחץ שמור — קליל בודק את החיבור מיד.</string>
     <string name="sync_error_other">GitHub לא ענה כמו שצריך. הנתונים שלך בטוחים — קליל ינסה שוב לבד.</string>
     <string name="onb_folder_restore_this">שחזר את הגיבוי הזה</string>
     <string name="water_saved">✓ נשמרו %1$s מ״ל · היום %2$s / %3$s מ״ל</string>

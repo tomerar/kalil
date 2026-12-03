@@ -114,6 +114,11 @@ object SystemIntents {
     /** Where the newest Kalil is downloaded (a backup from a newer Kalil needs it first — re-audit E-05, E-13). */
     fun updateKalil(): List<Intent> = listOf(Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_URL)))
 
+    /** 010 FR-L11: the owner-run hourly Claude review is an advanced, optional setup — its guide. */
+    const val REVIEW_GUIDE_URL = "https://github.com/tomerar/kalil/blob/main/ops/claude-scheduled-task.md"
+
+    fun reviewGuide(): List<Intent> = listOf(Intent(Intent.ACTION_VIEW, Uri.parse(REVIEW_GUIDE_URL)))
+
     /** Google's free key page for photo recognition (FR-E08). */
     const val AI_KEY_URL = "https://aistudio.google.com/apikey"
 

@@ -11,12 +11,15 @@ Kalil is local-first. There is no Kalil server, no account, no analytics and no 
 | Feature | What is sent | To |
 |---|---|---|
 | Barcode lookup | The barcode number | Open Food Facts |
+| Barcode scanner | The camera image is read on the phone by Google ML Kit (part of Google Play services), which may send usage metrics to Google | Google |
 | Photo logging with Claude (optional) | The photo or text you choose to send, from **your own** Claude app | Anthropic, under your Claude account |
-| Claude companion sync (optional, advanced) | A copy of your logs, targets and settings (never medication data), so Claude can review them | A private GitHub repository you create and own |
+| Claude companion sync (optional, advanced) | A copy of your logs, targets and settings (never medication data), so Claude can review them | A private GitHub repository you create and own (Kalil refuses to sync to a public one) |
+| Meal photos with the sync (optional, off by default) | Compressed meal photos, uploaded with each day | The same private GitHub repository |
 | Health Connect (optional) | Nothing is sent — Kalil only **reads** steps and weight | — |
 
-The Claude features go through your own Claude app or your own GitHub repository, under your accounts. When both are
-off, Kalil only goes online for barcode lookups.
+The Claude features go through your own Claude app or your own GitHub repository, under your accounts. The sync alone
+sends nothing to anyone else; the hourly Claude review is an advanced scheduled task you set up and run yourself. When
+both are off, Kalil only goes online for barcode lookups.
 
 ## Medication data
 The optional *Medication support* module stays on the phone. It is in your local and Android backups, so you can
