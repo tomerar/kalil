@@ -182,7 +182,7 @@ Android project lives in `android/`.
   change journal, schema 6), mockups to approve first. Builder brief: `ops/launch-and-calm-home-prompt.md`.
 - 2026-12-03: 011 paperwork done: fresh flow review (`docs/reviews/2026-12-03_011-flow-review.md`), round-4 owner answers
   (Food „+ הוסף“ → Add food directly, change bar stays across tabs), ux-flows §13 food entry, 15 mockups **approved (T600)**.
-  Builder: after 1.8.1, STEP 0 Goldfish then T600a…T614 per `ops/launch-and-calm-home-prompt.md`.
+  Builder: after 1.8.1, paste `ops/calm-home-prompt.md` (STEP 0 Goldfish, then T600a…T614).
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.

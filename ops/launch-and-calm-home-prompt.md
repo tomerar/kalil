@@ -1,5 +1,7 @@
 # Builder prompt — v1.8.1 launch readiness, then v1.9.0 calm home
 
+> **For 1.9.0 use `ops/calm-home-prompt.md`** (mockups approved, round-4 rules). This file stays the brief for 1.8.1.
+
 ## Copy this into the builder agent (the only thing to paste)
 
 ```
