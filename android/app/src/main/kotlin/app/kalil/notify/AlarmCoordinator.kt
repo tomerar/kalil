@@ -400,11 +400,13 @@ class AlarmCoordinator(
         id: Int,
         /** 009 A-4: the planner says which MEDICATION post may ring in quiet hours (the dose, a requested Later). */
         ringsInQuiet: Boolean = false,
+        /** 009 R3: a notification tag — one task, one notification, under the same [id]. */
+        tag: String? = null,
         build: (silent: Boolean) -> Notification,
     ): Boolean {
         val d = decide(kind, ringsInQuiet)
         if (d !is GateDecision.Post || !canNotify(context)) return false
-        NotificationManagerCompat.from(context).notify(id, build(d.silent))
+        NotificationManagerCompat.from(context).notify(tag, id, build(d.silent))
         return true
     }
 

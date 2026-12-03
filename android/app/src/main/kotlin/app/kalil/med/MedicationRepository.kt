@@ -164,6 +164,19 @@ class MedicationRepository
         /** The intro statement was read (FR-RX03): shown once, again only from the module's ⋮. */
         suspend fun markIntroSeen() = updateSettings { it.copy(introSeenAt = it.introSeenAt ?: clock.nowMillis()) }
 
+        /** D9-05: the summary offers already made (`week4`, `task:<id>`), from `med_settings.summaryOffers`. */
+        suspend fun summaryOffers(): Set<String> =
+            settings()?.summaryOffers.orEmpty().split(',').filter { it.isNotBlank() }.toSet()
+
+        /** D9-05 (NC-6): an offer was made — stored in `med_settings`, so it travels with the backup (once is once). */
+        suspend fun addSummaryOffer(key: String) = updateSettings { s ->
+            val offers = s.summaryOffers.split(',').filter { it.isNotBlank() }.toSet()
+            if (key in offers) s else s.copy(summaryOffers = (offers + key).sorted().joinToString(","))
+        }
+
+        /** D9-05 (FR-RX44): a summary was shared — the next one starts at [to]. */
+        suspend fun markSummaryShared(to: String) = updateSettings { it.copy(lastSummaryTo = to) }
+
         /** The visit summary's offers made (NC-6) and the last shared range end. */
         suspend fun updateSettings(change: (MedSettingsEntity) -> MedSettingsEntity) = db.withTransaction {
             val old = db.medSettingsDao().get() ?: return@withTransaction

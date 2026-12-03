@@ -10,6 +10,7 @@ import app.kalil.R
 import app.kalil.core.med.DoseStatus
 import app.kalil.core.med.DueDose
 import app.kalil.core.med.InjectionSite
+import app.kalil.core.med.MedTasks
 import app.kalil.core.notify.AlarmChannel
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.MedicationEntity
@@ -76,12 +77,13 @@ class MedActionReceiver : BroadcastReceiver() {
         const val EXTRA_ID = "rowId"
         const val EXTRA_NEXT = "nextTaskId"
 
-        /** Plan §5: request codes 8200–8299 — 8200 + slot × 10 + action for doses, 8250 + task hash for tasks. */
+        /**
+         * Plan §5: request codes 8200–8299 — 8200 + slot × 10 + action for doses, 8250 + action for tasks; a task's
+         * intents carry its id in the data URI, so two tasks never share a PendingIntent (R3).
+         */
         private const val REQUEST_BASE = 8200
         private const val SLOT_STRIDE = 10
         private const val TASK_REQUEST_BASE = 8250
-        private const val TASK_STRIDE = 3
-        private const val TASK_SLOTS = 16
         private const val UNDO_ACTION = 3
 
         private fun broadcast(context: Context, code: Int, intent: Intent): PendingIntent = PendingIntent.getBroadcast(
@@ -93,8 +95,13 @@ class MedActionReceiver : BroadcastReceiver() {
 
         private fun doseCode(slot: Int, action: Int) = REQUEST_BASE + slot * SLOT_STRIDE + action
 
-        private fun taskCode(id: String, action: Int) =
-            TASK_REQUEST_BASE + Math.floorMod(id.hashCode(), TASK_SLOTS) * TASK_STRIDE + action
+        private fun taskCode(action: Int) = TASK_REQUEST_BASE + action
+
+        /** R3: the task's own data URI — part of PendingIntent identity (extras are not). */
+        private fun taskIntent(action: String, id: String) =
+            Intent(action, android.net.Uri.fromParts(TASK_SCHEME, id, null)).putExtra(EXTRA_ID, id)
+
+        private const val TASK_SCHEME = "kalil-med-task"
 
         fun taken(context: Context, m: MedicationEntity, due: DueDose, site: InjectionSite?) = broadcast(
             context,
@@ -123,17 +130,13 @@ class MedActionReceiver : BroadcastReceiver() {
             Intent(ACTION_UNDO).putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_ID, rowId),
         )
 
-        fun taskDone(context: Context, id: String) =
-            broadcast(context, taskCode(id, 0), Intent(ACTION_TASK_DONE).putExtra(EXTRA_ID, id))
+        fun taskDone(context: Context, id: String) = broadcast(context, taskCode(0), taskIntent(ACTION_TASK_DONE, id))
 
         fun taskTomorrow(context: Context, id: String) =
-            broadcast(context, taskCode(id, 1), Intent(ACTION_TASK_TOMORROW).putExtra(EXTRA_ID, id))
+            broadcast(context, taskCode(1), taskIntent(ACTION_TASK_TOMORROW, id))
 
-        fun taskUndo(context: Context, id: String, next: String?) = broadcast(
-            context,
-            taskCode(id, 2),
-            Intent(ACTION_TASK_UNDO).putExtra(EXTRA_ID, id).putExtra(EXTRA_NEXT, next),
-        )
+        fun taskUndo(context: Context, id: String, next: String?) =
+            broadcast(context, taskCode(2), taskIntent(ACTION_TASK_UNDO, id).putExtra(EXTRA_NEXT, next))
     }
 }
 
@@ -177,16 +180,18 @@ class MedActions(
         coordinator.recompute()
     }
 
+    /** „מחר“ (R2): the same time tomorrow — inside quiet hours at their end (A-4), never dropped by the gate. */
     private suspend fun taskTomorrow(id: String) {
-        nm.cancel(MedAlarmPlanner.taskId(id))
-        local.snoozeMedTask(id, clock.nowMillis() + DAY)
+        nm.cancel(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID)
+        val quiet = ReminderRepository(db, clock).quietHours()
+        local.snoozeMedTask(id, MedTasks.tomorrow(clock.nowMillis(), clock.zone(), quiet))
         coordinator.recompute()
     }
 
     private suspend fun undoTask(id: String, next: String?) {
         repo.setDone(id, false)
         next?.let { repo.undo(MedUndo.Rows(tasks = mapOf(it to null))) }
-        nm.cancel(MedAlarmPlanner.taskId(id))
+        nm.cancel(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID)
     }
 
     /** „נלקח“ from the notification: one row per due (A-2); the suggested site for an injection. */
@@ -222,7 +227,7 @@ class MedActions(
             .addAction(0, context.getString(R.string.action_undo), MedActionReceiver.taskUndo(context, id, next?.id))
         if (canNotify(context)) {
             @android.annotation.SuppressLint("MissingPermission")
-            nm.notify(MedAlarmPlanner.taskId(id), b.build())
+            nm.notify(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID, b.build())
         }
     }
 
@@ -249,8 +254,4 @@ class MedActions(
         )
         .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
         .setTimeoutAfter(ReminderScheduler.UNDO_ANSWER_TIMEOUT_MS)
-
-    private companion object {
-        const val DAY = 24 * 60 * 60_000L
-    }
 }

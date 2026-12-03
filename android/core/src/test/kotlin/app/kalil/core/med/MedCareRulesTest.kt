@@ -125,6 +125,15 @@ class MedCareRulesTest {
     }
 
     @Test
+    fun `D9-04 yesterday's line only the next morning - until noon, never before the day starts`() {
+        val yesterday = today.minusDays(1)
+        assertThat(line(day = yesterday, now = 11 * 60 + 59)).isTrue()
+        assertThat(line(day = yesterday, now = 12 * 60)).isFalse()
+        assertThat(line(day = yesterday, now = 21 * 60)).isFalse()
+        assertThat(line(day = yesterday, now = 2 * 60)).isFalse() // 02:00 still belongs to the logical day before
+    }
+
+    @Test
     fun `A-9 an open meal or a waiting photo - no line, a skipped dinner or a COMPLETE day - the line`() {
         assertThat(line(r = reading(open = listOf(MealSlot.DINNER)))).isFalse()
         assertThat(line(r = reading(pending = 1))).isFalse()

@@ -23,13 +23,14 @@ class NotificationIdsTest {
     }
 
     @Test
-    fun `dose, answer and task ids never overlap`() {
+    fun `dose, answer and task ids never overlap - a task's notification is its own tag (R3)`() {
         val dose = (0 until MedicationRepository.MAX_ACTIVE).map { MedAlarmPlanner.doseId(it) }
         val answer = (0 until MedicationRepository.MAX_ACTIVE).map { MedAlarmPlanner.answerId(it) }
-        val tasks = (0 until 500).map { MedAlarmPlanner.taskId("task-$it") }.toSet()
         assertThat(dose.intersect(answer.toSet())).isEmpty()
-        assertThat(tasks.intersect((dose + answer).toSet())).isEmpty()
-        assertThat(tasks.all { it in 8150..8189 }).isTrue()
+        assertThat(MedAlarmPlanner.TASK_ID).isNotIn(dose + answer)
+        assertThat(MedAlarmPlanner.TASK_ID).isIn(8150..8189)
         assertThat((dose + answer).all { it in 8100..8114 }).isTrue()
+        val tags = (0 until 500).map { MedAlarmPlanner.taskTag("task-$it") }
+        assertThat(tags).containsNoDuplicates()
     }
 }

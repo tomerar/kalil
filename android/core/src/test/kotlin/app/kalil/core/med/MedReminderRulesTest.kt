@@ -89,6 +89,13 @@ class MedReminderRulesTest {
     }
 
     @Test
+    fun `R2 a task Tomorrow - the same wall time a day later, inside quiet hours moved to quiet end (A-4)`() {
+        assertThat(MedTasks.tomorrow(at("2026-12-09T09:00"), zone, quiet)).isEqualTo(at("2026-12-10T09:00"))
+        assertThat(MedTasks.tomorrow(at("2026-12-09T23:10"), zone, quiet)).isEqualTo(at("2026-12-11T07:00"))
+        assertThat(MedTasks.tomorrow(at("2026-12-09T06:30"), zone, quiet)).isEqualTo(at("2026-12-10T07:00"))
+    }
+
+    @Test
     fun `FR-RX62 a repeat moves the date by whole months (end of month clamps)`() {
         assertThat(MedTasks.repeat(LocalDate.parse("2026-01-31"), 1)).isEqualTo(LocalDate.parse("2026-02-28"))
         assertThat(MedTasks.repeat(LocalDate.parse("2026-03-15"), 3)).isEqualTo(LocalDate.parse("2026-06-15"))

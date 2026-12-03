@@ -105,7 +105,7 @@ class MedCareSource
             outcome?.let { undo.emit(it) }
         }
 
-        /** FR-RX23/RX24: today after the close-day time or yesterday the next morning; the repeated line weekly. */
+        /** FR-RX23/RX24: today after the close-day time or yesterday until noon (D9-04); the repeated line weekly. */
         suspend fun lowIntake(): LowIntakeLine? {
             val floor = db.profileDao().get()?.calorieFloorKcal?.takeIf { it > 0 } ?: return null
             val today = LocalDate.parse(clock.today())
@@ -117,7 +117,8 @@ class MedCareSource
             val repeated = LowIntake.repeated(lowDays, today, shown)
             if (repeated) local.markLowIntakeRepeated(today.toString())
             val day = listOf(today, today.minusDays(1)).firstOrNull { d ->
-                LowIntake.of(d, today, nowMin, close, counted(d), floor, closeDay.read(d.toString()).reading)
+                val reading = closeDay.read(d.toString()).reading
+                LowIntake.of(d, today, nowMin, close, counted(d), floor, reading, clock.dayStartHour())
             }
             return when {
                 repeated || shown == today -> LowIntakeLine.REPEATED
@@ -134,7 +135,8 @@ class MedCareSource
             val nowMin = LogicalDay.minuteOfDay(clock.nowMillis(), clock.stamp().tzOffsetMin)
             val close = runCatching { reminders.closeDayMinute() }.getOrNull() ?: DEFAULT_CLOSE_MIN
             val d = LocalDate.parse(day)
-            val low = LowIntake.of(d, today, nowMin, close, counted(d), floor, closeDay.read(day).reading)
+            val reading = closeDay.read(day).reading
+            val low = LowIntake.of(d, today, nowMin, close, counted(d), floor, reading, clock.dayStartHour())
             return if (!low) {
                 null
             } else if (d == today) {

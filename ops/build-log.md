@@ -1839,3 +1839,23 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
 - Gate: (1) green — core 762/0, app 1667/0 (1 skipped), ktlint/detekt/lint clean; (2) buildSrc 18/0; (3) APK built;
   7 Roborazzi images fail only in the full run, pre-existing (the same 7 fail on the untouched 009 base 0f651f8),
   green when the screenshot classes run alone; (4) coverage 703/703. Report: `ops/qa/report-v1.8.0.md`.
+
+### T575 fixes
+Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drift D9-01…D9-23
+(`docs/reviews/2026-12-03_009_DRIFT_REPORT.md`). Every code fix test-first: red seen (a revert of the fix, or the
+`:core` stub), then green. Format: id → test → commit.
+- R1 (S2) → `F47DoseReminderTest › R1 a Later that comes due with another medication's dose - both are posted (A-3)`
+  (red: only the Later posted; `fireDose` now posts the armed minute's dues plus the snoozed medication) → batch 1.
+- R2 / D9-10 (S2) → `:core MedReminderRulesTest › R2 a task Tomorrow…` (`MedTasks.tomorrow`: quiet → quiet end),
+  `F47DoseReminderTest › R2 Tomorrow tapped in quiet hours…` and `› D9-10 a task reminder delivered late inside quiet
+  hours is held to quiet end…` (`fireTasks` re-arms to quiet end instead of posting into the gate's Drop) → batch 1.
+- R3 / D9-02 (S2) → `F47DoseReminderTest › R3 two tasks in the same old id bucket…`, `NotificationIdsTest` (a task's
+  intents carry `kalil-med-task:<id>` as data; each task posts under its own tag `med-task:<id>` with id 8150) →
+  batch 1.
+- R4 / D9-03 → `F47DoseReminderTest › R4 no follow-up while a Later is pending past it` (planned and at fire) → batch 1.
+- D9-04 → `:core MedCareRulesTest › D9-04 yesterday's line only the next morning…` (day start until 12:00) → batch 1.
+- D9-08 → `F47DoseReminderTest › D9-08 Prepare a summary only on the reminder the day before the visit`; F52_D2 also
+  checks the offer is recorded in `med_settings.summaryOffers` (`task:<id>`, once) → batch 1.
+- D9-22 (A-3, A-2) → `F47DoseReminderTest › A-3 08_00 and 20_00 - both arm in turn`, `› A-3 a task at 09_00 after a
+  missed 08_00 dose - the dose still catches up`, `› A-2 a dose answered in one zone - after a zone change no reminder
+  for that due` (green at once: coverage, no code change) → batch 1.

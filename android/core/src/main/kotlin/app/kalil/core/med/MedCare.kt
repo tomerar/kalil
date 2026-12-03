@@ -82,6 +82,10 @@ object LowIntake {
     private const val WINDOW_DAYS = 7L
     const val REPEATED_DAYS = 3
 
+    /** D9-04: yesterday's line shows until noon. */
+    const val MORNING_END_MIN = 12 * 60
+    private const val MINUTES_PER_HOUR = 60
+
     fun threshold(floorKcal: Int): Int = floorKcal * SHARE_PERCENT / PERCENT
 
     /** A low day for the 3-of-7 count (FASTED included). */
@@ -93,7 +97,10 @@ object LowIntake {
         return finished && countedKcal < threshold(floorKcal)
     }
 
-    /** The day line for [day]: today at/after the close-day time, or yesterday the next morning. */
+    /**
+     * The day line for [day]: today at/after the close-day time, or yesterday the next morning only — from the day
+     * start until noon (D9-04, FR-RX23).
+     */
     fun of(
         day: LocalDate,
         today: LocalDate,
@@ -102,8 +109,10 @@ object LowIntake {
         countedKcal: Int,
         floorKcal: Int,
         reading: DayReading,
+        dayStartHour: Int = app.kalil.core.logicalday.LogicalDay.DEFAULT_DAY_START_HOUR,
     ): Boolean {
-        val time = day == today.minusDays(1) || (day == today && nowMin >= closeDayMin)
+        val morning = nowMin >= dayStartHour * MINUTES_PER_HOUR && nowMin < MORNING_END_MIN
+        val time = (day == today.minusDays(1) && morning) || (day == today && nowMin >= closeDayMin)
         return time && reading.state != DayStateKind.FASTED && lowDay(countedKcal, floorKcal, reading)
     }
 

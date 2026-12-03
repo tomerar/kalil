@@ -44,6 +44,17 @@ object MedTasks {
         return if (quiet.contains(atMin)) NotificationGate.quietEnd(at, zone, quiet) else at
     }
 
+    /**
+     * „מחר“ on a task reminder (R2, A-4): the same wall time a day later (DST-safe); a time inside quiet hours is moved
+     * to their end, exactly like [reminderAt] — the gate never drops it.
+     */
+    fun tomorrow(now: Long, zone: ZoneId, quiet: QuietHours): Long {
+        val next = java.time.Instant.ofEpochMilli(now).atZone(zone).plusDays(1)
+        val at = next.toInstant().toEpochMilli()
+        val minute = next.hour * MINUTES_PER_HOUR + next.minute
+        return if (quiet.contains(minute)) NotificationGate.quietEnd(at, zone, quiet) else at
+    }
+
     /** FR-RX62: „חוזר כל N חודשים“ — the date moved by whole months (the 31st clamps to the month's end). */
     fun repeat(dueDay: LocalDate, months: Int): LocalDate = dueDay.plusMonths(months.toLong())
 }

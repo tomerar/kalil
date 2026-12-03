@@ -12,10 +12,12 @@ import app.kalil.core.med.DoseSchedule
 import app.kalil.core.med.DueDose
 import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
+import app.kalil.core.med.MedTaskKind
 import app.kalil.core.med.MedTasks
 import app.kalil.core.notify.AlarmChannel
 import app.kalil.core.notify.ChannelInput
 import app.kalil.core.notify.Due
+import app.kalil.core.notify.NotificationGate
 import app.kalil.core.notify.NotificationKind
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.MedDoseEntity
@@ -93,7 +95,7 @@ class MedAlarmPlanner
             )
         }
 
-        /** FR-RX15: the earliest „due + 2 h“ still ahead for a due with no answer (and no „אחר כך“ past it). */
+        /** FR-RX15: the earliest „due + 2 h“ still ahead for a due with no answer and no „אחר כך“ past it (R4). */
         private suspend fun followUp(
             meds: List<MedicationEntity>,
             doses: List<MedDoseEntity>,
@@ -102,6 +104,7 @@ class MedAlarmPlanner
             val dsh = clock.dayStartHour()
             val answered = doses.map { it.id }.toSet()
             val off = repo.offRanges(repo.settings())
+            val laters = laterUntil(ctx.ledger)
             return meds.flatMap { m ->
                 val p = m.plan()
                 listOfNotNull(
@@ -109,10 +112,20 @@ class MedAlarmPlanner
                     DoseSchedule.next(p, ctx.now, ctx.zone, dsh),
                 )
             }.filter { d -> d.id !in answered && off.none { it.contains(d.at) } }
-                .map { it.at + DoseSchedule.FOLLOW_UP_AFTER_MIN * MINUTE }
-                .filter { it > ctx.now }
-                .minOrNull()
+                .map { it to it.at + DoseSchedule.FOLLOW_UP_AFTER_MIN * MINUTE }
+                .filter { (d, at) -> at > ctx.now && !snoozedPast(laters, d.medicationId, at) }
+                .minOfOrNull { it.second }
         }
+
+        /** Each medication's pending „אחר כך“ (the ledger's MED_DOSE snooze with its extra `<id>:<count>`). */
+        private fun laterUntil(ledger: LedgerState): Map<String, Long> =
+            ledger.snoozesOf(AlarmChannel.MED_DOSE).values.mapNotNull { r ->
+                r.extra?.substringBefore(':')?.let { it to r.until }
+            }.toMap()
+
+        /** FR-RX15 (R4): a „אחר כך“ that rings at or after the follow-up's time replaces it. */
+        private fun snoozedPast(laters: Map<String, Long>, medicationId: String, followUpAt: Long) =
+            laters[medicationId]?.let { it >= followUpAt } == true
 
         /** Open dated tasks with a reminder → when each rings (a „מחר“ moves it). */
         private suspend fun taskTimes(now: Long): Map<String, Long> {
@@ -141,20 +154,23 @@ class MedAlarmPlanner
             }
         }
 
-        /** A-3: one post per medication due at this minute; a „אחר כך“ (extra) posts for its medication only. */
+        /**
+         * A-3: one post per medication due at the minute the alarm was armed for, and — when a „אחר כך“ came due with
+         * it ([FireContext.snoozeExtra]) — that medication again (R1: a snooze never takes another one's dose away).
+         */
         private suspend fun fireDose(ctx: FireContext) {
             val dsh = clock.dayStartHour()
             val zone = clock.zone()
             val snoozedId = ctx.snoozeExtra?.substringBefore(':')
             val laters = ctx.snoozeExtra?.substringAfter(':', "0")?.toIntOrNull() ?: 0
             reminding().forEach { m ->
-                val due = if (snoozedId != null) {
-                    if (m.id != snoozedId) return@forEach
+                val snoozed = m.id == snoozedId
+                val due = if (snoozed) {
                     DoseSchedule.previous(m.plan(), ctx.now, zone, dsh)
                 } else {
                     DoseSchedule.dues(m.plan(), ctx.dueAt - MINUTE, ctx.dueAt + MINUTE, zone, dsh).firstOrNull()
                 } ?: return@forEach
-                if (unanswered(due)) postDose(m, due, followUp = false, laters = if (snoozedId != null) laters else 0)
+                if (unanswered(due)) postDose(m, due, followUp = false, laters = if (snoozed) laters else 0)
             }
         }
 
@@ -162,9 +178,11 @@ class MedAlarmPlanner
             val dsh = clock.dayStartHour()
             val zone = clock.zone()
             val dueAt = ctx.dueAt - DoseSchedule.FOLLOW_UP_AFTER_MIN * MINUTE
+            val laters = laterUntil(coordinator.ledger.read())
             reminding().forEach { m ->
                 val due = DoseSchedule.dues(m.plan(), dueAt - MINUTE, dueAt + MINUTE, zone, dsh).firstOrNull()
                     ?: return@forEach
+                if (snoozedPast(laters, m.id, ctx.dueAt)) return@forEach // R4: the „אחר כך“ he asked for comes
                 if (unanswered(due)) postDose(m, due, followUp = true, laters = MAX_LATER)
             }
         }
@@ -174,13 +192,38 @@ class MedAlarmPlanner
             return row == null || row.deletedAt != null
         }
 
+        /**
+         * The tasks due at this minute. An alarm delivered late inside quiet hours (Doze, the phone off) is moved to
+         * quiet end and re-armed — a task reminder is never dropped (D9-10, A-4).
+         */
         private suspend fun fireTasks(ctx: FireContext) {
             val times = taskTimes(ctx.now)
             val today = clock.today()
+            val zone = clock.zone()
+            val quiet = reminders.quietHours()
+            val inQuiet = NotificationGate.isQuiet(ctx.now, zone, quiet)
             repo.tasks().filter { t -> times[t.id]?.let { abs(it - ctx.dueAt) < MINUTE } == true }.forEach { t ->
+                if (inQuiet) {
+                    local.snoozeMedTask(t.id, NotificationGate.quietEnd(ctx.now, zone, quiet))
+                    return@forEach
+                }
                 local.snoozeMedTask(t.id, null)
-                coordinator.post(NotificationKind.MED_TASK, taskId(t.id)) { silent -> buildTask(t, silent, today) }
+                val prepare = offersSummary(t, today)
+                val posted = coordinator.post(NotificationKind.MED_TASK, TASK_ID, tag = taskTag(t.id)) { silent ->
+                    buildTask(t, silent, today, prepare)
+                }
+                if (posted && prepare) repo.addSummaryOffer(taskOffer(t.id))
             }
+        }
+
+        /**
+         * FR-RX46 (NC-6 (a), D9-08): „הכן סיכום“ only on the reminder the day before a follow-up or a dietitian visit,
+         * once per task (`med_settings.summaryOffers`).
+         */
+        private suspend fun offersSummary(t: MedTaskEntity, today: String): Boolean {
+            if (t.kind != MedTaskKind.FOLLOW_UP && t.kind != MedTaskKind.DIETITIAN) return false
+            if (t.dueDay != LocalDate.parse(today).plusDays(1).toString()) return false
+            return taskOffer(t.id) !in repo.summaryOffers()
         }
 
         @android.annotation.SuppressLint("MissingPermission")
@@ -217,7 +260,7 @@ class MedAlarmPlanner
             }
         }
 
-        private fun buildTask(t: MedTaskEntity, silent: Boolean, today: String): Notification {
+        private fun buildTask(t: MedTaskEntity, silent: Boolean, today: String, prepare: Boolean): Notification {
             val kind = context.getString(taskKindName(t.kind))
             val name = t.title?.takeIf { it.isNotBlank() }?.let { "$kind · ${isolate(it)}" } ?: kind
             val day = t.dueDay.orEmpty()
@@ -233,12 +276,8 @@ class MedAlarmPlanner
                 context.getString(R.string.med_action_tomorrow),
                 MedActionReceiver.taskTomorrow(context, t.id),
             )
-            // FR-RX46 (NC-6 (a)): before a follow-up or a dietitian visit, „הכן סיכום“ opens the summary.
-            if (t.kind == app.kalil.core.med.MedTaskKind.FOLLOW_UP ||
-                t.kind == app.kalil.core.med.MedTaskKind.DIETITIAN
-            ) {
-                b.addAction(0, context.getString(R.string.med_task_prepare), openSummary())
-            }
+            // FR-RX46 (NC-6 (a)): the day before a follow-up or a dietitian visit, „הכן סיכום“ opens the summary.
+            if (prepare) b.addAction(0, context.getString(R.string.med_task_prepare), openSummary())
             return b.build()
         }
 
@@ -284,7 +323,10 @@ class MedAlarmPlanner
                 nm.cancel(doseId(slot))
                 nm.cancel(answerId(slot))
             }
-            for (id in TASK_BASE until TASK_BASE + TASK_RANGE) nm.cancel(id)
+            // R3: each task's notification is its own tag under [TASK_ID].
+            runCatching { nm.activeNotifications }.getOrDefault(emptyList())
+                .filter { it.id == TASK_ID && it.tag?.startsWith(TASK_TAG) == true }
+                .forEach { nm.cancel(it.tag, TASK_ID) }
         }
 
         companion object {
@@ -295,11 +337,14 @@ class MedAlarmPlanner
             const val LATER_MIN = 30
             const val DEFAULT_TASK_MIN = 9 * 60
 
-            /** Plan §5 (checked free in 1.7.0): 8100–8104 dose, 8110–8114 its answer, 8150–8189 tasks. */
+            /**
+             * Plan §5 (checked free in 1.7.0): 8100–8104 dose, 8110–8114 its answer, 8150 tasks — every task under its
+             * own notification tag (R3: two tasks never share a notification).
+             */
             const val DOSE_BASE = 8100
             const val ANSWER_BASE = 8110
-            const val TASK_BASE = 8150
-            const val TASK_RANGE = 40
+            const val TASK_ID = 8150
+            private const val TASK_TAG = "med-task:"
             const val REQUEST_OPEN = 8300
             const val REQUEST_SUMMARY = 8301
 
@@ -307,14 +352,16 @@ class MedAlarmPlanner
 
             fun answerId(slot: Int) = ANSWER_BASE + slot
 
-            fun taskId(id: String) = TASK_BASE + abs(id.hashCode() % TASK_RANGE)
+            fun taskTag(id: String) = TASK_TAG + id
+
+            fun taskOffer(id: String) = "task:$id"
 
             fun taskKindName(kind: app.kalil.core.med.MedTaskKind): Int = when (kind) {
-                app.kalil.core.med.MedTaskKind.BLOOD_TEST -> R.string.med_task_BLOOD_TEST
-                app.kalil.core.med.MedTaskKind.DIETITIAN -> R.string.med_task_DIETITIAN
-                app.kalil.core.med.MedTaskKind.FOLLOW_UP -> R.string.med_task_FOLLOW_UP
-                app.kalil.core.med.MedTaskKind.RENEWAL -> R.string.med_task_RENEWAL
-                app.kalil.core.med.MedTaskKind.OTHER -> R.string.med_task_OTHER
+                MedTaskKind.BLOOD_TEST -> R.string.med_task_BLOOD_TEST
+                MedTaskKind.DIETITIAN -> R.string.med_task_DIETITIAN
+                MedTaskKind.FOLLOW_UP -> R.string.med_task_FOLLOW_UP
+                MedTaskKind.RENEWAL -> R.string.med_task_RENEWAL
+                MedTaskKind.OTHER -> R.string.med_task_OTHER
             }
 
             fun siteName(site: app.kalil.core.med.InjectionSite): Int = when (site) {
