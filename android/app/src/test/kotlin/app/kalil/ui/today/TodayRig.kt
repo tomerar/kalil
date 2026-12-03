@@ -239,6 +239,7 @@ class TodayRig(dir: File) {
         t.dayClock,
         symptoms,
         care,
+        local,
     ).also { made += it }
 
     fun restartMed() {

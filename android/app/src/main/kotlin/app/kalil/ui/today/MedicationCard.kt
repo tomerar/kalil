@@ -70,6 +70,9 @@ class MedCardActions(
     val onFeel: () -> Unit = {},
     /** The card's ⋮ › „מתי לפנות לעזרה“ (2 taps from Today). */
     val onHelp: () -> Unit = {},
+    /** FR-RX46: the week-4 line — open the summary, or „לא עכשיו“ (both hide it for good). */
+    val onSummary: () -> Unit = {},
+    val onSummaryLater: () -> Unit = {},
 )
 
 /**
@@ -125,6 +128,7 @@ fun MedicationCard(
 /** FR-RX25 and A-11: the fluids line after vomiting or diarrhea today, and „איך אתה מרגיש?“. */
 @Composable
 private fun Footer(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kalil.med.LowIntakeLine?) {
+    if (ui.week4) Week4(actions)
     lowIntake?.let { LowIntakeText(it) }
     if (ui.fluids) {
         Text(
@@ -137,6 +141,24 @@ private fun Footer(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kalil.
         onClick = actions.onFeel,
         modifier = Modifier.heightIn(min = 48.dp).testTag("med_feel"),
     ) { Text(stringResource(R.string.med_feel)) }
+}
+
+/** FR-RX46 (NC-6 (a)): „4 שבועות עם הליווי — הסיכום לביקור מוכן“, once. */
+@Composable
+private fun Week4(actions: MedCardActions) {
+    Column(Modifier.testTag("med_week4"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.sum_week4_title), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = actions.onSummary,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("med_week4_open"),
+            ) { Text(stringResource(R.string.sum_week4_open)) }
+            TextButton(
+                onClick = actions.onSummaryLater,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("med_week4_later"),
+            ) { Text(stringResource(R.string.sum_week4_later)) }
+        }
+    }
 }
 
 /** The card's ⋮: „מתי לפנות לעזרה“ (FR-RX33/34) and the module's place. */
@@ -456,6 +478,12 @@ fun medicationCardSlot(
             onOpen = onOpen,
             onFeel = { feel = true },
             onHelp = { help = true },
+            onSummary = {
+                viewModel.week4Done()
+                app.kalil.ui.med.MedSummaryRequest.pending.value = true
+                onOpen()
+            },
+            onSummaryLater = { viewModel.week4Done() },
         )
     }
     return { MedicationCard(ui, actions, Modifier.padding(horizontal = 16.dp), care.lowIntake) }

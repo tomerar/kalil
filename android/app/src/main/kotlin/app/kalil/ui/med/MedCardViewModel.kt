@@ -52,6 +52,8 @@ data class MedCardUi(
     val todaySymptoms: List<app.kalil.data.entity.MedSideEffectEntity> = emptyList(),
     /** FR-RX25: vomiting or diarrhea logged today → the fluids line. */
     val fluids: Boolean = false,
+    /** FR-RX46 (NC-6 (a)): from the first day of week 4 after a medication's start, once. */
+    val week4: Boolean = false,
 ) {
     val today: LocalDate get() = LogicalDay.of(now, zone, dayStartHour)
 }
@@ -103,7 +105,14 @@ class MedCardViewModel
         private val clock: DayClock,
         private val symptoms: app.kalil.med.SideEffectWrites,
         private val careSource: app.kalil.med.MedCareSource,
+        private val local: app.kalil.data.local.DeviceLocalStore,
     ) : ViewModel() {
+        private val week4Done = MutableStateFlow<Boolean?>(null)
+
+        init {
+            viewModelScope.launch { week4Done.value = runCatching { local.summaryWeek4Done() }.getOrDefault(true) }
+        }
+
         /** Bumped on resume: the card's time window moves with the clock (due → unmarked → gone). */
         private val ticks = MutableStateFlow(0)
 
@@ -111,11 +120,11 @@ class MedCardViewModel
             repo.observeSettings(),
             repo.observeMedications(),
             repo.observeDoses(),
-            ticks,
+            combine(ticks, week4Done) { _, done -> done },
             kotlinx.coroutines.flow.flow {
                 emitAll(repo.observeSideEffectsSince(LocalDate.parse(clock.today()).minusDays(1).toString()))
             },
-        ) { settings, meds, doses, _, effects ->
+        ) { settings, meds, doses, week4Hidden, effects ->
             if (settings?.enabled != true) return@combine MedCardUi()
             val now = clock.nowMillis()
             val zone = clock.zone()
@@ -134,6 +143,10 @@ class MedCardViewModel
                 dayStartHour = dsh,
                 todaySymptoms = todays,
                 fluids = app.kalil.core.med.SideEffects.fluidsLine(todays.map { it.log() }, today),
+                week4 = week4Hidden == false &&
+                    meds.any { m ->
+                        m.endedDay == null && !LocalDate.parse(m.startDay).plusWeeks(WEEK4_FROM).isAfter(today)
+                    },
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), MedCardUi())
 
@@ -215,6 +228,12 @@ class MedCardViewModel
         suspend fun lowIntakeOn(day: String): app.kalil.med.LowIntakeLine? =
             if (state.value.on) careSource.lowIntakeOn(day) else null
 
+        /** The week-4 card: opened or „לא עכשיו“ — never again (FR-RX46). */
+        fun week4Done() = viewModelScope.launch {
+            local.markSummaryWeek4Done()
+            week4Done.value = true
+        }
+
         fun undo(token: MedUndo) = viewModelScope.launch { repo.undo(token) }
 
         /** „לקחתי“ on an unmarked dose: the times to offer, the due time first (FR-RX18). */
@@ -234,6 +253,7 @@ class MedCardViewModel
 
         private companion object {
             const val STOP_MS = 5_000L
+            const val WEEK4_FROM = 3L
         }
     }
 

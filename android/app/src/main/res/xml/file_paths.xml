@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the camera capture temp folder is shared (with the system camera app). -->
+<!-- The camera capture temp folder (the system camera app) and, 009 FR-RX45, the visit summary's files (the share
+     sheet; swept after 24 h and when the module goes off). -->
 <paths>
     <cache-path name="capture" path="capture/" />
+    <cache-path name="summary" path="summary/" />
 </paths>

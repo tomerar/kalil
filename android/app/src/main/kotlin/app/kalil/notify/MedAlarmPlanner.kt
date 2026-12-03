@@ -233,6 +233,12 @@ class MedAlarmPlanner
                 context.getString(R.string.med_action_tomorrow),
                 MedActionReceiver.taskTomorrow(context, t.id),
             )
+            // FR-RX46 (NC-6 (a)): before a follow-up or a dietitian visit, „הכן סיכום“ opens the summary.
+            if (t.kind == app.kalil.core.med.MedTaskKind.FOLLOW_UP ||
+                t.kind == app.kalil.core.med.MedTaskKind.DIETITIAN
+            ) {
+                b.addAction(0, context.getString(R.string.med_task_prepare), openSummary())
+            }
             return b.build()
         }
 
@@ -263,6 +269,14 @@ class MedAlarmPlanner
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+        private fun openSummary(): PendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_SUMMARY,
+            app.kalil.ui.navigation.SettingsLinks.intent(context, app.kalil.ui.navigation.SettingsSection.MEDICATION)
+                .putExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, true),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
         /** Module off (or deleted): no module notification stays on screen. */
         fun cancelAll() {
             val nm = NotificationManagerCompat.from(context)
@@ -287,6 +301,7 @@ class MedAlarmPlanner
             const val TASK_BASE = 8150
             const val TASK_RANGE = 40
             const val REQUEST_OPEN = 8300
+            const val REQUEST_SUMMARY = 8301
 
             fun doseId(slot: Int) = DOSE_BASE + slot
 

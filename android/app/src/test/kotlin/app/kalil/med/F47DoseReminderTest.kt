@@ -236,4 +236,32 @@ class F47DoseReminderTest : FlowTest() {
         assertThat(repo.tasks().map { it.id }).containsExactly(task.id) // Undo removes both changes
         assertThat(repo.tasks().single().doneAt).isNull()
     }
+
+    @Test
+    fun `F52_D2 a follow-up reminder offers Prepare a summary, which opens the summary`() =
+        runTest {
+            val task = repo.newTask(
+                MedTaskKind.FOLLOW_UP,
+                "2026-11-10",
+            ).copy(remindDaysBefore = 1, remindAtMin = 9 * 60)
+            repo.saveTask(task)
+            c.recompute()
+            goTo(9, 9)
+            fire(AlarmChannel.MED_TASK)
+            val n = nm.getNotification(MedAlarmPlanner.taskId(task.id))!!
+            assertThat(actions(n)).containsExactly("Done", "Tomorrow", "Prepare a summary").inOrder()
+            val open = shadowOf(n.actions[2].actionIntent).savedIntent
+            assertThat(open.getBooleanExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, false)).isTrue()
+            val blood = repo.newTask(MedTaskKind.BLOOD_TEST, "2026-11-10").copy(
+                remindDaysBefore = 1,
+                remindAtMin =
+                    9 * 60,
+            )
+            repo.saveTask(blood)
+            c.recompute()
+            fire(AlarmChannel.MED_TASK)
+            assertThat(
+                actions(nm.getNotification(MedAlarmPlanner.taskId(blood.id))!!),
+            ).doesNotContain("Prepare a summary")
+        }
 }

@@ -1773,3 +1773,30 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   follow-up with title, a day before at 09:00, every 3 months; M1 a repeating renewal done in 1 tap → the next 3 months
   on, Undo removes both; R1 a done task opens again). B1/B2/R1 of the notification stay in `F47DoseReminderTest ›
   FR-RX61`. Screenshots: `med_tasks_*` (8, new); Hebrew read.
+
+### T572 The visit summary screen and sharing
+- App only (the builder and renderer are T566's pure `:core`). `SummarySource` reads the range from Room on the phone
+  (doses, timelines, off ranges, the trend, counted kcal/protein per day, complete and low days, water, walking weeks,
+  workouts, steps, symptoms, tasks). `ResSummaryStrings` gives `:core` its words from he/en resources in the chosen
+  language. `SummaryPdf`: A4, Rubik, `StaticLayout` per line (RTL for Hebrew), whole lines per page, the footer and
+  „עמוד X מתוך Y“ on every page; `SummaryShare` shares text or the PDF through the FileProvider from `cache/summary/`
+  (already swept after 24 h and on module off, T562/T566).
+- `VisitSummaryScreen` on the medication screen („סיכום לביקור“): range chips 4 / 8 / 12 weeks / since the start,
+  the language (the app's by default), optional name and questions (kept in `SavedStateHandle`), the page, „שתף
+  כ-PDF“ / „שתף כטקסט“, the "Kalil sends nothing" note. Reached also from a follow-up / dietitian reminder's
+  „הכן סיכום“ and from the week-4 line on Today's card (once; „פתח את הסיכום“ or „לא עכשיו“ hide it for good,
+  device-local).
+- No new `:core` logic (T566 was test-first). The UI tests came after the screen code: first run 4 red (E1
+  `PdfDocument` "document is closed!" under Robolectric → `pageCount` split out of `write`; G1 the same; D1 a pending
+  request skips the medication screen, as meant; I1 waited on the render instead of the kept choices). Green: F52 11/11 (G1 budget 2 from the medication screen to the share; the file only under `cache/summary/`;
+  G2 the text share and the range/language; B1 no weight → „No weight data in this period“; I1 the choices survive a
+  process death; E1 the 12-week golden makes several A4 pages; E2 paginate; R1 the 24 h sweep; D1 the pending
+  request opens the screen; G3/M1/E3 the week-4 line). `F47DoseReminderTest › F52_D2`: „Prepare a summary“ on a
+  follow-up reminder only, its intent carries the summary extra.
+- Robolectric has no native `PdfDocument` (the write fails there), so G1 accepts the plain fallback („Couldn't make the
+  file. Share as text instead.“) or the chooser; the real file is the owner's M-PDF. Page count is tested on the
+  measured layout (`SummaryPdf.pageCount`, the same code path as `write`).
+- Found while reading the Hebrew PNGs: „יום יום חמישי“ (the weekday name already says „יום“) → fixed; his questions
+  and name are isolated so „Example question?“ keeps its own direction; the name/questions fields use the content's
+  direction. The signed numbers already carry LRI…PDI (Robolectric's renderer draws them like `progress_weekly`, P7).
+- Screenshots: `med_summary_*` (8, with the week-4 line), `med_summary_page_*` (8), `med_screen_*` (the new button).

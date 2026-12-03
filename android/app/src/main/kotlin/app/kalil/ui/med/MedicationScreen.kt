@@ -74,6 +74,8 @@ class MedScreenActions(
     val onSymptom: (app.kalil.core.med.Symptom, app.kalil.core.med.Severity, String?) -> Unit = { _, _, _ -> },
     /** FR-RX33: „מתי לפנות לעזרה“. */
     val onHelp: () -> Unit = {},
+    /** FR-RX46: „סיכום לביקור“ on demand. */
+    val onSummary: () -> Unit = {},
 )
 
 /**
@@ -100,6 +102,10 @@ fun MedicationScreen(
         } else {
             Hint(R.string.med_form_too_many, Modifier.padding(horizontal = 16.dp))
         }
+        OutlinedButton(
+            onClick = actions.onSummary,
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("med_summary"),
+        ) { Text(stringResource(R.string.sum_open)) }
         MedSectionTitle(stringResource(R.string.med_feel)) {
             TextButton(
                 onClick = actions.onHelp,

@@ -1394,3 +1394,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T571] Medical tasks sit on the medication screen after „איך אתה מרגיש?“. The new task's button is „הוסף“; no edit
   or delete of a saved task in 1.8.0 (Undo after saving, „בוצע“ / „פתח שוב“ after). A reminder needs a date; the
   repeat shows only for a dated task. — status: assumed
+- [T572] The summary opens on 4 weeks (not "since the last shared": nothing records a share). „מאז ההתחלה“ starts at
+  the earliest medication start, capped at 12 weeks. The screen's language is the app's until he picks the other one.
+  „סיכום לביקור“ is a button under „הוסף תרופה“ on the medication screen. — status: assumed
+- [T572] The week-4 line shows once a live medication started 3+ weeks ago (so it is there by the end of week 4) and
+  goes for good on either button (kept on this device; „מחק את נתוני הליווי“ clears it). „הכן סיכום“ is on follow-up
+  and dietitian reminders only. — status: assumed

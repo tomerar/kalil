@@ -60,6 +60,15 @@ fun MedicationPlace(
     val extra = stringResource(R.string.med_extra_snack)
     val res = androidx.compose.ui.platform.LocalContext.current.resources
     var careCard by rememberSaveable { mutableStateOf(false) }
+    var summary by rememberSaveable { mutableStateOf(false) }
+    // FR-RX46: the week-4 card and the pre-visit reminder open the summary here.
+    val requested by MedSummaryRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(requested) {
+        if (requested) {
+            summary = true
+            MedSummaryRequest.pending.value = false
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { e ->
             when (e) {
@@ -79,6 +88,22 @@ fun MedicationPlace(
     if (!state.loaded) return
     val edit = editing
     when {
+        summary && state.on -> {
+            BackHandler { summary = false }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val failed = stringResource(R.string.sum_share_failed)
+            VisitSummaryRoute(
+                summaryViewModel(),
+                SummaryActions(
+                    onShare = { intent ->
+                        runCatching {
+                            context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    },
+                    onFailed = { onMessage(failed, null) },
+                ),
+            )
+        }
         !state.introSeen -> MedIntro(onOk = viewModel::introSeen)
         about -> MedIntro(onOk = onAboutDone)
         edit != null -> {
@@ -104,6 +129,7 @@ fun MedicationPlace(
                 onExtra = viewModel::logExtra,
                 onSymptom = viewModel::logSymptom,
                 onHelp = { careCard = true },
+                onSummary = { summary = true },
             ),
             tasks = MedTaskActions(onSave = viewModel::saveTask, onDone = viewModel::setTaskDone),
         )
@@ -111,6 +137,15 @@ fun MedicationPlace(
 }
 
 private const val NEW = "new"
+
+/** The summary's own view model (its choices survive process death, F52 I1). */
+@Composable
+private fun summaryViewModel(): VisitSummaryViewModel = hiltViewModel(key = "visit-summary")
+
+/** 009 FR-RX46: a one-shot "open the summary" from the week-4 card or a task reminder's „הכן סיכום“. */
+object MedSummaryRequest {
+    val pending = kotlinx.coroutines.flow.MutableStateFlow(false)
+}
 
 /** „נשמר · בדיקת דם“ / „בוצע · חידוש מרשם · הבא ב-15.3“ / „פתח שוב“. */
 private fun taskLine(res: android.content.res.Resources, e: MedEvent.Task): String {

@@ -119,6 +119,65 @@ class MedScreenshotTest {
         }
     }
 
+    /** T572 (FR-RX44…RX46): the summary screen with a real render in the shown language, and the week-4 line. */
+    @Test
+    fun `F52_U1 visit summary`() = captureMatrix("med_summary") { SummarySample(withControls = true) }
+
+    /** T572: the page itself (what the PDF and the text share carry), in the shown language. */
+    @Test
+    fun `F52_U2 visit summary page`() = captureMatrix("med_summary_page") { SummarySample(withControls = false) }
+
+    @androidx.compose.runtime.Composable
+    private fun SummarySample(withControls: Boolean) {
+        val res = androidx.compose.ui.platform.LocalContext.current.resources
+        val hebrew = res.configuration.locales[0].language.let { it == "iw" || it == "he" }
+        val zone = java.time.ZoneId.of("Asia/Bangkok")
+        val d = { m: Int, day: Int -> java.time.LocalDate.of(2026, m, day) }
+        val plan = app.kalil.core.med.MedPlan("m1", app.kalil.core.med.MedSchedule.WEEKLY, 4, 18 * 60, d(10, 1))
+        val input = app.kalil.core.med.SummaryInput(
+            from = d(11, 6),
+            to = d(12, 3),
+            now = 0,
+            zone = zone,
+            name = "Example Name",
+            questions = app.kalil.ui.components.isolate("Example question?"),
+            medications = listOf(
+                app.kalil.core.med.SummaryMedInput(
+                    plan,
+                    "Example injection",
+                    app.kalil.core.med.MedForm.INJECTION,
+                    listOf(app.kalil.core.med.DoseChange(d(10, 1), "as prescribed")),
+                ),
+            ),
+            trend = (0..27).associate { d(11, 6).plusDays(it.toLong()) to 92.0 - it * 0.05 },
+            eating = (6..30).map { app.kalil.core.med.SummaryEatingDay(d(11, it), 1700, 110.0, true, true, false) },
+            proteinTargetG = 140.0,
+            waterGoalMl = 2500,
+        )
+        val text = app.kalil.core.med.VisitSummaryText.render(
+            app.kalil.core.med.VisitSummary.build(input),
+            app.kalil.med.ResSummaryStrings(res, res.configuration.locales[0]),
+            zone,
+        )
+        val lang = if (hebrew) app.kalil.med.SummaryLanguage.HE else app.kalil.med.SummaryLanguage.EN
+        val ui = app.kalil.ui.med.SummaryUi(
+            app.kalil.med.SummaryRange.W4,
+            lang,
+            "Example Name",
+            "Example question?",
+            text,
+        )
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
+            if (withControls) {
+                val door = MedSamples.cards.first { it.model.collapsed }.copy(week4 = true)
+                MedicationCard(door, MedCardActions(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                app.kalil.ui.med.VisitSummaryScreen(ui)
+            } else {
+                app.kalil.ui.med.SummaryPage(ui)
+            }
+        }
+    }
+
     /** T562 (FR-RX03): the intro statement, then the empty place. */
     @Test
     fun `F46_G1 intro and empty state`() = captureMatrix("med_intro") {

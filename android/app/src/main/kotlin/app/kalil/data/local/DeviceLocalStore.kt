@@ -207,7 +207,13 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     suspend fun clearCareCardShown() = set {
         it.remove(CARE_CARD_SHOWN)
         it.remove(LOW_INTAKE_REPEATED)
+        it.remove(SUMMARY_WEEK4)
     }
+
+    /** 009 FR-RX46: the week-4 summary card was opened or put away („לא עכשיו“) — it never shows again. */
+    suspend fun summaryWeek4Done(): Boolean = get(SUMMARY_WEEK4) == "1"
+
+    suspend fun markSummaryWeek4Done() = set { p -> p[SUMMARY_WEEK4] = "1" }
 
     /** 009 FR-RX24: the day the repeated low-intake line was last shown (at most once per 7 days). */
     suspend fun lowIntakeRepeatedOn(): String? = get(LOW_INTAKE_REPEATED)
@@ -484,6 +490,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val CARE_CARD_SHOWN = "careCardShown"
         const val CARE_CARD_KEEP = 60
         const val LOW_INTAKE_REPEATED = "lowIntakeRepeated"
+        const val SUMMARY_WEEK4 = "summaryWeek4"
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"
         const val FORCE_PRESERVE = "forcePreserve"

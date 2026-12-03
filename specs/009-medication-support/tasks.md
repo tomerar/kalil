@@ -130,7 +130,7 @@ T573 → T574 → T575.
 - [x] **T571 [S2] Medical tasks (FR-RX60…RX63).**
   - `MedTasksSection` (add in 2 taps, date, reminder offset and time, repeat, done with Undo); reminders through T563.
   - Tests: add/undo; a repeat creates the next with Undo removing both; a done task never rings; sort order.
-- [ ] **T572 [S2] The visit summary screen and sharing (FR-RX45…RX47).**
+- [x] **T572 [S2] The visit summary screen and sharing (FR-RX45…RX47).**
   - `VisitSummaryScreen` (range chips, language toggle, „שאלות לביקור“, optional name), „שתף כטקסט“, „שתף כ-PDF“
     (`SummaryPdf`: A4, RTL, page breaks, page numbers), FileProvider from `cache/summary/`, the 24 h sweep and the
     off-sweep; the week-4 card and the pre-visit offer (NC-6).

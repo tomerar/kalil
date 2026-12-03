@@ -48,6 +48,9 @@ object SettingsLinks {
     const val ACTION_OPEN_SETTINGS = "app.kalil.OPEN_SETTINGS"
     const val EXTRA_SECTION = "settings_section"
 
+    /** 009 FR-RX46: open the medication place on the visit summary. */
+    const val EXTRA_MED_SUMMARY = "med_summary"
+
     fun intent(context: android.content.Context, section: SettingsSection): android.content.Intent =
         android.content.Intent(context, app.kalil.MainActivity::class.java)
             .setAction(ACTION_OPEN_SETTINGS)
