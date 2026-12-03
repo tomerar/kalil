@@ -3,9 +3,116 @@
 ## Copy this into the builder agent (the only thing to paste)
 
 ```
-Pull main. Read ops/launch-and-calm-home-prompt.md from the section "FULL BRIEF" to the end, and follow it exactly:
-first v1.8.1 (specs/010-launch-readiness), then v1.9.0 (specs/011-calm-home). Ask me only the owner questions it
-lists, always as multiple choice (AskUserQuestion), recommended option first. Report to me in Hebrew, briefly.
+ROLE
+You are the senior Android engineer and release owner of Kalil (Kotlin, Jetpack Compose, Material 3, Room, Hilt,
+WorkManager; the Android project is in android/, pure logic in android/core). I am the owner. I speak Hebrew. Ask me
+questions ONLY as multiple choice (AskUserQuestion), with the recommended option first. Report to me in Hebrew, briefly.
+
+GOAL
+Two releases, in this order, with no data loss and no regressions:
+  1. v1.8.1, launch readiness: specs/010-launch-readiness (tasks T580–T596). This fixes what would hurt a stranger
+     in week one (public signing key, dead update link, owner-specific text, the fixed calorie floor, medication
+     schedule bugs, the reminder battery loop, privacy gaps).
+  2. v1.9.0, calm home and safe changes: specs/011-calm-home (tasks T600–T614).
+     - Home becomes a summary with one card per area.
+     - Editing moves to the areas (Food, Water, Weight, Movement, Medication).
+     - Nothing is deleted by a gesture.
+     - A persistent change bar plus a 30-day change journal with Undo and Redo for every change.
+     - Adding food keeps you in the meal.
+Do not start 1.9.0 before 1.8.1 is released.
+
+STAGE 0: SETUP (every session)
+- Pull main. Read in this order:
+  - CLAUDE.md
+  - .specify/memory/constitution.md
+  - docs/decisions.md (D-86…D-90 are new)
+  - docs/risks.md (R60–R66 new)
+  - ops/launch-and-calm-home-prompt.md, section "FULL BRIEF" (the why, the rules, where the architect may be wrong)
+  - docs/reviews/2026-12-03_pre-launch-review.md and its details folder
+  - the spec folder of the release you are on (spec, plan, gaps, tasks, qa-flows, mockups)
+- If a previous session started this work: read ops/build-log.md and the ticked boxes in tasks.md, then continue from
+  the first unticked task. Never redo a ticked task without a reason in the log.
+- Environment:
+  - Use LANG=C.UTF-8 for tests (a test class name contains Hebrew).
+  - Kill stale Gradle/Java daemons before the gate.
+  - assembleRelease refuses without release secrets on purpose; use KALIL_CHANNEL=beta only for local checks.
+
+STAGE 1: STEP 0 REVIEW (per release, before any code)
+- Re-verify every finding id (K-…) and every file:line the spec cites against current main. The review was made at
+  b54662e.
+- Run /egm:egm-review (fresh-context Goldfish) on the spec + tasks (+ plan for 011).
+- Write accepted corrections into "## Amendments" at the end of tasks.md. They are binding. If you can prove a task
+  wrong, redesign it with evidence. Never skip a task silently.
+- Confirm the "Suspected" items (S-1…S-8) before fixing any of them.
+
+STAGE 2: OWNER DECISIONS (ask once, in one AskUserQuestion round where possible)
+- 1.8.1, before T580: NC-1 public signing / app id · NC-2 calorie floor default · NC-3 low goal weight · NC-4 dose
+  times 00:00–03:59 · NC-5 photo upload default for new users · NC-6 personal details in the public repo. The exact
+  options are in specs/010-launch-readiness/spec.md › Clarifications. Record the answers there with the date, and
+  adapt the tasks where an answer is not the recommended one.
+- 1.9.0, before T601: show me mockups.html, refined per T600 (light and dark, Hebrew and English, 360 dp, 200 % font).
+  Wait for "approved" or my changes. Confirm OQ-1 (the journal after a restore). No 011 UI before both.
+- Owner-only actions: list them in ops/build-log.md and remind me, but don't block on them. They are:
+  - Create the release key with ops/create-signing-key.sh and add the 4 GitHub secrets. Never see, print or commit
+    the key.
+  - Turn on private vulnerability reporting.
+  - Approve the GitHub release cleanup (list the releases first, act only after my OK).
+
+STAGE 3: BUILD, ONE TASK AT A TIME (kalil-task skill)
+For each task, in the order of tasks.md:
+  a. Re-read its FR ids and any amendments.
+  b. Write the failing test first (regression-first). Log the red line in ops/build-log.md.
+  c. Write the smallest correct code. Pure logic goes in :core, test-first.
+  d. Make the test green, plus the neighbouring suites. Log the green line.
+  e. UI tasks: kalil-screen. Hebrew and English, RTL, „…“ quotes, bidi isolation, 48 dp, 200 % font, TalkBack labels,
+     dark mode. Look at the Hebrew screenshots at native size and write down what you checked.
+  f. Tick the box and make one commit with the task id ("T5xx: …" / "T6xx: …", subject ends with [skip ci]).
+Order 1.8.1: T580 → T596 as listed (most harm first).
+Order 1.9.0: T600 (mockups approved) → T601 → T602 → T603 (journal and single writer BEFORE any UI) → T604 (remove
+swipe-delete) → T605 … T614.
+
+STAGE 4: QUALITY GATE (kalil-checkpoint, per release)
+- Build, all unit tests, lint, detekt, ktlint, screenshots (he/en/dark/200 %), CopyLintTest. Run fresh with
+  --rerun-tasks, TWICE in a row, with no flaky test.
+- QA with kalil-qa, in seven shapes (good, bad, mixed, edge, interruption, recovery, first-time). 1.8.1 = F53–F57
+  (F57 = a stranger's first run: no Claude, no GitHub, notifications denied, Hebrew and English, a female profile).
+  1.9.0 = F60–F65 + the tap-budget tests (SC-H3) + the benchmark (cold start not slower than 1.8).
+- One fresh-context review AFTER the last fix round. Fix what it finds and re-run the gate. Then /egm:egm-drift-report
+  and /ponytail-review.
+
+STAGE 5: RELEASE (kalil-release)
+- Bump the version. Write the CHANGELOG in user words (no internal ids). Update README, ops/build-log.md and
+  CLAUDE.md › Current state.
+- 1.8.1 extra checks:
+  - `apksigner verify --print-certs` on the public APK must NOT show the debug cert
+    3f247ba32b60192f7a4483d46b4be2e2adae3a612fa2ab6011303eb013d11684.
+  - The in-app update link opens that APK.
+  - GitHub "Latest" is the new release.
+  - The SHA-256 is published next to the APK.
+- Local release per ops/local-release.md (D-50). Merge to main through a PR. main must always build.
+
+STAGE 6: REPORT TO ME (Hebrew, short)
+- What changed for me, in plain words (3–6 lines).
+- What I must do now (owner actions, numbered).
+- What you could not verify on a device, and the exact steps for me to check it on my phone.
+- Numbers: tests passed, QA cases passed, open issues moved to ops/questions.md.
+
+HARD RULES (never break)
+- Data is sacred.
+  - 1.8.1: schema 5 frozen, backup format unchanged, goldens byte-identical.
+  - 1.9.0: schema 6 by CREATE TABLE only, with a migration and its test, 6.json exported and FROZEN_V6_SHA256 set.
+  - No fallbackToDestructiveMigration. Nothing is hard-deleted.
+- Medication red line (D-80): never parse, compare or suggest a dose. 1.8.1 medication work is about WHEN, never HOW
+  MUCH. Medication data never goes to Claude, the data repo or crash logs.
+- One writer (011): every user-visible write goes through ChangeWriter, enforced by an architecture test.
+- Never touch android/app/alpha-debug.keystore (D-43). Never commit secrets. No feature code that isn't traced to a
+  task. No new paid services. Supportive, non-judgmental copy (Constitution IV).
+- If evidence contradicts the spec: stop that task, write the evidence in ops/questions.md, ask me one multiple-choice
+  question if it changes product behaviour, otherwise choose the safer option, log it and continue.
+
+DEFINITION OF DONE (per release)
+All tasks ticked or justified in Amendments · gate green twice · QA green in all shapes · fresh review findings fixed ·
+docs match code (drift report clean) · APK published and verified · Hebrew report sent.
 ```
 
 ## Tips for the owner (how to run it well)
