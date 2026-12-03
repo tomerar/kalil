@@ -586,6 +586,8 @@
     <string name="weekly_trend">Weight trend: %1$s kg</string>
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
+    <string name="about_share_crash">Share crash report</string>
+    <string name="about_share_crash_hint">Kalil kept the report of its last crash on this phone. Nothing is sent unless you share it.</string>
     <string name="whats_new_open">What\'s new</string>
     <string name="whats_new_title">What\'s new in Kalil %1$s</string>
     <string name="whats_new_ok">Got it</string>
@@ -1440,8 +1442,8 @@
     <string name="claude_meal_time_now">I ate it just now</string>
     <string name="newer_data_title">This data needs a newer Kalil</string>
     <string name="newer_data_body">The data on this phone was saved by a newer version of Kalil. Your meals are safe and untouched. Install the newest Kalil (never an older one over a newer one) and everything comes back.</string>
-    <string name="newer_data_export">Export a copy to Downloads</string>
-    <string name="newer_data_exported">✓ Saved in Download/Kalil.</string>
+    <string name="newer_data_export">Share a copy of the data</string>
+    <string name="newer_data_exported">✓ The copy is ready. Choose where to keep it, for example your Drive or a message to yourself.</string>
     <string name="newer_data_export_failed">Couldn’t save the copy. Your data is still safe on the phone.</string>
     <string name="progress_needs_month">After a month of weigh-ins</string>
     <string name="review_send_to_claude">Send this photo to Claude</string>

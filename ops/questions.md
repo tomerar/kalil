@@ -1452,3 +1452,12 @@ Evidence: 1.8.0 already keyed a weekly due by the weekday he chose (`DoseIds.sch
 every 1.8.0 weekly row still matches a due (`DoseIds.dueDate` → Thursday → `isDueDate` true). Daily ids and instants
 are unchanged (`T584NightDoseTest › A-10 …`). The 24 h matching rule of A-10 would never trigger, so it was not added
 (safer: no new matching code; no behaviour change).
+
+## [T593] A-25 [nice] deferred to the backlog (2026-12-03, builder)
+Done in T593: `DatabaseVersionGuard`'s own opens (version read, WAL checkpoint) use a no-op `DatabaseErrorHandler`
+(Android's default deletes a corrupt file). Not done in 1.8.1 (A-25 allows backlog): a Room
+callback that keeps a corrupt file aside, excluding `restore-safety/` from Auto Backup + keeping the newest 3, and
+reading `source` once in `FolderBackupWriter.preserveExisting`. Reason: each touches the open/restore path that the
+schema-5 freeze and the byte-identical backup goldens protect; they need their own tests (corrupt-file fixture, Auto
+Backup rules) and are not launch blockers. Note: `DatabaseVersionGuard.exportCopy` (T593) opens the database
+read-write only for `PRAGMA wal_checkpoint(TRUNCATE)` — never a schema or `user_version` change. — status: deferred

@@ -4,6 +4,11 @@ All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
+### Changed (1.8.1, T593 / D-93)
+- Crash reports are no longer saved to `Download/Kalil`: they stay inside Kalil, and Settings › About › "Share crash
+  report" sends the latest one where you choose. Older reports already in `Download/Kalil` are left there — you can
+  delete them. The copy in your backup folder's `logs/` stays.
+- דוחות קריסה נשמרים עכשיו בתוך קליל ומשותפים רק כשאתה בוחר („שיתוף דוח קריסה“ באודות); קבצים ישנים בהורדות נשארים.
 
 ## [1.8.0] — 2026-12-03 — optional medication support (009, D-78…D-85)
 ### Added

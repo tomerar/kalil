@@ -1064,6 +1064,8 @@
     <string name="weekly_trend">מגמת משקל: %1$s ק״ג</string>
     <string name="settings_about">אודות</string>
     <string name="about_version">גרסה %1$s</string>
+    <string name="about_share_crash">שיתוף דוח קריסה</string>
+    <string name="about_share_crash_hint">קליל שמר בטלפון את הדוח של הקריסה האחרונה. שום דבר לא נשלח אם לא תשתף אותו.</string>
     <string name="whats_new_open">מה חדש</string>
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
@@ -1462,8 +1464,8 @@
     <string name="claude_meal_time_now">אכלתי את זה עכשיו</string>
     <string name="newer_data_title">הנתונים האלה צריכים קליל חדש יותר</string>
     <string name="newer_data_body">הנתונים בטלפון נשמרו בגרסה חדשה יותר של קליל. הארוחות שלך בטוחות ולא נגעו בהן. התקן את קליל החדש ביותר (אף פעם לא גרסה ישנה מעל חדשה) והכל יחזור.</string>
-    <string name="newer_data_export">ייצא עותק להורדות</string>
-    <string name="newer_data_exported">✓ נשמר בתיקיית ההורדות של הטלפון, בתיקייה של קליל.</string>
+    <string name="newer_data_export">שיתוף עותק של הנתונים</string>
+    <string name="newer_data_exported">✓ העותק מוכן. בחר איפה לשמור אותו, למשל ב-Drive או בהודעה לעצמך.</string>
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
     <string name="progress_needs_month">אחרי חודש של שקילות</string>
     <string name="review_send_to_claude">שלח את התמונה ל-Claude</string>

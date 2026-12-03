@@ -38,7 +38,16 @@ fun NewerDataScreen() {
             )
             Text(stringResource(R.string.newer_data_body), style = MaterialTheme.typography.bodyLarge)
             Button(
-                onClick = { exported = DatabaseVersionGuard.export(context) },
+                onClick = {
+                    // 010 FR-L51: a private copy (WAL checkpointed), handed to the share sheet — never public storage.
+                    val copy = DatabaseVersionGuard.exportCopy(context)
+                    exported = copy != null && runCatching {
+                        context.startActivity(
+                            app.kalil.diagnostics.CrashLog.shareIntent(context, copy, "application/octet-stream")
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.isSuccess
+                },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) { Text(stringResource(R.string.newer_data_export)) }
             exported?.let {

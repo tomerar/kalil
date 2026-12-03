@@ -2182,3 +2182,18 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   settings (`SystemIntents.channel`), then Kalil's notifications, then App info.
 - Green: T592ClockChangeTest 2/2, F56MedChannelTest 2/2, `ui.med.*`, `notify.*`, F56, F47, F05, F06;
   `med_reminders_off` screenshots recorded (Hebrew read at native size, 100 % and 200 %, light and dark).
+
+### T593 Private crash reports and DB copy, the internal-action token (FR-L51, FR-L52, K-20, K-28, K-34, A-21, A-24, A-25, D-93)
+- Red: `T593PrivateStorageTest` (4) and `ClaudeNotifierTest › 010 FR-L52 …` — compile errors on 1.8.0 (no
+  `CrashLog.latest/shareIntent`, `DatabaseVersionGuard.exportCopy`, `InternalIntents`); 1.8.0 wrote reports and the
+  DB copy to public `Download/Kalil`, copied the DB without a WAL checkpoint (the test's plain copy shows the last
+  writes missing), and `MainActivity` marked any `OPEN_CLAUDE_FEED` message id as opened, from any app.
+- Fix: reports move from `files/crash/` (pending) to `files/crash/reports/` (newest 5) after the `<backup>/logs` copy;
+  Settings › About „שיתוף דוח קריסה“ (48 dp, shown only while a report exists) shares the latest via FileProvider
+  (`files-path crash/` only, one URI, read grant). NewerDataScreen „שיתוף עותק של הנתונים“: `PRAGMA
+  wal_checkpoint(TRUNCATE)`, one private copy, the share sheet. `InternalIntents`: a 32-byte token in
+  noBackupFilesDir, stamped on the Claude notification tap and the med-summary reminder; MainActivity needs it only
+  for `opened(id)` and the summary flag (A-21: navigation stays open). A-25 partly: the guard's own opens use a no-op
+  `DatabaseErrorHandler` (the default deletes a corrupt file); the rest → `ops/questions.md`. D-93 added (amends
+  D-46); CHANGELOG notes old `Download/Kalil` files are left alone.
+- Green: `diagnostics.*` (8), `notify.*`, `med.*`, `ui.med.*`, DatabaseVersionGuardTest, T473LoopStats, F07.

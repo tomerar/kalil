@@ -1,10 +1,9 @@
 package app.kalil.diagnostics
 
-import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import app.kalil.BuildConfig
 import app.kalil.backup.BackupFolder
 import app.kalil.core.security.Redaction
@@ -20,14 +19,19 @@ import java.time.format.DateTimeFormatter
  *
  * On a crash the report (versions, device, stack trace, the app's recent log lines) is written to
  * internal storage — the only write that is safe while the process dies. On the next start
- * [exportPending] copies each report to `Download/Kalil/` (works before a backup folder exists,
- * e.g. during onboarding) and to `logs/` in the backup folder, then deletes the internal copy.
+ * [exportPending] copies each report to `logs/` in the backup folder and keeps it in app-private
+ * `crash/reports/` (the newest [KEEP]); Settings › About shares the latest through the FileProvider.
+ * 010 T593 (FR-L51, A-24, D-93 amends D-46): never `Download/Kalil` any more — public storage.
  * Beta builds are minified: the matching `*-mapping.txt` on the GitHub release decodes the trace.
  */
 object CrashLog {
     private const val DIR = "crash"
     private const val LOG_LINES = "400"
     private const val LOGS_DIR = "logs"
+    private const val REPORTS_DIR = "reports"
+
+    /** A-24: reports kept for "Share crash report". */
+    const val KEEP = 5
     private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
 
     fun install(context: Context) {
@@ -49,20 +53,38 @@ object CrashLog {
         tmp.renameTo(dir.resolve(name))
     }
 
-    /** Copies pending reports out; a report is deleted only after at least one copy succeeded. */
+    /** Pending reports: a copy to the backup folder's `logs/` (best effort), then kept privately for sharing. */
     fun exportPending(context: Context, backupFolder: BackupFolder?): Int {
         val files = pendingDir(context).listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".txt") }
+        val kept = reportsDir(context)
         files.forEach { file ->
-            val bytes = file.readBytes()
-            val toDownloads = runCatching { writeToDownloads(context, file.name, bytes) }.isSuccess
-            val toFolder = backupFolder != null &&
-                runCatching { backupFolder.write("$LOGS_DIR/${file.name}", bytes) }.isSuccess
-            if (toDownloads || toFolder) file.delete()
+            if (backupFolder != null) runCatching { backupFolder.write("$LOGS_DIR/${file.name}", file.readBytes()) }
+            if (!file.renameTo(File(kept, file.name))) file.delete() // a same-name report is already kept
         }
+        reports(context).drop(KEEP).forEach { it.delete() }
         return files.size
     }
 
     internal fun pendingDir(context: Context): File = File(context.filesDir, DIR).apply { mkdirs() }
+
+    /** `files/crash/reports/` — inside the FileProvider's `crash/` path, nowhere public. */
+    internal fun reportsDir(context: Context): File = File(pendingDir(context), REPORTS_DIR).apply { mkdirs() }
+
+    /** The kept reports, newest first (names carry the time). */
+    fun reports(context: Context): List<File> =
+        reportsDir(context).listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".txt") }
+            .sortedByDescending { it.name }
+
+    fun latest(context: Context): File? = reports(context).firstOrNull()
+
+    /** The share sheet for a private file under `files/crash/` (a per-URI read grant, FR-L51). */
+    fun shareIntent(context: Context, file: File, type: String = "text/plain"): Intent {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+        val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = android.content.ClipData.newRawUri(file.name, uri)
+        return Intent.createChooser(send, null)
+    }
 
     /**
      * 009 A-7 (FR-RX54, R7): the trace and the log lines go through [Redaction] with every text typed into the module,
@@ -102,17 +124,4 @@ object CrashLog {
             .bufferedReader()
             .use { it.readText() }
     }.getOrElse { "(log unavailable: ${it.message})" }
-
-    internal fun writeToDownloads(context: Context, name: String, bytes: ByteArray) {
-        val values =
-            ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, name)
-                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
-                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Kalil")
-            }
-        val resolver = context.contentResolver
-        val uri =
-            checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) { "insert failed" }
-        checkNotNull(resolver.openOutputStream(uri)) { "no output stream" }.use { it.write(bytes) }
-    }
 }

@@ -82,7 +82,10 @@ class MainActivity : AppCompatActivity() {
                 val name = intent.getStringExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_SECTION)
                 val section = app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == name }
                 settingsSection.value = (settingsSection.value.first + 1) to section
-                if (intent.getBooleanExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, false)) {
+                // 010 FR-L52 (A-21): the summary flag only from Kalil's own reminder; opening the section stays open.
+                if (intent.getBooleanExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, false) &&
+                    app.kalil.diagnostics.InternalIntents.trusted(this, intent)
+                ) {
                     app.kalil.ui.med.MedSummaryRequest.pending.value = true
                 }
             }
@@ -99,7 +102,9 @@ class MainActivity : AppCompatActivity() {
                 closeDay.value = (closeDay.value.first + 1) to day
             }
             app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED -> {
-                intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
+                // 010 FR-L52 (A-21): "opened" is a write — only from Kalil's own notification.
+                intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)
+                    ?.takeIf { app.kalil.diagnostics.InternalIntents.trusted(this, intent) }?.let { id ->
                     lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
                 }
                 openFeed.intValue += 1

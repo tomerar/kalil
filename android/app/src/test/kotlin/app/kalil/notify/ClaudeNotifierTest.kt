@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
 import app.kalil.claude.AcceptResult
 import app.kalil.claude.ClaudeActions
+import app.kalil.diagnostics.InternalIntents
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.model.MessageOutcome
 import app.kalil.core.model.MessageState
@@ -121,6 +122,15 @@ class ClaudeNotifierTest {
         assertThat(row.notifiedAt).isEqualTo(t.clock.millis())
         n.deliver()
         assertThat(shadowOf(nm).allNotifications).hasSize(1)
+    }
+
+    @Test
+    fun `010 FR-L52 the notification's tap carries the install token, so its opened write is trusted`() = runTest {
+        val n = notifier()
+        store("nudge.json", deliverIn = -minute)
+        n.deliver()
+        val tap = shadowOf(shadowOf(nm).allNotifications.single().contentIntent).savedIntent
+        assertThat(InternalIntents.trusted(app, tap)).isTrue()
     }
 
     @Test

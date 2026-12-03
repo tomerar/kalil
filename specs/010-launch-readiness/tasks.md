@@ -58,7 +58,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
   (stored only for new installs, so the owner's setting is untouched).
 - [x] **T592 (FR-L31, FR-L32, K-13, K-27)** Clear future "fired at" on time change; detect the disabled medication
   channel.
-- [ ] **T593 (FR-L51, FR-L52, K-20, K-28, K-34)** Private crash/DB-copy storage via FileProvider + WAL checkpoint; the
+- [x] **T593 (FR-L51, FR-L52, K-20, K-28, K-34)** Private crash/DB-copy storage via FileProvider + WAL checkpoint; the
   `MainActivity` internal-action token.
 - [ ] **T594 (FR-L53, FR-L54, K-21, K-29…K-32)** Input caps, the scheme allow-list, decimal comma, import size and
   formatVersion guard, backup work off the main thread.
