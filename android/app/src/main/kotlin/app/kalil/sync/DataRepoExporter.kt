@@ -271,10 +271,17 @@ class DataRepoExporter
             ctx.messages.filter { it.state.name != "NEW" && (sinceMillis == null || it.updatedAt > sinceMillis) }
                 .forEach { files += file("replies/${it.remoteId}.json", reply(it), ReplyFile.serializer()) }
             // SM-D-04: the snapshot goes with every push that has changes (a GitHub restore never loses a day).
-            val data = backup.serializer().snapshot()
+            // 009 A-6 (FR-RX52, D-79): built from REPO data only — the medication module never reaches the repo, and a
+            // module-only write (a dose) never makes a new snapshot due.
+            val data = backup.serializer().snapshot().forScope(app.kalil.backup.BackupScope.REPO)
             val snapshotDue =
                 sinceMillis == null || backup.local.snapshotCursor() == null || data.maxStamp() > sinceMillis
-            if (snapshotDue) files += RepoFile(SNAPSHOT, backup.serializer().export(data).toByteArray())
+            if (snapshotDue) {
+                files += RepoFile(
+                    SNAPSHOT,
+                    backup.serializer().export(data, app.kalil.backup.BackupScope.REPO).toByteArray(),
+                )
+            }
             return files.distinctBy { it.path } // one file per path per commit (review M2)
         }
 

@@ -1322,3 +1322,8 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   unmarked (one card; last week's stays „לא סומן“ in history). — status: assumed
 - [T560] A due on or before the latest answered due date is never asked about (an answer under an earlier weekday closes
   the question after a weekday change). — status: assumed
+- [T561c] `MedicationRepository` does not take `DataMutex` for its writes, like every other repository: the restore holds
+  the mutex and its high-water check sees module writes (B5 lock order — a writer taking it could deadlock under a
+  restore). Tasks.md names `DataMutex`; the existing rule wins. — status: assumed
+- [T561c] The crash report now runs its whole trace and log through `Redaction` (tokens too, not only module names). —
+  status: assumed

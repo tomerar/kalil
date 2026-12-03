@@ -41,7 +41,7 @@ T573 → T574 → T575.
   - `ModuleGate` + `ModuleEntry` (every entry point listed once).
   - Tests: every state; a dose answered on the next day; a weekday change mid-week; an ended medication; all sites
     off but one; DST weeks; the gate hides every entry when off.
-- [ ] **T561 [S1] Schema 5, backup format 4, privacy scope — three tasks, three commits (skill `kalil-migration`;
+- [x] **T561 [S1] Schema 5, backup format 4, privacy scope — three tasks, three commits (skill `kalil-migration`;
   FR-RX50…RX54, plan §1–§2).**
   - [x] **T561a** schema 5: `MedEntities.kt`, `MedDaos.kt`, `VERSION = 5`, `MIGRATION_4_5` (CREATE SQL from `5.json`)
     + `V5_COLUMNS` (NC-2), `ALL_MIGRATIONS`, exported `5.json`, `MigrationTest` 4 → 5 with real-shaped v4 rows (every
@@ -50,7 +50,7 @@ T573 → T574 → T575.
     `EnumTolerance` per plan §1 (unknown `DoseStatus` → null, never TAKEN), fixture `backup-v4.json` (invented names),
     v1–v4 restore, Merge/Replace round trips, byte-stable v4 export, **`BackupScope.REPO`** (module keys absent) and
     the rule "a Replace from a REPO snapshot never wipes module tables"; `contracts/backup-format.md` (v4, scope).
-  - [ ] **T561c** writers and exclusion: `MedicationRepository` (one writer for the five tables, `DataMutex`,
+  - [x] **T561c** writers and exclusion: `MedicationRepository` (one writer for the five tables, `DataMutex`,
     `WriteClock`, Undo tokens, idempotent by id, the "higher severity wins" write, ≤ 5 live medications, `notifSlot`);
     `DataRepoExporter` uses REPO scope; **`F46PrivacyTest`**: a DB full of module rows → no module key or fixture name
     in any repo file (days, profile, state, summaries, weekly, snapshot); `Redaction` with names + diagnostics/crash

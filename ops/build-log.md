@@ -1577,3 +1577,21 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   repo, checksum valid, writeSeq = newest non-module stamp; `F48_E2` unknown enums; `F46_R2` CURRENT = 4 refused by
   1.7; v3 → v4 defaults) + `RestoreServiceTest › F46_B3` (a phone with only module rows keeps a safety copy).
   `BackupRoundTripTest` expects format "4"; `F45BackupFormat3Test › F45_R1` expects CURRENT. backup + data suites green.
+
+### T561c Writers and exclusion
+- `app/med/MedicationRepository` — the one writer of the five tables: one Room transaction per write, `WriteClock`
+  stamps, Undo tokens (`MedUndo.Rows`: the rows as they were, null → tombstone), idempotent by id (`answer` with the
+  A-2 id refuses a second live row with `DoseWrite.AlreadyMarked`; `logExtra` takes a retry id), `logSymptom`
+  (`se-<day>-<SYMPTOM>`, higher severity wins unless `exact`), ≤ 5 live not-ended medications (`MedSave.TooMany`),
+  lowest free `notifSlot`, the dose-change timeline (a second change the same day replaces it), `setEnabled` with A-10
+  off ranges, task done with the next repeat. `MedNames` (in memory) is refreshed on every medication write.
+- `DataRepoExporter`: the snapshot is built from REPO data (`forScope(REPO)`, `export(data, REPO)`), so a module-only
+  write never makes it due. `Redaction.redact(text, secrets, names)` (whole word, case-insensitive, ≥ 2 chars);
+  `CrashLog.report` runs the trace and log through it with `MedNames.current` (A-7; no Room read while dying).
+  `contracts/data-repo-layout.md`: the module never reaches the repo.
+- Red: `RedactionTest › F46_E3` did not compile ("No parameter with name 'names' found"); `F46PrivacyTest › F46_E3 crash
+  report` failed ("Quandatix … expected to be false") before `CrashLog` used the names. Green: `F46PrivacyTest` 7/7
+  (`F46_G2` 5 meds/50 doses/30 side effects/10 tasks → no module key or fixture word in profile, state, days, summaries,
+  snapshot; `F46_G2` a dose after the push cursor → no snapshot, a water entry → snapshot; `F46_E3` crash report and
+  diagnostics report; the writer: 5-limit + slot reuse, one answer per due + undo, severity, timeline; A-10 off/on),
+  `RedactionTest` 4/4; med, diagnostics, sync, backup, data suites 355/355.
