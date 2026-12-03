@@ -1438,3 +1438,10 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   (2026-12-03, (a)): say so openly in SECURITY.md and plan a move to a private release key (needs a spec: one-time backup →
   uninstall → install → restore, announced in the changelog, D-43 to be superseded by a new decision). Until then, no key
   change. — status: open (planned)
+- [T580] A-4 vs T580 "remove every public link to app.kalil.beta": A-4 (binding) says README/SECURITY/downloads switch
+  to a public link only when the public release exists (T596). So T580 stops every *workflow* from publishing the
+  beta/alpha (A-2), makes `release.yml` the only public path and writes the move guide; the README/SECURITY download
+  links are swapped to `releases/latest` (`kalil.apk`) in T596 once the owner has run the workflow. Safer: no README link
+  to a file that doesn't exist yet. — status: assumed (T596 owner of the swap)
+- [2026-12-03, public repo] (above) → superseded by D-92 (010 T580): `app.kalil` signed only by Actions. — status: done
+  in workflow; waits for the owner's key

@@ -8,6 +8,13 @@
 - **STEP 0:** a Goldfish review of spec + tasks, and re-verify every K-id's file:line on current `main` (the review
   was made at b54662e). Findings go into `## Amendments`, which is binding.
 
+**Constitution Check (010, A-23):** I data — schema 5 frozen, backup format and goldens unchanged, the move to
+`app.kalil` is a backup → restore (nothing deleted); II/III — pure rules (`SafeTarget`, dose-time rules, the schedule
+timeline) in `:core`, test-first; IV — amended to 1.3.0 before T588 (D-91: floor bounds a loss target, never above
+maintenance; settable with a warning); VI privacy — private-repo check, photo upload off for new installs, crash files
+private (amends D-46, D-93); release — the public app is signed only by Actions from the owner's secrets (D-92, amends
+D-43/D-44 and D-50 for the `release` channel; local releases stay for the owner's beta only).
+
 **Rules**
 - **Schema 5 stays frozen** (`FROZEN_V5_SHA256` green); no backup format change; the backup goldens are
   byte-identical.
@@ -22,7 +29,7 @@
 **Order (most harm first, cheapest first within a tier):**
 T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 → T589 → T590 → T591 → T592 → T593 → T594 → T595 → T596.
 
-- [ ] **T580 (FR-L01, K-1, NC-1)** Public channel with a private key.
+- [x] **T580 (FR-L01, K-1, NC-1)** Public channel with a private key.
   - Build config: the `release` channel (`app.kalil`) signed by secrets only, as today. Remove every public link to
     `app.kalil.beta`.
   - Write `ops/install-guide.md` § "Moving from beta to Kalil" (backup → install → restore), and test that path with

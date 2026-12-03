@@ -1,14 +1,10 @@
-# Beta channel (D-44): the build the owner uses every day.
-# One optimized (R8) build per version — runs when android/version.properties changes on main
-# (i.e. each release checkpoint) or by hand (Actions › beta-build › Run workflow).
-# App id app.kalil.beta, signed with the fixed alpha key (D-43) → installs over the previous
-# beta and keeps data. Published as the repo's "Latest" release so it is always easy to find.
+# Beta channel (D-44), frozen to the owner's existing install (010 T580, A-2, D-92).
+# App id app.kalil.beta, signed with the fixed PUBLIC alpha key (D-43) → installs over the owner's beta and keeps data.
+# Runs only by hand (Actions › beta-build › Run workflow). Published as a PRE-release, never Latest and never with a
+# fixed-name link: the public app is app.kalil from release.yml. Strangers must not install a debug-signed build.
 name: beta-build
 
 on:
-  push:
-    branches: [main]
-    paths: [android/version.properties]
   workflow_dispatch:
 
 concurrency:
@@ -48,14 +44,11 @@ jobs:
           TAG="beta-${VERSION}.${GITHUB_RUN_NUMBER}"
           NAME="kalil-beta-${VERSION}.${GITHUB_RUN_NUMBER}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$NAME"
-          # Fixed-name copy → permanent direct link in README:
-          # https://github.com/tomerar/kalil/releases/latest/download/kalil-beta.apk
-          cp "$NAME" kalil-beta.apk
           cp app/build/outputs/mapping/release/mapping.txt "${NAME%.apk}-mapping.txt"
-          gh release create "$TAG" kalil-beta.apk "$NAME" "${NAME%.apk}-mapping.txt" \
-            --latest --target "$GITHUB_SHA" \
-            --title "Kalil beta ${VERSION} (#${GITHUB_RUN_NUMBER})" \
-            --notes "Daily-use build. On the phone: download ${NAME} → install OVER the existing Kalil beta (never uninstall first). Data stays. What's new: see CHANGELOG.md."
+          gh release create "$TAG" "$NAME" "${NAME%.apk}-mapping.txt" \
+            --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Kalil beta ${VERSION} (#${GITHUB_RUN_NUMBER}) — owner's test build, not for public use" \
+            --notes "Owner-only beta (app.kalil.beta, signed with a PUBLIC test key). Do not install this: use the latest Kalil release instead."
           # Keep the newest 5 betas.
           gh release list --limit 100 --json tagName,createdAt \
             --jq '[.[] | select(.tagName | startswith("beta-"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \

@@ -1928,3 +1928,40 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
   41f7f37068b95ab7a88d57621ad2665067c1c81251365faf637562ca5ae4b16d. Next run number 113.
 - Owner on the phone: M-DOSE, M-WALK, M-PDF, F47 U2, F50 U2, F52 U2 (`ops/manual-tests.md` › QA pass 1.8.0). Install over
   1.7.0 — schema 4 → 5 and backups move to format 4 by themselves.
+
+## v1.8.1 (010)
+Launch readiness (specs/010-launch-readiness, T580–T595; T596 release by the architect). Amendments A-1…A-30 bind.
+Red/green lines per task below; docs/workflow parts are exempt from regression-first (A-29) and log a concrete check.
+
+### Owner actions (v1.8.1)
+1. **Create the release key** on your own computer: `ops/create-signing-key.sh` (needs JDK keytool + `gh` logged in).
+   It creates `~/kalil-signing/` and sets the 4 Actions secrets (`KALIL_KEYSTORE_B64`, `KALIL_KEYSTORE_PASSWORD`,
+   `KALIL_KEY_ALIAS`, `KALIL_KEY_PASSWORD`). Back up `~/kalil-signing/` to your password manager. Never paste the key
+   or its passwords into a chat. The certificate subject is now just `CN=Kalil` (A-3).
+2. **Publish the public app** once 1.8.1 is on main: GitHub › Actions › release › Run workflow (branch main). It creates
+   the tag `v1.8.1` itself, refuses the public debug key, uploads `kalil.apk` + SHA-256 and marks it Latest.
+3. **Turn on private vulnerability reporting:** GitHub › Settings › Security (Code security) › Private vulnerability
+   reporting › Enable. SECURITY.md already points there.
+4. **Approve the GitHub release cleanup** (list below, T581): reply "approved" and the old debug-signed `beta-*` /
+   `alpha-*` releases are deleted; nothing is deleted before that.
+5. **Move your data once** from Kalil beta to Kalil: `ops/install-guide.md` › "Moving from beta to Kalil".
+6. **Your personal Claude instructions** (T582): the bundled instructions are generic now; paste your personal
+   version (handed to you separately, not in the repo) into your own Claude Project / skill.
+
+### T580 Public channel with a private key (FR-L01, A-1…A-4, A-17, A-23)
+- Workflow/docs part exempt from regression-first (A-29). Checks: `release.yml` now `workflow_dispatch` only (main),
+  reads `version.properties`, refuses an existing `v<version>` tag (`git ls-remote`), refuses missing secrets and a
+  missing CHANGELOG section, tests, builds `assembleRelease`, `apksigner verify --print-certs` FAILS the job when the
+  cert SHA-256 is 3f247ba3…11684 (D-43 debug key), smoke-tests, creates + pushes the tag itself, publishes `kalil.apk`
+  (fixed name), `kalil.apk.sha256`, `kalil-<v>.apk`, `kalil-<v>.apk.sha256`, the mapping, `--latest`, notes = the
+  CHANGELOG section (awk checked on 1.8.0). `beta-build.yml`: no `push` trigger, `--prerelease --latest=false`, no fixed
+  `kalil-beta.apk`. `dev-build.yml`: no release at all (no `alpha-*`, no `dev-*`), debug APK as a 2-day artifact,
+  `contents: read`. All four YAML files parse. `grep kalil-beta.apk .github/` → none.
+- `ops/create-signing-key.sh`: `-dname "CN=Kalil"` (A-3), last line → Actions › release › Run workflow; `bash -n` ok.
+- `ops/install-guide.md` § "Moving from beta to Kalil" (A-17: what doesn't move — permissions, token, photo sharing,
+  Health Connect, widgets).
+- Fixture (green at once, coverage): `T580MoveToPublicAppTest › T580 A-17 a folder holding only the beta's latest file is
+  found and restored by the public app` 1/1.
+- README/SECURITY download links: swapped in T596 (A-4), see ops/questions.md [T580]. SC-L1 apksigner check runs in
+  `release.yml` and in T596 (A-4).
+- A-1 (1): this commit is pushed WITHOUT `[skip ci]` so `ci.yml` runs once on the public repo; result below.
