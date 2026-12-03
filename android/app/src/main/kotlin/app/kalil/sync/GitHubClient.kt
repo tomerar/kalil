@@ -59,6 +59,19 @@ class GitHubClient(
 ) {
     private val api = "${baseUrl.trimEnd('/')}/repos/$repo"
 
+    /**
+     * 010 FR-L12 (A-18): `GET /repos/{repo}` — Ok(true) only for a private repo; 404 = not found or the token can't
+     * see it; 401/403 = the token; anything else is a retry (never taken for "public"). Needs only Metadata:read.
+     */
+    suspend fun isPrivate(): GitHubResult<Boolean> = withContext(Dispatchers.IO) {
+        guard {
+            val repoJson = call("GET", api).jsonObject
+            val private = repoJson["private"]?.jsonPrimitive?.content?.toBooleanStrictOrNull()
+                ?: throw GitHubException(GitHubResult.Retry("no visibility in the reply"))
+            GitHubResult.Ok(private)
+        }
+    }
+
     /** Commits all [files] in one commit. Returns the new commit sha. */
     suspend fun commit(files: List<RepoFile>, message: String): GitHubResult<String> = withContext(Dispatchers.IO) {
         guard {

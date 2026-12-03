@@ -292,4 +292,49 @@ class SyncServiceTest {
         val big = (1..3).map { RepoFile("photos/$it.jpg", ByteArray(6 * 1024 * 1024)) }
         assertThat(SyncService.batches(big).map { it.size }).containsExactly(1, 1, 1)
     }
+
+    @Test
+    fun `T590 FR-L12 a private repo - the push checks it first and goes on`() = runTest {
+        BackupSeed.seed(t.db)
+        val e = env()
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Done)
+        assertThat(fake.repoChecks.get()).isAtLeast(1)
+        assertThat(fake.commits).isNotEmpty()
+    }
+
+    @Test
+    fun `T590 FR-L12 a public repo - nothing is sent, the plain-words error`() = runTest {
+        BackupSeed.seed(t.db)
+        fake.isPrivate = false
+        val e = env()
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Unauthorized)
+        assertThat(fake.commits).isEmpty()
+        assertThat(fake.files).isEmpty()
+        assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_REPO_PUBLIC)
+        // A pull with a writing step (the outbox clean-up) is refused too; a read-only pull isn't gated.
+        val writer = object : PullStep {
+            override suspend fun run(client: GitHubClient): GitHubResult<Unit> = error("must not run")
+            override val writes: Boolean get() = true
+        }
+        app.kalil.data.local.DeviceLocalStore(adoptionDir).adopt("o/r")
+        assertThat(env(steps = setOf(writer)).sync.pull()).isEqualTo(SyncOutcome.Unauthorized)
+    }
+
+    @Test
+    fun `T590 A-18 404 - not found or the token can't see it, 401 - the token, network - retry, never public`() = runTest {
+        BackupSeed.seed(t.db)
+        fake.isPrivate = null
+        val e = env()
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Unauthorized)
+        assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_REPO_NOT_FOUND)
+        fake.isPrivate = true
+        fake.tokenOk = false
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Unauthorized)
+        assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_UNAUTHORIZED)
+        fake.tokenOk = true
+        server.close() // offline
+        assertThat(e.sync.push()).isEqualTo(SyncOutcome.Retry)
+        assertThat(e.settings.current().syncError).isEqualTo(SyncService.ERROR_OFFLINE)
+        assertThat(fake.commits).isEmpty()
+    }
 }

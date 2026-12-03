@@ -2143,3 +2143,14 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   היעד“ / „לשמור בכל זאת“ — one extra confirmation, never silent, never blocked; changing the goal or height asks
   again. Under 18 a kind note on the goal step. iw + en, 48 dp buttons.
 - Green: core target 13/13, `T589GoalWarningTest` 2/2, F01 onboarding, F12 goal edit, T588, onboarding UI suites.
+
+### T590 Private-repo check before sync (FR-L12, K-6, A-18)
+- Red: `SyncServiceTest › T590 FR-L12 a public repo - nothing is sent, the plain-words error` (and the private and
+  A-18 outcome tests) — compile errors on 1.8.0 (no `ERROR_REPO_PUBLIC`, the fake had no `GET /repos/o/r`); 1.8.0
+  pushed to any repo the token could write, public or not.
+- Fix: `GitHubClient.isPrivate()` (`GET /repos/{repo}`, Metadata:read only). `SyncService.push` checks it before
+  anything else, and `pull` checks it when a writing step (the outbox clean-up commit) would run; read-only pulls and
+  restore-from-GitHub reads aren't gated (A-18). Outcomes: private → go on; public → nothing sent, `repo_public` →
+  „התיקייה ב-GitHub ציבורית, ולכן קליל לא שלח אליה כלום…“ with the next step; 404 → `repo_not_found`; 401/403 →
+  token; network/5xx → retry, never "public". `FakeGitHub` answers the repo call (private/public/404).
+- Green: `app.kalil.sync.*` (3 new), F07, F28, F02, F04 flows.

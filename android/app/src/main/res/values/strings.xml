@@ -323,6 +323,7 @@
     <string name="sync_remote_exists">GitHub already has Kalil data that this phone hasn\'t restored. Nothing is uploaded until you choose:</string>
     <string name="sync_restore_merge">Restore from GitHub (keeps both)</string>
     <string name="sync_replace_github">Replace GitHub with this phone\'s data</string>
+    <string name="sync_error_public">The data folder on GitHub is public, so Kalil sent nothing. Make it private on GitHub (the repo › Settings › Change visibility) or choose another one in Settings › Claude.</string>
     <string name="sync_error_repo">We couldn\'t find Claude\'s folder on GitHub. Check its name in Settings › Claude.</string>
     <string name="water_sheet_title">Water today</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>

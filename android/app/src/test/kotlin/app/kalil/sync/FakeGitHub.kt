@@ -23,6 +23,12 @@ class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
     var racesLeft = 0
     var tokenOk = true
 
+    /** 010 FR-L12: what `GET /repos/o/r` says — true private, false public, null 404 (not found / not visible). */
+    var isPrivate: Boolean? = true
+
+    /** `GET /repos/o/r` calls seen (the privacy check). */
+    val repoChecks = AtomicInteger()
+
     /** After this many more blob uploads, the next one fails once with 502 (-1 = never). */
     var failBlobsAfter = -1
 
@@ -57,6 +63,10 @@ class FakeGitHub(var empty: Boolean = false) : Dispatcher() {
         val path = request.url.encodedPath.substringAfter("/repos/o/r")
         val body = request.body?.utf8()?.let { if (it.isBlank()) null else Json.parseToJsonElement(it).jsonObject }
         return when {
+            request.method == "GET" && path.isEmpty() -> {
+                repoChecks.incrementAndGet()
+                isPrivate?.let { ok("""{"full_name":"o/r","private":$it}""") } ?: ok("""{"message":"Not Found"}""", 404)
+            }
             request.method == "GET" && path == "/git/ref/heads/main" ->
                 if (empty || head == null) {
                     ok("""{"message":"Git Repository is empty."}""", 409)
