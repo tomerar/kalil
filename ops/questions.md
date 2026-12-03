@@ -1349,3 +1349,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   repeated line end today. — status: assumed
 - [T565] The care card's "once per trigger" keys: `severe:<SYMPTOM>:<day>`, `run:<SYMPTOM>:<first day>`; vomiting one
   day and diarrhea the next are not a run. Where the shown keys are stored is decided in T569. — status: assumed
+- [T566] „ירידה מהירה מ-1% בשבוע“ is read as: the trend covers ≥ 3 weeks in the range and its average weekly loss is
+  > 1 % of the first trend value. A due still open (under 4 h, no answer) is not counted; an extra TAKEN row outside
+  the counted dues (also one answered while the module was off) is listed as „מנה נוספת“. Water averages the days
+  with water logged; walking averages the weeks that touch the range. — status: assumed
+- [T566] The summary prints numbers the same in both languages (d.M.yyyy, HH:mm, one decimal with a dot); signed
+  numbers are one LTR run (LRI…PDI) so Hebrew never shows „4.8-“. — status: assumed

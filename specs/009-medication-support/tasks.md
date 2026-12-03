@@ -96,7 +96,7 @@ T573 → T574 → T575.
     and `.fluidsLine`.
   - Tests: every branch; a day with a pending photo is never "low"; Sick days; a FASTED day (008) gets no day line
     (he said so himself) but counts toward the 3-of-7 line.
-- [ ] **T566 [S2] The visit summary builder (FR-RX44).** Test-first.
+- [x] **T566 [S2] The visit summary builder (FR-RX44).** Test-first.
   - `VisitSummary.build` (all eleven sections; unknown ≠ 0; complete days only for averages; the > 1 %/week line for
     ≥ 3 weeks; dose text timeline from `DoseChanges`) and `VisitSummaryText.render` (he/en through a strings interface).
   - Tests: empty range; no weights; a dose change mid-range; several medications; a range across DST; text golden

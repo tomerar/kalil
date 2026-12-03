@@ -1666,3 +1666,16 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   trigger key) and `.fluidsLine`.
 - Red: `MedCareRulesTest` did not compile (no `ProteinFood`, `ProteinDay`, `LowIntake`, `SideEffects`). Green:
   `MedCareRulesTest` 14/14; core 735/735.
+
+### T566 The visit summary builder
+- `:core` `med/VisitSummary.kt`: `VisitSummary.build(SummaryInput) → SummaryReport` — medications with the dose-text
+  timeline in effect (`timeline`), taken X of Y per medication with off ranges excluded (A-10, the range listed), dues
+  still open not counted, unmarked listed neutrally, extras; weight from the trend (kg, %, weekly, the > 1 %/week line
+  for ≥ 3 weeks); eating on complete days only (protein days, low days, logged days a week); water, walking, workouts
+  (strength = GYM/HOME), steps; symptoms × days × strongest; tasks done/open; questions. Unknown = null, never 0.
+  `med/VisitSummaryText.kt`: `SummaryStrings` (one function per line) and `VisitSummaryText.render`.
+- Red: `VisitSummaryTest` did not compile (no `SummaryReport`, `VisitSummaryText`, `SummaryStrings`); then one case
+  failed on a wrong count in the test itself (29.10–1.11 is 4 dues, fixed). Green: `VisitSummaryTest` 9/9 (empty range,
+  no weights, a dose change mid-range, several medications + off week, fast-loss line, a range across Israel's DST
+  fall-back, an open due, he + en goldens in `core/src/test/resources/visit-summary/`, invented data, reviewed);
+  core 744/744.

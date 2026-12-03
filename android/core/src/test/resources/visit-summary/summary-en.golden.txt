@@ -1,0 +1,57 @@
+Visit summary · 4.10–1.11.2026
+Made in Kalil from the user's own logging
+For: Example user
+
+Medication
+Example injection · injection · weekly, Thursday 18:00
+Dose as written by the user:
+  from 20.9.2026: 2.5 mg as prescribed
+  from 18.10.2026: 5 mg as prescribed
+Sample tablet · pill · daily 08:00
+Dose as written by the user:
+  from 29.10.2026: 1 tablet
+
+Doses
+Example injection: Taken 2 of 3 due
+  8.10.2026 · 18:05 · taken · abdomen right
+  15.10.2026 · 18:20 · taken · thigh left
+  29.10.2026 · 18:00 · skipped
+Sample tablet: Taken 3 of 4 due
+  29.10.2026 · 08:10 · taken
+  30.10.2026 · 08:00 · not marked
+  31.10.2026 · 08:00 · taken
+  1.11.2026 · 09:30 · taken
+Medication support was off 19.10.2026–23.10.2026
+
+Weight
+Trend 98.0 → 93.2 kg (⁦-4.8⁩ kg, ⁦-4.9⁩%)
+Average change per week: ⁦-1.2⁩ kg
+Loss faster than 1% a week — worth mentioning at the visit
+
+Eating
+Average per complete day: 1588 kcal, 96 g protein (8 complete days)
+Protein at or above target: 4 of 8 days
+Very-low-intake days: 1
+Logged days per week: 2.2
+
+Water
+Average 1750 ml a day (goal 2500)
+
+Activity
+Walking: 84 min a week (goal 90)
+Workouts: 1.0 a week, strength 0.5 a week
+Steps: 7000 a day on average
+
+Side effects
+Nausea: 2 days, strongest: moderate
+Vomiting: 1 day, strongest: severe
+
+Medical tasks
+Done: blood test · 12.10.2026
+Open: follow up · 10.11.2026
+Open: Order supplies
+
+Questions for the visit
+Questions he typed for the visit.
+
+Made from self-logging in an app. Not medical advice.
