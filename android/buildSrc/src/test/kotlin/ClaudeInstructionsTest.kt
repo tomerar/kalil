@@ -56,6 +56,25 @@ class ClaudeInstructionsTest {
     }
 
     @Test
+    fun `T582 FR-L10 the bundled instructions are generic - no owner name, city or account`() {
+        CLAUDE_INSTRUCTIONS_BANNED.forEach {
+            assertFalse("owner text '$it' in the bundled instructions", out.contains(it, ignoreCase = true))
+        }
+        // A-30: the user's language, not a forced Hebrew.
+        assertTrue(out.contains("Reply in the language the user writes in"))
+        assertFalse(out.contains("One short Hebrew line"))
+    }
+
+    @Test
+    fun `T582 FR-L10 owner text in SKILL_md fails the build`() {
+        CLAUDE_INSTRUCTIONS_BANNED.forEach { word ->
+            assertThrows {
+                generateClaudeInstructions(skill.replace("Short, warm, factual.", "Short, warm, factual. $word"))
+            }
+        }
+    }
+
+    @Test
     fun `T460a over 6000 characters or an unclosed marker fails the build`() {
         val long = "---\nname: x\n---\n<!-- compact:start -->\n" + "x".repeat(CLAUDE_INSTRUCTIONS_MAX_CHARS) +
             "\n<!-- compact:end -->\n"

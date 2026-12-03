@@ -1998,3 +1998,21 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Fix: `SystemIntents.UPDATE_URL = "https://github.com/tomerar/kalil/releases/latest"`; `updateKalil()` and
   `ClaudeApp.UPDATE_URL` (`openUpdate`) use it. Green 2/2 + `F13UpdateFlowTest`.
 - Release cleanup: listed above (read-only); waits for the owner's OK (Owner actions 4).
+- T580 A-1 (1) result: 41f8214 was pushed alone without `[skip ci]`; GitHub created **no** workflow run for it (`GET
+  /commits/41f8214/check-runs` → 0; newest run on the branch is still 2026-11-30, failed with 0 steps; the
+  `/actions/permissions` path is blocked by this session's proxy, so the reason — billing or Actions disabled — can't be
+  read here). → question for the owner (reported to the architect, A-1): enable Actions billing at a $0 limit, or build
+  and sign on his computer (`KALIL_CHANNEL=release ./gradlew :app:assembleRelease` + the 4 env vars).
+
+### T582 Generic bundled Claude instructions (FR-L10, A-30)
+- Red: `ClaudeInstructionsTest › T582 FR-L10 the bundled instructions are generic - no owner name, city or account` and
+  `… owner text in SKILL_md fails the build` (compile error: no `CLAUDE_INSTRUCTIONS_BANNED`; the 1.8.0 text says
+  "Tomer … (Hebrew UI, Bangkok time)" and "One short Hebrew line").
+- Fix: `skills/kalil-meal/SKILL.md` speaks of "the user" (they/their), "Reply in the language the user writes in; `name`
+  in that language (add `nameEn` when it isn't English)"; `time: null` = when shared, in their time zone; Hebrew-only
+  quoted user phrases in the compact parts replaced by neutral ones (examples keep their Hebrew meals). The generator
+  `require`s none of `Tomer`, `טומר`, `Bangkok`, `tomerar` (case-insensitive) → the app build fails on owner text.
+  The 6,000-char limit held (trimmed wording). Golden updated (header `KALIL-INSTRUCTIONS vad5556a1`, still the first
+  line; no runtime injection). Green: `-p buildSrc test` 20/20.
+- The owner's 1.8.0 personal SKILL.md is handed to the architect outside the repo (scratchpad
+  `owner-private-context.md`); A-30: his installed skill copy changes too — tell him before merge.

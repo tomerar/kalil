@@ -39,7 +39,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
 - [x] **T581 (FR-L02, K-3)** One `UPDATE_URL` constant used by `ClaudeMeals` and `SystemIntents.updateKalil`, pointing
   to the public download. Unit test on the constant. Clean up the GitHub releases (REST, with the owner's OK: list
   first, then act).
-- [ ] **T582 (FR-L10, K-5)** Generic bundled Claude instructions, the golden updated, and a build test that bans
+- [x] **T582 (FR-L10, K-5)** Generic bundled Claude instructions, the golden updated, and a build test that bans
   owner text. Keep the owner's personal prompt outside the repo (tell him where to paste it).
 - [ ] **T583 (FR-L30, K-4)** Don't arm reminders when notifications can't show, plus a 60 s minimum gap; a fake-clock
   test (SC-L3).
