@@ -85,7 +85,7 @@ interface ChangeTx {          // used inside block
   absent and `after` was null). Otherwise `Changed(rowIds)`.
 - `revert(group)`: in one `ChangeWriter.change(kind = REVERT, source = APP)`, write each row's `before` (a null
   `before` = tombstone the row), then run the hooks. The new group has `revertsGroupId = group.id`.
-- **Redo** = `revert(revertGroup)`. The UI calls it "בצע שוב". There is no separate redo stack, so redo is never
+- **Redo** = `revert(revertGroup)`. The UI names it by effect („מחק שוב“, „הוסף שוב“; ux-flows §13.7). There is no separate redo stack, so redo is never
   lost by a new change (research-home-undo, risk "redo lost").
 - **Changed since:** the sheet row shows „השתנה מאז“; tapping opens the item in its editor (FR-H41).
 - Property test: random sequences of the 7 kinds on a fake DB, plus revert in random order where allowed. Invariants:
@@ -128,7 +128,7 @@ interface ChangeTx {          // used inside block
 | change_moved | Moved %1$s to %2$s | %1$s הועבר ל%2$s |
 | change_reverted | Restored: %1$s | הוחזר: %1$s |
 | change_undo | Undo | בטל |
-| change_redo | Redo | בצע שוב |
+| change_redo_* | (see copy.md) | מחק שוב / הוסף שוב |
 | change_all | Changes (%1$d) | שינויים (%1$d) |
 | change_changed_since | Changed since. Open to edit | השתנה מאז — פתח לעריכה |
 | change_source_notification | from a notification | מהתראה |

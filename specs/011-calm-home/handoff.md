@@ -60,7 +60,7 @@ Medication). Every change shows in a docked change bar and in the changes sheet,
 | Day header | swipe or ‹ › | Previous / next day (future disabled at 30 % alpha) |
 | Add row "+" | tap | Saves at once; "+" → ✓ for 1 s, `Confirm` haptic; the tray updates |
 | Change bar | after a change | Slides up; the sentence is read once (polite) |
-| Change bar | „בטל“ | Row restored, scrolled into view, 2 s highlight; „בצע שוב“ replaces „בטל“ |
+| Change bar | „בטל“ | Row restored, scrolled into view, 2 s highlight; the effect verb („מחק שוב“, „הוסף שוב“) replaces „בטל“ |
 | Change bar | changed since | `info` icon in the calorie text tone; the only action is „פתח לעריכה“ |
 | Change bar | write failed | „לא נשמר — נסה שוב“ + „נסה שוב“ |
 | Changes sheet row | reverted original | Secondary text „בוטל ב-HH:MM“, no strike-through, no button |

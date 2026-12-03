@@ -110,7 +110,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     `NavigationBar`), the removal of the 6 s snackbar (`TodayEntries.kt` `UNDO_SNACKBAR_MILLIS` and its callers),
     strings from copy.md.
   - Steps: implement the state machine of ux-flows §6.3 in the ViewModel (unit-tested with a fake repository and a
-    fake clock). Wire „בטל“ → `revert`, „בצע שוב“ → revert of the revert, "changed since" → open the editor for the
+    fake clock). Wire „בטל“ → `revert`, the effect verb (copy.md `change_redo_*`) → revert of the revert, "changed since" → open the editor for the
     first changed row. Add the restored-row highlight (scroll into view + 2 s tint). Add bottom padding to every list
     under the bar.
   - Accept: the bar shows after each kind in each area and survives process death (instrumented test: change →

@@ -20,7 +20,7 @@ Binding for T601–T603, T606 and T607. It extends [plan.md](./plan.md) §1–§
 | `afterUpdatedAt` | INTEGER | yes | `updatedAt` of the row after the write | The revert precondition |
 | `summaryJson` | TEXT | no | The sentence's data, locale-free (§2) | Same on every row of a group; the UI reads the first row |
 | `revertsGroupId` | TEXT | yes | Set on `REVERT` groups | Redo = a revert of this group |
-| `dismissedAt` | INTEGER | yes | Set when the change bar's ✕ / tab switch hides it | Written on all rows of the group |
+| `dismissedAt` | INTEGER | yes | Set when the change bar's ✕ hides it (a tab switch doesn't) | Written on all rows of the group |
 
 Indices: `(logicalDay, at)` and `(groupId)`. The SQL is in plan.md §1. `MIGRATION_5_6` contains only those 3
 statements.

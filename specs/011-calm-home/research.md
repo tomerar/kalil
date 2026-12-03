@@ -37,7 +37,7 @@ and the platform. C1, C2, C3 and C5 are applied in design-system §P, ux-flows a
 
 ## C4, how long the bar stays (owner decision 2026-12-03)
 The platform research recommended hiding a change on home after about 10 minutes. The owner chose **"until I close
-it"**: the bar goes only on the next change, ✕, a tab switch or a new logical day (ux-flows §6.3). No time limit.
+it"**: the bar goes only on the next change, ✕ or a new logical day; round 4 added that a tab switch does not hide it (ux-flows §6.3). No time limit.
 
 ## Open (to measure, not to guess)
 - Tap counts of competitors are our counts, not published figures [U in the notes]. SC-H3 measures Kalil's own.

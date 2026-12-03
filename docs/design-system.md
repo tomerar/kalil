@@ -306,7 +306,7 @@ Spec, colours and the generator: `docs/brand/README.md`.
   stays ≤ 120 dp + the gesture inset, and neither hides on scroll. The leading icon is by
   kind (add ＋, delete 🗑 outline, edit ✎, move ⇄, revert ↺). The sentence (`bodyMedium`, max 2 lines, never
   ellipsized; the source as a second `labelMedium` line), then **at most two** text actions (C2):
-  „בטל“ (or „בצע שוב“ after an undo, never both) in `primary`, „שינויים (n)“, and an ✕ icon button (48 dp, label „סגור הודעה“). At 200 % font
+  „בטל“ (or, after an undo, the effect verb „מחק שוב“ / „הוסף שוב“; never both) in `primary`, „שינויים (n)“, and an ✕ icon button (48 dp, label „סגור הודעה“). At 200 % font
   the actions wrap to a second row. It enters with a slide up + fade (`standard`, 200 ms) and leaves with a fade.
   It never times out. It is a polite live region. Lists get bottom padding = bar height + 8 dp.
 - **Restored-row highlight.** After a revert or a "+" in the tray, the affected rows scroll into view and get a
