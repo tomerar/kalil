@@ -1523,3 +1523,22 @@ Test-first, one focused commit per finding (`[skip ci]`); no schema, backup-form
   3dd8d1f475ea8609eaff8fc50d70c66ac3f560f53875a539ad82106c319eb37a. Next run number 112.
 - Owner on the phone: F41 U2, F42 U2, F44 U2, F45 U2, M-ROUND (`ops/manual-tests.md` › QA pass 1.7.0). Install over
   1.6.0 — schema 3 → 4 and backups move to format 3 by themselves.
+
+## v1.8.0 (009)
+Builder run 2026-12-03 on `ccr-a6cc6426-ttqle1` (STEP 0 Goldfish done: `docs/reviews/2026-12-03_009-goldfish.md`;
+Amendments A-1…A-15 bind; owner answered NC-1…NC-8 with (a)). Red = the test written first failing (a compile
+failure where the API is new, else the assertion named); green = the same test passing after the change. Fixtures use
+invented names only („תרופה לדוגמה“, „כדור לדוגמה“, dose „כפי שנרשם“).
+
+### T560 `:core` module model
+- New `core/med/`: `MedEnums.kt` (the seven enums, `SitesOff` with `DEFAULT_OFF` = arms (A-12), `DoseChanges` codec,
+  `DoseIds` — `dose-<medicationId>-<dueLocalDate>`, A-2), `DoseSchedule.kt` (`MedPlan`, `DueDose`, `DoseMark`,
+  `OffRange`, `DoseState` Due/Answered/Unmarked/None; `dues/next/previous/dueOn/state/unmarkedUntil`), `SiteRotation.kt`
+  (`SiteRotation.next`, `ModuleEntry`, `ModuleGate`).
+- Rules chosen inside the spec: a due's wall time before the day start is the next calendar morning (like
+  `LogicalDay.restamp`); today's due wins over last week's unmarked window (one card); a due on or before the latest
+  answered due date is never asked about (an answer under an earlier schedule closes it — a weekday change mid-week).
+- Red: `MedModelTest` did not compile (no `app.kalil.core.med`). Green: `MedModelTest` 21/21 (codecs, A-2 ids, F47_E1
+  DST weeks in three zones, daily/night dues, start/end/NONE, next, F47_G1 due/answered, F47_B3 weekly unmarked
+  window, F47_G2 daily window, F47_E2 next-day answer, A-2 null status / zone change / time edit, weekday change,
+  ended, A-10 off ranges, before start, F47_G3 rotation, A-12 arms, F46_B1 gate list).

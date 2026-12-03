@@ -1314,3 +1314,11 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   `a4118a9`; T555 corrected its test id and column wording).
 - [T554] Screenshot timing flakes inside the full unit-test run (6–7 of 72, varying; all green alone and the
   screenshot suite green alone) — needs a look before release (T555). — status: open
+
+## 2026-12-03 — v1.8.0 (009) builder assumptions
+- [T560] A due time before the day start (e.g. a daily 01:30 pill) belongs to the logical day before, rung on the next
+  calendar morning (the `LogicalDay.restamp` rule). — status: assumed
+- [T560] On a weekly dose day, today's due takes the card from the logical day start even if last week's dose is still
+  unmarked (one card; last week's stays „לא סומן“ in history). — status: assumed
+- [T560] A due on or before the latest answered due date is never asked about (an answer under an earlier weekday closes
+  the question after a weekday change). — status: assumed

@@ -31,7 +31,7 @@ T573 → T574 → T575.
 ## Phase 30 — v1.8.0
 
 ### A. Data first
-- [ ] **T560 [S1] `:core` module model (FR-RX10, RX11, RX13, RX18, RX19, RX01, RX07).** Test-first, package `core/med/`.
+- [x] **T560 [S1] `:core` module model (FR-RX10, RX11, RX13, RX18, RX19, RX01, RX07).** Test-first, package `core/med/`.
   - `MedEnums` (plan §1), `SitesOff` and `DoseChanges` codecs (unknown names dropped on read, never fail).
   - `DoseSchedule.dues/next/state`: weekly (ISO weekday + minute) and daily; logical day from 04:00; DST spring/fall
     (no lost or doubled due); state `Due` from 00:00 of the logical day, `Unmarked(until)` from due + 4 h to the next
