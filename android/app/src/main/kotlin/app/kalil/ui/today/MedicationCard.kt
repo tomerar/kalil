@@ -242,10 +242,24 @@ private fun DueLine(ui: MedCardUi, med: MedicationEntity, dose: DueDose, actions
     )
     var site by rememberSaveable(med.id) { mutableStateOf(ui.suggestions[med.id]?.site?.name) }
     if (med.form == MedForm.INJECTION) SiteChips(med, ui.suggestions[med.id], site, ui.now) { site = it.name }
-    Button(
-        onClick = { actions.onAnswer(dose, DoseStatus.TAKEN, null, siteOf(site)) },
-        modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_${med.id}"),
-    ) { Text(stringResource(R.string.med_action_taken)) }
+    // 010 FR-L42: „עכשיו / בשעה אחרת“ at any time, not only after due + 4 h.
+    var otherTime by rememberSaveable(dose.id) { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { actions.onAnswer(dose, DoseStatus.TAKEN, null, siteOf(site)) },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_${med.id}"),
+        ) { Text(stringResource(R.string.med_action_taken)) }
+        OutlinedButton(
+            onClick = { otherTime = true },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_other_${med.id}"),
+        ) { Text(stringResource(R.string.med_card_other_time)) }
+    }
+    if (otherTime) {
+        TimeDialog(med.timeMin ?: DEFAULT_MINUTE, onDismiss = { otherTime = false }) { minute ->
+            otherTime = false
+            actions.onAnswer(dose, DoseStatus.TAKEN, actions.otherTime(minute), siteOf(site))
+        }
+    }
 }
 
 /** „נלקח 18:04 · הבא: חמישי · בטל“ for the rest of the day. */

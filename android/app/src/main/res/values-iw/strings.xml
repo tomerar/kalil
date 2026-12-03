@@ -1854,6 +1854,14 @@
     <string name="med_extra">רשום מנה נוספת</string>
     <string name="med_extra_line">רק אם הרופא הורה כך.</string>
     <string name="med_extra_save">רשום</string>
+    <string name="med_first_title">כבר לקחת את המנה של %1$s?</string>
+    <string name="med_first_today">היום</string>
+    <string name="med_first_yes_at">כן, ב-%1$s</string>
+    <string name="med_first_other">כן, בשעה אחרת</string>
+    <string name="med_first_not_yet">עדיין לא</string>
+    <string name="med_log_taken">רשום מנה שלקחתי</string>
+    <string name="med_log_taken_cd">רשום מנה של %1$s שלקחתי</string>
+    <string name="med_extra_now">שעה: עכשיו</string>
     <string name="med_extra_snack">נרשמה מנה נוספת</string>
     <string name="med_more_cd">עוד עבור %1$s</string>
     <!-- 009 T569: side effects and the care card -->

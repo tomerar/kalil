@@ -1820,6 +1820,14 @@
     <string name="med_extra">Log an extra dose</string>
     <string name="med_extra_line">Only if your doctor told you to.</string>
     <string name="med_extra_save">Log it</string>
+    <string name="med_first_title">Already took the dose for %1$s?</string>
+    <string name="med_first_today">today</string>
+    <string name="med_first_yes_at">Yes, at %1$s</string>
+    <string name="med_first_other">Yes, at another time</string>
+    <string name="med_first_not_yet">Not yet</string>
+    <string name="med_log_taken">Log a dose I took</string>
+    <string name="med_log_taken_cd">Log a dose of %1$s I took</string>
+    <string name="med_extra_now">Time: now</string>
     <string name="med_extra_snack">Extra dose logged</string>
     <string name="med_more_cd">More for %1$s</string>
     <!-- 009 T569: side effects and the care card -->

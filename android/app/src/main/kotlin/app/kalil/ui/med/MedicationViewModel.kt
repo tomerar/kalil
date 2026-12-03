@@ -12,6 +12,7 @@ import app.kalil.med.MedSave
 import app.kalil.med.MedUndo
 import app.kalil.med.MedicationRepository
 import app.kalil.med.ModuleState
+import app.kalil.med.plan
 import app.kalil.movement.HealthConnectSteps
 import app.kalil.movement.MovementRepository
 import app.kalil.movement.WalkWeek
@@ -70,6 +71,9 @@ sealed interface MedEvent {
 
     /** FR-RX13 (D9-07): a dose's time or note edited, with Undo. */
     data class DoseEdited(val undo: MedUndo) : MedEvent
+
+    /** 010 FR-L42: the first dose answered („נרשם · נלקח 09:00“), with Undo (A-11: the start day too). */
+    data class FirstAnswered(val undo: MedUndo, val at: Long) : MedEvent
 
     /** T571: a task saved, done (with the next repeat's date) or opened again — its line and Undo. */
     data class Task(
@@ -136,6 +140,9 @@ class MedicationViewModel
 
         val events = kotlinx.coroutines.flow.MutableSharedFlow<MedEvent>(extraBufferCapacity = 1)
 
+        /** 010 FR-L42: the open first-dose question (asked once, right after a new medication is saved). */
+        val firstDose = MutableStateFlow<FirstDoseAsk?>(null)
+
         init {
             viewModelScope.launch { quiet.value = reminders.quietHours() }
         }
@@ -170,9 +177,46 @@ class MedicationViewModel
                     val changed = old != null && old.doseText.trim() != draft.doseText.trim()
                     events.tryEmit(MedEvent.Saved(r.undo, doseChanged = changed, isNew = old == null))
                     done()
+                    if (old == null) ask(r.id, latest = false)
                 }
                 MedSave.TooMany -> events.tryEmit(MedEvent.TooMany)
             }
+        }
+
+        /**
+         * 010 FR-L42: the due to ask about for [id] — right after it was added ([latest] false: today's passed due,
+         * or this week's), or from „רשום מנה שלקחתי“ ([latest] true: the latest due of the last week).
+         */
+        fun ask(id: String, latest: Boolean = true) = viewModelScope.launch {
+            val m = repo.medications().firstOrNull { it.id == id && it.endedDay == null } ?: return@launch
+            val now = clock.nowMillis()
+            val zone = clock.zone()
+            val dsh = clock.dayStartHour()
+            val due = if (latest) {
+                app.kalil.core.med.FirstDose.latest(m.plan(), now, zone, dsh)
+            } else {
+                app.kalil.core.med.FirstDose.question(m.plan(), now, zone, dsh)
+            }
+            firstDose.value = due?.let { FirstDoseAsk(m.id, m.name, it) }
+        }
+
+        /** "Yes, at <due time>" ([minute] null) or "yes, at another time" (a clock minute); A-11 inside the repo. */
+        fun answerFirst(minute: Int?) = viewModelScope.launch {
+            val ask = firstDose.value ?: return@launch
+            val now = clock.nowMillis()
+            val at = if (minute == null) {
+                minOf(ask.due.at, now)
+            } else {
+                app.kalil.core.med.FirstDose.takenAtFor(ask.due, minute, now, clock.zone()) ?: return@launch
+            }
+            firstDose.value = null
+            val w = repo.answerFirst(ask.medicationId, ask.due, at)
+            if (w is app.kalil.med.DoseWrite.Written) events.tryEmit(MedEvent.FirstAnswered(w.undo, at))
+        }
+
+        /** „עדיין לא“ — nothing is written. */
+        fun notYet() {
+            firstDose.value = null
         }
 
         /** „הסתיים“ — kept in history (FR-RX10), with Undo. */
@@ -195,8 +239,11 @@ class MedicationViewModel
         }
 
         /** ⋮ › „רשום מנה נוספת“ (FR-RX13): an unscheduled TAKEN row now; the dialog said „רק אם הרופא הורה כך“. */
-        fun logExtra(id: String, site: app.kalil.core.med.InjectionSite?) = viewModelScope.launch {
-            val w = repo.logExtra(id, clock.nowMillis(), site)
+        fun logExtra(id: String, site: app.kalil.core.med.InjectionSite?, minute: Int? = null) = viewModelScope.launch {
+            // 010 FR-L43: the time he took it (default now) — that clock time today, or yesterday when still ahead.
+            val now = clock.nowMillis()
+            val at = minute?.let { app.kalil.core.med.MedCard.otherTime(it, now, clock.zone(), clock.dayStartHour()) }
+            val w = repo.logExtra(id, at ?: now, site)
             if (w is app.kalil.med.DoseWrite.Written) events.tryEmit(MedEvent.Extra(w.undo))
         }
 
@@ -243,6 +290,9 @@ class MedicationViewModel
             const val RECENT_BACK = app.kalil.core.med.SideEffects.RECENT_DAYS - 1L
         }
     }
+
+/** 010 FR-L42: „כבר לקחת את המנה של <יום>?“ — the medication and the due asked about (never the dose). */
+data class FirstDoseAsk(val medicationId: String, val name: String, val due: app.kalil.core.med.DueDose)
 
 /** The rows the place reads from Room. */
 private data class Rows(

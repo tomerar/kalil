@@ -5,6 +5,7 @@ import app.kalil.core.med.DoseChange
 import app.kalil.core.med.DoseChanges
 import app.kalil.core.med.DoseIds
 import app.kalil.core.med.DoseStatus
+import app.kalil.core.med.DueDose
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
@@ -366,6 +367,38 @@ class MedicationRepository
             )
             db.medDoseDao().upsert(row)
             DoseWrite.Written(id, MedUndo.Rows(doses = mapOf(id to old)))
+        }
+
+        /**
+         * 010 T585 (FR-L42, A-11): "yes, I took it" for a due asked about when the medication was added (or from
+         * „רשום מנה שלקחתי“). A due before the start day moves the start day (and the first dose-text entry) back to
+         * it in the same transaction, so the answer counts as that due, never as an extra; one Undo restores both.
+         */
+        suspend fun answerFirst(medicationId: String, due: DueDose, takenAt: Long): DoseWrite = db.withTransaction {
+            db.medDoseDao().get(due.id)?.takeIf { it.deletedAt == null }?.let {
+                return@withTransaction DoseWrite.AlreadyMarked(it)
+            }
+            val med = db.medicationDao().get(medicationId)?.takeIf { it.deletedAt == null }
+            val oldStart = med?.startDay?.let(LocalDate::parse)
+            if (med != null && oldStart != null && due.date.isBefore(oldStart)) {
+                val changes = DoseChanges.decode(med.doseChangesJson)
+                    .map { if (it.fromDay == oldStart) it.copy(fromDay = due.date) else it }
+                db.medicationDao().upsert(
+                    med.copy(
+                        startDay = due.date.toString(),
+                        doseChangesJson = DoseChanges.encode(changes),
+                        updatedAt = stamps.stamp(med.updatedAt),
+                    ),
+                )
+            }
+            val moved = med?.takeIf { oldStart != null && due.date.isBefore(oldStart) }
+            val taken = takenAt.coerceAtMost(clock.nowMillis())
+            when (val w = answer(medicationId, due.date, due.at, DoseStatus.TAKEN, taken)) {
+                is DoseWrite.Written -> moved?.let {
+                    w.copy(undo = (w.undo as MedUndo.Rows).copy(medications = mapOf(medicationId to it)))
+                } ?: w
+                is DoseWrite.AlreadyMarked -> w
+            }
         }
 
         /** „רשום מנה נוספת“ (FR-RX13): an unscheduled log; [id] makes a retried tap idempotent. */

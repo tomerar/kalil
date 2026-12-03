@@ -78,6 +78,10 @@ fun MedicationPlace(
                 MedEvent.TooMany -> onMessage(tooMany, null)
                 is MedEvent.Extra -> onMessage(extra, e.undo)
                 is MedEvent.DoseEdited -> onMessage(doseEdited, e.undo)
+                is MedEvent.FirstAnswered -> onMessage(
+                    res.getString(R.string.med_answer_taken, clockLine(e.at, state.zone)),
+                    e.undo,
+                )
                 is MedEvent.Task -> onMessage(taskLine(res, e), e.undo)
                 is MedEvent.Symptom -> {
                     if (e.openCareCard) careCard = true
@@ -87,6 +91,10 @@ fun MedicationPlace(
         }
     }
     if (careCard) CareCardSheet(leafletOf(state.medications)) { careCard = false }
+    val first by viewModel.firstDose.collectAsStateWithLifecycle()
+    first?.let { ask ->
+        FirstDoseDialog(ask, state.zone, state.today, onYes = { viewModel.answerFirst(it) }, onNotYet = viewModel::notYet)
+    }
     if (!state.loaded) return
     val edit = editing
     when {
@@ -128,7 +136,8 @@ fun MedicationPlace(
                 onAdd = { editing = NEW },
                 onEdit = { editing = it },
                 onEnd = viewModel::end,
-                onExtra = viewModel::logExtra,
+                onExtra = { id, site, minute -> viewModel.logExtra(id, site, minute) },
+                onLogTaken = { viewModel.ask(it) },
                 onEditDose = viewModel::editDose,
                 onSymptom = viewModel::logSymptom,
                 onHelp = { careCard = true },
@@ -306,3 +315,11 @@ internal fun MedSectionTitle(text: String, trailing: @Composable () -> Unit = {}
         trailing()
     }
 }
+
+/** „09:00“ in the zone of the write. */
+private fun clockLine(at: Long, zone: java.time.ZoneId): String =
+    java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalTime().let {
+        app.kalil.ui.settings.hhmm(it.hour * MINUTES_PER_HOUR + it.minute)
+    }
+
+private const val MINUTES_PER_HOUR = 60

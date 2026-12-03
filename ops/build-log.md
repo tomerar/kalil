@@ -2058,3 +2058,22 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Tests changed for the 12 h rule: `MedCardTest` F47_G1 (06:30, not 04:30) and F47_B3 (06:00), `MedModelTest` F47_B3
   (`until` = next due − 12 h). Green: `:core:test` 780/780; app med suites (`app.kalil.ui.med.*`, `app.kalil.med.*`,
   F46*) green.
+
+### T585 First dose, „רשום מנה שלקחתי“, time choices (FR-L42, FR-L43, K-9, K-16, A-11)
+- Red (1.8.0): `T585FirstDoseTest` (core, 7 tests: F53_G1/E1/M1/B1/R1/B2) and `F53FirstDoseTest` (app, Hebrew, 4
+  tests) — compile errors (no `FirstDose`, no `answerFirst`, no `med_first`/`med_log_taken`/`med_extra_time`).
+- Fix: `:core` `FirstDose.question` (daily: today's passed due; weekly: today and the 6 days before — the same weekday
+  a week ago is not asked), `latest` (the last week, start day relaxed), `takenAtFor` (another time: due − 12 h … now,
+  nearest the due), `acceptsTakenAt`, `startDayFor`. `MedicationRepository.answerFirst`: one transaction — a due
+  before `startDay` moves `startDay` (and the first dose-text entry) back to it, then the scheduled answer
+  (`DoseIds.scheduled`, never EXTRA); one Undo restores both (A-11). `MedicationViewModel`: asked once right after a
+  NEW medication is saved; `FirstDoseDialog` „כבר לקחת את המנה של <יום>?“ — „כן, ב-09:00“ / „כן, בשעה אחרת“ (time
+  picker) / „עדיין לא“ (writes nothing). Empty history → „רשום מנה שלקחתי“ per scheduled medication (same dialog,
+  latest due). Today's Due line: „נלקח“ + „שעה אחרת“ at any time. Extra dose: „שעה: עכשיו“ by default, or a clock
+  time (today, or yesterday when still ahead). Never a dose amount (D-80).
+- UI checks: 48 dp on every new button, TalkBack label on „רשום מנה שלקחתי“ (names the medication), name `isolate`d,
+  time `ltr`. Screenshots `med_card_*` re-recorded (the Due line's new „שעה אחרת“): read `med_card_light_he_100pct`
+  and `med_card_dark_he_200pct` at native size — RTL order right (נלקח first on the right), nothing clipped at 200 %,
+  dark contrast fine. The dialog itself is not in the matrix (a dialog window); its Hebrew text is asserted in F53.
+- Green: core med 100 %, `F53FirstDoseTest` 4/4 (Hebrew, per keystroke), `F47MedicationScreenTest` 7/7, all
+  `app.kalil.ui.med.*` + `app.kalil.med.*`.
