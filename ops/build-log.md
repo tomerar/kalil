@@ -2257,3 +2257,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `BackupIo.readCapped` → a plain buffered loop with the same cap; and `CopyLintTest › F31_G1 F31_B1` — T591's Hebrew
   `sync_intro` used „הסנכרון“ (banned jargon) → „ההעתקה הזו לבדה…“; `settings_claude_sync_*_he` re-recorded and read.
   Both green alone (`CopyLintTest`, `T594InputLimitsTest`, `app.kalil.backup.*`); the gate is re-run from the start.
+- Gate run 2 (step 1): ktlint, detekt, lint (0 errors, 85 warnings, 5 hints), `:core:test`
+  805/805, `:app:testDebugUnitTest` 1734 (1 skipped) with 1 failure: `T404DeleteAnyWayTest › F23_U1 F24_U1 … the swipe
+  hint shows once…` — it also failed alone, so not only load: the same race as F26_U1 (the setting is written, the UI
+  is asserted one frame before Today recomposes). The test now waits for „Got it“ to leave the UI; green alone twice.
