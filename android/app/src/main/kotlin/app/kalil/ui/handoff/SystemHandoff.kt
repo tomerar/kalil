@@ -126,11 +126,6 @@ object SystemIntents {
 
     fun reviewGuide(): List<Intent> = listOf(Intent(Intent.ACTION_VIEW, Uri.parse(REVIEW_GUIDE_URL)))
 
-    /** Google's free key page for photo recognition (FR-E08). */
-    const val AI_KEY_URL = "https://aistudio.google.com/apikey"
-
-    fun aiKeyPage(): List<Intent> = listOf(Intent(Intent.ACTION_VIEW, Uri.parse(AI_KEY_URL)))
-
     /**
      * Opens the first intent that works; returns its index in [chain], or -1 when nothing could open (the card
      * then keeps its steps on screen — the owner is never left with a dead button).

@@ -4,13 +4,13 @@ All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [Unreleased]
-### Changed (1.8.1, T593 / D-93)
+### Changed
 - Crash reports are no longer saved to `Download/Kalil`: they stay inside Kalil, and Settings › About › "Share crash
   report" sends the latest one where you choose. Older reports already in `Download/Kalil` are left there — you can
   delete them. The copy in your backup folder's `logs/` stays.
 - דוחות קריסה נשמרים עכשיו בתוך קליל ומשותפים רק כשאתה בוחר („שיתוף דוח קריסה“ באודות); קבצים ישנים בהורדות נשארים.
 
-## [1.8.0] — 2026-12-03 — optional medication support (009, D-78…D-85)
+## [1.8.0] — 2026-12-03 — optional medication support
 ### Added
 - **Medication support (off by default):** Settings › Advanced › "More modules" › „ליווי טיפול תרופתי“ / "Medication
   support". For people taking a prescribed weight-loss medication (weekly injections or daily pills). When it is off,
@@ -35,7 +35,7 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
   data moves over by itself; older backups still restore and never wipe medication data.
 - עברית: „ליווי טיפול תרופתי“ — מודול אופציונלי שכבוי כברירת מחדל: יומן מנות ותזכורת, חלבון קודם ואכילה מספקת, תופעות לוואי ומתי לפנות לרופא, משימות רפואיות, סיכום לרופא ודקות הליכה. הנתונים נשארים בטלפון בלבד, והאפליקציה לעולם לא ממליצה על מינון.
 
-## [1.7.0] — 2026-12-02 — no day stays empty (008, D-70…D-77)
+## [1.7.0] — 2026-12-02 — no day stays empty
 ### Added
 - **Close the day:** one evening check (21:00 by default, inside your quiet hours it moves earlier; Settings ›
   Reminders). Each open meal gets one tap — light, regular or big (from your own last 28 days), "I didn't eat", or as
@@ -56,7 +56,7 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 - The day starts at 04:00 for these rules (not a setting yet).
 - עברית: סגירת יום בערב בהקשה אחת לכל ארוחה (קלה / רגילה / כבדה, „לא אכלתי“, כמו בדרך כלל), „צלם לאחר כך“ ותמונות ל-Claude בסבב אחד, השלמת אתמול בבוקר, ו„השבוע: 3 מתוך 3“ במקום רצף שמתאפס — ארוחה שלא ידועה אף פעם לא נספרת כאפס.
 
-## [1.6.0] — 2026-11-30 — one job, one tool (007, D-68/D-69)
+## [1.6.0] — 2026-11-30 — one job, one tool
 ### Changed
 - **Manual entry searches as you type:** the name field suggests your foods and the bank; a pick fills the amount and
   calories. Calories alone are fine ("Quick calories").
@@ -73,14 +73,14 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
   Scan again or From the label. The Claude review and the edit sheet can swap an item for one of your foods, with Undo.
 - One name for each thing in Hebrew and English.
 ### Fixed
-- "Save as favorite" in manual entry could overwrite a bank or learned food with the same name (O-3).
+- "Save as favorite" in manual entry could overwrite a bank or learned food with the same name.
 ### Known limits
 - A pending "name taken" question or the quick-save Undo is lost if Android kills the app while it is open; nothing is
   written wrongly.
 - No schema or backup change: install over 1.5.0, your data stays.
 - עברית: הזנה ידנית עם חיפוש, קלוריות מהירות מתוך החיפוש, שורת Claude אחת („צלם | הדבק“), בורר ארוחה אחד, שתי רשימות בהוספת מזון, דרך אחת לשמור לאוכל שלי עם שאלה כשהשם תפוס, ותיקון באג שדרס מזון מהמאגר.
 
-## [1.5.0] — 2026-11-30 — food bank and smart reuse (006, D-66/D-67)
+## [1.5.0] — 2026-11-30 — food bank and smart reuse
 ### Added
 - **Food bank: 246 basic foods** (fruit, vegetables, bread and grains, dairy, eggs, meat and fish, oils, sauces and
   snacks), bundled in the app and read-only. Values per 100 g come from Israel's National Nutrition Database (Ministry
@@ -97,9 +97,9 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 - A food you type by hand is remembered for next time (quick calories are not).
 - A learned food never overwrites values you entered or values from the bank.
 ### Known limits
-- Claude's meal recognition keeps its own baseline values, which can differ slightly from the bank's (A-26).
-- "Don't suggest" is kept on this phone only; a reinstall forgets it (A-10).
-- Corrections in the edit sheet do not update My foods yet (A-14).
+- Claude's meal recognition keeps its own baseline values, which can differ slightly from the bank's.
+- "Don't suggest" is kept on this phone only; a reinstall forgets it.
+- Corrections in the edit sheet do not update My foods yet.
 - No schema or backup change: install over 1.4.4, your data stays.
 - עברית: בנק של 246 מזונות בסיסיים ממאגר התזונה הלאומי, חיפוש אחד בעברית ובאנגלית, „עכשיו בדרך כלל“ ב„הוספת מזון“ וב„היום“, „כמו אתמול“, „אל תציע“, ומזון שרשמת נשמר כשלך.
 
@@ -112,7 +112,7 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
   warning for it. A time you picked yourself stays as it is.
 - עברית: הכרטיסים „התראות“ ו„סוללה“ כבר לא מכסים את „כמה תזכורות“, ותזכורת השקילה מגיעה רבע שעה אחרי שעות השקט אם לא שינית את השעה שלה.
 
-## [1.4.3] — 2026-11-12 — new icon: the aperture (D-65)
+## [1.4.3] — 2026-11-12 — new icon: the aperture
 ### Changed
 - **New icon: the aperture.** Six rounded blades around a coral centre on Kalil green = "snap your food". One mark for
   the home screen, the themed icon (Android 13+), every notification and the water tile; the old ring-and-check icon
@@ -121,7 +121,7 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
   The daily app keeps its name, app id and key: install over 1.4.2, your data stays.
 - עברית: אייקון חדש — הצמצם: אותו סימן במסך הבית, באייקון המעוצב, בהתראות ובאריח המים; גרסת האלפא נקראת „קליל (אלפא)“.
 
-## [1.4.2] — 2026-11-12 — polish and a shorter Claude loop (005, D-61…D-64)
+## [1.4.2] — 2026-11-12 — polish and a shorter Claude loop
 ### Added
 - **Experiment, OFF by default: send the photo to Claude from Kalil** (Settings › זיהוי אוכל). Snap → take or pick a
   photo → "שלח ל-Claude" shares one re-encoded photo (no location data, ≤ 300 KB) together with the instructions. The
@@ -144,7 +144,7 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
   replaced.
 - עברית: ניסוי (כבוי כברירת מחדל) לשליחת התמונה ל-Claude מתוך קליל; מסך אבחון; „12 ימים“ ברצף; רשימת „עוד“ בהתקדמות; תיקון שחזור.
 
-## [1.4.1] — 2026-11-11 — Snap in Claude works the first time (D-60)
+## [1.4.1] — 2026-11-11 — Snap in Claude works the first time
 ### Added
 - **"צלם ב-Claude" copies Kalil's instructions and opens Claude** — paste them at the start of a new chat, attach the
   photo, send; Claude answers with a block Kalil imports. The instructions are generated from the `kalil-meal` skill
@@ -158,7 +158,7 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 - Quick calories typed fast could come out in the wrong order ("250" → "502").
 - עברית: ״צלם ב-Claude״ מעתיק את ההוראות ופותח את Claude; גיליון 7 ימים לכל אריח; רשימת שחזור; צומות קודמים מההתקדמות.
 
-## [1.4.0] — 2026-11-09 — logging like the best apps (004) + stability (D-53, D-54)
+## [1.4.0] — 2026-11-09 — logging like the best apps + stability
 ### Added
 - **Edit any meal**: tap it — amounts (grams, portions, pieces), ×½ / ×2, meal, day and time, note; Save is
   always visible and swiping the sheet away keeps your change. Move or copy to another meal or day (up to a week
@@ -173,13 +173,13 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
   caught, Claude's quantities are kept, drinks go to the drinks diary.
 - **History**: a calendar to any day and the Diary day list; Recently deleted (30 days); fix or remove past weigh-ins.
 ### Fixed
-- Stability (D-54): 55 state-machine findings — backups never overwrite newer data, restores resume safely,
+- Stability: 55 state-machine findings — backups never overwrite newer data, restores resume safely,
   one alarm owner (reminders survive reboot, time and zone changes, no double posts), a double tap logs once,
   Undo reverses everything a log changed (incl. a broken fast), DST-correct fasting.
 - Hebrew numbers read eaten-first ("1,130 / 1,950"); fasting threshold "up to X kcal".
 - עברית: קליל 1.4 — עריכה, העברה והעתקה עם ביטול אחד, המאכלים שלי, שתייה עם קלוריות, תזכורות חכמות, ארוחות Claude מתעדכנות.
 
-## [1.3.0] — 2026-11-09 — food recognition moves to Claude (D-52)
+## [1.3.0] — 2026-11-09 — food recognition moves to Claude
 ### Changed
 - **Snap and describe meals in the Claude app.** With the `kalil-meal` skill, Claude answers in one Hebrew line
   plus a block for Kalil. Share → Kalil (or copy — Kalil offers to import it, or "Paste from Claude") opens
@@ -237,7 +237,7 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 - עברית: מפתחות הצילום החדשים של גוגל (מתחילים ב-AQ.) מתקבלים עכשיו.
 
 ## [1.2.0] — 2026-11-08 (in testing) — Easy Mode, part 2
-Daily comforts and one clear place for everything (003 Phase 18).
+Daily comforts and one clear place for everything.
 ### Changed
 - **Settings is a short list of places** (My backup, My day, Reminders, Photo recognition, Appearance, More) —
   each with its status in one line; a "fix" link opens the right place and Back returns where you were.
@@ -262,7 +262,7 @@ Daily comforts and one clear place for everything (003 Phase 18).
 - עברית: קליל ברור יותר בכל יום — מחיקה בהחלקה עם ביטול, ימים קודמים בלחיצה, טיימר נשנוש שממשיך גם מחוץ לאפליקציה, כפתורי צום בכרטיס, והגדרות כרשימה קצרה של מקומות.
 
 ## [1.1.0] — 2026-11-08 (in testing) — Easy Mode, part 1
-Day one works without guessing (003 Phase 17).
+Day one works without guessing.
 ### Changed
 - **"Your day" sets itself:** change wake-up or bedtime and untouched meals move with it (with Undo). A problem
   shows right under its meal, with a one-tap fix ("Move to 09:00–10:30"); Continue never blocks — it fixes and
@@ -300,7 +300,7 @@ Day one works without guessing (003 Phase 17).
 - עברית: תוקנה קריסה בהזנת המשקל בהגדרה הראשונית; דוח קריסה נשמר ב-Download/Kalil ובתיקיית הגיבוי.
 
 ## [1.0.0] — 2026-11-08 (in testing) — Kalil 1.0
-Design refresh, part 4: life modes, the Weekly Story and earned celebrations (002 Phase 16). Kalil 1.0 =
+Design refresh, part 4: life modes, the Weekly Story and earned celebrations. Kalil 1.0 =
 001 (all of v0.1–v0.7) + the full 002 design refresh, QA-tested end to end.
 ### Added
 - **Life modes** — Normal · Sick · Travel · Break from the avatar menu (or offered after 2 quiet days).
@@ -319,7 +319,7 @@ Design refresh, part 4: life modes, the Weekly Story and earned celebrations (00
   backups still restore.
 
 ## [0.10.0] — 2026-11-08 (in testing)
-Design refresh, part 3: lock screen, widgets, charts (002 Phase 15).
+Design refresh, part 3: lock screen, widgets, charts.
 ### Added
 - While fasting, a quiet ongoing notification shows the countdown and progress on the lock screen, with
   End fast and +250 ml (Android 16: as a Live Update when the system allows it).
@@ -333,7 +333,7 @@ Design refresh, part 3: lock screen, widgets, charts (002 Phase 15).
   left open from an earlier night is closed correctly.
 
 ## [0.9.0] — 2026-11-08 (in testing)
-Design refresh, part 2: bento Today, capture and continuity (002 Phase 14).
+Design refresh, part 2: bento Today, capture and continuity.
 ### Added
 - Today in a fixed bento layout: the ring (or the fast) on top, the next step, water at the start, weight
   and steps beside it, and one spotlight (meal window, workout or micro-workout) that changes — nothing
@@ -347,7 +347,7 @@ Design refresh, part 2: bento Today, capture and continuity (002 Phase 14).
 - עברית: מסך היום החדש בתבנית קבועה, מעברים רציפים ומסך בדיקה משופר.
 
 ## [0.8.0] — 2026-11-08 (in testing)
-Design refresh, part 1: themes, motion and haptics (002 Phase 13).
+Design refresh, part 1: themes, motion and haptics.
 ### Added
 - Settings › Appearance: five themes (Kalil, Forest, Ocean, Sunset, Mono), light/dark, contrast
   (standard/medium/high or follow the phone), reduce motion, true black — saved in backups.
@@ -359,7 +359,7 @@ Design refresh, part 1: themes, motion and haptics (002 Phase 13).
 - עברית: חמש ערכות נושא, ניגודיות, פחות תנועה ורטט עדין כששומרים.
 
 ## [0.7.2] — 2026-11-08 (in testing)
-Carry-over hardening from the 001 QA pass (architect answers A1–A11).
+Carry-over hardening from the 001 QA pass.
 ### Added
 - Onboarding "Your day": wake-up and sleep set quiet hours, meal times editable; three tips on the first Today.
 - Settings › Backups lists the safety copies kept before a restore — restore or delete them.
@@ -373,13 +373,13 @@ Carry-over hardening from the 001 QA pass (architect answers A1–A11).
 - עברית: הגדרת היום שלך בהתחלה, סיכום שבועי ב-21:00, ועותקי ביטחון שאפשר לשחזר.
 
 ## [0.7.1] — 2026-11-08 (stable candidate — owner QA pass, then the owner tags)
-Polish (Phase 11) and full QA (Phase 12): every flow tested in six shapes, risk controls.
+Polish and full QA: every flow tested in six shapes, risk controls.
 ### Added
-- Risk controls: GitHub token expiry reminders and a Today banner when the token is rejected (R02);
-  AI success/failure count (R03); weekly reminder self-check (R04); integrity check that pauses
-  automatic backups when data suddenly shrinks (R05); backup-age banner (R06); photo storage meter and
-  keep-photos choice (R07); "Claude hasn't reviewed for 3 h" warning (R10); log redaction (R12);
-  monthly restore drill (R19); Claude risk watch in the review prompt.
+- Risk controls: GitHub token expiry reminders and a Today banner when the token is rejected;
+  AI success/failure count; weekly reminder self-check; integrity check that pauses
+  automatic backups when data suddenly shrinks; backup-age banner; photo storage meter and
+  keep-photos choice; "Claude hasn't reviewed for 3 h" warning; log redaction;
+  monthly restore drill; Claude risk watch in the review prompt.
 - R8 + resource shrinking (release 16.5 MB) with a release smoke test; "What's new" after updates;
   switches announce what they control (TalkBack).
 - QA: 120 flow cases, 100 % covered; persona fixtures; coverage matrix `ops/qa/coverage.md`.
@@ -395,96 +395,96 @@ Polish (Phase 11) and full QA (Phase 12): every flow tested in six shapes, risk 
 - עברית: גרסה יציבה לבדיקה — בדיקות מלאות לכל זרימה, הגנות מפני סיכונים ותיקוני באגים.
 
 ## [0.7.0] — 2026-11-08 (in testing)
-In-app coach chat & weekly review (US7).
+In-app coach chat & weekly review.
 ### Added
 - `CoachContextBuilder` and weekly stats in `:core` (test-first): a deterministic context ≤ 2k
-  tokens; numbers always fit, notes are trimmed; nothing invented for missing data (T087–T088).
+  tokens; numbers always fit, notes are trimmed; nothing invented for missing data.
 - Coach (Claude tab › Ask the coach): Gemini answers with today's numbers, 14 days, goals,
-  patterns, Claude's coach notes and food knowledge — suggestions only, it can't change data (T089).
+  patterns, Claude's coach notes and food knowledge — suggestions only, it can't change data.
 - Weekly review every Sunday 20:00 (caught up if missed): numbers always, a short AI narrative
-  when available; Progress › Last week, a notification, and `summaries/weekly/` in `kalil-data` (T090).
+  when available; Progress › Last week, a notification, and `summaries/weekly/` in `kalil-data`.
 ### Changed
 - CI: Robolectric's Android jar now comes through Gradle (no runtime download flakes).
 - עברית: מאמן בצ׳אט וסיכום שבועי ביום ראשון בערב — רק הצעות, בלי לשנות נתונים.
 
 ## [0.6.0] — 2026-11-08 (in testing)
-Workouts, micro-workouts & steps (US6).
+Workouts, micro-workouts & steps.
 ### Added
 - Workout rules in `:core` (test-first): weekly adherence, week streaks, evening nudge, run pace,
-  micro-workout prompt times, Move ring (T081–T082).
+  micro-workout prompt times, Move ring.
 - Settings › Workouts & micro-workouts: weekly plan (default Run/Gym/Home, 3 a week), reminders at
-  workout time, a 19:00 "even 15 minutes counts" nudge only when not done (T083–T084).
+  workout time, a 19:00 "even 15 minutes counts" nudge only when not done.
 - Log a workout from Today (run/walk: distance + duration → pace; gym/home: duration + note).
 - Micro-workouts: 3 prompts a day (10:00–19:00) with Done · Later · Skip in the notification, seeded
-  exercises in your language, a daily tally on Today (T085).
-- Steps from Health Connect (optional), daily step goal and walk reminder (T086).
+  exercises in your language, a daily tally on Today.
+- Steps from Health Connect (optional), daily step goal and walk reminder.
 - Progress › Workouts; Claude's day file now includes steps, workout and micro-workouts.
 - עברית: אימונים, מיקרו-אימונים וצעדים — תזכורות עדינות, בלי אשמה.
 
 ## [0.5.0] — 2026-11-08 (in testing)
-Organized eating, mindful snacking & fasting (US4).
+Organized eating, mindful snacking & fasting.
 ### Added
 - Fasting state machine, floor safety and eating-pattern stats in `:core` (test-first): cut-off and
   intermittent plans (14:10 / 16:8 / 18:6 / custom, windows across midnight), break-early recorded
-  neutrally, a fast never pushes the day under the calorie floor (FR-035) (T075–T076).
+  neutrally, a fast never pushes the day under the calorie floor.
 - Settings › Meal times & fasting; food outside meal times or after the cut-off asks one skippable
-  "what brought this on?" question (T077).
-- "I want to snack": what's left today, planned snacks that fit, a 10-minute wait-with-water timer (T078).
+  "what brought this on?" question.
+- "I want to snack": what's left today, planned snacks that fit, a 10-minute wait-with-water timer.
 - Live fasting card on Today, window-open / closing-soon / kitchen-closing notifications, fast log,
-  "Break the fast now?" before logging inside a fast (T079).
-- Progress › Eating patterns from 7 days of data, plus fasts reached vs planned (T080).
+  "Break the fast now?" before logging inside a fast.
+- Progress › Eating patterns from 7 days of data, plus fasts reached vs planned.
 - עברית: זמני ארוחות, "בא לי לנשנש", צום עם טיימר ודפוסי אכילה — בלי אשמה.
 
 ## [0.4.0] — 2026-11-08 (in testing)
-Weight trend & adaptive target (US5).
+Weight trend & adaptive target.
 ### Added
 - Weight trend in `:core` (test-first): missing days interpolated, EWMA α = 0.1, a weigh-in more
-  than 2 kg off the trend needs confirming (T067–T068).
+  than 2 kg off the trend needs confirming.
 - Weekly adaptive target in `:core` (test-first): 21-day window, complete-day rule, ≥ 10 of 14
   days, 0.7/0.3 smoothing, ±150 kcal per week, floor and pace cap re-applied, maintenance proposal
-  and regain alert (T069–T070).
+  and regain alert.
 - Progress: chart of weigh-ins + trend, 7/30-day change, weekly targets with their reason, switch
-  to maintenance; weigh-in dialog warns about unusual values (T071).
+  to maintenance; weigh-in dialog warns about unusual values.
 - Sunday update of the target with one short notification; Today, widgets and the Claude export
-  use it (T072).
-- Optional Health Connect weight import — a weight you type always wins (T073).
-- "Mark day complete" on Today (T074).
+  use it.
+- Optional Health Connect weight import — a weight you type always wins.
+- "Mark day complete" on Today.
 - עברית: מגמת משקל חכמה ויעד קלוריות שמתעדכן כל שבוע לפי מה שבאמת קורה.
 
 ## [0.3.0] — 2026-11-08 (in testing)
-Water & basic-habit reminders (US3).
+Water & basic-habit reminders.
 ### Added
 - Reminder rules in `:core` (test-first): water every 90 min 08:00–21:00 unless the goal is
   met, a meal reminder 45 min after a window with nothing logged, morning weigh-in only if not
-  weighed, quiet hours 22:30–07:00, snooze (T060–T061).
-- Water sheet on Today: +250 / +500 / custom, today's log with remove, undo (T062).
+  weighed, quiet hours 22:30–07:00, snooze.
+- Water sheet on Today: +250 / +500 / custom, today's log with remove, undo.
 - Reminder notifications with direct actions: +250/+500 ml, 📷 Snap, inline weigh-in, Later;
-  exact alarms with fallback, re-armed after reboot and updates (T063).
+  exact alarms with fallback, re-armed after reboot and updates.
 - Settings › Reminders: per type on/off, interval, times, one quiet-hours setting (also used
-  for Claude's messages) and a reminder-reliability check (T064–T065).
+  for Claude's messages) and a reminder-reliability check.
 - Onboarding "reminders that arrive" step: notifications permission, battery optimization,
-  OnePlus guidance (T065–T066).
+  OnePlus guidance.
 - Home-screen widgets (4×2 calories + water + snap, 2×1 water) and a "+250 ml" quick-settings
-  tile (T100–T101).
+  tile.
 ### Fixed
 - Two reactions to the same Claude message at once (e.g. a reply and 👍) no longer overwrite
   each other.
 - עברית: תזכורות למים, לארוחות ולשקילה עם פעולות ישירות מההתראה, ווידג׳טים למסך הבית.
 
 ## [0.2.0] — 2026-11-08 (in testing)
-Claude companion (US8).
+Claude companion.
 ### Added
 - Claude sync with your private `kalil-data` repo: debounced uploads 07:00–23:00, fresh
   `state/now.json` at :50, pulls every 15 min and on app open; day files, profile, 30-day
-  summary, daily snapshot, opt-in meal photos and your replies/outcomes (T048–T050).
-- Restore from GitHub in onboarding — repo + token saved only after a successful restore (T051).
+  summary, daily snapshot, opt-in meal photos and your replies/outcomes.
+- Restore from GitHub in onboarding — repo + token saved only after a successful restore.
 - Deterministic delivery rules in `:core`: deliverAt/expiresAt, quiet hours, up to N per hour
   (1–10, default 6, scaled by intensity) with overflow bundled, 23:00 summary always, dedupe
-  24 h, 5-min bundling, acted/ignored outcomes (T052–T053).
+  24 h, 5-min bundling, acted/ignored outcomes.
 - Outbox import with validation and 14-day cleanup; notifications at the exact time with
   Accept/Dismiss; Claude tab with pinned corrections (Accept/Edit/Dismiss through the same
-  validator), cards (diff/progress/table/checklist), quick replies, text replies, 👍/👎 (T054–T056, T059).
-- Setup docs for the data repo and the hourly Claude scheduled task (T057–T058).
+  validator), cards (diff/progress/table/checklist), quick replies, text replies, 👍/👎.
+- Setup docs for the data repo and the hourly Claude scheduled task.
 ### Fixed
 - Localized dates in Settings and onboarding no longer appear scrambled in Hebrew.
 ### Safety
@@ -493,20 +493,20 @@ Claude companion (US8).
 - עברית: Claude מצטרף — סקירה כל שעה, תיקונים לאישור שלך, והתראות בזמן הנכון.
 
 ## [0.1.0] — 2026-11-07 (in testing)
-Log food fast and never lose data (US1 + US2).
+Log food fast and never lose data.
 ### Added
 - Restore-first onboarding: restore from a backup folder (Replace/Merge), or start fresh with a
-  required backup folder, profile and goal with a live, explained calorie target (T032, T035).
+  required backup folder, profile and goal with a live, explained calorie target.
 - Today: calories left (neutral "+over", never red), protein, daily rings, next action, water
-  +250, weight, meal timeline by window, camera-first capture button (T036).
+  +250, weight, meal timeline by window, camera-first capture button.
 - Logging: photo → Gemini analysis → review (editable portions, "oil/butter/sauce?" question) →
   confirm; describe in words; barcode (ML Kit + Open Food Facts); manual entry; favorites and
-  recents in two taps; edit/delete with undo (T037–T047).
+  recents in two taps; edit/delete with undo.
 - Data safety: versioned JSON backups to your folder (atomic, 14 dailies, photos), Android
   backup rules, export/import, restore from folder, safety copy before Replace, never
-  overwriting a newer or existing backup (T025–T034).
-- English and full Hebrew (RTL), light/dark, 200% font, screenshot-tested (T011–T012, T095–T099).
-- CI, dev pre-releases and tagged releases with one permanent signing key (T001–T010).
+  overwriting a newer or existing backup.
+- English and full Hebrew (RTL), light/dark, 200% font, screenshot-tested.
+- CI, dev pre-releases and tagged releases with one permanent signing key.
 - עברית: גרסה ראשונה — רישום אוכל מהיר (צילום, מועדפים, ברקוד, טקסט) וגיבוי שלא מאבד נתונים.
 ### Added
 - Product specification, constitution, design system, UX flows, stack, tasks (no app code yet).

@@ -3,3 +3,6 @@ contact_links:
   - name: Security problem
     url: https://github.com/tomerar/kalil/security/advisories/new
     about: Report security issues privately, not as a public issue.
+  - name: Security contact request (if private reporting isn't available)
+    url: https://github.com/tomerar/kalil/issues/new?title=Security%20contact%20request
+    about: Ask for a private channel. Don't include any details of the problem.

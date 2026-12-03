@@ -62,7 +62,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
   `MainActivity` internal-action token.
 - [x] **T594 (FR-L53, FR-L54, K-21, K-29…K-32)** Input caps, the scheme allow-list, decimal comma, import size and
   formatVersion guard, backup work off the main thread.
-- [ ] **T595 (FR-L03, FR-L55, FR-L56, K-17, K-38, K-39, K-40, K-42, NC-6)** Docs and repo hygiene; the Gemini leftovers;
+- [x] **T595 (FR-L03, FR-L55, FR-L56, K-17, K-38, K-39, K-40, K-42, NC-6)** Docs and repo hygiene; the Gemini leftovers;
   the flaky test; the security reporting channel (owner action); the personal-docs decision applied.
 - [ ] **T596** Checkpoint + release 1.8.1: full gate twice (SC-L6), QA F53–F57, a fresh-context review after the last
   fix round, the EGM drift report, CHANGELOG (user words only), README, the public APK + SHA, Latest marked.

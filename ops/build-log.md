@@ -1941,12 +1941,17 @@ Red/green lines per task below; docs/workflow parts are exempt from regression-f
 2. **Publish the public app** once 1.8.1 is on main: GitHub › Actions › release › Run workflow (branch main). It creates
    the tag `v1.8.1` itself, refuses the public debug key, uploads `kalil.apk` + SHA-256 and marks it Latest.
 3. **Turn on private vulnerability reporting:** GitHub › Settings › Security (Code security) › Private vulnerability
-   reporting › Enable. SECURITY.md already points there.
+   reporting › Enable. SECURITY.md already points there (checked 2026-12-03: `{"enabled":false}`); until then
+   SECURITY.md and the issue chooser offer a no-details "Security contact request" issue as the fallback (T595).
 4. **Approve the GitHub release cleanup** (list below, T581): reply "approved" and the old debug-signed `beta-*` /
    `alpha-*` releases are deleted; nothing is deleted before that.
 5. **Move your data once** from Kalil beta to Kalil: `ops/install-guide.md` › "Moving from beta to Kalil".
 6. **Your personal Claude instructions** (T582): the bundled instructions are generic now; paste your personal
    version (handed to you separately, not in the repo) into your own Claude Project / skill.
+7. **Your private context note** (T595, NC-6 (a)): the personal lines removed from CLAUDE.md, the product brief and
+   the skills are in one private file handed to you with this report (not committed). Keep it outside the repo.
+8. **`downloads` branch README.txt** still says "local release (D-50)" and links `kalil-beta.apk` (K-38): T596
+   replaces it with one normal commit (A-15) — this builder never touches other branches.
 
 ### T580 Public channel with a private key (FR-L01, A-1…A-4, A-17, A-23)
 - Workflow/docs part exempt from regression-first (A-29). Checks: `release.yml` now `workflow_dispatch` only (main),
@@ -2215,3 +2220,21 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   run on Default too.
 - Green: `:core:test` (T594 4/4, parser suites), T594InputLimitsTest 5/5, `backup.*` (goldens byte-identical),
   `ui.claudemeal.*`, `ui.claude.*`, `ui.med.*`, `med.*`, F28.
+
+### T595 Docs and repo hygiene, Gemini leftovers, the flaky test, NC-6 (FR-L03, FR-L55, FR-L56, K-17, K-38…K-40, K-42, A-14)
+- Docs part exempt (A-29); checks: `gh api repos/tomerar/kalil/private-vulnerability-reporting` → `{"enabled":false}`
+  → owner action 3 + SECURITY.md/issue-chooser fallback ("Security contact request", no details). SECURITY.md: the
+  lock-screen line is now true (only medication notifications hide their text), medication data "stays on the phone
+  and in Kalil's own backups" (K-42, same in CLAUDE.md), crash reports stay in the app. CHANGELOG: `grep -E
+  "\b(D|FR|NC)-[0-9]+|\bT[0-9]{2,3}\b|PR #|Phase [0-9]"` → 0 lines (63 lines cleaned, text unchanged otherwise).
+- Code: Open Food Facts User-Agent `Kalil/<version> (Android)` (`OpenFoodFactsTest › 010 K-38…` — red on 1.8.0:
+  "Kalil/0.1 (Android; personal food diary)"). Gemini (A-14): `SystemIntents.AI_KEY_URL`/`aiKeyPage` removed;
+  `geminiModel`/`aiEnabled` stay in `PortableSettings` and the retired-key clean-up stays; no Gemini string is left
+  unused; backup goldens untouched.
+- K-40: `T414DrinksTodayTest › F26_U1 … his cups` waited on DataStore, then asserted the UI one frame early under a
+  full run's load — it now waits for „מוסתרת“ itself. Green alone; the full gate run confirms.
+- NC-6 (a): CLAUDE.md (project line, 2026-11-07 clarification line, "Owner context" → "Working with the owner": Hebrew,
+  multiple-choice questions, data safety, concise Claude messages — no personal details), `docs/product-brief.md`
+  (generic "who it is for", no name or personal history), `.claude/skills/kalil-release` wording. The removed text is
+  kept verbatim in a private scratchpad note (not committed) with the 1.8.0 owner SKILL.md; git history stays.
+  `grep -rni "tomer\|OnePlus\|Claude Max" CLAUDE.md docs/product-brief.md .claude/skills skills` → only repo URLs.

@@ -19,7 +19,7 @@ Precondition: `kalil-checkpoint` passed for the phase.
    in `docs/qa-strategy.md` §6 must be met (0 open S1/S2).
 5. Write a short **owner test script** for this release in `ops/manual-tests.md`
    (what to tap, what should happen, including an uninstall/reinstall check).
-6. **Do not create or push a `v*` tag.** The owner tags after testing on his phone.
+6. **Do not create or push a `v*` tag.** The owner tags after testing on the phone.
 7. Re-open/continue work on the feature branch for the next release.
 
 ## Distribution check (D-43/D-44, added 2026-11-08)
