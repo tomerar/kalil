@@ -1895,3 +1895,17 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
   `walkGoal`/`walkGoalWeek`), D9-19 (FR-RX44 §4: a ≥ 3-week trend span), D9-20 (design-system §O: 28-day dots), D9-21
   (plan: no `DataMutex`, the real file map, no `Adherence`, 48 pt margins), D9-23 (QA report and `qa_coverage.py`:
   "removed from PLANNED"); FR-RX13/23/44/46/54/61 describe the T575 code; questions [T575] → 1d92168.
+- Part B (the 7 images red only in a full `verifyRoborazziDebug`: claude_feed, claude_meal_update, components_fab,
+  edit_entry, today_selection, review_proposed, my_foods_amount; pre-existing on 0f651f8) →
+  `ComposeDispatcherResetTest › a lost dispatch - the queued work never runs until the dispatcher is restarted` (red
+  without the fix). Root cause, proven with a probe in the full run: Compose's process-wide `AndroidUiDispatcher.Main`
+  had both `scheduledTrampolineDispatch` and `scheduledFrameDispatch` true and a queue of 1–1,162 tasks that never ran,
+  and `GlobalSnapshotManager.sent` stayed true (all false when the classes run alone). An earlier test in the same JVM
+  ended with the dispatcher's Handler message queued; Robolectric's main-looper reset dropped it, so the dispatcher
+  never posted again and global-snapshot writes made outside composition (`onTextLayout`'s „Show more“, a sheet's show
+  animation, a remembered selection) never recomposed before a bare `captureRoboImage` (compose test rules send the
+  apply notifications themselves, so only the screenshots showed it). Fix in test code: `captureMatrix` calls
+  `restartComposeMainDispatcher()` before each capture (after idling, a dispatch still marked as scheduled was lost →
+  clear both flags and dispatch once, which re-posts and drains the queue). No golden re-recorded for it, no threshold
+  or exclusion; the full verify is green. The med goldens re-recorded only for D9-06 („How are you feeling?“, 8 en
+  images).

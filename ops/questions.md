@@ -1417,7 +1417,8 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   released `progress_weekly`); the text is LRI/PDI-isolated (P7) and the phone is checked in M-PDF. — status: assumed
 - [T574] Seven Roborazzi images (claude_feed, claude_meal_update, components_fab, edit_entry, today_selection,
   review_proposed, my_foods_amount) fail only in a full verify run, also on the untouched 1.7.0 code (009 base); they
-  are green when the screenshot classes run alone. Left for the architect (test infra, not 009). — status: open
+  are green when the screenshot classes run alone. Left for the architect (test infra, not 009). — status: resolved
+  in T575 (Compose's process-wide `AndroidUiDispatcher.Main` stuck after a looper reset; `restartComposeMainDispatcher`).
 - [T575] A-13 (R5): the folder's module data is now also looked for whenever Settings › Backups opens with a folder
   connected (not only when one is picked), so a folder connected before the GitHub restore gets the offer too. The
   newest folder file that carries the module is used (this phone's own later backups without it never hide it); the
