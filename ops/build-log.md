@@ -2111,3 +2111,26 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Screenshots re-recorded (`med_form_*`, `med_screen_*`, `med_card_he_*`); read `med_screen_light_he_100pct` at native
   size: „סיום טיפול“ fits its 48 dp button, RTL order right.
 - Green: T587 3/3, `app.kalil.ui.med.*`, `app.kalil.med.*`, F46* (F47 tests updated to the new English copy).
+
+### T588 The floor rule, the floor setting, adaptive window (FR-L20, FR-L22, K-7, K-19, SC-L5, A-7, A-8, A-9, D-91)
+- Constitution IV 1.3.0 and D-91 were already in place (architect, before T588), so A-7's "amend first" held.
+- Red: `T588SafeTargetTest` (core) — compile error on 1.8.0 (no `SafeTarget`, no `TargetResult.atMaintenance`); in
+  1.8.0 terms SC-L5 gave 1,500 for a woman whose TDEE is 1,172 (a "loss" target that makes her gain), and
+  `A-9 FR-L22 two weigh-ins one day apart` returned `Updated` (span 1 day). `T588FloorSettingTest` (app) — compile
+  error (no `floorKcal`/`FloorChanged`).
+- Fix (`:core`): `SafeTarget.of(raw, floor, maintenance)` = `min(max(raw, floor), maintenance)`, with `atMaintenance`
+  (the kind line) — used by `TargetCalculator.compute`, `AdaptiveTdee.safeTarget`, `DayTarget.kcal` (new
+  `maintenanceKcal`: the weekly estimate in effect, else the formula's TDEE). The cap only in LOSS mode (D-91 says
+  LOSS; maintenance mode keeps `max(estimate, floor)`). `SafeTarget.defaultFloor` = max(1,200, BMR) rounded to 50 in
+  1,000–3,000, used ONLY when setup creates a new profile (A-8: `editExisting`, restore and the model default 1,500
+  untouched). A-9: the span is between two real weigh-ins (not interpolated, not outliers) ≥ 7 days apart, else
+  `NotEnoughData`; the pace exception (`PACE`) unchanged. A-8: `LowIntake.threshold` uses the floor clamped to
+  1,200–1,500 (1.8.0's 900 at 1,500; 720 at 1,000; 900 at 2,000).
+- UI: Settings › My goal (the setup's goal step when editing): „מינימום קלוריות ביום“ with −/+ (48 dp, TalkBack
+  labels), steps of 50, the warning always shown, and under 1,200 a second warning dialog („כן, לשנות“ / „ביטול“).
+  The target card shows the kind line when the floor ≥ maintenance (`setup_target_at_maintenance`). iw + en.
+- Tests changed on purpose: `F01OnboardingFlowTest › F01_E1` (floor 1,300 for that body, was 1,500) and `F01_E2`
+  (1,850). `F02RestoreRearmTest › F02_R3` failed twice under load (a virtual 5 s `withTimeout` around a restore that
+  runs on Room's threads) and passed alone → waits in real time now (10 s).
+- Green: `:core:test` (T588 11/11), `T588FloorSettingTest` 2/2, `app.kalil.qa.*`, target/domain/onboarding/med
+  suites, `verifyRoborazziDebug` (screenshots unchanged: no screenshot shows My goal's editing state).

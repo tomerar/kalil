@@ -1,6 +1,7 @@
 package app.kalil.domain
 
 import app.kalil.core.target.DayTarget
+import app.kalil.core.target.Mode
 import app.kalil.core.target.TargetCalculator
 import app.kalil.core.target.TargetInput
 import app.kalil.core.target.WeeklyTarget
@@ -25,6 +26,9 @@ object CurrentTarget {
         weekly = weekly(history),
         logicalDay = logicalDay,
         initial = weightKg?.let { input(profile, it, logicalDay) },
+        // 010 D-91: the maintenance in effect that day — the weekly estimate, else the formula's TDEE.
+        maintenanceKcal = history.filter { it.deletedAt == null && it.weekStart <= logicalDay }
+            .maxByOrNull { it.weekStart }?.estimatedTdee?.takeIf { it > 0 && profile.mode == Mode.LOSS },
     )
 
     fun initial(profile: ProfileEntity, weightKg: Double, logicalDay: String) =

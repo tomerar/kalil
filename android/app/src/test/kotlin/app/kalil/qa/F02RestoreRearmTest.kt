@@ -65,7 +65,11 @@ class F02RestoreRearmTest : FlowTest() {
             RestoreService.restoredEvents.first()
         }
         restore.restore(restore.parseFile(json), RestoreMode.REPLACE)
-        kotlinx.coroutines.withTimeout(5_000) { restored.await() } // KalilApplication re-arms every alarm on this
+        // KalilApplication re-arms every alarm on this. Real time (010): the restore's event comes from Room's threads,
+        // and a virtual 5 s ran out at once when the full suite kept them busy (load-flaky).
+        kotlinx.coroutines.withContext(Dispatchers.Default) {
+            kotlinx.coroutines.withTimeout(10_000) { restored.await() }
+        }
         assertThat(HabitsRepository(t.db, t.dayClock).plan().mode).isEqualTo(FastingMode.INTERMITTENT)
 
         // Onboarding › Reminders step after a restore (RestoreRoute.onDone → OnboardingRemindersRoute).

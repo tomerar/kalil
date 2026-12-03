@@ -50,7 +50,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
 - [x] **T586 (FR-L44, K-10)** Schedule timeline in `doseChangesJson` (check 1.8.0 tolerance first: write the test
   that a 1.8.0 parser reads the new JSON); `VisitSummary` uses the plan in force per day.
 - [x] **T587 (FR-L45, FR-L46, K-14, K-15)** Idempotent `taskDone` + notification cancel; the med copy fixes.
-- [ ] **T588 (FR-L20, FR-L22, K-7, K-19, NC-2)** The floor setting with a warning, the new default, target ≤ TDEE,
+- [x] **T588 (FR-L20, FR-L22, K-7, K-19, NC-2)** The floor setting with a warning, the new default, target ≤ TDEE,
   and the adaptive TDEE window and clamp. `:core` test-first with the review's arithmetic examples (SC-L5).
 - [ ] **T589 (FR-L21, K-8, NC-3)** BMI check on the goal (setup + My goal) and the age note.
 - [ ] **T590 (FR-L12, K-6)** Private-repo check before sync; fake-server tests for public, private, 404 and 403.

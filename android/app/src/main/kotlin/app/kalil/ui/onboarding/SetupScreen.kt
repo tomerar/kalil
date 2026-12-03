@@ -30,9 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -194,6 +196,7 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         )
     }
     TargetPreview(state)
+    if (state.editing) FloorRow(state, onEvent) // 010 FR-L20: Settings › My goal only
     LabeledSwitch(stringResource(R.string.setup_manual_target), state.manualTargetOn, {
         onEvent(SetupEvent.ManualTargetToggled(it))
     })
@@ -247,7 +250,70 @@ private fun TargetPreview(state: SetupUiState) {
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            // 010 FR-L20 (D-91): the floor is at or above maintenance — the target is maintenance, said kindly.
+            if (preview.atMaintenance) {
+                Text(
+                    stringResource(R.string.setup_target_at_maintenance),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("setup_at_maintenance"),
+                )
+            }
         }
+    }
+}
+
+/**
+ * 010 FR-L20 (A-7, Constitution IV 1.3.0): the daily calorie floor in Settings › My goal — −/+ in steps of 50 within
+ * 1,000–3,000, with the warning always shown; going under 1,200 asks once more (a second warning).
+ */
+@Composable
+private fun FloorRow(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
+    val floor = state.floorKcal ?: return
+    val step = app.kalil.core.target.SafeTarget.FLOOR_STEP
+    Text(stringResource(R.string.setup_floor_title), style = MaterialTheme.typography.titleMedium)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val less = stringResource(R.string.setup_floor_less_cd)
+        val more = stringResource(R.string.setup_floor_more_cd)
+        androidx.compose.material3.OutlinedButton(
+            onClick = { onEvent(SetupEvent.FloorChanged(floor - step)) },
+            enabled = floor > app.kalil.core.target.SafeTarget.FLOOR_MIN,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = less }.testTag("setup_floor_less"),
+        ) { Text("−") }
+        Text(
+            stringResource(R.string.setup_floor_value, ltr(formatNumber(floor))),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.testTag("setup_floor_value"),
+        )
+        androidx.compose.material3.OutlinedButton(
+            onClick = { onEvent(SetupEvent.FloorChanged(floor + step)) },
+            enabled = floor < app.kalil.core.target.SafeTarget.FLOOR_MAX,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = more }.testTag("setup_floor_more"),
+        ) { Text("+") }
+    }
+    Text(
+        stringResource(R.string.setup_floor_warning),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    state.pendingFloor?.let { pending ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { onEvent(SetupEvent.FloorConfirmed(false)) },
+            modifier = Modifier.testTag("setup_floor_confirm"),
+            title = { Text(stringResource(R.string.setup_floor_low_title, ltr(formatNumber(pending)))) },
+            text = { Text(stringResource(R.string.setup_floor_low_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = { onEvent(SetupEvent.FloorConfirmed(true)) },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("setup_floor_confirm_yes"),
+                ) { Text(stringResource(R.string.setup_floor_low_yes)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { onEvent(SetupEvent.FloorConfirmed(false)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 }
 

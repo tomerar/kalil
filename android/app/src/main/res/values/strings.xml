@@ -151,6 +151,15 @@
         <item quantity="other">About %1$d weeks — around %2$s</item>
     </plurals>
     <string name="setup_target_label">Your daily target</string>
+    <string name="setup_target_at_maintenance">Your target equals your maintenance — the safe minimum you set is at or above it. A dietitian can help you plan, and moving more helps too.</string>
+    <string name="setup_floor_title">Daily calorie minimum</string>
+    <string name="setup_floor_value">%1$s kcal</string>
+    <string name="setup_floor_less_cd">Lower the minimum by 50 kcal</string>
+    <string name="setup_floor_more_cd">Raise the minimum by 50 kcal</string>
+    <string name="setup_floor_warning">A safety limit: the target never goes below it. Lower it only with a dietitian or doctor.</string>
+    <string name="setup_floor_low_title">Under 1,200 kcal a day (%1$s)?</string>
+    <string name="setup_floor_low_body">That is below what most adults need. It is best done with a professional who knows you.</string>
+    <string name="setup_floor_low_yes">Yes, change it</string>
     <string name="target_reason_pace">Estimated use %1$s kcal minus %2$s for your chosen pace</string>
     <string name="target_reason_one_percent">Estimated use %1$s kcal minus %2$s (capped at 1%% of your weight per week)</string>
     <string name="target_reason_max_deficit">Estimated use %1$s kcal minus %2$s (the safe maximum)</string>

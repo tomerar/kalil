@@ -6,9 +6,9 @@ import java.time.LocalDate
 data class WeeklyTarget(val weekStart: String, val targetKcal: Int)
 
 /**
- * The calorie target of one logical day (DR-09, US5, plan.md §2): a manual target wins (floored); else
- * the latest weekly adaptive target in effect on that day (floored); else the initial formula from
- * the profile and the latest weight; else the floor.
+ * The calorie target of one logical day (DR-09, US5, plan.md §2): a manual target wins; else the latest weekly
+ * adaptive target in effect on that day; else the initial formula from the profile and the latest weight; else the
+ * floor — always through [SafeTarget.of] (010 D-91: floored, never above maintenance when it is known).
  */
 object DayTarget {
     fun kcal(
@@ -17,12 +17,16 @@ object DayTarget {
         weekly: List<WeeklyTarget>,
         logicalDay: String,
         initial: TargetInput?,
+        /** 010 D-91: the estimated maintenance in effect (null = unknown → the floor alone). */
+        maintenanceKcal: Int? = null,
     ): Int {
         val chosen = manualTargetKcal
             ?: adaptive(weekly, logicalDay)
             ?: initial?.let { initial(it)?.targetKcal }
             ?: calorieFloorKcal
-        return maxOf(chosen, calorieFloorKcal)
+        val cap = (maintenanceKcal ?: initial?.let { initial(it)?.tdeeKcal })
+            .takeIf { initial?.mode != Mode.MAINTENANCE } // D-91: the cap bounds weight-loss targets
+        return SafeTarget.of(chosen, calorieFloorKcal, cap).targetKcal
     }
 
     /** Latest weekly target that started on or before [logicalDay], or null. */

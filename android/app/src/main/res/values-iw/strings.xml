@@ -147,6 +147,15 @@
         <item quantity="other">בערך %1$d שבועות — סביב %2$s</item>
     </plurals>
     <string name="setup_target_label">היעד היומי שלך</string>
+    <string name="setup_target_at_maintenance">היעד שלך שווה לשמירה על המשקל — המינימום הבטוח שנקבע גבוה ממנו או שווה לו. דיאטנית יכולה לעזור לתכנן, וגם תנועה עוזרת.</string>
+    <string name="setup_floor_title">מינימום קלוריות ביום</string>
+    <string name="setup_floor_value">%1$s קק״ל</string>
+    <string name="setup_floor_less_cd">הורדת המינימום ב-50 קק״ל</string>
+    <string name="setup_floor_more_cd">העלאת המינימום ב-50 קק״ל</string>
+    <string name="setup_floor_warning">גבול בטיחות: היעד לא יורד ממנו. כדאי להוריד אותו רק בליווי דיאטנית או רופא.</string>
+    <string name="setup_floor_low_title">פחות מ-1,200 קק״ל ביום (%1$s)?</string>
+    <string name="setup_floor_low_body">זה פחות ממה שרוב המבוגרים צריכים. עדיף לעשות את זה בליווי איש מקצוע שמכיר אותך.</string>
+    <string name="setup_floor_low_yes">כן, לשנות</string>
     <string name="target_reason_pace">הוצאה משוערת %1$s קק״ל פחות %2$s לפי הקצב שבחרת</string>
     <string name="target_reason_one_percent">הוצאה משוערת %1$s קק״ל פחות %2$s (מוגבל ל-1%% מהמשקל בשבוע)</string>
     <string name="target_reason_max_deficit">הוצאה משוערת %1$s קק״ל פחות %2$s (המקסימום הבטוח)</string>

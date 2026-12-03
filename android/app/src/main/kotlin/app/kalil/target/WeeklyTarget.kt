@@ -131,7 +131,7 @@ class WeeklyTarget
             val now = clock.nowMillis()
             val existing = history.firstOrNull { it.weekStart == today }
             val stamp = existing?.let { stamps.stamp(it.updatedAt) } ?: stamps.stamp()
-            val target = maxOf(estimate, profile.calorieFloorKcal)
+            val target = maxOf(estimate, profile.calorieFloorKcal) // maintenance mode: D-91's cap is for LOSS only
             db.targetHistoryDao().upsert(
                 (
                     existing
