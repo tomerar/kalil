@@ -1342,3 +1342,10 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   in the screenshot matrix (below the captured height), so no recorded image changed there. — status: assumed
 - [T564] Lowering the target lowers a higher goal to it at once (F50 E2); raising it again does not bring back the old
   goal — the weekly +15 rolls on from there. — status: assumed
+- [T565] Sick/Break days (targets hidden, FR-D09): no protein-gap chips (no pace without a target), but the low-intake
+  day line still shows and the day counts for 3-of-7 — it is about eating, not the target, and is the advice a sick
+  person on the medication needs. — status: assumed
+- [T565] A day with nothing logged is not "low" (its meals are open); only a finished day can be. The 7 days of the
+  repeated line end today. — status: assumed
+- [T565] The care card's "once per trigger" keys: `severe:<SYMPTOM>:<day>`, `run:<SYMPTOM>:<first day>`; vomiting one
+  day and diarrhea the next are not a run. Where the shown keys are stored is decided in T569. — status: assumed

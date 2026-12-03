@@ -87,7 +87,7 @@ T573 → T574 → T575.
   - Manual test **M-WALK** (owner): a timed 20-minute brisk walk → minutes shown vs 20.
   - Tests: buckets at 99/100; a logged 30-min walk vs 25 cadence minutes → 30; a week across DST; no permission → the
     bar shows how to turn steps on (no number).
-- [ ] **T565 [S2] Protein gap, low intake, side-effect rules (FR-RX20…RX25, RX34).** Test-first.
+- [x] **T565 [S2] Protein gap, low intake, side-effect rules (FR-RX20…RX25, RX34).** Test-first.
   - `ProteinGap.suggest` (from 15:00 / second window end; pace; his foods used ≥ 2× in 28 days, not dismissed, never
     ESTIMATE; then bank basics; not when kcal > target).
   - `LowIntake.of` (close-day time or next morning; < threshold per NC-5; no pending photos; not PARTIAL) and

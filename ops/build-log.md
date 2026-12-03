@@ -1656,3 +1656,13 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   (G1, G2, B1, B2, M1, E1 Jerusalem fall-back week, E2, I1, R1), `F50WalkingBarTest` 3/3 + Hebrew 1/1 (B1, M2, U1).
   A-15 (c): images re-recorded `progress_workouts_*` (4) and `tile_sheet_steps_*` (6); Hebrew read (the run reads
   „70 / 90“, the bar fills from the right). M-WALK stays for the owner (T573 adds it to manual tests).
+
+### T565 Protein gap, low intake, side-effect rules
+- `:core` `med/MedCare.kt`: `ProteinGap.suggest` (from 15:00 or the second window's end; under target × share of
+  windows ended; his foods used ≥ 2×, not dismissed, never ESTIMATE, by protein then protein/kcal; bank basics fill
+  up to 3; never above the kcal target or with targets hidden), `LowIntake.threshold/lowDay/of/repeated` (NC-5 60 % of
+  the floor; A-9 finished day only; no pending photo; PARTIAL never; FASTED no line but counted; 3 in 7, once per 7
+  days), `SideEffects.careCardDue` (severe stomach pain/vomiting; vomiting/diarrhea two days running; once per
+  trigger key) and `.fluidsLine`.
+- Red: `MedCareRulesTest` did not compile (no `ProteinFood`, `ProteinDay`, `LowIntake`, `SideEffects`). Green:
+  `MedCareRulesTest` 14/14; core 735/735.
