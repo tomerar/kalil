@@ -2287,3 +2287,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `ClaudeReviewDocsTest › T596 M2 the Claude review docs carry no owner name, time zone or data repo`;
   `-p buildSrc test` green (`ClaudeInstructionsTest` unchanged). Left: `ops/kalil-data-README.md` still names
   `tomerar/kalil-data` (the app does not link it).
+- L1: Red: `T593PrivateStorageTest › T596 L1 the newer-data copy leaves a WAL database in WAL mode` — header bytes
+  18/19 went from [2, 2] to [1, 1] (the OPEN_READWRITE open without the WAL flag switched the newer app's database to
+  a rollback journal). Fix: `DatabaseVersionGuard.exportCopy` opens for the checkpoint only when a non-empty `-wal`
+  exists, with `OPEN_READWRITE | ENABLE_WRITE_AHEAD_LOGGING | NO_LOCALIZED_COLLATORS` (no journal switch, no
+  `android_metadata` write); `NewerDataScreen` runs it on `Dispatchers.IO` from `rememberCoroutineScope` (button
+  disabled while it runs), the share sheet opens on main. Green: `T593PrivateStorageTest` 5/5,
+  `DatabaseVersionGuardTest` 4/4, `:app:ktlintCheck`.

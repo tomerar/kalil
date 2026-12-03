@@ -1,5 +1,6 @@
 package app.kalil.ui
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,12 +25,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.data.DatabaseVersionGuard
+import app.kalil.diagnostics.CrashLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** G6: the data on this phone was written by a newer Kalil — say so, keep it safe, offer Export. Nothing else runs. */
 @Composable
 fun NewerDataScreen() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var exported by remember { mutableStateOf<Boolean?>(null) }
+    var busy by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
@@ -40,15 +48,21 @@ fun NewerDataScreen() {
             Button(
                 onClick = {
                     // 010 FR-L51: a private copy (WAL checkpointed), handed to the share sheet — never public storage.
-                    val copy = DatabaseVersionGuard.exportCopy(context)
-                    exported = copy != null &&
-                        runCatching {
-                            context.startActivity(
-                                app.kalil.diagnostics.CrashLog.shareIntent(context, copy, "application/octet-stream")
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }.isSuccess
+                    // T596 L1: the copy is file I/O, so it runs on Dispatchers.IO; the share sheet opens back on main.
+                    busy = true
+                    scope.launch {
+                        val copy = withContext(Dispatchers.IO) { DatabaseVersionGuard.exportCopy(context) }
+                        exported = copy != null &&
+                            runCatching {
+                                context.startActivity(
+                                    CrashLog.shareIntent(context, copy, "application/octet-stream")
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }.isSuccess
+                        busy = false
+                    }
                 },
+                enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) { Text(stringResource(R.string.newer_data_export)) }
             exported?.let {

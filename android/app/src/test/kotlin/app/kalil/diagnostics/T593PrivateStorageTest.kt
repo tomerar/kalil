@@ -92,6 +92,34 @@ class T593PrivateStorageTest {
         }
     }
 
+    /**
+     * T596 L1: Export must not change the newer app's database. A read-write open without the WAL flag switches a WAL
+     * database back to a rollback journal (header bytes 18/19 go from 2 to 1) — the newer Kalil's file is modified.
+     */
+    @Test
+    fun `T596 L1 the newer-data copy leaves a WAL database in WAL mode`() {
+        val file = context.getDatabasePath(KalilDatabase.NAME).apply { parentFile!!.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            db.enableWriteAheadLogging()
+            db.execSQL("CREATE TABLE t(v TEXT)")
+            db.execSQL("INSERT INTO t VALUES('kept')")
+            db.version = KalilDatabase.VERSION + 1
+        }
+        assertThat(walHeader(file)).isEqualTo(listOf(2, 2))
+        val copy = DatabaseVersionGuard.exportCopy(context)!!
+        assertThat(walHeader(file)).isEqualTo(listOf(2, 2)) // still WAL: the newer app's file is untouched
+        SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { d ->
+            assertThat(d.version).isEqualTo(KalilDatabase.VERSION + 1)
+        }
+    }
+
+    /** SQLite file header: byte 18 = write version, 19 = read version; 2 = WAL, 1 = rollback journal. */
+    private fun walHeader(file: File): List<Int> = file.inputStream().use { input ->
+        val header = ByteArray(20)
+        check(input.read(header) == header.size)
+        listOf(header[18].toInt(), header[19].toInt())
+    }
+
     @Test
     fun `FR-L52 A-21 only Kalil's own intents carry the install's token`() {
         val own = InternalIntents.stamp(context, Intent("app.kalil.OPEN_CLAUDE_FEED"))
