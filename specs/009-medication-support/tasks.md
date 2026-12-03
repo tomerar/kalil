@@ -163,4 +163,99 @@ T573 → T574 → T575.
   - A PR with `[skip ci]`, merge, publish on `downloads`, the APK to the owner with M-DOSE, M-WALK and M-PDF.
 
 ## Amendments
-*(empty — filled from the STEP 0 Goldfish review; binding once written.)*
+Binding (architect accepted all, 2026-12-03) — from `docs/reviews/2026-12-03_009-goldfish.md` (G9-01…G9-32):
+
+
+- **A-1 (G9-01) — Replace never wipes module data a file doesn't carry.** `BackupMeta` gains `carriesModule: Boolean`
+  = `formatVersion ≥ 4 && scope != "repo" && data.medSettings != null`, read from the raw envelope/data **before**
+  conversion (the envelope of a REPO snapshot gets `"scope":"repo"`). In `BackupSerializer.restore`, the five module
+  tables are cleared and written in Replace **only when `carriesModule`**; otherwise they are left exactly as they are
+  (Merge is unchanged: absent rows are no-ops). `RestoreService.hasAnyData()` also counts live module rows, so a Replace
+  over a phone with only module data still keeps a safety copy. Tests in T561b: Replace with (a) a v3 fixture, (b) a
+  REPO snapshot, (c) a FULL v4 file with `medSettings = null` → every module row unchanged; (d) a FULL v4 file with
+  module rows → module tables equal the file; a phone with only module rows → a safety copy exists after Replace.
+  `contracts/backup-format.md`: the rule in one line.
+- **A-2 (G9-02) — A dose is identified by its local due date, not an instant.** Scheduled dose id =
+  `dose-<medicationId>-<dueLocalDate>` (ISO date of the due day as the schedule defines it: the weekday's date for
+  WEEKLY, the logical day for DAILY); `dueAt` stays as an informational column. `DoseSchedule.state` matches answers by
+  (medicationId, due date), so a zone change or a time edit on the same day never re-opens an answered dose. Any live
+  row for that due date answers it, **whatever its status (null included)**. A schedule edit made after the due date's
+  dose was answered takes effect from the next due date. Tests in T560/T563: answer Thursday 18:00 in Asia/Jerusalem,
+  switch the zone to Europe/London → no card, no reminder that Thursday; mark a daily 08:00 pill, change the time to
+  09:00 → nothing due; a restored row with an unknown status → answered.
+- **A-3 (G9-03) — One alarm per channel: plan the earliest, fire for all due.** `MedAlarmPlanner` returns at most one
+  `ChannelInput` per channel: `MED_DOSE` = the earliest next due across live medications; `MED_FOLLOW_UP` = the earliest
+  due + 2 h among unanswered dues; `MED_TASK` = the earliest task reminder. `fire` posts one notification per
+  medication/task due at that minute (each under its own id, plan §5) and re-plans. A per-medication „אחר כך“ uses the
+  ledger's snooze-with-extra (`snoozeExtra = medicationId`, the CR-18 meal-slot pattern). Task reminders get their own
+  `NotificationKind.MED_TASK`, so a task post never makes a dose catch-up stale (AlarmPlan groups catch-ups by kind).
+  Tests: two medications due 08:00 and 08:00 → two posts; 08:00 and 20:00 → both arm in turn; a task at 09:00 after a
+  missed 08:00 dose (within TTL) → the dose still catches up.
+- **A-4 (G9-04) — The gate rules in kinds, with the three NC-7 (a) holes closed.** `NotificationKind.MEDICATION` (dose
+  and follow-up) and `NotificationKind.MED_TASK`, both appended last. `NotificationGate`: neither is in `RESTING_DROPS`
+  or `TRAVEL_DROPS`; **MEDICATION posts inside quiet hours only for the dose reminder and for a „אחר כך“ he asked for**
+  — the follow-up inside quiet hours is **dropped** (the card covers it; it never wakes him for a question). The
+  planner passes which one it is (an argument of `post`, not a channel lookup in the gate). A MEDICATION „אחר כך“ is
+  never moved to quiet end (`snooze(…, moveOutOfQuiet = false)`), so it stays on its logical day. `MED_TASK`
+  reminders are **planned** at quiet end by `MedTasks.reminderAt` (never held by the gate), so no medication text goes
+  through `build(HeldNotice)`. Every module post sets `VISIBILITY_PRIVATE` + the public version. Tests: a 23:00 dose →
+  posts at 23:00, its follow-up at 01:00 → none; „אחר כך“ at 22:15 with quiet from 22:30 → posts at 22:45; a task at
+  06:00 → planned 07:00.
+- **A-5 (G9-05) — The channel follows the module state.** `ModuleState` ensures the channel exists whenever the module
+  is on (app start, after a restore, on switch on) — creating an existing channel is a no-op — and deletes it when the
+  module is turned off or its data deleted (`deleteNotificationChannel`; turning on again re-creates it). Channel name
+  „תזכורות אישיות“ / "Personal reminders" (neutral in the system settings list). Tests: a Replace restore with module
+  rows on a phone where the switch was never touched → the channel exists and the 18:00 dose posts; off → the channel
+  is gone.
+- **A-6 (G9-06) — The REPO snapshot is built from REPO data only.** `DataRepoExporter.export` takes `data =
+  snapshot().forScope(REPO)` (the five module fields set to defaults) **before** it computes `snapshotDue` and before
+  `export(data, REPO)` writes `writeSeq`; `export(…, REPO)` removes the five keys from the JSON object and adds
+  `"scope":"repo"` to the envelope, then computes the checksum over the stripped `data`. `writeStamp()` (the push
+  cursor) may stay FULL. Tests in `F46PrivacyTest`: logging only a dose → no new `snapshot/latest.json` in the next
+  export; a snapshot's `writeSeq` equals the newest non-module stamp; the snapshot's `data` has none of the five keys
+  and parses (checksum valid) as a REPO-scope file.
+- **A-7 (G9-07) — Redact crash reports for real; promise only what is possible.** `CrashLog.report` passes the stack
+  trace and the log lines through `Redaction.redact(text, secrets, names)`; `names` is an in-memory set kept current by
+  `ModuleState` (medication names, dose texts, ≥ 2 characters, case-insensitive, whole-word where the script has words)
+  — never a Room read in the uncaught handler. `Redaction` gets a `names` parameter without the 6-character minimum.
+  FR-RX54/SC-RX2 wording: "no user-typed module text (names, doses, notes) and no module counts; class names in a stack
+  trace may appear". Test: a thrown exception whose message contains „תרופה לדוגמה“ and a 4-character name → both
+  masked in the saved report.
+- **A-8 (G9-08) — Delete scrubs content, keeps tombstones.** „מחק את נתוני הליווי“ writes tombstones whose text fields
+  are blanked (`name = ""`, `doseText = ""`, `doseChangesJson = "[]"`, `instructions/leafletUrl/note/title = null`,
+  `site = null`), so merges still see the deletion but no later backup carries the words. The confirm text becomes:
+  „הנתונים יימחקו מהטלפון ומהגיבויים הבאים. גיבויים ועותקי ביטחון קודמים עדיין מכילים אותם.“ / "Deleted from the phone and
+  from future backups. Earlier backups and safety copies still contain them." Test: after delete, a FULL export
+  contains no fixture name.
+- **A-9 (G9-09) — Low intake only on a finished day.** `LowIntake.of` takes the `DayReading`: the line shows only when
+  the day has **no open meal and no waiting photo** (`reading.open.isEmpty() && reading.pendingPhotos.isEmpty()`) or
+  its state is COMPLETE — at/after the close-day time, or the next morning for yesterday. An OPEN day with an open meal
+  gets nothing. Tests: 21:00, 700 kcal, dinner open → no line (Today and the close-day header); dinner skipped or day
+  closed COMPLETE → the line.
+- **A-10 (G9-10) — Off periods are data.** `med_settings` gains `offRangesJson TEXT NOT NULL DEFAULT '[]'`
+  (`[{from, to}]`, epoch millis, appended on each off → on; the open range while off). `DoseSchedule.state` and
+  `Adherence.of` take the off ranges: a due inside one is neither unmarked nor counted in "X of Y"; the summary lists
+  "the module was off from … to …" in the doses section. Tests: off Tuesday, dose due Thursday, on Saturday → no card;
+  the summary says 0 of 0 for that week and names the off range.
+- **A-11 (G9-11) — One quiet door on Today every day the module is on.** NC-8 (a) is read as: the full dose card on
+  dose/unmarked days as specified; on every other day the same card in its **collapsed one-line form**
+  („הבא: חמישי · איך אתה מרגיש?“) with the ⋮ › „מתי לפנות לעזרה“. Budgets "log a side effect 3 from Today" and
+  "open the care card 2 from Today" then hold every day. If the owner prefers nothing on Today (NC-8 (c)), the budget
+  table must say "from the medication screen" and the hub place must be one tap from Today. Test: a non-dose day,
+  module on → the line is there; log nausea in 3 taps.
+- **A-12 (G9-12) — Arms are off until he turns them on.** Default enabled sites: abdomen R/L, thigh R/L; arm R/L are
+  present but **off**, with the line „זרוע — לפי העלון, כשמישהו אחר מזריק“ next to them in the form. The suggestion
+  copy stays „מוצע“ but only among enabled sites. Test: a fresh medication never suggests an arm.
+- **A-13 (G9-13) — After any GitHub restore, look for module data in the folder.** When a backup folder is (or becomes)
+  connected after a GitHub restore and its newest file `carriesModule` (A-1) while the phone has no module rows, offer
+  once: „בגיבוי בתיקייה יש נתוני ליווי תרופתי — לשחזר אותם?“ (Merge of the module tables only). This mentions the module
+  only to someone whose own backup has it (P13 holds). Test: reinstall → GitHub restore → connect the folder → the offer
+  → module rows back.
+- **A-14 (G9-14) — Re-check after the NC answers.** If NC-2, NC-3 or NC-7 is answered with a non-recommended option, a
+  short Goldfish pass on the changed sections runs before T560; NC-1's answer replaces the module-name string (G9-24).
+- **A-15 (G9-15) — SC-RX1 states what is really unchanged.** Module off vs 1.7.0: (a) the day files, `profile.json`,
+  `state/now.json`, summaries and weekly files byte-identical; (b) `snapshot/latest.json`'s `data` identical except
+  `stepDays[].walkMinutes` (NC-2 (a)), with the envelope's `formatVersion`, `schemaVersion`, `appVersion` and `scope`
+  allowed to differ; (c) every screen identical except Movement/Progress and the steps detail (walking bar, NC-2 (a)),
+  whose new images are recorded in T564; (d) the notification suite identical. T568/T574 use this list.
+- **A-14 status (architect, 2026-12-03):** the owner answered every NC with the recommended option (spec › Clarifications), so no re-review is needed.
