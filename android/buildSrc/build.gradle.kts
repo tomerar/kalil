@@ -8,6 +8,7 @@ dependencies {
 
 val skillMd = rootDir.resolve("../../skills/kalil-meal/SKILL.md")
 val foodBank = rootDir.resolve("../../data/food-bank")
+val opsDir = rootDir.resolve("../../ops")
 
 tasks.test {
     // The golden test reads the real skill (the single source, D-60) next to the reviewed golden file.
@@ -16,4 +17,8 @@ tasks.test {
     // 006 T500 (A-17): the bank generator's tests read the real bank (outside android/, a declared input).
     systemProperty("kalil.foodBankDir", foodBank.canonicalPath)
     inputs.dir(foodBank)
+    // T596 M2: the two public Claude review docs (the app links claude-scheduled-task.md) carry no owner text.
+    systemProperty("kalil.opsDir", opsDir.canonicalPath)
+    inputs.file(opsDir.resolve("claude-scheduled-task.md"))
+    inputs.file(opsDir.resolve("claude-review-prompt.md"))
 }

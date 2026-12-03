@@ -2279,3 +2279,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   "$KALIL_TAG" … --target "$GITHUB_SHA"` creates the tag with the release (no `--verify-tag`), so a failed run leaves
   no tag and can be rerun. The "tag exists → refuse" check and the apksigner debug-cert refusal still run before the
   publish step. Check: YAML parses; step order read.
+- M2: `ops/claude-scheduled-task.md` (opened by the app via `REVIEW_GUIDE_URL`) and `ops/claude-review-prompt.md` are
+  generic: "your time zone" with `CRON_TZ=<Your/Zone> 0 7-23 * * *`, `<you>/kalil-data`, "the user" / "my coach";
+  `tomerar/kalil` stays only as the public source repo; the run's time zone is the offset in `state/now.json`
+  `generatedAt`. The removed owner lines were kept verbatim in the session's private note (not committed). Guard
+  (cheap, buildSrc): red on 1.8.0's text (`\bTomer\b`/`Bangkok` match 3 lines of the review prompt), then green:
+  `ClaudeReviewDocsTest › T596 M2 the Claude review docs carry no owner name, time zone or data repo`;
+  `-p buildSrc test` green (`ClaudeInstructionsTest` unchanged). Left: `ops/kalil-data-README.md` still names
+  `tomerar/kalil-data` (the app does not link it).
