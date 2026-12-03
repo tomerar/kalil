@@ -2167,3 +2167,18 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   public-repo refusal, ML Kit / Play services metrics (A-19), the owner-run review. F07_G1 now turns photos on itself.
 - Green: `T591PhotoDefaultTest` 4/4, `data.settings.*`, `sync.*`, F07, F28, ReauditFixes, F02, `backup.*`,
   `closeday.*`; `settings_claude_sync` screenshots re-recorded (Hebrew read at native size: RTL, link visible).
+
+### T592 Clock change clears future stamps; the medication channel off is shown (FR-L31, FR-L32, K-13, K-27, A-28)
+- Red: `T592ClockChangeTest › F56_R1` (clock +2 h, water fires, clock back 2 h) — "expected to be empty but was
+  [<+2 h>]": 1.8.0 kept the future nudge and "fired at", so the next water/medication reminders looked delivered
+  (`fired >= due`) or spaced into the future; `F56_R2` — the med `firedAt` stayed 2 h ahead (both red with the
+  trigger change reverted). `F56MedChannelTest › F56_B2` — 1.8.0 had no card when the `medication` channel was off.
+- Fix: `AlarmLedger.clockChanged(now)` on TIME_SET / TIMEZONE_CHANGED before the recompute (A-28): a future
+  `firedAt` moves back to now (a due after it rings; one before it is not caught up twice — the safer reading of
+  "cleared", which would re-post a passed due), future nudges and a „Later“ asked in the future go (`SnoozeRecord.createdAt`,
+  optional, the ledger is install-local JSON — not a backup), a held notice "dispatched" in the future is due again.
+  Medication screen: `RemindersOffCard` (`med_reminders_off`, 48 dp „להדלקת התזכורות“) when an active medication has a
+  time and `NotifyAccess.allowed(MED_DOSE)` is false (channel or app), re-checked on resume; opens the channel's own
+  settings (`SystemIntents.channel`), then Kalil's notifications, then App info.
+- Green: T592ClockChangeTest 2/2, F56MedChannelTest 2/2, `ui.med.*`, `notify.*`, F56, F47, F05, F06;
+  `med_reminders_off` screenshots recorded (Hebrew read at native size, 100 % and 200 %, light and dark).

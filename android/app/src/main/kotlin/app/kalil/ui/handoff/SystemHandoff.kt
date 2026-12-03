@@ -57,6 +57,13 @@ object SystemIntents {
         appDetails(context),
     )
 
+    /** 010 FR-L32: one notification channel's own page (API 26+), then Kalil's notifications, then App info. */
+    fun channel(context: Context, id: String): List<Intent> = listOf(
+        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, id),
+    ) + notifications(context)
+
     /** The system "allow unrestricted battery?" dialog for Kalil, then App info. */
     @android.annotation.SuppressLint("BatteryLife") // reminders are the core function; documented in FR-024
     fun battery(context: Context): List<Intent> = listOf(

@@ -56,7 +56,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
 - [x] **T590 (FR-L12, K-6)** Private-repo check before sync; fake-server tests for public, private, 404 and 403.
 - [x] **T591 (FR-L11, FR-L50, K-26, K-18, NC-5)** Sync copy, PRIVACY.md, photo upload default for new installs
   (stored only for new installs, so the owner's setting is untouched).
-- [ ] **T592 (FR-L31, FR-L32, K-13, K-27)** Clear future "fired at" on time change; detect the disabled medication
+- [x] **T592 (FR-L31, FR-L32, K-13, K-27)** Clear future "fired at" on time change; detect the disabled medication
   channel.
 - [ ] **T593 (FR-L51, FR-L52, K-20, K-28, K-34)** Private crash/DB-copy storage via FileProvider + WAL checkpoint; the
   `MainActivity` internal-action token.

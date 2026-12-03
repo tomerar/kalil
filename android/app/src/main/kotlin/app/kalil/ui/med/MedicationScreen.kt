@@ -86,6 +86,8 @@ class MedScreenActions(
     val onSummary: () -> Unit = {},
     /** FR-RX13 (D9-07): a dose's taken-at time (null = unchanged) and note, from the history's edit sheet. */
     val onEditDose: (String, Long?, String?) -> Unit = { _, _, _ -> },
+    /** 010 FR-L32: the medication reminders can't show — opens the channel's (or Kalil's) notification settings. */
+    val onFixReminders: () -> Unit = {},
 )
 
 /**
@@ -99,8 +101,11 @@ fun MedicationScreen(
     actions: MedScreenActions,
     zone: ZoneId = ZoneId.systemDefault(),
     tasks: MedTaskActions = MedTaskActions(),
+    /** 010 FR-L32: a medication has a reminder time but its notifications are off (channel or app). */
+    remindersOff: Boolean = false,
 ) {
     Column(Modifier.testTag("med_screen"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (remindersOff) RemindersOffCard(actions.onFixReminders)
         MedSectionTitle(stringResource(R.string.med_list_title))
         if (state.active.isEmpty()) Text(stringResource(R.string.med_empty), Modifier.padding(horizontal = 16.dp))
         state.active.forEach { MedicationRow(it, actions, suggestSite(it, state.doses)?.site) }
@@ -151,6 +156,28 @@ fun MedicationScreen(
             }
         }
         MedFooter(Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+/** 010 FR-L32 (K-27): plain words and one fix — the reminders are off in Android, not in Kalil. */
+@Composable
+private fun RemindersOffCard(onFix: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = CardShape,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("med_reminders_off"),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.med_reminders_off),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Button(
+                onClick = onFix,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("med_reminders_fix"),
+            ) { Text(stringResource(R.string.med_reminders_fix)) }
+        }
     }
 }
 

@@ -16,9 +16,12 @@ import java.time.LocalDate
 @Serializable
 data class LedgerRecord(val scheduledAt: Long? = null, val firedAt: Long? = null)
 
-/** A persisted "Later" (SM-T-03, SM-T-10): [day] = the logical day it was asked on; [extra] e.g. the meal slot. */
+/**
+ * A persisted "Later" (SM-T-03, SM-T-10): [day] = the logical day it was asked on; [extra] e.g. the meal slot.
+ * [createdAt] (010 A-28): when it was asked — null for a record from before 1.8.1.
+ */
 @Serializable
-data class SnoozeRecord(val until: Long, val day: String, val extra: String? = null) {
+data class SnoozeRecord(val until: Long, val day: String, val extra: String? = null, val createdAt: Long? = null) {
     fun snooze() = Snooze(until, LocalDate.parse(day))
 }
 
@@ -118,8 +121,8 @@ class AlarmLedger(private val file: File) {
     fun fired(key: String, channel: AlarmChannel, held: NotificationKind?, now: Long) =
         update { s -> firedState(s, key, channel, held, now) }
 
-    fun snooze(channel: AlarmChannel, snooze: Snooze, extra: String?) = update {
-        val record = SnoozeRecord(snooze.until, snooze.logicalDay.toString(), extra)
+    fun snooze(channel: AlarmChannel, snooze: Snooze, extra: String?, now: Long? = null) = update {
+        val record = SnoozeRecord(snooze.until, snooze.logicalDay.toString(), extra, now)
         // CR-18: a dinner "Later" never replaces the lunch one (one per slot); a plain one replaces its own.
         val key = snoozeKey(channel, extra)
         val replaced = if (key == channel.name) it.snoozesOf(channel).keys else setOf(key, channel.name)
@@ -143,6 +146,9 @@ class AlarmLedger(private val file: File) {
         update { it.copy(held = it.held + (kind.name to HeldRecord(until, notice))) }
 
     fun booted(now: Long) = update { it.copy(lastBootAt = now) }
+
+    /** 010 T592 (FR-L31, A-28): the clock or time zone changed — no stamp may stay in the future ([clockChanged]). */
+    fun clockChanged(now: Long) = update { clockChanged(it, now) }
 
     private fun load(): LedgerState =
         runCatching { json.decodeFromString(LedgerState.serializer(), file.readText()) }.getOrDefault(LedgerState())
@@ -226,6 +232,19 @@ class AlarmLedger(private val file: File) {
             val retried = (stuck - expired).mapValues { (_, h) -> h.copy(retryAt = now, dispatchedAt = null) }
             return s.copy(held = s.held - expired + retried)
         }
+
+        /**
+         * 010 A-28: stamps written while the clock was ahead. A "fired at" after [now] is moved back to [now] (a due
+         * after it rings, a due before it isn't caught up a second time); nudges after [now] and a "Later" asked
+         * after [now] go; a held notice "dispatched" in the future is due again.
+         */
+        fun clockChanged(s: LedgerState, now: Long): LedgerState = s.copy(
+            entries = s.entries.mapValues { (_, r) -> if ((r.firedAt ?: now) > now) r.copy(firedAt = now) else r },
+            nudges = s.nudges.mapValues { (_, at) -> at.filter { it <= now } }.filterValues { it.isNotEmpty() },
+            snoozes = s.snoozes.filterValues { (it.createdAt ?: now) <= now },
+            held = s.held.mapValues { (_, h) -> if ((h.dispatchedAt ?: now) > now) h.copy(dispatchedAt = null) else h },
+            lastBootAt = s.lastBootAt?.takeIf { it <= now },
+        )
 
         /** Longer than any delivery takes (a receiver's goAsync gets about 10 s). */
         const val STUCK_MILLIS = 60_000L

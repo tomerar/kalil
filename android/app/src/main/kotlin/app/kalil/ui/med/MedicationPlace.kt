@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -96,6 +97,7 @@ fun MedicationPlace(
         FirstDoseDialog(ask, state.zone, state.today, onYes = { viewModel.answerFirst(it) }, onNotYet = viewModel::notYet)
     }
     if (!state.loaded) return
+    val context = androidx.compose.ui.platform.LocalContext.current
     val edit = editing
     when {
         summary && state.on -> {
@@ -142,8 +144,15 @@ fun MedicationPlace(
                 onSymptom = viewModel::logSymptom,
                 onHelp = { careCard = true },
                 onSummary = { summary = true },
+                onFixReminders = {
+                    app.kalil.ui.handoff.SystemIntents.launch(
+                        context,
+                        app.kalil.ui.handoff.SystemIntents.channel(context, app.kalil.med.ModuleState.CHANNEL),
+                    )
+                },
             ),
             tasks = MedTaskActions(onSave = viewModel::saveTask, onDone = viewModel::setTaskDone),
+            remindersOff = remindersOff(state),
         )
     }
 }
@@ -323,3 +332,19 @@ private fun clockLine(at: Long, zone: java.time.ZoneId): String =
     }
 
 private const val MINUTES_PER_HOUR = 60
+
+/**
+ * 010 T592 (FR-L32, K-27): an active medication has a reminder time, but Android won't show it — the „medication“
+ * channel (or Kalil's notifications) is off. Re-checked each time the screen resumes (he may come back from Settings).
+ */
+@Composable
+private fun remindersOff(state: MedPlaceState): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var off by remember { mutableStateOf(false) }
+    val timed = state.active.any { it.schedule != app.kalil.core.med.MedSchedule.NONE && it.timeMin != null }
+    androidx.lifecycle.compose.LifecycleResumeEffect(timed) {
+        off = timed && !app.kalil.notify.NotifyAccess.allowed(context, app.kalil.core.notify.AlarmChannel.MED_DOSE)
+        onPauseOrDispose {}
+    }
+    return off
+}

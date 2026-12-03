@@ -367,7 +367,7 @@ class AlarmCoordinator(
             clock.dayStartHour(),
             moveOutOfQuiet,
         )
-        ledger.snooze(channel, snooze, extra)
+        ledger.snooze(channel, snooze, extra, clock.nowMillis())
         recompute()
     }
 

@@ -58,6 +58,14 @@ class MedScreenshotTest {
         }
     }
 
+    /** 010 T592 (FR-L32): the medication channel is off — the card on top of the screen. */
+    @Test
+    fun `F56_B2 medication reminders off card`() = captureMatrix("med_reminders_off") {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            MedicationScreen(MedSamples.state, MedScreenActions(), zone = MedSamples.zone, remindersOff = true)
+        }
+    }
+
     /** T568 (FR-RX12, RX18, RX19, A-11): Today's card — unmarked + due, answered, the collapsed door, no medication. */
     @Test
     fun `F47_G1 today medication card`() = captureMatrix("med_card") {
