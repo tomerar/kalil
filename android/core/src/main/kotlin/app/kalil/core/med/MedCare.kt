@@ -145,4 +145,20 @@ object SideEffects {
     }
 
     fun fluidsLine(logs: List<SymptomLog>, day: LocalDate): Boolean = logs.any { it.day == day && it.symptom in RUNS }
+
+    const val RECENT_DAYS = 28
+
+    /** FR-RX32: the last [window] days up to [today], one row per symptom (enum order), each day's strongest. */
+    fun recent(logs: List<SymptomLog>, today: LocalDate, window: Int = RECENT_DAYS): List<RecentSymptom> {
+        val from = today.minusDays(window - 1L)
+        val inside = logs.filter { !it.day.isBefore(from) && !it.day.isAfter(today) }
+        return Symptom.entries.mapNotNull { s ->
+            val days = inside.filter { it.symptom == s }.groupBy { it.day }
+                .mapValues { (_, l) -> l.maxOf { it.severity } }
+            if (days.isEmpty()) null else RecentSymptom(s, days, days.values.max())
+        }
+    }
 }
+
+/** One symptom's row of dots: day → the strongest severity that day; [worst] over the window. */
+data class RecentSymptom(val symptom: Symptom, val days: Map<LocalDate, Severity>, val worst: Severity)

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,7 +43,11 @@ data class MedPlaceState(
     val stepsOn: Boolean = false,
     /** The logical day (the form's default start day and weekday). */
     val today: java.time.LocalDate = java.time.LocalDate.now(),
+    /** FR-RX30/RX32: the side-effect rows of the last 28 days (today's drive the chips). */
+    val sideEffects: List<app.kalil.data.entity.MedSideEffectEntity> = emptyList(),
 ) {
+    val todaySymptoms get() = sideEffects.filter { it.logicalDay == today.toString() }
+
     val active: List<MedicationEntity> get() = medications.filter { it.endedDay == null }
     val ended: List<MedicationEntity> get() = medications.filter { it.endedDay != null }
 }
@@ -57,6 +62,15 @@ sealed interface MedEvent {
 
     /** „רשום מנה נוספת“ (FR-RX13): logged, with Undo. */
     data class Extra(val undo: MedUndo) : MedEvent
+
+    /** A side-effect chip (FR-RX30): its line and Undo; [openCareCard] = a red-flag trigger, first time (FR-RX34). */
+    data class Symptom(
+        val undo: MedUndo,
+        val symptom: app.kalil.core.med.Symptom,
+        val severity: app.kalil.core.med.Severity,
+        val note: String?,
+        val openCareCard: Boolean,
+    ) : MedEvent
 }
 
 /** 009 T562/T567: the module's place in Settings — the intro, the medications, the form and the ⋮ actions. */
@@ -71,19 +85,22 @@ class MedicationViewModel
         private val steps: HealthConnectSteps,
         private val clock: app.kalil.data.repo.DayClock,
         settings: SettingsStore,
+        private val symptoms: app.kalil.med.SideEffectWrites,
+        private val local: app.kalil.data.local.DeviceLocalStore,
     ) : ViewModel() {
         private val skipped = MutableStateFlow(false)
         private val quiet = MutableStateFlow(ReminderRepository.DEFAULT_QUIET)
 
         val state: StateFlow<MedPlaceState> = combine(
-            combine(repo.observeSettings(), repo.observeMedications(), repo.observeDoses(), ::Triple),
+            combine(repo.observeSettings(), repo.observeMedications(), repo.observeDoses(), recentSymptoms(), ::Rows),
             skipped,
             quiet,
             settings.settings.map { it.healthConnectSteps },
             movement.observeSummary(),
-        ) { (s, meds, doses), skip, q, stepsSetting, _ ->
+        ) { rows, skip, q, stepsSetting, _ ->
             val stepsOn = stepsSetting && runCatching { steps.granted() }.getOrDefault(false)
-            place(s, meds, doses, skip).copy(
+            place(rows.settings, rows.medications, rows.doses, skip).copy(
+                sideEffects = rows.sideEffects,
                 quiet = q,
                 walk = movement.walkWeek(keep = stepsOn),
                 stepsOn = stepsOn,
@@ -135,6 +152,22 @@ class MedicationViewModel
         /** „הסתיים“ — kept in history (FR-RX10), with Undo. */
         fun end(id: String) = viewModelScope.launch { events.tryEmit(MedEvent.Ended(repo.endMedication(id))) }
 
+        /** The last 28 days of side effects, from today's logical day as the screen opens. */
+        private fun recentSymptoms() = kotlinx.coroutines.flow.flow {
+            val from = java.time.LocalDate.parse(clock.today()).minusDays(RECENT_BACK)
+            emitAll(repo.observeSideEffectsSince(from.toString()))
+        }
+
+        /** FR-RX30, RX34: a chip and its severity — saved with Undo; the care card may open by itself, once. */
+        fun logSymptom(
+            symptom: app.kalil.core.med.Symptom,
+            severity: app.kalil.core.med.Severity,
+            note: String?,
+        ) = viewModelScope.launch {
+            val r = symptoms.log(symptom, severity, note)
+            events.tryEmit(MedEvent.Symptom(r.undo, symptom, severity, note, r.openCareCard))
+        }
+
         /** ⋮ › „רשום מנה נוספת“ (FR-RX13): an unscheduled TAKEN row now; the dialog said „רק אם הרופא הורה כך“. */
         fun logExtra(id: String, site: app.kalil.core.med.InjectionSite?) = viewModelScope.launch {
             val w = repo.logExtra(id, clock.nowMillis(), site)
@@ -149,10 +182,20 @@ class MedicationViewModel
         /** ⋮ › „מחק את נתוני הליווי“ after both confirms (FR-RX06, A-8). */
         fun deleteAll(done: () -> Unit) = viewModelScope.launch {
             module.deleteAll()
+            runCatching { local.clearCareCardShown() }
             done()
         }
 
         private companion object {
             const val STOP_MS = 5_000L
+            const val RECENT_BACK = app.kalil.core.med.SideEffects.RECENT_DAYS - 1L
         }
     }
+
+/** The rows the place reads from Room. */
+private data class Rows(
+    val settings: MedSettingsEntity?,
+    val medications: List<MedicationEntity>,
+    val doses: List<MedDoseEntity>,
+    val sideEffects: List<app.kalil.data.entity.MedSideEffectEntity>,
+)

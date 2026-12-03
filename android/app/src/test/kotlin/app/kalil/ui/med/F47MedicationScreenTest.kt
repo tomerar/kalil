@@ -168,6 +168,40 @@ class F47MedicationScreenTest {
     }
 
     @Test
+    fun `F48_G1 F48_M1 the screen - a chip and its severity in 2 taps, a stronger one the same day keeps one row`() {
+        runBlocking { repo.saveMedication(draft("Example injection")) }
+        open()
+        waitTag("med_screen")
+        compose.onNodeWithTag("se_chip_NAUSEA").performScrollTo().performClick() // tap 1
+        compose.onNodeWithTag("se_sev_MILD").performScrollTo().performClick() // tap 2
+        compose.waitUntil(10_000) { runBlocking { repo.sideEffectsSince("2026-01-01") }.size == 1 }
+        waitText("Saved · Nausea · Mild")
+        compose.onNodeWithTag("se_chip_NAUSEA").performScrollTo().performClick()
+        compose.onNodeWithTag("se_sev_SEVERE").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            runBlocking { repo.sideEffectsSince("2026-01-01") }.singleOrNull()?.severity ==
+                app.kalil.core.med.Severity.SEVERE
+        }
+        waitTag("se_dots_NAUSEA")
+    }
+
+    @Test
+    fun `F48_G3 the care card from the module's menu and from the screen`() {
+        runBlocking { repo.saveMedication(draft("Example injection")) }
+        open()
+        waitTag("med_screen")
+        compose.onNodeWithTag("med_menu").performClick()
+        waitTag("med_menu_help")
+        compose.onNodeWithTag("med_menu_help").performClick()
+        waitTag("care_card")
+        compose.onNodeWithTag("care_ok").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("care_card")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("med_help").performScrollTo().performClick()
+        waitTag("care_card")
+        compose.onNodeWithTag("care_ok").performClick()
+    }
+
+    @Test
     fun `F47_E3 five medications - no sixth, ending one keeps its history and frees a place`() {
         runBlocking { (1..5).forEach { repo.saveMedication(draft("Example $it")) } }
         val first = runBlocking { repo.medications().first() }

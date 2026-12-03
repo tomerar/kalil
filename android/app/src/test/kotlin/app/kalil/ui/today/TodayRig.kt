@@ -210,6 +210,7 @@ class TodayRig(dir: File) {
 
     /** 009 T568: the medication module on the same data; [Today] shows its card when [withMed] is set. */
     val med = app.kalil.med.MedicationRepository(t.db, t.dayClock)
+    val symptoms = app.kalil.med.SideEffectWrites(med, local, t.dayClock)
     var withMed = false
 
     /** The card's view model (a new one after [restartMed], as after a process death). */
@@ -220,6 +221,7 @@ class TodayRig(dir: File) {
         ApplicationProvider.getApplicationContext(),
         med,
         t.dayClock,
+        symptoms,
     ).also { made += it }
 
     fun restartMed() {

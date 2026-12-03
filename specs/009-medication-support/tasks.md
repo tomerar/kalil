@@ -116,7 +116,7 @@ T573 → T574 → T575.
   - Module-off regression first: Today with the module off is pixel-identical to 1.7.0 (screenshot test).
   - Tests: budget 1 (taken) and 2 (unmarked answers); the card leaves after the window; a second „נלקח“ refused;
     Undo; rotation and process death keep an answer once; no NextAction and no widget change.
-- [ ] **T569 [S1] Side effects and the care card (FR-RX30…RX34, RX25).**
+- [x] **T569 [S1] Side effects and the care card (FR-RX30…RX34, RX25).**
   - `SideEffectChips` (chips → severity row → saved with Undo; edit today's), the 28-day dots with text equivalents,
     `CareCardSheet` (static strings, sources, leaflet link), the self-opening rule, the water card's fluids line.
   - Manual review **[D] F48 U2**: the architect reads the care card next to the leaflet sections it cites.

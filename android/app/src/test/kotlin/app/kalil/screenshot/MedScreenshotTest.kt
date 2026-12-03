@@ -69,6 +69,14 @@ class MedScreenshotTest {
         }
     }
 
+    /** T569 (FR-RX33): „מתי לפנות לעזרה“ — the emergency block first, the sources, the leaflet link. */
+    @Test
+    fun `F48_U1 care card`() = captureMatrix("med_care") {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            app.kalil.ui.med.CareCardContent(leafletUrl = "example.org/leaflet")
+        }
+    }
+
     /** T562 (FR-RX03): the intro statement, then the empty place. */
     @Test
     fun `F46_G1 intro and empty state`() = captureMatrix("med_intro") {
@@ -165,7 +173,16 @@ object MedSamples {
         walk = app.kalil.movement.WalkWeek(minutes = 70, goal = 90, target = 150),
         stepsOn = true,
         today = LocalDate.parse("2026-11-07"),
+        sideEffects = listOf(
+            symptom("2026-11-07", app.kalil.core.med.Symptom.NAUSEA, app.kalil.core.med.Severity.MILD),
+            symptom("2026-11-05", app.kalil.core.med.Symptom.NAUSEA, app.kalil.core.med.Severity.MODERATE),
+            symptom("2026-11-01", app.kalil.core.med.Symptom.NAUSEA, app.kalil.core.med.Severity.SEVERE),
+            symptom("2026-10-29", app.kalil.core.med.Symptom.CONSTIPATION, app.kalil.core.med.Severity.MILD),
+        ),
     )
+
+    private fun symptom(day: String, s: app.kalil.core.med.Symptom, sev: app.kalil.core.med.Severity) =
+        app.kalil.data.entity.MedSideEffectEntity("se-$day-$s", 0, 0, null, day, at(day, 12), s, sev)
 
     private fun due(med: String, day: String, h: Int) =
         app.kalil.core.med.DueDose(med, LocalDate.parse(day), at(day, h))
@@ -220,7 +237,7 @@ object MedSamples {
         card(
             at("2026-11-06", 10),
             app.kalil.core.med.MedCardModel(emptyList(), due("m1", "2026-11-12", 18), noMedication = false),
-        ),
+        ).copy(fluids = true),
         card(at("2026-11-06", 10), app.kalil.core.med.MedCardModel(emptyList(), null, noMedication = true)),
     )
 }

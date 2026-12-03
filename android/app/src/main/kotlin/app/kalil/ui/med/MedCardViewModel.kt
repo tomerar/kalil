@@ -18,6 +18,7 @@ import app.kalil.data.repo.DayClock
 import app.kalil.med.DoseWrite
 import app.kalil.med.MedUndo
 import app.kalil.med.MedicationRepository
+import app.kalil.med.log
 import app.kalil.med.mark
 import app.kalil.med.plan
 import app.kalil.med.suggestSite
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -46,6 +48,10 @@ data class MedCardUi(
     val now: Long = 0L,
     val zone: ZoneId = ZoneId.systemDefault(),
     val dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
+    /** Today's side-effect rows (the chips in Today's sheet show their severity). */
+    val todaySymptoms: List<app.kalil.data.entity.MedSideEffectEntity> = emptyList(),
+    /** FR-RX25: vomiting or diarrhea logged today → the fluids line. */
+    val fluids: Boolean = false,
 ) {
     val today: LocalDate get() = LogicalDay.of(now, zone, dayStartHour)
 }
@@ -56,6 +62,14 @@ sealed interface MedCardEvent {
         MedCardEvent
 
     data class AlreadyMarked(val at: Long) : MedCardEvent
+
+    data class Symptom(
+        val undo: MedUndo,
+        val symptom: app.kalil.core.med.Symptom,
+        val severity: app.kalil.core.med.Severity,
+        val note: String?,
+        val openCareCard: Boolean,
+    ) : MedCardEvent
 }
 
 /**
@@ -70,6 +84,7 @@ class MedCardViewModel
         @param:ApplicationContext private val context: Context,
         private val repo: MedicationRepository,
         private val clock: DayClock,
+        private val symptoms: app.kalil.med.SideEffectWrites,
     ) : ViewModel() {
         /** Bumped on resume: the card's time window moves with the clock (due → unmarked → gone). */
         private val ticks = MutableStateFlow(0)
@@ -79,11 +94,16 @@ class MedCardViewModel
             repo.observeMedications(),
             repo.observeDoses(),
             ticks,
-        ) { settings, meds, doses, _ ->
+            kotlinx.coroutines.flow.flow {
+                emitAll(repo.observeSideEffectsSince(LocalDate.parse(clock.today()).minusDays(1).toString()))
+            },
+        ) { settings, meds, doses, _, effects ->
             if (settings?.enabled != true) return@combine MedCardUi()
             val now = clock.nowMillis()
             val zone = clock.zone()
             val dsh = clock.dayStartHour()
+            val today = LogicalDay.of(now, zone, dsh)
+            val todays = effects.filter { it.logicalDay == today.toString() }
             val marks = doses.map { d -> d.mark().copy(answeredOn = LogicalDay.of(d.updatedAt, zone, dsh)) }
             MedCardUi(
                 on = true,
@@ -94,6 +114,8 @@ class MedCardViewModel
                 now = now,
                 zone = zone,
                 dayStartHour = dsh,
+                todaySymptoms = todays,
+                fluids = app.kalil.core.med.SideEffects.fluidsLine(todays.map { it.log() }, today),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), MedCardUi())
 
@@ -127,6 +149,16 @@ class MedCardViewModel
                         events.tryEmit(MedCardEvent.AlreadyMarked(w.row.takenAt ?: w.row.updatedAt))
                 }
             }
+
+        /** „איך אתה מרגיש?“ from Today (A-11): the same write as the medication screen's chips. */
+        fun logSymptom(
+            symptom: app.kalil.core.med.Symptom,
+            severity: app.kalil.core.med.Severity,
+            note: String?,
+        ) = viewModelScope.launch {
+            val r = symptoms.log(symptom, severity, note)
+            events.tryEmit(MedCardEvent.Symptom(r.undo, symptom, severity, note, r.openCareCard))
+        }
 
         fun undo(token: MedUndo) = viewModelScope.launch { repo.undo(token) }
 

@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -117,6 +118,9 @@ fun mlText(ml: Int) = "${ltr(formatNumber(ml))} ${stringResource(R.string.unit_m
 @Composable
 private fun amount(name: String, ml: Int) = stringResource(R.string.drinks_amount, name, mlText(ml))
 
+/** 009 FR-RX25: the module's fluids line in the drinks card (false while the module is off — 1.7.0's card). */
+val LocalFluidsLine = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DrinksCard(state: TodayUiState, actions: DrinksActions) {
@@ -132,6 +136,13 @@ fun DrinksCard(state: TodayUiState, actions: DrinksActions) {
         )
         if (day != null) Text(stringResource(R.string.drinks_on_day, ltr(day)))
         DrinksProgress(state.waterMl, state.waterGoalMl)
+        if (LocalFluidsLine.current && state.dayOffset == 0) {
+            Text(
+                stringResource(R.string.med_fluids_line),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("drinks_fluids"),
+            )
+        }
         if (state.fluidWeek.isNotEmpty()) {
             app.kalil.ui.components.WeekSparkline(
                 values = state.fluidWeek.map { it.toDouble() },

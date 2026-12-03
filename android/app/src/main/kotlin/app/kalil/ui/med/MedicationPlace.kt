@@ -58,6 +58,8 @@ fun MedicationPlace(
     val ended = stringResource(R.string.med_ended_snack)
     val tooMany = stringResource(R.string.med_form_too_many)
     val extra = stringResource(R.string.med_extra_snack)
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    var careCard by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { e ->
             when (e) {
@@ -65,9 +67,14 @@ fun MedicationPlace(
                 is MedEvent.Ended -> onMessage(ended, e.undo)
                 MedEvent.TooMany -> onMessage(tooMany, null)
                 is MedEvent.Extra -> onMessage(extra, e.undo)
+                is MedEvent.Symptom -> {
+                    if (e.openCareCard) careCard = true
+                    onMessage(symptomSaved(res, e.symptom, e.severity, e.note), e.undo)
+                }
             }
         }
     }
+    if (careCard) CareCardSheet(leafletOf(state.medications)) { careCard = false }
     if (!state.loaded) return
     val edit = editing
     when {
@@ -94,6 +101,8 @@ fun MedicationPlace(
                 onEdit = { editing = it },
                 onEnd = viewModel::end,
                 onExtra = viewModel::logExtra,
+                onSymptom = viewModel::logSymptom,
+                onHelp = { careCard = true },
             ),
         )
     }
@@ -158,6 +167,11 @@ fun MedicationMenu(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     var step by rememberSaveable { mutableStateOf(0) }
+    var help by rememberSaveable { mutableStateOf(false) }
+    if (help) {
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        CareCardSheet(leafletOf(state.medications)) { help = false }
+    }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("med_menu")) {
             Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.med_menu))
@@ -167,6 +181,14 @@ fun MedicationMenu(
                 open = false
                 onAbout()
             })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.med_help)) },
+                onClick = {
+                    open = false
+                    help = true
+                },
+                modifier = Modifier.testTag("med_menu_help"),
+            )
             DropdownMenuItem(text = { Text(stringResource(R.string.med_menu_off)) }, onClick = {
                 open = false
                 viewModel.turnOff(onHidden)

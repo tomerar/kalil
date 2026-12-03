@@ -1374,3 +1374,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T568] Every change to medications or dose rows (a save, an end, a card answer, an Undo, a restore) re-plans the
   dose reminders once (ModuleState); a card answer also clears that medication's posted dose notification.
   — status: assumed
+- [T569] The care card's self-opening keys are remembered on this device only (not backed up): after a reinstall a
+  red-flag chip can open it once more. „מחק את נתוני הליווי“ clears them. — status: assumed
+- [T569] Today's card carries the ⋮ („מתי לפנות לעזרה“ · the module's place) and „איך אתה מרגיש?“ in every form; the
+  collapsed door is the one line plus that link. The fluids line shows on the card and in the drinks sheet (today
+  only). The dots use the theme's primary colour (sizes carry severity), the empty days a faint outline. — status:
+  assumed

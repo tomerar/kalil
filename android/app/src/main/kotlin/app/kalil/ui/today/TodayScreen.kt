@@ -611,7 +611,11 @@ fun TodayRoute(
             onEdit = viewModel::editDrink,
             onSaveCups = viewModel::saveCups,
         )
-        WaterSheet(state, drinkActions) { waterSheet = false }
+        // 009 FR-RX25: the fluids line after vomiting or diarrhea today (module on, today only).
+        val med by hiltViewModel<app.kalil.ui.med.MedCardViewModel>().state.collectAsStateWithLifecycle()
+        androidx.compose.runtime.CompositionLocalProvider(LocalFluidsLine provides (med.on && med.fluids)) {
+            WaterSheet(state, drinkActions) { waterSheet = false }
+        }
     }
     if (weightDialog) {
         app.kalil.ui.components.WeightDialog(initial = state.weightKg, referenceKg = state.weightKg, onDismiss = {

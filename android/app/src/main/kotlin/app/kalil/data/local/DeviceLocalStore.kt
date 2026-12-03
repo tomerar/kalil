@@ -194,6 +194,18 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         set { p -> p[MED_TASK_SNOOZES] = next.entries.joinToString(",") { "${it.key}=${it.value}" } }
     }
 
+    /** 009 FR-RX34: the care card's self-opening triggers already shown (device-local, never backed up). */
+    suspend fun careCardShown(): Set<String> = get(CARE_CARD_SHOWN).orEmpty().split(',').filter { it.isNotBlank() }
+        .toSet()
+
+    suspend fun markCareCardShown(key: String) {
+        val next = (careCardShown().toList() - key + key).takeLast(CARE_CARD_KEEP)
+        set { p -> p[CARE_CARD_SHOWN] = next.joinToString(",") }
+    }
+
+    /** „מחק את נתוני הליווי“ (FR-RX06): the triggers name symptoms and days, so they go too. */
+    suspend fun clearCareCardShown() = set { it.remove(CARE_CARD_SHOWN) }
+
     /**
      * Counts the resets ([clearPushCursors]). A reset of a cursor that was already null leaves the cursor as it was,
      * so a push compares this too (BUG-020, F28 M1): a restore during the first push after "Use this phone's data".
@@ -461,6 +473,8 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val SNAPSHOT_CURSOR = "snapshotCursor"
         const val GITHUB_RESTORED = "gitHubRestoredModuleOffer"
         const val MED_TASK_SNOOZES = "medTaskSnoozes"
+        const val CARE_CARD_SHOWN = "careCardShown"
+        const val CARE_CARD_KEEP = 60
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"
         const val FORCE_PRESERVE = "forcePreserve"

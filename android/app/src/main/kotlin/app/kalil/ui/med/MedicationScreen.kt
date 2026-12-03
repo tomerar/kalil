@@ -49,6 +49,7 @@ import app.kalil.data.entity.MedDoseEntity
 import app.kalil.data.entity.MedicationEntity
 import app.kalil.med.MedicationRepository
 import app.kalil.med.enabledSites
+import app.kalil.med.log
 import app.kalil.med.suggestSite
 import app.kalil.notify.MedAlarmPlanner
 import app.kalil.ui.components.isolate
@@ -69,6 +70,10 @@ class MedScreenActions(
     val onEnd: (String) -> Unit = {},
     /** ⋮ › „רשום מנה נוספת“ (FR-RX13): the medication and the site (injections). */
     val onExtra: (String, InjectionSite?) -> Unit = { _, _ -> },
+    /** FR-RX30: a side-effect chip and its severity (2 taps). */
+    val onSymptom: (app.kalil.core.med.Symptom, app.kalil.core.med.Severity, String?) -> Unit = { _, _, _ -> },
+    /** FR-RX33: „מתי לפנות לעזרה“. */
+    val onHelp: () -> Unit = {},
 )
 
 /**
@@ -90,6 +95,18 @@ fun MedicationScreen(state: MedPlaceState, actions: MedScreenActions, zone: Zone
         } else {
             Hint(R.string.med_form_too_many, Modifier.padding(horizontal = 16.dp))
         }
+        MedSectionTitle(stringResource(R.string.med_feel)) {
+            TextButton(
+                onClick = actions.onHelp,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("med_help"),
+            ) { Text(stringResource(R.string.med_help)) }
+        }
+        SideEffectChips(state.todaySymptoms, actions.onSymptom, Modifier.padding(horizontal = 16.dp))
+        SymptomDots(
+            app.kalil.core.med.SideEffects.recent(state.sideEffects.map { it.log() }, state.today),
+            state.today,
+            Modifier.padding(horizontal = 16.dp),
+        )
         DoseHistory(state, zone)
         LastSites(state)
         MedSectionTitle(stringResource(R.string.med_walk_title))

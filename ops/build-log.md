@@ -1717,3 +1717,23 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   never doubles an answer; NextAction unchanged and the widget code never reads the module; module off → no card.
   Screenshots `med_card_*` (8, new); `med_screen_*` re-recorded (the row's ⋮). Hebrew read at 100 and 200 %.
   Module-off regression: the existing Today / Shell goldens verify unchanged.
+
+### T569 Side effects and the care card
+- `:core` `SideEffects.recent` (FR-RX32: the last 28 days, one row per symptom in enum order, each day's strongest).
+  Red: `SymptomDotsTest` did not compile (no `recent`). Green 2/2. (`careCardDue` and `fluidsLine` came with T565.)
+- App: `SideEffectWrites` (one chip write for both places; the care card's self-opening keys kept device-local in
+  `DeviceLocalStore.careCardShown`, cleared by „מחק את נתוני הליווי“), `SideEffectChips` (chip → „קל · בינוני · חזק“,
+  today's severity on the chip, „אחר“ needs a few words), `SymptomDots` (28 dots, size = severity, neutral colours,
+  TalkBack text per row), `CareCardContent` / `CareCardSheet` (emergency block first, "soon — your doctor", surgery
+  line, footer, sources, the leaflet link), `SideEffectSheet` for Today. Medication screen: „איך אתה מרגיש?“ with
+  „מתי לפנות לעזרה“, chips and dots. The module's ⋮ gains „מתי לפנות לעזרה“. Today's card: ⋮ (care card, the module's
+  place) and „איך אתה מרגיש?“ on every form including the collapsed door (A-11); the fluids line on the card and in
+  the drinks sheet (`LocalFluidsLine`, false while off) after vomiting or diarrhea today.
+- Tests: `F48SideEffectTest` 6/6 on the real Today (3 taps from Today; severe stomach pain opens the card once,
+  emergency block above the doctor block, not again that day; diarrhea two days running; care card 2 taps from
+  Today; fluids line that day only, the goal unchanged; Undo), `F48SideEffectChipsTest` 4/4 (Other needs words;
+  2 taps and rotation keeps the open row; TalkBack dot text; the care card's words in he + en contain no diagnosis,
+  "stop" or "skip" and carry the sources line), `F47MedicationScreenTest` +2 (2 taps on the screen, a stronger chip
+  keeps one SEVERE row, dots shown; the care card from the module's ⋮ and the screen). Screenshots: `med_care_*`
+  (8, new), `med_card_*` and `med_screen_*` re-recorded; Hebrew read.
+- [D] F48 U2 (the architect reads the care card next to the leaflet sections it cites) stays for the architect.

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +66,10 @@ class MedCardActions(
     val otherTime: (Int) -> Long = { 0L },
     /** The module's place (Settings › ליווי טיפול תרופתי). */
     val onOpen: () -> Unit = {},
+    /** A-11: „איך אתה מרגיש?“ — the side-effect chips in a sheet. */
+    val onFeel: () -> Unit = {},
+    /** The card's ⋮ › „מתי לפנות לעזרה“ (2 taps from Today). */
+    val onHelp: () -> Unit = {},
 )
 
 /**
@@ -83,7 +88,14 @@ fun MedicationCard(ui: MedCardUi, actions: MedCardActions, modifier: Modifier = 
     ) {
         if (model.collapsed) return@Surface Collapsed(ui, actions)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.med_card_title), style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.med_card_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                CardMenu(actions)
+            }
             if (model.noMedication) {
                 Text(stringResource(R.string.med_card_no_med), style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(
@@ -99,6 +111,57 @@ fun MedicationCard(ui: MedCardUi, actions: MedCardActions, modifier: Modifier = 
                     is MedCardLine.Unmarked -> UnmarkedLine(ui, med, line.dose, actions)
                 }
             }
+            Footer(ui, actions)
+        }
+    }
+}
+
+/** FR-RX25 and A-11: the fluids line after vomiting or diarrhea today, and „איך אתה מרגיש?“. */
+@Composable
+private fun Footer(ui: MedCardUi, actions: MedCardActions) {
+    if (ui.fluids) {
+        Text(
+            stringResource(R.string.med_fluids_line),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("med_fluids"),
+        )
+    }
+    TextButton(
+        onClick = actions.onFeel,
+        modifier = Modifier.heightIn(min = 48.dp).testTag("med_feel"),
+    ) { Text(stringResource(R.string.med_feel)) }
+}
+
+/** The card's ⋮: „מתי לפנות לעזרה“ (FR-RX33/34) and the module's place. */
+@Composable
+private fun CardMenu(actions: MedCardActions) {
+    var open by androidx.compose.runtime.remember { mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box {
+        androidx.compose.material3.IconButton(
+            onClick = { open = true },
+            modifier = Modifier.testTag("med_card_menu"),
+        ) {
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.Rounded.MoreVert,
+                contentDescription = stringResource(R.string.med_menu),
+            )
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(R.string.med_help)) },
+                onClick = {
+                    open = false
+                    actions.onHelp()
+                },
+                modifier = Modifier.testTag("med_card_help"),
+            )
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(R.string.med_card_open)) },
+                onClick = {
+                    open = false
+                    actions.onOpen()
+                },
+            )
         }
     }
 }
@@ -110,13 +173,19 @@ private fun Collapsed(ui: MedCardUi, actions: MedCardActions) {
         stringResource(R.string.med_card_title),
         ui.model.next?.let { stringResource(R.string.med_card_next, nextWord(it, ui)) },
     ).joinToString(" · ")
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
-        modifier = Modifier.fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.med_card_open), onClick = actions.onOpen)
-            .heightIn(min = 48.dp).padding(16.dp).testTag("med_card_collapsed"),
-    )
+    Column(Modifier.padding(start = 0.dp, end = 4.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
+                modifier = Modifier.weight(1f)
+                    .clickable(onClickLabel = stringResource(R.string.med_card_open), onClick = actions.onOpen)
+                    .heightIn(min = 48.dp).padding(16.dp).testTag("med_card_collapsed"),
+            )
+            CardMenu(actions)
+        }
+        Column(Modifier.padding(horizontal = 16.dp)) { Footer(ui, actions) }
+    }
 }
 
 @Composable
@@ -328,6 +397,8 @@ fun medicationCardSlot(
     val context = androidx.compose.ui.platform.LocalContext.current
     val undoLabel = stringResource(R.string.action_undo)
     val res = context.resources
+    var feel by rememberSaveable { mutableStateOf(false) }
+    var help by rememberSaveable { mutableStateOf(false) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         viewModel.refresh()
         onPauseOrDispose {}
@@ -349,6 +420,11 @@ fun medicationCardSlot(
                     }
                     if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) viewModel.undo(e.undo)
                 }
+                is app.kalil.ui.med.MedCardEvent.Symptom -> {
+                    if (e.openCareCard) help = true
+                    val text = app.kalil.ui.med.symptomSaved(res, e.symptom, e.severity, e.note)
+                    if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) viewModel.undo(e.undo)
+                }
                 is app.kalil.ui.med.MedCardEvent.AlreadyMarked -> snackbar.showSnackbar(
                     res.getString(R.string.med_already_marked, clockOf(e.at, viewModel.state.value.zone)),
                 )
@@ -356,6 +432,13 @@ fun medicationCardSlot(
         }
     }
     if (!ui.on) return null
+    if (feel) {
+        app.kalil.ui.med.SideEffectSheet(ui.todaySymptoms, onLog = { s, sev, note ->
+            feel = false
+            viewModel.logSymptom(s, sev, note)
+        }, onDismiss = { feel = false })
+    }
+    if (help) app.kalil.ui.med.CareCardSheet(app.kalil.ui.med.leafletOf(ui.medications.values)) { help = false }
     val actions = androidx.compose.runtime.remember(viewModel, onOpen) {
         MedCardActions(
             onAnswer = { dose, status, at, site -> viewModel.answer(dose, status, at, site) },
@@ -363,6 +446,8 @@ fun medicationCardSlot(
             choices = viewModel::choices,
             otherTime = viewModel::otherTime,
             onOpen = onOpen,
+            onFeel = { feel = true },
+            onHelp = { help = true },
         )
     }
     return { MedicationCard(ui, actions, Modifier.padding(horizontal = 16.dp)) }
