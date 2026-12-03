@@ -18,9 +18,12 @@ FLOWS = [
     ROOT / "specs/006-food-bank/qa-flows.md",  # F34–F36 (006 T510)
     ROOT / "specs/007-one-add/qa-flows.md",  # F37–F40 (007 T531)
     ROOT / "specs/008-no-empty-day/qa-flows.md",  # F41–F45 (008 T554)
+    ROOT / "specs/009-medication-support/qa-flows.md",  # F46–F52 (009 T574)
 ]
 # 002 flows whose phase isn't built yet: listed, never fail --check. Remove a flow when its phase starts.
 PLANNED: set[str] = set()  # emptied at T419 (v1.4.0): every flow F01–F28 is covered
+# 009 (v1.8.0) is specced, not built: F46–F52 stay planned until T574 starts (then remove them here).
+PLANNED |= {"F46", "F47", "F48", "F49", "F50", "F51", "F52"}
 MANUAL = ROOT / "ops/manual-tests.md"
 OUT = ROOT / "ops/qa/coverage.md"
 TESTS = list((ROOT / "android").glob("*/src/test/**/*.kt"))
