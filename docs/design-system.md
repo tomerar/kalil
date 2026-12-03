@@ -299,24 +299,36 @@ Spec, colours and the generator: `docs/brand/README.md`.
   card opens the area (ripple); the pill is a separate target. TalkBack: card = one merged node + the pill as a
   second node. Shared-element transition card → area title (Part A §C `emphasized`, 300 ms), crossfade when
   animations are off.
-- **`ChangeBar`** (`ui/changes/ChangeBar.kt`): docked above the bottom bar, full width minus 12 dp margins,
-  `inverseSurface` / `inverseOnSurface`, shape `medium`, elevation level 3, min height 56 dp. The leading icon is by
+- **`ChangeBar`** (`ui/changes/ChangeBar.kt`): a docked contextual bar, **not a Snackbar** (no `SnackbarHost`, no
+  snackbar look; design-research C1). It lives in the Scaffold `bottomBar` slot together with the navigation bar
+  (content padding and the FAB lift come for free), full width with no side margins, `surfaceContainerHighest` /
+  `onSurface`, top corners `large`, a hairline `outlineVariant` top edge, min height 56 dp. The stack (bar + nav)
+  stays ≤ 120 dp + the gesture inset, and neither hides on scroll. The leading icon is by
   kind (add ＋, delete 🗑 outline, edit ✎, move ⇄, revert ↺). The sentence (`bodyMedium`, max 2 lines, never
-  ellipsized; the source as a second `labelMedium` line), then the actions `TextButton` „בטל“/„בצע שוב“
-  (`inversePrimary`), `TextButton` „שינויים (n)“ and an ✕ icon button (48 dp, label „סגור הודעה“). At 200 % font
+  ellipsized; the source as a second `labelMedium` line), then **at most two** text actions (C2):
+  „בטל“ (or „בצע שוב“ after an undo, never both) in `primary`, „שינויים (n)“, and an ✕ icon button (48 dp, label „סגור הודעה“). At 200 % font
   the actions wrap to a second row. It enters with a slide up + fade (`standard`, 200 ms) and leaves with a fade.
   It never times out. It is a polite live region. Lists get bottom padding = bar height + 8 dp.
 - **Restored-row highlight.** After a revert or a "+" in the tray, the affected rows scroll into view and get a
   `primaryContainer` tint at 40 % that fades over 2 s. With animations off it is a static tint for 2 s.
-- **`MealTray`** (`ui/add/MealTray.kt`): bottom-docked in the add flow, `secondaryContainer`, shape `large` top
-  corners, 56 dp. It shows „<meal>: n פריטים · kcal“ and a filled „סיום“ button. Tap expands it to a list of the
+- **`MealTray`** (`ui/add/MealTray.kt`): bottom-docked in the add flow in place of the navigation bar (C3),
+  `secondaryContainer`, shape `large` top corners, 56 dp. It shows „<meal>: n פריטים · kcal“ and a filled „סיום“
+  button; the last change of the flow shows as a second line with „בטל“ (the change bar is not stacked on it). Tap expands it to a list of the
   items added in this flow, each with an ✕ (a journaled delete). The row "+" (`IconButton`, 48 dp) turns into ✓
   for 1 s with `HapticFeedbackType.Confirm` (Part A §D).
-- **`ChangesSheet`** (`ui/changes/ChangesSheet.kt`): `ModalBottomSheet` (M3 ≥ 1.3 for predictive back), day chips +
+- **`ChangesSheet`** (`ui/changes/ChangesSheet.kt`): `ModalBottomSheet` (predictive back built in; drag handle
+  32×4 dp in a 48 dp target; top corners 28 dp), day chips +
   filter chips (`FilterChip`), rows = time (`labelMedium`, tabular) · sentence · source line · `TextButton` „בטל“.
   Reverted originals show „בוטל ב-HH:MM“ in `onSurfaceVariant`; nothing is struck through (it reads as an error).
-- **Bottom bar:** `NavigationBar`, 4 items: Today · Food · Progress · More, filled icons when selected, labels always
-  shown. The Claude unread badge sits on More.
+- **Bottom bar:** M3 `ShortNavigationBar` (64 dp, `EqualWeight`), 4 items: Today · Food · Progress · More, filled
+  icons when selected, labels always shown. The Claude unread badge is a small dot on More (no number). It is hidden in
+  the add flow, where the meal tray takes its slot.
+- **One primary action per screen (C5).** On Today and Food the FAB (56 dp, bottom-end = bottom-left in Hebrew) is
+  the only filled primary; the next-step button and every card pill are `FilledTonalButton`.
+- **Motion and theme (material3 ≥ 1.5, design-research).** `MaterialExpressiveTheme` with the Kalil color scheme
+  (dynamic color stays off by default) and `MotionScheme.standard()`, never `expressive()`: calm screens don't
+  bounce. Shape morphing and wavy indicators are not used for data; the hero ring stays a custom Canvas with
+  progress semantics, clockwise in both directions. Undo/redo icons use `Icons.AutoMirrored`.
 - **RTL:** ‹ › day arrows and the bar's ✕ mirror; numbers and food names are bidi-isolated (P7); the tray's text
   starts at the start side and „סיום“ is at the end side.
 - **Tap budgets (P10, 011):**

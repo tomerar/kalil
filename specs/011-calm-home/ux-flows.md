@@ -146,7 +146,7 @@ and the change bar shows „נמחק: <name> · <kcal>“ (§6).
 After **any** journaled change by the user or by an outside source while the app is open (notification action,
 Claude import, Health Connect). It sits above the bottom bar on all tabs and area screens, under any open sheet.
 
-### 6.2 Content
+### 6.2 Content (a docked bar, not a snackbar: design-system §P, design-research C1/C2)
 `[icon] <sentence>` on one or two lines, then the actions row `[בטל] [שינויים (n)]  ✕`.
 - The sentence comes from `summaryJson` + copy.md, e.g. „נמחק: יוגורט 3% · 150 קק״ל · מביניים“.
 - An outside source adds a second line: „מהתראה“ / „מ-Claude“ / „מ-Health Connect“.
@@ -200,7 +200,7 @@ Entry points: the FAB, the Food card's „+ הוסף“, and a meal's „+ הו�
 
 | Step | What the user sees |
 |---|---|
-| Open | Search field focused only when opened by the FAB; tabs „הרגילים · אחרונים · המזונות שלי“; empty tray hidden |
+| Open | Full screen with **no bottom navigation**: the tray takes that slot and shows the flow's last change with „בטל“ (design-research C3). Search field focused only when opened by the FAB; tabs „הרגילים · אחרונים · המזונות שלי“; empty tray hidden |
 | Tap "+" on a row | The item is logged immediately with its default portion (journaled). The "+" turns into ✓ for 1 s. The tray appears: „<meal>: 1 פריט · 200 קק״ל — סיום“ |
 | Tap a row | The amount step (as 1.8). Saving returns **to this add screen**, the search clears and the tray updates |
 | Search → result → save | Same: back to this screen |

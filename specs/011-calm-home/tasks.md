@@ -2,7 +2,8 @@
 
 **Inputs:** [spec.md](./spec.md) (P14, FR-H01…H73, SC-H1…H6) · [plan.md](./plan.md) · [data-model.md](./data-model.md) ·
 [ux-flows.md](./ux-flows.md) · [copy.md](./copy.md) · [research.md](./research.md) · [gaps.md](./gaps.md) (G-1…G-12) ·
-[qa-flows.md](./qa-flows.md) (F60–F65) · [mockups.html](./mockups.html) · `docs/design-system.md` §P.
+[qa-flows.md](./qa-flows.md) (F60–F65) · [mockups.html](./mockups.html) · [design-research.md](./design-research.md)
+(Material 3 Expressive, Android 16, conflicts C1–C5) · `docs/design-system.md` §P.
 Paths below are under `android/app/src/main/kotlin/app/kalil/` unless they start with `android/` or `specs/`.
 
 **Status**: Ready after three gates:
@@ -27,7 +28,7 @@ Paths below are under `android/app/src/main/kotlin/app/kalil/` unless they start
 - One task = one commit with the id; `[skip ci]` subjects; local gate (D-50). Medication stays behind P13 and the
   red line (D-80).
 
-**Order:** T600 → T601 → T602 → T603 → T604 → T605 → T606 → T607 → T608 → T609 → T610 → T611 → T612 → T613 → T614.
+**Order:** T600 → T600a → T601 → T602 → T603 → T604 → T605 → T606 → T607 → T608 → T609 → T610 → T611 → T612 → T613 → T614.
 T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only the existing undo.
 
 ---
@@ -40,6 +41,18 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     pick a variant per screen.
   - Accept: the owner's answer is recorded in spec › Clarifications with the date. Any change he asks for is copied
     into ux-flows.md / copy.md before T604.
+
+- [ ] **T600a Compose BOM → material3 1.5 (Expressive APIs)** (design-research Verdict 1; D-31 "wait for material3 1.5
+  stable" is now met: stable 2026-11-18)
+  - Files: `android/gradle/libs.versions.toml` (`composeBom` 2026.09.00 → the first BOM that maps material3 1.5.x,
+    expected 2026.12.00; confirm on the BOM mapping page), `ui/theme/` (`MaterialExpressiveTheme`,
+    `MotionScheme.standard()`), any `LocalMotionScheme` use (removed in 1.5).
+  - Steps: bump alone, build, run all tests and the screenshot suite; diff screenshots, and accept only intended
+    changes. Confirm with the compiler which of `ShortNavigationBar`, `FloatingActionButtonMenu`, `FloatingToolbar`
+    are still `@ExperimentalMaterial3ExpressiveApi`; experimental ones are used only behind one wrapper in
+    `ui/components/`.
+  - Accept: full gate green; screenshot diffs reviewed and logged; no visual change to 1.8 screens beyond the theme
+    swap.
 
 - [ ] **T601 `:core` journal model and revert rules** (FR-H40, H41; data-model §2, §4, §5)
   - Files: `core/src/main/kotlin/app/kalil/core/journal/` → `ChangeSummary.kt`, `Area.kt`/`Kind.kt`/`Source.kt`,

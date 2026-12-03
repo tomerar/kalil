@@ -7,6 +7,11 @@ against them. The details and sources are in the notes:
 - [research-home-undo.md](./research-home-undo.md): summary vs diary, undo/redo on mobile, navigation, what reads as
   professional (MacroFactor, MFP 2026, Cronometer, Oura, Apple Health, Google Health, Samsung Health; Apple HIG, NN/g).
 
+A third note, [design-research.md](./design-research.md), covers the platform side: Material 3 Expressive
+(material3 1.5), Android 16 / targetSdk 37, components, RTL and TalkBack, and five conflicts (C1–C5) between the spec
+and the platform. C1, C2, C3 and C5 are applied in design-system §P, ux-flows and tasks (T600a). C4 is open
+(see below).
+
 ## What the research says → what 011 does
 | # | Finding | Evidence | 011 decision |
 |---|---|---|---|
@@ -29,6 +34,11 @@ against them. The details and sources are in the notes:
   (aligned with tombstones, D-42) so restore and history tell the same story.
 - **research-home-undo rec. 4 ("snackbar, Long duration")**: replaced by the persistent bar (owner: "the undo button
   is too short… needs a better solution").
+
+## Open: C4, how long the bar stays
+The platform research recommends showing a change on home only if it is under 10 minutes old (stale feedback reads
+as current state). The owner asked for a bar that "doesn't disappear". The spec keeps the owner's rule (it goes on
+the next change, ✕, tab switch or a new day) until he decides; it is a question for T600.
 
 ## Open (to measure, not to guess)
 - Tap counts of competitors are our counts, not published figures [U in the notes]. SC-H3 measures Kalil's own.
