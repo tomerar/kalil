@@ -222,9 +222,21 @@ private fun Collapsed(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kal
 @Composable
 private fun DueLine(ui: MedCardUi, med: MedicationEntity, dose: DueDose, actions: MedCardActions) {
     val time = clockOf(dose.at, ui.zone)
-    val cd = stringResource(R.string.med_card_due_cd, med.name, time)
+    // 010 FR-L40: a dose after midnight (before the day start) says its own calendar day — „חמישי · 01:30“, not „היום“.
+    val calendar = Instant.ofEpochMilli(dose.at).atZone(ui.zone).toLocalDate()
+    val night = calendar != ui.today
+    val day = weekday(calendar)
+    val cd = if (night) {
+        stringResource(R.string.med_card_due_day_cd, med.name, day, time)
+    } else {
+        stringResource(R.string.med_card_due_cd, med.name, time)
+    }
     Text(
-        stringResource(R.string.med_card_due, ltr(time), isolate(med.name)),
+        if (night) {
+            stringResource(R.string.med_card_due_day, day, ltr(time), isolate(med.name))
+        } else {
+            stringResource(R.string.med_card_due, ltr(time), isolate(med.name))
+        },
         style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
         modifier = Modifier.semantics { contentDescription = cd },
     )
@@ -378,12 +390,15 @@ private fun choiceLabel(c: TakenChoice, dose: DueDose, ui: MedCardUi): String {
 
 /** „הבא: חמישי“; today's next dose names its time, tomorrow says „מחר“. */
 @Composable
-private fun nextWord(next: DueDose, ui: MedCardUi): String =
-    if (next.date == ui.today) {
+private fun nextWord(next: DueDose, ui: MedCardUi): String {
+    // 010 FR-L40: the calendar day of the dose itself (a night dose is on the day he chose).
+    val calendar = Instant.ofEpochMilli(next.at).atZone(ui.zone).toLocalDate()
+    return if (calendar == ui.today) {
         stringResource(R.string.med_choice_today, ltr(clockOf(next.at, ui.zone)))
     } else {
-        dayWord(next.date, ui.today)
+        dayWord(calendar, ui.today)
     }
+}
 
 @Composable
 private fun dayWord(date: LocalDate, today: LocalDate): String = when (date) {

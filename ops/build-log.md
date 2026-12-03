@@ -2037,3 +2037,24 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   (F02 ×3, F06_B2, T418 F27_G2 — they now grant POST_NOTIFICATIONS, as the other reminder tests do; F06_B2 renamed
   "…not re-armed until they are back" and asserts the re-arm on grant). `F37AddFoodBudgetTest › F37_G1` failed once
   under load and passed alone (load-flaky).
+
+### T584 Night dose times and a med „אחר כך“ across 04:00 (FR-L40, FR-L41, K-2, K-12, NC-4 (a), A-10, A-13)
+- Red (1.8.0 code): `T584NightDoseTest` 7/8 failed — e.g. `FR-L40 weekly Thursday 01_30 rings on Thursday 01_30, not
+  Friday` (rang Friday 01:30), `FR-L40 daily 02_00 - a morning answer is for last night's dose, never tonight's` (the
+  07:00 card offered tonight's due), DST IL/NY, the card at Wednesday 23:00. `A-10 daily plans keep their 1_8_0
+  instants and ids` passed on 1.8.0 too (by design). `F47DoseReminderTest › T584 A-13 FR-L41 a Later at 03_40 on a
+  02_00 dose rings at 04_10 and answers that night's due` failed (the Later died at the day start).
+- Fix (`:core`): weekly dues are the calendar day he chose (`calendarAt`); daily keep `atClock` (same instants, same
+  ids). The card asks about today's due only from 12 h before it (`ANSWER_AHEAD_MIN`), otherwise the nearest past due;
+  unmarked lasts until the next due is asked about (never before the due's logical day ends). `LOOK_AHEAD_DAYS` 9 → 10
+  (a night due's logical day is the day before — the next weekly due was out of reach). `MedCard`: the answered line
+  uses the due's logical day; taken choices skip a day whose clock time is the due itself. A-13: a MED_DOSE snooze
+  lives across the day start (`AlarmPlan.channelSlot`, `AlarmCoordinator` lives/afterPlan) and answers its own due.
+- A-10: no matching rule needed — weekly ids already carry the weekday he chose (`dose-<m>-<Thursday>`); only the
+  instant moves (Friday 01:30 → Thursday 01:30), so 1.8.0 rows keep matching their due (logged in questions.md).
+- UI: the Due line of a dose on another calendar day says the day („חמישי · 01:30 · <name>“, new
+  `med_card_due_day`/`_cd` en+iw; same isolation as `med_card_due`: `ltr(time)`, `isolate(name)`); „הבא:“ uses the
+  dose's calendar day. No screenshot shows a night dose (the seeded doses are daytime); the Hebrew string was read.
+- Tests changed for the 12 h rule: `MedCardTest` F47_G1 (06:30, not 04:30) and F47_B3 (06:00), `MedModelTest` F47_B3
+  (`until` = next due − 12 h). Green: `:core:test` 780/780; app med suites (`app.kalil.ui.med.*`, `app.kalil.med.*`,
+  F46*) green.

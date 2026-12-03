@@ -142,7 +142,8 @@ class MedModelTest {
     fun `F47_B3 weekly unmarked from due plus 4 h until the next due, then gone`() {
         val unmarked = state(weekly, at(thursday, 22, 30))
         assertThat(unmarked).isInstanceOf(DoseState.Unmarked::class.java)
-        assertThat((unmarked as DoseState.Unmarked).until).isEqualTo(at(thursday.plusWeeks(1), 18))
+        // 010 FR-L40: until the next due is asked about (12 h before it), so the two never overlap.
+        assertThat((unmarked as DoseState.Unmarked).until).isEqualTo(at(thursday.plusWeeks(1), 6))
         assertThat(state(weekly, at(thursday.plusDays(3), 12))).isInstanceOf(DoseState.Unmarked::class.java)
         // The next Thursday: the new due, the old one is history („לא סומן“).
         val next = state(weekly, at(thursday.plusWeeks(1), 9))

@@ -518,4 +518,26 @@ class F47DoseReminderTest : FlowTest() {
         assertThat(actions(task(early.id)!!)).containsExactly("Done", "Tomorrow").inOrder()
         assertThat(repo.settings()!!.summaryOffers).doesNotContain("task:")
     }
+
+    @Test
+    fun `T584 A-13 FR-L41 a Later at 03_40 on a 02_00 dose rings at 04_10 and answers that night's due`() = runTest {
+        val id = daily(time = 2 * 60)
+        c.recompute()
+        goTo(8, 2) // Sunday 02:00 = the night of logical Saturday 7th
+        fire(AlarmChannel.MED_DOSE)
+        goTo(8, 3, 40)
+        act(dose()!!, 1) // „Later“ → 04:10, after the 04:00 day start
+        assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(8, 4, 10))
+        goTo(8, 4, 5)
+        c.recompute() // a recompute after the day start keeps it (1.8.0 dropped it here)
+        assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(8, 4, 10))
+        goTo(8, 4, 10)
+        clearAll()
+        fire(AlarmChannel.MED_DOSE)
+        act(dose()!!, 0) // „Taken“
+        val night = app.kalil.core.med.DoseIds.scheduled(id, java.time.LocalDate.of(2026, 11, 7))
+        assertThat(t.db.medDoseDao().get(night)?.status).isEqualTo(app.kalil.core.med.DoseStatus.TAKEN)
+        val sunday = app.kalil.core.med.DoseIds.scheduled(id, java.time.LocalDate.of(2026, 11, 8))
+        assertThat(t.db.medDoseDao().get(sunday)).isNull() // tonight's dose is still open and still rings
+    }
 }

@@ -1819,6 +1819,8 @@
     <string name="med_card_title">התרופה שלי</string>
     <string name="med_card_due">היום · %1$s · %2$s</string>
     <string name="med_card_due_cd">התרופה שלי: %1$s, היום ב-%2$s, לא סומן.</string>
+    <string name="med_card_due_day">%1$s · %2$s · %3$s</string>
+    <string name="med_card_due_day_cd">התרופה שלי: %1$s, %2$s ב-%3$s, לא סומן.</string>
     <string name="med_card_taken_line">נלקח %1$s</string>
     <string name="med_card_skipped_line">סומן: לא נלקח</string>
     <string name="med_card_next">הבא: %1$s</string>

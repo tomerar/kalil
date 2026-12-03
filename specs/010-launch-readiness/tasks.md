@@ -43,7 +43,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
   owner text. Keep the owner's personal prompt outside the repo (tell him where to paste it).
 - [x] **T583 (FR-L30, K-4)** Don't arm reminders when notifications can't show, plus a 60 s minimum gap; a fake-clock
   test (SC-L3).
-- [ ] **T584 (FR-L40, FR-L41, K-2, K-12, NC-4)** Dose times before the day start, and med „אחר כך“ across 04:00.
+- [x] **T584 (FR-L40, FR-L41, K-2, K-12, NC-4)** Dose times before the day start, and med „אחר כך“ across 04:00.
   `:core` tests first (weekly Thu 01:30, daily 02:00, DST in Asia/Jerusalem and America/New_York).
 - [ ] **T585 (FR-L42, FR-L43, K-9, K-16)** "Already took today's dose?" on save; „רשום מנה שלקחתי“ when the history
   is empty; a time choice on the Due line and the extra dose. UI tests in Hebrew, per keystroke.

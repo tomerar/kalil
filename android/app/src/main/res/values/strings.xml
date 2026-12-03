@@ -1787,6 +1787,8 @@
     <string name="med_card_title">My medication</string>
     <string name="med_card_due">Today · %1$s · %2$s</string>
     <string name="med_card_due_cd">My medication: %1$s, today at %2$s, not marked yet.</string>
+    <string name="med_card_due_day">%1$s · %2$s · %3$s</string>
+    <string name="med_card_due_day_cd">My medication: %1$s, %2$s at %3$s, not marked yet.</string>
     <string name="med_card_taken_line">Taken %1$s</string>
     <string name="med_card_skipped_line">Marked: not taken</string>
     <string name="med_card_next">Next: %1$s</string>

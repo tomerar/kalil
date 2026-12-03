@@ -217,8 +217,9 @@ object AlarmPlan {
     ): Slot {
         val key = requestKey(input.channel)
         val entry = ledger[key]
-        // A "Later" lives only on the logical day it was asked on (G18); it survives reboots (SM-T-10).
-        val snooze = input.snooze?.takeIf { it.logicalDay == today }
+        // A "Later" lives only on the logical day it was asked on (G18); it survives reboots (SM-T-10). 010 FR-L41: a
+        // medication „אחר כך“ is a prescribed dose, not a habit nag — it rings at its time across the day start.
+        val snooze = input.snooze?.takeIf { it.logicalDay == today || input.channel == AlarmChannel.MED_DOSE }
         val regular = when (val d = input.next) {
             is Due.At -> d.epochMillis.takeIf { it > now }
             is Due.Wall -> resolve(d.local, zone, now)

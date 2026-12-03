@@ -1445,3 +1445,10 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   to a file that doesn't exist yet. — status: assumed (T596 owner of the swap)
 - [2026-12-03, public repo] (above) → superseded by D-92 (010 T580): `app.kalil` signed only by Actions. — status: done
   in workflow; waits for the owner's key
+
+## [T584] A-10 needs no matching rule (2026-12-03, builder)
+Evidence: 1.8.0 already keyed a weekly due by the weekday he chose (`DoseIds.scheduled(m, Thursday)` for "Thursday
+01:30"); only its instant was Friday 01:30 (`atClock`). 010 moves the instant to Thursday 01:30 and keeps the date, so
+every 1.8.0 weekly row still matches a due (`DoseIds.dueDate` → Thursday → `isDueDate` true). Daily ids and instants
+are unchanged (`T584NightDoseTest › A-10 …`). The 24 h matching rule of A-10 would never trigger, so it was not added
+(safer: no new matching code; no behaviour change).
