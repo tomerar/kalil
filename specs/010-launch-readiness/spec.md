@@ -1,7 +1,7 @@
 # Feature spec: launch readiness (010) → v1.8.1
 
-**Status**: Draft (2026-12-03). The direction comes from the pre-launch review. The owner answers NC-1…NC-6 (multiple
-choice) before the build starts.
+**Status**: Approved — the owner answered NC-1…NC-6 on 2026-12-03, all (a) (see Clarifications › Answers). The
+direction comes from the pre-launch review.
 **Release**: v1.8.1 (hotfix line before the public launch) · **No schema change** (schema 5 stays frozen) · **No
 backup format change**.
 
@@ -138,3 +138,13 @@ Hebrew, L effort), K-35…K-37, K-41 go to the backlog in `ops/questions.md`.
 - **NC-6 Personal details in the public repo** (CLAUDE.md, product brief, skills; also in git history): (a) move
   personal context to a private note and neutralise the public docs from now on (history stays); (b) also rewrite
   history (destructive, needs a new clone everywhere); (c) leave as is.
+
+### Answers (2026-12-03, owner, multiple choice — all the recommended option)
+- **NC-1 → (a)** new private key + public app id `app.kalil`; the owner moves his data once by backup/restore.
+- **NC-2 → (a)** default floor max(1,200, BMR) rounded to 50, settable with a warning; a stored floor never changes
+  silently.
+- **NC-3 → (a)** below BMI 18.5: a kind warning + one extra confirmation, suggesting a professional.
+- **NC-4 → (a)** dose times 00:00–03:59 allowed, shown and rung on the chosen calendar day (FR-L40).
+- **NC-5 → (a)** photo upload off by default for new installs; the owner's existing setting unchanged.
+- **NC-6 → (a)** move personal context to a private note outside the repo and neutralise the public docs from now on;
+  git history stays.
