@@ -1,0 +1,216 @@
+package app.kalil.ui.med
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.kalil.R
+import app.kalil.core.med.DoseChanges
+import app.kalil.core.med.DoseStatus
+import app.kalil.core.med.MedForm
+import app.kalil.core.med.MedSchedule
+import app.kalil.data.entity.MedDoseEntity
+import app.kalil.data.entity.MedicationEntity
+import app.kalil.med.MedicationRepository
+import app.kalil.notify.MedAlarmPlanner
+import app.kalil.ui.components.isolate
+import app.kalil.ui.components.ltr
+import app.kalil.ui.movement.WalkingBar
+import app.kalil.ui.settings.hhmm
+import app.kalil.ui.theme.CardShape
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.TextStyle
+
+/** What the medication screen's buttons do (T567); the later sections (T569, T571, T572) add theirs. */
+class MedScreenActions(
+    val onAdd: () -> Unit = {},
+    val onEdit: (String) -> Unit = {},
+    val onEnd: (String) -> Unit = {},
+)
+
+/**
+ * 009 T567 (FR-RX10, RX11, RX19, RX42, RX70): the module's own screen — his medications (edit, „הסתיים“, the dose
+ * timeline), the doses with their sites, the last 8 sites, walking; ended medications stay in history. Names and
+ * dose texts are bidi-isolated (D7-08); every dose reads „כפי שנרשם“; the footer sends questions to the doctor.
+ */
+@Composable
+fun MedicationScreen(state: MedPlaceState, actions: MedScreenActions, zone: ZoneId = ZoneId.systemDefault()) {
+    Column(Modifier.testTag("med_screen"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MedSectionTitle(stringResource(R.string.med_list_title))
+        if (state.active.isEmpty()) Text(stringResource(R.string.med_empty), Modifier.padding(horizontal = 16.dp))
+        state.active.forEach { MedicationRow(it, actions) }
+        if (state.active.size < MedicationRepository.MAX_ACTIVE) {
+            OutlinedButton(
+                onClick = actions.onAdd,
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("med_add"),
+            ) { Text(stringResource(R.string.med_add)) }
+        } else {
+            Hint(R.string.med_form_too_many, Modifier.padding(horizontal = 16.dp))
+        }
+        DoseHistory(state, zone)
+        LastSites(state)
+        MedSectionTitle(stringResource(R.string.med_walk_title))
+        WalkingBar(state.walk, state.stepsOn, Modifier.padding(horizontal = 16.dp))
+        if (state.ended.isNotEmpty()) {
+            MedSectionTitle(stringResource(R.string.med_ended_title))
+            state.ended.forEach { m ->
+                Text(
+                    stringResource(
+                        R.string.med_ended_line,
+                        isolate(m.name),
+                        ltr(shortDate(LocalDate.parse(m.endedDay))),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = uiDirection()),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+        MedFooter(Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+@Composable
+private fun MedicationRow(m: MedicationEntity, actions: MedScreenActions) {
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("med_row_${m.id}"),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(isolate(m.name), style = MaterialTheme.typography.titleMedium)
+            Text(
+                "${formName(m.form)} · ${scheduleLine(m)}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                stringResource(R.string.med_as_prescribed, isolate(m.doseText)),
+                style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
+            )
+            m.instructions?.let { Text(isolate(it), style = MaterialTheme.typography.bodyMedium) }
+            Timeline(m)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val editCd = stringResource(R.string.med_edit_cd, m.name)
+                Button(
+                    onClick = { actions.onEdit(m.id) },
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = editCd },
+                ) { Text(stringResource(R.string.med_edit)) }
+                val endCd = stringResource(R.string.med_end_cd, m.name)
+                OutlinedButton(
+                    onClick = { actions.onEnd(m.id) },
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = endCd },
+                ) { Text(stringResource(R.string.med_end)) }
+            }
+        }
+    }
+}
+
+/** FR-RX11: „מ-12.11: <text>“ for every change after the first text. */
+@Composable
+private fun Timeline(m: MedicationEntity) {
+    val changes = DoseChanges.decode(m.doseChangesJson).sortedBy { it.fromDay }
+    if (changes.size < 2) return
+    Text(stringResource(R.string.med_timeline_title), style = MaterialTheme.typography.titleSmall)
+    changes.forEach { c ->
+        Text(
+            stringResource(R.string.med_timeline_from, ltr(shortDate(c.fromDay)), isolate(c.text)),
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = uiDirection()),
+        )
+    }
+}
+
+@Composable
+private fun scheduleLine(m: MedicationEntity): String {
+    val time = m.timeMin?.let { ltr(hhmm(it)) } ?: ""
+    return when (m.schedule) {
+        MedSchedule.WEEKLY -> stringResource(
+            R.string.med_sched_weekly,
+            DayOfWeek.of(m.weekday ?: 1).getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0]),
+            time,
+        )
+        MedSchedule.DAILY -> stringResource(R.string.med_sched_daily, time)
+        MedSchedule.NONE -> stringResource(R.string.med_sched_none)
+    }
+}
+
+/** The last doses, newest first: day · time · taken / not taken · site (words, never only a picture). */
+@Composable
+private fun DoseHistory(state: MedPlaceState, zone: ZoneId) {
+    MedSectionTitle(stringResource(R.string.med_history_title))
+    val names = state.medications.associate { it.id to it.name }
+    val recent = state.doses.take(HISTORY)
+    if (recent.isEmpty()) return Hint(R.string.med_history_none, Modifier.padding(horizontal = 16.dp))
+    recent.forEach { d ->
+        Text(
+            doseLine(d, names[d.medicationId].orEmpty(), zone),
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = uiDirection()),
+            modifier = Modifier.padding(horizontal = 16.dp).testTag("med_dose_${d.id}"),
+        )
+    }
+}
+
+@Composable
+private fun doseLine(d: MedDoseEntity, name: String, zone: ZoneId): String {
+    val day = ltr(shortDate(LocalDate.parse(d.logicalDay)))
+    val time = d.takenAt?.let { ltr(hhmm(minuteOf(it, zone))) }
+    val status = stringResource(
+        when (d.status) {
+            DoseStatus.TAKEN -> R.string.med_history_TAKEN
+            DoseStatus.SKIPPED -> R.string.med_history_SKIPPED
+            null -> R.string.med_history_unknown
+        },
+    )
+    val site = d.site?.let { stringResource(MedAlarmPlanner.siteName(it)) }
+    return listOfNotNull(day, time, isolate(name), status, site).joinToString(" · ")
+}
+
+/** FR-RX19: the last 8 sites as a list (no body diagram in 1.8). */
+@Composable
+private fun LastSites(state: MedPlaceState) {
+    if (state.medications.none { it.form == MedForm.INJECTION }) return
+    MedSectionTitle(stringResource(R.string.med_sites_title))
+    val sites = state.doses.filter { it.site != null && it.status == DoseStatus.TAKEN }.take(LAST_SITES)
+    if (sites.isEmpty()) return Hint(R.string.med_sites_none, Modifier.padding(horizontal = 16.dp))
+    sites.forEach { d ->
+        Text(
+            "${ltr(shortDate(LocalDate.parse(d.logicalDay)))} · ${stringResource(MedAlarmPlanner.siteName(d.site!!))}",
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = uiDirection()),
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
+}
+
+/**
+ * A line built from the app's words with isolated names, dates and times inside: its direction is the UI's, never
+ * guessed from the first letter (a leading date would turn a Hebrew line left-to-right).
+ */
+@Composable
+internal fun uiDirection(): TextDirection =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr
+
+private fun minuteOf(at: Long, zone: ZoneId) =
+    Instant.ofEpochMilli(at).atZone(zone).toLocalTime().let { it.hour * MINUTES_PER_HOUR + it.minute }
+
+private const val MINUTES_PER_HOUR = 60
+private const val HISTORY = 12
+private const val LAST_SITES = 8

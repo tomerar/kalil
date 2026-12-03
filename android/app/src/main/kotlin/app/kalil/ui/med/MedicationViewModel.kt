@@ -2,15 +2,26 @@ package app.kalil.ui.med
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kalil.core.reminders.QuietHours
+import app.kalil.data.entity.MedDoseEntity
 import app.kalil.data.entity.MedSettingsEntity
 import app.kalil.data.entity.MedicationEntity
+import app.kalil.data.settings.SettingsStore
+import app.kalil.med.MedDraft
+import app.kalil.med.MedSave
 import app.kalil.med.MedUndo
 import app.kalil.med.MedicationRepository
 import app.kalil.med.ModuleState
+import app.kalil.movement.HealthConnectSteps
+import app.kalil.movement.MovementRepository
+import app.kalil.movement.WalkWeek
+import app.kalil.notify.ReminderRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -21,31 +32,82 @@ data class MedPlaceState(
     val on: Boolean = false,
     val introSeen: Boolean = false,
     val skipped: Boolean = false,
+    /** Live rows, ended ones included (kept in history, FR-RX10). */
     val medications: List<MedicationEntity> = emptyList(),
-)
+    /** Live dose rows, newest first. */
+    val doses: List<MedDoseEntity> = emptyList(),
+    val quiet: QuietHours = ReminderRepository.DEFAULT_QUIET,
+    /** FR-RX42 (NC-2 (a)): the general walking bar, shown here too while the module is on. */
+    val walk: WalkWeek? = null,
+    val stepsOn: Boolean = false,
+    /** The logical day (the form's default start day and weekday). */
+    val today: java.time.LocalDate = java.time.LocalDate.now(),
+) {
+    val active: List<MedicationEntity> get() = medications.filter { it.endedDay == null }
+    val ended: List<MedicationEntity> get() = medications.filter { it.endedDay != null }
+}
 
-/** 009 T562: the module's place in Settings — the intro, the medications and the ⋮ actions. */
+/** What a write tells the screen: a line, with the Undo when there is one (P9). */
+sealed interface MedEvent {
+    data class Saved(val undo: MedUndo, val doseChanged: Boolean, val isNew: Boolean) : MedEvent
+
+    data class Ended(val undo: MedUndo) : MedEvent
+
+    data object TooMany : MedEvent
+}
+
+/** 009 T562/T567: the module's place in Settings — the intro, the medications, the form and the ⋮ actions. */
 @HiltViewModel
 class MedicationViewModel
     @Inject
     constructor(
         private val repo: MedicationRepository,
         private val module: ModuleState,
+        private val reminders: ReminderRepository,
+        private val movement: MovementRepository,
+        private val steps: HealthConnectSteps,
+        private val clock: app.kalil.data.repo.DayClock,
+        settings: SettingsStore,
     ) : ViewModel() {
-        private val skipped = kotlinx.coroutines.flow.MutableStateFlow(false)
+        private val skipped = MutableStateFlow(false)
+        private val quiet = MutableStateFlow(ReminderRepository.DEFAULT_QUIET)
 
-        val state: StateFlow<MedPlaceState> =
-            combine(repo.observeSettings(), repo.observeMedications(), skipped) { s, meds, skip ->
-                place(s, meds, skip)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), MedPlaceState())
+        val state: StateFlow<MedPlaceState> = combine(
+            combine(repo.observeSettings(), repo.observeMedications(), repo.observeDoses(), ::Triple),
+            skipped,
+            quiet,
+            settings.settings.map { it.healthConnectSteps },
+            movement.observeSummary(),
+        ) { (s, meds, doses), skip, q, stepsSetting, _ ->
+            val stepsOn = stepsSetting && runCatching { steps.granted() }.getOrDefault(false)
+            place(s, meds, doses, skip).copy(
+                quiet = q,
+                walk = movement.walkWeek(keep = stepsOn),
+                stepsOn = stepsOn,
+                today = java.time.LocalDate.parse(clock.today()),
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), MedPlaceState())
 
-        private fun place(s: MedSettingsEntity?, meds: List<MedicationEntity>, skip: Boolean) = MedPlaceState(
-            loaded = true,
-            on = s?.enabled == true,
-            introSeen = s?.introSeenAt != null,
-            skipped = skip,
-            medications = meds,
-        )
+        val events = kotlinx.coroutines.flow.MutableSharedFlow<MedEvent>(extraBufferCapacity = 1)
+
+        init {
+            viewModelScope.launch { quiet.value = reminders.quietHours() }
+        }
+
+        private fun place(
+            s: MedSettingsEntity?,
+            meds: List<MedicationEntity>,
+            doses: List<MedDoseEntity>,
+            skip: Boolean,
+        ) =
+            MedPlaceState(
+                loaded = true,
+                on = s?.enabled == true,
+                introSeen = s?.introSeenAt != null,
+                skipped = skip,
+                medications = meds,
+                doses = doses,
+            )
 
         /** FR-RX03: „הבנתי“ — shown once; again only from ⋮ › „על הליווי“. */
         fun introSeen() = viewModelScope.launch { repo.markIntroSeen() }
@@ -53,6 +115,22 @@ class MedicationViewModel
         fun skip() {
             skipped.value = true
         }
+
+        /** FR-RX10/RX11: a new medication or an edit; a changed dose text is a timeline entry (with Undo). */
+        fun save(draft: MedDraft, id: String?, done: () -> Unit) = viewModelScope.launch {
+            val old = id?.let { i -> state.value.medications.firstOrNull { it.id == i } }
+            when (val r = repo.saveMedication(draft, id)) {
+                is MedSave.Saved -> {
+                    val changed = old != null && old.doseText.trim() != draft.doseText.trim()
+                    events.tryEmit(MedEvent.Saved(r.undo, doseChanged = changed, isNew = old == null))
+                    done()
+                }
+                MedSave.TooMany -> events.tryEmit(MedEvent.TooMany)
+            }
+        }
+
+        /** „הסתיים“ — kept in history (FR-RX10), with Undo. */
+        fun end(id: String) = viewModelScope.launch { events.tryEmit(MedEvent.Ended(repo.endMedication(id))) }
 
         /** ⋮ › „כבה“ (FR-RX04): the same write as the switch; [done] gets the Undo. */
         fun turnOff(done: (MedUndo) -> Unit) = viewModelScope.launch { done(module.setEnabled(false)) }

@@ -103,7 +103,7 @@ T573 → T574 → T575.
     files he + en (invented data).
 
 ### C. Features
-- [ ] **T567 [S1] Medication form and the medication screen (FR-RX03, RX10, RX11, RX19, RX70, RX72).**
+- [x] **T567 [S1] Medication form and the medication screen (FR-RX03, RX10, RX11, RX19, RX70, RX72).**
   - `MedicationForm` (name with NC-4 suggestions, form, schedule, dose as prescribed, instructions, leaflet link,
     start day, sites) — nothing about the dose is validated beyond length; the quiet-hours line for a time inside them.
   - `MedicationScreen`: medications (edit, end, dose timeline), dose history with sites, the last 8 sites, entry points

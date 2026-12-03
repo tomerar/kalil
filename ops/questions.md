@@ -1355,3 +1355,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   with water logged; walking averages the weeks that touch the range. — status: assumed
 - [T566] The summary prints numbers the same in both languages (d.M.yyyy, HH:mm, one decimal with a dot); signed
   numbers are one LTR run (LRI…PDI) so Hebrew never shows „4.8-“. — status: assumed
+- [T567] The form's defaults for a new medication: injection, once a week on today's weekday at 09:00 — every one is
+  shown and changed in one tap; the start day defaults to today. The NC-4 list holds common generic and brand names
+  (Latin and Hebrew spellings), names only. — status: assumed
+- [T567] The medication screen shows the last 12 dose rows and the last 8 injection sites; the side-effect, care-card,
+  tasks and summary entry points join it in T569, T571 and T572. Lines built from app words with isolated names and
+  dates take the UI's direction (a leading date would otherwise turn a Hebrew line LTR). — status: assumed

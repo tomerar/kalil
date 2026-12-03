@@ -1679,3 +1679,20 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   no weights, a dose change mid-range, several medications + off week, fast-loss line, a range across Israel's DST
   fall-back, an open due, he + en goldens in `core/src/test/resources/visit-summary/`, invented data, reviewed);
   core 744/744.
+
+### T567 Medication form and the medication screen
+- `:core` `MedNameSuggestions` (NC-4: names only, prefix in any case, ≤ 4). Red: `MedNameSuggestionsTest` did not
+  compile; green 3/3.
+- App: `MedicationForm` (name + short list, form, schedule with weekday Sunday-first and time, the quiet-hours line,
+  dose „כפי שהרופא רשם“ with „קליל שומר את המילים שלך כמו שהן“, instructions, leaflet link, start day, sites with
+  arms off and the leaflet line; only name and dose required, nothing about the dose checked; free text fields follow
+  their content's direction), `MedicationScreen` (medications with form · schedule, „<dose> · כפי שנרשם“, the
+  timeline „מ-<day>: <text>“, „ערוך“ / „הסתיים“; ≤ 5 then the limit line; the last 12 doses with time, status and site
+  in words; the last 8 sites; the walking bar; ended medications kept; the footer), `MedicationPlace` routes intro →
+  empty state → form / screen, writes report through the Settings snackbar with Undo (`MedEvent`).
+- Tests: `F47MedicationScreenTest` 4/4 (Hilt, through Settings: first medication in 3 taps + typing with the NC-4 pick;
+  save refused without name/dose; a dose edit → timeline entry, Undo, the old dose row keeps its text; 5 → no sixth,
+  „הסתיים“ keeps the medication and its dose), `F47MedicationFormTest` 2/2 (quiet-hours line; TalkBack names „ערוך
+  Example injection“, the footer). F46 suites still green. Screenshots `med_form_*`, `med_screen_*` (8 each); Hebrew
+  read at 100 and 200 % — first pass showed the history lines in LTR order and the dose field reversed; fixed (UI
+  direction for composed lines, `byContent()` for typed fields) and re-read.

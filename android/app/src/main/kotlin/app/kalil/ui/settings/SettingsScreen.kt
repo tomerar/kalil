@@ -437,8 +437,17 @@ private fun SettingsPlaceScreen(
                     app.kalil.ui.med.MedicationPlace(
                         about = medAbout,
                         onAboutDone = { medAbout = false },
-                        onAddMedication = {},
                         onSkip = onBack,
+                        onMessage = { text, token ->
+                            scope.launch {
+                                val r = snackbar.showSnackbar(
+                                    text,
+                                    actionLabel = token?.let { undoLabel },
+                                    duration = if (token != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                                )
+                                if (r == SnackbarResult.ActionPerformed && token != null) modules.undo(token)
+                            }
+                        },
                     )
                 }
                 SettingsPlace.ADVANCED -> {

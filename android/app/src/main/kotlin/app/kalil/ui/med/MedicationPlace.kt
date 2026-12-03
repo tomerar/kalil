@@ -1,5 +1,6 @@
 package app.kalil.ui.med
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,26 +39,60 @@ import app.kalil.R
 import app.kalil.med.MedUndo
 
 /**
- * 009 T562 (FR-RX03): the module's place. The first time: the intro statement, then „הוסף תרופה“ or „דלג בינתיים“.
- * [content] draws the rest of the place (the medication screen, T567) once the intro was read.
+ * 009 T562/T567 (FR-RX03, RX10): the module's place. The first time: the intro statement, then „הוסף תרופה“ or
+ * „דלג בינתיים“; after that the medication screen, and the form for a new or edited medication. [onMessage] shows a
+ * write's line with its Undo (P9) in the Settings snackbar.
  */
 @Composable
 fun MedicationPlace(
     about: Boolean,
     onAboutDone: () -> Unit,
-    onAddMedication: () -> Unit,
     onSkip: () -> Unit,
+    onMessage: (String, MedUndo?) -> Unit = { _, _ -> },
     viewModel: MedicationViewModel = hiltViewModel(),
-    content: @Composable (MedPlaceState) -> Unit = { MedEmptyState(onAddMedication, onSkip) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    val saved = stringResource(R.string.med_saved_snack)
+    val changed = stringResource(R.string.med_dose_changed_snack)
+    val ended = stringResource(R.string.med_ended_snack)
+    val tooMany = stringResource(R.string.med_form_too_many)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { e ->
+            when (e) {
+                is MedEvent.Saved -> onMessage(if (e.doseChanged) changed else saved, e.undo)
+                is MedEvent.Ended -> onMessage(ended, e.undo)
+                MedEvent.TooMany -> onMessage(tooMany, null)
+            }
+        }
+    }
     if (!state.loaded) return
+    val edit = editing
     when {
         !state.introSeen -> MedIntro(onOk = viewModel::introSeen)
         about -> MedIntro(onOk = onAboutDone)
-        else -> content(state)
+        edit != null -> {
+            BackHandler { editing = null }
+            MedicationForm(
+                initial = state.medications.firstOrNull { it.id == edit },
+                today = state.today,
+                quiet = state.quiet,
+                onSave = { draft -> viewModel.save(draft, edit.takeIf { it != NEW }) { editing = null } },
+                onCancel = { editing = null },
+            )
+        }
+        state.medications.isEmpty() && !state.skipped -> MedEmptyState(onAdd = { editing = NEW }, onSkip = {
+            viewModel.skip()
+            onSkip()
+        })
+        else -> MedicationScreen(
+            state,
+            MedScreenActions(onAdd = { editing = NEW }, onEdit = { editing = it }, onEnd = viewModel::end),
+        )
     }
 }
+
+private const val NEW = "new"
 
 /** The plain statement (FR-RX03, the red line in words), once. */
 @Composable
