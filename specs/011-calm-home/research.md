@@ -9,7 +9,7 @@ against them. The details and sources are in the notes:
 
 A third note, [design-research.md](./design-research.md), covers the platform side: Material 3 Expressive
 (material3 1.5), Android 16 / targetSdk 37, components, RTL and TalkBack, and five conflicts (C1–C5) between the spec
-and the platform. C1, C2, C3 and C5 are applied in design-system §P, ux-flows and tasks (T600a). C4 is open
+and the platform. C1, C2, C3 and C5 are applied in design-system §P, ux-flows and tasks (T600a). C4 was decided by the owner
 (see below).
 
 ## What the research says → what 011 does
@@ -35,10 +35,9 @@ and the platform. C1, C2, C3 and C5 are applied in design-system §P, ux-flows a
 - **research-home-undo rec. 4 ("snackbar, Long duration")**: replaced by the persistent bar (owner: "the undo button
   is too short… needs a better solution").
 
-## Open: C4, how long the bar stays
-The platform research recommends showing a change on home only if it is under 10 minutes old (stale feedback reads
-as current state). The owner asked for a bar that "doesn't disappear". The spec keeps the owner's rule (it goes on
-the next change, ✕, tab switch or a new day) until he decides; it is a question for T600.
+## C4, how long the bar stays (owner decision 2026-12-03)
+The platform research recommended hiding a change on home after about 10 minutes. The owner chose **"until I close
+it"**: the bar goes only on the next change, ✕, a tab switch or a new logical day (ux-flows §6.3). No time limit.
 
 ## Open (to measure, not to guess)
 - Tap counts of competitors are our counts, not published figures [U in the notes]. SC-H3 measures Kalil's own.

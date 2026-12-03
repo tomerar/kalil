@@ -259,3 +259,7 @@ Goes into design-system §P with D-86.
   area; the change bar also shows on home after a change made in an area, until dismissed.
 - Owner instruction: another agent (the builder) builds this. Everything it needs is in this folder, and the brief is
   `ops/calm-home-prompt.md`.
+
+### 2026-12-03 (third round)
+- **C4 How long the change bar stays (design-research C4):** the owner chose **until he closes it**. It goes only on
+  the next change, ✕, a tab switch or a new logical day; there is no time limit, on home or anywhere else.
