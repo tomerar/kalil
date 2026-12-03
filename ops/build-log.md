@@ -2272,3 +2272,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   beta builds before 1.8.1 with the move steps in `ops/install-guide.md`. Check: `grep -n "kalil-beta.apk\|downloads/"
   README.md SECURITY.md` → none. (ops/local-release.md and the kalil-release skill still describe the old downloads
   branch; left for the architect's release step.)
+- M1 (workflow, A-29 exempt): `beta-build.yml` publishes no release any more (D-92): the beta APK and `mapping.txt`
+  go to an Actions artifact `kalil-beta-apk` (14 days), as in `dev-build.yml`; `permissions: contents: read`; still
+  `workflow_dispatch` on main only. Check: YAML parses; `grep "gh release" .github/workflows/beta-build.yml` → none.
+- M3 (workflow, A-29 exempt): `release.yml` no longer runs `git tag` + `git push` before publishing; `gh release create
+  "$KALIL_TAG" … --target "$GITHUB_SHA"` creates the tag with the release (no `--verify-tag`), so a failed run leaves
+  no tag and can be rerun. The "tag exists → refuse" check and the apksigner debug-cert refusal still run before the
+  publish step. Check: YAML parses; step order read.
