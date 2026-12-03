@@ -1,9 +1,9 @@
 Kalil beta — the newest build, for installing on the phone.
 
-Version: 1.7.0-beta.111 (app.kalil.beta, version code 10700111)
-Date:    2026-12-02
-Built:   from main c045fc8 (PR #27), local release (D-50)
-SHA-256: 3dd8d1f475ea8609eaff8fc50d70c66ac3f560f53875a539ad82106c319eb37a
+Version: 1.8.0-beta.112 (app.kalil.beta, version code 10800112)
+Date:    2026-12-03
+Built:   from main edf83b0 (PR #28), local release (D-50)
+SHA-256: 41f7f37068b95ab7a88d57621ad2665067c1c81251365faf637562ca5ae4b16d
 
 Install over the existing app — never uninstall first (your data stays).
 Each release adds one commit here that replaces kalil-beta.apk.
