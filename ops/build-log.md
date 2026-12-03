@@ -1894,4 +1894,4 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
   last-writer-wins), R6 / D9-18 (walking goal kept; A-15 (b), SC-RX1 and QA F46 M1 list the WALK reminder's
   `walkGoal`/`walkGoalWeek`), D9-19 (FR-RX44 §4: a ≥ 3-week trend span), D9-20 (design-system §O: 28-day dots), D9-21
   (plan: no `DataMutex`, the real file map, no `Adherence`, 48 pt margins), D9-23 (QA report and `qa_coverage.py`:
-  "removed from PLANNED"); FR-RX13/23/44/46/54/61 describe the T575 code; questions [T575] → 82d6eae.
+  "removed from PLANNED"); FR-RX13/23/44/46/54/61 describe the T575 code; questions [T575] → 1d92168.
