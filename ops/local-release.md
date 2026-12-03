@@ -67,3 +67,6 @@ backup format 3; published via the `downloads` branch.
 **v1.8.0 (2026-12-03):** optional medication support (009 Phase 30), beta 1.8.0 run **112**, `app.kalil.beta` 1.8.0-beta.112
 (code 10800112), fixed key 3F:24:7B…, smoke OK (19.6 MB), holds `assets/food-bank.json`; sha256 41f7f370…ae4b16d; schema 5 /
 backup format 4; published via the `downloads` branch. **Next run number: 113.**
+
+**README (since 2026-12-03, public repo):** at each release update only the version badge (`beta-X.Y.Z`) and the
+Download line ("— X.Y.Z (beta)") in `README.md`; the details go to CHANGELOG.md.
