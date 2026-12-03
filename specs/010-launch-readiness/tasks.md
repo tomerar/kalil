@@ -36,7 +36,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
     a fixture.
   - The owner creates the key and the secrets; the builder verifies with `apksigner` that the cert ≠ the debug cert
     (SC-L1).
-- [ ] **T581 (FR-L02, K-3)** One `UPDATE_URL` constant used by `ClaudeMeals` and `SystemIntents.updateKalil`, pointing
+- [x] **T581 (FR-L02, K-3)** One `UPDATE_URL` constant used by `ClaudeMeals` and `SystemIntents.updateKalil`, pointing
   to the public download. Unit test on the constant. Clean up the GitHub releases (REST, with the owner's OK: list
   first, then act).
 - [ ] **T582 (FR-L10, K-5)** Generic bundled Claude instructions, the golden updated, and a build test that bans

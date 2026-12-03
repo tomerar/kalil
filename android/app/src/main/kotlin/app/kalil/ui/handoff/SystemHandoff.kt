@@ -105,10 +105,14 @@ object SystemIntents {
         Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")),
     )
 
+    /**
+     * T581 (FR-L02, A-15): the ONE place the newest public Kalil is downloaded — the Latest release page (notes,
+     * `kalil.apk`, its SHA-256). Used by every "update Kalil" button (re-audit E-05, E-13, C-05).
+     */
+    const val UPDATE_URL = "https://github.com/tomerar/kalil/releases/latest"
+
     /** Where the newest Kalil is downloaded (a backup from a newer Kalil needs it first — re-audit E-05, E-13). */
-    fun updateKalil(): List<Intent> = listOf(
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/tomerar/kalil/releases/latest")),
-    )
+    fun updateKalil(): List<Intent> = listOf(Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_URL)))
 
     /** Google's free key page for photo recognition (FR-E08). */
     const val AI_KEY_URL = "https://aistudio.google.com/apikey"

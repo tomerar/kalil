@@ -1965,3 +1965,36 @@ Red/green lines per task below; docs/workflow parts are exempt from regression-f
 - README/SECURITY download links: swapped in T596 (A-4), see ops/questions.md [T580]. SC-L1 apksigner check runs in
   `release.yml` and in T596 (A-4).
 - A-1 (1): this commit is pushed WITHOUT `[skip ci]` so `ci.yml` runs once on the public repo; result below.
+
+### T581 GitHub releases (read-only listing, 2026-12-03, `gh api repos/tomerar/kalil/releases`) — waiting for the owner's OK
+15 releases, all signed with the public debug key (D-43); `releases/latest` = `beta-1.1.0.8` (November, can't install
+over 1.8.0). **Proposed cleanup (A-15), only after the owner says "approved":** delete all 15 (`DELETE
+/repos/tomerar/kalil/releases/{id}` + their tags `beta-*`/`alpha-*`); on the `downloads` branch one normal commit
+removes `kalil-beta.apk` and points README.txt to Releases › Latest (never force). After the owner's Run workflow,
+`v1.8.1` is the only release and is Latest. Nothing was deleted or edited.
+
+| Tag | Type | Created | Assets |
+|---|---|---|---|
+| `beta-1.1.0.8` | release (Latest) | 2026-11-08 | kalil-beta-1.1.0.8-mapping.txt, kalil-beta-1.1.0.8.apk, kalil-beta.apk |
+| `beta-1.0.2.7` | release | 2026-11-08 | kalil-beta-1.0.2.7-mapping.txt, kalil-beta-1.0.2.7.apk, kalil-beta.apk |
+| `beta-1.0.1.6` | release | 2026-11-08 | kalil-beta-1.0.1.6-mapping.txt, kalil-beta-1.0.1.6.apk, kalil-beta.apk |
+| `beta-1.0.0.5` | release | 2026-11-08 | kalil-beta-1.0.0.5-mapping.txt, kalil-beta-1.0.0.5.apk, kalil-beta.apk |
+| `beta-0.10.0.4` | release | 2026-11-08 | kalil-beta-0.10.0.4-mapping.txt, kalil-beta-0.10.0.4.apk, kalil-beta.apk |
+| `alpha-31` | pre-release | 2026-11-08 | kalil-alpha-1.1.0.31.apk |
+| `alpha-30` | pre-release | 2026-11-08 | kalil-alpha-1.0.2.30.apk |
+| `alpha-29` | pre-release | 2026-11-08 | kalil-alpha-1.0.2.29.apk |
+| `alpha-28` | pre-release | 2026-11-08 | kalil-alpha-1.0.2.28.apk |
+| `alpha-27` | pre-release | 2026-11-08 | kalil-alpha-1.0.1.27.apk |
+| `alpha-26` | pre-release | 2026-11-08 | kalil-alpha-1.0.1.26.apk |
+| `alpha-25` | pre-release | 2026-11-08 | kalil-alpha-1.0.0.25.apk |
+| `alpha-24` | pre-release | 2026-11-08 | kalil-alpha-0.10.0.24.apk |
+| `alpha-22` | pre-release | 2026-11-08 | kalil-alpha-0.9.0.22.apk |
+| `alpha-21` | pre-release | 2026-11-08 | kalil-alpha-0.9.0.21.apk |
+
+### T581 One update link (FR-L02, A-15)
+- Red: `T581UpdateLinkTest › T581 the update link is the Latest release page of the public repo` and `… the Claude
+  screen and the backup and restore screens use the same constant` — compile error on 1.8.0 (`SystemIntents.UPDATE_URL`
+  didn't exist; two string copies).
+- Fix: `SystemIntents.UPDATE_URL = "https://github.com/tomerar/kalil/releases/latest"`; `updateKalil()` and
+  `ClaudeApp.UPDATE_URL` (`openUpdate`) use it. Green 2/2 + `F13UpdateFlowTest`.
+- Release cleanup: listed above (read-only); waits for the owner's OK (Owner actions 4).
