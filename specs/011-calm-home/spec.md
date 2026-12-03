@@ -1,7 +1,7 @@
 # Feature spec: calm home, safe changes (011) → v1.9.0
 
 **Status**: Approved direction (owner, 2026-12-03, two rounds of multiple-choice answers; see Clarifications).
-Gates before code: the owner approves the mockups (T600), then STEP 0 Goldfish review.
+Gates before code: mockups approved (T600 ✅ 2026-12-03), then STEP 0 Goldfish review.
 **Release**: v1.9.0 · **Schema 5 → 6 (additive: one new table)** · backup formatVersion unchanged (the journal is
 device-only).
 
@@ -285,3 +285,7 @@ Goes into design-system §P with D-86.
   craving chip returns there from 14:00; Add food follows 007 (MealPicker, „עכשיו בדרך כלל“/„שלך“, Claude split row,
   „חפש מזון או הקלד קלוריות“, barcode in the field); focus and tray rules, the amount step, item vs entry, effect verbs
   in history, and the copy fixes are in ux-flows §13 and copy.md.
+
+### 2026-12-03 (T600: mockups approved)
+- The owner approved the 15 screens in [mockups.html](./mockups.html) (multiple choice: "approve, go ahead"). These
+  screens are the visual reference for T604–T612. Next: STEP 0 Goldfish, then the build after 1.8.1.

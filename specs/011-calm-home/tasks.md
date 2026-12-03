@@ -34,8 +34,8 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
 
 ---
 
-- [ ] **T600 Mockups approved (OQ-6)**
-  - Files: `specs/011-calm-home/mockups.html` (already drafts 5 screens).
+- [x] **T600 Mockups approved (OQ-6)** ✅ 2026-12-03, 15 screens, see spec › Clarifications
+  - Files: `specs/011-calm-home/mockups.html` (15 screens, approved).
   - Steps: complete it to cover home, Food, add flow + tray (collapsed and expanded), the change bar (after a delete,
     after an undo, with "changed since", at 200 %), the changes sheet, More and the "what moved" card. Show each in
     light and dark, he and en, at 360 dp. Publish and ask the owner (AskUserQuestion, multiple choice) to approve or

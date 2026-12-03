@@ -180,6 +180,9 @@ Android project lives in `android/`.
   build/tests/lint green except one flaky test. Fixes planned as 010 → v1.8.1 (owner answers NC-1…NC-6 first).
   The owner then reported deletes while scrolling and an undo that vanishes → 011 calm home → v1.9.0 (D-86…D-90, P14,
   change journal, schema 6), mockups to approve first. Builder brief: `ops/launch-and-calm-home-prompt.md`.
+- 2026-12-03: 011 paperwork done: fresh flow review (`docs/reviews/2026-12-03_011-flow-review.md`), round-4 owner answers
+  (Food „+ הוסף“ → Add food directly, change bar stays across tabs), ux-flows §13 food entry, 15 mockups **approved (T600)**.
+  Builder: after 1.8.1, STEP 0 Goldfish then T600a…T614 per `ops/launch-and-calm-home-prompt.md`.
 
 ## Owner context (relevant to product decisions)
 - Lost weight before with regular training + organized eating; tends to regain.
