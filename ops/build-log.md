@@ -2261,3 +2261,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   805/805, `:app:testDebugUnitTest` 1734 (1 skipped) with 1 failure: `T404DeleteAnyWayTest › F23_U1 F24_U1 … the swipe
   hint shows once…` — it also failed alone, so not only load: the same race as F26_U1 (the setting is written, the UI
   is asserted one frame before Today recomposes). The test now waits for „Got it“ to leave the UI; green alone twice.
+- Gate end of T595: step 1 as above (ktlint ✓, detekt ✓, lint 0 errors, `:core` 805/805, `:app` 1734/1 skipped after
+  the T404 fix); `-p buildSrc test` 20/20; `:app:verifyRoborazziDebug :app:assembleDebug` ✓ (full app suite again:
+  1734, 0 failed; screenshots match; APK built); `qa_coverage.py --check` 748/748. Report: `ops/qa/report-v1.8.1.md`.
