@@ -51,6 +51,15 @@ enum class AlarmChannel(val kind: NotificationKind?, val ttlMin: Int?) {
 
     /** SM-T-14 (T447c): widgets refresh at the logical day start and at meal-window edges ([WidgetEdges]). */
     WIDGET_EDGE(null, null),
+
+    /** 009 A-3: the earliest next dose across live medications (`MedAlarmPlanner`); fire posts every one due. */
+    MED_DOSE(NotificationKind.MEDICATION, 180),
+
+    /** 009 FR-RX15: the earliest unanswered due + 2 h — one follow-up per due, never a third. */
+    MED_FOLLOW_UP(NotificationKind.MEDICATION, 120),
+
+    /** 009 FR-RX61: the earliest medical-task reminder. */
+    MED_TASK(NotificationKind.MED_TASK, 240),
 }
 
 /** A time from a planner: an absolute instant, or a local wall time resolved in the zone (B18). */

@@ -1619,3 +1619,24 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   ⋮ off + Undo; two-step delete). Screenshots `med_modules_*`, `med_intro_*` (8 each; Hebrew read). settings,
   backup, sync, F03 suites green.
 
+### T563 Dose and task reminders
+- `:core`: `NotificationKind.MEDICATION`, `MED_TASK` (appended last); `AlarmChannel.MED_DOSE` (180), `MED_FOLLOW_UP`
+  (120), `MED_TASK` (240) appended last (request codes of older channels unchanged); `NotificationGate.decide(…,
+  ringsInQuiet)` — MEDICATION posts in quiet hours only for the dose and a requested Later, otherwise dropped; never
+  in a life-mode drop list; `snooze(…, moveOutOfQuiet)`; `MedTasks.reminderAt` (quiet → quiet end) and `.repeat`.
+- App: `MedAlarmPlanner` (one alarm per channel, the earliest unanswered due; fire re-checks and posts one per
+  medication due at that minute under 8100 + slot; follow-up at due + 2 h with „נלקח“ · „לא עכשיו“; tasks at
+  8150 + hash; private + public version „תזכורת מקליל“; nothing armed and every module notification cancelled while
+  off), `MedActionReceiver`/`MedActions` (taken → `answer` with the suggested site, „נרשם · 18:00 · בטן ימין · בטל“
+  10 min under 8110 + slot; a second taken → „כבר סומן ב-18:00“; Later 30 min ×3 via the ledger per medication
+  (`MED_DOSE#<id>`); task done (+ the repeat) with Undo removing both, „מחר“ device-local); `AlarmCoordinator` watches
+  the module tables, `post(…, ringsInQuiet)`; manifest receiver; Hilt binding.
+- Red: `MedReminderRulesTest` did not compile (no `ringsInQuiet`, `MEDICATION`, `MED_TASK`, `MedTasks`); then
+  `NotificationGateTest › G16 matrix covers every kind` failed until the two kinds got their rows. Green: core 713/713.
+  `F47DoseReminderTest` 9/9 (weekly armed on its weekday, private post, taken from the notification with the site,
+  a second taken refused, Undo; Sick/Travel/Break ring; 23:00 rings, 01:00 follow-up dropped; one follow-up then next
+  week's; two medications at one minute → two posts; Later ×3 then none; module off → nothing armed or posted; an early
+  answer skips the due; a 06:00 task planned 07:00, done + repeat, Undo removes both). The first `A-2` run failed — the
+  planner armed an already answered due; fixed by skipping answered dues. `NotificationIdsTest` 2/2. Reboot/update
+  re-arm = the coordinator's recompute from saved state (the planner keeps no state).
+

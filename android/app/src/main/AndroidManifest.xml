@@ -109,6 +109,10 @@
         <receiver
             android:name=".notify.ReminderActionReceiver"
             android:exported="false" />
+        <!-- 009: the medication module's notification buttons (taken, later, task done…). -->
+        <receiver
+            android:name=".notify.MedActionReceiver"
+            android:exported="false" />
         <receiver
             android:name=".habits.FastingReceiver"
             android:exported="false" />

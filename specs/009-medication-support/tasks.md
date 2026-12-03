@@ -69,7 +69,7 @@ T573 → T574 → T575.
     brings it back on.
 
 ### B. Pure rules and the alarm
-- [ ] **T563 [S1] Dose and task reminders (FR-RX14…RX17, RX61, plan §5–§6).** Test-first for the gate rules.
+- [x] **T563 [S1] Dose and task reminders (FR-RX14…RX17, RX61, plan §5–§6).** Test-first for the gate rules.
   - `NotificationKind.MEDICATION`, `AlarmChannel.MED_DOSE/MED_FOLLOW_UP/MED_TASK`; `NotificationGate`: MEDICATION never
     dropped by life modes; quiet hours bypassed for dose and follow-up only (NC-7 (a)); intensity ignored.
   - `MedAlarmPlanner` + `MedActionReceiver` (taken → the dose row with the suggested site; later ≤ 3; not now; done;

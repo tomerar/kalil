@@ -1329,5 +1329,9 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   assumed
 - [T562] A-13's "after any GitHub restore" is a device-local mark set by `GitHubRestore`; the check runs once, at the
   next folder connect in Settings › Backups (onboarding asks for the folder there too). — status: assumed
+- [T563] A task reminder's „מחר“ is kept device-local (DeviceLocalStore) — a reinstall forgets it and the task rings
+  at its own time again. — status: assumed
+- [T563] The dose notification's tap opens Today (the card); the follow-up's „לא עכשיו“ only dismisses it (no row).
+  — status: assumed
 - [T561c] The crash report now runs its whole trace and log through `Redaction` (tokens too, not only module names). —
   status: assumed

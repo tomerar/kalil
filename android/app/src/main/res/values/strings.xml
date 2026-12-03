@@ -1690,4 +1690,32 @@
         <item quantity="one">%1$d medication</item>
         <item quantity="other">%1$d medications</item>
     </plurals>
+    <!-- 009 reminders (T563) -->
+    <string name="med_notif_title">🗓️ Time for your medication</string>
+    <string name="med_notif_public">Reminder from Kalil</string>
+    <string name="med_notif_follow_up">Not marked yet — did you take %1$s?</string>
+    <string name="med_action_taken">Taken</string>
+    <string name="med_action_later">Later</string>
+    <string name="med_action_not_now">Not now</string>
+    <string name="med_answer_taken">Saved · %1$s</string>
+    <string name="med_answer_taken_site">Saved · %1$s · %2$s</string>
+    <string name="med_already_marked">Already marked at %1$s</string>
+    <string name="med_task_notif_title">Medical task</string>
+    <string name="med_task_today">%1$s · today</string>
+    <string name="med_task_on">%1$s · %2$s</string>
+    <string name="med_task_prepare">Prepare a summary</string>
+    <string name="med_action_done">Done</string>
+    <string name="med_action_tomorrow">Tomorrow</string>
+    <string name="med_answer_done">Marked done · %1$s</string>
+    <string name="med_site_ABDOMEN_R">Abdomen right</string>
+    <string name="med_site_ABDOMEN_L">Abdomen left</string>
+    <string name="med_site_THIGH_R">Thigh right</string>
+    <string name="med_site_THIGH_L">Thigh left</string>
+    <string name="med_site_ARM_R">Arm right</string>
+    <string name="med_site_ARM_L">Arm left</string>
+    <string name="med_task_BLOOD_TEST">Blood test</string>
+    <string name="med_task_DIETITIAN">Dietitian</string>
+    <string name="med_task_FOLLOW_UP">Follow-up visit</string>
+    <string name="med_task_RENEWAL">Prescription renewal</string>
+    <string name="med_task_OTHER">Other</string>
 </resources>

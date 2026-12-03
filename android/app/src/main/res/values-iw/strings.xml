@@ -1722,4 +1722,32 @@
         <item quantity="two">%1$d תרופות</item>
         <item quantity="other">%1$d תרופות</item>
     </plurals>
+    <!-- 009 reminders (T563) -->
+    <string name="med_notif_title">🗓️ הגיע הזמן לתרופה</string>
+    <string name="med_notif_public">תזכורת מקליל</string>
+    <string name="med_notif_follow_up">עוד לא סומן — לקחת את %1$s?</string>
+    <string name="med_action_taken">נלקח</string>
+    <string name="med_action_later">אחר כך</string>
+    <string name="med_action_not_now">לא עכשיו</string>
+    <string name="med_answer_taken">נרשם · %1$s</string>
+    <string name="med_answer_taken_site">נרשם · %1$s · %2$s</string>
+    <string name="med_already_marked">כבר סומן ב-%1$s</string>
+    <string name="med_task_notif_title">משימה רפואית</string>
+    <string name="med_task_today">%1$s · היום</string>
+    <string name="med_task_on">%1$s · %2$s</string>
+    <string name="med_task_prepare">הכן סיכום</string>
+    <string name="med_action_done">בוצע</string>
+    <string name="med_action_tomorrow">מחר</string>
+    <string name="med_answer_done">סומן כבוצע · %1$s</string>
+    <string name="med_site_ABDOMEN_R">בטן ימין</string>
+    <string name="med_site_ABDOMEN_L">בטן שמאל</string>
+    <string name="med_site_THIGH_R">ירך ימין</string>
+    <string name="med_site_THIGH_L">ירך שמאל</string>
+    <string name="med_site_ARM_R">זרוע ימין</string>
+    <string name="med_site_ARM_L">זרוע שמאל</string>
+    <string name="med_task_BLOOD_TEST">בדיקת דם</string>
+    <string name="med_task_DIETITIAN">דיאטנית</string>
+    <string name="med_task_FOLLOW_UP">ביקור מעקב</string>
+    <string name="med_task_RENEWAL">חידוש מרשם</string>
+    <string name="med_task_OTHER">אחר</string>
 </resources>

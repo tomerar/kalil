@@ -330,13 +330,20 @@ class AlarmCoordinator(
     }
 
     /** "Later" (SM-T-03, SM-T-10): persisted with its logical day, moved past quiet hours, then re-armed. */
-    suspend fun snooze(channel: AlarmChannel, extra: String? = null, minutes: Int = ReminderRepository.SNOOZE_MIN) {
+    suspend fun snooze(
+        channel: AlarmChannel,
+        extra: String? = null,
+        minutes: Int = ReminderRepository.SNOOZE_MIN,
+        /** 009 A-4: a medication „אחר כך“ rings at its time, inside quiet hours too. */
+        moveOutOfQuiet: Boolean = true,
+    ) {
         val snooze = NotificationGate.snooze(
             clock.nowMillis(),
             clock.zone(),
             minutes,
             quietHours(),
             clock.dayStartHour(),
+            moveOutOfQuiet,
         )
         ledger.snooze(channel, snooze, extra)
         recompute()
@@ -362,9 +369,9 @@ class AlarmCoordinator(
     )
 
     /** The gate's answer for [kind] now (G16). */
-    suspend fun decide(kind: NotificationKind): GateDecision {
+    suspend fun decide(kind: NotificationKind, ringsInQuiet: Boolean = false): GateDecision {
         val state = if (kind == NotificationKind.WEEKLY_SUMMARY) GateState(closeDay = closeDayMark()) else GateState()
-        return NotificationGate.decide(kind, clock.nowMillis(), clock.zone(), gateSettings(), state)
+        return NotificationGate.decide(kind, clock.nowMillis(), clock.zone(), gateSettings(), state, ringsInQuiet)
     }
 
     /** 008 A-6: today's close-day minute and its post today — the weekly summary keeps 30 min from it. */
@@ -388,8 +395,14 @@ class AlarmCoordinator(
      * A held kind that can't be re-rendered later (Claude) re-arms through its own planner. True = it was posted.
      */
     @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
-    suspend fun post(kind: NotificationKind, id: Int, build: (silent: Boolean) -> Notification): Boolean {
-        val d = decide(kind)
+    suspend fun post(
+        kind: NotificationKind,
+        id: Int,
+        /** 009 A-4: the planner says which MEDICATION post may ring in quiet hours (the dose, a requested Later). */
+        ringsInQuiet: Boolean = false,
+        build: (silent: Boolean) -> Notification,
+    ): Boolean {
+        val d = decide(kind, ringsInQuiet)
         if (d !is GateDecision.Post || !canNotify(context)) return false
         NotificationManagerCompat.from(context).notify(id, build(d.silent))
         return true
@@ -462,6 +475,11 @@ class AlarmCoordinator(
             "micro_workout_log",
             "claude_message",
             "profile",
+            // 009: a dose answer, a medication or task edit, the module switch re-arm the module's alarms.
+            "med_settings",
+            "medication",
+            "med_dose",
+            "med_task",
         )
 
         private fun kindOf(name: String) = NotificationKind.entries.firstOrNull { it.name == name }

@@ -184,6 +184,16 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun clearGitHubRestored() = set { it.remove(GITHUB_RESTORED) }
 
+    /** 009 FR-RX61: a task reminder's „מחר“ — task id → epoch millis it rings again (device-local, like a snooze). */
+    suspend fun medTaskSnoozes(): Map<String, Long> = get(MED_TASK_SNOOZES).orEmpty().split(',')
+        .mapNotNull { p -> p.split('=').takeIf { it.size == 2 }?.let { (k, v) -> v.toLongOrNull()?.let { k to it } } }
+        .toMap()
+
+    suspend fun snoozeMedTask(id: String, until: Long?) {
+        val next = medTaskSnoozes() - id + (if (until != null) mapOf(id to until) else emptyMap())
+        set { p -> p[MED_TASK_SNOOZES] = next.entries.joinToString(",") { "${it.key}=${it.value}" } }
+    }
+
     /**
      * Counts the resets ([clearPushCursors]). A reset of a cursor that was already null leaves the cursor as it was,
      * so a push compares this too (BUG-020, F28 M1): a restore during the first push after "Use this phone's data".
@@ -450,6 +460,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val PUSH_CURSOR = "pushCursor"
         const val SNAPSHOT_CURSOR = "snapshotCursor"
         const val GITHUB_RESTORED = "gitHubRestoredModuleOffer"
+        const val MED_TASK_SNOOZES = "medTaskSnoozes"
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"
         const val FORCE_PRESERVE = "forcePreserve"

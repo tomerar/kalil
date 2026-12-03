@@ -40,6 +40,9 @@ abstract class AlarmModule {
     abstract fun closeDay(planner: CloseDayPlanner): AlarmPlanner
 
     @Binds @IntoSet
+    abstract fun medication(planner: app.kalil.notify.MedAlarmPlanner): AlarmPlanner
+
+    @Binds @IntoSet
     abstract fun widgets(planner: WidgetEdgeAlarm): AlarmPlanner
 
     companion object {
