@@ -258,7 +258,7 @@
     <string name="barcode_log">רשום</string>
     <string name="action_retry">נסה שוב</string>
     <string name="settings_claude_sync">חיבור ל-Claude</string>
-    <string name="sync_intro">קליל מעתיק את היומן שלך למאגר GitHub פרטי שבבעלותך. הסנכרון לבדו לא שולח כלום לאף אחד אחר. למתקדמים: סקירה שעתית של Claude היא משימה מתוזמנת שאתה מגדיר ומפעיל בעצמך, בחשבון Claude שלך; ההודעות שלה חוזרות לכאן.</string>
+    <string name="sync_intro">קליל מעתיק את היומן שלך למאגר GitHub פרטי שבבעלותך. ההעתקה הזו לבדה לא שולחת כלום לאף אחד אחר. למתקדמים: סקירה שעתית של Claude היא משימה מתוזמנת שאתה מגדיר ומפעיל בעצמך, בחשבון Claude שלך; ההודעות שלה חוזרות לכאן.</string>
     <string name="sync_review_guide">איך מגדירים את הסקירה השעתית</string>
     <string name="sync_repo_label">שם המאגר ב-GitHub</string>
     <string name="sync_token_label">מפתח מ-GitHub (למאגר הזה בלבד)</string>

@@ -2253,3 +2253,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `AlarmCoordinator.recompute(onlyIfNotifyChanged)` replaces `recomputeIfNotifyChanged()`,
   `SyncService.firstPushRefusal`, `KalilApplication.createChannels`, `MedicationRepository.reactivatedSlots`.
   Affected suites green: `:core:test` 805/805, app med/sync/onboarding/F01/F06/F56/T58x/T592/T594 213/213.
+- Gate run 1 (step 1) found two: `lintDebug` NewApi — `InputStream.readNBytes` is API 33 (min 29) in T594's
+  `BackupIo.readCapped` → a plain buffered loop with the same cap; and `CopyLintTest › F31_G1 F31_B1` — T591's Hebrew
+  `sync_intro` used „הסנכרון“ (banned jargon) → „ההעתקה הזו לבדה…“; `settings_claude_sync_*_he` re-recorded and read.
+  Both green alone (`CopyLintTest`, `T594InputLimitsTest`, `app.kalil.backup.*`); the gate is re-run from the start.

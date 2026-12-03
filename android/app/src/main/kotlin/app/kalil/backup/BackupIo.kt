@@ -11,12 +11,21 @@ import java.io.InputStream
  */
 object BackupIo {
     const val MAX_IMPORT_BYTES = 50 * 1024 * 1024
+    private const val BUFFER = 64 * 1024
 
-    /** The whole stream, or [BackupException.Reason.TOO_LARGE] past [max] bytes (read one byte further to know). */
+    /** The whole stream, or [BackupException.Reason.TOO_LARGE] past [max] bytes (no readNBytes before API 33). */
     fun readCapped(input: InputStream, max: Int = MAX_IMPORT_BYTES): ByteArray {
-        val bytes = input.readNBytes(max + 1)
-        if (bytes.size > max) throw BackupException(BackupException.Reason.TOO_LARGE, "backup larger than $max bytes")
-        return bytes
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(BUFFER)
+        while (true) {
+            val n = input.read(buf, 0, minOf(buf.size, max + 1 - out.size()))
+            if (n < 0) break
+            out.write(buf, 0, n)
+            if (out.size() > max) {
+                throw BackupException(BackupException.Reason.TOO_LARGE, "backup larger than $max bytes")
+            }
+        }
+        return out.toByteArray()
     }
 
     /** CPU-bound JSON work (serialize, parse, checksum). */
