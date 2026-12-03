@@ -1433,3 +1433,8 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
 - [T575] D9-04: yesterday's low-intake line shows from the day start until 12:00 the next day. — status: assumed
 - [T575] D9-08: „הכן סיכום“ is on the reminder posted the day before a follow-up or dietitian task only (not on the
   day or 3 days before), once per task. — status: assumed
+- [2026-12-03, public repo] The repository became public; release builds are signed with the committed
+  `android/app/alpha-debug.keystore` (D-43), so anyone can sign an APK that installs over Kalil. Owner decision
+  (2026-12-03, (a)): say so openly in SECURITY.md and plan a move to a private release key (needs a spec: one-time backup →
+  uninstall → install → restore, announced in the changelog, D-43 to be superseded by a new decision). Until then, no key
+  change. — status: open (planned)

@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in Kalil doesn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please don't include personal health data (weights, medications, photos of meals).
+        For a security problem, use SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Today
+        2. Tap +
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kalil version
+      description: Settings › About (for example 1.8.0-beta.112)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 15
+  - type: dropdown
+    id: language
+    attributes:
+      label: App language
+      options:
+        - English
+        - Hebrew
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or crash report
+      description: A crash report is saved in Download/Kalil. Check it before attaching.

@@ -1,0 +1,35 @@
+# Privacy
+
+Kalil is local-first. There is no Kalil server, no account, no analytics and no ads.
+
+## Where your data is
+- **On your phone**, in the app's private storage.
+- **In your backups**: automatic backup files in a folder you choose (for example `Documents/Kalil`), and Android's
+  own backup to your Google account, if it is on.
+
+## What leaves the phone, and only when you use it
+| Feature | What is sent | To |
+|---|---|---|
+| Barcode lookup | The barcode number | Open Food Facts |
+| Photo logging with Claude (optional) | The photo or text you choose to send, from **your own** Claude app | Anthropic, under your Claude account |
+| Claude companion sync (optional, advanced) | A copy of your logs, targets and settings (never medication data), so Claude can review them | A private GitHub repository you create and own |
+| Health Connect (optional) | Nothing is sent — Kalil only **reads** steps and weight | — |
+
+The Claude features go through your own Claude app or your own GitHub repository, under your accounts. When both are
+off, Kalil only goes online for barcode lookups.
+
+## Medication data
+The optional *Medication support* module stays on the phone. It is in your local and Android backups, so you can
+restore it. It is never part of the GitHub sync, never sent to Claude, and masked in crash reports.
+
+## Crash reports
+If Kalil crashes, it writes a report to your phone (`Download/Kalil`). Nothing is uploaded. You decide whether to
+share it. Text you typed in the medication module is masked.
+
+## Deleting your data
+Uninstalling Kalil deletes its app data. Backup files in your folder stay until you delete them. The medication module
+also has its own **Delete all data** button.
+
+## Not medical advice
+Kalil helps you track and stay consistent. It is not a medical device, does not diagnose, and never recommends or
+changes a medication dose. Talk to your doctor about medical decisions.
