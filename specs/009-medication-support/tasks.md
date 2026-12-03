@@ -127,7 +127,7 @@ T573 → T574 → T575.
   - Module-off regression first: Today's protein row and the close-day header unchanged with the module off.
   - Tests: chips at 15:00 with protein behind; none when kcal > target; a chip logs at the usual amount to the current
     meal; the line at 21:00 below the threshold; never with a pending photo.
-- [ ] **T571 [S2] Medical tasks (FR-RX60…RX63).**
+- [x] **T571 [S2] Medical tasks (FR-RX60…RX63).**
   - `MedTasksSection` (add in 2 taps, date, reminder offset and time, repeat, done with Undo); reminders through T563.
   - Tests: add/undo; a repeat creates the next with Undo removing both; a done task never rings; sort order.
 - [ ] **T572 [S2] The visit summary screen and sharing (FR-RX45…RX47).**

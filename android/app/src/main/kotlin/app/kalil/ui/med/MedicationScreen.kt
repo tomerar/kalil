@@ -82,7 +82,12 @@ class MedScreenActions(
  * dose texts are bidi-isolated (D7-08); every dose reads „כפי שנרשם“; the footer sends questions to the doctor.
  */
 @Composable
-fun MedicationScreen(state: MedPlaceState, actions: MedScreenActions, zone: ZoneId = ZoneId.systemDefault()) {
+fun MedicationScreen(
+    state: MedPlaceState,
+    actions: MedScreenActions,
+    zone: ZoneId = ZoneId.systemDefault(),
+    tasks: MedTaskActions = MedTaskActions(),
+) {
     Column(Modifier.testTag("med_screen"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MedSectionTitle(stringResource(R.string.med_list_title))
         if (state.active.isEmpty()) Text(stringResource(R.string.med_empty), Modifier.padding(horizontal = 16.dp))
@@ -107,6 +112,8 @@ fun MedicationScreen(state: MedPlaceState, actions: MedScreenActions, zone: Zone
             state.today,
             Modifier.padding(horizontal = 16.dp),
         )
+        MedSectionTitle(stringResource(R.string.med_tasks_title))
+        MedTasksSection(state.tasks, state.today, tasks, Modifier.padding(horizontal = 16.dp))
         DoseHistory(state, zone)
         LastSites(state)
         MedSectionTitle(stringResource(R.string.med_walk_title))

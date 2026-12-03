@@ -45,6 +45,8 @@ data class MedPlaceState(
     val today: java.time.LocalDate = java.time.LocalDate.now(),
     /** FR-RX30/RX32: the side-effect rows of the last 28 days (today's drive the chips). */
     val sideEffects: List<app.kalil.data.entity.MedSideEffectEntity> = emptyList(),
+    /** FR-RX60: live medical tasks (the section orders them). */
+    val tasks: List<app.kalil.data.entity.MedTaskEntity> = emptyList(),
 ) {
     val todaySymptoms get() = sideEffects.filter { it.logicalDay == today.toString() }
 
@@ -62,6 +64,14 @@ sealed interface MedEvent {
 
     /** „רשום מנה נוספת“ (FR-RX13): logged, with Undo. */
     data class Extra(val undo: MedUndo) : MedEvent
+
+    /** T571: a task saved, done (with the next repeat's date) or opened again — its line and Undo. */
+    data class Task(
+        val undo: MedUndo,
+        val kind: app.kalil.core.med.MedTaskKind,
+        val what: TaskWrite,
+        val nextDay: String? = null,
+    ) : MedEvent
 
     /** A side-effect chip (FR-RX30): its line and Undo; [openCareCard] = a red-flag trigger, first time (FR-RX34). */
     data class Symptom(
@@ -92,7 +102,14 @@ class MedicationViewModel
         private val quiet = MutableStateFlow(ReminderRepository.DEFAULT_QUIET)
 
         val state: StateFlow<MedPlaceState> = combine(
-            combine(repo.observeSettings(), repo.observeMedications(), repo.observeDoses(), recentSymptoms(), ::Rows),
+            combine(
+                repo.observeSettings(),
+                repo.observeMedications(),
+                repo.observeDoses(),
+                recentSymptoms(),
+                repo.observeTasks(),
+                ::Rows,
+            ),
             skipped,
             quiet,
             settings.settings.map { it.healthConnectSteps },
@@ -101,6 +118,7 @@ class MedicationViewModel
             val stepsOn = stepsSetting && runCatching { steps.granted() }.getOrDefault(false)
             place(rows.settings, rows.medications, rows.doses, skip).copy(
                 sideEffects = rows.sideEffects,
+                tasks = rows.tasks,
                 quiet = q,
                 walk = movement.walkWeek(keep = stepsOn),
                 stepsOn = stepsOn,
@@ -174,6 +192,27 @@ class MedicationViewModel
             if (w is app.kalil.med.DoseWrite.Written) events.tryEmit(MedEvent.Extra(w.undo))
         }
 
+        /** FR-RX60/RX61: a new task (kind › save = 2 taps), with Undo; its reminder is planned by ModuleState. */
+        fun saveTask(draft: TaskDraft) = viewModelScope.launch {
+            val task = repo.newTask(draft.kind, draft.dueDay).copy(
+                title = draft.title.takeIf { it.isNotBlank() },
+                remindDaysBefore = draft.remindDaysBefore,
+                remindAtMin = draft.remindDaysBefore?.let { draft.remindAtMin },
+                repeatMonths = draft.repeatMonths,
+            )
+            events.tryEmit(MedEvent.Task(repo.saveTask(task), task.kind, TaskWrite.SAVED))
+        }
+
+        /** FR-RX62/RX63: „בוצע“ in one tap (a repeating one creates the next), or „פתח שוב“; Undo removes both. */
+        fun setTaskDone(id: String, done: Boolean) = viewModelScope.launch {
+            val task = state.value.tasks.firstOrNull { it.id == id } ?: return@launch
+            val next = repo.nextRepeat(task).takeIf { done }
+            val undo = repo.setDone(id, done, next)
+            local.snoozeMedTask(id, null)
+            val what = if (done) TaskWrite.DONE else TaskWrite.REOPENED
+            events.tryEmit(MedEvent.Task(undo, task.kind, what, next?.dueDay))
+        }
+
         /** ⋮ › „כבה“ (FR-RX04): the same write as the switch; [done] gets the Undo. */
         fun turnOff(done: (MedUndo) -> Unit) = viewModelScope.launch { done(module.setEnabled(false)) }
 
@@ -198,4 +237,8 @@ private data class Rows(
     val medications: List<MedicationEntity>,
     val doses: List<MedDoseEntity>,
     val sideEffects: List<app.kalil.data.entity.MedSideEffectEntity>,
+    val tasks: List<app.kalil.data.entity.MedTaskEntity>,
 )
+
+/** What a task write was (the snackbar's line). */
+enum class TaskWrite { SAVED, DONE, REOPENED }

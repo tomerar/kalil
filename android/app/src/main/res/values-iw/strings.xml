@@ -1904,4 +1904,42 @@
     <string name="med_low_day">היום אכלת מעט. כשהתיאבון נמוך, ארוחה קטנה עם חלבון ושתייה עוזרות. אם קשה לאכול כמה ימים — כדאי לספר לרופא.</string>
     <string name="med_low_repeated">כמה ימים כבר שהאכילה נמוכה מאוד. כדאי לדבר עם הרופא או הדיאטנית — זה יעזור להם להתאים לך את הטיפול.</string>
     <string name="med_low_yesterday">אתמול אכלת מעט. כשהתיאבון נמוך, ארוחה קטנה עם חלבון ושתייה עוזרות. אם קשה לאכול כמה ימים — כדאי לספר לרופא.</string>
+    <!-- 009 T571 medical tasks (FR-RX60…RX63) -->
+    <string name="med_tasks_title">משימות רפואיות</string>
+    <string name="med_tasks_empty">בדיקות דם, ביקורים, חידוש מרשם — הוסף בנגיעה.</string>
+    <string name="med_tasks_add_hint">הוסף:</string>
+    <string name="med_task_new_title">משימה חדשה · %1$s</string>
+    <string name="med_task_title_hint">כותרת (לא חובה)</string>
+    <string name="med_task_date">תאריך</string>
+    <string name="med_task_no_date">בלי תאריך</string>
+    <string name="med_task_remind">תזכורת</string>
+    <string name="med_task_remind_none">בלי</string>
+    <string name="med_task_remind_0">ביום עצמו</string>
+    <string name="med_task_remind_1">יום לפני</string>
+    <string name="med_task_remind_3">3 ימים לפני</string>
+    <string name="med_task_remind_at">בשעה %1$s</string>
+    <string name="med_task_repeat">חוזר</string>
+    <string name="med_task_repeat_none">לא</string>
+    <plurals name="med_task_repeat_n">
+        <item quantity="one">כל חודש</item>
+        <item quantity="two">כל חודשיים</item>
+        <item quantity="other">כל %1$d חודשים</item>
+    </plurals>
+    <string name="med_task_save">הוסף</string>
+    <string name="med_task_cancel">ביטול</string>
+    <string name="med_task_done">בוצע</string>
+    <string name="med_task_done_cd">סמן את %1$s כבוצע</string>
+    <string name="med_task_reopen">פתח שוב</string>
+    <string name="med_task_done_title">בוצעו</string>
+    <string name="med_task_saved">נשמר · %1$s</string>
+    <string name="med_task_done_line">בוצע · %1$s</string>
+    <string name="med_task_next_line">בוצע · %1$s · הבא ב-%2$s</string>
+    <string name="med_task_row_remind_0">תזכורת ביום עצמו ב-%1$s</string>
+    <string name="med_task_row_remind_1">תזכורת יום לפני ב-%1$s</string>
+    <string name="med_task_row_remind_3">תזכורת 3 ימים לפני ב-%1$s</string>
+    <plurals name="med_task_row_repeat">
+        <item quantity="one">כל חודש</item>
+        <item quantity="two">כל חודשיים</item>
+        <item quantity="other">כל %1$d חודשים</item>
+    </plurals>
 </resources>

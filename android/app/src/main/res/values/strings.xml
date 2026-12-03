@@ -1869,4 +1869,40 @@
     <string name="med_low_day">You ate little today. When appetite is low, a small protein-rich snack and a drink help. If eating is hard for a few days, tell your doctor.</string>
     <string name="med_low_repeated">Eating has been very low for a few days now. It\'s worth talking to your doctor or dietitian — it helps them fit your treatment to you.</string>
     <string name="med_low_yesterday">You ate little yesterday. When appetite is low, a small protein-rich snack and a drink help. If eating is hard for a few days, tell your doctor.</string>
+    <!-- 009 T571 medical tasks (FR-RX60…RX63) -->
+    <string name="med_tasks_title">Medical tasks</string>
+    <string name="med_tasks_empty">Blood tests, visits, a prescription renewal — add one with a tap.</string>
+    <string name="med_tasks_add_hint">Add:</string>
+    <string name="med_task_new_title">New task · %1$s</string>
+    <string name="med_task_title_hint">Title (optional)</string>
+    <string name="med_task_date">Date</string>
+    <string name="med_task_no_date">No date</string>
+    <string name="med_task_remind">Reminder</string>
+    <string name="med_task_remind_none">None</string>
+    <string name="med_task_remind_0">On the day</string>
+    <string name="med_task_remind_1">A day before</string>
+    <string name="med_task_remind_3">3 days before</string>
+    <string name="med_task_remind_at">At %1$s</string>
+    <string name="med_task_repeat">Repeat</string>
+    <string name="med_task_repeat_none">No</string>
+    <plurals name="med_task_repeat_n">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <string name="med_task_save">Add</string>
+    <string name="med_task_cancel">Cancel</string>
+    <string name="med_task_done">Done</string>
+    <string name="med_task_done_cd">Mark %1$s done</string>
+    <string name="med_task_reopen">Open again</string>
+    <string name="med_task_done_title">Done</string>
+    <string name="med_task_saved">Saved · %1$s</string>
+    <string name="med_task_done_line">Done · %1$s</string>
+    <string name="med_task_next_line">Done · %1$s · next on %2$s</string>
+    <string name="med_task_row_remind_0">reminder on the day at %1$s</string>
+    <string name="med_task_row_remind_1">reminder a day before at %1$s</string>
+    <string name="med_task_row_remind_3">reminder 3 days before at %1$s</string>
+    <plurals name="med_task_row_repeat">
+        <item quantity="one">every month</item>
+        <item quantity="other">every %1$d months</item>
+    </plurals>
 </resources>

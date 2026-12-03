@@ -100,6 +100,25 @@ class MedScreenshotTest {
         }
     }
 
+    /** T571 (FR-RX60…RX62): dated, undated and done tasks with their reminders and repeats. */
+    @Test
+    fun `F51_U1 medical tasks`() = captureMatrix("med_tasks") {
+        val today = java.time.LocalDate.of(2026, 12, 3)
+
+        fun task(id: String, kind: app.kalil.core.med.MedTaskKind, due: String?, created: Long = 0) =
+            app.kalil.data.entity.MedTaskEntity(id, created, created, kind = kind, dueDay = due)
+        val tasks = listOf(
+            task("a", app.kalil.core.med.MedTaskKind.FOLLOW_UP, "2026-12-15")
+                .copy(title = "Dr. Example", remindDaysBefore = 1, remindAtMin = 9 * 60),
+            task("b", app.kalil.core.med.MedTaskKind.RENEWAL, "2027-01-02").copy(repeatMonths = 3),
+            task("c", app.kalil.core.med.MedTaskKind.BLOOD_TEST, null, created = 5),
+            task("d", app.kalil.core.med.MedTaskKind.DIETITIAN, "2026-11-20").copy(doneAt = 9),
+        )
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
+            app.kalil.ui.med.MedTasksSection(tasks, today, app.kalil.ui.med.MedTaskActions(), Modifier.padding(16.dp))
+        }
+    }
+
     /** T562 (FR-RX03): the intro statement, then the empty place. */
     @Test
     fun `F46_G1 intro and empty state`() = captureMatrix("med_intro") {

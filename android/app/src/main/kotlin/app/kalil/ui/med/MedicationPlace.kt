@@ -67,6 +67,7 @@ fun MedicationPlace(
                 is MedEvent.Ended -> onMessage(ended, e.undo)
                 MedEvent.TooMany -> onMessage(tooMany, null)
                 is MedEvent.Extra -> onMessage(extra, e.undo)
+                is MedEvent.Task -> onMessage(taskLine(res, e), e.undo)
                 is MedEvent.Symptom -> {
                     if (e.openCareCard) careCard = true
                     onMessage(symptomSaved(res, e.symptom, e.severity, e.note), e.undo)
@@ -104,11 +105,25 @@ fun MedicationPlace(
                 onSymptom = viewModel::logSymptom,
                 onHelp = { careCard = true },
             ),
+            tasks = MedTaskActions(onSave = viewModel::saveTask, onDone = viewModel::setTaskDone),
         )
     }
 }
 
 private const val NEW = "new"
+
+/** „נשמר · בדיקת דם“ / „בוצע · חידוש מרשם · הבא ב-15.3“ / „פתח שוב“. */
+private fun taskLine(res: android.content.res.Resources, e: MedEvent.Task): String {
+    val name = res.getString(app.kalil.notify.MedAlarmPlanner.taskKindName(e.kind))
+    return when (e.what) {
+        TaskWrite.SAVED -> res.getString(R.string.med_task_saved, name)
+        TaskWrite.DONE -> e.nextDay?.let { d ->
+            val day = java.time.LocalDate.parse(d)
+            res.getString(R.string.med_task_next_line, name, app.kalil.ui.components.ltrRun(shortDate(day)))
+        } ?: res.getString(R.string.med_task_done_line, name)
+        TaskWrite.REOPENED -> res.getString(R.string.med_task_reopen)
+    }
+}
 
 /** The plain statement (FR-RX03, the red line in words), once. */
 @Composable

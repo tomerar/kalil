@@ -1391,3 +1391,6 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   reminder off, 21:00 is the line's time. A day with no entries and no closed state is never a low day (no data ≠
   low). The repeated line's last day is kept on this device only and cleared by „מחק את נתוני הליווי“. — status:
   assumed
+- [T571] Medical tasks sit on the medication screen after „איך אתה מרגיש?“. The new task's button is „הוסף“; no edit
+  or delete of a saved task in 1.8.0 (Undo after saving, „בוצע“ / „פתח שוב“ after). A reminder needs a date; the
+  repeat shows only for a dated task. — status: assumed

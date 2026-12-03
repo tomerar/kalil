@@ -365,6 +365,17 @@ class MedicationRepository
         fun newTask(kind: MedTaskKind, dueDay: String? = null): MedTaskEntity =
             MedTaskEntity(UUID.randomUUID().toString(), 0, 0, kind = kind, dueDay = dueDay)
 
+        /** FR-RX62: the next one of a repeating dated task (open, the date moved by its months), or null. */
+        fun nextRepeat(task: MedTaskEntity): MedTaskEntity? {
+            val months = task.repeatMonths ?: return null
+            val day = task.dueDay ?: return null
+            return task.copy(
+                id = UUID.randomUUID().toString(),
+                dueDay = app.kalil.core.med.MedTasks.repeat(java.time.LocalDate.parse(day), months).toString(),
+                doneAt = null,
+            )
+        }
+
         /**
          * Done or open again (FR-RX62, RX63). Done on a repeating dated task also creates the next one ([next] from
          * `MedTasks.repeat`); the Undo removes both changes.

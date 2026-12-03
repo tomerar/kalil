@@ -46,7 +46,11 @@ class ModuleState
             // A saved, ended or edited medication and every answer (Today's card, Undo, a restore) re-plan the dose
             // reminders at once: an early answer skips its due, an undone one is due again (F47 R1).
             scope.launch {
-                combine(db.medicationDao().observeLive(), db.medDoseDao().observeLive()) { m, d -> m to d }
+                combine(
+                    db.medicationDao().observeLive(),
+                    db.medDoseDao().observeLive(),
+                    db.medTaskDao().observeLive(), // T571: a new, done or deleted task re-plans its reminder
+                ) { m, d, t -> Triple(m, d, t) }
                     .distinctUntilChanged().drop(1)
                     .collect { runCatching { alarms.get().recompute() } }
             }

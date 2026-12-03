@@ -1759,3 +1759,17 @@ invented names only („תרופה לדוגמה“, „כדור לדוגמה“,
   header, no numbers, no praise), A-9 (dinner open → none), B2 (a pending photo → none), yesterday's line the next
   morning, M2 (3 of 7 → the repeated line once, not again within 7 days), E1 (FASTED: no day line, counts for 3 of 7).
 - Screenshots: `med_protein_*` (8, new); Hebrew read (chips wrap at 200 %, names isolated).
+
+### T571 Medical tasks
+- `:core` `MedTasks.order` (FR-RX60: dated by date, then undated newest first, done at the bottom newest first, the
+  last 10), `DEFAULT_REMIND_MIN` 09:00, `REPEAT_MONTHS` 1 · 3 · 6 · 12. Red: `MedTaskOrderTest` did not compile (no
+  `TaskRow`, no `order`). Green 3/3 (order; the last 10 done; a monthly repeat from the 31st lands on the 28th).
+- App: `MedTasksSection` on the medication screen (kind chips → the new task: optional title, date, reminder „ביום
+  עצמו · יום לפני · 3 ימים לפני“ at 09:00 or another time, repeat; „הוסף“), rows with „בוצע“ (1 tap) and „פתח שוב“,
+  TalkBack's line per row. `MedicationViewModel.saveTask / setTaskDone` (the snackbar line and Undo; a repeating
+  task's next one comes from `MedicationRepository.nextRepeat`, shared with the notification's „בוצע“). Reminders
+  are T563's; `ModuleState` now also re-plans on every task change.
+- Tests: `F51MedTasksTest` 4/4 through Settings (G1 2 taps, the new undated task above the older one; G2 a dated
+  follow-up with title, a day before at 09:00, every 3 months; M1 a repeating renewal done in 1 tap → the next 3 months
+  on, Undo removes both; R1 a done task opens again). B1/B2/R1 of the notification stay in `F47DoseReminderTest ›
+  FR-RX61`. Screenshots: `med_tasks_*` (8, new); Hebrew read.

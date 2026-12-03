@@ -7,9 +7,31 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
+/** One task as the list orders it (FR-RX60). */
+data class TaskRow(val id: String, val dueDay: LocalDate?, val createdAt: Long, val doneAt: Long?)
+
 /** 009 T563/T571 (FR-RX61, RX62; A-4): when a medical task reminds, and its next repeat. */
 object MedTasks {
     private const val MINUTES_PER_HOUR = 60
+
+    /** FR-RX61: the reminder's default time, 09:00. */
+    const val DEFAULT_REMIND_MIN = 9 * 60
+
+    /** FR-RX62: „חוזר כל 1 · 3 · 6 · 12 חודשים“. */
+    val REPEAT_MONTHS = listOf(1, 3, 6, 12)
+
+    /** FR-RX60: done tasks listed at the bottom. */
+    const val DONE_KEPT = 10
+
+    /** FR-RX60: dated by date, then undated (newest first), done at the bottom (newest first, the last [DONE_KEPT]). */
+    fun order(rows: List<TaskRow>): List<TaskRow> {
+        val (done, open) = rows.partition { it.doneAt != null }
+        val dated = open.filter {
+            it.dueDay != null
+        }.sortedWith(compareBy<TaskRow> { it.dueDay }.thenBy { it.createdAt })
+        val undated = open.filter { it.dueDay == null }.sortedByDescending { it.createdAt }
+        return dated + undated + done.sortedByDescending { it.doneAt }.take(DONE_KEPT)
+    }
 
     /**
      * [daysBefore] days before [dueDay] at [atMin] (local wall time, DST-safe); a time inside quiet hours is planned at

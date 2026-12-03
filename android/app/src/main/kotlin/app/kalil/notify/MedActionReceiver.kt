@@ -10,7 +10,6 @@ import app.kalil.R
 import app.kalil.core.med.DoseStatus
 import app.kalil.core.med.DueDose
 import app.kalil.core.med.InjectionSite
-import app.kalil.core.med.MedTasks
 import app.kalil.core.notify.AlarmChannel
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.MedicationEntity
@@ -29,7 +28,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.UUID
 import javax.inject.Inject
 
 private val medScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -216,16 +214,7 @@ class MedActions(
 
     private suspend fun taskDone(id: String) {
         val task = db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return
-        val next = task.repeatMonths?.let { months ->
-            task.dueDay?.let { day ->
-                task.copy(
-                    id = UUID.randomUUID().toString(),
-                    dueDay = MedTasks.repeat(LocalDate.parse(day), months)
-                        .toString(),
-                    doneAt = null,
-                )
-            }
-        }
+        val next = repo.nextRepeat(task)
         repo.setDone(id, true, next)
         local.snoozeMedTask(id, null)
         val name = context.getString(MedAlarmPlanner.taskKindName(task.kind))
