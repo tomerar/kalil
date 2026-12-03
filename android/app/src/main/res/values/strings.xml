@@ -160,6 +160,11 @@
     <string name="setup_floor_low_title">Under 1,200 kcal a day (%1$s)?</string>
     <string name="setup_floor_low_body">That is below what most adults need. It is best done with a professional who knows you.</string>
     <string name="setup_floor_low_yes">Yes, change it</string>
+    <string name="setup_minor_note">Under 18, your body is still growing. A plan made with a doctor or dietitian is the safest way.</string>
+    <string name="setup_low_goal_title">This goal is under a healthy weight for your height</string>
+    <string name="setup_low_goal_body">For your height it is a BMI under 18.5. It is worth choosing a goal with a doctor or dietitian. You can still keep it.</string>
+    <string name="setup_low_goal_change">Change the goal</string>
+    <string name="setup_low_goal_keep">Keep it</string>
     <string name="target_reason_pace">Estimated use %1$s kcal minus %2$s for your chosen pace</string>
     <string name="target_reason_one_percent">Estimated use %1$s kcal minus %2$s (capped at 1%% of your weight per week)</string>
     <string name="target_reason_max_deficit">Estimated use %1$s kcal minus %2$s (the safe maximum)</string>

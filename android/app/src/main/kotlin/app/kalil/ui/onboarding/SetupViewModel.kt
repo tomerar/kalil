@@ -60,7 +60,15 @@ data class SetupUiState(
     val floorKcal: Int? = null,
     /** A floor under 1,200 waiting for the second warning's „כן“ (A-7). */
     val pendingFloor: Int? = null,
+    /** 010 FR-L21: the goal is under BMI 18.5 — the confirm dialog is open. */
+    val lowGoalAsk: Boolean = false,
+    /** He confirmed this low goal once (reset when the goal or height changes). */
+    val lowGoalConfirmed: Boolean = false,
 ) {
+    /** 010 FR-L21: the age (from the birth year and [currentYear]) is under 18 — a kind note on the goal step. */
+    fun minor(currentYear: Int): Boolean =
+        birthYear.toIntOrNull()?.let { app.kalil.core.target.GoalCheck.minor(currentYear - it) } ?: false
+
     companion object {
         const val DEFAULT_PACE = 0.5
         const val DEFAULT_MAX_PACE = 1.0
@@ -84,6 +92,9 @@ sealed interface SetupEvent {
 
     /** The second warning (under 1,200): [apply] true = „כן, לשנות“. */
     data class FloorConfirmed(val apply: Boolean) : SetupEvent
+
+    /** 010 FR-L21: the low-goal dialog — [keep] true = save this goal anyway. */
+    data class LowGoalConfirmed(val keep: Boolean, val language: Language) : SetupEvent
 
     data object Next : SetupEvent
 
@@ -249,10 +260,17 @@ class SetupViewModel
                         update { copy(floorKcal = kcal) }
                     }
                 }
+                is SetupEvent.LowGoalConfirmed -> {
+                    _state.update { it.copy(lowGoalAsk = false, lowGoalConfirmed = e.keep) }
+                    if (e.keep) finish(e.language)
+                }
                 is SetupEvent.FloorConfirmed -> update {
                     copy(floorKcal = if (e.apply) pendingFloor ?: floorKcal else floorKcal, pendingFloor = null)
                 }
-                is SetupEvent.Field -> update { withField(e.key, e.value) }
+                is SetupEvent.Field -> update {
+                    val changed = withField(e.key, e.value)
+                    if (e.key == GOAL || e.key == HEIGHT) changed.copy(lowGoalConfirmed = false) else changed
+                }
                 SetupEvent.Next -> next()
                 SetupEvent.Back -> {
                     _state.update { it.copy(step = 0) }
@@ -364,6 +382,11 @@ class SetupViewModel
             val complete = goal != null && height != null && weight != null
             if (errs.isNotEmpty() || !complete) {
                 _state.update { it.copy(errors = errs) }
+                return@launch
+            }
+            // 010 FR-L21 (K-8): a goal under BMI 18.5 asks once more (never silent, never blocked).
+            if (app.kalil.core.target.GoalCheck.lowGoal(goal, height) && !s.lowGoalConfirmed) {
+                _state.update { it.copy(errors = emptyMap(), lowGoalAsk = true) }
                 return@launch
             }
             _state.update { it.copy(saving = true) }

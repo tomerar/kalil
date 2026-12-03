@@ -156,6 +156,11 @@
     <string name="setup_floor_low_title">פחות מ-1,200 קק״ל ביום (%1$s)?</string>
     <string name="setup_floor_low_body">זה פחות ממה שרוב המבוגרים צריכים. עדיף לעשות את זה בליווי איש מקצוע שמכיר אותך.</string>
     <string name="setup_floor_low_yes">כן, לשנות</string>
+    <string name="setup_minor_note">מתחת לגיל 18 הגוף עוד גדל. הכי בטוח לבנות תוכנית עם רופא או דיאטנית.</string>
+    <string name="setup_low_goal_title">היעד הזה מתחת למשקל תקין לגובה שלך</string>
+    <string name="setup_low_goal_body">לגובה שלך זה BMI מתחת ל-18.5. כדאי לבחור יעד יחד עם רופא או דיאטנית. אפשר בכל זאת לשמור אותו.</string>
+    <string name="setup_low_goal_change">לשנות את היעד</string>
+    <string name="setup_low_goal_keep">לשמור בכל זאת</string>
     <string name="target_reason_pace">הוצאה משוערת %1$s קק״ל פחות %2$s לפי הקצב שבחרת</string>
     <string name="target_reason_one_percent">הוצאה משוערת %1$s קק״ל פחות %2$s (מוגבל ל-1%% מהמשקל בשבוע)</string>
     <string name="target_reason_max_deficit">הוצאה משוערת %1$s קק״ל פחות %2$s (המקסימום הבטוח)</string>

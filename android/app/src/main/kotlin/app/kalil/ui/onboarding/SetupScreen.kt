@@ -79,7 +79,13 @@ fun SetupRoute(
     // F01 R1: system Back on the goal step goes back to the profile step (values kept).
     androidx.activity.compose.BackHandler(enabled = state.step == 1) { viewModel.onEvent(SetupEvent.Back) }
     SetupScreen(state) { event ->
-        viewModel.onEvent(if (event is SetupEvent.Finish) SetupEvent.Finish(language) else event)
+        viewModel.onEvent(
+            when (event) {
+                is SetupEvent.Finish -> SetupEvent.Finish(language)
+                is SetupEvent.LowGoalConfirmed -> event.copy(language = language)
+                else -> event
+            },
+        )
     }
 }
 
@@ -195,8 +201,17 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+    // 010 FR-L21: under 18 — a kind note (not a block).
+    if (state.minor(LocalDate.now().year)) {
+        Text(
+            stringResource(R.string.setup_minor_note),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("setup_minor_note"),
+        )
+    }
     TargetPreview(state)
     if (state.editing) FloorRow(state, onEvent) // 010 FR-L20: Settings › My goal only
+    if (state.lowGoalAsk) LowGoalDialog(onEvent)
     LabeledSwitch(stringResource(R.string.setup_manual_target), state.manualTargetOn, {
         onEvent(SetupEvent.ManualTargetToggled(it))
     })
@@ -260,6 +275,30 @@ private fun TargetPreview(state: SetupUiState) {
             }
         }
     }
+}
+
+/** 010 FR-L21 (K-8): the goal is under BMI 18.5 — once more, kindly, with a professional suggested. */
+@Composable
+private fun LowGoalDialog(onEvent: (SetupEvent) -> Unit) {
+    val language = Language.EN // SetupRoute puts the app's language in
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { onEvent(SetupEvent.LowGoalConfirmed(false, language)) },
+        modifier = Modifier.testTag("setup_low_goal"),
+        title = { Text(stringResource(R.string.setup_low_goal_title)) },
+        text = { Text(stringResource(R.string.setup_low_goal_body)) },
+        confirmButton = {
+            TextButton(
+                onClick = { onEvent(SetupEvent.LowGoalConfirmed(false, language)) },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("setup_low_goal_change"),
+            ) { Text(stringResource(R.string.setup_low_goal_change)) }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = { onEvent(SetupEvent.LowGoalConfirmed(true, language)) },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("setup_low_goal_keep"),
+            ) { Text(stringResource(R.string.setup_low_goal_keep)) }
+        },
+    )
 }
 
 /**

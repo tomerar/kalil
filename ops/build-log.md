@@ -2134,3 +2134,12 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   runs on Room's threads) and passed alone → waits in real time now (10 s).
 - Green: `:core:test` (T588 11/11), `T588FloorSettingTest` 2/2, `app.kalil.qa.*`, target/domain/onboarding/med
   suites, `verifyRoborazziDebug` (screenshots unchanged: no screenshot shows My goal's editing state).
+
+### T589 The goal against height and the age note (FR-L21, K-8, NC-3)
+- Red: `T589GoalCheckTest` (core) and `T589GoalWarningTest` (app) — compile errors on 1.8.0 (no `GoalCheck`, no
+  `lowGoalAsk`/`LowGoalConfirmed`/`minor`); 1.8.0 saved a goal at BMI 18 silently.
+- Fix: `:core` `GoalCheck` (BMI, `lowGoal` < 18.5, `minor` < 18). Setup and My goal (the same goal step): saving a
+  goal under BMI 18.5 opens „היעד הזה מתחת למשקל תקין לגובה שלך“ (a doctor or dietitian suggested) with „לשנות את
+  היעד“ / „לשמור בכל זאת“ — one extra confirmation, never silent, never blocked; changing the goal or height asks
+  again. Under 18 a kind note on the goal step. iw + en, 48 dp buttons.
+- Green: core target 13/13, `T589GoalWarningTest` 2/2, F01 onboarding, F12 goal edit, T588, onboarding UI suites.
