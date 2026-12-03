@@ -158,7 +158,7 @@
     <string name="setup_floor_low_yes">כן, לשנות</string>
     <string name="setup_minor_note">מתחת לגיל 18 הגוף עוד גדל. הכי בטוח לבנות תוכנית עם רופא או דיאטנית.</string>
     <string name="setup_low_goal_title">היעד הזה מתחת למשקל תקין לגובה שלך</string>
-    <string name="setup_low_goal_body">לגובה שלך זה BMI מתחת ל-18.5. כדאי לבחור יעד יחד עם רופא או דיאטנית. אפשר בכל זאת לשמור אותו.</string>
+    <string name="setup_low_goal_body">זה מתחת לטווח המשקל התקין לגובה שלך. כדאי לבחור יעד יחד עם רופא או דיאטנית. אפשר בכל זאת לשמור אותו.</string>
     <string name="setup_low_goal_change">לשנות את היעד</string>
     <string name="setup_low_goal_keep">לשמור בכל זאת</string>
     <string name="target_reason_pace">הוצאה משוערת %1$s קק״ל פחות %2$s לפי הקצב שבחרת</string>
@@ -316,7 +316,7 @@
     <string name="sync_remote_exists">ב-GitHub כבר יש נתוני קליל שהטלפון הזה לא שחזר. שום דבר לא יועלה עד שתבחר:</string>
     <string name="sync_restore_merge">שחזר מ-GitHub (שומר את שניהם)</string>
     <string name="sync_replace_github">החלף את GitHub בנתונים של הטלפון הזה</string>
-    <string name="sync_error_public">התיקייה ב-GitHub ציבורית, ולכן קליל לא שלח אליה כלום. הפוך אותה לפרטית ב-GitHub (בתיקייה › Settings › Change visibility) או בחר תיקייה אחרת בהגדרות ‹ Claude.</string>
+    <string name="sync_error_public">התיקייה ב-GitHub ציבורית, ולכן קליל לא שלח אליה כלום. הפוך אותה לפרטית ב-GitHub (בתיקייה: Settings, ואז Change visibility) או בחר תיקייה אחרת בהגדרות ‹ Claude.</string>
     <string name="sync_error_repo">לא מצאנו את התיקייה של Claude ב-GitHub. בדוק את השם שלה בהגדרות ‹ Claude.</string>
     <string name="water_sheet_title">מים היום</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>

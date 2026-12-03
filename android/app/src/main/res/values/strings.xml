@@ -162,7 +162,7 @@
     <string name="setup_floor_low_yes">Yes, change it</string>
     <string name="setup_minor_note">Under 18, your body is still growing. A plan made with a doctor or dietitian is the safest way.</string>
     <string name="setup_low_goal_title">This goal is under a healthy weight for your height</string>
-    <string name="setup_low_goal_body">For your height it is a BMI under 18.5. It is worth choosing a goal with a doctor or dietitian. You can still keep it.</string>
+    <string name="setup_low_goal_body">It is below the healthy weight range for your height. It is worth choosing a goal with a doctor or dietitian. You can still keep it.</string>
     <string name="setup_low_goal_change">Change the goal</string>
     <string name="setup_low_goal_keep">Keep it</string>
     <string name="target_reason_pace">Estimated use %1$s kcal minus %2$s for your chosen pace</string>

@@ -2299,3 +2299,12 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `startSyncAfterPhotoPin(pin, startSync)` — `pinPhotoDefault` first (a failure is caught), then
   `syncScheduler.start`. Green: `T596PinBeforeSyncTest › T596 L2 the sync scheduler starts only after the photo default
   is pinned` and `› a failed pin still starts the sync scheduler`; `app.kalil.sync.*` 33/33; `:app:ktlintCheck`.
+- L4 (copy): Hebrew `sync_error_public` mixed `›` and `‹`; the Hebrew paths use `‹` (7 strings), so the Hebrew part
+  keeps `בהגדרות ‹ Claude` and the English GitHub path becomes words, `(בתיקייה: Settings, ואז Change visibility)` —
+  no separator inside the LTR run. `setup_low_goal_body` drops "BMI": "It is below the healthy weight range for your
+  height…" / „זה מתחת לטווח המשקל התקין לגובה שלך…“. No golden shows either string (the setup screenshot has no
+  dialog; the Claude-sync screenshot shows the "offline" error), so nothing to re-record. Green: `CopyLintTest`,
+  `StringParityTest`, `NoGeminiCopyTest`, `T589GoalWarningTest`, `SyncServiceTest` 35/35. Seen, not changed: two other
+  Hebrew strings use `›` (`med_restore_hidden`, the walking item of the what's-new list).
+- L3 (I/O dispatcher): kept — not in this fix round per the architect (no change).
+- L5 (a single second warning): kept — intended per A-7.
