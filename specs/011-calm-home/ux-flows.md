@@ -314,6 +314,10 @@ arrow is announced as disabled.
 - A day with a state (complete, partial, fasted) is closed for food. In the Food area each meal header shows no
   „+ הוסף“; the day shows one line „היום סגור ✓“ with the text button „פתח מחדש“ (one tap; journaled; „בטל“ in the bar).
   Rows open read-only: the editor has no „מחק“, no move/copy into the day, selection mode offers no delete/move.
+- A closed day's meal ⋮ shows only „פתח מחדש כדי לערוך“ (reopens, journaled) and „העתק להיום“ (hidden when the closed
+  day is today). There is no delete, edit or move on its rows until it is reopened (owner 2026-12-04, D11-08).
+- Undo, redo („הוסף שוב“) and a restore from „נמחקו לאחרונה“ ask the same question when the day stays closed at the
+  end of the revert; the undo of the close itself never asks (owner 2026-12-04, D11-03).
 - The home Food card's „+ הוסף“, the next-step usual and „משהו אחר“ for a closed today ask first:
   „היום סגור. לפתוח ולהוסיף?“ → „פתח והוסף“ (reopen, journaled, then the add flow) · „ביטול“ (nothing changes).
 - The same question for food from outside: a Claude import (the block stays importable on „ביטול“), „צלם לאחר כך“ and

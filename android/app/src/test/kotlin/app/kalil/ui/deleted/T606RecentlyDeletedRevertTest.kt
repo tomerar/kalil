@@ -13,6 +13,7 @@ import app.kalil.movement.MovementRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -116,5 +117,33 @@ class T606RecentlyDeletedRevertTest {
         real { vm.restore(row).join() }
         val live = real { t.db.weightEntryDao().all() }.filter { it.deletedAt == null && it.logicalDay == today }
         assertThat(live.map { it.id }).containsExactly(old.id) // the restored one; the newer one is set aside (DR-04)
+    }
+
+    @Test
+    fun `D11-03 a restore into a closed day asks - no failure message - and open-and-add restores it once`() {
+        val id = soup()
+        real { food.softDelete(id) }
+        val days =
+            app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock, food.writeClock, food.changes)
+        val day = real { t.dayClock.today() }
+        real { days.setState(day, app.kalil.core.day.DayStateKind.COMPLETE) }
+        val vm = vm()
+        val row = real { vm.state.first { !it.loading } }.rows.single()
+        val messages = mutableListOf<RestoreMessage>()
+        val collect = kotlinx.coroutines.CoroutineScope(Dispatchers.Unconfined).launch {
+            vm.messages.collect { messages += it }
+        }
+        real { vm.restore(row).join() }
+        assertThat(real { food.get(id) }!!.entry.deletedAt).isNotNull()
+        assertThat(messages).doesNotContain(RestoreMessage.FAILED)
+        val ask = food.changes.dayLockAsks.take()!!
+        assertThat(ask.day).isEqualTo(day)
+        real {
+            days.reopen(ask.day)
+            ask.then()
+        }
+        assertThat(real { food.get(id) }!!.entry.deletedAt).isNull()
+        assertThat(real { vm.state.first { !it.loading && it.rows.isEmpty() } }.rows).isEmpty()
+        collect.cancel()
     }
 }

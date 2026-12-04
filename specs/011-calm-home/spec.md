@@ -371,3 +371,20 @@ Goes into design-system §P with D-86.
 - A drink with calories (juice, milk, a latte — the water row's linked food entry) **locks like food** on a closed day
   and asks „היום סגור. לפתוח ולהוסיף?“; plain water stays open. This also covers a meal that holds a drink item.
 - A meal action inside a notification on a closed day writes nothing; the ask waits until Kalil opens.
+
+### 2026-12-04 (owner, binding: drift rulings D11-03, D11-05, D11-07, D11-08; D-94 follow-ups 2)
+- **D11-03 Undo, redo and restore into a closed day ask.** An undo, a redo („הוסף שוב“) or a restore from „נמחקו
+  לאחרונה“ that would put food into a closed day asks „היום סגור. לפתוח ולהוסיף?“ like any food entering a closed day.
+  The rule (`DayLock.lockedDay`): a revert is blocked only when the day **remains closed at the end of its group**. A
+  revert that opens the day (the undo of a close, including a close that logged estimated food in the same group)
+  always passes, and so does the redo of a close. After „פתח והוסף“ the revert runs once.
+- **D11-08 A closed day's meal ⋮** shows only „פתח מחדש כדי לערוך“ and „העתק להיום“ (the copy is hidden when the closed
+  day is today). No delete, edit or move on a closed day's rows until it is reopened.
+- **D11-05 My foods:** a delete/archive/restore or an edit of a food, and the quick save to My foods, show their Undo in
+  the change bar only (no snackbar). A snackbar that belongs to „אל תציע“ stays (R18).
+- **R10 (D11-07) The fast stays out of the journal in 1.9:** start, end and the time edits of a fast are not journaled;
+  the fast's own controls (end, edit start, edit end) are its Undo. A-2's last sentence and D-88 are amended.
+- **R18 (D11-07) „אל תציע“ keeps its snackbar Undo** (a suggestion setting kept on the device, not a data change), in
+  Food and in Add food. A-10's „אל תציע“ → bar entry is amended.
+- **R4 A weigh-in Undo on a re-weighed day is refused:** an Undo that would bring back a weigh-in while the day already
+  has a newer one shows „נערך אחרי זה“ with „פתח“ and writes nothing (`ONE_LIVE_PER`).

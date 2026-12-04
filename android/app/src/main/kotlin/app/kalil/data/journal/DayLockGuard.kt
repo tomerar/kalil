@@ -33,6 +33,8 @@ internal object DayLockGuard {
             revert = hint.revertsGroupId != null,
             entryDay = { id -> touchedEntries[id]?.str(LOGICAL_DAY) ?: entryDayOf(sql, id) },
             closedAtStart = { d -> closed(if (d in statusBefore) statusBefore[d] else statusOf(sql, d)) },
+            // The guard runs after the group's writes, inside its transaction: the table holds the end state.
+            closedAtEnd = { d -> closed(statusOf(sql, d)) },
         )
         if (day != null) throw DayClosedException(day)
     }

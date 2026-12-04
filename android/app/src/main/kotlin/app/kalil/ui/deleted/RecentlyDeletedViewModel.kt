@@ -70,6 +70,23 @@ class RecentlyDeletedViewModel
         fun refresh() = viewModelScope.launch { _state.value = RecentlyDeletedUiState(false, load()) }
 
         fun restore(row: DeletedRow) = viewModelScope.launch {
+            val ok = try {
+                restoreNow(row)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // D11-03 (owner 2026-12-04): the row's day is closed — the app asks „היום סגור. לפתוח ולהוסיף?“; this
+                // screen's own ask runs the same restore once the day is open, then reloads the list. No failure.
+                val writer = e.ask
+                food.changes.dayLockAsks.instead(e) {
+                    writer?.then?.invoke() ?: restoreNow(row)
+                    refresh().join()
+                }
+                return@launch
+            }
+            _state.value = RecentlyDeletedUiState(false, load())
+            messagesOut.send(if (ok) RestoreMessage.RESTORED else RestoreMessage.FAILED)
+        }
+
+        private suspend fun restoreNow(row: DeletedRow): Boolean {
             val ok = runCatching {
                 // 011 T606: a delete made in 1.9 of this row alone is undone as its journal group; a row of a bulk
                 // delete (review R12), a weigh-in whose day was weighed again (R4) and a delete from before 1.9 use
@@ -84,9 +101,10 @@ class RecentlyDeletedViewModel
                     DeletedKind.WEIGHT -> weight.restore(row.id)
                     DeletedKind.WORKOUT -> movement.restoreWorkout(row.id)
                 }
-            }.getOrDefault(false)
-            _state.value = RecentlyDeletedUiState(false, load())
-            messagesOut.send(if (ok) RestoreMessage.RESTORED else RestoreMessage.FAILED)
+            }
+            // A closed day is a question, not a failure (D11-03).
+            ok.exceptionOrNull()?.let { if (it is app.kalil.data.journal.DayClosedException) throw it }
+            return ok.getOrDefault(false)
         }
 
         private fun tableOf(kind: DeletedKind) = when (kind) {

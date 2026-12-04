@@ -37,8 +37,14 @@ class DayLockTest {
         JsonObject(mapOf("id" to JsonPrimitive(id), "entryId" to JsonPrimitive(entryId))),
     )
 
-    private fun lockedDay(rows: List<RowChange>, revert: Boolean = false) =
-        DayLock.lockedDay(rows, revert, entryDay = entryDays::get, closedAtStart = { it in closed })
+    private fun lockedDay(rows: List<RowChange>, revert: Boolean = false, closedAtEnd: Set<String> = closed) =
+        DayLock.lockedDay(
+            rows,
+            revert,
+            entryDay = entryDays::get,
+            closedAtStart = { it in closed },
+            closedAtEnd = { it in closedAtEnd },
+        )
 
     @Test
     fun `D-94 adding, editing or deleting food on a closed day is refused`() {
@@ -54,13 +60,36 @@ class DayLockTest {
     }
 
     @Test
-    fun `D-94 an open day, plain water, and an undo or redo are never locked`() {
+    fun `D-94 an open day, plain water and weight are never locked`() {
         assertThat(lockedDay(listOf(entry("e", null, "2026-11-06"), item("i", "e-open")))).isNull()
         val water = RowChange(JournalTables.WATER_ENTRY, "w1", Role.ROW, null, JsonObject(emptyMap()))
         assertThat(lockedDay(listOf(water))).isNull() // plain water: no food entry
-        assertThat(lockedDay(listOf(entry("e", "2026-11-07", "2026-11-07")), revert = true)).isNull()
         val weight = RowChange(JournalTables.WEIGHT_ENTRY, "w", Role.ROW, null, JsonObject(emptyMap()))
         assertThat(lockedDay(listOf(weight))).isNull()
+    }
+
+    @Test
+    fun `D-94 owner D11-03 - a revert that leaves the day closed at its end asks`() {
+        // An undo, a redo („הוסף שוב“) or a restore of food on a day that is closed before and after the revert.
+        assertThat(lockedDay(listOf(entry("e", "2026-11-07", "2026-11-07")), revert = true)).isEqualTo("2026-11-07")
+        assertThat(lockedDay(listOf(item("i", "e-closed")), revert = true)).isEqualTo("2026-11-07")
+    }
+
+    @Test
+    fun `D-94 owner D11-03 - a revert that opens the day (undo of the close) passes`() {
+        // The close's group logged estimated food; its revert removes it and the day is open at the end.
+        val rows = listOf(entry("est", "2026-11-07", "2026-11-07"))
+        assertThat(lockedDay(rows, revert = true, closedAtEnd = emptySet())).isNull()
+        // A redo of a close: open when it began, closed at its end — the close itself, never asked.
+        assertThat(
+            DayLock.lockedDay(
+                rows,
+                revert = true,
+                entryDay = entryDays::get,
+                closedAtStart = { false },
+                closedAtEnd = { true },
+            ),
+        ).isNull()
     }
 
     @Test

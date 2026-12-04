@@ -27,7 +27,8 @@ import java.time.LocalDate
 /**
  * 011 T612a (D-94, owner 2026-12-04): a closed day — complete, partial or fasted — locks food, enforced once in the
  * write path ([ChangeWriter]). Nothing is written and nothing is lost: the write waits as an ask; „פתח מחדש“ is its
- * own revertible change; water, weight and movement stay open; Undo of the close and of the reopen still work.
+ * own revertible change; water, weight and movement stay open; Undo of the close and of the reopen still work, and an
+ * Undo of food on a day that stays closed asks (D11-03).
  */
 @RunWith(AndroidJUnit4::class)
 class T612aDayLockTest {
@@ -176,16 +177,19 @@ class T612aDayLockTest {
     }
 
     @Test
-    fun `undo of the close and undo of the reopen both work, and an undo of food on a closed day puts it back`() =
+    fun `undo of the close and undo of the reopen both work, and an undo of food on a closed day asks`() =
         runTest {
             val logged = (logRice() as LogOutcome.Logged).undo
             days.setState(today, DayStateKind.COMPLETE)
             val close = t.db.changeJournalDao().all().last().groupId
-            // The food's Undo is a revert: it puts back what was there even though the day is closed now.
-            assertThat(food.undo(logged)).isTrue()
-            assertThat(live()).isEmpty()
+            // D11-03 (owner 2026-12-04): the food's Undo would change a day that stays closed — it asks.
+            blocked { food.undo(logged) }
+            assertThat(live()).hasSize(1)
+            asks.cancel()
             assertThat(changes.revert(close)).isInstanceOf(RevertResult.Reverted::class.java)
             assertThat(days.get(today)?.state).isNull()
+            assertThat(food.undo(logged)).isTrue() // open again: the Undo goes through
+            assertThat(live()).isEmpty()
             assertThat(logRice()).isInstanceOf(LogOutcome.Logged::class.java)
             days.setState(today, DayStateKind.COMPLETE)
             days.reopen(today)
