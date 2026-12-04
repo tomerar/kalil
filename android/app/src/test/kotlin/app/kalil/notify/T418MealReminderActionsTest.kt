@@ -156,6 +156,30 @@ class T418MealReminderActionsTest {
     }
 
     @Test
+    fun `R6 the Saved Undo reverts the change it made - his later move stays, the meal is never deleted`() {
+        yesterdayLunch()
+        fireLunch()
+        action("Log same as yesterday").send()
+        awaitTrue { notifications().singleOrNull()?.actions?.any { it.title.toString() == "Undo" } == true }
+        val undo = notifications().single().actions.single { it.title.toString() == "Undo" }.actionIntent
+        assertThat(shadowOf(undo).savedIntent.getStringExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP))
+            .isNotNull()
+        val copy = liveLunchToday().single().id
+        // In the app he moves it to dinner (a later change of the same row).
+        runBlocking {
+            food.saveIfUnchanged(copy, food.get(copy)!!.version()) { cur ->
+                cur.entry.copy(mealSlot = MealSlot.DINNER) to cur.items
+            }
+        }
+        undo.send()
+        settle()
+        settle()
+        val after = runBlocking { food.get(copy) }!!.entry
+        assertThat(after.deletedAt).isNull() // never the old inverse on a meal changed since (FR-H41)
+        assertThat(after.mealSlot).isEqualTo(MealSlot.DINNER) // his move is not what gets undone
+    }
+
+    @Test
     fun `T418 DR-B10 Log favorite logs his favorite at its usual amount once, and undoes`() {
         val source = yesterdayLunch()
         runBlocking { food.softDelete(source) } // no yesterday → the favorite is the one-tap log

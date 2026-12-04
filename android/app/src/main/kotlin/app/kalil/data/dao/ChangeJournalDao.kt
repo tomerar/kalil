@@ -74,6 +74,13 @@ interface ChangeJournalDao {
     )
     suspend fun latestGroupOf(table: String, rowId: String): String?
 
+    /** 011 review R6: the group that created [rowId] (a notification's log); null = none (before 1.9, or pruned). */
+    @Query(
+        "SELECT groupId FROM change_journal WHERE tableName = :table AND rowId = :rowId AND beforeJson IS NULL " +
+            "AND kind != 'REVERT' ORDER BY at DESC, _rowid_ DESC LIMIT 1",
+    )
+    suspend fun createdBy(table: String, rowId: String): String?
+
     @Query("SELECT COUNT(*) FROM change_journal")
     suspend fun count(): Int
 

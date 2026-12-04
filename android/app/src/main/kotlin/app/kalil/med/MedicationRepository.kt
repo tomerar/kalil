@@ -177,9 +177,12 @@ class MedicationRepository
         /** 011 T603: a dose, symptom or task write is one journaled change (D-80: its summary names only the med). */
         private val changes: ChangeWriter = ChangeWriter.forDatabase(db, clock),
     ) {
-        /** 011 A-10: a notification's Undo of [rowIds] in [table]; returns the ids left for the old inverse. */
-        suspend fun revertWrites(table: String, rowIds: List<String>): List<String> =
-            changes.revertWrites(table, rowIds)
+        /**
+         * 011 review R6: a notification answer's Undo — [group] (the change the answer made) is reverted, never a
+         * later edit; an answer posted before 1.9 carries none and takes [legacy], the old inverse.
+         */
+        suspend fun undoNotification(group: String?, legacy: suspend () -> Unit) =
+            changes.undoNotification(group, legacy)
 
         init {
             // 011 review R2: a medication revert from any surface refreshes the crash mask (R7).

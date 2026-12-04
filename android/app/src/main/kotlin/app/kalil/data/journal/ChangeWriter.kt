@@ -212,6 +212,28 @@ class ChangeWriter
             }
         }
 
+        /**
+         * 011 review R6 (A-5): [block] as one change, with the group it journaled (null = it wrote nothing) — what a
+         * notification's Undo carries, so it reverts exactly that change.
+         */
+        suspend fun <T> changeWithGroup(hint: ChangeHint = ChangeHint(), block: suspend () -> T): Pair<T, String?> {
+            var group: String? = null
+            val result = change(hint) { block().also { group = currentGroupId() } }
+            return result to group?.takeIf { db.changeJournalDao().group(it).isNotEmpty() }
+        }
+
+        /** 011 review R6: the group that created [rowId] in [table] (a notification's new row). */
+        suspend fun createdBy(table: String, rowId: String): String? = db.changeJournalDao().createdBy(table, rowId)
+
+        /**
+         * 011 review R6 (A-5, FR-H41): a notification's Undo. With the group the notification wrote, exactly that
+         * group is reverted — changed since, nothing is written (the change stays in „שינויים“), never an inverse
+         * that would undo his later edit. Without one (an answer posted before 1.9): [legacy], the old inverse.
+         */
+        suspend fun undoNotification(groupId: String?, legacy: suspend () -> Unit) {
+            if (groupId != null) revert(groupId) else legacy()
+        }
+
         /** The change bar's ✕ (all rows of the group). */
         suspend fun dismiss(groupId: String) = db.changeJournalDao().dismiss(groupId, clock.nowMillis())
 
@@ -289,6 +311,9 @@ class ChangeWriter
 
         companion object {
             private val CURRENT = ThreadLocal<String?>()
+
+            /** 011 review R6: the extra that carries a notification answer's change group to its Undo. */
+            const val EXTRA_GROUP = "app.kalil.changeGroup"
             private const val IMPORTED_AT = "importedAt"
 
             private fun JsonObject.long(field: String): Long? = (this[field] as? JsonPrimitive)?.longOrNull

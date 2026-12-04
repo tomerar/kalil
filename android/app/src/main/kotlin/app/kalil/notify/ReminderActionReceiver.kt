@@ -142,13 +142,14 @@ class ReminderActionReceiver : BroadcastReceiver() {
     /** B7: the inverse of exactly the row the notification logged — idempotent (a second tap changes nothing). */
     private suspend fun undo(intent: Intent, nm: NotificationManagerCompat) {
         val id = intent.getStringExtra(ReminderScheduler.EXTRA_UNDO_ID) ?: return
+        val group = intent.getStringExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP) // 011 review R6
         when (intent.getStringExtra(ReminderScheduler.EXTRA_UNDO_KIND)) {
             ReminderScheduler.UNDO_WATER -> {
-                drinks.undo(id) // G13: its linked food goes too
+                drinks.undo(id, group) // G13: its linked food goes too
                 nm.cancel(ReminderScheduler.notificationId(ReminderType.WATER))
             }
             ReminderScheduler.UNDO_FOOD -> {
-                meals.undo(id.split(ReminderScheduler.IDS_SEPARATOR).filter { it.isNotBlank() })
+                meals.undo(id.split(ReminderScheduler.IDS_SEPARATOR).filter { it.isNotBlank() }, group)
                 intent.slot()?.let { nm.cancel(ReminderScheduler.notificationId(ReminderType.MEAL, it)) }
             }
         }

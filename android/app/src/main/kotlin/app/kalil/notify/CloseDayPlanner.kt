@@ -180,7 +180,9 @@ class CloseDayPlanner
                     listOf(id).takeIf { out is LogOutcome.Logged }
                 }
             }.orEmpty()
-            if (ids.isNotEmpty()) answer(context.getString(R.string.snack_close_logged, meal(slot)), undoFood(ids))
+            if (ids.isNotEmpty()) {
+                answer(context.getString(R.string.snack_close_logged, meal(slot)), undoFood(ids, createdBy(ids)))
+            }
         }
 
         /** „בערך: רגילה“: his regular size for [slot] as an estimate (A-2: at the window's middle), once per firing. */
@@ -208,7 +210,7 @@ class CloseDayPlanner
                     meal(slot),
                     context.getString(R.string.size_regular),
                 )
-                answer(text, undoFood(listOf(out.entryId)))
+                answer(text, undoFood(listOf(out.entryId), createdBy(listOf(out.entryId))))
             }
         }
 
@@ -218,10 +220,10 @@ class CloseDayPlanner
             val open = source.read(day).open.map { it.slot }
             val slots = (slot?.let { setOf(it) } ?: open.toSet()).intersect(open.toSet())
             if (slots.isEmpty()) return cancel()
-            days.skip(day, slots)
+            val (_, group) = food.changes.changeWithGroup { days.skip(day, slots) }
             answer(
                 context.getString(R.string.snack_close_skipped, slots.joinToString(", ") { meal(it) }),
-                undoSkip(day, slots),
+                undoSkip(day, slots, group),
             )
         }
 
@@ -234,13 +236,15 @@ class CloseDayPlanner
         /** B7: the inverse of what an answer wrote — idempotent. */
         suspend fun undo(intent: Intent) {
             val ids = intent.getStringExtra(EXTRA_IDS)?.split(SEPARATOR)?.filter { it.isNotBlank() }.orEmpty()
-            // 011 A-10: revert the change that logged them; meals logged before 1.9 take the old inverse.
-            val left = food.revertWrites(app.kalil.core.journal.JournalTables.FOOD_ENTRY, ids)
-            if (left.isNotEmpty()) food.undo(app.kalil.food.UndoEvent.Copied(left))
             val day = intent.getStringExtra(EXTRA_DAY)
             val slots = intent.getStringExtra(EXTRA_SLOTS)?.split(SEPARATOR)
                 ?.mapNotNull { n -> MealSlot.entries.firstOrNull { it.name == n } }?.toSet().orEmpty()
-            if (day != null && slots.isNotEmpty()) days.unskip(day, slots)
+            // 011 review R6: the change the answer made is reverted (never a later one); an answer posted before 1.9
+            // carries no group and takes the old inverse.
+            food.changes.undoNotification(intent.getStringExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP)) {
+                if (ids.isNotEmpty()) food.undo(app.kalil.food.UndoEvent.Copied(ids))
+                if (day != null && slots.isNotEmpty()) days.unskip(day, slots)
+            }
             NotificationManagerCompat.from(context).cancel(ANSWER_ID)
             coordinator.recompute()
         }
@@ -268,10 +272,17 @@ class CloseDayPlanner
             nm.notify(ANSWER_ID, b.build())
         }
 
-        private fun undoFood(ids: List<String>) = undoIntent(Intent().putExtra(EXTRA_IDS, ids.joinToString(SEPARATOR)))
+        private suspend fun createdBy(ids: List<String>) =
+            ids.firstOrNull()?.let { food.changes.createdBy(app.kalil.core.journal.JournalTables.FOOD_ENTRY, it) }
 
-        private fun undoSkip(day: String, slots: Set<MealSlot>) = undoIntent(
-            Intent().putExtra(EXTRA_DAY, day).putExtra(EXTRA_SLOTS, slots.joinToString(SEPARATOR) { it.name }),
+        private fun undoFood(ids: List<String>, group: String?) = undoIntent(
+            Intent().putExtra(EXTRA_IDS, ids.joinToString(SEPARATOR))
+                .putExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP, group),
+        )
+
+        private fun undoSkip(day: String, slots: Set<MealSlot>, group: String?) = undoIntent(
+            Intent().putExtra(EXTRA_DAY, day).putExtra(EXTRA_SLOTS, slots.joinToString(SEPARATOR) { it.name })
+                .putExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP, group),
         )
 
         private fun undoIntent(extras: Intent) = PendingIntent.getBroadcast(
