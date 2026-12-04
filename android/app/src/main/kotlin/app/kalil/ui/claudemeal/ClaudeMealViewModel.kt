@@ -727,7 +727,7 @@ class ClaudeMealViewModel
         /** D-94: the review leaves "saving" and the ask, once answered, runs [again] — this screen's own write. */
         private fun askDay(e: app.kalil.data.journal.DayClosedException, again: suspend () -> Unit) {
             edit { it.copy(saving = false) }
-            food.changes.dayLockAsks.post(app.kalil.data.journal.DayLockAsks.Ask(e.day, again))
+            food.changes.dayLockAsks.instead(e, again)
         }
 
         private companion object {

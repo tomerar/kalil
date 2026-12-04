@@ -16,7 +16,10 @@ import kotlinx.serialization.json.longOrNull
  * back (nothing is written) and, being a cancellation, it never crashes a caller that doesn't ask; a caller that asks
  * („היום סגור. לפתוח ולהוסיף?“) catches it and keeps what it was about to write.
  */
-class DayClosedException(val day: String) : CancellationException("day $day is closed")
+class DayClosedException(val day: String) : CancellationException("day $day is closed") {
+    /** The writer's own ask for this write (a screen that catches it asks [DayLockAsks.instead]). */
+    @Volatile var ask: DayLockAsks.Ask? = null
+}
 
 /** D-94's one enforcement point, run by [ChangeWriter.change] before it journals (011 T612a). */
 internal object DayLockGuard {

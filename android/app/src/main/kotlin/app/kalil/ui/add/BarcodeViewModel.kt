@@ -171,9 +171,7 @@ class BarcodeViewModel
                 // 011 review R7 (D-94): not stuck in "saving"; „פתח והוסף“ runs this log again (the product saved
                 // already is his own row now, so never a second one).
                 _state.update { it.copy(saving = false) }
-                library.dayLockAsks.post(
-                    app.kalil.data.journal.DayLockAsks.Ask(e.day) { logged(write(_state.value, code, v)) },
-                )
+                library.dayLockAsks.instead(e) { logged(write(_state.value, code, v)) }
                 return@launch
             } finally {
                 if (!_state.value.done) _state.update { it.copy(saving = false) }

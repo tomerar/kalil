@@ -108,11 +108,11 @@ class ChangeWriter
                     }
                 }
             } catch (e: DayClosedException) {
-                dayLockAsks.post(
-                    DayLockAsks.Ask(e.day) {
-                        if (source == null) change(hint, block) else withContext(source) { change(hint, block) }
-                    },
-                )
+                val ask = DayLockAsks.Ask(e.day) {
+                    if (source == null) change(hint, block) else withContext(source) { change(hint, block) }
+                }
+                e.ask = ask
+                dayLockAsks.post(ask)
                 throw e
             }
         }

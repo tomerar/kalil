@@ -510,8 +510,7 @@ class AddFoodViewModel
                 withContext(NonCancellable) { write() }
             } catch (e: app.kalil.data.journal.DayClosedException) {
                 // 011 review R8 (D-94): „פתח והוסף“ runs this same "+" — the tray, the next id and the search follow.
-                val again: suspend () -> Unit = { writes.withLock { logOnce(key, quickKcal, write) } }
-                food.changes.dayLockAsks.post(app.kalil.data.journal.DayLockAsks.Ask(e.day, again))
+                food.changes.dayLockAsks.instead(e) { writes.withLock { logOnce(key, quickKcal, write) } }
                 return
             }
             (outcome as? LogOutcome)?.let(undo::emit)

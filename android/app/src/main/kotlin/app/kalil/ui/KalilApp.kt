@@ -342,6 +342,8 @@ fun KalilApp(
     val changeBar: app.kalil.ui.changes.ChangeBarViewModel = hiltViewModel()
     // D-94 (T612a): one place asks „היום סגור. לפתוח ולהוסיף?“ for any food on a closed day (the app's own or outside).
     val dayLock: app.kalil.ui.daylock.DayLockViewModel = hiltViewModel()
+    // 011 review R13: an in-app ask holds this composition's navigation; it leaves with it (rotation, recreation).
+    androidx.compose.runtime.DisposableEffect(dayLock) { onDispose { dayLock.screenGone() } }
     // 011 T606: the changes sheet opens over any screen (the bar's „שינויים (n)“, More › „שינויים“).
     var changesOpen by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(false)

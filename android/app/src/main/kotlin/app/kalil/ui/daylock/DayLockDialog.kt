@@ -36,7 +36,10 @@ class DayLockViewModel
         val ask = asks.ask
 
         /** An in-app action (Add food, the camera) waiting for [day] to open. */
-        fun ask(day: String, then: () -> Unit) = asks.post(DayLockAsks.Ask(day) { then() })
+        fun ask(day: String, then: () -> Unit) = asks.post(DayLockAsks.Ask(day, inApp = true) { then() })
+
+        /** 011 review R13: the activity whose navigation the in-app asks hold went away. */
+        fun screenGone() = asks.dropInApp()
 
         /** „פתח והוסף“: the reopen is its own change (journaled, revertible); then the same write or screen. */
         fun openAndAdd() {

@@ -74,6 +74,44 @@ class T612aDayLockTest {
         }
 
     @Test
+    fun `R13 two writes meet a closed day - both wait, each is asked and saved in turn, none is lost`() = runTest {
+        days.setState(today, DayStateKind.COMPLETE)
+        blocked { logRice() }
+        blocked { food.log(LogRequest(FoodSource.MANUAL, listOf(rice.copy(name = "Toast")), slot = MealSlot.SNACK)) }
+        val first = asks.take()!!
+        days.reopen(first.day)
+        first.then()
+        assertThat(live().map { it.mealSlot }).containsExactly(MealSlot.LUNCH)
+        val second = asks.take()!! // the second ask is still there
+        second.then() // the day is open now
+        assertThat(live().map { it.mealSlot }).containsExactly(MealSlot.LUNCH, MealSlot.SNACK)
+        assertThat(asks.ask.value).isNull()
+    }
+
+    @Test
+    fun `R13 a screen's own ask takes the writer's place - one ask per write`() = runTest {
+        days.setState(today, DayStateKind.COMPLETE)
+        val e = blocked { logRice() }
+        var screen = 0
+        asks.instead(e) { screen++ }
+        val only = asks.take()!!
+        assertThat(asks.ask.value).isNull()
+        only.then()
+        assertThat(screen).isEqualTo(1)
+        assertThat(live()).isEmpty() // the screen's ask, not the writer's, ran
+    }
+
+    @Test
+    fun `R13 an in-app ask leaves with the screen that posted it - a write's ask stays`() = runTest {
+        days.setState(today, DayStateKind.COMPLETE)
+        blocked { logRice() }
+        asks.post(DayLockAsks.Ask(today, inApp = true) { })
+        asks.dropInApp() // the activity went away (rotation): its navigation can't run any more
+        assertThat(asks.take()!!.inApp).isFalse()
+        assertThat(asks.ask.value).isNull()
+    }
+
+    @Test
     fun `a 1_6 complete mark locks too`() = runTest {
         days.setComplete(today, true)
         blocked { logRice() }
