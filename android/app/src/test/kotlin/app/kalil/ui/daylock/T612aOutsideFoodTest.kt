@@ -1,0 +1,151 @@
+package app.kalil.ui.daylock
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.claude.ClaudeMealInbox
+import app.kalil.core.day.DayStateKind
+import app.kalil.core.food.CopyPlan
+import app.kalil.core.model.MealSlot
+import app.kalil.data.TestDb
+import app.kalil.data.journal.DayClosedException
+import app.kalil.data.repo.DayStatusRepository
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.SnapRequest
+import app.kalil.data.settings.SettingsStore
+import app.kalil.food.UndoEvents
+import app.kalil.ui.claudemeal.ClaudeMealViewModel
+import app.kalil.ui.eventually
+import app.kalil.ui.theme.KalilTheme
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * 011 T612a (D-94): food from outside the Food area — a Claude answer, a „צלם לאחר כך“ photo, a notification's
+ * „כמו אתמול“, „העתק להיום“ — is never saved silently on a closed day and never lost: nothing is written, the ask
+ * waits, „פתח והוסף“ saves the same thing once, „ביטול“ leaves it where it came from (the review, the photo, the
+ * source meal).
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class T612aOutsideFoodTest {
+    @get:Rule val compose = createComposeRule()
+
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val t = TestDb() // Sat 2026-11-07 13:00
+    private val food = FoodRepository(t.db, t.dayClock)
+    private val days = DayStatusRepository(t.db.dayStatusDao(), t.dayClock, changes = food.changes)
+    private val asks = food.changes.dayLockAsks
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val today = "2026-11-07"
+
+    @After fun close() {
+        scope.cancel()
+        t.close()
+    }
+
+    private fun live(day: String = today) =
+        runBlocking { t.db.foodEntryDao().all() }.filter { it.logicalDay == day && it.deletedAt == null }
+
+    private fun closeToday() = runBlocking { days.setState(today, DayStateKind.COMPLETE) }
+
+    private fun answer() = runBlocking {
+        val ask = asks.take()!!
+        days.reopen(ask.day)
+        ask.then()
+    }
+
+    private val eggs =
+        "```kalil\n{\"kalil\":\"meal\",\"v\":1,\"slot\":\"breakfast\",\"time\":\"08:15\"," +
+            "\"items\":[{\"name\":\"ביצה\",\"kcal\":144,\"proteinG\":12," +
+            "\"carbsG\":1,\"fatG\":10,\"confidence\":0.9}]}\n```"
+
+    private fun claudeVm() = ClaudeMealViewModel(
+        SavedStateHandle(),
+        ClaudeMealInbox().apply { put(eggs) },
+        food,
+        SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(tmp.newFolder(), "s.preferences_pb") }),
+        t.dayClock,
+        UndoEvents(),
+        app.kalil.claude.testSnapLoop(),
+    )
+
+    @Test
+    fun `F-D94 a Claude answer for a closed day - the review stays with its meal, Reopen and add saves it once`() {
+        closeToday()
+        val vm = claudeVm()
+        compose.setContent { KalilTheme { androidx.compose.foundation.layout.Box {} } }
+        compose.runOnIdle { vm.confirm("Oil") }
+        compose.eventually { asks.ask.value != null }
+        assertThat(live()).isEmpty()
+        assertThat(vm.state.value.review.saving).isFalse() // he can still read it, or save it later
+        answer()
+        compose.eventually { live().size == 1 }
+        assertThat(runBlocking { days.get(today) }!!.state).isNull()
+    }
+
+    @Test
+    fun `F-D94 a Claude answer - Cancel keeps the review and writes nothing`() {
+        closeToday()
+        val vm = claudeVm()
+        compose.setContent { KalilTheme { androidx.compose.foundation.layout.Box {} } }
+        compose.runOnIdle { vm.confirm("Oil") }
+        compose.eventually { asks.ask.value != null }
+        asks.cancel()
+        compose.waitForIdle()
+        assertThat(live()).isEmpty()
+        assertThat(vm.state.value.review.items).isNotEmpty()
+    }
+
+    @Test
+    fun `F-D94 a snap-later photo, a same-as-yesterday copy and a copy to today wait for the reopen`() {
+        val yesterday = runBlocking {
+            food.log(
+                app.kalil.core.model.FoodSource.MANUAL,
+                listOf(
+                    app.kalil.data.repo.NewItem(
+                        "Soup",
+                        300.0,
+                        200.0,
+                        8.0,
+                        20.0,
+                        6.0,
+                        app.kalil.core.model.ItemOrigin.MANUAL,
+                    ),
+                ),
+                slot = MealSlot.LUNCH,
+                day = "2026-11-06",
+            )
+        }
+        closeToday()
+        val writes = listOf<suspend () -> Unit>(
+            { food.snap(SnapRequest("snap-1", "photos/p.jpg", MealSlot.DINNER)) },
+            { food.copyOnce("notify-1", listOf(yesterday), CopyPlan.Target(LocalDate.parse(today), MealSlot.LUNCH)) },
+            { food.copy(listOf(yesterday), CopyPlan.Target(LocalDate.parse(today), MealSlot.LUNCH)) },
+        )
+        writes.forEachIndexed { i, write ->
+            if (i > 0) closeToday()
+            val thrown = runCatching { runBlocking { write() } }.exceptionOrNull()
+            assertThat(thrown).isInstanceOf(DayClosedException::class.java)
+            assertThat(live()).hasSize(i)
+            answer()
+            assertThat(live()).hasSize(i + 1)
+        }
+        // The source meal never moved.
+        assertThat(live("2026-11-06")).hasSize(1)
+    }
+}

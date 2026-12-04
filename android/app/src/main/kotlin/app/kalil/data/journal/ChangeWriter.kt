@@ -76,18 +76,36 @@ class ChangeWriter
         private val db: KalilDatabase,
         private val clock: DayClock,
         private val stamps: WriteClock,
+        /** D-94: where food written on a closed day leaves its question (the app's singleton; tests keep their own). */
+        val dayLockAsks: DayLockAsks = DayLockAsks(),
     ) {
+        /**
+         * Runs [block] as one journaled change. D-94: food written on a day closed when it began rolls everything back
+         * and throws [DayClosedException] (a cancellation: never a crash); its ask, with this same change to run again
+         * once the day is open, waits in [dayLockAsks].
+         */
         suspend fun <T> change(hint: ChangeHint = ChangeHint(), block: suspend () -> T): T {
             if (coroutineContext[ActiveChange] != null) return block()
             val groupId = UUID.randomUUID().toString()
             val active = ActiveChange(groupId, hint)
-            return withContext(NonCancellable + active + CURRENT.asContextElement(groupId)) {
-                db.withTransaction {
-                    JournalRecorder.begin(db)
-                    val result = block()
-                    journal(groupId, hint, JournalRecorder.end(db))
-                    result
+            val source = coroutineContext[ChangeSource]
+            return try {
+                withContext(NonCancellable + active + CURRENT.asContextElement(groupId)) {
+                    db.withTransaction {
+                        JournalRecorder.begin(db)
+                        val result = block()
+                        val touched = JournalRecorder.end(db)
+                        journal(groupId, hint, rowsOf(touched))
+                        result
+                    }
                 }
+            } catch (e: DayClosedException) {
+                dayLockAsks.post(
+                    DayLockAsks.Ask(e.day) {
+                        if (source == null) change(hint, block) else withContext(source) { change(hint, block) }
+                    },
+                )
+                throw e
             }
         }
 
@@ -163,17 +181,14 @@ class ChangeWriter
             }
         }
 
-        private suspend fun journal(groupId: String, hint: ChangeHint, touched: List<JournalRecorder.Touched>) {
-            // A row that ends as it began (inserted and removed, or written with the same values) isn't a change.
-            val rows = touched.filter { it.before != it.after }.map { t ->
-                RowChange(
-                    t.key.table,
-                    t.key.rowId,
-                    JournalTables.roleOf(t.key.table, t.before, t.after),
-                    t.before,
-                    t.after,
-                )
-            }
+        // A row that ends as it began (inserted and removed, or written with the same values) isn't a change.
+        private fun rowsOf(touched: List<JournalRecorder.Touched>) = touched.filter { it.before != it.after }.map { t ->
+            RowChange(t.key.table, t.key.rowId, JournalTables.roleOf(t.key.table, t.before, t.after), t.before, t.after)
+        }
+
+        private suspend fun journal(groupId: String, hint: ChangeHint, rows: List<RowChange>) {
+            // D-94 (T612a): food on a day closed when this change began rolls the whole change back.
+            DayLockGuard.check(db.openHelper.writableDatabase, hint, rows)
             // Only bookkeeping or derived rows (a recomputed fast, a stamp): nothing the user would call a change.
             if (rows.none { it.role != app.kalil.core.journal.Role.TOUCH }) return
             val names = hint.namesOf?.invoke() ?: hint.names
@@ -232,7 +247,8 @@ class ChangeWriter
             fun forDatabase(
                 db: KalilDatabase,
                 clock: DayClock,
-            ) = ChangeWriter(db, clock, WriteClock.forDatabase(clock, db))
+                asks: DayLockAsks = DayLockAsks(),
+            ) = ChangeWriter(db, clock, WriteClock.forDatabase(clock, db), asks)
 
             private fun parse(text: String): JsonObject =
                 kotlinx.serialization.json.Json.parseToJsonElement(text) as JsonObject

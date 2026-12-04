@@ -191,7 +191,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: the manifest already has `enableOnBackInvokedCallback="true"`; Navigation 2.10.2 supports predictive
     back; no custom `BackHandler` at a tab root. ClaudeRoute is reachable from More, the add sheet and the Food FAB long-press.
 
-- [ ] **T612a A closed day locks food** (D-94, owner 2026-12-04; spec › Clarifications 2026-12-04; ux-flows §14; copy.md)
+- [x] **T612a A closed day locks food** (D-94, owner 2026-12-04; spec › Clarifications 2026-12-04; ux-flows §14; copy.md)
   - Files: `data/repo/FoodRepository.kt` (one guard in the food write path: a write into a day with a state is refused
     with `DayClosed`), `DayStatusRepository.reopen` (journaled), the Food area (locked line „היום סגור ✓ · פתח מחדש“,
     no add/edit/delete/move/copy into it), the home Food card / next step, Claude import, snap later, the launcher

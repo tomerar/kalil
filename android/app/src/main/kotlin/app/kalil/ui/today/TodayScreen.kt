@@ -189,10 +189,19 @@ fun TodayRoute(
         }
     }
     var handledSnapNow by rememberSaveable { mutableStateOf(0) }
+    val askOpen = app.kalil.ui.daylock.LocalDayLockAsk.current
+    val snapScope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(snapNowRequest) {
         if (snapNowRequest > handledSnapNow) {
             handledSnapNow = snapNowRequest
-            snapNow.launch(viewModel.clockSlot())
+            val slot = viewModel.clockSlot()
+            // D-94 (T612a): on a closed day the shortcut asks before the camera — no photo is taken to be lost.
+            val closed = viewModel.closedToday()
+            if (closed == null) {
+                snapNow.launch(slot)
+            } else {
+                askOpen(closed) { snapScope.launch { snapNow.launch(viewModel.clockSlot()) } }
+            }
         }
     }
     var waterSheet by rememberSaveable { mutableStateOf(false) }
@@ -493,7 +502,15 @@ fun TodayScreen(
     val past = state.dayOffset > 0
     // CR-07: a day ahead shows its planned meals (open, ⋮, swipe); logging something new happens on today.
     val ahead = state.dayOffset < 0
-    val capture = app.kalil.ui.food.dayCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday, onOpenWater)
+    val capture = app.kalil.ui.food.dayCapture(
+        state,
+        onCapture,
+        onCaptureOnDay,
+        onAddToDay,
+        onToday,
+        onOpenWater,
+        app.kalil.ui.daylock.LocalDayLockAsk.current,
+    )
     // FT3-03: an earlier day's tile logs onto that day (with Undo), as its "More drinks" does; a day ahead's goes to
     // today (its card says so).
     val addWater: (Int) -> Unit = when {
@@ -652,6 +669,7 @@ fun TodayScreen(
                             onOpenFood = onOpenFood,
                             // ux §2.3: on an earlier day „+ הוסף“ adds to that day; a planned day is read-only (A-15).
                             onAddFood = { capture(CaptureMethod.FAVORITE, currentMeal(state)) }.takeIf { !ahead },
+                            onReopenFood = onReopenDay.takeIf { !ahead },
                             onOpenWater = onOpenWater,
                             onAddDrink = addDrink.takeIf { state.dayOffset == 0 },
                             onOpenWeight = onOpenWeight,

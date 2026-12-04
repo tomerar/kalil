@@ -482,6 +482,13 @@ class TodayViewModel
 
         private data class Selection(val ids: Set<String> = emptySet(), val all: Boolean = false)
 
+        /** D-94 (T612a): today's date when today is closed (food waits for „פתח מחדש“), else null. */
+        suspend fun closedToday(): String? {
+            val today = clock.today()
+            val row = dayStatus.get(today) ?: return null
+            return today.takeIf { app.kalil.data.repo.DayStatusWrites.effective(row) != null }
+        }
+
         /** 008 FR-E20 (MealPreselect, 007 A-11): the launcher shortcut's meal — the window now, else „אחר“. */
         suspend fun clockSlot(): MealSlot = food.preselect(null, null)
 

@@ -1,0 +1,72 @@
+package app.kalil.core.day
+
+import app.kalil.core.journal.Area
+import app.kalil.core.journal.JournalTables
+import app.kalil.core.journal.Role
+import app.kalil.core.journal.RowChange
+import com.google.common.truth.Truth.assertThat
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.jupiter.api.Test
+
+/** D-94 (T612a): a closed day locks food — the one rule the food write path checks. */
+class DayLockTest {
+    private val closed = setOf("2026-11-07")
+    private val entryDays = mapOf("e-closed" to "2026-11-07", "e-open" to "2026-11-06")
+
+    private fun entry(id: String, before: String?, after: String?) = RowChange(
+        JournalTables.FOOD_ENTRY,
+        id,
+        Role.ROW,
+        before?.let { JsonObject(mapOf("id" to JsonPrimitive(id), "logicalDay" to JsonPrimitive(it))) },
+        after?.let {
+            JsonObject(
+                mapOf(
+                    "id" to JsonPrimitive(id),
+                    "logicalDay" to JsonPrimitive(it),
+                    "kcal" to JsonPrimitive(1),
+                ),
+            )
+        },
+    )
+
+    private fun item(id: String, entryId: String) = RowChange(
+        JournalTables.FOOD_ITEM,
+        id,
+        Role.ROW,
+        null,
+        JsonObject(mapOf("id" to JsonPrimitive(id), "entryId" to JsonPrimitive(entryId))),
+    )
+
+    private fun lockedDay(rows: List<RowChange>, area: Area = Area.FOOD, revert: Boolean = false) =
+        DayLock.lockedDay(rows, area, revert, entryDay = entryDays::get, closedAtStart = { it in closed })
+
+    @Test
+    fun `D-94 adding, editing or deleting food on a closed day is refused`() {
+        assertThat(lockedDay(listOf(entry("new", null, "2026-11-07")))).isEqualTo("2026-11-07") // add
+        assertThat(lockedDay(listOf(entry("e", "2026-11-07", "2026-11-07")))).isEqualTo("2026-11-07") // edit / delete
+        assertThat(lockedDay(listOf(item("i", "e-closed")))).isEqualTo("2026-11-07") // an item of its entry
+    }
+
+    @Test
+    fun `D-94 a move or copy into the closed day, or out of it, is refused`() {
+        assertThat(lockedDay(listOf(entry("e", "2026-11-06", "2026-11-07")))).isEqualTo("2026-11-07")
+        assertThat(lockedDay(listOf(entry("e", "2026-11-07", "2026-11-06")))).isEqualTo("2026-11-07")
+    }
+
+    @Test
+    fun `D-94 an open day, drinks, and an undo or redo are never locked`() {
+        assertThat(lockedDay(listOf(entry("e", null, "2026-11-06"), item("i", "e-open")))).isNull()
+        assertThat(lockedDay(listOf(entry("new", null, "2026-11-07")), area = Area.WATER)).isNull() // a drink
+        assertThat(lockedDay(listOf(entry("e", "2026-11-07", "2026-11-07")), revert = true)).isNull()
+        val weight = RowChange(JournalTables.WEIGHT_ENTRY, "w", Role.ROW, null, JsonObject(emptyMap()))
+        assertThat(lockedDay(listOf(weight), area = Area.WEIGHT)).isNull()
+    }
+
+    @Test
+    fun `D-94 closed means any state - complete, partial, fasted - or a 1_6 complete mark`() {
+        DayStateKind.entries.forEach { assertThat(DayLock.isClosed(it, markedComplete = false)).isTrue() }
+        assertThat(DayLock.isClosed(null, markedComplete = true)).isTrue()
+        assertThat(DayLock.isClosed(null, markedComplete = false)).isFalse() // reopened, or never closed
+    }
+}

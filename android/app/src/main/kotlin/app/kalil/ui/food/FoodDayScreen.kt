@@ -40,7 +40,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -221,10 +225,17 @@ fun FoodDayScreen(
 ) {
     val past = state.dayOffset > 0
     val ahead = state.dayOffset < 0
+    val locked = state.dayComplete && !ahead // D-94
     // Water is not in Food: the sheet's „שתייה“ opens the Water area (T610; the app maps it).
-    val capture = dayCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday) {
-        onCapture(CaptureMethod.WATER, null)
-    }
+    val capture = dayCapture(
+        state,
+        onCapture,
+        onCaptureOnDay,
+        onAddToDay,
+        onToday,
+        { onCapture(CaptureMethod.WATER, null) },
+        app.kalil.ui.daylock.LocalDayLockAsk.current,
+    )
     val sel = rememberMealSelection(state, selection, entryActions)
     val selecting = selection.isNotEmpty()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -251,6 +262,7 @@ fun FoodDayScreen(
             ) {
                 item(key = "top") { FoodTopBar(onOpenChanges, onOpenCalendar) }
                 item(key = "day") { DayHeader(state, onPreviousDay, onNextDay) }
+                if (locked) item(key = "locked") { DayLockedLine(onReopenDay) }
                 val rows = MealRows(
                     onOpenEntry,
                     onDeleteEntry,
@@ -284,10 +296,12 @@ fun FoodDayScreen(
                         aheadDay = ahead,
                         usual = usual.copy(ui = usual.ui?.copy(chips = chips)),
                         onCopyToToday = copyToToday(state, section, entryActions).takeIf { past },
+                        locked = locked,
                     )
                 }
                 item(key = "totals") { DayTotals(state) }
-                if (!ahead) item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay) }
+                // D-94: a closed day says so once, on top (the locked line); the footer is for closing.
+                if (!ahead && !locked) item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)) { data ->
                 if (data.visuals is QuickSnackVisuals) {
@@ -300,12 +314,53 @@ fun FoodDayScreen(
             }
             if (selecting) {
                 SelectionBars(sel, state, selection, allSelected, entryActions)
-            } else if (!ahead) {
+            } else if (!ahead && !locked) {
                 CaptureFab(capture) // FR-H05: the only FAB in the app; long-press = Claude (D-68, D-71)
             }
         }
     }
 }
+
+/**
+ * D-94 (T612a): „היום סגור ✓ · פתח מחדש“ in place of „+ הוסף“ — one tap reopens (journaled, revertible in the bar).
+ * TalkBack reads the line and the button as one action.
+ */
+@Composable
+internal fun DayLockedLine(onReopen: () -> Unit) {
+    val cd = stringResource(R.string.day_locked_cd)
+    androidx.compose.material3.Surface(
+        onClick = onReopen,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .testTag(DAY_LOCKED_TAG)
+            .clearAndSetSemantics {
+                contentDescription = cd
+                role = Role.Button
+            },
+    ) {
+        Row(
+            Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.day_locked_line),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                stringResource(R.string.close_day_reopen),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+const val DAY_LOCKED_TAG = "day_locked"
 
 /** ux §13.6: the meal's live entries copied into the same meal today (journaled as one COPY group). */
 private fun copyToToday(

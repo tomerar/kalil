@@ -143,7 +143,8 @@ object BackupSeed {
             ReminderConfigEntity("r1", T, T, null, ReminderType.WATER, true, "{\"everyMin\":90}", 1350, 420),
         )
         db.checkInDao().upsert(CheckInEntity("c1", T, T, null, T, CheckInReason.BORED, "e2"))
-        db.dayStatusDao().upsert(DayStatusEntity("d1", T, T, null, "2026-11-07", true))
+        // D-94 (T612a): a ≤ 1.6 complete mark on an earlier day — today stays open, so the seed never locks food.
+        db.dayStatusDao().upsert(DayStatusEntity("d1", T, T, null, "2026-09-01", true))
         db.fastLogDao().upsert(FastLogEntity("f1", T, T, null, T, T + 57_600_000, null, FastStatus.ACTIVE))
         db.claudeMessageDao().upsert(
             ClaudeMessageEntity(

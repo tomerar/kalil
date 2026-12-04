@@ -340,6 +340,8 @@ fun KalilApp(
     }
     // 011 T605: the change bar, one per activity, docked above the navigation bar on every screen (not in onboarding).
     val changeBar: app.kalil.ui.changes.ChangeBarViewModel = hiltViewModel()
+    // D-94 (T612a): one place asks „היום סגור. לפתוח ולהוסיף?“ for any food on a closed day (the app's own or outside).
+    val dayLock: app.kalil.ui.daylock.DayLockViewModel = hiltViewModel()
     // 011 T606: the changes sheet opens over any screen (the bar's „שינויים (n)“, More › „שינויים“).
     var changesOpen by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(false)
@@ -366,6 +368,7 @@ fun KalilApp(
     }
     // 011 A-29: „בטל: …“ on the rows of the area where the bar's change happened.
     val undoAction = app.kalil.ui.changes.rememberUndoAction(changeBar)
+    if (!inOnboarding) app.kalil.ui.daylock.DayLockDialogHost(dayLock)
     if (changesOpen) {
         app.kalil.ui.changes.ChangesSheet(
             viewModel = hiltViewModel(),
@@ -455,6 +458,7 @@ fun KalilApp(
                 app.kalil.ui.claudemeal.LocalCopyAndOpenClaude provides copyAndOpen,
                 app.kalil.ui.components.LocalPasteHint provides pasteHint,
                 app.kalil.ui.changes.LocalUndoAction provides undoAction,
+                app.kalil.ui.daylock.LocalDayLockAsk provides dayLock::ask,
             ) {
                 NavHost(
                     navController = navController,

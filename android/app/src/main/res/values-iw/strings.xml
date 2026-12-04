@@ -2192,4 +2192,11 @@
     <string name="more_my_foods">האוכל שלי</string>
     <string name="more_settings">הגדרות</string>
     <string name="more_about">אודות</string>
+    <!-- 011 T612a (D-94): a closed day locks food -->
+    <string name="day_locked_line">היום סגור ✓</string>
+    <string name="day_locked_pill">היום סגור ✓ · פתח מחדש</string>
+    <string name="day_locked_ask">היום סגור. לפתוח ולהוסיף?</string>
+    <string name="day_locked_open_add">פתח והוסף</string>
+    <string name="day_locked_cancel">ביטול</string>
+    <string name="day_locked_cd">היום סגור. פתח מחדש כדי לשנות אוכל</string>
 </resources>

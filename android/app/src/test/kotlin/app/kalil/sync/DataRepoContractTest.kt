@@ -124,6 +124,9 @@ class DataRepoContractTest {
     @Test
     fun `DR-09 the day file complete flag follows the adaptive target rule`() = runTest {
         BackupSeed.seed(t.db)
+        // Today marked complete by the owner (the seed's ≤ 1.6 mark sits on an earlier day since T612a).
+        val now = t.clock.millis()
+        t.db.dayStatusDao().upsert(app.kalil.data.entity.DayStatusEntity("d-today", now, now, null, "2026-11-07", true))
         val t0 = t.clock.millis() - DAY_MS
         // Yesterday: two meals, 1800 kcal ≥ 60 % of the 2540 weekly target, never marked complete.
         listOf("y1", "y2").forEach { id ->

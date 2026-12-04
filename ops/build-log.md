@@ -2620,3 +2620,41 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   tests; the one failure per run was a different cross-test leak each time (F37 closed database, F39 `Dispatchers.Main`
   reset) — both pass alone; tracked for the final gate. T610's SC-H4 test now taps the home card once home has its day
   (a tap during the first layout was lost). ktlint, detekt green.
+
+### T612a A closed day locks food (2026-12-04)
+- Owner answers 2026-12-04 (binding): (A) the close-day sheet keeps „בטל“ and the bar shows the close once after the
+  sheet — already so (one group); (B) D-94 below.
+- Test-first: `:core` `DayLockTest` (which closed day a change group writes food on: entry add/edit/delete, an item
+  via its entry, a move into or out of a closed day; never an open day, a drink (WATER), a revert or a weight row; every
+  `DayStateKind` and a ≤ 1.6 mark close) — red on the missing `DayLock`. `T612aDayLockTest` (9, data):
+  every state locks a log, nothing written or journaled, the ask waits; a 1.6 mark locks; a skip / reopened day takes
+  food; edit, delete, delete-many, move out, move in and copy in are refused, copy out is fine; water, weight and
+  movement stay open; answering the ask reopens (its own group) and writes the same item once, close again → locked
+  again; Undo of a food log on a since-closed day (a revert) still works, Undo of the close and Undo of the reopen
+  work; the 008 close-day flow (estimates + close in one change) still works; a drink with calories stays open.
+  `T612aDayLockUiTest` (6): the Food area's locked line (no per-meal „+“, no FAB, TalkBack „היום סגור. פתח מחדש כדי
+  לשנות אוכל“, one tap reopens); home's Food pill „היום סגור ✓ · פתח מחדש“ reopens; every food capture asks first
+  while water, weight, workout never do; the dialog's „פתח והוסף“ (close, reopen, add = three groups) and „ביטול“
+  (nothing written, still closed); Hebrew. `T612aOutsideFoodTest` (3): a Claude answer (the review keeps its meal;
+  „פתח והוסף“ saves it once; „ביטול“ keeps the review), a snap-later photo, a notification's „כמו אתמול“ copy and „העתק
+  להיום“ all wait for the reopen and land once.
+- Built: one guard in the one write path — `ChangeWriter.change` runs `DayLockGuard` before journaling; food on a day
+  closed when the change began throws `DayClosedException` (a cancellation: the transaction rolls back, no crash) and
+  leaves a `DayLockAsks.Ask` with the same change to run again. The app's one `DayLockDialogHost` („היום סגור. לפתוח
+  ולהוסיף?“ · „פתח והוסף“ / „ביטול“) reopens through `DayStatusRepository.reopen` (journaled „היום נפתח מחדש“,
+  revertible) and then runs it. In-app captures ask before opening Add food / the camera (`dayCapture`'s ask, the
+  launcher shortcut's camera); a Claude import keeps the review on screen and asks with its own save. Food area:
+  „היום סגור ✓ · פתח מחדש“ on top, no per-meal „+“, chips, FAB or long-press selection; the footer's duplicate closed
+  line is hidden there. Strings en/iw (`day_locked_*`); copy.md notes `day_locked_pill` and that `day_locked_reopen`
+  is the existing `close_day_reopen`.
+- D-94 changes 008 behaviour (noted as required): F45 A-4 „food on a FASTED day clears FASTED“ → the FASTED day now
+  waits for a reopen; after it the log lands and clears its skip (test renamed and rewritten). The test seed
+  `BackupSeed` had its ≤ 1.6 complete mark on „today“ (2026-11-07), which locked food in ~40 unrelated tests; the mark
+  moved to 2026-09-01 (same legacy coverage), and `DataRepoContractTest` DR-09 marks today itself. F41–F44 unchanged.
+- T611 follow-up: home used a second copy of `AreaSummaries` (`core/today`); it now uses T601's `core/journal` one and
+  the copy is deleted. Water reads „0.0 מתוך 2.5 ל׳“ like the Water area (6 home goldens re-recorded).
+- Questions (safer option kept): a drink with calories stays open on a closed day; an in-notification meal action on
+  a closed day writes nothing and its question waits for the next app open.
+- Green: core `DayLockTest`; the four T612a classes; F41–F45, T608, T418, F28, Weekly, Habits and every class that
+  failed on the seed; new goldens `food_closed` (8) and `home_closed` (4); ktlint, detekt. Full run before the seed
+  fix: 1865 tests, the 5 left are fixed above or the known cross-test leaks (WidgetDataTest, F07_B3) that pass alone.

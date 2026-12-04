@@ -148,6 +148,26 @@ fun dayCapture(
     onAddToDay: (String, MealSlot?) -> Unit,
     onToday: () -> Unit,
     onOpenWater: () -> Unit,
+    /** D-94 (T612a): food for a closed day asks „היום סגור. לפתוח ולהוסיף?“ first (water, weight, movement don't). */
+    askOpen: (String, () -> Unit) -> Unit = { _, then -> then() },
+): (CaptureMethod, MealSlot?) -> Unit {
+    val open = openCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday, onOpenWater)
+    if (!state.dayComplete || state.dayOffset < 0) return open
+    return { method, slot ->
+        if (method in UNLOCKED) open(method, slot) else askOpen(state.day) { open(method, slot) }
+    }
+}
+
+/** Water, weight and movement stay open on a closed day (D-94). */
+private val UNLOCKED = setOf(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT)
+
+private fun openCapture(
+    state: TodayUiState,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit,
+    onAddToDay: (String, MealSlot?) -> Unit,
+    onToday: () -> Unit,
+    onOpenWater: () -> Unit,
 ): (CaptureMethod, MealSlot?) -> Unit = if (state.dayOffset <= 0) {
     { method, slot ->
         if (state.dayOffset < 0) onToday()

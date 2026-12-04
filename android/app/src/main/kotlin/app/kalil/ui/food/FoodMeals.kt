@@ -73,6 +73,8 @@ internal fun Meal(
     usual: UsualChipsActions = UsualChipsActions(),
     /** 011 ux §13.6: on a past day, „העתק להיום“ copies this meal into the same meal today (one tap, journaled). */
     onCopyToToday: (() -> Unit)? = null,
+    /** D-94 (T612a): a closed day — no „+ הוסף“, no chips; the list reads as it was closed. */
+    locked: Boolean = false,
 ) {
     val context = LocalContext.current
     val undo = app.kalil.ui.changes.LocalUndoAction.current.forArea(app.kalil.core.journal.Area.FOOD)
@@ -87,12 +89,16 @@ internal fun Meal(
         title = stringResource(slotName(section.slot)),
         timeRange = range,
         kcal = section.kcal,
-        state = when (section.state) {
-            SlotState.LOGGED -> MealSlotState.LOGGED
-            SlotState.MISSED -> MealSlotState.MISSED
-            // An open window without food offers "snap" right away, like a missed one.
-            SlotState.NOW -> MealSlotState.MISSED
-            SlotState.UPCOMING -> MealSlotState.UPCOMING
+        state = if (locked) {
+            MealSlotState.LOGGED
+        } else {
+            when (section.state) {
+                SlotState.LOGGED -> MealSlotState.LOGGED
+                SlotState.MISSED -> MealSlotState.MISSED
+                // An open window without food offers "snap" right away, like a missed one.
+                SlotState.NOW -> MealSlotState.MISSED
+                SlotState.UPCOMING -> MealSlotState.UPCOMING
+            }
         },
         // An earlier day's "Add" stays manual entry for that day (re-audit E-10); today it is Claude.
         onSnap = { onCapture(if (pastDay) CaptureMethod.MANUAL else CaptureMethod.CLAUDE, section.slot) },
@@ -101,16 +107,20 @@ internal fun Meal(
         footer = mealFooter(
             section,
             rows,
-            mealChips(
-                section,
-                onCraving,
-                rows,
-                usual.ui?.chips.orEmpty(),
-                usual,
-                snap = rows.actions.onSnapNow.takeIf {
-                    !pastDay && !aheadDay && (section.state == SlotState.NOW || section.state == SlotState.MISSED)
-                },
-            ),
+            if (locked) {
+                null
+            } else {
+                mealChips(
+                    section,
+                    onCraving,
+                    rows,
+                    usual.ui?.chips.orEmpty(),
+                    usual,
+                    snap = rows.actions.onSnapNow.takeIf {
+                        !pastDay && !aheadDay && (section.state == SlotState.NOW || section.state == SlotState.MISSED)
+                    },
+                )
+            },
         ),
         // T406: "+" adds to this meal (the add sheet with the meal chosen) — ≤ 2 taps with the row's "+" (P10).
         headerEnd = if (rows.selecting || aheadDay) {
@@ -126,9 +136,11 @@ internal fun Meal(
                             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = copyCd },
                         ) { Text(stringResource(R.string.copy_meal_today)) }
                     }
-                    val cd = stringResource(R.string.add_to_meal_cd, meal)
-                    IconButton(onClick = { onCapture(CaptureMethod.FAVORITE, section.slot) }) {
-                        Icon(Icons.Rounded.Add, contentDescription = cd)
+                    if (!locked) {
+                        val cd = stringResource(R.string.add_to_meal_cd, meal)
+                        IconButton(onClick = { onCapture(CaptureMethod.FAVORITE, section.slot) }) {
+                            Icon(Icons.Rounded.Add, contentDescription = cd)
+                        }
                     }
                 }
             }
@@ -166,7 +178,8 @@ internal fun Meal(
                 onClick = { rows.click(e) },
                 onDelete = { rows.onDelete(e.id) }, // swipe, ⋮ or TalkBack action; Undo in the snackbar (T404)
                 menu = rows.menuFor(e, section.slot),
-                onLongClick = { rows.actions.onSelect(e.id) }, // T405: long-press = selection mode only (G22)
+                // T405: long-press = selection mode only (G22); a closed day's rows don't move or go (D-94).
+                onLongClick = { if (!locked) rows.actions.onSelect(e.id) },
                 selected = rows.selected(e),
                 amount = if (e.qty != null) itemAmountText(e.qty, e.unit, e.grams) else null,
                 undo = undo, // 011 A-29

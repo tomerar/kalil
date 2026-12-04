@@ -1527,3 +1527,21 @@ copy.md names the More row „המזונות שלי“ (My foods), but the scree
 (a) Keep „האוכל שלי“ everywhere (current build).
 (b) Rename everything to „המזונות שלי“.
 — status: open (builder continues with (a))
+
+## 2026-12-04 — T612a: a drink with calories on a closed day (builder, safer option chosen)
+D-94 locks food and keeps water open. A drink with calories (juice, milk, a latte) is logged in the Water area and
+also writes a linked food row with its kcal. Safer option taken: it belongs to water, so it stays open — nothing he
+drinks is refused or lost — and its kcal still count in the closed day's total.
+(a) Keep drinks open on a closed day, calories included (current build).
+(b) A drink with calories asks „היום סגור. לפתוח ולהוסיף?“ like food; plain water stays open.
+(c) Log the water only and drop the calories on a closed day.
+— status: open (builder continues with (a))
+
+## 2026-12-04 — T612a: an in-notification meal action on a closed day (builder, safer option chosen)
+„כמו אתמול“ / a favorite tapped inside a meal notification runs in the background, where no question can be shown.
+Safer option taken: nothing is written, the notification stays as it was, and the question waits — the next time he
+opens Kalil (while the phone keeps the app in memory) „היום סגור. לפתוח ולהוסיף?“ appears and „פתח והוסף“ logs it.
+(a) Keep it so (current build).
+(b) Also open Kalil straight away with the question when he taps the action.
+(c) Hide those actions from a closed day's notifications.
+— status: open (builder continues with (a))

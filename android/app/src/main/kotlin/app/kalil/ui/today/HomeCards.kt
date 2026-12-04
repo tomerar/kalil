@@ -27,8 +27,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kalil.R
+import app.kalil.core.journal.AreaSummaries
 import app.kalil.core.model.MealSlot
-import app.kalil.core.today.AreaSummaries
 import app.kalil.ui.components.AreaCard
 import app.kalil.ui.components.AreaPill
 import app.kalil.ui.components.formatNumber
@@ -37,6 +37,7 @@ import app.kalil.ui.theme.HeroShape
 import app.kalil.ui.theme.KalilTheme
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * 011 T611 (FR-H03, A-14): a meal is due. With his usual for it: „כרגיל: <name> · <kcal>“ (one tap logs it) and
@@ -98,6 +99,8 @@ internal fun MealDueCard(
 class HomeAreaActions(
     val onOpenFood: () -> Unit = {},
     val onAddFood: (() -> Unit)? = null,
+    /** D-94 (T612a): on a closed day the Food pill reads „היום סגור ✓ · פתח מחדש“ and reopens it (one tap). */
+    val onReopenFood: (() -> Unit)? = null,
     val onOpenWater: () -> Unit = {},
     val onAddDrink: ((String, Int, String) -> Unit)? = null,
     val onOpenWeight: () -> Unit = {},
@@ -121,7 +124,9 @@ internal fun HomeAreaCards(
             stringResource(R.string.area_food),
             foodSummary(state),
             actions.onOpenFood,
-            actions.onAddFood?.let {
+            actions.onReopenFood?.takeIf { state.dayComplete }?.let {
+                AreaPill(stringResource(R.string.day_locked_pill), it, stringResource(R.string.day_locked_cd))
+            } ?: actions.onAddFood?.let {
                 AreaPill(stringResource(R.string.area_quick_add), it, stringResource(R.string.area_quick_add_cd))
             },
             tint = colors.calories,
@@ -131,8 +136,8 @@ internal fun HomeAreaCards(
             stringResource(R.string.area_water),
             stringResource(
                 R.string.area_water_summary,
-                ltr(AreaSummaries.litres(state.waterMl)),
-                ltr(AreaSummaries.litres(state.waterGoalMl)),
+                ltr(AreaSummaries.liters(state.waterMl)),
+                ltr(AreaSummaries.liters(state.waterGoalMl)),
             ),
             actions.onOpenWater,
             actions.onAddDrink?.let { add -> waterPill(state, add) },
@@ -161,9 +166,11 @@ internal fun HomeAreaCards(
 /** „ארוחת בוקר 410 · נשנוש 150 · ארוחת צהריים —“: logged meals, "—" for a meal whose time has passed. */
 @Composable
 private fun foodSummary(state: TodayUiState): String {
-    val parts = AreaSummaries.food(
-        state.meals.map { AreaSummaries.Meal(it.slot, it.state, it.kcal.toDouble()) },
-    ).map { p ->
+    // T601's :core line: logged meals with their kcal, „—“ for a meal whose time has passed.
+    val logged = state.meals.filter { it.state == app.kalil.core.today.SlotState.LOGGED }
+        .associate { it.slot to it.kcal.toDouble().roundToInt() }
+    val passed = state.meals.filter { it.state == app.kalil.core.today.SlotState.MISSED }.map { it.slot }.toSet()
+    val parts = AreaSummaries.food(logged, state.meals.map { it.slot }, passed).map { p ->
         stringResource(
             R.string.area_food_summary_meal,
             stringResource(slotName(p.slot)),
