@@ -47,9 +47,10 @@ class ChangeSentenceTest {
         assertThat(
             plain(ChangeSummary(area = Area.DAY, kind = Kind.DAY, dayAction = DayAction.CLOSE)),
         ).isEqualTo("Day closed")
-        assertThat(plain(ChangeSummary(area = Area.WEIGHT, kind = Kind.ADD, kg = 84.2))).isEqualTo("Added: 84.2 kg")
+        // T613 A-19: a weigh-in and a workout have their own words.
+        assertThat(plain(ChangeSummary(area = Area.WEIGHT, kind = Kind.ADD, kg = 84.2))).isEqualTo("Weight: 84.2 kg")
         assertThat(plain(ChangeSummary(area = Area.MOVEMENT, kind = Kind.ADD, names = listOf("WALK"), minutes = 30)))
-            .isEqualTo("Added: Walk · 30 min")
+            .isEqualTo("Workout: Walk · 30 min")
         assertThat(
             plain(yogurt.copy(names = listOf("A", "B"), count = 3, slot = null)),
         ).isEqualTo("Added: A, B +1 · 150 kcal")
@@ -89,5 +90,52 @@ class ChangeSentenceTest {
         assertThat(plain(he.copy(kind = Kind.REVERT, revertsKind = Kind.DELETE))).isEqualTo("הוחזר לנשנוש: יוגורט 3%")
         assertThat(plain(ChangeSummary(area = Area.WATER, kind = Kind.DELETE, names = listOf("water"), ml = 250)))
             .isEqualTo("נמחק: מים · 250 מ״ל")
+    }
+
+    @Test
+    fun `T613 A-19 sentences for weight, workout, check-in, side effect, task and a dose's status`() {
+        val c = app.kalil.core.journal.Kind.ADD
+        assertThat(plain(ChangeSummary(area = Area.WEIGHT, kind = c, kg = 84.2))).isEqualTo("Weight: 84.2 kg")
+        assertThat(plain(ChangeSummary(area = Area.MOVEMENT, kind = c, names = listOf("WALK"), minutes = 20)))
+            .startsWith("Workout: ")
+        assertThat(
+            plain(
+                ChangeSummary(
+                    area = Area.DAY,
+                    kind = app.kalil.core.journal.Kind.DAY,
+                    dayAction = app.kalil.core.journal.DayAction.CHECK_IN,
+                ),
+            ),
+        ).isEqualTo("Noted what led to it")
+        val part = app.kalil.core.journal.MedPart.SIDE_EFFECT
+        assertThat(plain(ChangeSummary(area = Area.MED, kind = c, medPart = part))).isEqualTo("Side effect noted")
+        val task = app.kalil.core.journal.MedPart.TASK
+        assertThat(plain(ChangeSummary(area = Area.MED, kind = c, medPart = task))).isEqualTo("Medical task added")
+        assertThat(plain(ChangeSummary(area = Area.MED, kind = app.kalil.core.journal.Kind.EDIT, medPart = task)))
+            .isEqualTo("Medical task updated")
+        val dose = ChangeSummary(
+            area = Area.MED,
+            kind = app.kalil.core.journal.Kind.EDIT,
+            names = listOf("Med A"),
+            medPart = app.kalil.core.journal.MedPart.DOSE,
+        )
+        assertThat(plain(dose)).isEqualTo("Dose updated: Med A") // D-80: the name only, never a dose
+        // A no-meal undo of a delete: „הוחזר: …“ (no meal to name).
+        val back = ChangeSummary(
+            area = Area.WEIGHT,
+            kind = app.kalil.core.journal.Kind.REVERT,
+            kg = 84.2,
+            revertsKind = app.kalil.core.journal.Kind.DELETE,
+        )
+        assertThat(plain(back)).isEqualTo("Back: 84.2 kg")
+    }
+
+    @Test
+    @Config(qualifiers = "iw")
+    fun `T613 A-19 Hebrew`() {
+        val c = app.kalil.core.journal.Kind.ADD
+        assertThat(plain(ChangeSummary(area = Area.WEIGHT, kind = c, kg = 84.2))).startsWith("משקל: ")
+        val part = app.kalil.core.journal.MedPart.SIDE_EFFECT
+        assertThat(plain(ChangeSummary(area = Area.MED, kind = c, medPart = part))).isEqualTo("תופעת לוואי נרשמה")
     }
 }

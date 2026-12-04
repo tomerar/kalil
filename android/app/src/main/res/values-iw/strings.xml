@@ -59,8 +59,8 @@
 
     <string name="onb_welcome_title">ברוך הבא לקליל</string>
     <string name="onb_welcome_body">היה לך קליל בעבר? קודם נחזיר את ההיסטוריה שלך — שום דבר לא הולך לאיבוד.</string>
-    <string name="onb_restore_folder">שחזר מתיקיית גיבוי</string>
-    <string name="onb_start_fresh">התחל מחדש</string>
+    <string name="onb_restore_folder">שחזר מגיבוי</string>
+    <string name="onb_start_fresh">התחל</string>
     <string name="onb_scanning">מחפש את הגיבוי שלך…</string>
     <string name="onb_restoring">משחזר את הנתונים…</string>
     <string name="onb_found_title">נמצא גיבוי</string>
@@ -1122,7 +1122,6 @@
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
     <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
-    <string name="coach_capture">הכפתור למטה פותח את כל דרכי הרישום: „צלם ב-Claude | הדבק“, „הוספת מזון“, ברקוד ו„הזנה ידנית“. לחיצה ארוכה — ישר ל-Claude.</string>
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
@@ -2199,4 +2198,20 @@
     <string name="day_locked_open_add">פתח והוסף</string>
     <string name="day_locked_cancel">ביטול</string>
     <string name="day_locked_cd">היום סגור. פתח מחדש כדי לשנות אוכל</string>
+    <!-- 011 T613 (A-19): change sentences for the other areas -->
+    <string name="change_weight">משקל: %1$s</string>
+    <string name="change_workout">אימון: %1$s · %2$s</string>
+    <string name="change_check_in">נרשם מה הביא לזה</string>
+    <string name="change_med_side_effect">תופעת לוואי נרשמה</string>
+    <string name="change_med_task_added">נוספה משימה רפואית</string>
+    <string name="change_med_task">משימה רפואית עודכנה</string>
+    <string name="change_med_dose">עודכן: %1$s</string>
+    <!-- 011 T613 (FR-H60): the one-time „what moved“ card and its tips -->
+    <string name="moved_title">מסך „היום“ התחדש</string>
+    <string name="moved_body">היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל מה שתרשום אפשר לבטל 30 יום.</string>
+    <string name="moved_show">הראה לי</string>
+    <string name="moved_ok">הבנתי</string>
+    <string name="coach_1">הקש על כרטיס כדי לפתוח את התחום</string>
+    <string name="coach_2">כל יומן האוכל נמצא כאן, בלשונית „אוכל“</string>
+    <string name="coach_3">אחרי כל שינוי, „בטל“ נשאר למטה עד שתסגור</string>
 </resources>

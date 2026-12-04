@@ -254,6 +254,9 @@ fun TodayRoute(
         onOpenSection(app.kalil.ui.navigation.SettingsSection.MEDICATION)
     }
     val medHero = rememberMedHero(state, medVm) // 009 T570
+    // 011 T613 (FR-H60): „מסך „היום“ התחדש“, once, when the data is from before 1.9.
+    val movedVm = hiltViewModel<WhatMovedViewModel>()
+    val moved by movedVm.show.collectAsStateWithLifecycle()
     androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides medHero) {
         TodayScreen(
             state = state.copy(moveRing = movement.ring),
@@ -330,6 +333,7 @@ fun TodayRoute(
             mealMove = mealMove,
             onMealMove = viewModel::answerMealMove,
             medCard = medCard,
+            whatMoved = if (moved) ({ WhatMovedCard(onDone = movedVm::done) }) else null,
         )
     }
     celebrate.playing?.let { m ->
@@ -496,6 +500,8 @@ fun TodayScreen(
     onMealMove: (Boolean) -> Unit = {},
     /** 009 T568 (P13): the medication card — null while the module is off, so Today is exactly 1.7.0's. */
     medCard: (@Composable () -> Unit)? = null,
+    /** 011 T613 (ux §11): the one-time „מה זז“ card at the top of home; null when there is nothing to relearn. */
+    whatMoved: (@Composable () -> Unit)? = null,
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -596,9 +602,10 @@ fun TodayScreen(
                     }
                 }
                 // A8: the first-Today tips, each next to what it explains.
-                if (state.coachMark == 0 || state.coachMark == 2) {
+                if (state.coachMark == 0) {
                     item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
+                if (whatMoved != null && state.dayOffset == 0) item(key = "what_moved") { whatMoved() }
                 item(key = "hero") {
                     Column {
                         HeroSlot(
@@ -661,6 +668,8 @@ fun TodayScreen(
                         Spotlight(it, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
                     }
                 }
+                // 011 T613: the third tip points at the area cards (home has no FAB since T611; FR-H05).
+                if (state.coachMark == 2) item(key = "coach_cards") { CoachMark(2, onCoachNext, onCoachSkip) }
                 item(key = "areas") {
                     HomeAreaCards(
                         state,
@@ -1557,7 +1566,7 @@ private fun CoachMark(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
     val text = when (step) {
         0 -> R.string.coach_ring
         1 -> R.string.coach_next
-        else -> R.string.coach_capture
+        else -> R.string.coach_1
     }
     androidx.compose.material3.Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,

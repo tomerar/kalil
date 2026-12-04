@@ -19,7 +19,10 @@ import app.kalil.food.LibraryWrites
 import app.kalil.food.SideEffects
 import app.kalil.food.UndoEvent
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -319,6 +322,12 @@ class FoodRepository
         /** The day's live entries, each with its live items, from ONE query (B14, SM-F-19: no 0-kcal flash). */
         fun observeDay(day: String): Flow<List<EntryWithItems>> =
             entries.observeDayWithItems(day).map { rows -> rows.map { it.live() } }
+                // A read that fails while its collector is already going away (a closed screen, a closed database in
+                // a test) ends as that cancellation instead of an uncaught error; a live collector still gets it.
+                .catch { e ->
+                    currentCoroutineContext().ensureActive()
+                    throw e
+                }
 
         /** T416: each day's totals since [since] (yyyy-MM-dd), newest first, from one query. */
         fun observeDayTotals(since: String): Flow<List<app.kalil.core.history.DayTotals>> =

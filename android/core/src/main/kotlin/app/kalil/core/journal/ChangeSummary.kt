@@ -34,6 +34,8 @@ data class ChangeSummary(
     val dayAction: DayAction? = null,
     /** On a REVERT group: what was reverted. */
     val revertsKind: Kind? = null,
+    /** 011 T613 (A-19): a medication change's part — never a dose value (D-80). */
+    val medPart: MedPart? = null,
 ) {
     fun encode(): String = json.encodeToString(serializer(), this)
 

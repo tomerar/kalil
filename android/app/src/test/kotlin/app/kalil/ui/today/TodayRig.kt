@@ -425,10 +425,9 @@ class TodayRig(dir: File) {
 
     fun close() {
         // The view model's flows stop before the database closes (a late read would hit a closed connection).
-        if (vmMade) vm.viewModelScope.cancel()
-        restarted?.viewModelScope?.cancel()
-        if (historyMade) history.viewModelScope.cancel()
-        made.forEach { it.viewModelScope.cancel() }
+        stopViewModels(
+            listOfNotNull(if (vmMade) vm else null, restarted, if (historyMade) history else null) + made,
+        )
         // Room's invalidation work may still be on its executor: let it settle before the database closes.
         Thread.sleep(CLOSE_SETTLE_MS)
         scope.cancel()
@@ -437,3 +436,15 @@ class TodayRig(dir: File) {
 }
 
 private const val CLOSE_SETTLE_MS = 300L
+
+/**
+ * Cancels each view model's scope and waits (bounded) until its work — a read on `Dispatchers.Default` among it — has
+ * ended, so closing the database next can't fail a read that then leaks into the next test.
+ */
+fun stopViewModels(vms: List<androidx.lifecycle.ViewModel>) {
+    val jobs = vms.mapNotNull { it.viewModelScope.coroutineContext[kotlinx.coroutines.Job] }
+    jobs.forEach { it.cancel() }
+    runBlocking { kotlinx.coroutines.withTimeoutOrNull(STOP_WAIT_MS) { jobs.forEach { it.join() } } }
+}
+
+private const val STOP_WAIT_MS = 2_000L

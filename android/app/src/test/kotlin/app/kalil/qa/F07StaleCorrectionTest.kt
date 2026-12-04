@@ -104,9 +104,10 @@ class SettingsAndTodayRegressionTest {
         compose.waitUntil(10_000) {
             runCatching {
                 compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(line)
+                // Home's top can still grow while it loads (T613's card); click once the line holds still.
+                compose.onNode(line).performClick()
             }.isSuccess
         }
-        compose.onNode(line).performClick()
         compose.waitUntilAtLeastOneExists(hasText("isn't getting new data", substring = true), timeoutMillis = 10_000)
     }
 }

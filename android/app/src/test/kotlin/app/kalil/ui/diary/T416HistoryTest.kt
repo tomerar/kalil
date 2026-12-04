@@ -141,6 +141,8 @@ class T416HistoryTest {
         with(rig) {
             compose.onNodeWithContentDescription("Calendar: go to any day").tap()
             until { compose.onNodeWithText("Go to a day").assertExists().let { true } }
+            // The sheet's title can land a frame before its month controls; wait for the control itself.
+            until { compose.onNodeWithContentDescription("Previous month").assertExists().let { true } }
             compose.onNodeWithContentDescription("Previous month").tap()
             val day = LocalDate.of(2026, 10, 17)
             until { dayNode(day).assertExists().let { true } }

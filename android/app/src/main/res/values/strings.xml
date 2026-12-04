@@ -66,8 +66,8 @@
     <!-- Onboarding: restore first (ux-flows §9) -->
     <string name="onb_welcome_title">Welcome to Kalil</string>
     <string name="onb_welcome_body">Had Kalil before? Bring your history back first — nothing is lost.</string>
-    <string name="onb_restore_folder">Restore from backup folder</string>
-    <string name="onb_start_fresh">Start fresh</string>
+    <string name="onb_restore_folder">Restore from backup</string>
+    <string name="onb_start_fresh">Start</string>
     <string name="onb_scanning">Looking for your backup…</string>
     <string name="onb_restoring">Restoring your data…</string>
     <string name="onb_found_title">Backup found</string>
@@ -1112,7 +1112,6 @@
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
     <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
-    <string name="coach_capture">The button below opens every way to log: “Snap in Claude | Paste”, “Add food”, barcode and “Manual entry”. Long-press goes straight to Claude.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>
@@ -2153,4 +2152,20 @@
     <string name="day_locked_open_add">Reopen and add</string>
     <string name="day_locked_cancel">Cancel</string>
     <string name="day_locked_cd">Day closed. Reopen to change food</string>
+    <!-- 011 T613 (A-19): change sentences for the other areas -->
+    <string name="change_weight">Weight: %1$s</string>
+    <string name="change_workout">Workout: %1$s · %2$s</string>
+    <string name="change_check_in">Noted what led to it</string>
+    <string name="change_med_side_effect">Side effect noted</string>
+    <string name="change_med_task_added">Medical task added</string>
+    <string name="change_med_task">Medical task updated</string>
+    <string name="change_med_dose">Dose updated: %1$s</string>
+    <!-- 011 T613 (FR-H60): the one-time „what moved“ card and its tips -->
+    <string name="moved_title">Today has a new look</string>
+    <string name="moved_body">Your full diary is in the Food tab, and Claude is in More. Scrolling never deletes anything now, and anything you log can be undone for 30 days.</string>
+    <string name="moved_show">Show me</string>
+    <string name="moved_ok">Got it</string>
+    <string name="coach_1">Tap a card to open its area</string>
+    <string name="coach_2">Your full food diary lives here, in the Food tab</string>
+    <string name="coach_3">After every change, Undo stays at the bottom until you close it</string>
 </resources>

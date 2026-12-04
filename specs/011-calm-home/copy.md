@@ -134,8 +134,8 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | moved_show | Show me | הראה לי |
 | moved_ok | Got it | הבנתי |
 | coach_1 | Tap a card to open its area | הקש על כרטיס כדי לפתוח את התחום |
-| coach_2 | Your full food diary lives here | כל יומן האוכל נמצא כאן |
-| coach_3 | After every change, Undo stays here until you close it | אחרי כל שינוי, „בטל“ נשאר כאן עד שתסגור |
+| coach_2 | Your full food diary lives here, in the Food tab | כל יומן האוכל נמצא כאן, בלשונית „אוכל“ |
+| coach_3 | After every change, Undo stays at the bottom until you close it | אחרי כל שינוי, „בטל“ נשאר למטה עד שתסגור |
 
 ## Removed strings
 Delete the gesture-hint strings and the swipe coach-mark strings (`GestureHint`, the swipe tips); the copy lint must
@@ -178,3 +178,10 @@ the changes list, „שינויים“, everywhere.
 
 Built (T612a): `day_locked_reopen` is the existing `close_day_reopen` (same words); `day_locked_pill` is home's Food
 card pill on a closed day.
+
+Built (T613): the three tips show in place of the card (no arrows), so coach_2 / coach_3 name the place („בלשונית
+„אוכל““, „למטה“). A-19 sentences: change_weight „משקל: %1$s“, change_workout „אימון: %1$s · %2$s“, change_check_in
+„נרשם מה הביא לזה“, change_med_side_effect „תופעת לוואי נרשמה“, change_med_task_added „נוספה משימה רפואית“,
+change_med_task „משימה רפואית עודכנה“, change_med_dose „עודכן: %1$s“ (the medication's name only, D-80); a no-meal
+undo of a delete reads change_restored „הוחזר: …“. A-30: onb_start_fresh „התחל“ (primary), onb_restore_folder „שחזר
+מגיבוי“ (secondary).

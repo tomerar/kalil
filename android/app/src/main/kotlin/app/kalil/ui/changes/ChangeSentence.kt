@@ -25,6 +25,7 @@ object ChangeSentence {
         val s = summary ?: return res.getString(R.string.change_generic)
         val amount = amount(res, s)
         val subject = names(res, s) ?: amount
+        part(res, s, subject, amount)?.let { return it }
         return when (s.kind) {
             Kind.ADD -> added(res, s, subject, amount)
             Kind.DELETE -> if (s.area == Area.FOOD && s.count > 1) {
@@ -38,6 +39,34 @@ object ChangeSentence {
             Kind.DAY -> day(res, s)
             Kind.REVERT -> reverted(res, s, subject, amount)
         }.ifBlank { res.getString(R.string.change_generic) }
+    }
+
+    /**
+     * 011 T613 (A-19): the areas with their own words — a weigh-in, a workout, a check-in, a side effect, a medical
+     * task, a dose's status (D-80: only the medication's name). Null = the general sentence.
+     */
+    private fun part(res: Resources, s: ChangeSummary, subject: String, amount: String): String? = when {
+        s.kind == Kind.ADD && s.area == Area.WEIGHT && amount.isNotBlank() -> res.getString(
+            R.string.change_weight,
+            amount,
+        )
+        s.kind == Kind.ADD && s.area == Area.MOVEMENT -> pair(res, R.string.change_workout, subject, amount)
+        s.kind == Kind.DAY && s.dayAction == DayAction.CHECK_IN -> res.getString(R.string.change_check_in)
+        s.area == Area.MED && s.kind != Kind.REVERT -> medPart(res, s)
+        else -> null
+    }?.ifBlank { null }
+
+    private fun medPart(res: Resources, s: ChangeSummary): String? = when (s.medPart) {
+        app.kalil.core.journal.MedPart.SIDE_EFFECT -> res.getString(R.string.change_med_side_effect)
+        app.kalil.core.journal.MedPart.TASK -> res.getString(
+            if (s.kind == Kind.ADD) R.string.change_med_task_added else R.string.change_med_task,
+        )
+        app.kalil.core.journal.MedPart.DOSE -> if (s.kind == Kind.ADD) {
+            null // „נרשם: <name>“ (change_med_taken)
+        } else {
+            names(res, s)?.let { res.getString(R.string.change_med_dose, it) }
+        }
+        null -> null
     }
 
     /** What the change was about — its names, else its amount (for „<name> נערך אחרי זה“). */

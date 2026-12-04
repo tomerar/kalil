@@ -83,8 +83,8 @@ class F01OnboardingFlowTest {
     }
 
     private fun startFreshAndPickFolder() {
-        waitFor("Start fresh")
-        tap("Start fresh")
+        waitFor("Start")
+        tap("Start")
         waitFor("Choose a backup folder")
         tap("Choose folder")
         answerFolderPicker(treeUri)
@@ -153,7 +153,7 @@ class F01OnboardingFlowTest {
         var direction = -1
         compose.runOnUiThread { direction = compose.activity.resources.configuration.layoutDirection }
         assertThat(direction).isEqualTo(View.LAYOUT_DIRECTION_RTL)
-        tap("התחל מחדש")
+        tap("התחל")
         waitFor("בחר תיקיית גיבוי")
         tap("בחר תיקייה")
         answerFolderPicker(treeUri)
@@ -173,8 +173,8 @@ class F01OnboardingFlowTest {
 
     @Test
     fun `F01_B1 folder picker cancelled - cannot continue, explanation shown, retry works`() {
-        waitFor("Start fresh")
-        tap("Start fresh")
+        waitFor("Start")
+        tap("Start")
         waitFor("Choose a backup folder")
         tap("Choose folder")
         answerFolderPicker(null)
@@ -304,8 +304,8 @@ class F01OnboardingFlowTest {
         waitFor("Choose a backup folder")
         compose.onNodeWithText("Chosen: Documents/Kalil ✓").assertIsDisplayed()
         Espresso.pressBack()
-        waitFor("Start fresh")
-        tap("Start fresh")
+        waitFor("Start")
+        tap("Start")
         waitFor("Chosen: Documents/Kalil ✓")
         tap("Continue")
         waitFor("About you")

@@ -28,5 +28,9 @@ enum class Role { ROW, TOUCH, DELTA }
 @Serializable
 enum class DayAction { CLOSE, REOPEN, SKIP_MEAL, UNSKIP_MEAL, CHECK_IN, FAST }
 
+/** 011 T613 (A-19): which medication record a MED change touched — its sentence names the part, never a dose. */
+@Serializable
+enum class MedPart { DOSE, SIDE_EFFECT, TASK }
+
 /** One touched data row: its table and primary key. */
 data class RowKey(val table: String, val rowId: String)

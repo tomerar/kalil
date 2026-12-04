@@ -72,7 +72,12 @@ internal fun MealDueCard(
                     Button(
                         onClick = { onUsual(usual) },
                         modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cd },
-                    ) { Text(stringResource(R.string.next_usual, "⁨${usual.name}⁩", kcal), maxLines = 2) }
+                    ) {
+                        Text(
+                            stringResource(R.string.next_usual, app.kalil.ui.components.isolate(usual.name), kcal),
+                            maxLines = 2,
+                        )
+                    }
                     TextButton(onClick = { onAddFood(slot) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.next_other))
                     }

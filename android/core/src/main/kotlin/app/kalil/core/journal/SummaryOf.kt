@@ -23,7 +23,12 @@ object SummaryOf {
             Area.WEIGHT -> weight(primary)
             Area.MOVEMENT -> movement(primary)
             Area.DAY -> mealMove(primary) ?: day(primary)
-            Area.MED -> ChangeSummary(area = Area.MED, kind = kindOf(primary), day = primary.dayOf())
+            Area.MED -> ChangeSummary(
+                area = Area.MED,
+                kind = kindOf(primary),
+                day = primary.dayOf(),
+                medPart = medPart(primary),
+            )
         }
         return if (names.isEmpty()) base else base.copy(names = ChangeSummary.of(area, base.kind, names).names)
     }
@@ -50,6 +55,17 @@ object SummaryOf {
             JournalTables.LIBRARY_FOOD in tables -> Area.FOOD
             else -> Area.DAY
         }
+    }
+
+    private fun medPart(rows: List<RowChange>): MedPart? = when (
+        rows.map {
+            it.table
+        }.firstOrNull(JournalTables.MED::contains)
+    ) {
+        JournalTables.MED_DOSE -> MedPart.DOSE
+        JournalTables.MED_SIDE_EFFECT -> MedPart.SIDE_EFFECT
+        JournalTables.MED_TASK -> MedPart.TASK
+        else -> null
     }
 
     private fun kindOf(rows: List<RowChange>): Kind {

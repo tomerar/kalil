@@ -2658,3 +2658,36 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Green: core `DayLockTest`; the four T612a classes; F41–F45, T608, T418, F28, Weekly, Habits and every class that
   failed on the seed; new goldens `food_closed` (8) and `home_closed` (4); ktlint, detekt. Full run before the seed
   fix: 1865 tests, the 5 left are fixed above or the known cross-test leaks (WidgetDataTest, F07_B3) that pass alone.
+
+### T613 "What moved" + copy pass (2026-12-04)
+- Test-first: `T613WhatMovedTest` (5: an in-place update with 1.8 rows shows the card until „הבנתי“, then never; an
+  empty fresh install never sees it — its journaled first writes don't count, and 40 days later with the journal
+  pruned it still doesn't; a restore of older data on a fresh install shows it; „הראה לי“ walks the three tips and
+  ends it; Hebrew), `SummaryOfTest` A-19 (a medication change names its part — dose, side effect, task — never a
+  dose value), `ChangeSentenceTest` A-19 (en + iw) and `CopyLintTest` T613 (no „אופס/טעות/בטעות/שים לב“ / oops /
+  mistake / careful in 011 copy; no swipe/gesture tip strings left) — red on the missing `WhatMovedSource`,
+  `WhatMovedCard`, `MedPart` and strings.
+- Built: `ui/today/WhatMovedCard.kt` — `WhatMovedSource` (A-16: a food, water, weight or workout row older than this
+  install's first 1.9 open — or than the last restore — and never journaled; a "no" is remembered in
+  `DeviceLocalStore`, so pruning can't flip it, only a later restore asks again), `WhatMovedViewModel`, and the card
+  at the top of home (today only): „מסך „היום“ התחדש“ + body, „הראה לי“ / „הבנתי“; the three tips (coach_1…3) show
+  in place, then it ends. The first-Today tour's third tip now points at the area cards with coach_1 (home has no FAB
+  since T611); `coach_capture` removed (orphan). A-19: `MedPart` in the change summary (`:core`, additive, summary v1
+  unchanged) and sentences for a weigh-in, a workout, a check-in, a side effect, a medical task (added / updated) and
+  a dose's status (the name only, D-80); a no-meal undo of a delete already reads „הוחזר: …“. A-30 (K-24): the
+  welcome's primary button is „התחל“, the secondary (outlined) „שחזר מגיבוי“; onboarding tests follow the new words.
+- Copy: coach_2 / coach_3 name the place („בלשונית „אוכל““, „למטה“) because the tips show in place, without arrows
+  (copy.md updated). Device check at the beta: the card after the in-place update on his phone, and once more after a
+  restore.
+- Flakes (final gate): the cross-test leaks came from view models still reading on `Dispatchers.Default` when a test
+  closed its database. `TodayRig.close` and F37 now cancel and join (bounded, 2 s) their view models before closing
+  — no assertion changed. EditEntrySheetTest T403 L14 and T473 passed in every run this session.
+- The last two full-run failures: WidgetDataTest F19_E2 was a Today view model left running by TodayViewModelTest
+  (it read the profile after that test closed its database). TodayViewModelTest, TodayCoachMarkTest and
+  TodaySelectedDayTest now stop their view models the same way, and `FoodRepository.observeDay` ends a read that
+  fails during cancellation as that cancellation (a live collector still gets the error). F07_B3 clicked the status
+  line while home's top was still growing; the click now waits until the line holds still (same assertion).
+- T416 L9 P10 once tapped „Previous month“ the frame after the sheet's title appeared; it now waits for the control
+  itself (same 3-tap count).
+- T611 follow-up: the „כרגיל“ button isolated its name with raw U+2068/U+2069 characters (lint BidiSpoofing); it
+  uses `isolate()` now.

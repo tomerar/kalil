@@ -177,12 +177,13 @@ private fun LanguageChips() {
 @Composable
 private fun Choices(onPickFolder: () -> Unit, onGitHub: () -> Unit, onStartFresh: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = onPickFolder, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        // 011 A-30 (K-24): almost everyone starts fresh — „התחל“ is the primary button, „שחזר מגיבוי“ the secondary.
+        Button(onClick = onStartFresh, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.onb_start_fresh))
+        }
+        OutlinedButton(onClick = onPickFolder, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Icon(Icons.Rounded.Folder, null)
             Text(stringResource(R.string.onb_restore_folder), modifier = Modifier.padding(start = 8.dp))
-        }
-        TextButton(onClick = onStartFresh, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.onb_start_fresh))
         }
         // U-O-15, U-S-19: the technical way is one tap away, not on screen one.
         var more by rememberSaveable { mutableStateOf(false) }

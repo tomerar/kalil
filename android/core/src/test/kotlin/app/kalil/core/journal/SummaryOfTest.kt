@@ -215,4 +215,17 @@ class SummaryOfTest {
         assertThat(s.kind).isEqualTo(Kind.EDIT)
         assertThat(s.slot).isEqualTo(MealSlot.LUNCH)
     }
+
+    @Test
+    fun `T613 A-19 a medication change says which part - dose, side effect or task - and holds no dose`() {
+        val at = row("id" to "x", "logicalDay" to "2026-11-07", "deletedAt" to null)
+
+        fun part(table: String) = SummaryOf.rows(listOf(c(table, null, at))).medPart
+        assertThat(part(JournalTables.MED_DOSE)).isEqualTo(MedPart.DOSE)
+        assertThat(part(JournalTables.MED_SIDE_EFFECT)).isEqualTo(MedPart.SIDE_EFFECT)
+        assertThat(part(JournalTables.MED_TASK)).isEqualTo(MedPart.TASK)
+        val task = SummaryOf.rows(listOf(c(JournalTables.MED_TASK, null, at)))
+        assertThat(ChangeSummary.decode(task.encode())).isEqualTo(task)
+        assertThat(SummaryOf.rows(listOf(c(JournalTables.WEIGHT_ENTRY, null, at))).medPart).isNull()
+    }
 }

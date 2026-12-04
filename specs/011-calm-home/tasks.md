@@ -202,7 +202,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     still works; F41–F45 changed only where D-94 changes the expected behaviour (each change noted in the build log).
   - Accept: the guard holds for every write path (architecture + data tests); he/en copy; TalkBack labels; screenshots.
 
-- [ ] **T613 "What moved" + copy pass** (FR-H60, H70; ux-flows §11; copy.md)
+- [x] **T613 "What moved" + copy pass** (FR-H60, H70; ux-flows §11; copy.md)
   - Files: `ui/today/WhatMovedCard.kt`, the coach marks (reuse the 1.x coach-mark component), the
     `DeviceLocalStore` flag (set on upgrade only: a fresh install never sees it), all strings of copy.md in
     `values/` and `values-iw/`, `CopyLintTest` (the new bans), the i18n check script.
