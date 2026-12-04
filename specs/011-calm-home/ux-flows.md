@@ -309,3 +309,15 @@ journaled as COPY; the bar says „הועתקו 2 פריטים להיום · ל�
 After a row disappears, focus moves to the next row, or to the meal header if the meal is now empty. When the editor
 sheet closes, focus returns to the row's place. The day arrows are labelled „יום קודם“ / „יום הבא“; a disabled future
 arrow is announced as disabled.
+
+## 14. A closed day locks food (D-94, owner 2026-12-04)
+- A day with a state (complete, partial, fasted) is closed for food. In the Food area each meal header shows no
+  „+ הוסף“; the day shows one line „היום סגור ✓“ with the text button „פתח מחדש“ (one tap; journaled; „בטל“ in the bar).
+  Rows open read-only: the editor has no „מחק“, no move/copy into the day, selection mode offers no delete/move.
+- The home Food card's „+ הוסף“, the next-step usual and „משהו אחר“ for a closed today ask first:
+  „היום סגור. לפתוח ולהוסיף?“ → „פתח והוסף“ (reopen, journaled, then the add flow) · „ביטול“ (nothing changes).
+- The same question for food from outside: a Claude import (the block stays importable on „ביטול“), „צלם לאחר כך“ and
+  the launcher shortcut (no photo taken on „ביטול“), the widget and notification food actions (the notification opens
+  Kalil with the question; nothing is written in the background), „העתק להיום“ and a move/copy into the closed day.
+- Drinks, weight and movement are never locked.
+- Reopen, then add, then close again works as in 008; undoing the close or the reopen goes through the bar.

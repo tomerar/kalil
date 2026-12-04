@@ -163,3 +163,14 @@ en: "oops", "mistake", "careful" in change copy. iw: „אופס“, „טעות
 
 Rules: the snack slot is always „נשנוש“ (`slot_snack`); the footer is „לסגור את היום“ (008 FR-E80); there is one name for
 the changes list, „שינויים“, everywhere.
+
+## A closed day locks food (D-94, 2026-12-04)
+| Key | en | iw |
+|---|---|---|
+| day_locked_line | Day closed ✓ | היום סגור ✓ |
+| day_locked_reopen | Reopen | פתח מחדש |
+| day_locked_ask | This day is closed. Reopen it and add? | היום סגור. לפתוח ולהוסיף? |
+| day_locked_open_add | Reopen and add | פתח והוסף |
+| day_locked_cancel | Cancel | ביטול |
+| day_locked_cd | Day closed. Reopen to change food | היום סגור. פתח מחדש כדי לשנות אוכל |
+| change_day_reopened | Day reopened | היום נפתח מחדש |

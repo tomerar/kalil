@@ -1490,3 +1490,5 @@ change after the sheet closes. Owner, which do you want?
 (a) Keep the sheet's own Undo line inside the sheet (current build).
 (b) Only the bar — answers in the sheet are undone after closing it.
 (c) Lift the bar above the sheet while the close-day sheet is open.
+— status: closed (owner 2026-12-04: (a) — the sheet keeps its „בטל“ line; after it closes the bar shows the same change
+once; one journal group, never two Undo surfaces at once. Recorded in 011 spec › Clarifications 2026-12-04.)

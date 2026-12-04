@@ -349,3 +349,20 @@ Goes into design-system §P with D-86.
   inside the editor (the item editor, the weigh-in editor, the workout's sheet), with the same „בטל“ through
   `ChangeWriter`. Applied in T604 (`WeightDialog.onDelete`, the workout sheet's „מחק“; test
   `T604DeleteFromEditorTest`: the editor's delete writes one journal group and its revert brings the row back).
+
+### 2026-12-04 (owner, binding: close-day Undo and D-94)
+- **Close-day sheet „בטל“ (T605 question):** (a) the sheet keeps its own „בטל“ line. After the sheet closes, the change
+  bar shows that same change once; there are never two Undo surfaces for one change at the same time and never two
+  journal groups for it.
+- **D-94 A closed day locks food (amends 008).** Reason (owner): closing is a commitment, "the kitchen is closed"; it
+  helps stop night snacking, so reopening must be a conscious act.
+  - On a closed day (any state: complete, partial, fasted) food cannot be added, edited, deleted, moved or copied
+    **into** it. In place of „+ הוסף“ the Food area shows „היום סגור ✓ · פתח מחדש“.
+  - „פתח מחדש“ = one tap, written through `ChangeWriter` to „שינויים“, revertible; after reopening the day can be closed
+    again. The close itself can be undone (in the sheet and in the bar).
+  - Food arriving from outside for a closed day (Claude import, „צלם לאחר כך“, a notification, the widget, „העתק
+    להיום“, the launcher shortcut, a move/copy from another day) is never saved silently and never lost: Kalil asks
+    „היום סגור. לפתוח ולהוסיף?“ (open and add / cancel); cancel keeps the item where it was (a pending photo stays
+    pending, a Claude block stays importable).
+  - Only food locks: drinks, weight and movement stay open.
+  - Enforced in one place (the food write path) plus the UI, so no entry point bypasses it. Task T612a.

@@ -29,7 +29,7 @@ Paths below are under `android/app/src/main/kotlin/app/kalil/` unless they start
 - One task = one commit with the id; `[skip ci]` subjects; local gate (D-50). Medication stays behind P13 and the
   red line (D-80).
 
-**Order:** T600 → T600a → T601 → T602 → T603 → T604 → T605 → T606 → T607 → T608 → T609 → T610 → T611 → T612 → T613 → T614.
+**Order:** T600 → T600a → T601 → T602 → T603 → T604 → T605 → T606 → T607 → T608 → T609 → T610 → T611 → T612 → T612a → T613 → T614.
 T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only the existing undo.
 
 ---
@@ -190,6 +190,17 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     root → Today; Today → exit).
   - Accept: the manifest already has `enableOnBackInvokedCallback="true"`; Navigation 2.10.2 supports predictive
     back; no custom `BackHandler` at a tab root. ClaudeRoute is reachable from More, the add sheet and the Food FAB long-press.
+
+- [ ] **T612a A closed day locks food** (D-94, owner 2026-12-04; spec › Clarifications 2026-12-04; ux-flows §14; copy.md)
+  - Files: `data/repo/FoodRepository.kt` (one guard in the food write path: a write into a day with a state is refused
+    with `DayClosed`), `DayStatusRepository.reopen` (journaled), the Food area (locked line „היום סגור ✓ · פתח מחדש“,
+    no add/edit/delete/move/copy into it), the home Food card / next step, Claude import, snap later, the launcher
+    shortcut, the widget/notification food actions, „העתק להיום“ and move/copy targets (the question „היום סגור.
+    לפתוח ולהוסיף?“).
+  - Steps: tests first — every entry point on a closed day is blocked and asks; cancel keeps the item recoverable;
+    reopen → add → close again; undo close; undo reopen; water/weight/movement still writable; 008 close-day flow
+    still works; F41–F45 changed only where D-94 changes the expected behaviour (each change noted in the build log).
+  - Accept: the guard holds for every write path (architecture + data tests); he/en copy; TalkBack labels; screenshots.
 
 - [ ] **T613 "What moved" + copy pass** (FR-H60, H70; ux-flows §11; copy.md)
   - Files: `ui/today/WhatMovedCard.kt`, the coach marks (reuse the 1.x coach-mark component), the
