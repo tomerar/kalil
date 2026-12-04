@@ -103,9 +103,12 @@ fun MedicationScreen(
     tasks: MedTaskActions = MedTaskActions(),
     /** 010 FR-L32: a medication has a reminder time but its notifications are off (channel or app). */
     remindersOff: Boolean = false,
+    /** 011 D11-04: the week-4 summary offer, moved here from home. */
+    week4: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.testTag("med_screen"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (remindersOff) RemindersOffCard(actions.onFixReminders)
+        week4?.invoke()
         MedSectionTitle(stringResource(R.string.med_list_title))
         if (state.active.isEmpty()) Text(stringResource(R.string.med_empty), Modifier.padding(horizontal = 16.dp))
         state.active.forEach { MedicationRow(it, actions, suggestSite(it, state.doses)?.site) }

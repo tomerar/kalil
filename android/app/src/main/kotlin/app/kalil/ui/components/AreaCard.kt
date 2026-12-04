@@ -27,12 +27,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.ui.theme.CardShape
 
 /** The card's quick action: a real 48 dp button of its own, separate from the card's tap (ux §2.2). */
-class AreaPill(val label: String, val onClick: () -> Unit, val description: String? = null)
+class AreaPill(
+    val label: String,
+    val onClick: () -> Unit,
+    val description: String? = null,
+    /** A test tag for the pill (the medication card's per-medication „נלקח“). */
+    val tag: String? = null,
+)
 
 /**
  * 011 T611 (FR-H02, ux §2.2): `[icon] Title / one-line summary … [pill]`. A card summarizes and opens its area — it
@@ -48,6 +55,8 @@ fun AreaCard(
     pill: AreaPill?,
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.primary,
+    /** A test tag on the card's open action (its own node). */
+    openTag: String? = null,
 ) {
     val spoken = stringResource(R.string.a11y_area_card, title, summary)
     Surface(
@@ -64,6 +73,7 @@ fun AreaCard(
             Row(
                 Modifier.weight(1f).clearAndSetSemantics {
                     contentDescription = spoken
+                    openTag?.let { testTag = it }
                     role = Role.Button
                     onClick {
                         onOpen()
@@ -92,7 +102,7 @@ fun AreaCard(
                     onClick = p.onClick,
                     modifier = Modifier.heightIn(min = 48.dp).let { m ->
                         p.description?.let { d -> m.semantics { contentDescription = d } } ?: m
-                    },
+                    }.let { m -> p.tag?.let { m.testTag(it) } ?: m },
                 ) { Text(p.label, maxLines = 1) }
             }
         }

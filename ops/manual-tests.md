@@ -600,7 +600,7 @@ with its day and time and the reminder on. Expected result after each step in br
    medication name, no dose, no site]
 2. Unlock and read it. [„הגיע הזמן לתרופה“ with the name and time; „נלקח“ and „אחר כך“]
 3. Tap „נלקח“ from the notification. [the notification goes; Today's card shows one line „נלקח · <time>“ with „בטל“]
-4. Open Today › the card. [the due line reads clearly; the dose shows only „כפי שנרשם“; „בטל“ undoes]
+4. Open Today › the card. [the due line reads clearly; the dose shows only „כפי שנרשם“; „בטל“ in the change bar undoes (1.9, D11-04: the card has no „בטל“ of its own)]
 5. Does any line, in the notification or the card, read as an instruction about the dose (take more, skip, change
    time)? yes / no — quote it if yes.
 Write the answers to Claude; any "yes" in step 5 is an S1 bug.

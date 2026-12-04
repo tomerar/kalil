@@ -67,6 +67,7 @@ Navigation rules:
 | Weight | „מגמה 84.6 · ‎−0.4 השבוע“ / „עוד לא נשקלת היום“ | „שקילה“ → the weight dialog (as 1.8) | Weight (§5) |
 | Movement | „32 דק׳ הליכה השבוע“ / today's workout | „+ אימון“ → the workout dialog | Movement area |
 | Medication | „המנה של היום: עוד לא סומנה“ / „נלקחה 09:00“ | „נלקח“ when a dose is due (the 1.8 med card's due action) | Medication screen |
+| | *Built (D11-04, 2026-12-04):* one `AreaCard` „התרופה שלי“; a tablet's „נלקח“ answers in 1 tap, an injection's opens the site sheet (1 → 2), an unmarked dose's „לקחתי“ opens the when-sheet with „לא לקחתי“ and the leaflet line. No ⋮, no inline chips, no own „בטל“ (the bar). Under the card stay the fluids line, the low-intake line and A-11's „איך אתה מרגיש?“; the week-4 summary offer and „מתי לפנות לעזרה“ are in the Medication area. | | |
 
 Rules:
 - A card never holds a list, never deletes, never has a ⋮.

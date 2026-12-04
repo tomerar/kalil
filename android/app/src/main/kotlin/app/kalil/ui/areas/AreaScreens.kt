@@ -273,6 +273,7 @@ fun MedAreaRoute(
                 onAboutDone = {},
                 onSkip = onBack,
                 onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
+                week4 = app.kalil.ui.med.week4Offer(),
             )
         }
     }

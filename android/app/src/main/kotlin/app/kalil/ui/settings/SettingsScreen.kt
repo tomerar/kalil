@@ -453,6 +453,7 @@ private fun SettingsPlaceScreen(
                         about = medAbout,
                         onAboutDone = { medAbout = false },
                         onSkip = onBack,
+                        week4 = app.kalil.ui.med.week4Offer(),
                         onMessage = { text, token ->
                             scope.launch {
                                 val r = snackbar.showSnackbar(

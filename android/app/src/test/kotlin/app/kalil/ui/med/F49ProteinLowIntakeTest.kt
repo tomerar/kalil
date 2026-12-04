@@ -388,7 +388,8 @@ class F49ProteinLowIntakeTest {
         val onToday = ModuleEntry.entries.mapNotNull { e ->
             when (e) {
                 ModuleEntry.TODAY_CARD -> "med_card"
-                ModuleEntry.SUMMARY_OFFER -> "med_week4"
+                // 011 D11-04: in the Medication area now (F52Week4CardTest), never on home.
+                ModuleEntry.SUMMARY_OFFER -> null
                 ModuleEntry.PROTEIN_CHIPS -> "protein_gap"
                 ModuleEntry.FLUIDS_LINE -> "med_fluids"
                 // Checked by the low-intake and hero tests above (F46_M1) with the module off.

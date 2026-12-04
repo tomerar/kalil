@@ -1,11 +1,9 @@
 package app.kalil.ui.med
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.closeday.dismissOpenSheet
 import app.kalil.core.med.MedForm
@@ -23,9 +21,9 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 009 T572 (FR-RX46; NC-6 (a)): the week-4 line on Today's medication card — once, from three weeks after the first
- * start; „פתח“ opens the summary and „לא עכשיו“ hides it for good (device-local, survives a restart). TestDb: Saturday
- * 2026-11-07 13:00 Bangkok. Invented names only.
+ * 009 T572 (FR-RX46; NC-6 (a)): the week-4 line — once, from three weeks after the first start; „פתח“ opens the
+ * summary and „לא עכשיו“ hides it for good (device-local, survives a restart). 011 D11-04: it lives at the top of the
+ * Medication area now, never on home. TestDb: Saturday 2026-11-07 13:00 Bangkok. Invented names only.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -61,25 +59,22 @@ class F52Week4CardTest {
                 ),
             )
         }
-        rig.withMed = true
-        compose.setContent { rig.Today() }
-        until {
-            runCatching {
-                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("med_feel"))
-            }.isSuccess
+        // The Medication area's top, as MedicationPlace hosts it (its view model: the rig's, a new one on restart).
+        compose.setContent {
+            app.kalil.ui.theme.KalilTheme {
+                androidx.compose.foundation.layout.Column { week4Offer(rig.medVm)?.invoke() }
+            }
         }
     }
 
-    private fun scrollTo(tag: String) = until {
-        runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(tag)) }.isSuccess
-    }
+    private fun scrollTo(tag: String) = until { shown(tag) }
 
     @Test
     fun `F52_G2 three weeks after the start - the line, Open opens the summary and hides it`() = with(rig) {
         show("2026-10-17")
         scrollTo("med_week4")
         compose.onNodeWithTag("med_week4_open").tap()
-        until { MedSummaryRequest.pending.value && medOpened == 1 }
+        until { MedSummaryRequest.pending.value } // MedicationPlace opens the summary in place
         until { !shown("med_week4") }
         // D9-05: „once“ is stored in med_settings (backed up), so a restore on a new phone keeps it.
         assertThat(runBlocking { med.settings()!!.summaryOffers.split(',') }).contains("week4")
@@ -105,3 +100,4 @@ class F52Week4CardTest {
         assertThat(shown("med_week4")).isFalse()
     }
 }
+
