@@ -48,7 +48,9 @@ class F47DoseCardTest {
 
     @After fun close() = rig.close()
 
-    private fun until(check: () -> Boolean) = compose.eventually { runCatching(check).getOrDefault(false) }
+    // 30 s: on GitHub's 2-core runner F47_I2's recreation + process death passed 10 s once (PR #30); it is a ceiling.
+    private fun until(check: () -> Boolean) =
+        compose.eventually(timeoutMs = 30_000) { runCatching(check).getOrDefault(false) }
 
     private fun shown(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
 
