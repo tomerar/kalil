@@ -117,7 +117,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     kill → relaunch → bar shows the same sentence). No timeout (a test waits 60 s on a fake clock). TalkBack
     announces it once. At 200 % the sentence is not truncated (screenshot test). en/he/dark screenshots.
 
-- [ ] **T606 The changes sheet** (FR-H43, H44; ux-flows §7; G-4, G-11)
+- [x] **T606 The changes sheet** (FR-H43, H44; ux-flows §7; G-4, G-11)
   - Files: `ui/changes/ChangesSheet.kt`, `ui/changes/ChangesViewModel.kt`; entry points: the bar's „שינויים (n)“,
     🕒 in each area top bar (pre-filtered), More › „שינויים“ and „נמחקו לאחרונה“ (the 1.8 screen, kept; the sheet's „רק מחיקות“ filter links to it).
     `ui/deleted/` keeps working; its restore calls `revert` when a journal group exists, otherwise the old path

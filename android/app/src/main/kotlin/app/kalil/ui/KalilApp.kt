@@ -341,22 +341,43 @@ fun KalilApp(
     }
     // 011 T605: the change bar, one per activity, docked above the navigation bar on every screen (not in onboarding).
     val changeBar: app.kalil.ui.changes.ChangeBarViewModel = hiltViewModel()
+    // 011 T606: the changes sheet opens over any screen (the bar's „שינויים (n)“, More › „שינויים“).
+    var changesOpen by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    // „פתח“ after "changed since" (bar and sheet): a meal opens in its editor; other rows stay where they are.
+    val openChangedRow: (app.kalil.core.journal.RowKey) -> Unit = { row ->
+        if (row.table == app.kalil.core.journal.JournalTables.FOOD_ENTRY) {
+            changesOpen = false
+            navController.navigate(TodayRoute) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
+            runCatching { navController.getBackStackEntry<TodayRoute>() }.getOrNull()
+                ?.savedStateHandle?.set(EDIT_REQUEST, row.rowId)
+        }
+    }
+    if (changesOpen) {
+        app.kalil.ui.changes.ChangesSheet(
+            viewModel = hiltViewModel(),
+            onDismiss = { changesOpen = false },
+            onOpenRecentlyDeleted = {
+                changesOpen = false
+                navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+            },
+            onOpenRow = openChangedRow,
+        )
+    }
     Scaffold(
         snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
         bottomBar = {
             androidx.compose.foundation.layout.Column {
                 if (!inOnboarding) {
-                    app.kalil.ui.changes.ChangeBarHost(changeBar) { row ->
-                        // „פתח“ after "changed since": a meal opens in its editor; other rows stay where they are.
-                        if (row.table == app.kalil.core.journal.JournalTables.FOOD_ENTRY) {
-                            navController.navigate(TodayRoute) {
-                                popUpTo(navController.graph.findStartDestination().id)
-                                launchSingleTop = true
-                            }
-                            runCatching { navController.getBackStackEntry<TodayRoute>() }.getOrNull()
-                                ?.savedStateHandle?.set(EDIT_REQUEST, row.rowId)
-                        }
-                    }
+                    app.kalil.ui.changes.ChangeBarHost(
+                        changeBar,
+                        onOpenChanges = { changesOpen = true },
+                        onOpenRow = openChangedRow,
+                    )
                 }
                 if (showBottomBar) {
                     NavigationBar {
@@ -649,6 +670,7 @@ fun KalilApp(
                                 navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
                             },
                             onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
+                            onOpenChanges = { changesOpen = true },
                         )
                     }
                     composable<app.kalil.ui.navigation.RecentlyDeletedDest> {

@@ -71,6 +71,9 @@ class RecentlyDeletedViewModel
 
         fun restore(row: DeletedRow) = viewModelScope.launch {
             val ok = runCatching {
+                // 011 T606: a delete made in 1.9 is undone as its journal group (the whole delete, one revert);
+                // deletes from before 1.9 have none and use the old path.
+                if (food.revertWrites(tableOf(row.kind), listOf(row.id)).isEmpty()) return@runCatching true
                 when (row.kind) {
                     DeletedKind.FOOD -> food.restore(row.id)
                     // FT-02 (G13): the drink and its linked calories come back together.
@@ -81,6 +84,13 @@ class RecentlyDeletedViewModel
             }.getOrDefault(false)
             _state.value = RecentlyDeletedUiState(false, load())
             messagesOut.send(if (ok) RestoreMessage.RESTORED else RestoreMessage.FAILED)
+        }
+
+        private fun tableOf(kind: DeletedKind) = when (kind) {
+            DeletedKind.FOOD -> app.kalil.core.journal.JournalTables.FOOD_ENTRY
+            DeletedKind.WATER -> app.kalil.core.journal.JournalTables.WATER_ENTRY
+            DeletedKind.WEIGHT -> app.kalil.core.journal.JournalTables.WEIGHT_ENTRY
+            DeletedKind.WORKOUT -> app.kalil.core.journal.JournalTables.WORKOUT_LOG
         }
 
         private suspend fun load(): List<DeletedRow> {

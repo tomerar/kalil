@@ -2466,3 +2466,19 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   Neighbouring suites updated: F47/F48 (the bar instead of the „Saved · …“ snackbar), LoggingFlowTest F04_G1 (the
   bar's „Added: … · 520 kcal“), DR04 (waits for the screen's Restore — the bar also names the soup). Full run before
   the split: 1780 tests, then the 10 failures above fixed and re-run green.
+
+### T606 The changes sheet (2026-12-04)
+- SC-H4 pin: „נמחקו לאחרונה“ (1.8: More › Recently deleted → Restore, 2 taps) stays — DR04 and T419 suites green.
+- Red: `:core` `ChangeGroupsTest` "T606 C1 a past-day change lists today and on that day", "rows and verbs",
+  "P13 and the area filter", "600 groups under 50 ms" — compile errors (no `onDay`, `GroupMeta.fromDay`, `sheet`,
+  `RowAction`); `ChangesViewModelTest` red (no view model).
+- Green: core `ChangeGroups.sheet/days/onDay` (C1: madeDay or the affected day, de-duplicated; „הסר / החזר / החזר
+  ל־X קק״ל / מחק שוב“ per row; MED rows only with P13 on), `ChangesViewModel` (day chips, „רק מחיקות“, area, refused
+  revert writes nothing and says „… נערך אחרי זה“, info line within 30 days of a restore), `ChangesSheet` (bottom
+  sheet; source lines; „פתח“ on a changed-since row opens the meal's editor — shared with the bar), entry points:
+  the bar's „שינויים (n)“ and Settings › „שינויים“. `RecentlyDeletedViewModel.restore` reverts the journal group
+  when one exists, else the 1.8 path. Tests: core 17/17, `ChangesViewModelTest` 3/3 (C1, F62 older-change undo and
+  refusal, deleted-only/empty day/info line), `ChangesSheetUiTest` 1/1, `T606RecentlyDeletedRevertTest` 2/2.
+- Deferred: the 🕒 pre-filtered entry in each area top bar lands with the area screens (T609–T611; the VM's `area`
+  filter is ready); per-row TalkBack „בטל:“ actions → T608 (A-29). 60 fps: the core list build for 600 groups is
+  timed (<50 ms); no macrobenchmark here (no device).

@@ -2057,4 +2057,22 @@
     <string name="change_close">Close message</string>
     <string name="change_changed_since">%1$s was edited after this, so it can’t be undone here</string>
     <string name="change_open">Open</string>
+    <string name="change_source_notification">From a notification</string>
+    <string name="change_source_claude">From Claude</string>
+    <string name="change_source_hc">From Health Connect</string>
+    <string name="change_source_widget">From the widget</string>
+    <string name="change_source_shortcut">From a shortcut</string>
+    <string name="changes_row_remove">Remove</string>
+    <string name="changes_row_restore">Restore</string>
+    <string name="changes_row_restore_value">Back to %1$s</string>
+    <string name="changes_title">Changes</string>
+    <string name="changes_today">Today</string>
+    <string name="changes_yesterday">Yesterday</string>
+    <string name="changes_more_days">More days</string>
+    <string name="changes_filter_all">All</string>
+    <string name="changes_filter_deleted">Deleted only</string>
+    <string name="changes_reverted_at">Undone at %1$s</string>
+    <string name="changes_empty">No changes on this day</string>
+    <string name="changes_after_restore">The restore replaced your data — changes from before it aren\'t listed here</string>
+    <string name="changes_kept_days">Changes are kept for 30 days</string>
 </resources>

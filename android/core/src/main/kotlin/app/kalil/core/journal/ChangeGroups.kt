@@ -13,7 +13,23 @@ data class GroupMeta(
     val source: Source,
     val revertsGroupId: String? = null,
     val dismissedAt: Long? = null,
+    /** C1 (2026-12-04): the day a move or copy came from, when it isn't [logicalDay] (the summary's `day`). */
+    val fromDay: String? = null,
 )
+
+/** A changes-sheet row's button (ux §13.7): „הסר“, „החזר“, „החזר ל-…“, or the effect verb on an undo. */
+sealed interface RowAction {
+    data object Remove : RowAction
+
+    data object Restore : RowAction
+
+    data object RestoreValue : RowAction
+
+    data class Redo(val originalKind: Kind?) : RowAction
+}
+
+/** One row of the changes sheet: no [action] while the group is undone — then [revertedAt] says when („בוטל ב-“). */
+data class SheetRow(val group: GroupMeta, val action: RowAction?, val revertedAt: Long?)
 
 /** The bar's action (ux §6.3): Undo a change, or redo by its effect („מחק שוב“, „הוסף שוב“, „החזר את השינוי“). */
 sealed interface BarAction {
@@ -90,5 +106,70 @@ object ChangeGroups {
         val seen = mutableSetOf<String>()
         while (g != null && g.kind == Kind.REVERT && seen.add(g.groupId)) g = g.revertsGroupId?.let(byId::get)
         return g?.kind?.takeIf { it != Kind.REVERT }
+    }
+
+    /**
+     * Owner clarification 2026-12-04 #1 (C1): a day's list holds the changes made that day and the changes to that day
+     * (a past day's edit lists today and on that day; a move also on the day it came from), each once, newest first.
+     */
+    fun onDay(groups: List<GroupMeta>, day: String): List<GroupMeta> =
+        newestFirst(groups).filter { it.madeDay == day || it.logicalDay == day || it.fromDay == day }
+
+    /** The days that have changes (the „עוד ימים“ list), newest first, with their count. */
+    fun days(groups: List<GroupMeta>): List<Pair<String, Int>> = groups.distinctBy { it.groupId }
+        .flatMap { g -> setOfNotNull(g.madeDay, g.logicalDay, g.fromDay).map { it to g } }
+        .groupBy({ it.first }, { it.second })
+        .map { (day, gs) -> day to count(gs) }
+        .sortedByDescending { it.first }
+
+    /** FR-H43, ux §7 and §13.7: the sheet's rows for [day] — filters, P13 gate, and each row's verb or its undo time. */
+    fun sheet(
+        groups: List<GroupMeta>,
+        day: String,
+        deletedOnly: Boolean = false,
+        area: Area? = null,
+        medOn: Boolean = true,
+    ): List<SheetRow> {
+        val byId = groups.associateBy { it.groupId }
+        val revertsOf = newestFirst(groups).filter { it.revertsGroupId != null }.groupBy { it.revertsGroupId!! }
+        return onDay(groups, day)
+            .filter { (medOn || it.area != Area.MED) && (area == null || it.area == area) }
+            .filter { !deletedOnly || effectiveKind(it, byId) == Kind.DELETE }
+            .map { g ->
+                val undoneBy = revertsOf[g.groupId]?.firstOrNull()?.takeIf { live(it, revertsOf) }
+                SheetRow(g, if (undoneBy != null) null else actionOf(g, groups), undoneBy?.at)
+            }
+    }
+
+    /** A revert is in effect while no newer revert of it is (undo → redo → undo …). */
+    private fun live(revert: GroupMeta, revertsOf: Map<String, List<GroupMeta>>): Boolean {
+        var g = revert
+        var on = true
+        val seen = mutableSetOf<String>()
+        while (seen.add(g.groupId)) {
+            g = revertsOf[g.groupId]?.firstOrNull() ?: break
+            on = !on
+        }
+        return on
+    }
+
+    private fun effectiveKind(g: GroupMeta, byId: Map<String, GroupMeta>): Kind? {
+        var cur: GroupMeta? = g
+        val seen = mutableSetOf<String>()
+        while (cur != null && cur.kind == Kind.REVERT && seen.add(cur.groupId)) cur = cur.revertsGroupId?.let(byId::get)
+        return cur?.kind?.takeIf { it != Kind.REVERT }
+    }
+
+    private fun actionOf(g: GroupMeta, groups: List<GroupMeta>): RowAction? {
+        val kind = when (val a = barAction(g, groups)) {
+            is BarAction.Redo -> return RowAction.Redo(a.originalKind)
+            BarAction.Undo -> if (g.kind == Kind.REVERT) originalKindOf(g, groups) else g.kind
+        }
+        return when (kind) {
+            Kind.ADD, Kind.COPY -> RowAction.Remove
+            Kind.DELETE -> RowAction.Restore
+            Kind.EDIT, Kind.MOVE, Kind.DAY -> RowAction.RestoreValue
+            Kind.REVERT, null -> null
+        }
     }
 }

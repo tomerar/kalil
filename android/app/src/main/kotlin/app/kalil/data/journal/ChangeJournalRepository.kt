@@ -47,10 +47,14 @@ class ChangeJournalRepository
 
         suspend fun dismiss(groupId: String) = writer.dismiss(groupId)
 
-        private fun ChangeGroupRow.group() = JournalGroup(
-            GroupMeta(groupId, at, madeDay, logicalDay, area, kind, source, revertsGroupId, dismissedAt),
-            ChangeSummary.decode(summaryJson),
-        )
+        private fun ChangeGroupRow.group(): JournalGroup {
+            val summary = ChangeSummary.decode(summaryJson)
+            val fromDay = summary?.day?.takeIf { it != logicalDay } // C1: a move or copy also lists where it came from
+            return JournalGroup(
+                GroupMeta(groupId, at, madeDay, logicalDay, area, kind, source, revertsGroupId, dismissedAt, fromDay),
+                summary,
+            )
+        }
 
         private companion object {
             const val RESTORED_BUFFER = 4

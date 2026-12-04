@@ -2099,4 +2099,22 @@
     <string name="change_close">סגור הודעה</string>
     <string name="change_changed_since">%1$s נערך אחרי זה, אז אי אפשר לבטל מכאן</string>
     <string name="change_open">פתח</string>
+    <string name="change_source_notification">מהתראה</string>
+    <string name="change_source_claude">מ-Claude</string>
+    <string name="change_source_hc">מ-Health Connect</string>
+    <string name="change_source_widget">מהווידג׳ט</string>
+    <string name="change_source_shortcut">מקיצור דרך</string>
+    <string name="changes_row_remove">הסר</string>
+    <string name="changes_row_restore">החזר</string>
+    <string name="changes_row_restore_value">החזר ל-%1$s</string>
+    <string name="changes_title">שינויים</string>
+    <string name="changes_today">היום</string>
+    <string name="changes_yesterday">אתמול</string>
+    <string name="changes_more_days">עוד ימים</string>
+    <string name="changes_filter_all">הכל</string>
+    <string name="changes_filter_deleted">רק מחיקות</string>
+    <string name="changes_reverted_at">בוטל ב-%1$s</string>
+    <string name="changes_empty">אין שינויים ביום הזה</string>
+    <string name="changes_after_restore">השחזור החליף את הנתונים — שינויים מלפני כן לא מופיעים כאן</string>
+    <string name="changes_kept_days">שינויים נשמרים 30 יום</string>
 </resources>
