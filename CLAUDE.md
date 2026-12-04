@@ -7,7 +7,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-69 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-93 (don't re-litigate)
 - `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
@@ -179,6 +179,11 @@ Android project lives in `android/`.
   build/tests/lint green except one flaky test. Fixes planned as 010 → v1.8.1 (owner answers NC-1…NC-6 first).
   The owner then reported deletes while scrolling and an undo that vanishes → 011 calm home → v1.9.0 (D-86…D-90, P14,
   change journal, schema 6), mockups to approve first. Builder brief: `ops/launch-and-calm-home-prompt.md`.
+- 2026-12-04: 010 launch readiness → v1.8.1 (T580–T596, Amendments A-1…A-30, owner answers NC-1…NC-6 all (a)):
+  Constitution 1.3.1 (D-91: a weight-loss target is never above maintenance; `SafeTarget.of`), D-92 public app `app.kalil`
+  signed only by Actions › release (owner presses Run workflow; refuses the debug cert; `kalil.apk` + SHA-256 as Latest;
+  beta/alpha are internal artifacts only), D-93 private crash reports. Fresh review (H1, M1–M3, L1–L4) + drift
+  (D10-01…D10-14) fixed; old GitHub releases kept (owner). No schema/backup change. The `downloads` branch is retired.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.
