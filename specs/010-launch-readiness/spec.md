@@ -27,7 +27,8 @@ what would hurt a stranger in the first week, with no schema change. The home an
   `release` channel). `app.kalil.beta` + the public debug key stay for the owner's existing install only, and are
   never linked publicly again. The owner moves his data once: backup in beta → restore in the public app (an
   existing, tested path).
-  - README, `downloads/`, install guide and SECURITY.md explain this.
+  - SECURITY.md and the install guide explain this (amended: A-1, A-4 — the README only links the latest release; the
+    `downloads/` branch is no longer a public path).
   - `ops/create-signing-key.sh` exists. The owner runs it; the builder never sees the key.
   - Before public users exist this costs one restore. After that it would need APK v3 key rotation with the old
     key public, which is not safe.
@@ -39,7 +40,7 @@ what would hurt a stranger in the first week, with no schema change. The home an
 
 ### L2 Owner-specific behaviour removed
 - **FR-L10 (K-5)** The bundled Claude instructions (`skills/kalil-meal/SKILL.md` → the generated asset) are generic:
-  no name and no city or time zone; they answer in the user's app language; meal times come from the share
+  no name and no city or time zone; they answer in the language the user writes in (amended: A-30); meal times come from the share
   timestamp in the user's zone. The owner's personal version can live in his own Claude Project. A build test fails
   if the generated text contains "Tomer", "טומר" or "Bangkok", and the golden file is updated.
 - **FR-L11 (K-26)** The sync setup example says `your-name/kalil-data`. The "hourly Claude review" explanation says
@@ -61,8 +62,8 @@ what would hurt a stranger in the first week, with no schema change. The home an
 
 ### L4 Reminders
 - **FR-L30 (K-4)** No reminder alarm is armed while notifications can't be shown (`canNotify()` false or the
-  channel disabled). Re-arm when permission returns (the existing re-arm triggers). Every alarm planner keeps a
-  minimum 60 s gap. A Robolectric test with permission denied asserts ≤ 1 alarm per planner per hour.
+  channel disabled). Re-arm when permission returns (the existing re-arm triggers). Each reminder channel keeps a
+  minimum 60 s gap from that channel's last firing (amended: A-5). A Robolectric test with permission denied asserts ≤ 1 alarm per planner per hour.
 - **FR-L31 (K-13)** On `TIME_SET`/`TIMEZONE_CHANGED`, ledger "fired at" values in the future are cleared before the
   re-plan.
 - **FR-L32 (K-27)** A disabled `medication` channel is detected, and the medication screen shows how to turn it on.
@@ -97,7 +98,7 @@ what would hurt a stranger in the first week, with no schema change. The home an
 - **FR-L52 (K-28)** `MainActivity` acts on internal action extras only from Kalil's own PendingIntents (an unguessable
   token extra stored per install).
 - **FR-L53 (K-29, K-30, K-31, K-32)**:
-  - Shared and pasted text is capped at 64 kB before parsing, and macros at sane maxima (protein/carbs/fat ≤ 1,000 g
+  - Shared and pasted text is capped at 100,000 characters (the end is kept) before parsing (amended: A-27), and macros at sane maxima (protein/carbs/fat ≤ 1,000 g
     per item).
   - `withScheme` allows only http, https and tel.
   - The Claude feed editor accepts a decimal comma.

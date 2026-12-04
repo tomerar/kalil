@@ -1461,3 +1461,23 @@ reading `source` once in `FolderBackupWriter.preserveExisting`. Reason: each tou
 schema-5 freeze and the byte-identical backup goldens protect; they need their own tests (corrupt-file fixture, Auto
 Backup rules) and are not launch blockers. Note: `DatabaseVersionGuard.exportCopy` (T593) opens the database
 read-write only for `PRAGMA wal_checkpoint(TRUNCATE)` — never a schema or `user_version` change. — status: deferred
+
+## [T596 drift] D10-09 / D10-14 code-side items to the backlog (2026-12-04, builder)
+From `docs/reviews/2026-12-04_010_DRIFT_REPORT.md`. The doc side is fixed (the review prompt R15 and the coach system
+prompt use "the day's minimum" = the floor, or the day's target when lower). Not changed in code for 1.8.1:
+- **Fasting lift** (`FloorSafety.liftToday`, `HabitsRepository.shouldAskToBreakFast`, `TodayViewModel`): with a target
+  at maintenance below the floor, the fast lifts for today once eating time is over and the day is under the floor.
+  The right "day minimum" is `min(floor, target)`, but that needs the day's target at three call sites and changes
+  F09 behaviour; the current behaviour errs on the side of eating more (it only stops asking "break the fast?").
+- **Medication low intake** (`MedCareSource.lowIntake` / `lowIntakeOn`, `LowIntake.lowDay`): uses the floor as the
+  day minimum, so a user at maintenance below the floor can see "low intake". For a medication user eating too little
+  is the main risk the module watches (P13, FR-RX), so lowering the line is a health-safety choice for the architect,
+  not a drift fix; it also needs the per-day target in the med source.
+- **WeeklyTarget maintenance mode** (`WeeklyTarget.kt:134`) floors with `maxOf`, not `SafeTarget.of`: correct for
+  MAINTAIN (no loss cap applies); D-91's wording is narrowed to "every target" instead.
+- **50 MB cap on folder restore** (`BackupFolder.read` → `RestoreService.scanFolder`, `listBackups`): reading through
+  `BackupIo.readCapped` would throw `TOO_LARGE` from inside the scan, which today maps any I/O error to "unreadable"
+  for the whole folder or skips a file — the fallback to an older backup when the latest is too large needs its own
+  design and tests on the restore path (data-safety). Low risk: the folder is the user's own. FR-L53's cap covers the
+  file picker (Settings › import).
+— status: backlog (architect: decide the fasting and low-intake "day minimum"; design the capped folder read)

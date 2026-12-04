@@ -651,7 +651,7 @@ and the text „כפי שנרשם“ for the dose. Expected result in brackets.
   the dose text and the history are exactly as before the change]
 - **F55 U1 [D]** — After a weekday change, open the visit summary in English and in Hebrew (text and PDF). [the
   counts before the change are under the old day, after it under the new; nothing reads as missed]
-- **F56 E3 [D]** — Android 12–13 only: Settings › Apps › Kalil › Alarms & reminders off. [reminders still arrive,
+- **F56 E3 [D]** — Android 12–12L (API 31–32) only: Settings › Apps › Kalil › Alarms & reminders off. [reminders still arrive,
   maybe a few minutes late; no burst of notifications]
 - **F56 I1 [D]** — Notifications denied, phone idle overnight (Doze). [in the morning Settings › Battery shows no
   unusual wake-ups for Kalil; no notification burst when it is opened]

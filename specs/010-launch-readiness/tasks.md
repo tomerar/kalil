@@ -11,7 +11,7 @@
 **Constitution Check (010, A-23):** I data — schema 5 frozen, backup format and goldens unchanged, the move to
 `app.kalil` is a backup → restore (nothing deleted); II/III — pure rules (`SafeTarget`, dose-time rules, the schedule
 timeline) in `:core`, test-first; IV — amended to 1.3.0 before T588 (D-91: floor bounds a loss target, never above
-maintenance; settable with a warning); VI privacy — private-repo check, photo upload off for new installs, crash files
+maintenance; settable with a warning); III privacy — private-repo check, photo upload off for new installs, crash files
 private (amends D-46, D-93); release — the public app is signed only by Actions from the owner's secrets (D-92, amends
 D-43/D-44 and D-50 for the `release` channel; local releases stay for the owner's beta only).
 
@@ -80,10 +80,7 @@ Source: STEP 0 Goldfish review `docs/reviews/2026-12-03_010-goldfish.md` (K-ids 
   weight-loss target never causes gain. When `floor ≥ maintenance` the target is maintenance and a kind line says so,
   suggests movement (which raises maintenance and opens room for a deficit) and a dietitian/doctor. Same pattern as
   MyFitnessPal/NIH floors (1,200/1,500 are nutrition minimums, not goals). Constitution IV → 1.3.0.
-` in `specs/010-launch-readiness/tasks.md`)
 
-```
-## Amendments
 Binding — from `docs/reviews/2026-12-03_010-goldfish.md` (STEP 0, 2026-12-03). Severity: [blocking] must land
 before/with the task; [should] lands in the task unless the log gives a reason; [nice] optional.
 
@@ -94,7 +91,8 @@ before/with the task; [should] lands in the task unless the log gives a reason; 
   billing, stop and ask the owner (multiple choice: enable Actions billing at $0 limit / owner builds and signs on his
   computer with the documented `KALIL_CHANNEL=release ./gradlew :app:assembleRelease` + the 4 env vars). (2)
   `release.yml` gains `workflow_dispatch` (main only): it reads `version.properties`, refuses if tag `v<version>`
-  exists, creates the tag itself, then tests, builds, signs, smoke-tests and publishes — so "tags only by the owner"
+  exists, then tests, builds, signs, smoke-tests and publishes, and `gh release create --target` creates the tag only
+  then (amended in T596 M1: a failed run leaves no tag) — so "tags only by the owner"
   stays true (the owner presses Run workflow; the builder never creates tags). (3) New steps: `apksigner verify
   --print-certs` must NOT contain 3f247ba32b60192f7a4483d46b4be2e2adae3a612fa2ab6011303eb013d11684 (fail the job);
   assets `kalil.apk` (fixed name), `kalil-<v>.apk`, `kalil-<v>.apk.sha256`, mapping; `--latest`; notes = the
@@ -105,8 +103,8 @@ before/with the task; [should] lands in the task unless the log gives a reason; 
 - **A-2 [blocking] (T580; FR-L01/L02, R65) — no workflow may publish a debug-signed APK publicly again.** With free
   minutes, `beta-build.yml` (push on `version.properties`, `--latest`, `kalil-beta.apk`) would make the 1.8.1 bump a new
   debug-signed Latest, and `dev-build.yml` publishes `alpha-N` (debug key) on every main push. In T580: remove the
-  `push` trigger from `beta-build.yml` (keep `workflow_dispatch`, publish as `--prerelease`, never `--latest`, or delete
-  the workflow), and stop `dev-build.yml` from publishing `alpha-*` releases (upload an Actions artifact only). Also make
+  `push` trigger from `beta-build.yml` (keep `workflow_dispatch`; as built in T596 M3 it uploads an Actions artifact
+  only, never a release), and stop `dev-build.yml` from publishing `alpha-*` releases (upload an Actions artifact only). Also make
   `dev-build`'s release-key `dev-N` pre-releases of `app.kalil` artifacts-only (a stranger must not end up on a dev
   versionCode). A test is not possible; T596 checks `GET /releases` shows no new `beta-*`/`alpha-*` after the merge.
 
@@ -167,6 +165,8 @@ before/with the task; [should] lands in the task unless the log gives a reason; 
   a scheduled id (`DoseIds.dueDate != null`) with no matching due, for a med with `timeMin < dayStart`, matches the due
   whose instant is within 24 h of its `takenAt`/id date and is shown as that due (never EXTRA). Daily plans keep the
   same instants and ids (test it). Tests: a 1.8.0 weekly Thu 01:30 history → visit summary counts n/n, no EXTRA.
+  *Not built, not needed:* 1.8.0's weekly ids already carried the chosen weekday, so no old id lost its due
+  (`ops/questions.md` [T584]).
 
 - **A-11 [blocking] (T585; FR-L42, F53) — "yes" before startDay.** If the due asked about is before `startDay`, the
   same transaction moves `startDay` to that due date, so the answer is a due (not EXTRA); Undo restores both. "Another
@@ -259,4 +259,3 @@ before/with the task; [should] lands in the task unless the log gives a reason; 
   language (add `nameEn` when it isn't English)" — no runtime injection, so the `KALIL-INSTRUCTIONS v<sha8>` header
   stays the first line. The ban test covers `Tomer`, `טומר`, `Bangkok`, `tomerar`. The owner's personal skill copy
   (installed in his Claude app from this file, D-52) changes too: tell him before merge.
-```
