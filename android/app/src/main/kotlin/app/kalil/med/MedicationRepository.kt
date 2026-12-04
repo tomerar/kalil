@@ -601,6 +601,8 @@ class MedicationRepository
                 val at = stamps.stamp(it.updatedAt)
                 db.medSettingsDao().upsert(it.copy(updatedAt = at, deletedAt = at, enabled = false))
             }
+            // 011 A-6 (D-79, D-80): the change history keeps no medication rows or names after the delete.
+            db.changeJournalDao().deleteMedGroups()
             MedNames.update(emptySet())
         }
 

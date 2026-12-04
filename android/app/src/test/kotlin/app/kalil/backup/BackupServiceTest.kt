@@ -320,7 +320,7 @@ class BackupServiceTest {
         val root = tmp.newFolder("Kalil")
         val (svc, settings) = service { FileBackupFolder(root) }
         val newer = svc.exportJson().replace(
-            "\"schemaVersion\":${app.kalil.data.KalilDatabase.VERSION}",
+            "\"schemaVersion\":${BackupSerializer.BACKUP_SCHEMA}",
             "\"schemaVersion\":99",
         )
         File(root, OWN_LATEST).writeText(newer)

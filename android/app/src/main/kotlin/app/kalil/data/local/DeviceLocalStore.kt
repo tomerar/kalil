@@ -215,6 +215,11 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun markPhotoDefaultPinned() = set { it[PHOTO_DEFAULT_PINNED] = "1" }
 
+    /** 011 A-23 / round 5 Q5: when a restore last emptied the change history (the sheet's info line); null = never. */
+    suspend fun journalResetAt(): Long? = get(JOURNAL_RESET_AT)?.toLongOrNull()
+
+    suspend fun markJournalReset(at: Long) = set { p -> p[JOURNAL_RESET_AT] = at.toString() }
+
     /** 009 FR-RX24: the day the repeated low-intake line was last shown (at most once per 7 days). */
     suspend fun lowIntakeRepeatedOn(): String? = get(LOW_INTAKE_REPEATED)
 
@@ -491,6 +496,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val CARE_CARD_SHOWN = "careCardShown"
         const val CARE_CARD_KEEP = 60
         const val LOW_INTAKE_REPEATED = "lowIntakeRepeated"
+        const val JOURNAL_RESET_AT = "journalResetAt"
         const val SUMMARY_WEEK4 = "summaryWeek4"
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"

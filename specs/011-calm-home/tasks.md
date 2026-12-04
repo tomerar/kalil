@@ -64,7 +64,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     (fixed seed, 1,000 runs) on an in-memory model.
   - Accept: `./gradlew :core:test` green. The property invariants of plan §3 hold. No Android imports in `:core`.
 
-- [ ] **T602 Schema 6: `change_journal`** (FR-H45; data-model §1, §6, §7, §8)
+- [x] **T602 Schema 6: `change_journal`** (FR-H45; data-model §1, §6, §7, §8)
   - Files: `data/entity/ChangeJournalEntity.kt`, `data/dao/ChangeJournalDao.kt`, `KalilDatabase` (version 6, entity,
     `MIGRATION_5_6`), `android/app/schemas/.../6.json`, the frozen-hash test, `Migration5To6Test`,
     `JournalNotExportedTest`.

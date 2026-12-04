@@ -113,5 +113,8 @@ class BackupScheduler
              * medication module's tables (009, A-13).
              */
             val TABLES = REPO_TABLES + app.kalil.data.entity.MedTables.ALL
+
+            /** 011 FR-H45: tables that never reach a backup, so a change to them never schedules one. */
+            val DEVICE_ONLY = arrayOf("change_journal")
         }
     }

@@ -138,7 +138,7 @@ class BackupSerializer(
         val envelope = buildJsonObject {
             put("app", APP)
             put("formatVersion", FormatConverters.CURRENT)
-            put("schemaVersion", KalilDatabase.VERSION)
+            put("schemaVersion", BACKUP_SCHEMA)
             put("appVersion", appVersion)
             put("exportedAt", OffsetDateTime.now(clock).withNano(0).toString())
             put("deviceId", deviceId)
@@ -159,7 +159,7 @@ class BackupSerializer(
         // 010 FR-L53 (K-32): a version that isn't a number (an object, a list) is an unsupported file, never a crash.
         val format = checkFormat((root["formatVersion"] as? JsonPrimitive)?.intOrNull)
         val schema = (root["schemaVersion"] as? JsonPrimitive)?.intOrNull ?: 0
-        if (schema > KalilDatabase.VERSION) {
+        if (schema > BACKUP_SCHEMA) {
             // G1: a newer schema's columns would be dropped silently — refuse like a newer format.
             fail(BackupException.Reason.NEWER_FORMAT, "backup schema $schema is newer than this app")
         }
@@ -257,6 +257,9 @@ class BackupSerializer(
             val touched = tables.filter { !(keepModule && it.module) && (!onlyModule || it.module) }
             if (mode == RestoreMode.REPLACE) touched.asReversed().forEach { it.clear() }
             touched.forEach { written += it.restore(data, mode) }
+            // 011 A-23 / round 5 Q5: the restore replaced the data, so the change history starts empty (a module-only
+            // restore: only the medication groups go). Same transaction: no history ever points at replaced rows.
+            if (onlyModule) db.changeJournalDao().deleteMedGroups() else db.changeJournalDao().clearAll()
         }
         return RestoreReport(totalRecords = backup.data.recordCount, written = written, skippedOrphans = orphans)
     }
@@ -403,6 +406,13 @@ class BackupSerializer(
 
     companion object {
         const val APP = "kalil"
+
+        /**
+         * 011 STEP 0 A-7: the schema a backup file describes — it moves only when a backup-visible column changes
+         * (schema 6 adds the device-only journal only, so files stay 5). A 1.8.x app keeps restoring a 1.9 file
+         * (rollback, R63); a file with a newer value is refused like a newer format.
+         */
+        const val BACKUP_SCHEMA = 5
 
         /** 009: the first format that can carry the medication module. */
         const val MODULE_FORMAT = 4

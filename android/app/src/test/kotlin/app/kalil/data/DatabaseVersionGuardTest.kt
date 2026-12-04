@@ -54,7 +54,7 @@ class DatabaseVersionGuardTest {
     /** 009 F46_R2 (R53): 1.8.0 writes schema 5; the 1.7 guard (VERSION 4) sees a newer database and refuses it. */
     @Test
     fun `F46_R2 a schema-5 database is newer than the 1_7 schema 4 - refused with Export, file untouched`() {
-        assertThat(KalilDatabase.VERSION).isEqualTo(5)
+        assertThat(KalilDatabase.VERSION).isAtLeast(5)
         dbAt(5)
         val onDisk = DatabaseVersionGuard.versionOnDisk(ctx)!!
         assertThat(onDisk > V1_7_SCHEMA).isTrue() // what the 1.7 guard computes

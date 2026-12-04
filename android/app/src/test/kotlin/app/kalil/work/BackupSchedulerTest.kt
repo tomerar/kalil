@@ -56,6 +56,7 @@ class BackupSchedulerTest {
             "schemas/app.kalil.data.KalilDatabase/${app.kalil.data.KalilDatabase.VERSION}.json",
         ).readText()
         val tables = Regex("\"tableName\": \"([a-z_]+)\"").findAll(schema).map { it.groupValues[1] }.toSet()
-        assertThat(BackupScheduler.TABLES.toSet()).isEqualTo(tables)
+        assertThat((BackupScheduler.TABLES + BackupScheduler.DEVICE_ONLY).toSet()).isEqualTo(tables)
+        assertThat(BackupScheduler.TABLES.toSet()).containsNoneIn(BackupScheduler.DEVICE_ONLY)
     }
 }

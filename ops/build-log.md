@@ -2367,3 +2367,28 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Green: `app.kalil.core.journal.*` 37 tests (`ChangeSummaryTest` 4, `RevertTest` 12, `ChangeGroupsTest` 9,
   `SummaryOfTest` 9 … incl. `RevertPropertyTest › T601 random apply and revert sequences keep the invariants`,
   1,000 runs, seed 20261204); `:core:test` 842/842; `:core:ktlintCheck :core:detekt` green.
+
+### T602 Schema 6: `change_journal` (2026-12-04)
+- Red: `:app:compileDebugUnitTestKotlin` with the tests alone — "Unresolved reference 'MIGRATION_5_6'",
+  "'changeJournalDao'", "'V6_TABLES'" (`MigrationTest`, `T602JournalSchemaTest`).
+- `ChangeJournalEntity` (data-model §1 + A-2 `role` + A-3 `madeDay`, indexes `(logicalDay, at)`, `(groupId)`,
+  `(madeDay, at)`; no column named `updatedAt`, A-22), `ChangeJournalDao` (insert, group, groups flow/now, dismiss,
+  prune, clearAll, deleteMedGroups, count), `KalilDatabase` VERSION 6, `MIGRATION_5_6` = CREATE TABLE + 3 CREATE INDEX
+  (`V6_TABLES`), `6.json` exported. `FROZEN_V5_SHA256` unchanged. **`FROZEN_V6_SHA256` is not set yet**: 6.json may
+  still change before the release (T603–T606 may need a column); it is set at T614 when 6.json is final.
+- A-7: `BackupSerializer.BACKUP_SCHEMA = 5` is written as `schemaVersion` and is the newer-file guard (1.8.x keeps
+  restoring 1.9 backups); format stays 4; golden fixtures untouched. Tests that read `KalilDatabase.VERSION` as the
+  backup's schema now read `BACKUP_SCHEMA` (`BackupServiceTest` SM-D-02, `OldBackupRoundTripTest`, `F45BackupFormat3Test`
+  "newer schema" = `BACKUP_SCHEMA + 1`); `DatabaseVersionGuardTest` F46_R2 `isAtLeast(5)`.
+- A-23 / Q5: `BackupSerializer.restore` empties the journal inside its transaction (nested in `replaceAtomically`'s);
+  a module-only restore removes only MED groups. `RestoreService.finish` sets `DeviceLocalStore.journalResetAt` after
+  the commit (the sheet's info line, T606). A-6: `MedicationRepository.deleteAll` purges MED groups in its transaction.
+  A-21: no masking step (none exists in 009); nothing logs journal JSON.
+- `BackupScheduler.DEVICE_ONLY = ["change_journal"]`: a journal write never schedules a backup; the "watches every
+  Room table" test now checks TABLES + DEVICE_ONLY = all tables.
+- Green: `MigrationTest` incl. `F62 v5 to v6 - every real-shaped v5 row survives, the change journal is new and empty`
+  and `T602 MIGRATION_5_6 only creates - and no journal column is named updatedAt (A-22)` (first run after the schema
+  export needed a rerun for 6.json to reach the test assets); `T602JournalSchemaTest` 5/5 (JournalNotExported for every
+  `BackupScope`, schemaVersion 5, restore REPLACE/MERGE empties, module-only keeps food groups, deleteAll leaves no
+  medication text); `app.kalil.data.*`, `backup.*`, `work.*`, `med.*`, `ui.settings.*`, `T594InputLimitsTest` green;
+  `:app:ktlintCheck :app:detekt` green.
