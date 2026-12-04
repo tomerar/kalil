@@ -364,9 +364,17 @@ class T460SnapAppTest {
         clipboard.setPrimaryClip(ClipData.newPlainText("Claude", apples))
         val window = TestWindow(focused = false)
         val life = TestLifecycle()
+        // 1.8.1 gate: a waitUntil auto-advances the virtual clock while it polls; under full-suite load that ran past
+        // the 3 s focus wait before ON_STOP. Frame by frame, Today is up well inside the wait.
+        compose.mainClock.autoAdvance = false
         app(snap = 1 to MealSlot.LUNCH, window = window, lifecycle = life)
         // R3-04: Today is up and the Snap is waiting for focus — nothing decided yet (within the 3 s wait).
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        var frames = 0
+        while (compose.onAllNodes(hasContentDescription("Log something")).fetchSemanticsNodes().isEmpty()) {
+            check(++frames < 60) { "Today did not appear within 60 frames" }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+        }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
         assertThat(snapDialogs()).isEqualTo(0)
