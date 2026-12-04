@@ -100,8 +100,9 @@ class F47DoseCardTest {
         // The card collapses to „נלקח 13:00 · הבא: שבת · בטל“ (next week's Saturday).
         until { shown("med_answered_$id") }
         until { textShown("Taken 13:00") && textShown("Next: Saturday") }
-        // The snackbar says it; the line's „בטל“ undoes it: no row, the card is due again (F47 R1).
-        until { textShown("Saved · 13:00 · Abdomen right") }
+        // 011 T605: the change bar says it (the medication's name only, D-80); the line's „בטל“ undoes it: no row,
+        // the card is due again (F47 R1).
+        until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
         compose.onNodeWithTag("med_undo_$id").performClick()
         until { rows().isEmpty() }
         until { shown("med_taken_$id") }

@@ -92,4 +92,43 @@ class ChangeGroupsTest {
         val undo = g("r", 2, kind = Kind.REVERT, reverts = "g")
         assertThat(ChangeGroups.barAction(undo, listOf(orig, undo))).isEqualTo(BarAction.Redo(Kind.DELETE))
     }
+
+    @Test
+    fun `T605 D-80 a medication change never shows while the module is off - and no older change resurfaces`() {
+        val food = g("food", 10)
+        val med = g("med", 20).copy(area = Area.MED)
+        assertThat(ChangeGroups.bar(listOf(food, med), today = "2026-12-04", medOn = true)?.groupId).isEqualTo("med")
+        assertThat(ChangeGroups.bar(listOf(food, med), today = "2026-12-04", medOn = false)).isNull()
+    }
+
+    @Test
+    fun `T605 the bar's count - today's changes, without undos and without hidden medication groups`() {
+        val groups = listOf(
+            g("a", 10),
+            g("b", 20, day = "2026-12-01"), // made today about another day (C1)
+            g("r", 30, kind = Kind.REVERT, reverts = "a"),
+            g("m", 40).copy(area = Area.MED),
+            g("old", 5, made = "2026-12-03"),
+        )
+        assertThat(ChangeGroups.barCount(groups, today = "2026-12-04", medOn = false)).isEqualTo(2)
+        assertThat(ChangeGroups.barCount(groups, today = "2026-12-04", medOn = true)).isEqualTo(3)
+    }
+
+    @Test
+    fun `T605 ux 6-3 after the effect verb the change is in effect again - the bar offers Undo`() {
+        val orig = g("g", 1, kind = Kind.DELETE)
+        val undo = g("r1", 2, kind = Kind.REVERT, reverts = "g")
+        val redo = g("r2", 3, kind = Kind.REVERT, reverts = "r1")
+        val again = g("r3", 4, kind = Kind.REVERT, reverts = "r2")
+        val all = listOf(orig, undo, redo, again)
+        assertThat(ChangeGroups.barAction(redo, all)).isEqualTo(BarAction.Undo)
+        assertThat(ChangeGroups.barAction(again, all)).isEqualTo(BarAction.Redo(Kind.DELETE))
+    }
+
+    @Test
+    fun `T605 groups written in the same millisecond keep the journal's order - never an order by id`() {
+        val rows = listOf(g("zzz-last", 5), g("aaa-first", 5))
+        assertThat(ChangeGroups.newestFirst(rows).map { it.groupId }).containsExactly("zzz-last", "aaa-first").inOrder()
+        assertThat(ChangeGroups.bar(rows.reversed(), today = "2026-12-04")?.groupId).isEqualTo("aaa-first")
+    }
 }

@@ -91,7 +91,8 @@ class F48SideEffectTest {
         assertThat(rows().single().symptom).isEqualTo(Symptom.CONSTIPATION)
         assertThat(rows().single().severity).isEqualTo(Severity.MODERATE)
         assertThat(rig.taps).isEqualTo(3)
-        until { compose.onAllNodes(hasText("Saved · Constipation · Moderate")).fetchSemanticsNodes().isNotEmpty() }
+        // 011 T605: the change bar offers its Undo (no snackbar).
+        until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
         assertThat(shown("care_card")).isFalse() // not a red flag
     }
 
@@ -108,8 +109,7 @@ class F48SideEffectTest {
         rig.taps = 0
         logFromToday(Symptom.STOMACH_PAIN, Severity.SEVERE)
         until {
-            rows().size == 1 &&
-                compose.onAllNodes(hasText("Saved · Stomach pain · Severe")).fetchSemanticsNodes().isNotEmpty()
+            rows().size == 1 && shown(app.kalil.ui.changes.CHANGE_BAR_TAG)
         }
         compose.waitForIdle()
         assertThat(shown("care_card")).isFalse()

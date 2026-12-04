@@ -1481,3 +1481,12 @@ prompt use "the day's minimum" = the floor, or the day's target when lower). Not
   design and tests on the restore path (data-safety). Low risk: the folder is the user's own. FR-L53's cap covers the
   file picker (Settings › import).
 — status: backlog (architect: decide the fasting and low-intake "day minimum"; design the capped folder read)
+
+## 2026-12-04 — T605: the close-day sheet's Undo (builder, safer option chosen)
+A-10 maps `CloseDaySheet`'s Undo to the change bar, but the bar sits **under** any open sheet (ux §6.1), so while the
+close-day sheet is open its last answer could not be undone where he is looking (F41 G1/FR-E08 relied on it). Safer
+option taken: the sheet keeps its own Undo line (it already reverts the journal group, T603); the bar shows the same
+change after the sheet closes. Owner, which do you want?
+(a) Keep the sheet's own Undo line inside the sheet (current build).
+(b) Only the bar — answers in the sheet are undone after closing it.
+(c) Lift the bar above the sheet while the close-day sheet is open.

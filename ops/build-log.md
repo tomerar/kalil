@@ -2440,3 +2440,29 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   outside editors) green. F60 3/3 green; T404, T414, T453, F04, F23, F24 updated (swipes now delete nothing; TalkBack
   „מחק“ kept). Goldens `progress_workouts_*` re-recorded (trash icon gone). Note: a dialog with a text field under the
   `w411dp-h891dp-xxhdpi` qualifier never idles in Robolectric, so the editor test runs without it.
+
+### T605 The change bar (2026-12-04)
+- SC-H4 pin: the 1.8 Undo for a Today delete (⋮ → Delete → Undo, F23/T404 `rig.lastUndo()`) stays green; the Undo
+  label is the same word („בטל“ / "Undo"), now in the bar.
+- Red: `:core` `ChangeGroupsTest` "T605 D-80 a medication change never shows while the module is off" / "the bar's
+  count" (no `medOn`, no `barCount`), "after the effect verb … the bar offers Undo" (a redo showed „מחק שוב“ again),
+  "groups written in the same millisecond keep the journal's order"; `ChangeBarViewModelTest` (no view model) red.
+- Bug found on the way (T602 DAO): `change_journal` has a `rowId` column, and SQLite reads `rowid` as that column —
+  `ORDER BY … rowid` sorted by the data row's key, so two groups in the same millisecond (and `latestGroupOf`) came
+  back in random order. Now `_rowid_`; the core sort keeps the journal's order on equal `at` (never by id).
+- Green: `ChangeJournalRepository` (groups, `medOn`, revert/dismiss, restored rows), `ChangeBarViewModel` (journal-
+  driven: no timeout, survives process death, ✕ stored, new logical day hides, „<name> נערך אחרי זה“ writes nothing,
+  A-12 background never replaces it, D-80 MED hidden), `ChangeSentence` (copy.md; + `change_restored`,
+  `change_edited_short` added to copy.md), `ChangeBar` + `ChangeBarHost` in `KalilApp`'s bottomBar above the navigation
+  bar (lists get the bar's height through the Scaffold padding). A-10: Today's journaled UndoEvents, the meal-time
+  move, a workout, `MedicationCard` answers and `WeighInsSheet`'s inline row → the bar. `CloseDaySheet` keeps its own
+  Undo line (it reverts the journal group): the bar sits under an open sheet — ops/questions.md (safer option).
+  Kept (not journaled data or T608): draft restore, `SnapHandoff`, quick calories („שמור לאוכל שלי“), „אל תציע“
+  (device-local), saved-to-My-foods, `AddFoodScreen`, `MyFoodsScreen`, Settings module hide — so `UNDO_SNACKBAR_MILLIS`
+  stays. Restored meal: Today scrolls to it with the 2 s tint. Tests: `ChangeBarViewModelTest` 7/7,
+  `ChangeSentenceTest` 4/4 (en/he, plurals, bidi), `ChangeBarUiTest` 3/3 (delete → Undo → „מחק שוב“ on Today, no
+  timeout after 60 s, live region + pane title + „סגור הודעה“, 200 % Hebrew never cut), screenshots
+  `change_bar_deleted_*` (8) and `change_bar_undone_*` (4).
+  Neighbouring suites updated: F47/F48 (the bar instead of the „Saved · …“ snackbar), LoggingFlowTest F04_G1 (the
+  bar's „Added: … · 520 kcal“), DR04 (waits for the screen's Restore — the bar also names the soup). Full run before
+  the split: 1780 tests, then the 10 failures above fixed and re-run green.

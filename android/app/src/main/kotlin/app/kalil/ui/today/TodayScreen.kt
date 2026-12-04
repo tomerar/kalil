@@ -287,6 +287,12 @@ fun TodayRoute(
                 focusEntry = event.entryId // F16 M1: Today scrolls to the new entry
                 highlightEntry = event.entryId
             }
+            // 011 T605 (A-10): a journaled change offers its Undo in the change bar, which never times out — no
+            // snackbar. A quick-calories log keeps its own (its „שמור לאוכל שלי“; the meal tray takes it in T608).
+            if (event.groupId != null && (event as? UndoEvent.Logged)?.quickKcal == null) {
+                viewModel.offerUndo(event) { false }
+                return@collectLatestWhileResumed
+            }
             val text = when (event) {
                 is UndoEvent.Logged -> event.snapSlot?.let { slot ->
                     if (slot == MealSlot.OTHER) {
@@ -395,18 +401,12 @@ fun TodayRoute(
         onPauseOrDispose {}
     }
     // FT-09: "Meal time moved · Undo" after Move on the "you usually eat…" card.
-    val mealMoved = stringResource(R.string.snack_meal_time_moved)
-    LaunchedEffect(Unit) {
-        viewModel.mealMoveUndo.collect { before ->
-            if (snackbar.showUndo(mealMoved, undoLabel, talkBackOn(context))) viewModel.undoMealMove(before)
-        }
-    }
-    val workoutLogged = stringResource(R.string.snack_workout_logged)
-    val microLogged = stringResource(R.string.snack_micro_logged)
-    LaunchedEffect(Unit) {
-        movementViewModel.undo.collect { u ->
-            val text = if (u is app.kalil.ui.movement.MovementUndo.Workout) workoutLogged else microLogged
-            if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) movementViewModel.undo(u) // G20
+    // 011 T605 (A-10): the meal-time move and a workout are journaled changes: their Undo is in the change bar.
+    // After its Undo or redo, the restored meal scrolls into view with the 2 s tint (design-system §P).
+    LaunchedEffect(viewModel) {
+        viewModel.restoredEntries.collect { id ->
+            focusEntry = id
+            highlightEntry = id
         }
     }
     val checkIn by viewModel.checkIn.collectAsStateWithLifecycle()

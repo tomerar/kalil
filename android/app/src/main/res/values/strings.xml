@@ -1456,7 +1456,6 @@
     <string name="weigh_ins_title">Weigh-ins</string>
     <string name="weigh_ins_open">All weigh-ins — fix or remove</string>
     <string name="weigh_in_edit">Fix the weigh-in of %1$s</string>
-    <string name="weigh_in_removed">Weigh-in removed</string>
     <string name="weigh_in_kg">%1$s kg</string>
     <string name="progress_tab_weight">Weight</string>
     <string name="progress_tab_target">Target</string>
@@ -2019,4 +2018,43 @@
     <string name="workout_open">Open %1$s, %2$s</string>
     <string name="workout_open_detail">%1$s · %2$s</string>
     <string name="workout_close">Close</string>
+    <!-- 011 T605 change bar (copy.md › Change bar and sentences) -->
+    <string name="change_added">Added: %1$s · %2$s</string>
+    <plurals name="change_added_many">
+        <item quantity="one">Added %1$d item to %2$s · %3$s</item>
+        <item quantity="other">Added %1$d items to %2$s · %3$s</item>
+    </plurals>
+    <string name="change_deleted">Deleted: %1$s · %2$s</string>
+    <plurals name="change_deleted_many">
+        <item quantity="one">Deleted %1$d item</item>
+        <item quantity="other">Deleted %1$d items</item>
+    </plurals>
+    <string name="change_edited">Changed: %1$s · %2$s (was %3$s)</string>
+    <string name="change_edited_short">Changed: %1$s</string>
+    <string name="change_moved">Moved %1$s to %2$s</string>
+    <plurals name="change_moved_many">
+        <item quantity="one">Moved %1$d item to %2$s</item>
+        <item quantity="other">Moved %1$d items to %2$s</item>
+    </plurals>
+    <plurals name="change_copied">
+        <item quantity="one">Copied %1$d item to %2$s</item>
+        <item quantity="other">Copied %1$d items to %2$s</item>
+    </plurals>
+    <string name="change_day_closed">Day closed</string>
+    <string name="change_day_reopened">Day reopened</string>
+    <string name="change_meal_skipped">%1$s marked as not eaten</string>
+    <string name="change_med_taken">Logged: %1$s</string>
+    <string name="change_reverted">Back in %2$s: %1$s</string>
+    <string name="change_reverted_add">Removed again: %1$s</string>
+    <string name="change_restored">Back: %1$s</string>
+    <string name="change_generic">A change was made</string>
+    <string name="change_more_names">%1$s +%2$d</string>
+    <string name="change_undo">Undo</string>
+    <string name="change_redo_delete">Delete again</string>
+    <string name="change_redo_add">Add again</string>
+    <string name="change_redo_edit">Change again</string>
+    <string name="change_all">Changes (%1$d)</string>
+    <string name="change_close">Close message</string>
+    <string name="change_changed_since">%1$s was edited after this, so it can’t be undone here</string>
+    <string name="change_open">Open</string>
 </resources>

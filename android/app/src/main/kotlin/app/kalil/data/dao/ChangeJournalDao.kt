@@ -26,6 +26,7 @@ data class ChangeGroupRow(
 /**
  * 011 data-model §7. Only `ChangeWriter`, `ChangeJournalRepository`, the restore (`BackupSerializer`), the daily prune
  * and the medication-data delete (A-6) call it; the backup, the data repo, Claude and diagnostics never do (A-4).
+ * The table has a `rowId` column (the data row's key) that SQLite also reads for `rowid`: insertion order is `_rowid_`.
  */
 @Dao
 interface ChangeJournalDao {
@@ -35,16 +36,16 @@ interface ChangeJournalDao {
     @Query("SELECT * FROM change_journal WHERE groupId = :groupId")
     suspend fun group(groupId: String): List<ChangeJournalEntity>
 
-    /** Every group of the journal (≤ 30 days, pruned daily), one row each. */
+    /** Every group of the journal (≤ 30 days, pruned daily), one row each, newest first (same `at`: last written). */
     @Query(
         "SELECT groupId, MIN(at) AS at, madeDay, logicalDay, area, kind, source, summaryJson, revertsGroupId, " +
-            "MAX(dismissedAt) AS dismissedAt FROM change_journal GROUP BY groupId ORDER BY at DESC, groupId DESC",
+            "MAX(dismissedAt) AS dismissedAt FROM change_journal GROUP BY groupId ORDER BY at DESC, MAX(_rowid_) DESC",
     )
     fun groups(): Flow<List<ChangeGroupRow>>
 
     @Query(
         "SELECT groupId, MIN(at) AS at, madeDay, logicalDay, area, kind, source, summaryJson, revertsGroupId, " +
-            "MAX(dismissedAt) AS dismissedAt FROM change_journal GROUP BY groupId ORDER BY at DESC, groupId DESC",
+            "MAX(dismissedAt) AS dismissedAt FROM change_journal GROUP BY groupId ORDER BY at DESC, MAX(_rowid_) DESC",
     )
     suspend fun groupsNow(): List<ChangeGroupRow>
 
@@ -69,7 +70,7 @@ interface ChangeJournalDao {
     /** A-10: the newest group (not a revert) that touched a row — what a notification's Undo reverts. */
     @Query(
         "SELECT groupId FROM change_journal WHERE tableName = :table AND rowId = :rowId AND kind != 'REVERT' " +
-            "ORDER BY at DESC, rowid DESC LIMIT 1",
+            "ORDER BY at DESC, _rowid_ DESC LIMIT 1",
     )
     suspend fun latestGroupOf(table: String, rowId: String): String?
 
@@ -77,6 +78,6 @@ interface ChangeJournalDao {
     suspend fun count(): Int
 
     /** Every row, oldest first (tests; the sheet reads [groups]). */
-    @Query("SELECT * FROM change_journal ORDER BY at, rowid")
+    @Query("SELECT * FROM change_journal ORDER BY at, _rowid_")
     suspend fun all(): List<ChangeJournalEntity>
 }

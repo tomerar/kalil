@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -211,7 +212,18 @@ class TodayViewModel
         private val morningSource: app.kalil.day.MorningSource? = null,
         /** 008 T552: none in a view model built by hand (tests) = no consistency chip. */
         private val consistencySource: app.kalil.day.ConsistencySource? = null,
+        /** 011 T605: none in a view model built by hand (tests) = no restored-row highlight. */
+        private val journal: app.kalil.data.journal.ChangeJournalRepository? = null,
     ) : ViewModel() {
+        /** 011 T605: meals an Undo or redo in the change bar just wrote — Today scrolls to them and tints them. */
+        val restoredEntries: kotlinx.coroutines.flow.Flow<String> = (
+            journal?.restored
+                ?: kotlinx.coroutines.flow.emptyFlow()
+        )
+            .mapNotNull { rows ->
+                rows.firstOrNull { it.table == app.kalil.core.journal.JournalTables.FOOD_ENTRY }?.rowId
+            }
+
         /** DR-10: minute of the day from the injected clock (its zone), for the frozen layout. */
         fun minuteOfDayNow(): Int {
             val now = clock.nowMillis()

@@ -64,6 +64,8 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | change_med_taken | Logged: %1$s | נרשם: %1$s |
 | change_reverted | Back in %2$s: %1$s | הוחזר ל%2$s: %1$s |
 | change_reverted_add | Removed again: %1$s | הוסר שוב: %1$s |
+| change_restored | Back: %1$s | הוחזר: %1$s |
+| change_edited_short | Changed: %1$s | עודכן: %1$s |
 | change_generic | A change was made | בוצע שינוי |
 | change_more_names | %1$s +%2$d | %1$s ועוד %2$d |
 | change_undo | Undo | בטל |

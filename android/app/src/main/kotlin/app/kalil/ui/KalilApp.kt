@@ -339,30 +339,57 @@ fun KalilApp(
     androidx.compose.runtime.LaunchedEffect(claudeMealRequest, inOnboarding) {
         if (claudeMealRequest > 0 && !inOnboarding) navController.openClaudeMeal()
     }
+    // 011 T605: the change bar, one per activity, docked above the navigation bar on every screen (not in onboarding).
+    val changeBar: app.kalil.ui.changes.ChangeBarViewModel = hiltViewModel()
     Scaffold(
         snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
         bottomBar = {
-            if (showBottomBar) {
-                NavigationBar {
-                    // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
-                    // T416 (L9): the Diary tab is back as History's day list — at most 4 tabs with Claude.
-                    val tabs = TopLevelDestination.entries.filter {
-                        it != TopLevelDestination.CLAUDE || claudeVisible
+            androidx.compose.foundation.layout.Column {
+                if (!inOnboarding) {
+                    app.kalil.ui.changes.ChangeBarHost(changeBar) { row ->
+                        // „פתח“ after "changed since": a meal opens in its editor; other rows stay where they are.
+                        if (row.table == app.kalil.core.journal.JournalTables.FOOD_ENTRY) {
+                            navController.navigate(TodayRoute) {
+                                popUpTo(navController.graph.findStartDestination().id)
+                                launchSingleTop = true
+                            }
+                            runCatching { navController.getBackStackEntry<TodayRoute>() }.getOrNull()
+                                ?.savedStateHandle?.set(EDIT_REQUEST, row.rowId)
+                        }
                     }
-                    tabs.forEach { top ->
-                        val selected = destination?.hasRoute(top.route::class) == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(top.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(if (selected) top.selectedIcon else top.icon, contentDescription = null) },
-                            label = { Text(stringResource(top.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        )
+                }
+                if (showBottomBar) {
+                    NavigationBar {
+                        // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
+                        // T416 (L9): the Diary tab is back as History's day list — at most 4 tabs with Claude.
+                        val tabs = TopLevelDestination.entries.filter {
+                            it != TopLevelDestination.CLAUDE || claudeVisible
+                        }
+                        tabs.forEach { top ->
+                            val selected = destination?.hasRoute(top.route::class) == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(top.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = {
+                                    Icon(if (selected) top.selectedIcon else top.icon, contentDescription = null)
+                                },
+                                label = {
+                                    Text(
+                                        stringResource(top.label),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -25,17 +25,26 @@ sealed interface BarAction {
 
 /** FR-H42, H43, A-3, A-12, ux §6.3 and §13.7: which group the bar shows, the sheet's rows and its count. */
 object ChangeGroups {
-    /** One meta per group, newest first. */
-    fun newestFirst(rows: List<GroupMeta>): List<GroupMeta> = rows.distinctBy { it.groupId }
-        .sortedWith(compareByDescending<GroupMeta> { it.at }.thenByDescending { it.groupId })
+    /**
+     * One meta per group, newest first. Groups with the same `at` keep the given order (the journal lists the last
+     * written first), never an order by id.
+     */
+    fun newestFirst(
+        rows: List<GroupMeta>,
+    ): List<GroupMeta> = rows.distinctBy { it.groupId }.sortedByDescending { it.at }
 
     /**
      * The bar's group: the newest group the user made in the app today (any affected day), shown only while that
-     * group isn't dismissed. Background sources never replace it (round 5 Q1).
+     * group isn't dismissed. Background sources never replace it (round 5 Q1). A medication group shows only while
+     * the module is on (D-80); then nothing shows, never an older group.
      */
-    fun bar(groups: List<GroupMeta>, today: String): GroupMeta? = newestFirst(groups)
+    fun bar(groups: List<GroupMeta>, today: String, medOn: Boolean = true): GroupMeta? = newestFirst(groups)
         .firstOrNull { it.madeDay == today && it.source == Source.APP }
-        ?.takeIf { it.dismissedAt == null }
+        ?.takeIf { it.dismissedAt == null && (medOn || it.area != Area.MED) }
+
+    /** The bar's „שינויים (n)“: today's changes ([count]), medication groups only while the module is on. */
+    fun barCount(groups: List<GroupMeta>, today: String, medOn: Boolean): Int =
+        count(madeOn(groups, today).filter { medOn || it.area != Area.MED })
 
     /** The sheet's list for [day]: groups made that day (round 5 Q8), newest first. */
     fun madeOn(groups: List<GroupMeta>, day: String): List<GroupMeta> = newestFirst(groups).filter { it.madeDay == day }
@@ -58,10 +67,20 @@ object ChangeGroups {
     /** „שינויים (n)“: changes the user made, not the undos and redos of them (an undo never raises it). */
     fun count(groups: List<GroupMeta>): Int = groups.distinctBy { it.groupId }.count { it.kind != Kind.REVERT }
 
-    fun barAction(group: GroupMeta, groups: List<GroupMeta>): BarAction = if (group.kind == Kind.REVERT) {
-        BarAction.Redo(originalKindOf(group, groups))
-    } else {
-        BarAction.Undo
+    /** An odd link of a revert chain undid the change (the effect verb redoes it); an even one redid it („בטל“). */
+    fun barAction(group: GroupMeta, groups: List<GroupMeta>): BarAction =
+        if (revertDepth(group, groups) % 2 == 1) BarAction.Redo(originalKindOf(group, groups)) else BarAction.Undo
+
+    private fun revertDepth(group: GroupMeta, groups: List<GroupMeta>): Int {
+        val byId = groups.associateBy { it.groupId }
+        var g: GroupMeta? = group
+        var depth = 0
+        val seen = mutableSetOf<String>()
+        while (g != null && g.kind == Kind.REVERT && seen.add(g.groupId)) {
+            depth++
+            g = g.revertsGroupId?.let(byId::get)
+        }
+        return depth
     }
 
     /** The first non-revert group of a revert chain (what the effect verb names). */

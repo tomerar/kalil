@@ -1478,7 +1478,6 @@
     <string name="weigh_ins_title">שקילות</string>
     <string name="weigh_ins_open">כל השקילות — לתקן או להסיר</string>
     <string name="weigh_in_edit">תקן את השקילה של %1$s</string>
-    <string name="weigh_in_removed">השקילה הוסרה</string>
     <string name="weigh_in_kg">%1$s ק״ג</string>
     <string name="progress_tab_weight">משקל</string>
     <string name="progress_tab_target">יעד</string>
@@ -2057,4 +2056,47 @@
     <string name="workout_open">פתח את %1$s, %2$s</string>
     <string name="workout_open_detail">%1$s · %2$s</string>
     <string name="workout_close">סגור</string>
+    <!-- 011 T605 change bar (copy.md › Change bar and sentences) -->
+    <string name="change_added">נוסף: %1$s · %2$s</string>
+    <plurals name="change_added_many">
+        <item quantity="one">נוסף %1$d פריט ל%2$s · %3$s</item>
+        <item quantity="two">נוספו %1$d פריטים ל%2$s · %3$s</item>
+        <item quantity="other">נוספו %1$d פריטים ל%2$s · %3$s</item>
+    </plurals>
+    <string name="change_deleted">נמחק: %1$s · %2$s</string>
+    <plurals name="change_deleted_many">
+        <item quantity="one">נמחק פריט אחד</item>
+        <item quantity="two">נמחקו %1$d פריטים</item>
+        <item quantity="other">נמחקו %1$d פריטים</item>
+    </plurals>
+    <string name="change_edited">עודכן: %1$s · %2$s (היה %3$s)</string>
+    <string name="change_edited_short">עודכן: %1$s</string>
+    <string name="change_moved">%1$s הועבר ל%2$s</string>
+    <plurals name="change_moved_many">
+        <item quantity="one">%1$d פריט הועבר ל%2$s</item>
+        <item quantity="two">%1$d פריטים הועברו ל%2$s</item>
+        <item quantity="other">%1$d פריטים הועברו ל%2$s</item>
+    </plurals>
+    <plurals name="change_copied">
+        <item quantity="one">הועתק %1$d פריט ל%2$s</item>
+        <item quantity="two">הועתקו %1$d פריטים ל%2$s</item>
+        <item quantity="other">הועתקו %1$d פריטים ל%2$s</item>
+    </plurals>
+    <string name="change_day_closed">היום נסגר</string>
+    <string name="change_day_reopened">היום נפתח מחדש</string>
+    <string name="change_meal_skipped">%1$s סומן „לא אכלתי“</string>
+    <string name="change_med_taken">נרשם: %1$s</string>
+    <string name="change_reverted">הוחזר ל%2$s: %1$s</string>
+    <string name="change_reverted_add">הוסר שוב: %1$s</string>
+    <string name="change_restored">הוחזר: %1$s</string>
+    <string name="change_generic">בוצע שינוי</string>
+    <string name="change_more_names">%1$s ועוד %2$d</string>
+    <string name="change_undo">בטל</string>
+    <string name="change_redo_delete">מחק שוב</string>
+    <string name="change_redo_add">הוסף שוב</string>
+    <string name="change_redo_edit">החזר את השינוי</string>
+    <string name="change_all">שינויים (%1$d)</string>
+    <string name="change_close">סגור הודעה</string>
+    <string name="change_changed_since">%1$s נערך אחרי זה, אז אי אפשר לבטל מכאן</string>
+    <string name="change_open">פתח</string>
 </resources>

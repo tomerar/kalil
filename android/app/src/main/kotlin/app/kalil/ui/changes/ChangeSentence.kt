@@ -1,0 +1,146 @@
+package app.kalil.ui.changes
+
+import android.content.res.Resources
+import app.kalil.R
+import app.kalil.core.journal.Area
+import app.kalil.core.journal.ChangeSummary
+import app.kalil.core.journal.DayAction
+import app.kalil.core.journal.Kind
+import app.kalil.core.model.WorkoutType
+import app.kalil.movement.workoutTypeName
+import app.kalil.ui.components.isolate
+import app.kalil.ui.today.drinkNameRes
+import app.kalil.ui.today.slotName
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * 011 T605 (data-model §2, copy.md): a change group's sentence, rendered at display time from its locale-free
+ * [ChangeSummary] — plurals, names and amounts bidi-isolated, at most two names then „ועוד N“. Unknown data reads as
+ * „בוצע שינוי“. D-80: a medication sentence holds only the medication's name.
+ */
+object ChangeSentence {
+    fun of(res: Resources, summary: ChangeSummary?): String {
+        val s = summary ?: return res.getString(R.string.change_generic)
+        val amount = amount(res, s)
+        val subject = names(res, s) ?: amount
+        return when (s.kind) {
+            Kind.ADD -> added(res, s, subject, amount)
+            Kind.DELETE -> if (s.area == Area.FOOD && s.count > 1) {
+                res.getQuantityString(R.plurals.change_deleted_many, s.count, s.count)
+            } else {
+                pair(res, R.string.change_deleted, subject, amount)
+            }
+            Kind.EDIT -> edited(res, s, subject, amount)
+            Kind.MOVE -> moved(res, s, subject)
+            Kind.COPY -> res.getQuantityString(R.plurals.change_copied, s.count, s.count, place(res, s.toSlot, s.toDay))
+            Kind.DAY -> day(res, s)
+            Kind.REVERT -> reverted(res, s, subject, amount)
+        }.ifBlank { res.getString(R.string.change_generic) }
+    }
+
+    /** What the change was about — its names, else its amount (for „<name> נערך אחרי זה“). */
+    fun subjectOf(res: Resources, summary: ChangeSummary?): String = summary
+        ?.let { names(res, it) ?: amount(res, it) }
+        ?.ifBlank { null }
+        ?: res.getString(R.string.change_generic)
+
+    private fun added(res: Resources, s: ChangeSummary, subject: String, amount: String): String = when {
+        s.area == Area.MED -> names(res, s)?.let { res.getString(R.string.change_med_taken, it) }
+            ?: res.getString(R.string.change_generic)
+        s.area == Area.FOOD && s.count > 1 && s.slot != null -> res.getQuantityString(
+            R.plurals.change_added_many,
+            s.count,
+            s.count,
+            res.getString(slotName(s.slot!!)),
+            amount,
+        ).removeSuffix(SEPARATOR)
+        else -> pair(res, R.string.change_added, subject, amount)
+    }
+
+    private fun edited(res: Resources, s: ChangeSummary, subject: String, amount: String): String =
+        if (s.kcal != null && s.kcalBefore != null) {
+            res.getString(R.string.change_edited, subject, amount, isolate(s.kcalBefore.toString()))
+        } else {
+            res.getString(R.string.change_edited_short, subject.ifBlank { amount })
+        }
+
+    private fun moved(res: Resources, s: ChangeSummary, subject: String): String {
+        val where = place(res, s.toSlot, s.toDay)
+        return if (s.count > 1) {
+            res.getQuantityString(R.plurals.change_moved_many, s.count, s.count, where)
+        } else {
+            res.getString(R.string.change_moved, subject, where)
+        }
+    }
+
+    private fun day(res: Resources, s: ChangeSummary): String = when (s.dayAction) {
+        DayAction.CLOSE -> res.getString(R.string.change_day_closed)
+        DayAction.REOPEN -> res.getString(R.string.change_day_reopened)
+        DayAction.SKIP_MEAL -> s.slot?.let { res.getString(R.string.change_meal_skipped, res.getString(slotName(it))) }
+            ?: res.getString(R.string.change_generic)
+        else -> res.getString(R.string.change_generic)
+    }
+
+    /** An Undo's sentence names the effect: back where it was, removed again, the old value back. */
+    private fun reverted(res: Resources, s: ChangeSummary, subject: String, amount: String): String =
+        when (s.revertsKind) {
+            Kind.DELETE -> s.slot?.let { res.getString(R.string.change_reverted, subject, res.getString(slotName(it))) }
+                ?: res.getString(R.string.change_restored, subject)
+            Kind.ADD, Kind.COPY -> res.getString(R.string.change_reverted_add, subject)
+            Kind.MOVE -> res.getString(R.string.change_moved, subject, place(res, s.slot, s.day))
+            Kind.EDIT -> if (s.kcal != null && s.kcalBefore != null) {
+                res.getString(R.string.change_edited, subject, kcal(res, s.kcalBefore!!), isolate(s.kcal.toString()))
+            } else {
+                res.getString(R.string.change_restored, subject.ifBlank { amount })
+            }
+            Kind.DAY -> when (s.dayAction) {
+                DayAction.CLOSE -> res.getString(R.string.change_day_reopened)
+                DayAction.REOPEN -> res.getString(R.string.change_day_closed)
+                else -> res.getString(R.string.change_generic)
+            }
+            else -> res.getString(R.string.change_generic)
+        }
+
+    /** „נוסף: X · 150 קק״ל“, or without the second part when there is none. */
+    private fun pair(res: Resources, id: Int, subject: String, amount: String): String = when {
+        subject.isBlank() -> ""
+        amount.isBlank() || amount == subject -> res.getString(id, subject, "").removeSuffix(SEPARATOR)
+        else -> res.getString(id, subject, amount)
+    }
+
+    private fun names(res: Resources, s: ChangeSummary): String? {
+        val shown = s.names.map { name ->
+            when (s.area) {
+                Area.WATER -> res.getString(drinkNameRes(name))
+                Area.MOVEMENT -> runCatching { res.getString(workoutTypeName(WorkoutType.valueOf(name))) }
+                    .getOrDefault(name)
+                else -> name
+            }
+        }
+        if (shown.isEmpty()) return null
+        val joined = isolate(shown.joinToString(", "))
+        val more = s.count - shown.size
+        return if (s.area == Area.FOOD && more > 0) res.getString(R.string.change_more_names, joined, more) else joined
+    }
+
+    private fun amount(res: Resources, s: ChangeSummary): String = when {
+        s.kcal != null -> kcal(res, s.kcal!!)
+        s.ml != null -> isolate("${s.ml} ${res.getString(R.string.unit_ml)}")
+        s.kg != null -> isolate("${String.format(Locale.ROOT, "%.1f", s.kg)} ${res.getString(R.string.unit_kg)}")
+        s.minutes != null -> isolate(res.getString(R.string.movement_minutes, s.minutes))
+        else -> ""
+    }
+
+    private fun kcal(res: Resources, kcal: Int) = isolate("$kcal ${res.getString(R.string.unit_kcal)}")
+
+    private fun place(res: Resources, slot: app.kalil.core.model.MealSlot?, day: String?): String = slot
+        ?.let { res.getString(slotName(it)) }
+        ?: day?.let {
+            runCatching { isolate(LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d.M"))) }.getOrNull()
+        }
+        ?: ""
+
+    private const val SEPARATOR = " · "
+}

@@ -61,7 +61,11 @@ class DR04RecentlyDeletedFlowTest {
         compose.waitUntilAtLeastOneExists(hasContentDescription("Settings and life mode"), timeoutMillis = 10_000)
         compose.onNodeWithContentDescription("Settings and life mode").performClick()
         compose.onNodeWithText("Recently deleted").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Lentil soup", substring = true), timeoutMillis = 10_000)
+        // 011 T605: the change bar also names the soup ("Deleted: …"): wait for the screen's own Restore.
+        compose.waitUntilAtLeastOneExists(
+            hasContentDescription("Restore Lentil soup", substring = true),
+            timeoutMillis = 10_000,
+        )
         compose.onNodeWithContentDescription("Restore Lentil soup", substring = true).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Restored", substring = true), timeoutMillis = 10_000)
         assertThat(runBlocking { food.get(id)!!.entry.deletedAt }).isNull()

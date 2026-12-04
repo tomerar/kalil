@@ -104,7 +104,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     „מחק“, selection mode) and a TalkBack custom action „מחק“.
   - Accept: F60 green; the guard test green; no orphan strings; the delete tap count is ≤ 2 from the row.
 
-- [ ] **T605 The change bar** (FR-H42, H46, H71, H72; ux-flows §6; design-system §P)
+- [x] **T605 The change bar** (FR-H42, H46, H71, H72; ux-flows §6; design-system §P)
   - Files: `ui/changes/ChangeBar.kt`, `ui/changes/ChangeBarViewModel.kt` (activity-scoped), `ui/changes/ChangeSentence.kt`
     (renders `ChangeSummary` with plurals and bidi isolation), `ui/KalilApp.kt` (a `ChangeBarHost` slot above the
     `NavigationBar`), the removal of the 6 s snackbar (`TodayEntries.kt` `UNDO_SNACKBAR_MILLIS` and its callers),

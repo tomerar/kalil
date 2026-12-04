@@ -457,7 +457,6 @@ fun medicationCardSlot(
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val care by viewModel.care.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val undoLabel = stringResource(R.string.action_undo)
     val res = context.resources
     var feel by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf(false) }
@@ -468,25 +467,9 @@ fun medicationCardSlot(
     androidx.compose.runtime.LaunchedEffect(viewModel) {
         viewModel.events.collect { e ->
             when (e) {
-                is app.kalil.ui.med.MedCardEvent.Answered -> {
-                    val time = clockOf(e.at, viewModel.state.value.zone)
-                    val text = when {
-                        e.status == DoseStatus.SKIPPED -> res.getString(R.string.med_card_skipped_line)
-                        e.site != null ->
-                            res.getString(
-                                R.string.med_answer_taken_site,
-                                time,
-                                res.getString(MedAlarmPlanner.siteName(e.site)),
-                            )
-                        else -> res.getString(R.string.med_answer_taken, time)
-                    }
-                    if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) viewModel.undo(e.undo)
-                }
-                is app.kalil.ui.med.MedCardEvent.Symptom -> {
-                    if (e.openCareCard) help = true
-                    val text = app.kalil.ui.med.symptomSaved(res, e.symptom, e.severity, e.note)
-                    if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) viewModel.undo(e.undo)
-                }
+                // 011 T605 (A-10): a dose answer is a journaled change — its Undo is in the change bar.
+                is app.kalil.ui.med.MedCardEvent.Answered -> Unit
+                is app.kalil.ui.med.MedCardEvent.Symptom -> if (e.openCareCard) help = true
                 is app.kalil.ui.med.MedCardEvent.AlreadyMarked -> snackbar.showSnackbar(
                     res.getString(R.string.med_already_marked, clockOf(e.at, viewModel.state.value.zone)),
                 )

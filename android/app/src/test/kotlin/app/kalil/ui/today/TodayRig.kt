@@ -57,6 +57,14 @@ class TodayRig(dir: File) {
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(dir, "rig.preferences_pb") })
     val food = FoodRepository(t.db, t.dayClock)
     val undo = UndoEvents()
+
+    /** 011 T605: the change bar over the rig's journal (the app docks it above the navigation bar). */
+    val bar by lazy {
+        app.kalil.ui.changes.ChangeBarViewModel(
+            app.kalil.data.journal.ChangeJournalRepository(t.db, food.changes),
+            t.dayClock,
+        )
+    }
     val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
     val selected = SelectedDay(t.dayClock)
     var taps = 0
@@ -305,31 +313,36 @@ class TodayRig(dir: File) {
         val usualChips by vm.usualChips.collectAsStateWithLifecycle()
         val hero = if (withMed) rememberMedHero(state, medVm) else null
         KalilTheme {
-            androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides hero) {
-                TodayScreen(
-                    state,
-                    {},
-                    usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
-                    onCapture = onCapture,
-                    onOpenEntry = onOpenEntry,
-                    onDeleteEntry = { vm.deleteEntry(it) },
-                    onPreviousDay = { vm.previousDay() },
-                    onNextDay = { vm.nextDay() },
-                    snackbar = snackbar,
-                    selection = selection,
-                    allSelected = allSelected,
-                    // 008 FR-E20: „צלם לאחר כך“ as TodayRoute wires it (tests provide LocalSnapNow).
-                    entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
-                        remember(vm, snap) { vm.entryActions(snap::launch) }
-                    },
-                    onOpenCalendar = onOpenCalendar,
-                    onCloseDay = onCloseDay,
-                    morning = MorningActions(onYesterday) { vm.hideMorning(it) },
-                    onReopenDay = { vm.reopenDay() },
-                    onCoachNext = { vm.coachNext() },
-                    onRingsHintSeen = { vm.ringsHintSeen() },
-                    medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
-                )
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides hero) {
+                        TodayScreen(
+                            state,
+                            {},
+                            usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
+                            onCapture = onCapture,
+                            onOpenEntry = onOpenEntry,
+                            onDeleteEntry = { vm.deleteEntry(it) },
+                            onPreviousDay = { vm.previousDay() },
+                            onNextDay = { vm.nextDay() },
+                            snackbar = snackbar,
+                            selection = selection,
+                            allSelected = allSelected,
+                            // 008 FR-E20: „צלם לאחר כך“ as TodayRoute wires it (tests provide LocalSnapNow).
+                            entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
+                                remember(vm, snap) { vm.entryActions(snap::launch) }
+                            },
+                            onOpenCalendar = onOpenCalendar,
+                            onCloseDay = onCloseDay,
+                            morning = MorningActions(onYesterday) { vm.hideMorning(it) },
+                            onReopenDay = { vm.reopenDay() },
+                            onCoachNext = { vm.coachNext() },
+                            onRingsHintSeen = { vm.ringsHintSeen() },
+                            medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
+                        )
+                    }
+                }
+                app.kalil.ui.changes.ChangeBarHost(bar)
             }
         }
     }

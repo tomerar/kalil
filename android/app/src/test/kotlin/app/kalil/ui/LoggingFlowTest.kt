@@ -80,7 +80,11 @@ class LoggingFlowTest {
         // opens the amount step instead).
         compose.onAllNodes(hasContentDescription("Log Shakshuka + bread, the usual amount"))[0].performClick()
 
-        compose.waitUntilAtLeastOneExists(hasText("Logged"), timeoutMillis = 10_000)
+        // 011 T605: the change bar says it („נוסף: … · 520 קק״ל“), with its Undo — no snackbar.
+        compose.waitUntilAtLeastOneExists(
+            hasText("Added:", substring = true) and hasText("520 kcal", substring = true),
+            timeoutMillis = 10_000,
+        )
         val logged = runBlocking { food.observeDay(dayClock.today()).first() }
         assertThat(logged.single().items.single().libraryFoodId).isEqualTo(favoriteId)
         // Back on Today, the new entry is in the meal list (F04 G1 "Today updates").

@@ -11,9 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +29,6 @@ import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.data.repo.WeightRepository
 import app.kalil.ui.components.WeightDialog
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -42,7 +39,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import javax.inject.Inject
 
-/** A-05: past weigh-ins can be fixed or removed (P9: removed with Undo, never "are you sure?"). */
+/** A-05: past weigh-ins can be fixed or removed (P9: Undo in the change bar, never "are you sure?"). */
 @HiltViewModel
 class WeighInsViewModel
     @Inject
@@ -58,8 +55,6 @@ class WeighInsViewModel
 
         fun delete(id: String) = viewModelScope.launch { weights.deleteWeight(id) }
 
-        fun undo(id: String) = viewModelScope.launch { weights.restoreWeight(id) }
-
         private companion object {
             const val STOP_MS = 5_000L
         }
@@ -70,28 +65,12 @@ class WeighInsViewModel
 fun WeighInsSheet(onDismiss: () -> Unit, viewModel: WeighInsViewModel = hiltViewModel()) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<WeightEntryEntity?>(null) }
-    var removed by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(removed) {
-        if (removed != null) {
-            delay(UNDO_MS)
-            removed = null
-        }
-    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
             stringResource(R.string.weigh_ins_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        removed?.let { id ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.weigh_in_removed), Modifier.weight(1f))
-                TextButton(onClick = {
-                    viewModel.undo(id)
-                    removed = null
-                }) { Text(stringResource(R.string.action_undo)) }
-            }
-        }
         LazyColumn(Modifier.padding(bottom = 24.dp)) {
             items(rows, key = { it.id }) { row ->
                 WeighInRow(row, onEdit = { editing = row })
@@ -104,8 +83,7 @@ fun WeighInsSheet(onDismiss: () -> Unit, viewModel: WeighInsViewModel = hiltView
             referenceKg = null,
             onDismiss = { editing = null },
             onDelete = {
-                viewModel.delete(row.id)
-                removed = row.id
+                viewModel.delete(row.id) // 011 T605: Undo in the change bar
                 editing = null
             },
         ) {
@@ -132,5 +110,3 @@ private fun WeighInRow(row: WeightEntryEntity, onEdit: () -> Unit) {
         )
     }
 }
-
-private const val UNDO_MS = 6_000L
